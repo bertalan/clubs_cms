@@ -146,7 +146,7 @@ chown clubcms:www "$ENV_FILE"; chmod 600 "$ENV_FILE"
 cat > /etc/systemd/system/clubcms.service <<SYSTEMD
 [Unit]
 Description=ClubCMS Gunicorn (clubs.betabi.it)
-After=network.target postgresql.service
+After=network.target pgsql.service
 
 [Service]
 Type=notify
@@ -172,7 +172,7 @@ SYSTEMD
 cat > /etc/systemd/system/clubcms-qcluster.service <<SYSTEMD
 [Unit]
 Description=ClubCMS Django-Q2 Worker (clubs.betabi.it)
-After=network.target postgresql.service clubcms.service
+After=network.target pgsql.service clubcms.service
 
 [Service]
 Type=simple
@@ -183,6 +183,8 @@ EnvironmentFile=$DOMAIN_DIR/.env
 ExecStart=$DOMAIN_DIR/venv/bin/python manage.py qcluster
 Restart=on-failure
 RestartSec=10
+# stop solo al processo principale, che poi chiude i worker: senza, resta bloccato fino al timeout
+KillMode=mixed
 
 [Install]
 WantedBy=multi-user.target

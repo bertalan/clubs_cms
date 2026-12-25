@@ -1,6 +1,6 @@
 [Unit]
 Description=ClubCMS Gunicorn (clubs.betabi.it)
-After=network.target postgresql.service
+After=network.target pgsql.service
 
 [Service]
 Type=notify
