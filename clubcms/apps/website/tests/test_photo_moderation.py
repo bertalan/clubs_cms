@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from django.apps import apps as django_apps
 from django.conf import settings
+from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
 from wagtail.images import get_image_model
@@ -189,16 +190,34 @@ def test_approve_creates_the_image_and_drops_the_private_file(
     assert Path(upload.image.file.name).name == private_path.name
 
 
-def test_approve_keeps_the_image_of_an_older_upload(client, url, staff_user):
-    image = ImageFactory()
+def test_approve_cleans_the_public_file_of_an_older_upload(
+    client, url, staff_user, on_commit
+):
+    image = ImageFactory(file=ContentFile(tagged_photo(), "IMG_0001.jpg"))
     upload = PhotoUploadFactory(file=None, image=image)
     client.force_login(staff_user)
+    client.get(url("moderation_queue"))  # makes a rendition
+    old_paths = [
+        Path(image.file.path),
+        *(Path(rendition.file.path) for rendition in image.renditions.all()),
+    ]
+    assert len(old_paths) == 2 and all(path.exists() for path in old_paths)
 
-    client.post(url("approve_photo", pk=upload.pk))
+    with on_commit():
+        client.post(url("approve_photo", pk=upload.pk))
 
     upload.refresh_from_db()
-    assert upload.is_approved and upload.image == image
+    assert upload.is_approved and upload.image == image  # pages still point to it
     assert WagtailImage.objects.count() == 1
+    assert not any(path.exists() for path in old_paths)
+    published = upload.image
+    content = Path(published.file.path).read_bytes()
+    assert not has_gps(io.BytesIO(content)) and b"Tagged Camera" not in content
+    assert "IMG_0001" not in published.file.name
+    assert (published.width, published.height) == (20, 40)
+    assert published.file_size == len(content)
+    assert published.file_hash and published.file_hash != image.file_hash
+    assert not published.renditions.exists()
 
 
 def test_reject_keeps_the_record_and_deletes_the_file(

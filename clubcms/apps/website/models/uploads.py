@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from wagtail.images import get_image_model
 
+from apps.core.images import clean_public_image
 from apps.core.storage import PrivateMediaStorage
 
 
@@ -152,13 +153,16 @@ class PhotoUpload(models.Model):
 
     def approve(self, user):
         """
-        Create the public ``image`` and delete the private file.
+        Make the photo public in ``image``, clean, and delete the private file.
 
         Call it in a transaction, with the row locked. ``user`` is None when a
         scheduled page goes live.
         """
-        # Uploads from before the private storage already have an image.
-        if self.image_id is None:
+        # Uploads from before the private storage already have an image, as the
+        # member sent it.
+        if self.image_id:
+            clean_public_image(self.image)
+        else:
             with self.file.open("rb") as photo:
                 self.image = get_image_model().objects.create(
                     title=self.title,

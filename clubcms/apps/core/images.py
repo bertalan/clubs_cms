@@ -4,10 +4,12 @@ Photos uploaded by members: checks, removal of the metadata, small previews.
 
 import io
 import secrets
+from functools import partial
 from tempfile import NamedTemporaryFile
 
 from django.core.exceptions import ValidationError
 from django.core.files import File
+from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from PIL import ExifTags, Image, ImageOps
 
@@ -87,6 +89,26 @@ def clean_photo(uploaded_file):
         raise _format_error(uploaded_file) from exc
     photo.seek(0)
     return File(photo, name=f"{secrets.token_hex(16)}{extension}")
+
+
+def clean_public_image(image):
+    """
+    Replace the file of a Wagtail image with a copy without metadata.
+
+    The image keeps its id and its uses. The old file and the renditions are
+    deleted. Same errors as ``clean_photo``, before anything changes.
+    """
+    old_file, old_size = image.file.name, max(image.width, image.height)
+    with image.file.open("rb") as original:
+        photo = clean_photo(original)
+    # The same steps as the Wagtail form when the staff choose a new file.
+    image.file = photo
+    image._set_image_file_metadata()
+    if max(image.width, image.height) != old_size:
+        image.set_focal_point(None)
+    image.save()
+    image.renditions.all().delete()
+    transaction.on_commit(partial(image.file.storage.delete, old_file))
 
 
 def photo_preview(photo):
