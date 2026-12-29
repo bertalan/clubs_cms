@@ -139,7 +139,10 @@ if ! id clubcms >/dev/null 2>&1; then
         --shell /usr/sbin/nologin clubcms
     echo "  Utente di servizio clubcms creato."
 fi
-chown -R -h clubcms:www "$DOMAIN_DIR/clubcms" "$DOMAIN_DIR/venv" "$DOMAIN_DIR/backups"
+# Foto in attesa di approvazione (PRIVATE_MEDIA_ROOT): le legge solo l'app.
+mkdir -p "$DOMAIN_DIR/private_media"
+chmod 700 "$DOMAIN_DIR/private_media"
+chown -R -h clubcms:www "$DOMAIN_DIR/clubcms" "$DOMAIN_DIR/venv" "$DOMAIN_DIR/backups" "$DOMAIN_DIR/private_media"
 chown clubcms:www "$ENV_FILE"; chmod 600 "$ENV_FILE"
 
 # ── systemd: gunicorn ────────────────────────────────────────────────────────
@@ -233,10 +236,19 @@ _DB_URL=\$(grep '^DATABASE_URL=' "\$DOMAIN_DIR/.env" | cut -d= -f2-)
 _DB_USER=\$(echo "\$_DB_URL" | sed 's|postgres://||' | cut -d: -f1)
 _DB_PASS=\$(echo "\$_DB_URL" | sed 's|postgres://[^:]*:||' | cut -d@ -f1)
 _DB_NAME=\$(echo "\$_DB_URL" | awk -F/ '{print \$NF}')
-PGPASSWORD="\$_DB_PASS" pg_dump -U "\$_DB_USER" -h 127.0.0.1 -p 5432 "\$_DB_NAME" 2>/dev/null \
-    | gzip > "\$DOMAIN_DIR/backups/db_${TIMESTAMP}.sql.gz" \
-    && echo "  Backup OK" \
-    || echo "  AVVISO: backup fallito, continuo..."
+_BACKUP="\$DOMAIN_DIR/backups/db_${TIMESTAMP}.sql.gz"
+# Senza un backup valido non si tocca niente. pg_dump scrive "dump complete"
+# solo in fondo a un dump finito: senza quella riga il file è troncato.
+if PGPASSWORD="\$_DB_PASS" pg_dump -w -U "\$_DB_USER" -h 127.0.0.1 -p 5432 "\$_DB_NAME" | gzip > "\$_BACKUP" \
+    && gzip -t "\$_BACKUP" \
+    && gzip -dc "\$_BACKUP" | tail -n 10 | grep "PostgreSQL database dump complete" >/dev/null; then
+    echo "  Backup OK: \$_BACKUP (\$(du -h "\$_BACKUP" | cut -f1))"
+else
+    rm -f "\$_BACKUP"
+    echo "  ERRORE: backup del database fallito. Deploy fermato: codice, dipendenze e database NON modificati."
+    echo "  Controlla DATABASE_URL in \$DOMAIN_DIR/.env, lo spazio su disco e il messaggio di pg_dump qui sopra."
+    exit 1
+fi
 
 echo "[2/10] Pull codice..."
 cd "\$DOMAIN_DIR/clubcms"
@@ -260,6 +272,19 @@ echo "[7/10] Compilazione traduzioni..."
 python manage.py compilemessages
 
 echo "[8/10] Correzione permessi..."
+# Foto in attesa di approvazione: le legge solo l'app, mai il web server.
+# Senza la variabile nel .env vale il valore predefinito di Django.
+_PRIVATE_DIR="\${PRIVATE_MEDIA_ROOT:-\$DOMAIN_DIR/clubcms/clubcms/private_media}"
+case "\$_PRIVATE_DIR" in
+    "\$DOMAIN_DIR"/*private_media)
+        mkdir -p "\$_PRIVATE_DIR"
+        chmod 700 "\$_PRIVATE_DIR"
+        chown -R -h clubcms:www "\$_PRIVATE_DIR"
+        ;;
+    *)
+        echo "  AVVISO: PRIVATE_MEDIA_ROOT (\$_PRIVATE_DIR) non è una cartella private_media in \$DOMAIN_DIR: creala a mano (700, clubcms:www)."
+        ;;
+esac
 # Solo i file dell'app: il resto della document root resta al pannello (www).
 chown -R -h clubcms:www "\$DOMAIN_DIR/clubcms" "\$DOMAIN_DIR/venv" "\$DOMAIN_DIR/backups"
 chown clubcms:www "\$DOMAIN_DIR/.env"; chmod 600 "\$DOMAIN_DIR/.env"
@@ -319,3 +344,13 @@ EOF
 
 echo ""
 echo "=== Deploy completato: https://clubs.betabi.it ==="
+# Mai in automatico: il primo comando cancella file, il secondo svuota la cache.
+cat <<'NOTE'
+
+Una volta sola, dopo il primo deploy con Django 6.1.4, a mano sul server:
+  cd /www/wwwroot/clubs.betabi.it/clubcms/clubcms
+  source ../../venv/bin/activate; set -a; source ../../.env; set +a
+  python manage.py remove_card_files            # elenca le vecchie immagini delle tessere
+  python manage.py remove_card_files --delete   # le cancella
+  python manage.py shell -c "from django.core.cache import cache; cache.clear()"
+NOTE

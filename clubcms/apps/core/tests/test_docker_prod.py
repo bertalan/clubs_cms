@@ -4,6 +4,7 @@ T09 — Test configurazione Docker produzione.
 Verifica che i file di deploy esistano e siano correttamente configurati.
 """
 
+import re
 from pathlib import Path
 
 from django.conf import settings
@@ -114,3 +115,15 @@ class TestDockerProdFiles(TestCase):
         for var in ["SECRET_KEY", "POSTGRES_PASSWORD", "DATABASE_URL",
                      "ALLOWED_HOSTS", "EMAIL_HOST", "DOMAIN"]:
             self.assertIn(var, content, f"{var} missing from .env.prod.example")
+
+
+def test_docker_compose_prod_mounts_private_media_in_the_app_only():
+    content = (Path(settings.BASE_DIR) / "docker-compose.prod.yml").read_text()
+    services, volumes = content.split("\nvolumes:\n")
+    blocks = dict(re.findall(r"^  (\w+):\n((?:    .*\n|\n)+)", services + "\n", re.M))
+
+    mount = "- private_media_data:/app/private_media\n"
+    assert mount in blocks["web"]
+    assert mount in blocks["qcluster"]
+    assert "private_media" not in blocks["nginx"]
+    assert "  private_media_data:\n" in volumes
