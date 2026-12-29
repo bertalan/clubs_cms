@@ -94,6 +94,7 @@ python manage.py qcluster
 | Schedule | How often | Condition |
 |---|---|---|
 | `send-scheduled-newsletters` | every 5 minutes | always |
+| `delete-unconfirmed-photo-positions` | daily | always |
 | `federation-sync-events` | hourly | federation enabled |
 | `federation-sync-interests` | hourly | federation enabled |
 
@@ -116,8 +117,8 @@ must agree on goes in this cache or in a model. Never keep it in a module variab
   view checks who is asking and sends the file. Use
   [`PrivateMediaStorage`](../clubcms/apps/core/storage.py) for it.
 
-Photos that wait for approval are private. The PDF, QR code and barcode of a membership
-card are built in memory at each request.
+Photos and cover images that wait for approval are private. The PDF, QR code and barcode of
+a membership card are built in memory at each request.
 
 ## Styles
 

@@ -236,3 +236,9 @@ def visible_name(user, viewer=None):
     if hasattr(user, "get_visible_name"):
         return user.get_visible_name(viewer=viewer)
     return getattr(user, "username", "")
+
+
+@register.filter
+def position_for(upload, viewer):
+    """Where a photo was taken, if ``viewer`` may know (``PhotoUpload.position_for``)."""
+    return upload.position_for(viewer)

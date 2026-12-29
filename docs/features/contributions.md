@@ -14,6 +14,11 @@ member can send:
 Staff find the drafts in the Wagtail admin, edit them and publish them. Publishing a news
 article also [sends a newsletter](notifications.md#newsletter).
 
+A member whose products allow photos can add a cover image to an article or an event. The
+image waits without a public address, like the [photos](#photos). The page editor shows it to
+the staff, and publishing the page approves it. If the staff choose another cover image, or
+reject this one in the photo moderation queue, the member's image is deleted.
+
 ## Photos
 
 | Action | User | Active member | Staff |
@@ -23,9 +28,41 @@ article also [sends a newsletter](notifications.md#newsletter).
 | See the state of their own photos | yes | yes | yes |
 | Approve or reject | no | no | yes |
 
+Members send JPEG, PNG or WebP files of 10 MB at most. A JPEG can have up to 52 megapixels,
+the other formats fewer; the limit is `PHOTO_MAX_PIXELS` in the settings. The site keeps a
+copy without metadata, at most 4096 pixels wide or high; if a JPEG holds several pictures, only
+the first one. The same rules apply to the cover images of articles and events.
+
 A photo that waits for approval has no public address. Only the person who sent it and the
 staff can see the preview. A rejection can carry a reason, which the member reads next to
-the photo.
+the photo. The file of a rejected photo is deleted; an older photo that the staff already use
+on a page or in an album stays there.
+
+If the file of a photo is missing or damaged, approval shows a message and the photo stays in
+the queue. A page is published without its cover image in the same case.
+
+### Where a photo was taken
+
+A stored photo never contains its GPS position. A member who wants to keep it ticks a box
+when sending the photos, and the site saves latitude and longitude in the database. Without
+the tick the position is not read at all.
+
+Only the author and the staff see a saved position, in "My uploads" and in the moderation
+queue. No public page, feed or search shows it. The author can delete it at any time.
+Rejecting the photo or deleting the member deletes it too.
+
+For the photos and the cover images sent before this choice existed, `clean_photo_uploads
+--apply` moves the position from the file to the database and sends each author one notice.
+The author has 90 days to keep or delete it, in "My uploads", and until then is the only one
+who sees it. A position without an answer is deleted by a daily job, and is no longer shown
+after the deadline even if the job does not run. Run the command without `--apply` first: it
+lists what it would do.
+
+These rules are for the photos of members. An image that the staff add in the admin keeps the
+data of its file, position included. `clean_photo_uploads` counts these images and does not
+change them.
+
+### After the approval
 
 An approved photo enters the image library. To show it in the gallery, move it to an album:
 see [collections and gallery](../content-model.md#collections-and-gallery).

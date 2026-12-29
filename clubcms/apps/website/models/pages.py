@@ -6,6 +6,7 @@ Template convention: website/pages/{model_name_snake_case}.html
 """
 
 from django.conf import settings
+from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import models, transaction
@@ -37,6 +38,7 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 # ---------------------------------------------------------------------------
 from apps.core.page_access import visible_pages
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
+from apps.website.panels import PendingCoverPanel
 
 
 # ---------------------------------------------------------------------------
@@ -564,6 +566,7 @@ class NewsPage(Page):
             ],
             heading=_("Article metadata"),
         ),
+        PendingCoverPanel(),
         FieldPanel("cover_image"),
         FieldPanel("intro"),
         FieldPanel("body"),
@@ -927,6 +930,7 @@ class EventDetailPage(RoutablePageMixin, Page):
 
     # --- Panels ---
     content_panels = Page.content_panels + [
+        PendingCoverPanel(),
         FieldPanel("cover_image"),
         FieldPanel("intro"),
         MultiFieldPanel(
@@ -2052,23 +2056,28 @@ class GalleryPage(RoutablePageMixin, Page):
             form = PhotoUploadForm(request.POST, request.FILES, request=request)
             if form.is_valid():
                 files = zip(
-                    form.cleaned_data["photos"], form.cleaned_data["photo_files"]
+                    form.cleaned_data["photos"],
+                    form.cleaned_data["photo_files"],
+                    form.cleaned_data["positions"],
                 )
                 title_prefix = form.cleaned_data.get("title_prefix", "")
                 event = form.cleaned_data.get("event")
                 tags = form.cleaned_data.get("tags", [])
 
                 uploads_created = 0
-                for i, (f, photo_file) in enumerate(files):
+                for i, (f, photo_file, position) in enumerate(files):
                     if title_prefix:
                         title = f"{title_prefix} - {i + 1}"
                     else:
                         name_part = f.name.rsplit(".", 1)[0] if "." in f.name else f.name
                         title = name_part
 
+                    latitude, longitude = position or (None, None)
                     upload = PhotoUpload.objects.create(
                         title=title,
                         file=photo_file,
+                        latitude=latitude,
+                        longitude=longitude,
                         uploaded_by=request.user,
                         event=event,
                     )
@@ -2115,7 +2124,10 @@ class GalleryPage(RoutablePageMixin, Page):
 
         uploads_qs = PhotoUpload.objects.filter(
             uploaded_by=request.user
-        ).select_related("image", "event").order_by("-uploaded_at")
+        ).select_related("image", "event", "page").order_by(
+            # The photos with a question for the author come first.
+            models.F("position_confirm_by").asc(nulls_last=True), "-uploaded_at"
+        )
 
         paginator = Paginator(uploads_qs, 20)
         page_number = request.GET.get("page")
@@ -2138,35 +2150,49 @@ class GalleryPage(RoutablePageMixin, Page):
         )
 
     # ------------------------------------------------------------------
+    # Route: keep or delete the place of a photo (its author, POST)
+    # ------------------------------------------------------------------
+
+    @route(r"^uploads/(?P<pk>\d+)/position/$", name="photo_position")
+    def photo_position_view(self, request, pk):
+        from django.contrib.auth.views import redirect_to_login
+        from django.http import HttpResponseBadRequest, HttpResponseNotAllowed
+        from django.shortcuts import get_object_or_404, redirect
+
+        from apps.website.models.uploads import PhotoUpload
+
+        my_uploads = self.url + self.reverse_subpage("my_uploads")
+        if not request.user.is_authenticated:
+            return redirect_to_login(my_uploads)
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+
+        upload = get_object_or_404(PhotoUpload, pk=pk, uploaded_by=request.user)
+        action = request.POST.get("action")
+        if action == "keep":
+            if upload.position_for(request.user):
+                upload.position_confirm_by = None
+                upload.save(update_fields=["position_confirm_by"])
+                messages.success(request, _("The place of the photo is kept."))
+            else:
+                messages.error(request, _("The place of the photo was already deleted."))
+        elif action == "delete":
+            upload.discard_position()
+            upload.save(update_fields=upload.POSITION_FIELDS)
+            messages.success(request, _("The place of the photo was deleted."))
+        else:
+            return HttpResponseBadRequest()
+        return redirect(my_uploads)
+
+    # ------------------------------------------------------------------
     # Route: preview of a pending photo (its owner and staff)
     # ------------------------------------------------------------------
 
     @route(r"^uploads/(?P<pk>\d+)/preview/$", name="photo_preview")
     def photo_preview_view(self, request, pk):
-        from django.http import HttpResponse
-        from django.shortcuts import get_object_or_404
+        from apps.website.views import photo_upload_preview
 
-        from apps.core.images import photo_preview
-        from apps.website.models.uploads import PhotoUpload
-
-        uploads = PhotoUpload.objects.pending().exclude(file="")
-        if not request.user.is_staff:
-            uploads = uploads.filter(uploaded_by=request.user.pk)
-        upload = get_object_or_404(uploads, pk=pk)
-        try:
-            with upload.file.open("rb") as photo:
-                content, content_type = photo_preview(photo)
-        except FileNotFoundError:
-            raise Http404
-
-        return HttpResponse(
-            content,
-            content_type=content_type,
-            headers={
-                "Cache-Control": "private, no-store",
-                "X-Content-Type-Options": "nosniff",
-            },
-        )
+        return photo_upload_preview(request, pk)
 
     # ------------------------------------------------------------------
     # Route: moderation queue (staff only)
@@ -2191,7 +2217,7 @@ class GalleryPage(RoutablePageMixin, Page):
             )
 
         uploads_qs = PhotoUpload.objects.pending().select_related(
-            "image", "uploaded_by", "event"
+            "image", "uploaded_by", "event", "page"
         ).order_by("-uploaded_at")
 
         paginator = Paginator(uploads_qs, 30)
@@ -2220,12 +2246,8 @@ class GalleryPage(RoutablePageMixin, Page):
 
     @route(r"^moderation/approve/(?P<pk>\d+)/$", name="approve_photo")
     def approve_photo_view(self, request, pk):
-        from pathlib import Path
-
-        from django.core.files import File
         from django.http import HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
-        from django.shortcuts import get_object_or_404, redirect
-        from wagtail.images import get_image_model
+        from django.shortcuts import get_object_or_404
 
         from apps.website.models.uploads import PhotoUpload
 
@@ -2235,33 +2257,26 @@ class GalleryPage(RoutablePageMixin, Page):
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
 
-        # The lock makes a second click, or another moderator, wait and get 404.
-        with transaction.atomic():
-            upload = get_object_or_404(
-                PhotoUpload.objects.pending().select_for_update(), pk=pk
-            )
-            # Uploads from before the private storage already have an image.
-            if upload.image_id is None:
-                with upload.file.open("rb") as photo:
-                    upload.image = get_image_model().objects.create(
-                        title=upload.title,
-                        file=File(photo, name=Path(upload.file.name).name),
-                        uploaded_by_user=upload.uploaded_by,
-                    )
-            upload.discard_file()
-            upload.is_approved = True
-            upload.approved_by = request.user
-            upload.approved_at = timezone.now()
-            upload.save(update_fields=[
-                "image",
-                "file",
-                "is_approved",
-                "approved_by",
-                "approved_at",
-            ])
+        error = None
+        try:
+            # The lock makes a second click, or another moderator, wait and get 404.
+            with transaction.atomic():
+                # A cover image is approved together with its page.
+                upload = get_object_or_404(
+                    PhotoUpload.objects.pending().filter(page=None).select_for_update(),
+                    pk=pk,
+                )
+                upload.approve(request.user)
+        except ValidationError as exc:
+            error = exc.messages[0]
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            if error:
+                return JsonResponse({"status": "error", "pk": pk, "error": error}, status=409)
             return JsonResponse({"status": "approved", "pk": pk})
+
+        if error:
+            messages.error(request, error)
 
         from django.http import HttpResponseRedirect
         return HttpResponseRedirect(
@@ -2294,9 +2309,7 @@ class GalleryPage(RoutablePageMixin, Page):
             upload = get_object_or_404(
                 PhotoUpload.objects.pending().select_for_update(), pk=pk
             )
-            upload.discard_file()
-            upload.rejection_reason = reason
-            upload.save(update_fields=["file", "rejection_reason"])
+            upload.reject(reason)
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({

@@ -3,18 +3,20 @@ Views for the website app.
 
 Provides views for:
 - Partner member verification (VerifyMemberView)
+- Preview of a photo waiting for approval (photo_upload_preview)
 
 Newsletter views are now served by NewsletterPage (RoutablePageMixin)
 in apps.website.models.newsletter.
 """
 
+import logging
 import re
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
 from django.db.models import Q
-from django.http import HttpResponseForbidden
-from django.shortcuts import redirect, render
+from django.http import Http404, HttpResponse, HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import FormView
@@ -22,7 +24,10 @@ from django.views.generic import FormView
 from apps.core.http import get_client_ip
 from apps.website.forms import VerificationForm
 from apps.website.models.partners import PartnerPage
+from apps.website.models.uploads import PhotoUpload
 from apps.website.models.verification import VerificationLog
+
+logger = logging.getLogger(__name__)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -185,3 +190,40 @@ class VerifyMemberView(LoginRequiredMixin, FormView):
         expected = normalize(getattr(member, v_type))
         # An empty field never matches: "-" would normalize to it.
         return bool(expected) and expected == normalize(v_value)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 2. Preview of a photo waiting for approval
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def photo_upload_preview(request, pk):
+    """
+    Send a small copy of a pending photo to its author and to the moderators.
+
+    Used by the gallery page and, for cover images, by the Wagtail admin.
+    """
+    with transaction.atomic():
+        upload = get_object_or_404(
+            PhotoUpload.objects.pending().select_for_update(), pk=pk
+        )
+        if upload.uploaded_by_id != request.user.pk and not upload.can_be_moderated_by(
+            request.user
+        ):
+            raise Http404
+        if not upload.source_file:
+            raise Http404
+        try:
+            content = upload.read_preview()
+        except Exception:  # missing, or damaged, which raises many different errors
+            logger.warning("No preview for photo upload %s", pk, exc_info=True)
+            raise Http404
+
+    return HttpResponse(
+        content,
+        content_type="image/webp",
+        headers={
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
