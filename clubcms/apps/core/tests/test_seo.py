@@ -6,6 +6,7 @@ These tests validate FIX C-2: proper escaping of </script> tags in JSON-LD outpu
 No database access required - uses simple dicts and mock objects.
 """
 
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -306,3 +307,14 @@ class TestJsonLdEdgeCases:
         # Verify the XSS vector is neutralized
         assert "</script>" not in json_content
         assert "<\\/script>" in json_content
+
+
+def test_json_ld_cannot_open_a_comment():
+    # After "<!--<script>" the browser skips the closing tag and hides what follows.
+    name = "<!--<script> R&B </script>"
+
+    html = _json_ld_script({"name": name})
+
+    data = html.removeprefix('<script type="application/ld+json">').removesuffix("</script>")
+    assert "<!--" not in data and "</" not in data
+    assert json.loads(data)["name"] == name
