@@ -126,9 +126,16 @@ def sync_schedules(**kwargs):
     """
     from django_q.models import Schedule
 
-    # ``migrate <app>`` on a new database can end before this table exists.
-    if Schedule._meta.db_table not in connection.introspection.table_names():
+    from apps.notifications.models import NotificationQueue
+    from apps.notifications.services import skip_old_notifications
+
+    # ``migrate <app>`` on a new database can end before these tables exist.
+    needed = {Schedule._meta.db_table, NotificationQueue._meta.db_table}
+    if not needed <= set(connection.introspection.table_names()):
         return
+
+    # During a deploy the worker can still have the code without the age limit.
+    skip_old_notifications()
 
     active = {name: job for name, job in JOBS.items() if job.is_active}
     Schedule.objects.filter(func__startswith="apps.").exclude(name__in=active).delete()

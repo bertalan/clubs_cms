@@ -34,6 +34,12 @@ def expire_pending_bank_transfers():
         reg.payment_status = "expired"
         reg.status = "cancelled"
         reg.save(update_fields=["payment_status", "status"])
+        count += 1
+
+        # A run after a long stop also finds events that are over: nobody can take
+        # the place and there is nothing to tell.
+        if reg.event.start_date <= now:
+            continue
 
         promote_from_waitlist(reg.event)
 
@@ -60,8 +66,6 @@ def expire_pending_bank_transfers():
                     "Failed to send expiry notification for registration %s",
                     reg.pk,
                 )
-
-        count += 1
 
     if count:
         logger.info("Expired %d pending bank transfer registration(s).", count)

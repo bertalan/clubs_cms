@@ -7,7 +7,9 @@ Each function is a standalone importable callable suitable for
 
 import logging
 from datetime import timedelta
+from time import monotonic
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
@@ -21,6 +23,7 @@ from .services import (
     get_email_language,
     send_email_notification,
     send_push_notification,
+    skip_old_notifications,
 )
 
 logger = logging.getLogger(__name__)
@@ -43,17 +46,29 @@ def process_notification_queue():
 
     Runs every 5 minutes, see apps/core/schedules.py.
     """
+    skip_old_notifications()
+
     now = timezone.now()
     pending = NotificationQueue.objects.filter(
         status="pending",
     ).filter(
         Q(scheduled_for__isnull=True) | Q(scheduled_for__lte=now),
+    ).exclude(
+        # The digest jobs send these
+        channel="email",
+        recipient__digest_frequency__in=["daily", "weekly"],
     ).select_related("recipient").order_by("created_at")[:200]
+
+    # The worker kills a job that is too slow, and the email of that moment would be
+    # sent again. The rest goes with the next run.
+    deadline = monotonic() + settings.Q_CLUSTER["timeout"] / 2
 
     sent_count = 0
     fail_count = 0
 
     for notification in pending:
+        if monotonic() > deadline:
+            break
         try:
             if notification.channel == "email":
                 ok = send_email_notification(notification)
@@ -109,8 +124,7 @@ def send_daily_digest():
     from django.core.mail import EmailMultiAlternatives
     from django.utils.html import strip_tags
 
-    from django.conf import settings as django_settings
-
+    skip_old_notifications()
     now = timezone.now()
 
     # Find users with daily digest preference and pending notifications
@@ -151,12 +165,12 @@ def send_daily_digest():
             text_body = "\n".join(text_lines)
 
             site_name = getattr(
-                django_settings, "WAGTAIL_SITE_NAME", "Club CMS"
+                settings, "WAGTAIL_SITE_NAME", "Club CMS"
             )
             msg = EmailMultiAlternatives(
                 subject=f"[{site_name}] {subject}",
                 body=text_body,
-                from_email=django_settings.DEFAULT_FROM_EMAIL,
+                from_email=settings.DEFAULT_FROM_EMAIL,
                 to=[user.email],
             )
             msg.attach_alternative(html_body, "text/html")
@@ -188,8 +202,7 @@ def send_weekly_digest():
     """
     from django.core.mail import EmailMultiAlternatives
 
-    from django.conf import settings as django_settings
-
+    skip_old_notifications()
     now = timezone.now()
 
     users_with_pending = (
@@ -229,12 +242,12 @@ def send_weekly_digest():
             text_body = "\n".join(text_lines)
 
             site_name = getattr(
-                django_settings, "WAGTAIL_SITE_NAME", "Club CMS"
+                settings, "WAGTAIL_SITE_NAME", "Club CMS"
             )
             msg = EmailMultiAlternatives(
                 subject=f"[{site_name}] {subject}",
                 body=text_body,
-                from_email=django_settings.DEFAULT_FROM_EMAIL,
+                from_email=settings.DEFAULT_FROM_EMAIL,
                 to=[user.email],
             )
             msg.attach_alternative(html_body, "text/html")

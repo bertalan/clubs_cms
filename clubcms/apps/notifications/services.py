@@ -14,6 +14,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.mail import EmailMultiAlternatives
+from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import strip_tags
@@ -179,6 +180,28 @@ def create_notification(
         NotificationQueue.objects.bulk_create(created)
 
     return created
+
+
+def skip_old_notifications():
+    """
+    Close the queued notifications older than NOTIFICATION_MAX_AGE_HOURS.
+
+    Every job that sends calls this first, so a worker that starts after a long stop
+    does not send the backlog. The age counts from the date chosen for the delivery,
+    if there is one: an entry can wait a week for the weekly digest.
+    """
+    cutoff = timezone.now() - timedelta(hours=settings.NOTIFICATION_MAX_AGE_HOURS)
+    return (
+        NotificationQueue.objects.filter(status="pending")
+        .filter(
+            Q(scheduled_for__lt=cutoff)
+            | Q(scheduled_for__isnull=True, created_at__lt=cutoff)
+        )
+        .update(
+            status="skipped",
+            error_message=f"Older than {settings.NOTIFICATION_MAX_AGE_HOURS} hours",
+        )
+    )
 
 
 def _next_digest_time(frequency):

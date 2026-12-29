@@ -287,6 +287,10 @@ DEFAULT_FROM_EMAIL = os.environ.get(
 )
 # Emails to members who have not chosen a language: one of LANGUAGES.
 MEMBER_EMAIL_LANGUAGE = os.environ.get("MEMBER_EMAIL_LANGUAGE") or LANGUAGE_CODE
+# A notification that waits longer than this is no longer sent.
+NOTIFICATION_MAX_AGE_HOURS = int(
+    os.environ.get("NOTIFICATION_MAX_AGE_HOURS") or 48
+)
 
 # --------------------------------------------------------------------------
 # Federation settings
