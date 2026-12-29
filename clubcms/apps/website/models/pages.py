@@ -2156,7 +2156,7 @@ class GalleryPage(RoutablePageMixin, Page):
 
         from apps.website.models.uploads import PhotoUpload
 
-        my_uploads =self.url + self.reverse_subpage("my_uploads")
+        my_uploads = self.url + self.reverse_subpage("my_uploads")
         if not request.user.is_authenticated:
             return redirect_to_login(my_uploads)
         if request.method != "POST":
