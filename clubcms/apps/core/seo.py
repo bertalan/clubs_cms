@@ -19,6 +19,19 @@ from datetime import date, datetime
 from django.utils.safestring import mark_safe
 
 
+def dump_json_ld(data):
+    """
+    JSON for a ``<script>`` tag. The text in it, often written by members or
+    partner clubs, can neither close the tag nor open a comment, which would
+    make the browser skip the closing tag.
+    """
+    return (
+        json.dumps(data, ensure_ascii=False)
+        .replace("</", "<\\/")
+        .replace("<!--", "<\\u0021--")
+    )
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # JSON-LD mixin (kept for backward compatibility)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -46,7 +59,7 @@ class JsonLdMixin:
             return ""
         if "@context" not in data:
             data["@context"] = "https://schema.org"
-        serialised = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+        serialised = dump_json_ld(data)
         return mark_safe(
             '<script type="application/ld+json">'
             f"{serialised}"
@@ -100,7 +113,7 @@ def _json_ld_script(data):
         return ""
     if "@context" not in data:
         data["@context"] = "https://schema.org"
-    serialised = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    serialised = dump_json_ld(data)
     return mark_safe(
         '<script type="application/ld+json">'
         f"{serialised}"

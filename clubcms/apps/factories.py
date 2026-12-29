@@ -15,9 +15,11 @@ from decimal import Decimal
 
 import factory
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from PIL import ExifTags, Image, ImageCms, PngImagePlugin
 from wagtail.images import get_image_model
 
+from apps.federation.models import ExternalEvent, FederatedClub
 from apps.website.models.snippets import (
     ColorScheme,
     Footer,
@@ -186,6 +188,37 @@ class PhotoUploadFactory(factory.django.DjangoModelFactory):
     title = factory.Sequence(lambda n: f"Photo {n}")
     uploaded_by = factory.SubFactory(ClubUserFactory)
     file = factory.django.ImageField(width=40, height=30, color="navy")
+
+
+# ---------------------------------------------------------------------------
+# Federation
+# ---------------------------------------------------------------------------
+
+
+class FederatedClubFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = FederatedClub
+
+    name = factory.Sequence(lambda n: f"Partner {n}")
+    short_code = factory.Sequence(lambda n: f"PARTNER{n}")
+    base_url = "https://partner.example"
+    is_active = True
+    is_approved = True
+
+
+class ExternalEventFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = ExternalEvent
+
+    source_club = factory.SubFactory(FederatedClubFactory)
+    external_id = factory.Sequence(lambda n: f"event-{n}")
+    event_name = factory.Sequence(lambda n: f"Partner event {n}")
+    start_date = factory.LazyFunction(lambda: timezone.now() + timedelta(days=7))
+
+
+# ---------------------------------------------------------------------------
+# Photo files
+# ---------------------------------------------------------------------------
 
 
 def tagged_photo(fmt="JPEG"):

@@ -106,3 +106,15 @@ def test_gallery_without_a_collection_has_no_albums(client, gallery, root):
 @pytest.mark.parametrize("value", ["abc", "0", "-1", "1.5", "9" * 30, "1\x00"])
 def test_invalid_album_number_gives_404(client, gallery, value):
     assert client.get(gallery.url, {"album": value}).status_code == 404
+
+
+def test_lightbox_does_not_build_html_from_the_photo_title(client, gallery, album):
+    title = "<img src=x onerror=alert(1)>"
+    ImageFactory(title=title, collection=album)
+
+    html = client.get(gallery.url, {"album": album.pk}).content.decode()
+
+    # The browser undoes the escaping of the attribute the script reads.
+    assert 'data-lightbox-caption="&lt;img src=x' in html
+    assert title not in html
+    assert "innerHTML" not in html

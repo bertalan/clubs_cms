@@ -99,6 +99,12 @@
         var lightboxLinks = document.querySelectorAll('[data-lightbox-src]');
         if (lightboxLinks.length === 0) return;
 
+        function addElement(parent, tag, className) {
+            var element = document.createElement(tag);
+            element.className = className;
+            return parent.appendChild(element);
+        }
+
         lightboxLinks.forEach(function(link) {
             link.addEventListener('click', function(e) {
                 e.preventDefault();
@@ -111,18 +117,23 @@
                 overlay.setAttribute('role', 'dialog');
                 overlay.setAttribute('aria-modal', 'true');
                 overlay.setAttribute('aria-label', caption || '{% filter escapejs %}{% trans "Image preview" %}{% endfilter %}');
-                overlay.innerHTML =
-                    '<div class="lightbox__backdrop"></div>' +
-                    '<div class="lightbox__content">' +
-                        '<button class="lightbox__close" aria-label="{% filter escapejs %}{% trans "Close" %}{% endfilter %}">&times;</button>' +
-                        '<img src="' + src + '" alt="' + caption + '" class="lightbox__image">' +
-                        (caption ? '<p class="lightbox__caption">' + caption + '</p>' : '') +
-                    '</div>';
+
+                {# Members write the caption: it goes in as text, never as HTML. #}
+                addElement(overlay, 'div', 'lightbox__backdrop');
+                var content = addElement(overlay, 'div', 'lightbox__content');
+                var closeBtn = addElement(content, 'button', 'lightbox__close');
+                closeBtn.setAttribute('aria-label', '{% filter escapejs %}{% trans "Close" %}{% endfilter %}');
+                closeBtn.textContent = '\u00d7';
+                var image = addElement(content, 'img', 'lightbox__image');
+                image.src = src;
+                image.alt = caption;
+                if (caption) {
+                    addElement(content, 'p', 'lightbox__caption').textContent = caption;
+                }
 
                 document.body.appendChild(overlay);
                 document.body.style.overflow = 'hidden';
 
-                var closeBtn = overlay.querySelector('.lightbox__close');
                 closeBtn.focus();
 
                 function closeLightbox() {

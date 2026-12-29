@@ -181,12 +181,12 @@
                 maxZoom: 19,
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             }).addTo(map);
-            var popup = '<strong>{{ page.title|escapejs }}</strong>';
+            var popup = '<strong>{{ page.title|force_escape|escapejs }}</strong>';
             {% if page.address %}
-            popup += '<br>{{ page.address|escapejs }}';
+            popup += '<br>{{ page.address|force_escape|escapejs }}';
             {% endif %}
             {% if page.contact_city %}
-            popup += '<br>{{ page.contact_city|escapejs }}';
+            popup += '<br>{{ page.contact_city|force_escape|escapejs }}';
             {% endif %}
             popup += '<br><a href="https://maps.google.com/maps?daddr=' + lat + ',' + lng + '"'
                    + ' target="_blank" rel="noopener" style="color:#1a73e8;font-weight:600;">'

@@ -19,7 +19,7 @@ from django.utils import timezone as dj_tz
 
 from apps.federation.api.security import build_signed_request
 from apps.federation.models import ExternalEvent, ExternalEventInterest, FederatedClub
-from apps.federation.utils import sanitize_html
+from apps.federation.utils import sanitize_html, web_address
 
 logger = logging.getLogger(__name__)
 
@@ -139,8 +139,8 @@ def sync_club_events(club_id):
             "location_lon": event_data.get("location_lon"),
             "description": description,
             "event_status": event_data.get("event_status", "EventScheduled"),
-            "image_url": event_data.get("image_url", "")[:200],
-            "detail_url": event_data.get("detail_url", "")[:200],
+            "image_url": web_address(event_data.get("image_url"))[:200],
+            "detail_url": web_address(event_data.get("detail_url"))[:200],
             "is_approved": club.auto_import,
         }
 

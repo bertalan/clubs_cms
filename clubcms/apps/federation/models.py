@@ -3,7 +3,6 @@ Federation models: FederatedClub, ExternalEvent, ExternalEventInterest,
 ExternalEventComment, FederationInfoPage.
 """
 
-import json
 import logging
 import uuid
 
@@ -24,6 +23,7 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
+from apps.core.seo import dump_json_ld
 from apps.federation.utils import generate_public_key, generate_secret_key
 from apps.website.blocks import BODY_BLOCKS, FAQBlock, TimelineBlock
 
@@ -632,9 +632,7 @@ class FederationInfoPage(RoutablePageMixin, Page):
             "going": event.interests.filter(interest_level="going").count(),
         }
 
-        json_ld = mark_safe(
-            json.dumps(_build_event_json_ld(event), ensure_ascii=False)
-        )
+        json_ld = mark_safe(dump_json_ld(_build_event_json_ld(event)))
 
         return self.render(
             request,

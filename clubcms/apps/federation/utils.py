@@ -75,3 +75,9 @@ def sanitize_html(html_string):
         protocols=_ALLOWED_PROTOCOLS,
         strip=True,
     ).strip()
+
+
+def web_address(url):
+    """Return a partner's link, or "" if it is not http(s): ``javascript:`` runs on click."""
+    url = str(url or "").strip()
+    return url if url.lower().startswith(("http://", "https://")) else ""
