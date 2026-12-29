@@ -13,6 +13,7 @@ from datetime import date, timedelta
 
 import pytest
 from django.test import override_settings
+from django.utils.translation import trans_real
 
 from apps.factories import (
     ClubUserFactory,
@@ -158,3 +159,25 @@ def navbar_with_items(db):
     )
 
     return navbar
+
+
+# ---------------------------------------------------------------------------
+# Translation fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def add_translations(monkeypatch):
+    """
+    Add translations to a catalog for one test.
+
+    For strings that are not in the catalogs yet, or to keep a test free from
+    the wording of the catalogs.
+    """
+
+    def add(language, messages):
+        catalog = trans_real.translation(language)._catalog._catalogs[0]
+        for source, text in messages.items():
+            monkeypatch.setitem(catalog, source, text)
+
+    return add

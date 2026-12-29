@@ -10,6 +10,9 @@
 (function () {
   'use strict';
 
+  /* Translated texts, set on the script tag by admin_iconpicker_js() */
+  var messages = document.currentScript.dataset;
+
   /* ── Categorized FA 6 icon set (curated for club/event/social context) ── */
   var CATEGORIES = [
     { label: 'Transport', icons: [
@@ -159,7 +162,8 @@
     var toggleBtn = document.createElement('button');
     toggleBtn.type = 'button';
     toggleBtn.className = 'iconpicker__toggle';
-    toggleBtn.innerHTML = '<i class="fa-solid fa-icons"></i> Choose icon';
+    toggleBtn.innerHTML = '<i class="fa-solid fa-icons"></i> ';
+    toggleBtn.append(messages.msgChoose);
     toggleBtn.setAttribute('aria-expanded', 'false');
 
     /* Clear button */
@@ -167,7 +171,7 @@
     clearBtn.type = 'button';
     clearBtn.className = 'iconpicker__clear';
     clearBtn.innerHTML = '&times;';
-    clearBtn.title = 'Clear icon';
+    clearBtn.title = messages.msgClear;
     clearBtn.hidden = !input.value;
 
     /* Top bar */
@@ -186,7 +190,7 @@
     var search = document.createElement('input');
     search.type = 'text';
     search.className = 'iconpicker__search';
-    search.placeholder = 'Search icons…';
+    search.placeholder = messages.msgSearch;
     search.setAttribute('autocomplete', 'off');
     dropdown.appendChild(search);
 
@@ -194,6 +198,11 @@
     var grid = document.createElement('div');
     grid.className = 'iconpicker__grid';
     dropdown.appendChild(grid);
+
+    /* Always present, so that screen readers announce the "empty" message */
+    var status = document.createElement('div');
+    status.setAttribute('role', 'status');
+    dropdown.appendChild(status);
 
     buildGrid(grid, '', input, preview, dropdown, clearBtn);
 
@@ -241,7 +250,9 @@
   }
 
   function buildGrid(grid, filter, input, preview, dropdown, clearBtn) {
+    var status = dropdown.querySelector('[role="status"]');
     grid.innerHTML = '';
+    status.textContent = '';
     var shown = 0;
 
     function addCell(cls) {
@@ -292,8 +303,8 @@
     if (shown === 0) {
       var empty = document.createElement('div');
       empty.className = 'iconpicker__empty';
-      empty.textContent = 'No icons found';
-      grid.appendChild(empty);
+      empty.textContent = messages.msgEmpty;
+      status.appendChild(empty);
     }
   }
 

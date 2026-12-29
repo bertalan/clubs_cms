@@ -17,14 +17,23 @@
 
   if (!form || !locateBtn) return;
 
+  // The messages are translated in the template (data-msg-*). The symbol is
+  // hidden from screen readers.
+  function showStatus(symbol, text) {
+    var icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = symbol + ' ';
+    status.replaceChildren(icon, text);
+  }
+
   // ── "Near me" button click ──────────────────────────────────────
   locateBtn.addEventListener('click', function () {
     if (!navigator.geolocation) {
-      status.textContent = 'Geolocation not supported';
+      showStatus('⚠', status.dataset.msgUnsupported);
       return;
     }
 
-    status.textContent = '⏳ Detecting location…';
+    showStatus('⏳', status.dataset.msgDetecting);
     locateBtn.disabled = true;
 
     navigator.geolocation.getCurrentPosition(
@@ -45,9 +54,9 @@
       function onError(err) {
         locateBtn.disabled = false;
         if (err.code === err.PERMISSION_DENIED) {
-          status.textContent = '⚠ Location access denied';
+          showStatus('⚠', status.dataset.msgDenied);
         } else {
-          status.textContent = '⚠ Could not detect location';
+          showStatus('⚠', status.dataset.msgFailed);
         }
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
@@ -87,7 +96,7 @@
         if (data && data.address) {
           var place = data.address.city || data.address.town || data.address.village || data.address.county || '';
           if (place) {
-            status.textContent = '📍 ' + place;
+            showStatus('📍', place);
           }
         }
       })
