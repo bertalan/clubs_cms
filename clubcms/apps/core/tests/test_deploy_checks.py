@@ -5,7 +5,11 @@ Verifies that prod settings are secure and all deployment
 prerequisites are met without actually loading prod settings.
 """
 
+import gzip
 import os
+import re
+import stat
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -141,3 +145,195 @@ class TestSecurityMiddleware(TestCase):
             "django.middleware.clickjacking.XFrameOptionsMiddleware",
             settings.MIDDLEWARE,
         )
+
+
+# --------------------------------------------------------------------------
+# deploy/clubs.betabi.it: the bare metal deploy
+# --------------------------------------------------------------------------
+
+BARE_METAL = BASE_DIR / "deploy" / "clubs.betabi.it"
+SERVER_DIR = "/www/wwwroot/clubs.betabi.it"
+DUMP = """
+echo 'CREATE TABLE t ();'
+echo '-- PostgreSQL database dump complete'
+"""
+
+
+def _run_deploy(tmp_path, pg_dump=DUMP, env=""):
+    """
+    Run a copy of deploy.sh on a fake server under tmp_path.
+
+    Every command that reaches the network, the system or Django is a stub that
+    writes its arguments to a list. ``ssh`` runs the remote script in a local
+    bash, so the quoting of the heredoc is tested too.
+    """
+    server = tmp_path / "server"
+    (server / "clubcms" / "clubcms").mkdir(parents=True)
+    (server / "venv" / "bin").mkdir(parents=True)
+    (server / "venv" / "bin" / "activate").touch()
+    (server / ".env").write_text(
+        "DATABASE_URL=postgres://club:secret@127.0.0.1:5432/clubdb\n" + env
+    )
+
+    script = tmp_path / "deploy.sh"
+    script.write_text(
+        (BARE_METAL / "deploy.sh")
+        .read_text()
+        .replace(SERVER_DIR, str(server))
+        .replace("/var/log/clubcms", str(tmp_path / "log"))
+    )
+
+    stubs = {
+        "ssh": "exec bash",
+        "pg_dump": pg_dump,
+        "curl": "echo 200",
+        **dict.fromkeys(
+            ["git", "pip", "python", "chown", "systemctl", "systemd-run",
+             "journalctl", "ps", "sleep"],
+            "",
+        ),
+    }
+    calls = tmp_path / "calls"
+    (tmp_path / "bin").mkdir()
+    for name, body in stubs.items():
+        stub = tmp_path / "bin" / name
+        stub.write_text(f'#!/bin/bash\necho "{name} $*" >> "{calls}"\n{body}\n')
+        stub.chmod(0o755)
+
+    result = subprocess.run(
+        ["bash", str(script)],
+        env={"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    return result, calls.read_text().splitlines(), server
+
+
+@pytest.mark.parametrize(
+    "pg_dump",
+    [
+        "echo 'CREATE TABLE t ();'; echo 'server closed the connection' >&2; exit 1",
+        "exit 1",
+        "exit 0",
+        "echo 'CREATE TABLE t ();'",
+    ],
+    ids=["fails-halfway", "fails-at-once", "empty-dump", "truncated-dump"],
+)
+def test_deploy_stops_before_any_change_when_the_backup_fails(tmp_path, pg_dump):
+    result, calls, server = _run_deploy(tmp_path, pg_dump)
+
+    assert result.returncode != 0
+    assert "ERRORE: backup" in result.stdout
+    assert not [c for c in calls if c.startswith(("git pull", "pip", "python", "systemctl"))]
+    assert list((server / "backups").iterdir()) == []
+
+
+def test_deploy_shows_why_the_backup_failed(tmp_path):
+    result, _, _ = _run_deploy(tmp_path, "echo 'password rejected' >&2; exit 1")
+
+    assert "password rejected" in result.stdout
+
+
+def test_deploy_makes_the_backup_first(tmp_path):
+    result, calls, server = _run_deploy(tmp_path)
+
+    assert result.returncode == 0, result.stdout
+    steps = [
+        next(i for i, call in enumerate(calls) if call.startswith(step))
+        for step in ("pg_dump", "git pull", "pip install", "python manage.py migrate",
+                     "systemctl restart clubcms")
+    ]
+    assert steps == sorted(steps)
+    (backup,) = (server / "backups").iterdir()
+    assert re.fullmatch(r"db_\d{8}_\d{6}\.sql\.gz", backup.name)
+    assert "CREATE TABLE t" in gzip.decompress(backup.read_bytes()).decode()
+
+
+@pytest.mark.parametrize(
+    ("env", "folder"),
+    [
+        ("", "clubcms/clubcms/private_media"),  # .env older than the setting
+        (f"PRIVATE_MEDIA_ROOT={SERVER_DIR}/private_media\n", "private_media"),
+    ],
+    ids=["default", "from-env"],
+)
+def test_deploy_adds_the_private_media_folder(tmp_path, env, folder):
+    env = env.replace(SERVER_DIR, str(tmp_path / "server"))
+    result, calls, server = _run_deploy(tmp_path, env=env)
+
+    assert result.returncode == 0, result.stdout
+    private = server / folder
+    assert stat.S_IMODE(private.stat().st_mode) == 0o700
+    assert f"chown -R -h clubcms:www {private}" in calls
+    assert (server / ".env").read_text().endswith("/clubdb\n" + env)
+
+
+@pytest.mark.parametrize("value", ["/", "/srv/photos", SERVER_DIR + "/media"])
+def test_deploy_leaves_an_unexpected_private_media_folder_alone(tmp_path, value):
+    value = value.replace(SERVER_DIR, str(tmp_path / "server"))
+    result, calls, _ = _run_deploy(tmp_path, env=f"PRIVATE_MEDIA_ROOT={value}\n")
+
+    assert result.returncode == 0, result.stdout
+    assert "AVVISO: PRIVATE_MEDIA_ROOT" in result.stdout
+    assert not [c for c in calls if c.startswith("chown") and c.endswith(f" {value}")]
+
+
+def test_first_installation_creates_the_private_media_folder():
+    setup = (BARE_METAL / "deploy.sh").read_text().split("ENDSSH")[1]
+
+    assert 'chmod 700 "$DOMAIN_DIR/private_media"' in setup
+    assert re.search(r'chown -R -h clubcms:www .*"\$DOMAIN_DIR/private_media"', setup)
+
+
+def test_env_example_keeps_private_media_out_of_the_public_folders():
+    env = (BARE_METAL / ".env.example").read_text()
+
+    assert f"\nPRIVATE_MEDIA_ROOT={SERVER_DIR}/private_media\n" in env
+
+
+def _nginx_locations():
+    conf = (BARE_METAL / "nginx.conf").read_text()
+    return conf, dict(re.findall(r"\n    location ([^{]+) \{\n(.*?)\n    \}", conf, re.S))
+
+
+def test_nginx_hides_the_old_card_images():
+    _, locations = _nginx_locations()
+
+    assert "return 404;" in locations["^~ /media/members/"]
+    names = list(locations)
+    assert names.index("^~ /media/members/") < names.index("/media/")
+
+
+@pytest.mark.parametrize("path", ["/static/", "/media/"])
+def test_nginx_repeats_the_security_headers(path):
+    # A block with its own add_header does not inherit those of the server.
+    _, locations = _nginx_locations()
+
+    for header in (
+        "X-Content-Type-Options nosniff",
+        "X-Frame-Options DENY",
+        "Referrer-Policy strict-origin-when-cross-origin",
+        "Strict-Transport-Security",
+    ):
+        assert f"add_header {header}" in locations[path]
+
+
+def test_nginx_never_runs_an_uploaded_file_as_a_page():
+    conf, locations = _nginx_locations()
+
+    assert "add_header Content-Security-Policy $clubs_media_csp always;" in locations["/media/"]
+    pattern, policy = re.search(
+        r'map \$sent_http_content_type \$clubs_media_csp \{.*?"~\*(.+?)"\s+"(.+?)";', conf, re.S
+    ).groups()
+    assert policy == "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    for active in ("text/html", "image/svg+xml", "text/xml", "application/xhtml+xml"):
+        assert re.search(pattern, active)
+    for passive in ("image/jpeg", "application/pdf", "video/mp4"):
+        assert not re.search(pattern, passive)
+
+
+def test_nginx_does_not_know_the_private_media_folder():
+    conf, _ = _nginx_locations()
+
+    assert "private_media" not in conf
