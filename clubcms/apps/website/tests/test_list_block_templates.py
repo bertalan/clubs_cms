@@ -16,7 +16,7 @@ CASES = [
      ["CARD-TITLE", "CARD-TEXT"]),
     (B.StatsBlock, {"stats": [{"value": "1500+", "label": "STAT-LABEL"}]}, ["1500+", "STAT-LABEL"]),
     (B.CounterUpBlock, {"counters": [{"value": 42, "suffix": "km", "label": "COUNTER-LABEL"}]},
-     ["42", "COUNTER-LABEL"]),
+     [">42</span>", "COUNTER-LABEL"]),
     (B.TabsBlock, {"tabs": [{"title": "TAB-TITLE", "content": "<p>TAB-BODY</p>"}]}, ["TAB-TITLE", "TAB-BODY"]),
     (B.AccordionBlock, {"items": [{"title": "ACC-TITLE", "content": "<p>ACC-BODY</p>"}]},
      ["ACC-TITLE", "ACC-BODY"]),
