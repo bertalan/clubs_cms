@@ -224,11 +224,12 @@ def get_article_schema(page, request, site_settings=None):
     # Author
     author = getattr(page, "author", None)
     if author:
-        full_name = author.get_full_name() if hasattr(author, "get_full_name") else str(author)
-        if full_name:
+        # No viewer: this data is for search engines, whoever opens the page
+        name = author.get_visible_name()
+        if name:
             schema["author"] = {
                 "@type": "Person",
-                "name": full_name,
+                "name": name,
             }
 
     # Publisher (organization)
