@@ -269,6 +269,19 @@ def test_position_of_a_waiting_photo_is_kept_for_its_author_too(clean):
     assert upload.is_pending and upload.file
 
 
+def test_photo_of_a_deleted_member_is_named_for_the_staff(clean):
+    upload = _older_upload(is_approved=True, title="Mario Rossi")
+    image = upload.image
+    upload.uploaded_by.delete()  # and the record with it, not the public image
+    ImageFactory()  # without a position
+
+    for output in (clean(), clean("--apply")):
+        (line,) = [text for text in output.splitlines() if text.startswith("Image ")]
+        assert line.startswith(f"Image {image.pk}: ") and "Mario Rossi" not in output
+        assert "Other public images with a position in the file: 1" in output
+        assert "45.5" not in output and "9.25" not in output
+
+
 # ---------------------------------------------------------------------------
 # The notice to the authors
 # ---------------------------------------------------------------------------

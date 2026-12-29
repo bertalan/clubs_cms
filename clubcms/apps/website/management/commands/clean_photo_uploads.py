@@ -11,8 +11,9 @@ data, before anybody approved them. This command
   that nobody has published yet: publishing the page makes it public again;
 - replaces the file of the approved photos, and of the cover images of published
   contributions, that carry a GPS position with a copy without metadata;
-- counts the other images of the library with a GPS position, for the staff to
-  decide. It does not change them.
+- lists the other images of the library with a GPS position, for the staff to
+  replace. It does not change them. Some can be photos of members who are gone:
+  their record was deleted with the member.
 
 The position of a waiting or approved photo is saved for its author only, who has
 90 days to confirm it, and one notice tells each author. The output never shows
@@ -93,7 +94,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Published photos with a position in the file: {published}")
         found += published
 
-        self._count_other_images()
+        self._list_other_images()
         if self.unreadable:
             self.stdout.write(f"Published photos that cannot be read: {self.unreadable}")
 
@@ -243,13 +244,20 @@ class Command(BaseCommand):
             approved_at=page.first_published_at,
         )
 
-    def _count_other_images(self):
-        """Count, without changing them, the images that no member sent for approval."""
+    def _list_other_images(self):
+        """
+        List, without changing them, the images without the record of an upload.
+
+        Without titles, which can hold a name.
+        """
         others = get_image_model().objects.filter(photo_uploads=None)
-        count = sum(
-            self._has_position(image)
-            for image in others.exclude(pk__in=self.covers).iterator()
-        )
+        count = 0
+        for image in others.exclude(pk__in=self.covers).order_by("pk").iterator():
+            if self._has_position(image):
+                count += 1
+                self.stdout.write(
+                    f"Image {image.pk}: position in the public file, replace it by hand"
+                )
         self.stdout.write(
             f"Other public images with a position in the file: {count} (not changed)"
         )
