@@ -147,6 +147,22 @@ def test_dates_and_status_are_updated_without_a_new_approval(approved, changes):
         assert event.event_status == "EventCancelled"
 
 
+def test_text_stored_by_an_earlier_filter_keeps_its_approval(approved, sync):
+    """bleach left the entities as the partner wrote them."""
+    event = approved({"description": "<p>Citt&agrave; &quot;aperta&quot;</p>"})
+    ExternalEvent.objects.update(
+        description="<p>Citt&agrave; &quot;aperta&quot;</p>", is_approved=True
+    )
+    sync(event.source_club, [{
+        "id": "1", "event_name": "Rally", "start_date": "2099-05-01T10:00:00+00:00",
+        "description": "<p>Citt&agrave; &quot;aperta&quot;</p>", "location_name": "Square",
+        "detail_url": "https://partner.example/1/",
+    }])
+    event.refresh_from_db()
+    assert event.description == '<p>Città "aperta"</p>'
+    assert event.is_approved
+
+
 @pytest.mark.parametrize("is_approved", [True, False])
 def test_automatic_import_never_asks_again(approved, is_approved):
     assert approved(CONTENT, auto_import=True, is_approved=is_approved).is_approved is is_approved

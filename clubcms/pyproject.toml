@@ -16,7 +16,7 @@ dependencies = [
     "pillow>=10.0",
     "django-taggit>=5.0",
     "django-modelcluster>=6.0",
-    "bleach>=6.0",
+    "nh3>=0.3.8",
 ]
 
 [project.optional-dependencies]
