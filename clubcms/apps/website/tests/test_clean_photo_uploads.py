@@ -10,9 +10,10 @@ import pytest
 from django.core import mail
 from django.core.files.base import ContentFile
 from django.core.management import CommandError, call_command
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.formats import date_format
 from wagtail.images import get_image_model
-from wagtail.models import Collection, Page, ReferenceIndex
+from wagtail.models import Collection, Locale, Page, ReferenceIndex
 
 from apps.core.images import has_gps
 from apps.factories import (
@@ -295,6 +296,29 @@ def test_each_author_gets_one_notice(clean):
         (author.pk, "in_app", "sent"),
         (other.pk, "in_app", "sent"),
     }
+
+
+def test_the_notice_has_the_language_of_the_member_emails(clean, settings):
+    settings.MEMBER_EMAIL_LANGUAGE = "it"
+    gallery = Page.objects.get(depth=2).add_child(
+        instance=GalleryPage(title="Gallery", slug="gallery")
+    )
+    italian, _ = Locale.objects.get_or_create(language_code="it")
+    gallery.copy_for_translation(italian, copy_parents=True, alias=True)
+    _older_upload(is_approved=True)  # its author never chose a language
+
+    clean("--apply")
+
+    with translation.override("it"):
+        deadline = date_format(_in_90_days())
+    with translation.override("en"):
+        assert deadline != date_format(_in_90_days())
+    (message,) = mail.outbox
+    assert deadline in message.body
+    assert '<html lang="it">' in message.alternatives[0].content
+    in_app = NotificationQueue.objects.get(channel="in_app")
+    assert deadline in in_app.body
+    assert "/it/" in in_app.url and in_app.url.endswith("/my-uploads/")
 
 
 # ---------------------------------------------------------------------------

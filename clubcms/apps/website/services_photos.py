@@ -12,10 +12,14 @@ from django.contrib.auth import get_user_model
 from django.db.models import Min, Q
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, override
 
 from apps.notifications.models import NotificationQueue
-from apps.notifications.services import create_notification, send_email_notification
+from apps.notifications.services import (
+    create_notification,
+    get_email_language,
+    send_email_notification,
+)
 from apps.website.models import GalleryPage
 from apps.website.models.uploads import PhotoUpload
 
@@ -51,26 +55,37 @@ def authors_to_ask(author_ids=()):
 
 
 def ask_author(author):
-    """Send one notice, whatever the number of photos, without any position."""
+    """
+    Send one notice, whatever the number of photos, without any position.
+
+    In the language of the author's emails, not of the command that calls it.
+    """
     deadline = PhotoUpload.objects.filter(
         uploaded_by=author, position_confirm_by__gte=timezone.localdate()
     ).aggregate(first=Min("position_confirm_by"))["first"]
     gallery = GalleryPage.objects.live().first()
-    notices = create_notification(
-        notification_type=NOTICE,
-        title=_("Do you want to keep the place of your photos?"),
-        body=_(
-            "Some photos you sent to the site contained the place where they were "
-            "taken. The place is no longer in the published files: it is saved in the "
-            "site, and only you see it. In your uploads you can choose to keep it or "
-            "to delete it. If you do not answer by %(date)s, it is deleted."
+    with override(get_email_language(author)):
+        if gallery:
+            gallery = gallery.localized
+        notices = create_notification(
+            notification_type=NOTICE,
+            title=_("Do you want to keep the place of your photos?"),
+            body=_(
+                "Some photos you sent to the site contained the place where they were "
+                "taken. The place is no longer in the published files: it is saved in "
+                "the site, and only you see it. In your uploads you can choose to keep "
+                "it or to delete it. If you do not answer by %(date)s, it is deleted."
+            )
+            % {"date": date_format(deadline)},
+            url=(
+                gallery.full_url + gallery.reverse_subpage("my_uploads")
+                if gallery
+                else ""
+            ),
+            recipients=[author],
+            channels=["email", "in_app"],
+            scheduled_for=timezone.now(),  # not in a digest: there is a deadline
         )
-        % {"date": date_format(deadline)},
-        url=gallery.full_url + gallery.reverse_subpage("my_uploads") if gallery else "",
-        recipients=[author],
-        channels=["email", "in_app"],
-        scheduled_for=timezone.now(),  # not in a digest: there is a deadline
-    )
     # Delivered here, because no schedule processes the notification queue.
     for notice in notices:
         if notice.channel == "email":
