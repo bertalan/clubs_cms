@@ -7,6 +7,7 @@ contact unlock tracking.
 """
 
 import logging
+import math
 import uuid
 
 from django.conf import settings
@@ -123,7 +124,10 @@ class MutualAidPage(RoutablePageMixin, Page):
         v = value.strip()
         if "," in v and "." not in v:
             v = v.replace(",", ".")
-        return float(v)
+        number = float(v)
+        if not math.isfinite(number):  # float() accepts "inf" and "nan"
+            raise ValueError("not a number")
+        return number
 
     @staticmethod
     def _is_active_member(user):
