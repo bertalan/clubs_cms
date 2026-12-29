@@ -13,7 +13,7 @@ from datetime import date, timedelta
 
 import pytest
 from django.test import override_settings
-from django.utils.translation import trans_real
+from django.utils.translation import deactivate, trans_real
 
 from apps.factories import (
     ClubUserFactory,
@@ -35,6 +35,13 @@ def temporary_media_root(tmp_path_factory):
         PRIVATE_MEDIA_ROOT=tmp_path_factory.mktemp("private_media"),
     ):
         yield
+
+
+@pytest.fixture(autouse=True)
+def default_language():
+    """Drop the language that a request leaves active in the thread."""
+    yield
+    deactivate()
 
 
 # ---------------------------------------------------------------------------
