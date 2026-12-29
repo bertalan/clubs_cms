@@ -27,7 +27,7 @@ docker compose exec web python manage.py createsuperuser
 
 # Demo content, only on an empty site
 docker compose exec web python manage.py build_demo_db
-docker compose exec web python manage.py load_demo --lang en --primary --flush
+docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
 ```
 
 The site is at <http://localhost:8888/en/> and the admin at <http://localhost:8888/admin/>.

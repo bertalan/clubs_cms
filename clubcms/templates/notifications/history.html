@@ -44,7 +44,7 @@
                         {% endif %}
                     </div>
                     <time class="page-notification-history__time" datetime="{{ notification.sent_at|date:'c' }}">
-                        {{ notification.sent_at|timesince }} {% trans "ago" %}
+                        {% blocktrans with time=notification.sent_at|timesince %}{{ time }} ago{% endblocktrans %}
                     </time>
                 </article>
             </li>

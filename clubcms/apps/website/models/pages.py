@@ -36,6 +36,7 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 # ---------------------------------------------------------------------------
 # StreamField block imports from apps.website.blocks (created by AG-3)
 # ---------------------------------------------------------------------------
+from apps.core.page_access import visible_pages
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
 from apps.website.panels import PendingCoverPanel
 
@@ -447,7 +448,7 @@ class NewsIndexPage(Page):
         context = super().get_context(request, *args, **kwargs)
 
         all_news = (
-            NewsPage.objects.live()
+            visible_pages(NewsPage.objects.all(), request)
             .descendant_of(self)
             .order_by("-display_date", "-first_published_at")
         )
@@ -655,7 +656,7 @@ class EventsPage(Page):
         now = timezone.now()
 
         events_qs = (
-            EventDetailPage.objects.live()
+            visible_pages(EventDetailPage.objects.all(), request)
             .descendant_of(self)
         )
 
@@ -667,11 +668,6 @@ class EventsPage(Page):
         else:
             events_qs = events_qs.filter(start_date__gte=now).order_by("start_date")
 
-        # Text search
-        search_query = request.GET.get("q", "").strip()
-        if search_query:
-            events_qs = events_qs.search(search_query)
-
         # Filtering
         category_slug = request.GET.get("category")
         tag = request.GET.get("tag")
@@ -680,6 +676,13 @@ class EventsPage(Page):
             events_qs = events_qs.filter(category__slug=category_slug)
         if tag:
             events_qs = events_qs.filter(tags__slug=tag)
+
+        # Text search: last, because its results cannot be filtered. It accepts
+        # only filters on indexed fields, so the ones above become a list of ids.
+        search_query = request.GET.get("q", "").strip()
+        if search_query:
+            found = list(events_qs.values_list("pk", flat=True))
+            events_qs = EventDetailPage.objects.filter(pk__in=found).search(search_query)
 
         # Pagination
         paginator = Paginator(events_qs, 12)
@@ -1505,6 +1508,7 @@ class EventsAreaPage(RoutablePageMixin, Page):
         qs = (
             EventFavorite.objects.filter(
                 user=request.user,
+                event__in=visible_pages(EventDetailPage.objects.all(), request),
                 event__start_date__gte=now,
             )
             .select_related("event")
@@ -1547,6 +1551,7 @@ class EventsAreaPage(RoutablePageMixin, Page):
         qs = (
             EventFavorite.objects.filter(
                 user=request.user,
+                event__in=visible_pages(EventDetailPage.objects.all(), request),
                 event__start_date__lt=now,
             )
             .select_related("event")
@@ -2048,7 +2053,7 @@ class GalleryPage(RoutablePageMixin, Page):
             )
 
         if request.method == "POST":
-            form = PhotoUploadForm(request.POST, request.FILES)
+            form = PhotoUploadForm(request.POST, request.FILES, request=request)
             if form.is_valid():
                 files = zip(
                     form.cleaned_data["photos"],
@@ -2085,14 +2090,14 @@ class GalleryPage(RoutablePageMixin, Page):
                     request,
                     "website/uploads/upload_photo.html",
                     {
-                        "form": PhotoUploadForm(),
+                        "form": PhotoUploadForm(request=request),
                         "success": True,
                         "uploads_count": uploads_created,
                         "page": self,
                     },
                 )
         else:
-            form = PhotoUploadForm()
+            form = PhotoUploadForm(request=request)
 
         from django.shortcuts import render
         return render(

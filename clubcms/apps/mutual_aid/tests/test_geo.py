@@ -34,6 +34,11 @@ class TestParseFloatLocale:
     def test_whitespace_stripped(self):
         assert _parse_float_locale("  45.6  ") == pytest.approx(45.6)
 
+    @pytest.mark.parametrize("value", ["inf", "-inf", "nan", "1e999"])
+    def test_not_a_position(self, value):
+        with pytest.raises(ValueError):
+            _parse_float_locale(value)
+
     def test_dot_and_comma_kept_as_is(self):
         """If both dot and comma present (unlikely but defensive), don't replace."""
         # "1,234.56" → float("1,234.56") would fail, but shouldn't mangle

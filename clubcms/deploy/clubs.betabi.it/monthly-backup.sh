@@ -26,11 +26,13 @@ fail() {
 
 [[ "${DATABASE_URL:-}" =~ ^postgres(ql)?://([^:@/]+):([^@/]+)@([^:/]+)(:([0-9]+))?/([^?/]+) ]] \
     || fail "DATABASE_URL is missing or is not a PostgreSQL address"
-db_user="${BASH_REMATCH[2]}"
-db_password="${BASH_REMATCH[3]}"
 db_host="${BASH_REMATCH[4]}"
 db_port="${BASH_REMATCH[6]:-5432}"
 db_name="${BASH_REMATCH[7]}"
+# pg_dump wants the plain values: in the address they may be encoded (%40 is @).
+decode() { python3 -c 'import sys, urllib.parse as u; print(u.unquote(sys.stdin.read().rstrip("\n")))'; }
+db_user="$(echo "${BASH_REMATCH[2]}" | decode)"
+db_password="$(echo "${BASH_REMATCH[3]}" | decode)"
 
 mkdir -p "$BACKUP_DIR"
 backup="$BACKUP_DIR/monthly_$(date +%Y-%m).sql.gz"

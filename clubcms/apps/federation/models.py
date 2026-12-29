@@ -24,7 +24,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
 from apps.core.seo import dump_json_ld
-from apps.federation.utils import generate_public_key, generate_secret_key
+from apps.federation.utils import generate_public_key, generate_secret_key, web_address
 from apps.website.blocks import BODY_BLOCKS, FAQBlock, TimelineBlock
 
 logger = logging.getLogger(__name__)
@@ -249,9 +249,11 @@ class ExternalEvent(models.Model):
         verbose_name=_("Approved"),
         help_text=_(
             "The event appears in the partner events list and in site search "
-            "only if it is approved and not hidden. Every sync resets "
-            "this box to the partner club's \"Publish imported events "
-            "immediately\" setting."
+            "only if it is approved and not hidden. The partner club's "
+            "\"Publish imported events immediately\" setting fills this box "
+            "when the event first arrives. If that setting is off, a sync "
+            "clears the box when the partner changes the name, description, "
+            "venue, address, image or link."
         ),
     )
     is_hidden = models.BooleanField(
@@ -277,6 +279,14 @@ class ExternalEvent(models.Model):
 
     def __str__(self):
         return f"{self.event_name} ({self.source_club.short_code})"
+
+    @classmethod
+    def from_db(cls, *args, **kwargs):
+        # Older versions saved the partner's links without a check.
+        event = super().from_db(*args, **kwargs)
+        for name in {"image_url", "detail_url"} - event.get_deferred_fields():
+            setattr(event, name, web_address(getattr(event, name)))
+        return event
 
 
 class ExternalEventInterest(models.Model):
@@ -595,6 +605,17 @@ class FederationInfoPage(RoutablePageMixin, Page):
             },
         )
 
+    @staticmethod
+    def _get_event(club_code, event_id):
+        """The event for every route: 404 unless it is approved and not hidden."""
+        return get_object_or_404(
+            ExternalEvent.objects.select_related("source_club"),
+            source_club__short_code=club_code,
+            pk=event_id,
+            is_approved=True,
+            is_hidden=False,
+        )
+
     # ------------------------------------------------------------------
     # Route: event detail
     # ------------------------------------------------------------------
@@ -602,13 +623,7 @@ class FederationInfoPage(RoutablePageMixin, Page):
     @route(r"^events/(?P<club_code>[\w-]+)/(?P<event_id>[0-9a-f-]+)/$", name="event_detail")
     @method_decorator(login_required)
     def event_detail_view(self, request, club_code, event_id):
-        event = get_object_or_404(
-            ExternalEvent.objects.select_related("source_club"),
-            source_club__short_code=club_code,
-            pk=event_id,
-            is_approved=True,
-            is_hidden=False,
-        )
+        event = self._get_event(club_code, event_id)
 
         user = request.user
         user_interest = None
@@ -662,12 +677,7 @@ class FederationInfoPage(RoutablePageMixin, Page):
         if not _is_active_member(request.user):
             return HttpResponseForbidden("Active membership required")
 
-        event = get_object_or_404(
-            ExternalEvent,
-            source_club__short_code=club_code,
-            pk=event_id,
-            is_approved=True,
-        )
+        event = self._get_event(club_code, event_id)
 
         interest_level = request.POST.get("interest_level", "")
 
@@ -705,12 +715,7 @@ class FederationInfoPage(RoutablePageMixin, Page):
         if not _is_active_member(request.user):
             return HttpResponseForbidden("Active membership required")
 
-        event = get_object_or_404(
-            ExternalEvent,
-            source_club__short_code=club_code,
-            pk=event_id,
-            is_approved=True,
-        )
+        event = self._get_event(club_code, event_id)
 
         content = request.POST.get("content", "").strip()
         if not content:
@@ -778,8 +783,7 @@ class FederationInfoPage(RoutablePageMixin, Page):
             ExternalEventComment,
             pk=comment_id,
             user=request.user,
-            external_event__source_club__short_code=club_code,
-            external_event__pk=event_id,
+            external_event=self._get_event(club_code, event_id),
         )
 
         comment.is_deleted = True

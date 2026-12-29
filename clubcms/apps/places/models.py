@@ -11,6 +11,8 @@ from wagtail.models import Orderable, Page
 from wagtail.search import index
 from wagtail.snippets.models import register_snippet
 
+from apps.core.page_access import visible_pages
+
 
 # ---------------------------------------------------------------------------
 # Tassonomia
@@ -103,8 +105,7 @@ class PlaceIndexPage(Page):
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
         places = (
-            PlacePage.objects.live()
-            .public()
+            visible_pages(PlacePage.objects.all(), request)
             .descendant_of(self)
             .order_by("title")
         )
@@ -497,8 +498,17 @@ class RoutePage(Page):
         verbose_name = _("Route")
         verbose_name_plural = _("Routes")
 
-    def get_ordered_stops(self):
-        return self.route_stops.select_related("place").order_by("sort_order")
+    def get_context(self, request, *args, **kwargs):
+        context = super().get_context(request, *args, **kwargs)
+        context["stops"] = self.get_ordered_stops(request)
+        return context
+
+    def get_ordered_stops(self, request=None):
+        """Stops whose page the visitor can open; without a request, public ones."""
+        stops = self.route_stops.select_related("place").order_by("sort_order")
+        places = PlacePage.objects.filter(pk__in=[stop.place_id for stop in stops])
+        visible = set(visible_pages(places, request).values_list("pk", flat=True))
+        return [stop for stop in stops if stop.place_id in visible]
 
     def get_duration_display(self):
         """Durata leggibile (es. '2h 30min')."""

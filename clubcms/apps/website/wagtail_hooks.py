@@ -12,7 +12,7 @@ from django.utils.translation import gettext_lazy as _
 
 from wagtail import hooks
 from wagtail.admin import messages
-from wagtail.admin.menu import MenuItem
+from wagtail.admin.menu import AdminOnlyMenuItem
 from wagtail.admin.viewsets.base import ViewSetGroup
 
 from apps.website.admin_newsletter import (
@@ -79,7 +79,7 @@ def register_newsletter_admin_urls():
 
 @hooks.register("register_settings_menu_item")
 def register_maintenance_menu_item():
-    return MenuItem(
+    return AdminOnlyMenuItem(
         _("Maintenance"),
         reverse("maintenance_admin"),
         icon_name="cog",

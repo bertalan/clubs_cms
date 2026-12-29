@@ -98,7 +98,7 @@ class ThemeRenderTests(TestCase):
             patch("apps.core.demo.loader.DemoLoader._load_members", _noop_members),
             patch("apps.core.demo.loader.DemoLoader._load_aid_requests", _noop_aid),
         ):
-            call_command("load_demo", lang="en", primary=True, flush=True, verbosity=0)
+            call_command("load_demo", lang="en", primary=True, flush=True, apply=True, verbosity=0)
 
     def _set_theme(self, theme_name):
         site = Site.objects.filter(is_default_site=True).first()
@@ -155,7 +155,7 @@ class A11yBasicTests(TestCase):
             patch("apps.core.demo.loader.DemoLoader._load_members", _noop_members),
             patch("apps.core.demo.loader.DemoLoader._load_aid_requests", _noop_aid),
         ):
-            call_command("load_demo", lang="en", primary=True, flush=True, verbosity=0)
+            call_command("load_demo", lang="en", primary=True, flush=True, apply=True, verbosity=0)
 
     def test_html_lang_attribute_present(self):
         resp = self.client.get("/en/", follow=True)
@@ -227,7 +227,7 @@ class ContactPageHeaderTests(TestCase):
             patch("apps.core.demo.loader.DemoLoader._load_members", _noop_members),
             patch("apps.core.demo.loader.DemoLoader._load_aid_requests", _noop_aid),
         ):
-            call_command("load_demo", lang="en", primary=True, flush=True, verbosity=0)
+            call_command("load_demo", lang="en", primary=True, flush=True, apply=True, verbosity=0)
 
     def test_contact_page_has_centered_header(self):
         """Contact page must use shared centered header, not hero."""

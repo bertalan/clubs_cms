@@ -9,6 +9,7 @@ import pytest
 from django.utils import timezone
 from wagtail.models import Page
 
+from apps.core.models import SearchPage
 from apps.factories import ExternalEventFactory, FederatedClubFactory
 from apps.federation.models import ExternalEvent, FederationInfoPage
 from apps.federation.sync.tasks import sync_club_events
@@ -34,7 +35,22 @@ def test_partner_event_cannot_close_the_json_ld_script(client, active_member):
     assert "</script><script>alert(" not in content
 
 
-def test_sync_keeps_only_web_addresses(monkeypatch):
+@pytest.fixture
+def sync(monkeypatch):
+    """Return a function that synchronises *club*, whose site answers *events*."""
+
+    def run(club, events):
+        monkeypatch.setattr(
+            urllib.request,
+            "urlopen",
+            lambda *args, **kwargs: io.BytesIO(json.dumps({"events": events}).encode()),
+        )
+        sync_club_events(str(club.pk))
+
+    return run
+
+
+def test_sync_keeps_only_web_addresses(sync):
     club = FederatedClubFactory(outbound_key="pk_x", outbound_secret="sk_x")
     start = (timezone.now() + timedelta(days=3)).isoformat()
     links = {
@@ -45,16 +61,121 @@ def test_sync_keeps_only_web_addresses(monkeypatch):
         {"id": key, "event_name": key, "start_date": start, "detail_url": link, "image_url": link}
         for key, link in links.items()
     ]
-    monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
-        lambda *args, **kwargs: io.BytesIO(json.dumps({"events": events}).encode()),
-    )
-
-    sync_club_events(str(club.pk))
+    sync(club, events)
 
     saved = ExternalEvent.objects.values_list("external_id", "detail_url", "image_url")
     assert set(saved) == {
         ("bad", "", ""),
         ("good", links["good"], links["good"]),
     }
+
+
+@pytest.mark.parametrize("auto_import", [True, False])
+def test_sync_keeps_the_decisions_of_the_staff(sync, auto_import):
+    club = FederatedClubFactory(
+        outbound_key="pk_x", outbound_secret="sk_x", auto_import=auto_import
+    )
+    event = {
+        "id": "1",
+        "event_name": "Old name",
+        "start_date": (timezone.now() + timedelta(days=3)).isoformat(),
+    }
+    sync(club, [event])
+    saved = ExternalEvent.objects.get()
+    assert (saved.is_approved, saved.is_hidden) == (auto_import, False)
+
+    # Staff decide the opposite of the club setting, and hide the event.
+    ExternalEvent.objects.update(is_approved=not auto_import, is_hidden=True)
+    sync(club, [{**event, "event_status": "EventCancelled"}])
+    saved.refresh_from_db()
+    assert saved.event_status == "EventCancelled"
+    assert (saved.is_approved, saved.is_hidden) == (not auto_import, True)
+
+
+# What a partner can write freely, or point at another site.
+CONTENT = {
+    "event_name": "Buy now",
+    "description": "<p>Buy now</p>",
+    "location_name": "Buy now",
+    "location_address": "Buy now",
+    "image_url": "https://partner.example/other.jpg",
+    "detail_url": "https://other.example/",
+}
+# What visitors must know at once.
+FACTS = {
+    "start_date": "2099-05-02T10:00:00+00:00",
+    "end_date": "2099-05-03T10:00:00+00:00",
+    "location_lat": 45.5,
+    "location_lon": 9.5,
+    "event_status": "EventCancelled",
+}
+
+
+@pytest.fixture
+def approved(sync):
+    """Synchronise an event, let staff approve it, then sync it with *changes*."""
+
+    def run(changes, auto_import=False, is_approved=True):
+        club = FederatedClubFactory(
+            outbound_key="pk_x", outbound_secret="sk_x", auto_import=auto_import
+        )
+        event = {
+            "id": "1", "event_name": "Rally", "start_date": "2099-05-01T10:00:00+00:00",
+            "description": "<p>Come</p>", "location_name": "Square",
+            "detail_url": "https://partner.example/1/",
+        }
+        sync(club, [event])
+        ExternalEvent.objects.update(is_approved=is_approved)
+        sync(club, [{**event, **changes}])
+        return ExternalEvent.objects.get()
+
+    return run
+
+
+@pytest.mark.parametrize("field", CONTENT)
+def test_new_content_waits_for_a_new_approval(approved, field):
+    event = approved({field: CONTENT[field]})
+    assert getattr(event, field) == CONTENT[field]
+    assert not event.is_approved
+
+
+@pytest.mark.parametrize("changes", [{}, *({name: value} for name, value in FACTS.items())])
+def test_dates_and_status_are_updated_without_a_new_approval(approved, changes):
+    event = approved(changes)
+    assert event.is_approved
+    if "event_status" in changes:
+        assert event.event_status == "EventCancelled"
+
+
+@pytest.mark.parametrize("is_approved", [True, False])
+def test_automatic_import_never_asks_again(approved, is_approved):
+    assert approved(CONTENT, auto_import=True, is_approved=is_approved).is_approved is is_approved
+
+
+# ---------------------------------------------------------------------------
+# Links saved by older versions
+# ---------------------------------------------------------------------------
+
+
+def test_a_stored_link_that_runs_code_is_not_shown(client, active_member, settings):
+    settings.FEDERATION_ENABLED = True
+    event = ExternalEventFactory(event_name="Raduno")
+    ExternalEvent.objects.update(detail_url="javascript:alert(1)", image_url="data:text/html,x")
+    home = Page.objects.get(depth=2)
+    page = home.add_child(instance=FederationInfoPage(title="F", slug="federation-x"))
+    search = home.add_child(instance=SearchPage(title="Search", slug="search-x"))
+    client.force_login(active_member)
+
+    for url in (
+        page.url + page.reverse_subpage(
+            "event_detail", args=[event.source_club.short_code, event.pk]),
+        page.url + page.reverse_subpage("events_list"),
+        search.url + "?q=Raduno",
+    ):
+        html = client.get(url).content.decode()
+        assert "Raduno" in html
+        assert "javascript:alert" not in html
+        assert "data:text/html" not in html
+
+    for event in (ExternalEvent.objects.get(), ExternalEvent.objects.only("event_name").get()):
+        assert (event.detail_url, event.image_url) == ("", "")

@@ -11,11 +11,14 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.translation import gettext, override
 
 from .models import NotificationQueue, PushSubscription
 from .services import (
     build_digest_html,
     create_notification,
+    get_email_language,
     send_email_notification,
     send_push_notification,
 )
@@ -139,7 +142,11 @@ def send_daily_digest():
             if not notifications:
                 continue
 
-            html_body = build_digest_html(user, notifications)
+            with override(get_email_language(user)):
+                html_body = build_digest_html(user, notifications)
+                subject = gettext("Daily digest - {date}").format(
+                    date=date_format(timezone.localdate(now))
+                )
             text_lines = [f"- {n.title}: {n.body}" for n in notifications]
             text_body = "\n".join(text_lines)
 
@@ -147,7 +154,7 @@ def send_daily_digest():
                 django_settings, "WAGTAIL_SITE_NAME", "Club CMS"
             )
             msg = EmailMultiAlternatives(
-                subject=f"[{site_name}] Daily digest - {now.strftime('%d/%m/%Y')}",
+                subject=f"[{site_name}] {subject}",
                 body=text_body,
                 from_email=django_settings.DEFAULT_FROM_EMAIL,
                 to=[user.email],
@@ -213,7 +220,11 @@ def send_weekly_digest():
             if not notifications:
                 continue
 
-            html_body = build_digest_html(user, notifications)
+            with override(get_email_language(user)):
+                html_body = build_digest_html(user, notifications)
+                subject = gettext("Weekly digest - {date}").format(
+                    date=date_format(timezone.localdate(now))
+                )
             text_lines = [f"- {n.title}: {n.body}" for n in notifications]
             text_body = "\n".join(text_lines)
 
@@ -221,7 +232,7 @@ def send_weekly_digest():
                 django_settings, "WAGTAIL_SITE_NAME", "Club CMS"
             )
             msg = EmailMultiAlternatives(
-                subject=f"[{site_name}] Weekly digest - {now.strftime('%d/%m/%Y')}",
+                subject=f"[{site_name}] {subject}",
                 body=text_body,
                 from_email=django_settings.DEFAULT_FROM_EMAIL,
                 to=[user.email],

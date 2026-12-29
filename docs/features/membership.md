@@ -8,7 +8,8 @@ issue a card.
 
 1. The user chooses a product on the membership plans page and sends a request. The site
    takes no online payment for memberships.
-2. Staff approve or reject the request in the Wagtail admin.
+2. Staff approve or reject the request in the Wagtail admin. This needs the permission to
+   change membership requests.
 3. An approval adds the product to the user and extends the expiry date by the validity of
    the product. If the membership is still valid, the new period starts from the current
    expiry date. A user without a card number gets one.
@@ -17,8 +18,8 @@ A request is pending, approved, rejected or cancelled. Users see only their own 
 and can cancel the pending ones.
 
 Staff can also issue, renew, suspend, reactivate or terminate a card from the user's page
-in the admin. A suspended or terminated card makes the member inactive, whatever the expiry
-date says.
+in the admin, with the permission to change users. A suspended or terminated card makes the
+member inactive, whatever the expiry date says.
 
 ## The card
 

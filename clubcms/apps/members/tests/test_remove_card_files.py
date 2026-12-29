@@ -34,12 +34,12 @@ def test_lists_without_deleting_by_default(card_files):
     output = run()
 
     assert "2 card images" in output
-    assert "--delete" in output
+    assert "--apply" in output
     assert all(path.exists() for path in card_files)
 
 
-def test_delete_removes_images_and_empty_folders(card_files, media_root):
-    output = run("--delete")
+def test_apply_removes_images_and_empty_folders(card_files, media_root):
+    output = run("--apply")
 
     assert "Deleted 2 card images" in output
     assert not (media_root / "members").exists()
@@ -53,7 +53,7 @@ def test_other_files_are_kept_and_reported(card_files, media_root, name):
     sibling = media_root / "members" / "photo.png"
     sibling.write_bytes(b"png")
 
-    output = run("--delete")
+    output = run("--apply")
 
     assert other.exists()
     assert sibling.exists()
@@ -73,10 +73,10 @@ def test_linked_folders_are_refused(media_root, tmp_path_factory, link):
     path.symlink_to(outside)
 
     with pytest.raises(CommandError, match=str(path)):
-        run("--delete")
+        run("--apply")
 
     assert all(target.exists() for target in targets)
 
 
 def test_nothing_to_do(media_root):
-    assert "No card images" in run("--delete")
+    assert "No card images" in run("--apply")

@@ -36,7 +36,7 @@
     {% endif %}
 
     <div style="margin-top: 1.5rem; display: flex; gap: 1rem; align-items: center;">
-        {% if newsletter.status != "sent" %}
+        {% if newsletter.status != "sent" and perms.website.change_sentnewsletter %}
         <a href="{% url 'newsletter_send' newsletter.pk %}" class="button button-small" style="display: inline-flex; align-items: center; gap: 0.4em;">
             <svg class="icon icon-mail" aria-hidden="true" style="width: 1em; height: 1em;"><use href="#icon-mail"></use></svg>
             {% trans "Send / Schedule" %}

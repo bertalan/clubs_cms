@@ -162,7 +162,7 @@ up() {
     echo "ClubCMS is running: http://localhost:$PORT/"
     if [ -n "$new_database" ]; then
         echo "The database is empty. For demo content (downloads photos):"
-        echo "  $0 manage load_demo --lang it --primary --flush"
+        echo "  $0 manage load_demo --lang it --primary --flush --apply"
         echo "  $0 manage load_demo --lang en"
     fi
 }

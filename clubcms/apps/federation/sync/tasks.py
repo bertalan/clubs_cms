@@ -26,6 +26,13 @@ logger = logging.getLogger(__name__)
 # Timeout for outbound HTTP requests (seconds)
 HTTP_TIMEOUT = 30
 
+# What a partner can write freely, or point at another site. When one of these
+# changes, an event that staff approved by hand waits for them again.
+REVIEWED_FIELDS = (
+    "event_name", "description", "location_name", "location_address",
+    "image_url", "detail_url",
+)
+
 
 
 def build_events_request(club, from_date):
@@ -141,13 +148,23 @@ def sync_club_events(club_id):
             "event_status": event_data.get("event_status", "EventScheduled"),
             "image_url": web_address(event_data.get("image_url"))[:200],
             "detail_url": web_address(event_data.get("detail_url"))[:200],
-            "is_approved": club.auto_import,
         }
+
+        # Staff approved what they read. Dates and status pass without them: a
+        # visitor must know at once that an event is moved or cancelled.
+        if not club.auto_import:
+            saved = ExternalEvent.objects.filter(
+                source_club=club, external_id=external_id
+            ).first()
+            if saved and any(getattr(saved, name) != defaults[name] for name in REVIEWED_FIELDS):
+                defaults["is_approved"] = False
 
         _, created = ExternalEvent.objects.update_or_create(
             source_club=club,
             external_id=external_id,
             defaults=defaults,
+            # Staff may change the approval later: only a new event gets it here.
+            create_defaults={**defaults, "is_approved": club.auto_import},
         )
 
         if created:

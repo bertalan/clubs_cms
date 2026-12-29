@@ -5,7 +5,9 @@ Common settings shared across all environments.
 
 import os
 from pathlib import Path
+from urllib.parse import unquote
 
+from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse_lazy
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -15,6 +17,38 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 def env_list(name, default=""):
     """Comma-separated env var as a list, without empty items."""
     return [v.strip() for v in os.environ.get(name, default).split(",") if v.strip()]
+
+
+def database_from_url(url):
+    """
+    The database at postgres://user:password@host:port/name.
+
+    Special characters may be percent-encoded. An empty address means a local
+    SQLite file; any other one is an error, because the site would start empty.
+    """
+    if not url:
+        return {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    if not url.startswith(("postgres://", "postgresql://")):
+        # Without the value: it may hold a password.
+        raise ImproperlyConfigured(
+            "DATABASE_URL must start with postgres:// or postgresql://"
+        )
+    # Not urlsplit(): it cuts a password that has "#", "?" or "/" in it.
+    credentials, _, address = url.partition("://")[2].rpartition("@")
+    user, _, password = credentials.partition(":")
+    host_port, _, name = address.partition("/")
+    host, _, port = host_port.partition(":")
+    return {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": unquote(name) or "clubcms",
+        "USER": unquote(user),
+        "PASSWORD": unquote(password),
+        "HOST": host,
+        "PORT": port or "5432",
+    }
 
 
 # SECURITY WARNING: keep the secret key used in production secret!
@@ -117,31 +151,7 @@ DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgres://postgres:postgres@db:5432/clubcms"
 )
 
-# Parse DATABASE_URL
-_db_url = DATABASE_URL
-if _db_url.startswith("postgres://"):
-    _db_url_parts = _db_url.replace("postgres://", "").split("@")
-    _user_pass = _db_url_parts[0].split(":")
-    _host_db = _db_url_parts[1].split("/")
-    _host_port = _host_db[0].split(":")
-
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": _host_db[1] if len(_host_db) > 1 else "clubcms",
-            "USER": _user_pass[0],
-            "PASSWORD": _user_pass[1] if len(_user_pass) > 1 else "",
-            "HOST": _host_port[0],
-            "PORT": _host_port[1] if len(_host_port) > 1 else "5432",
-        }
-    }
-else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
-        }
-    }
+DATABASES = {"default": database_from_url(DATABASE_URL)}
 
 # --------------------------------------------------------------------------
 # Custom user model
@@ -284,6 +294,8 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = os.environ.get(
     "DEFAULT_FROM_EMAIL", "noreply@example.com"
 )
+# Emails to members who have not chosen a language: one of LANGUAGES.
+MEMBER_EMAIL_LANGUAGE = os.environ.get("MEMBER_EMAIL_LANGUAGE") or LANGUAGE_CODE
 
 # --------------------------------------------------------------------------
 # Federation settings
@@ -351,7 +363,8 @@ SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 # webhook endpoint should use the same version in the Stripe dashboard.
 STRIPE_API_VERSION = "2026-09-30.endive"
 
-# Reverse proxies allowed to set X-Real-IP (see apps.core.http.get_client_ip).
+# Reverse proxies allowed to set X-Real-IP, as addresses or networks (10.0.0.0/24).
+# See apps.core.http.get_client_ip.
 TRUSTED_PROXY_IPS = env_list("TRUSTED_PROXY_IPS", "127.0.0.1,::1")
 
 # --------------------------------------------------------------------------

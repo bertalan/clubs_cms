@@ -26,9 +26,13 @@ does not know images used only in the unpublished changes of a page.
     python manage.py clean_photo_uploads --apply
 """
 
+import os
+from pathlib import Path
+
+from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import CharField, Exists, F, OuterRef, Q
 from django.db.models.functions import Cast
@@ -56,6 +60,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         apply = options["apply"]
+        if apply:
+            self._refuse_root()
         self.to_ask = set()  # authors of the positions found in this run
         self.covers = set()  # images of contributions, already dealt with
         self.unreadable = 0
@@ -104,6 +110,16 @@ class Command(BaseCommand):
             self.stdout.write("Nothing to clean.")
         elif not apply:
             self.stdout.write("Nothing was changed. Run with --apply to do it.")
+
+    def _refuse_root(self):
+        """Private files are readable by their owner only: root must not own them."""
+        folder = Path(settings.PRIVATE_MEDIA_ROOT)
+        # Where the application itself runs as root, as in Docker, root owns the folder.
+        if os.geteuid() == 0 and folder.exists() and folder.stat().st_uid != 0:
+            raise CommandError(
+                f"Do not run this as root: {folder} belongs to another user, who could"
+                " not read the new files. Run it as its owner. Nothing was changed."
+            )
 
     def _each(self, queryset, field, hide, apply):
         """Hide the image in ``field`` of every row; return how many rows."""

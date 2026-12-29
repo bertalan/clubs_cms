@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.decorators.cache import cache_control
 
-from apps.members.utils import card_barcode_png, card_qr_png
+from apps.members.utils import card_barcode_png, card_name, card_qr_png
 from apps.website.models import SiteSettings
 
 
@@ -85,7 +85,7 @@ class CardPDFView(CardView):
             # Member name
             p.setFillColor(colors.white)
             p.setFont("Helvetica-Bold", 12)
-            member_name = user.get_full_name() or user.username
+            member_name = card_name(user)
             p.drawString(5*mm, CARD_HEIGHT - 18*mm, member_name)
 
             # Card number
@@ -197,7 +197,7 @@ class CardPDFView(CardView):
             # Fallback: plain text card
             content = (
                 str(_("Membership Card")) + "\n"
-                + str(_("Name:")) + f" {user.get_full_name() or user.username}\n"
+                + str(_("Name:")) + f" {card_name(user)}\n"
                 + str(_("Card:")) + f" {user.card_number}\n"
             )
             if user.membership_expiry:

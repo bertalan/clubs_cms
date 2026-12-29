@@ -25,6 +25,8 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
+from apps.core.page_access import visible_pages
+from apps.core.translation_privacy import RestrictionCopy  # noqa: F401
 from apps.members.decorators import active_member_required
 from apps.website.blocks import BODY_BLOCKS
 
@@ -429,7 +431,7 @@ class SearchPage(RoutablePageMixin, Page):
     MIN_FULLTEXT_LENGTH = 4
 
     @staticmethod
-    def _search_pages(query, result_type):
+    def _search_pages(query, result_type, request=None):
         from django.db.models import Q
         from apps.website.models.pages import EventDetailPage
 
@@ -438,7 +440,7 @@ class SearchPage(RoutablePageMixin, Page):
         use_fulltext = len(query) >= SearchPage.MIN_FULLTEXT_LENGTH if query else False
 
         if result_type in ("all", "events"):
-            qs = EventDetailPage.objects.live()
+            qs = visible_pages(EventDetailPage.objects.all(), request)
             if query:
                 if use_fulltext:
                     qs = qs.search(query)
@@ -451,7 +453,7 @@ class SearchPage(RoutablePageMixin, Page):
             events = list(qs)
 
         if result_type in ("all", "pages", "news"):
-            qs = Page.objects.live().not_type(EventDetailPage)
+            qs = visible_pages(Page.objects.not_type(EventDetailPage), request)
             if query:
                 if use_fulltext:
                     qs = qs.search(query)
@@ -512,7 +514,7 @@ class SearchPage(RoutablePageMixin, Page):
         context = super().get_context(request, *args, **kwargs)
         query, lat, lng, radius, result_type, per_page = self._get_params(request)
 
-        events, pages = self._search_pages(query, result_type)
+        events, pages = self._search_pages(query, result_type, request)
         external_events = (
             self._search_external_events(query)
             if result_type in ("all", "events")

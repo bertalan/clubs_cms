@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags i18n %}
+{% load wagtailcore_tags wagtailimages_tags i18n website_tags %}
 
 {% block body_class %}page-about{% endblock %}
 
@@ -42,7 +42,7 @@
             </div>
 
             {# Child pages (BoardPage links) #}
-            {% with children=page.get_children.live %}
+            {% visible_pages page.get_children as children %}
             {% if children %}
             <aside class="page-about__sidebar">
                 <nav class="page-about__subpages" aria-labelledby="page-about-subpages-heading">
@@ -57,7 +57,6 @@
                 </nav>
             </aside>
             {% endif %}
-            {% endwith %}
         </div>
     </div>
 </article>

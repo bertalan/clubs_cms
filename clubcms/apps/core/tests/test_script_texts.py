@@ -1,0 +1,85 @@
+"""Texts that reach people through templates and scripts can be translated.
+
+The scripts are checked in their source: the test image has no JavaScript
+runtime.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+from django.conf import settings
+from django.utils import translation
+from wagtail.models import Page
+
+from apps.core.models import SearchPage
+from apps.core.wagtail_hooks import admin_iconpicker_js
+
+BASE_DIR = Path(settings.BASE_DIR)
+TRANS_WITH_ESCAPES = re.compile(r"\{%\s*trans(late)?\s[^%]*\\")
+
+
+def _script(name):
+    return (BASE_DIR / "static/js" / name).read_text()
+
+
+def test_no_escapes_in_translated_strings():
+    """makemessages cuts a string at the first \\", so its translation is lost."""
+    cut = [
+        str(path.relative_to(BASE_DIR))
+        for folder in ("templates", "apps")
+        for path in (BASE_DIR / folder).rglob("*.html")
+        if TRANS_WITH_ESCAPES.search(path.read_text())
+    ]
+
+    assert cut == []
+
+
+@pytest.mark.django_db
+def test_search_page_gives_its_script_translated_messages(rf, add_translations):
+    messages = {
+        "This browser cannot detect your location": "Posizione non disponibile",
+        "Detecting location…": "Ricerca della posizione…",
+        "Location access denied": "Accesso alla posizione negato",
+        "Could not detect location": "Posizione non trovata",
+    }
+    add_translations("it", messages)
+    page = Page.objects.get(depth=2).add_child(
+        instance=SearchPage(title="Search", slug="search-x")
+    )
+
+    with translation.override("it"):
+        content = page.serve(rf.get("/")).render().content.decode()
+
+    status = re.search(r'<span class="search-geo__status"[^>]*>', content).group()
+    assert 'role="status"' in status
+    script = _script("geo-search.js")
+    for source, text in messages.items():
+        attribute = re.search(rf'data-msg-(\w+)="{re.escape(text)}"', status).group(1)
+        assert f"status.dataset.msg{attribute.title()}" in script
+        assert source not in script
+
+
+def test_icon_picker_leaves_its_own_search_box_alone():
+    assert "input.closest('.iconpicker')) return false" in _script(
+        "admin_iconpicker.js"
+    )
+
+
+def test_icon_picker_receives_translated_texts(add_translations):
+    texts = {
+        "Choose icon": "Scegli icona",
+        "Clear icon": "Togli icona",
+        "Search icons…": "Cerca icone…",
+        "No icons found": "Nessuna icona trovata",
+    }
+    add_translations("it", texts)
+
+    with translation.override("it"):
+        tag = admin_iconpicker_js()
+
+    script = _script("admin_iconpicker.js")
+    for source, text in texts.items():
+        attribute = re.search(rf'data-msg-(\w+)="{re.escape(text)}"', tag).group(1)
+        assert f"messages.msg{attribute.title()}" in script
+        assert source not in script

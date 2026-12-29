@@ -111,33 +111,28 @@ class VerifyMemberView(LoginRequiredMixin, FormView):
 
         return True, ""
 
-    def form_valid(self, request_form):
-        user = self.request.user
+    @transaction.atomic
+    def _attempt(self, user, data):
+        """
+        Check and log one attempt. Returns (result, member, message).
 
-        # Rate limit check
-        allowed, message = self._check_rate_limit(user)
-        if not allowed:
-            return render(
-                self.request,
-                "website/verification/verify_result.html",
-                {
-                    "result": "rate_limited",
-                    "message": message,
-                },
-            )
-
-        card_number = request_form.cleaned_data["card_number"]
-        v_type = request_form.cleaned_data["verification_type"]
-        v_value = request_form.cleaned_data["verification_value"]
-        ip_address = get_client_ip(self.request)
-
-        # Look up the member by card number
+        The limits count the log, so parallel requests must not read it before
+        the others have written: each user makes one attempt at a time.
+        """
         from apps.members.models import ClubUser
 
-        member = ClubUser.objects.filter(card_number=card_number).first()
+        ClubUser.objects.select_for_update().get(pk=user.pk)
+        allowed, message = self._check_rate_limit(user)
+        if not allowed:
+            return "rate_limited", None, message
+
+        # Look up the member by card number
+        member = ClubUser.objects.filter(card_number=data["card_number"]).first()
         if member is None:
             result = "not_found"
-        elif not self._second_factor_matches(member, v_type, v_value):
+        elif not self._second_factor_matches(
+            member, data["verification_type"], data["verification_value"]
+        ):
             result = "wrong_data"
         elif not member.is_active_member:
             result = "expired"
@@ -146,13 +141,19 @@ class VerifyMemberView(LoginRequiredMixin, FormView):
 
         VerificationLog.objects.create(
             partner=user,
-            card_number=card_number,
-            verification_type=v_type,
+            card_number=data["card_number"],
+            verification_type=data["verification_type"],
             result=result,
-            ip_address=ip_address,
+            ip_address=get_client_ip(self.request),
         )
+        return result, member, ""
 
-        if result == "success":
+    def form_valid(self, request_form):
+        result, member, message = self._attempt(self.request.user, request_form.cleaned_data)
+
+        if result == "rate_limited":
+            context = {"result": result, "message": message}
+        elif result == "success":
             # Nothing else about the member may be added here.
             context = {
                 "result": result,

@@ -14,17 +14,18 @@ The site reads its settings from environment variables. [`.env.prod.example`](..
 | `SECRET_KEY` | Long random text that signs sessions and links. A new value logs everybody out |
 | `ALLOWED_HOSTS` | Domains of the site, separated by commas. The first one is the main domain |
 | `CSRF_TRUSTED_ORIGINS` | The same domains with `https://` |
-| `DATABASE_URL` | `postgres://user:password@host:port/name`. It must start with `postgres://`, and the password cannot contain `@`, `:` or `/` |
+| `DATABASE_URL` | `postgres://user:password@host:port/name`, or the same with `postgresql://`. Any other address stops the site. Percent-encode special characters in the user and the password: `@` is `%40`, `:` is `%3A`, `/` is `%2F` and `%` is `%25` |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD` | Mail server. The connection uses STARTTLS, on port 587 unless you change it |
-| `DEFAULT_FROM_EMAIL` | Sender of every email. Always set it |
+| `DEFAULT_FROM_EMAIL` | Sender of every email. Without it the sender is `noreply@` and the main domain, and `check` prints a warning |
 | `WAGTAILADMIN_BASE_URL` | Public address of the site, used for the links in emails |
 
 These are optional:
 
 | Variable | Meaning |
 |---|---|
-| `TRUSTED_PROXY_IPS` | Addresses of the web servers in front of the application, as the application sees them. Default: `127.0.0.1` and `::1` |
-| `PRIVATE_MEDIA_ROOT` | Folder for the files without a public address. Default: `private_media/` next to `manage.py` |
+| `TRUSTED_PROXY_IPS` | Addresses or networks (`10.0.0.0/24`) of the web servers in front of the application, as the application sees them, separated by commas. Default: `127.0.0.1` and `::1`. With an empty list all visitors share the same rate limits. `check` reports an empty list and any value it cannot read |
+| `PRIVATE_MEDIA_ROOT` | Folder for the files without a public address. Default: `private_media/` next to `manage.py`. `check` gives an error if it is inside `media/` or `staticfiles/` |
+| `MEMBER_EMAIL_LANGUAGE` | Language of the notification emails for members who have not chosen one: `en`, `it`, `de`, `fr` or `es`. Default: `en`. `check` gives an error for any other value |
 | `FEDERATION_ENABLED` | `true` turns on the exchange of events with other clubs |
 | `FEDERATION_OUR_CLUB_CODE`, `FEDERATION_OUR_CLUB_NAME` | Code and name that identify this club to its partners |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_ADMIN_EMAIL` | Keys and contact for browser push messages |
@@ -37,22 +38,35 @@ Theme, contacts and search engine options are in the admin, under Settings > Sit
 
 ## Update a site
 
-With Docker, [`deploy/deploy.sh`](../clubcms/deploy/deploy.sh) does this from the server:
+With Docker, run [`deploy/deploy.sh`](../clubcms/deploy/deploy.sh) on the server, from the `clubcms/` folder:
+
+```bash
+./deploy/deploy.sh            # lists the steps, changes nothing
+./deploy/deploy.sh --apply    # deploys
+```
+
+With `--apply` the script does this:
 
 1. Back up the database. If the backup is not valid, stop before any change.
 2. Pull the code. Only a fast-forward is accepted.
-3. Build the image of the `web` service.
+3. Build the image `clubcms-app`, which the site and the worker share. The image of the running site stays as `clubcms-app:previous`.
 4. Run `migrate`, `collectstatic` and `compilemessages`.
-5. Start the services with the new image.
-6. Ask `/health/` for an answer. If it is not 200, stop all the services and exit with an error.
+5. Start the services with the new image and wait until `web` passes its health check.
 
-Try the script on a test machine before you use it on a real site. Two steps are left to you:
+If step 4 or 5 fails, the script prints the last lines of the log, starts the earlier image with its static files and exits with an error. The database keeps the new migrations. If the earlier version does not work with them, restore the copy made in step 1, as described in [Backup and restore](#backup-and-restore).
+
+Try the script on a test machine before you use it on a real site. When `deploy/nginx.conf` has changed, restart nginx yourself:
 
 ```bash
-# The worker has its own image
-docker compose -f docker-compose.prod.yml up -d --build qcluster
-# Only when deploy/nginx.conf has changed
 docker compose -f docker-compose.prod.yml restart nginx
+```
+
+To go back to the earlier version after a deploy that worked:
+
+```bash
+docker tag clubcms-app:previous clubcms-app
+docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
+docker compose -f docker-compose.prod.yml up -d --wait
 ```
 
 Without Docker the order is the same: back up, pull, `pip install -r requirements.lock`, `migrate`, `createcachetable`, `collectstatic --noinput`, `configure_sites`, `compilemessages`, `check`, then restart gunicorn and the worker together. Changes to the web server file and to the systemd units need a manual copy, a syntax test and a reload.
@@ -64,6 +78,25 @@ What the commands are for:
 - `collectstatic` copies CSS and JavaScript to `staticfiles/`. Restart the application afterwards, because it reads the list of files only once.
 - `compilemessages` builds the `.mo` files from the translations.
 - `configure_sites` writes the main domain in the database. Pass `--domain=` to choose another one.
+
+### Once, after the update to Django 6.1.4
+
+A site that was already online needs these steps once, in this order. A new site does not.
+
+1. Run `restrict_translations` and read the list of translations more public than their original page. Then run it with `--apply` to restrict them. It comes first because visitors can read those pages until then. See [Privacy of the translations](i18n-seo.md#privacy-of-the-translations).
+2. Save the media folder. Steps 4 and 5 delete files, and a database backup does not contain them.
+3. Run `rebuild_references_index`, then `update_index`.
+4. Run `clean_photo_uploads` and read the list. Then run it with `--apply`: photos and cover images waiting for approval move to the private folder, the images of rejected photos are deleted, and the published photos of members lose the GPS position in their file. Images used elsewhere on the site stay. The authors of photos with a position receive one email, and have 90 days to [keep or delete it](features/contributions.md#where-a-photo-was-taken).
+5. Run `remove_card_files` and read the list of old membership card images. Then run it with `--apply`. The site now draws the cards at each request.
+6. Clear the cache: `python manage.py shell -c "from django.core.cache import cache; cache.clear()"`.
+7. In the admin, edit every Gallery page, translations included, and choose the Root collection. Without it the page shows no albums.
+
+Run the commands as the user of the application, because new files belong to the user who runs them. The Docker command at the top of this page already does. Without Docker, use the user, the group and the `.env` file of the gunicorn service, never root:
+
+```bash
+systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.env \
+    -p WorkingDirectory=/path/to/clubcms /path/to/venv/bin/python manage.py <command>
+```
 
 ## Background worker
 
@@ -129,6 +162,8 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 - serve `/static/` from `staticfiles/` and `/media/` from `media/`, with the headers of the example. In production Django does not serve `/media/`;
 - accept requests of 20 MB, as in the example. One photo can be 10 MB.
 
+`/health/` answers 200 when the application runs. Like every page, it answers only to a domain in `ALLOWED_HOSTS` over HTTPS. A check that skips the web server must send `Host` and `X-Forwarded-Proto: https` itself, as the one in `docker-compose.prod.yml` does.
+
 `PRIVATE_MEDIA_ROOT` must be outside `media/` and outside every folder the web server reads. Only the application and the worker need access to it. If you change the path on a running site, move the files first.
 
 ## Useful commands
@@ -141,7 +176,7 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 | `clearsessions` | Delete expired sessions |
 | `update_index` | Rebuild the search index |
 | `rebuild_references_index` | Rebuild the list of where images and documents are used |
-| `clean_photo_uploads` | Make the older photos of members follow the [current rules](features/contributions.md#photos). Lists only, unless you add `--apply` |
+| `restrict_translations`, `clean_photo_uploads`, `remove_card_files` | [Once, after the update to Django 6.1.4](#once-after-the-update-to-django-614) |
 | `fixtree` | Repair the page tree |
 | `build_demo_db`, `load_demo` | Demo content, never on a real site: see [INSTALL.md](../INSTALL.md#demo-content) |
 

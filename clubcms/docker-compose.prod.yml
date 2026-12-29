@@ -1,6 +1,9 @@
 services:
   web:
     build: .
+    # The worker runs this image too. deploy.sh keeps the one before as
+    # clubcms-app:previous.
+    image: clubcms-app
     command: >-
       gunicorn clubcms.wsgi:application
       --bind 0.0.0.0:8000
@@ -28,18 +31,29 @@ services:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
+      # The headers that nginx sends: Django answers only to its own domain
+      # and only over HTTPS.
       test:
-        [
-          "CMD-SHELL",
-          "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health/', timeout=5)\"",
-        ]
+        - CMD
+        - python
+        - -c
+        - |
+          import os, urllib.request
+          domain = os.environ["ALLOWED_HOSTS"].split(",")[0].strip().lstrip("*.") or "localhost"
+          urllib.request.urlopen(
+              urllib.request.Request(
+                  "http://localhost:8000/health/",
+                  headers={"Host": domain, "X-Forwarded-Proto": "https"},
+              ),
+              timeout=5,
+          )
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 30s
 
   qcluster:
-    build: .
+    image: clubcms-app
     command: python manage.py qcluster
     env_file:
       - .env

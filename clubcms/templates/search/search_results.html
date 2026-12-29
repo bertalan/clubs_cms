@@ -65,7 +65,11 @@
                         <span aria-hidden="true">📍</span>
                         {% trans "Near me" %}
                     </button>
-                    <span class="search-geo__status" id="geo-status">
+                    <span class="search-geo__status" id="geo-status" role="status"
+                          data-msg-unsupported="{% trans 'This browser cannot detect your location' %}"
+                          data-msg-detecting="{% trans 'Detecting location…' %}"
+                          data-msg-denied="{% trans 'Location access denied' %}"
+                          data-msg-failed="{% trans 'Could not detect location' %}">
                         {% if geo_active %}
                             {% blocktrans with r=radius %}Within {{ r }} km{% endblocktrans %}
                         {% endif %}
@@ -251,7 +255,7 @@
         </div>
         {% else %}
         <div class="search-results__hint">
-            <p>{% trans "Enter a search term above, or use \"Near me\" to discover events near your location." %}</p>
+            <p>{% trans 'Enter a search term above, or use "Near me" to discover events near your location.' %}</p>
         </div>
         {% endif %}
 

@@ -7,13 +7,13 @@ optionally add more.
 
 Usage:
     # Fresh English site:
-    python manage.py load_demo --lang en --primary --flush
+    python manage.py load_demo --lang en --primary --flush --apply
 
     # Add Italian pages to existing site:
     python manage.py load_demo --lang it
 
     # Fresh Italian-primary site, then add English:
-    python manage.py load_demo --lang it --primary --flush
+    python manage.py load_demo --lang it --primary --flush --apply
     python manage.py load_demo --lang en
 """
 
@@ -46,7 +46,16 @@ class Command(BaseCommand):
         parser.add_argument(
             "--flush",
             action="store_true",
-            help="Delete all existing demo content before loading.",
+            help=(
+                "Delete the content of the site before loading: all pages, settings, "
+                "registrations, partner clubs and more, not only the demo. "
+                "Without --apply it only lists what it would delete and load."
+            ),
+        )
+        parser.add_argument(
+            "--apply",
+            action="store_true",
+            help="Really do what --flush lists. Without --flush it has no effect.",
         )
 
     def handle(self, *args, **options):
@@ -56,4 +65,8 @@ class Command(BaseCommand):
         )
 
         loader = DemoLoader(db_path, self.stdout, self.style)
-        loader.load(primary=options["primary"], flush=options["flush"])
+        loader.load(
+            primary=options["primary"],
+            flush=options["flush"],
+            dry_run=options["flush"] and not options["apply"],
+        )

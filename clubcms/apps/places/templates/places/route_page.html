@@ -66,7 +66,7 @@
         <section class="page-route-detail__stops" aria-label="{% trans 'Route stops' %}">
             <h2>{% trans "Stops" %}</h2>
             <ol class="page-route-detail__stops-list">
-                {% for stop in page.get_ordered_stops %}
+                {% for stop in stops %}
                     <li class="page-route-detail__stop-item">
                         <a href="{% pageurl stop.place %}">{{ stop.place.title }}</a>
                         {% if stop.note %}
