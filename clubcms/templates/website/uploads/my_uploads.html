@@ -70,6 +70,12 @@
                     <form method="post" action="{% routablepageurl page 'photo_position' pk=upload.pk %}">
                         {% csrf_token %}
                         <p>{% blocktrans %}Place: {{ position }}{% endblocktrans %}</p>
+                        {% if upload.position_confirm_by %}
+                        <p>{% blocktrans with date=upload.position_confirm_by|date:"DATE_FORMAT" %}The file you sent contained this place. Now only you see it. If you keep it, the photo moderators see it too. If you do not answer by {{ date }}, it is deleted.{% endblocktrans %}</p>
+                        <button type="submit" name="action" value="keep" class="btn btn--primary btn--sm" aria-describedby="upload-title-{{ upload.pk }}">
+                            {% trans "Keep the place" %}
+                        </button>
+                        {% endif %}
                         <button type="submit" name="action" value="delete" class="btn btn--outline btn--sm" aria-describedby="upload-title-{{ upload.pk }}">
                             {% trans "Delete the place" %}
                         </button>

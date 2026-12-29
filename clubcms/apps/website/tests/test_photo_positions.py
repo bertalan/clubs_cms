@@ -1,11 +1,16 @@
 """Where a photo was taken: kept only on request, for its author and the moderators."""
 
 import io
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
+from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.module_loading import import_string
+from django_q.models import Schedule
 from PIL import Image
 from wagtail.models import Collection, Page
 
@@ -172,3 +177,91 @@ def test_deleting_the_member_deletes_the_place():
     upload.uploaded_by.delete()
 
     assert not PhotoUpload.objects.exists()
+
+
+# ---------------------------------------------------------------------------
+# Photos sent before members could choose: the author has to confirm
+# ---------------------------------------------------------------------------
+
+
+def _asked(author, days=90, **kwargs):
+    deadline = timezone.localdate() + timedelta(days=days)
+    return PhotoUploadFactory(
+        uploaded_by=author, position_confirm_by=deadline, **PLACE, **kwargs
+    )
+
+
+def test_only_the_author_sees_a_place_to_confirm(
+    client, url, active_member, staff_user
+):
+    upload = _asked(active_member)
+    client.force_login(staff_user)
+    assert SHOWN not in client.get(url("moderation_queue")).content.decode()
+
+    client.force_login(active_member)
+    html = client.get(url("my_uploads")).content.decode()
+    assert SHOWN in html and 'value="keep"' in html and 'value="delete"' in html
+    assert date_format(upload.position_confirm_by) in html
+
+    client.post(url("photo_position", pk=upload.pk), {"action": "keep"})
+
+    assert _place(upload) == (Decimal("45.5"), Decimal("9.25"))
+    assert upload.position_confirm_by is None
+    html = client.get(url("my_uploads")).content.decode()
+    assert SHOWN in html and 'value="keep"' not in html and 'value="delete"' in html
+    client.force_login(staff_user)
+    assert SHOWN in client.get(url("moderation_queue")).content.decode()
+
+
+def test_the_author_refuses(client, url, active_member):
+    upload = _asked(active_member)
+    client.force_login(active_member)
+
+    client.post(url("photo_position", pk=upload.pk), {"action": "delete"})
+
+    assert _place(upload) == (None, None) and upload.position_confirm_by is None
+
+
+def test_places_to_confirm_come_first(client, url, active_member):
+    asked = _asked(active_member)
+    PhotoUploadFactory(uploaded_by=active_member)
+    client.force_login(active_member)
+
+    assert client.get(url("my_uploads")).context["uploads"][0] == asked
+
+
+def test_an_unknown_answer_changes_nothing(client, url, active_member):
+    upload = _asked(active_member)
+    client.force_login(active_member)
+
+    response = client.post(url("photo_position", pk=upload.pk))
+
+    assert response.status_code == 400
+    assert _place(upload) != (None, None) and upload.position_confirm_by
+
+
+@pytest.mark.parametrize("late", [0, 1])
+def test_an_expired_place_is_gone_even_before_the_daily_job(
+    client, url, active_member, late
+):
+    upload = _asked(active_member, days=-late)
+    client.force_login(active_member)
+
+    html = client.get(url("my_uploads")).content.decode()
+    client.post(url("photo_position", pk=upload.pk), {"action": "keep"})
+
+    upload.refresh_from_db()
+    assert (SHOWN in html) is (late == 0)
+    assert (upload.position_confirm_by is None) is (late == 0)
+
+
+def test_the_daily_job_deletes_only_what_expired(active_member):
+    expired, today = _asked(active_member, days=-1), _asked(active_member, days=0)
+    kept = PhotoUploadFactory(uploaded_by=active_member, **PLACE)
+
+    schedule = Schedule.objects.get(name="delete-unconfirmed-photo-positions")
+    assert schedule.schedule_type == Schedule.DAILY
+    import_string(schedule.func)()
+
+    assert _place(expired) == (None, None) and expired.position_confirm_by is None
+    assert _place(today) == _place(kept) == (Decimal("45.5"), Decimal("9.25"))

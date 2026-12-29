@@ -4,6 +4,7 @@ Gallery upload models for member photo contributions.
 PhotoUpload: tracks member-uploaded photos through a moderation workflow.
 """
 
+from datetime import timedelta
 from functools import partial
 from pathlib import Path
 
@@ -16,8 +17,11 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from wagtail.images import get_image_model
 
-from apps.core.images import clean_public_image, photo_preview
+from apps.core.images import clean_public_image, photo_preview, read_position
 from apps.core.storage import PrivateMediaStorage
+
+# How long the author of an older photo can decide about its position.
+POSITION_CONFIRM_DAYS = 90
 
 
 class PhotoUploadQuerySet(models.QuerySet):
@@ -96,7 +100,8 @@ class PhotoUpload(models.Model):
         verbose_name=_("Tags"),
     )
 
-    # Only if the author asked to keep it. Read it with ``position_for``.
+    # Only if the author asked to keep it, or until ``position_confirm_by`` if the
+    # author still has to answer. Read it with ``position_for``.
     latitude = models.DecimalField(
         max_digits=9,
         decimal_places=6,
@@ -111,6 +116,12 @@ class PhotoUpload(models.Model):
         blank=True,
         verbose_name=_("Longitude"),
     )
+    position_confirm_by = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Confirm the place by"),
+    )
+    POSITION_FIELDS = ("latitude", "longitude", "position_confirm_by")
 
     # --- Moderation fields ---
     is_approved = models.BooleanField(
@@ -179,18 +190,37 @@ class PhotoUpload(models.Model):
         """
         Where the photo was taken, or "" if there is no position to show.
 
-        For the author and the photo moderators only. Never print the two fields
-        in a template: this method is the check.
+        For the author and the photo moderators only, and only for the author
+        until the answer. Never print the fields in a template: this method is
+        the check.
         """
         if self.latitude is None or self.longitude is None:
             return ""
-        if viewer.pk != self.uploaded_by_id and not viewer.is_staff:
+        # In case the daily job did not run.
+        if self.position_confirm_by and self.position_confirm_by < timezone.localdate():
+            return ""
+        if viewer.pk != self.uploaded_by_id and (
+            self.position_confirm_by or not viewer.is_staff
+        ):
             return ""
         return f"{self.latitude:.5f}, {self.longitude:.5f}"
 
+    def ask_about_position(self, photo):
+        """
+        Take the position from the file of an older upload, to be saved by the caller.
+
+        Its author could not choose at the time, and now has to confirm it.
+        """
+        position = read_position(photo)
+        if position and self.latitude is None:
+            self.latitude, self.longitude = position
+            self.position_confirm_by = timezone.localdate() + timedelta(
+                days=POSITION_CONFIRM_DAYS
+            )
+
     def discard_position(self):
         """Empty the position, to be saved by the caller."""
-        self.latitude = self.longitude = None
+        self.latitude = self.longitude = self.position_confirm_by = None
 
     def can_be_moderated_by(self, user) -> bool:
         """Staff, and for a cover image also who may edit its page."""
@@ -210,6 +240,8 @@ class PhotoUpload(models.Model):
             # Uploads from before the private storage already have an image, as
             # the member sent it.
             if self.image_id:
+                with self.image.file.open("rb") as original:
+                    self.ask_about_position(original)
                 clean_public_image(self.image)
             else:
                 with self.file.open("rb") as photo:
@@ -236,6 +268,7 @@ class PhotoUpload(models.Model):
                 "image",
                 "file",
                 "preview",
+                *self.POSITION_FIELDS,
                 "is_approved",
                 "approved_by",
                 "approved_at",
@@ -251,8 +284,7 @@ class PhotoUpload(models.Model):
             update_fields=[
                 "file",
                 "preview",
-                "latitude",
-                "longitude",
+                *self.POSITION_FIELDS,
                 "rejection_reason",
             ]
         )

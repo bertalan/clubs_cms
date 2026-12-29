@@ -94,6 +94,7 @@ python manage.py qcluster
 | Schedule | How often | Condition |
 |---|---|---|
 | `send-scheduled-newsletters` | every 5 minutes | always |
+| `delete-unconfirmed-photo-positions` | daily | always |
 | `federation-sync-events` | hourly | federation enabled |
 | `federation-sync-interests` | hourly | federation enabled |
 

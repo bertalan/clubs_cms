@@ -1,9 +1,12 @@
 """clean_photo_uploads hides the photos that older versions made public."""
 
 import io
+from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from django.core import mail
 from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.utils import timezone
@@ -17,12 +20,15 @@ from apps.factories import (
     PhotoUploadFactory,
     tagged_photo,
 )
-from apps.website.models import NewsIndexPage, NewsPage, PartnerPage
+from apps.notifications.models import NotificationQueue
+from apps.website.management.commands import clean_photo_uploads
+from apps.website.models import GalleryPage, NewsIndexPage, NewsPage, PartnerPage
 from apps.website.models.uploads import PhotoUpload
 
 pytestmark = pytest.mark.django_db
 
 WagtailImage = get_image_model()
+LATITUDE, LONGITUDE = Decimal("45.5"), Decimal("9.25")  # of tagged_photo()
 
 
 @pytest.fixture()
@@ -129,18 +135,165 @@ def test_unreadable_pending_photo_is_kept_and_reported(clean, problem):
     assert f"Upload {upload.pk}" in output and "cannot be read" in output
 
 
-def test_approved_photos_are_only_counted(clean):
-    tagged = _older_upload(is_approved=True)
-    without_gps = PhotoUploadFactory(file=None, image=ImageFactory(), is_approved=True)
-    content = Path(tagged.image.file.path).read_bytes()
+# ---------------------------------------------------------------------------
+# The position in the file of a photo
+# ---------------------------------------------------------------------------
+
+
+def _position(upload):
+    upload.refresh_from_db()
+    return upload.latitude, upload.longitude, upload.position_confirm_by
+
+
+def _in_90_days():
+    return timezone.localdate() + timedelta(days=90)
+
+
+def test_position_of_a_published_photo_waits_for_its_author(clean):
+    upload = _older_upload(is_approved=True)
+    image = upload.image
+    public_paths = [
+        Path(image.file.path),
+        Path(image.get_rendition("fill-300x200").file.path),
+    ]
+    plain = PhotoUploadFactory(file=None, image=ImageFactory(), is_approved=True)
+    plain_file = plain.image.file.name
 
     output = clean("--apply")
 
-    assert "Approved photos with GPS data: 1" in output
-    assert Path(tagged.image.file.path).read_bytes() == content
-    assert PhotoUpload.objects.filter(
-        pk__in=[tagged.pk, without_gps.pk], image__isnull=False
-    ).count() == 2
+    assert _position(upload) == (LATITUDE, LONGITUDE, _in_90_days())
+    assert upload.is_approved and upload.image == image
+    assert not any(path.exists() for path in public_paths)
+    with upload.image.file.open("rb") as photo:
+        assert not has_gps(photo)
+    assert _position(plain) == (None, None, None)
+    assert plain.image.file.name == plain_file
+    assert "Published photos with a position in the file: 1" in output
+
+
+def test_dry_run_counts_positions_without_printing_them(clean):
+    upload = _older_upload(is_approved=True)
+    content = Path(upload.image.file.path).read_bytes()
+
+    output = clean()
+
+    assert f"Upload {upload.pk}" in output
+    assert "Published photos with a position in the file: 1" in output
+    assert "Authors to ask: 1" in output
+    assert "45" not in output.replace(f"image {upload.image_id}", "")
+    assert _position(upload) == (None, None, None)
+    assert Path(upload.image.file.path).read_bytes() == content
+    assert not NotificationQueue.objects.exists() and not mail.outbox
+
+
+def test_a_second_run_keeps_deadlines_and_deletions(clean):
+    waiting, deleted = (_older_upload(is_approved=True) for _ in range(2))
+    clean("--apply")
+    soon = timezone.localdate() + timedelta(days=3)
+    PhotoUpload.objects.filter(pk=waiting.pk).update(position_confirm_by=soon)
+    deleted.refresh_from_db()
+    deleted.discard_position()
+    deleted.save()
+
+    clean("--apply")
+
+    assert _position(waiting) == (LATITUDE, LONGITUDE, soon)
+    assert _position(deleted) == (None, None, None)
+
+
+@pytest.mark.parametrize("stop_in", ["clean_public_image", "PhotoUpload.save"])
+def test_no_position_is_lost_if_the_run_stops(clean, monkeypatch, stop_in):
+    done, stopped = (_older_upload(is_approved=True) for _ in range(2))
+    owner = (
+        PhotoUpload if stop_in == "PhotoUpload.save" else clean_photo_uploads
+    )
+    name = stop_in.rpartition(".")[2]
+    original, calls = getattr(owner, name), []
+
+    def stop_at_the_second(*args, **kwargs):
+        calls.append(args)
+        if len(calls) == 2:
+            raise KeyboardInterrupt
+        return original(*args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(owner, name, stop_at_the_second)
+        with pytest.raises(KeyboardInterrupt):
+            clean("--apply")
+
+    assert _position(done) == (LATITUDE, LONGITUDE, _in_90_days())
+    assert _position(stopped) == (None, None, None)
+    with stopped.image.file.open("rb") as photo:
+        assert has_gps(photo)
+
+    clean("--apply")
+    assert _position(stopped) == (LATITUDE, LONGITUDE, _in_90_days())
+    with stopped.image.file.open("rb") as photo:
+        assert not has_gps(photo)
+
+
+def test_impossible_position_is_only_removed_from_the_file(clean, monkeypatch):
+    upload = _older_upload(is_approved=True)
+    monkeypatch.setattr("apps.website.models.uploads.read_position", lambda photo: None)
+
+    clean("--apply")
+
+    assert _position(upload) == (None, None, None)
+    with upload.image.file.open("rb") as photo:
+        assert not has_gps(photo)
+    assert not NotificationQueue.objects.exists()
+
+
+def test_published_photo_that_cannot_be_cleaned_is_reported(clean, settings):
+    settings.PHOTO_MAX_PIXELS = 1
+    upload = _older_upload(is_approved=True)
+    missing = PhotoUploadFactory(file=None, image=ImageFactory(), is_approved=True)
+    Path(missing.image.file.path).unlink()
+
+    output = clean("--apply")
+
+    assert _position(upload) == (None, None, None)
+    assert Path(upload.image.file.path).exists()
+    assert f"Upload {upload.pk}" in output and "kept" in output
+    assert "Published photos that cannot be read: 1" in output
+
+
+def test_position_of_a_waiting_photo_is_kept_for_its_author_too(clean):
+    upload = _older_upload()
+
+    clean("--apply")
+
+    assert _position(upload) == (LATITUDE, LONGITUDE, _in_90_days())
+    assert upload.is_pending and upload.file
+
+
+# ---------------------------------------------------------------------------
+# The notice to the authors
+# ---------------------------------------------------------------------------
+
+
+def test_each_author_gets_one_notice(clean):
+    Page.objects.get(depth=2).add_child(
+        instance=GalleryPage(title="Gallery", slug="gallery")
+    )
+    author, other = ClubUserFactory(), ClubUserFactory(email_notifications=False)
+    for user in (author, author, other):
+        _older_upload(is_approved=True, uploaded_by=user)
+
+    assert "Authors to ask: 2" in clean("--apply")
+    assert "Authors to ask: 0" in clean("--apply")
+
+    (message,) = mail.outbox
+    assert message.to == [author.email]
+    assert "/gallery/my-uploads/" in str(message.alternatives[0])
+    text = f"{message.subject} {message.body} {message.alternatives[0]}"
+    assert "45.5" not in text and "9.25" not in text
+    notices = NotificationQueue.objects.filter(notification_type="photo_position")
+    assert set(notices.values_list("recipient", "channel", "status")) == {
+        (author.pk, "email", "sent"),
+        (author.pk, "in_app", "sent"),
+        (other.pk, "in_app", "sent"),
+    }
 
 
 # ---------------------------------------------------------------------------

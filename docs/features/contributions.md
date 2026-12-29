@@ -31,8 +31,7 @@ reject this one in the photo moderation queue, the member's image is deleted.
 Members send JPEG, PNG or WebP files of 10 MB at most. A JPEG can have up to 52 megapixels,
 the other formats fewer; the limit is `PHOTO_MAX_PIXELS` in the settings. The site keeps a
 copy without metadata, at most 4096 pixels wide or high; if a JPEG holds several pictures, only
-the first one. The same rules apply to the cover
-images of articles and events.
+the first one. The same rules apply to the cover images of articles and events.
 
 A photo that waits for approval has no public address. Only the person who sent it and the
 staff can see the preview. A rejection can carry a reason, which the member reads next to
@@ -50,6 +49,13 @@ the tick the position is not read at all.
 Only the author and the staff see a saved position, in "My uploads" and in the moderation
 queue. No public page, feed or search shows it. The author can delete it at any time.
 Rejecting the photo or deleting the member deletes it too.
+
+For the photos sent before this choice existed, `clean_photo_uploads --apply` moves the
+position from the file to the database and sends each author one notice. The author has 90
+days to keep or delete it, in "My uploads", and until then is the only one who sees it. A
+position without an answer is deleted by a daily job, and is no longer shown after the
+deadline even if the job does not run. Run the command without `--apply` first: it lists what
+it would do.
 
 ### After the approval
 

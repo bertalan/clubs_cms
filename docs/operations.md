@@ -72,6 +72,7 @@ What the commands are for:
 | Job | Frequency |
 |---|---|
 | Newsletters with a date | 5 minutes |
+| Deletion of the photo positions that their authors did not confirm | 1 day |
 | Events and interest counts of partner clubs, if federation is on | 1 hour |
 
 Superusers see the queue and the failed jobs in the admin, under Settings > Maintenance. Restart the worker after every update, because it keeps the old code in memory.
@@ -140,6 +141,7 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 | `clearsessions` | Delete expired sessions |
 | `update_index` | Rebuild the search index |
 | `rebuild_references_index` | Rebuild the list of where images and documents are used |
+| `clean_photo_uploads` | Make the older photos of members follow the [current rules](features/contributions.md#photos). Lists only, unless you add `--apply` |
 | `fixtree` | Repair the page tree |
 | `build_demo_db`, `load_demo` | Demo content, never on a real site: see [INSTALL.md](../INSTALL.md#demo-content) |
 

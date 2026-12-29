@@ -2119,7 +2119,10 @@ class GalleryPage(RoutablePageMixin, Page):
 
         uploads_qs = PhotoUpload.objects.filter(
             uploaded_by=request.user
-        ).select_related("image", "event", "page").order_by("-uploaded_at")
+        ).select_related("image", "event", "page").order_by(
+            # The photos with a question for the author come first.
+            models.F("position_confirm_by").asc(nulls_last=True), "-uploaded_at"
+        )
 
         paginator = Paginator(uploads_qs, 20)
         page_number = request.GET.get("page")
@@ -2142,27 +2145,38 @@ class GalleryPage(RoutablePageMixin, Page):
         )
 
     # ------------------------------------------------------------------
-    # Route: delete the place of a photo (its author, POST)
+    # Route: keep or delete the place of a photo (its author, POST)
     # ------------------------------------------------------------------
 
     @route(r"^uploads/(?P<pk>\d+)/position/$", name="photo_position")
     def photo_position_view(self, request, pk):
         from django.contrib.auth.views import redirect_to_login
-        from django.http import HttpResponseNotAllowed
+        from django.http import HttpResponseBadRequest, HttpResponseNotAllowed
         from django.shortcuts import get_object_or_404, redirect
 
         from apps.website.models.uploads import PhotoUpload
 
-        my_uploads = self.url + self.reverse_subpage("my_uploads")
+        my_uploads =self.url + self.reverse_subpage("my_uploads")
         if not request.user.is_authenticated:
             return redirect_to_login(my_uploads)
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
 
         upload = get_object_or_404(PhotoUpload, pk=pk, uploaded_by=request.user)
-        upload.discard_position()
-        upload.save(update_fields=["latitude", "longitude"])
-        messages.success(request, _("The place of the photo was deleted."))
+        action = request.POST.get("action")
+        if action == "keep":
+            if upload.position_for(request.user):
+                upload.position_confirm_by = None
+                upload.save(update_fields=["position_confirm_by"])
+                messages.success(request, _("The place of the photo is kept."))
+            else:
+                messages.error(request, _("The place of the photo was already deleted."))
+        elif action == "delete":
+            upload.discard_position()
+            upload.save(update_fields=upload.POSITION_FIELDS)
+            messages.success(request, _("The place of the photo was deleted."))
+        else:
+            return HttpResponseBadRequest()
         return redirect(my_uploads)
 
     # ------------------------------------------------------------------

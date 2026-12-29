@@ -269,6 +269,8 @@ def test_approve_cleans_the_public_file_of_an_older_upload(
     assert (published.width, published.height) == (20, 40)
     assert published.file_size == len(content)
     assert published.file_hash and published.file_hash != image.file_hash
+    # The author did not choose yet whether the site may keep the place.
+    assert upload.latitude and upload.position_confirm_by
     assert not published.renditions.exists()
 
 
