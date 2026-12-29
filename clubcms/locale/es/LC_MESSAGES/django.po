@@ -18,15 +18,15 @@ msgstr ""
 
 #: apps/core/admin.py:22
 msgid "Comments"
-msgstr "Documentos"
+msgstr "Comentarios"
 
 #: apps/core/admin.py:50
 msgid "Activity log"
-msgstr "Modo activo"
+msgstr "Registro de actividad"
 
 #: apps/core/admin.py:78
 msgid "Reactions"
-msgstr "Acciones"
+msgstr "Reacciones"
 
 #: apps/core/antispam.py:76 apps/core/antispam.py:86
 msgid "Form submission rejected. Please try again."
@@ -44,7 +44,7 @@ msgstr "Núcleo"
 #: apps/core/feeds.py:62 templates/includes/footer.html:51
 #: templates/includes/footer.html:53 templates/search/search_results.html:52
 msgid "News"
-msgstr "Página de noticias"
+msgstr "Noticias"
 
 #: apps/core/feeds.py:65 apps/core/feeds.py:130
 msgid "Latest news and articles"
@@ -87,7 +87,7 @@ msgstr "Título"
 
 #: apps/core/forms.py:84
 msgid "A short, descriptive title."
-msgstr "Breve texto descriptivo."
+msgstr "Un título breve y descriptivo."
 
 #: apps/core/forms.py:88 apps/core/models.py:194 apps/core/models.py:299
 #: apps/core/models.py:866 apps/website/blocks/layout.py:38
@@ -224,25 +224,25 @@ msgstr "El archivo '%(name)s' supera el tamaño máximo de 10 MB."
 
 #: apps/core/models.py:45
 msgid "Upload"
-msgstr "Subido por"
+msgstr "Subida"
 
 #: apps/core/models.py:46 apps/events/admin.py:96
 #: apps/website/models/pages.py:1006
 #: templates/website/pages/event_detail_page.html:114
 msgid "Registration"
-msgstr "Inscripcion"
+msgstr "Inscripción"
 
 #: apps/core/models.py:47 apps/federation/models.py:344
 msgid "Comment"
-msgstr "Publicar Comentario"
+msgstr "Comentario"
 
 #: apps/core/models.py:48 apps/core/models.py:134
 msgid "Reaction"
-msgstr "Sección"
+msgstr "Reacción"
 
 #: apps/core/models.py:49
 msgid "Profile update"
-msgstr "Actualizaciones de asociados"
+msgstr "Actualización del perfil"
 
 #: apps/core/models.py:50
 msgid "Login"
@@ -256,19 +256,19 @@ msgstr "Usuario"
 
 #: apps/core/models.py:62 apps/website/admin_newsletter.py:130
 msgid "Action"
-msgstr "Acciones"
+msgstr "Acción"
 
 #: apps/core/models.py:71
 msgid "Target content type"
-msgstr "tipo de contenido"
+msgstr "Tipo de contenido de destino"
 
 #: apps/core/models.py:76
 msgid "Target ID"
-msgstr "ID de pago"
+msgstr "ID de destino"
 
 #: apps/core/models.py:82
 msgid "Target title"
-msgstr "Título de la tarjeta."
+msgstr "Título de destino"
 
 #: apps/core/models.py:86
 msgid "Target URL"
@@ -282,11 +282,11 @@ msgstr "Creado el"
 
 #: apps/core/models.py:96
 msgid "activity"
-msgstr "activo"
+msgstr "actividad"
 
 #: apps/core/models.py:97
 msgid "activities"
-msgstr "activo"
+msgstr "actividades"
 
 #: apps/core/models.py:120
 msgid "Like"
@@ -298,7 +298,7 @@ msgstr "Me encanta"
 
 #: apps/core/models.py:141 apps/core/models.py:201
 msgid "Content type"
-msgstr "tipo de contenido"
+msgstr "Tipo de contenido"
 
 #: apps/core/models.py:144 apps/core/models.py:204
 msgid "Object ID"
@@ -306,11 +306,11 @@ msgstr "ID de objeto"
 
 #: apps/core/models.py:155
 msgid "reaction"
-msgstr "Sección"
+msgstr "reacción"
 
 #: apps/core/models.py:156
 msgid "reactions"
-msgstr "Acciones"
+msgstr "reacciones"
 
 #: apps/core/models.py:182 apps/core/models.py:278 apps/core/models.py:854
 #: apps/events/models.py:30 apps/members/models.py:503
@@ -360,19 +360,19 @@ msgstr "Estado"
 
 #: apps/core/models.py:231 apps/core/models.py:314 apps/core/models.py:889
 msgid "Moderated by"
-msgstr "Moderada"
+msgstr "Moderado por"
 
 #: apps/core/models.py:240 apps/core/models.py:327
 msgid "Updated at"
-msgstr "Subido el"
+msgstr "Actualizado el"
 
 #: apps/core/models.py:245
 msgid "comment"
-msgstr "Añadir un comentario"
+msgstr "comentario"
 
 #: apps/core/models.py:246
 msgid "comments"
-msgstr "Documentos"
+msgstr "comentarios"
 
 #: apps/core/models.py:273 apps/core/models.py:849
 msgid "Story"
@@ -674,7 +674,7 @@ msgstr "Tu apellido. Ejemplo: García"
 #: templates/website/pages/contact_page.html:163
 #: templates/website/pages/partner_page.html:86
 msgid "Email"
-msgstr "Correo electronico"
+msgstr "Correo electrónico"
 
 #: apps/events/forms.py:225
 msgid "We will send your registration confirmation here."
@@ -1502,7 +1502,7 @@ msgstr "Eventos Externos"
 #: templates/account/card.html:75
 #: templates/admin/members/panels/request_actions.html:37
 msgid "Member"
-msgstr "Socios"
+msgstr "Socio"
 
 #: apps/federation/models.py:304 apps/federation/models.py:341
 msgid "Partner event"
@@ -1762,11 +1762,11 @@ msgstr "Ayuda Mutua"
 
 #: apps/members/admin.py:150 apps/members/models.py:560
 msgid "Membership Requests"
-msgstr "Alertas de membresía"
+msgstr "Solicitudes de membresía"
 
 #: apps/members/admin.py:192
 msgid "Processing info"
-msgstr "Info del producto"
+msgstr "Datos de tramitación"
 
 #: apps/members/decorators.py:34 apps/website/models/pages.py:2037
 msgid "Access denied. Active membership is required."
@@ -2389,7 +2389,7 @@ msgstr "Usuarios del Club"
 
 #: apps/members/models.py:519
 msgid "Product"
-msgstr "Productos"
+msgstr "Producto"
 
 #: apps/members/models.py:521
 msgid ""
@@ -2417,19 +2417,19 @@ msgstr ""
 
 #: apps/members/models.py:545
 msgid "Updated"
-msgstr "Mantente informado"
+msgstr "Actualizado el"
 
 #: apps/members/models.py:548
 msgid "Processed at"
-msgstr "creado el"
+msgstr "Procesado el"
 
 #: apps/members/models.py:555
 msgid "Processed by"
-msgstr "Aprobado por"
+msgstr "Procesado por"
 
 #: apps/members/models.py:559
 msgid "Membership Request"
-msgstr "Alertas de membresía"
+msgstr "Solicitud de membresía"
 
 #: apps/members/models.py:651
 msgid "Shown at the top of the members area landing page."
@@ -2469,7 +2469,7 @@ msgstr "Disponibilidad de ayuda mutua guardada."
 
 #: apps/members/models.py:965
 msgid "Product not found."
-msgstr "Info del producto"
+msgstr "Producto no encontrado."
 
 #: apps/members/models.py:972
 msgid "You already have this membership."
@@ -2477,7 +2477,7 @@ msgstr "Ya tienes esta membresía."
 
 #: apps/members/models.py:982
 msgid "You already have a pending request for this product."
-msgstr "Ya está registrado/a para este evento."
+msgstr "Ya tienes una solicitud pendiente de este producto."
 
 #: apps/members/models.py:994
 msgid ""
@@ -2639,7 +2639,7 @@ msgstr "La solicitud no pudo ser aprobada (estado: %(status)s)"
 
 #: apps/members/wagtail_hooks.py:184
 msgid "Request rejected."
-msgstr "Solicitar Acceso"
+msgstr "Solicitud rechazada."
 
 #: apps/members/wagtail_hooks.py:188
 #, python-format
@@ -2834,7 +2834,7 @@ msgstr ""
 #: apps/website/models/pages.py:2476 apps/website/models/partners.py:377
 #: templates/includes/navbar.html:169
 msgid "Settings"
-msgstr "Configuracion"
+msgstr "Configuración"
 
 #: apps/mutual_aid/models.py:112
 msgid "Mutual Aid Page"
@@ -3226,19 +3226,19 @@ msgstr "Membresía por vencer"
 
 #: apps/notifications/models.py:40
 msgid "Partner news"
-msgstr "Noticias de socios"
+msgstr "Noticias de clubes asociados"
 
 #: apps/notifications/models.py:42
 msgid "Partner event interest"
-msgstr "Interés en evento de socio"
+msgstr "Interés en evento de un club asociado"
 
 #: apps/notifications/models.py:43
 msgid "Partner event comment"
-msgstr "Comentario de evento de socio"
+msgstr "Comentario en evento de un club asociado"
 
 #: apps/notifications/models.py:44
 msgid "Partner event cancelled"
-msgstr "Evento de socio cancelado"
+msgstr "Evento de un club asociado cancelado"
 
 #: apps/notifications/models.py:46
 msgid "Aid request"
@@ -3785,7 +3785,7 @@ msgstr "Mapa"
 #: apps/places/templates/places/place_page.html:63
 #: apps/website/blocks/media.py:103
 msgid "Gallery"
-msgstr "Galeria"
+msgstr "Galería"
 
 #: apps/places/templates/places/place_page.html:85
 #: apps/places/templates/places/place_page.html:87
@@ -3933,11 +3933,11 @@ msgstr ""
 #: apps/website/blocks/content.py:252 apps/website/blocks/content.py:469
 #: apps/website/blocks/content.py:989 apps/website/blocks/layout.py:182
 msgid "Background"
-msgstr "Estilo de fondo."
+msgstr "Fondo"
 
 #: apps/website/blocks/common.py:63 apps/website/blocks/layout.py:200
 msgid "Padding"
-msgstr "Pendiente"
+msgstr "Relleno"
 
 #: apps/website/blocks/common.py:68 apps/website/blocks/content.py:120
 #: apps/website/blocks/content.py:186 apps/website/blocks/content.py:254
@@ -3990,7 +3990,7 @@ msgstr "Tiene prioridad sobre el enlace externo."
 
 #: apps/website/blocks/content.py:68 templates/search/search_results.html:156
 msgid "External link"
-msgstr "Evento Externo"
+msgstr "Enlace externo"
 
 #: apps/website/blocks/content.py:69 apps/website/blocks/content.py:164
 #: apps/website/blocks/hero.py:69 apps/website/blocks/hero.py:174
@@ -4001,7 +4001,7 @@ msgstr ""
 
 #: apps/website/blocks/content.py:74
 msgid "Read more"
-msgstr "Leer mas"
+msgstr "Leer más"
 
 #: apps/website/blocks/content.py:75
 msgid "Link text"
@@ -4412,7 +4412,7 @@ msgstr "Tabla"
 
 #: apps/website/blocks/content.py:681 apps/website/blocks/content.py:702
 msgid "Testimonial"
-msgstr "testimonio"
+msgstr "Testimonio"
 
 #: apps/website/blocks/content.py:692
 msgid "For example Member since 2012."
@@ -4424,7 +4424,7 @@ msgstr "Se recorta a un pequeño cuadrado de 80 x 80 píxeles."
 
 #: apps/website/blocks/content.py:718 apps/website/blocks/content.py:733
 msgid "Testimonials"
-msgstr "testimonios"
+msgstr "Testimonios"
 
 #: apps/website/blocks/content.py:722
 msgid "Carousel"
@@ -4458,11 +4458,11 @@ msgstr ""
 
 #: apps/website/blocks/content.py:759
 msgid "Featured page"
-msgstr "Destacado"
+msgstr "Página destacada"
 
 #: apps/website/blocks/content.py:776 templates/search/search_results.html:57
 msgid "Pages"
-msgstr "Imágenes"
+msgstr "Páginas"
 
 #: apps/website/blocks/content.py:777
 msgid "You can add up to 12 pages."
@@ -4470,7 +4470,7 @@ msgstr "Puedes añadir hasta 12 páginas."
 
 #: apps/website/blocks/content.py:793
 msgid "Featured pages"
-msgstr "Destacado"
+msgstr "Páginas destacadas"
 
 #: apps/website/blocks/content.py:807 apps/website/models/snippets.py:388
 msgid "Question"
@@ -4494,7 +4494,7 @@ msgstr "Preguntas frecuentes"
 
 #: apps/website/blocks/content.py:834
 msgid "Questions"
-msgstr "Pregunta"
+msgstr "Preguntas"
 
 #: apps/website/blocks/content.py:855
 msgid "Plan name"
@@ -4516,7 +4516,7 @@ msgstr "Característica"
 
 #: apps/website/blocks/content.py:869
 msgid "Features"
-msgstr "Destacado"
+msgstr "Características"
 
 #: apps/website/blocks/content.py:870
 msgid "Shown as a bulleted list, one item per feature."
@@ -4524,7 +4524,7 @@ msgstr "Se muestra como lista con viñetas, un elemento por característica."
 
 #: apps/website/blocks/content.py:874
 msgid "Choose plan"
-msgstr "Tu plan"
+msgstr "Elegir plan"
 
 #: apps/website/blocks/content.py:889
 msgid "Used only when no page is selected."
@@ -4536,7 +4536,7 @@ msgstr "Plan recomendado"
 
 #: apps/website/blocks/content.py:899
 msgid "Pricing plan"
-msgstr "Precios"
+msgstr "Plan de precios"
 
 #: apps/website/blocks/content.py:916
 msgid "Plans"
@@ -4548,7 +4548,7 @@ msgstr "Puedes añadir hasta 4 planes."
 
 #: apps/website/blocks/content.py:924
 msgid "Pricing table"
-msgstr "Niveles de precio"
+msgstr "Tabla de precios"
 
 #: apps/website/blocks/content.py:937
 msgid "Number"
@@ -4572,15 +4572,15 @@ msgstr "Texto que acompaña al número, por ejemplo Socios."
 
 #: apps/website/blocks/content.py:964
 msgid "Counter"
-msgstr "País"
+msgstr "Contador"
 
 #: apps/website/blocks/content.py:980
 msgid "Counters"
-msgstr "País"
+msgstr "Contadores"
 
 #: apps/website/blocks/content.py:996
 msgid "Animated counters"
-msgstr "Contenido destacado"
+msgstr "Contadores animados"
 
 #: apps/website/blocks/content.py:1016 apps/website/models/snippets.py:246
 msgid "Instagram"
@@ -4616,7 +4616,7 @@ msgstr "Máximo de publicaciones"
 
 #: apps/website/blocks/content.py:1040
 msgid "Social feed"
-msgstr "Redes sociales"
+msgstr "Feed de redes sociales"
 
 #: apps/website/blocks/email.py:29
 msgid "Resized to 560 pixels wide to fit the email."
@@ -6076,7 +6076,7 @@ msgstr "Rechazado por el moderador."
 
 #: apps/website/models/pages.py:2325
 msgid "Hero image"
-msgstr "Insignia hero"
+msgstr "Imagen hero"
 
 #: apps/website/models/pages.py:2327
 msgid ""
@@ -6088,7 +6088,7 @@ msgstr ""
 
 #: apps/website/models/pages.py:2344
 msgid "Contact us"
-msgstr "Contactenos"
+msgstr "Contáctanos"
 
 #: apps/website/models/pages.py:2345
 msgid "Form title"
@@ -6168,7 +6168,7 @@ msgstr "Texto del recuadro de membresía"
 
 #: apps/website/models/pages.py:2409
 msgid "Membership price"
-msgstr "Membresía por vencer"
+msgstr "Precio de la membresía"
 
 #: apps/website/models/pages.py:2410
 msgid "Shown as written, e.g. Annual fee 80 euros."
@@ -6324,11 +6324,11 @@ msgstr ""
 
 #: apps/website/models/partners.py:70
 msgid "Partner index page"
-msgstr "Página de índice de socios"
+msgstr "Página de índice de colaboradores"
 
 #: apps/website/models/partners.py:71
 msgid "Partner index pages"
-msgstr "Páginas de índice de socios"
+msgstr "Páginas de índice de colaboradores"
 
 #: apps/website/models/partners.py:129
 msgid ""
@@ -6387,7 +6387,7 @@ msgstr "URL de Twitter / X"
 
 #: apps/website/models/partners.py:238
 msgid "Partner owner"
-msgstr "Propietario del socio"
+msgstr "Propietario del colaborador"
 
 #: apps/website/models/partners.py:242
 msgid "Owner email"
@@ -6497,11 +6497,11 @@ msgstr "Visualización"
 
 #: apps/website/models/partners.py:389
 msgid "Partner page"
-msgstr "Página de socio"
+msgstr "Página de colaborador"
 
 #: apps/website/models/partners.py:390
 msgid "Partner pages"
-msgstr "Páginas de socios"
+msgstr "Páginas de colaboradores"
 
 #: apps/website/models/settings.py:23
 msgid "Velocity"
@@ -7601,11 +7601,11 @@ msgstr ""
 
 #: apps/website/models/snippets.py:610
 msgid "partner category"
-msgstr "categoría de socio"
+msgstr "categoría de colaborador"
 
 #: apps/website/models/snippets.py:611
 msgid "partner categories"
-msgstr "categorías de socios"
+msgstr "categorías de colaboradores"
 
 #: apps/website/models/snippets.py:630
 msgid "The press page lists releases from newest to oldest by this date."
@@ -7796,7 +7796,7 @@ msgstr ""
 
 #: apps/website/models/snippets.py:866
 msgid "Available from"
-msgstr "Voluntarios disponibles"
+msgstr "Disponible desde"
 
 #: apps/website/models/snippets.py:868
 msgid ""
@@ -7808,7 +7808,7 @@ msgstr ""
 
 #: apps/website/models/snippets.py:874
 msgid "Available until"
-msgstr "Voluntarios disponibles"
+msgstr "Disponible hasta"
 
 #: apps/website/models/snippets.py:876
 msgid ""
@@ -7828,7 +7828,7 @@ msgstr "Privilegios de socio"
 
 #: apps/website/models/snippets.py:909
 msgid "Validity settings"
-msgstr "configuración del sitio"
+msgstr "Configuración de validez"
 
 #: apps/website/models/snippets.py:915
 msgid "product"
@@ -7892,7 +7892,7 @@ msgstr "Membresía vencida"
 
 #: apps/website/models/verification.py:38
 msgid "Partner user"
-msgstr "Usuario socio"
+msgstr "Usuario colaborador"
 
 #: apps/website/models/verification.py:52
 msgid "Result"
@@ -7922,8 +7922,8 @@ msgstr ""
 #: apps/website/views.py:62
 msgid "Access denied. Only partner owners and staff can verify members."
 msgstr ""
-"Acceso denegado. Solo los propietarios de socios y el personal pueden "
-"verificar socios."
+"Acceso denegado. Solo los responsables de los colaboradores y el personal "
+"pueden verificar socios."
 
 #: apps/website/views.py:86
 msgid "Rate limit exceeded. Maximum 20 verification attempts per hour."
@@ -8112,7 +8112,7 @@ msgstr "Detalles"
 
 #: templates/account/card.html:72
 msgid "Digital membership card"
-msgstr "Tarjeta de socio"
+msgstr "Tarjeta de socio digital"
 
 #: templates/account/card.html:98
 msgid "QR Code for membership verification"
@@ -8148,7 +8148,7 @@ msgstr "Código de barras"
 
 #: templates/account/card.html:129
 msgid "Your Membership Products"
-msgstr "Alertas de membresía"
+msgstr "Tus productos de membresía"
 
 #: templates/account/card.html:135 templates/account/card.html:167
 #, python-format
@@ -8166,7 +8166,7 @@ msgstr "año"
 
 #: templates/account/card.html:151
 msgid "No membership card has been issued yet."
-msgstr "No hay tarjeta de socio disponible."
+msgstr "Aún no se ha emitido ninguna tarjeta de socio."
 
 #: templates/account/card.html:152
 msgid "Choose a membership plan below to request your membership card."
@@ -8175,7 +8175,7 @@ msgstr ""
 
 #: templates/account/card.html:159
 msgid "Available Membership Plans"
-msgstr "Voluntarios disponibles"
+msgstr "Planes de membresía disponibles"
 
 #: templates/account/card.html:164
 #: templates/website/pages/membership_plans_page.html:25
@@ -8210,7 +8210,7 @@ msgstr "%(percent)s%% de descuento en eventos"
 #: templates/account/card.html:189
 #: templates/website/pages/membership_plans_page.html:55
 msgid "Request this membership"
-msgstr "Solicitante (si es socio)"
+msgstr "Solicitar esta membresía"
 
 #: templates/account/directory.html:6 templates/account/directory.html:14
 msgid "Member Directory"
@@ -8218,7 +8218,7 @@ msgstr "Directorio de Socios"
 
 #: templates/account/directory.html:15
 msgid "Connect with fellow club members"
-msgstr "Comparte tus opiniones con otros socios del club..."
+msgstr "Ponte en contacto con otros socios del club"
 
 #: templates/account/directory.html:22
 msgid "members visible"
@@ -8231,7 +8231,7 @@ msgstr "Socio desde %(date)s"
 
 #: templates/account/directory.html:64
 msgid "View profile"
-msgstr "Mi perfil"
+msgstr "Ver perfil"
 
 #: templates/account/directory.html:74
 #: templates/account/my_contributions.html:56
@@ -8287,7 +8287,7 @@ msgstr "Siguiente"
 
 #: templates/account/directory.html:101
 msgid "No members yet"
-msgstr "Miembros del equipo"
+msgstr "Aún no hay socios"
 
 #: templates/account/directory.html:102
 msgid "No members are currently visible in the directory."
@@ -8296,7 +8296,7 @@ msgstr "No hay socios visibles actualmente en el directorio."
 #: templates/account/login.html:4 templates/account/login.html:32
 #: templates/account/signup.html:37 templates/includes/navbar.html:186
 msgid "Log in"
-msgstr "Iniciar sesion"
+msgstr "Iniciar sesión"
 
 #: templates/account/login.html:9
 msgid "Welcome back"
@@ -8323,7 +8323,7 @@ msgstr "Registrarse"
 #: templates/account/logout.html:4 templates/account/logout.html:9
 #: templates/account/logout.html:17 templates/includes/navbar.html:176
 msgid "Log out"
-msgstr "Cerrar sesion"
+msgstr "Cerrar sesión"
 
 #: templates/account/logout.html:11
 msgid "Are you sure you want to log out?"
@@ -8336,7 +8336,7 @@ msgstr "Volver a la página principal"
 #: templates/account/membership_request.html:6
 #: templates/account/membership_request.html:13
 msgid "Request Membership"
-msgstr "Membresía"
+msgstr "Solicitar membresía"
 
 #: templates/account/membership_request.html:14
 msgid "Complete your membership application"
@@ -8398,7 +8398,7 @@ msgstr "Aún no has enviado ninguna solicitud de membresía."
 
 #: templates/account/membership_requests.html:93
 msgid "View Membership Plans"
-msgstr "Alertas de membresía"
+msgstr "Ver planes de membresía"
 
 #: templates/account/membership_requests.html:100
 msgid "Back to My Card"
@@ -8420,7 +8420,7 @@ msgstr "Publicado"
 #: templates/includes/pagination.html:8
 #: templates/search/search_results.html:199
 msgid "Previous page"
-msgstr "Página de prensa"
+msgstr "Página anterior"
 
 #: templates/account/my_contributions.html:63
 #: templates/events/my_events.html:106
@@ -8440,7 +8440,7 @@ msgstr "Página %(current)s de %(total)s"
 #: templates/includes/pagination.html:40
 #: templates/search/search_results.html:231
 msgid "Next page"
-msgstr "Página de noticias"
+msgstr "Página siguiente"
 
 #: templates/account/my_contributions.html:78
 msgid "You have not submitted any content yet."
@@ -8541,7 +8541,7 @@ msgstr "Configuración de privacidad"
 
 #: templates/account/privacy.html:14
 msgid "Control how your information is displayed to other members"
-msgstr "Mostrar mi nombre real a otros socios"
+msgstr "Controla cómo se muestra tu información a otros socios"
 
 #: templates/account/privacy.html:30
 msgid "Visibility"
@@ -8557,7 +8557,7 @@ msgstr "Guardar configuración"
 
 #: templates/account/privacy.html:44
 msgid "Back to Profile"
-msgstr "Volver al inicio de sesión"
+msgstr "Volver al perfil"
 
 #: templates/account/profile.html:6 templates/account/profile.html:13
 msgid "My Profile"
@@ -8565,7 +8565,7 @@ msgstr "Mi Perfil"
 
 #: templates/account/profile.html:14
 msgid "Manage your personal information"
-msgstr "Información personal"
+msgstr "Gestiona tu información personal"
 
 #: templates/account/profile.html:34
 msgid "Personal Information"
@@ -8581,7 +8581,7 @@ msgstr "Socio Activo"
 
 #: templates/account/public_profile.html:59
 msgid "About"
-msgstr "Quienes somos"
+msgstr "Sobre mí"
 
 #: templates/account/public_profile.html:71
 msgid "Back to Directory"
@@ -8645,7 +8645,7 @@ msgstr "¿Ya tienes cuenta?"
 #: templates/account/submit_event.html:28 templates/account/submit_news.html:28
 #: templates/account/submit_story.html:28
 msgid "Submit"
-msgstr "Enviar búsqueda"
+msgstr "Enviar"
 
 #: templates/account/submit_contribution.html:30
 #: templates/account/submit_event.html:30 templates/account/submit_news.html:30
@@ -8779,7 +8779,7 @@ msgstr "Cerrar"
 
 #: templates/admin/members/panels/card_actions.html:23
 msgid "Membership Summary"
-msgstr "Tarjeta de Socio"
+msgstr "Resumen de la membresía"
 
 #: templates/admin/members/panels/card_actions.html:31
 msgid "Card Number"
@@ -8796,11 +8796,11 @@ msgstr "CADUCADA"
 #: templates/admin/members/panels/card_actions.html:47
 #: templates/admin/members/panels/card_actions.html:51
 msgid "days left"
-msgstr "Alineado a la izquierda"
+msgstr "días restantes"
 
 #: templates/admin/members/panels/card_actions.html:57
 msgid "Card Status"
-msgstr "Estado"
+msgstr "Estado de la tarjeta"
 
 #: templates/admin/members/panels/card_actions.html:83
 msgid "Reason"
@@ -8808,7 +8808,7 @@ msgstr "Motivo"
 
 #: templates/admin/members/panels/card_actions.html:98
 msgid "Purchased Products"
-msgstr "Productos"
+msgstr "Productos comprados"
 
 #: templates/admin/members/panels/card_actions.html:106
 #: templates/admin/members/panels/request_actions.html:94
@@ -8846,7 +8846,7 @@ msgstr "Dar de baja esta tarjeta para siempre (no se puede deshacer)"
 #: templates/admin/members/panels/card_actions.html:146
 #: templates/admin/members/panels/card_actions.html:167
 msgid "Terminate"
-msgstr "Coordenadas"
+msgstr "Dar de baja"
 
 #: templates/admin/members/panels/card_actions.html:151
 msgid "This card is suspended"
@@ -8858,7 +8858,7 @@ msgstr "Reactivar esta tarjeta suspendida"
 
 #: templates/admin/members/panels/card_actions.html:160
 msgid "Reactivate"
-msgstr "activo"
+msgstr "Reactivar"
 
 #: templates/admin/members/panels/card_actions.html:172
 msgid "This card is permanently terminated."
@@ -8870,7 +8870,7 @@ msgstr "Para restaurar la membresía, emite una tarjeta nueva."
 
 #: templates/admin/members/panels/card_actions.html:181
 msgid "Issue a new card number"
-msgstr "Introduce el número de tarjeta de socio"
+msgstr "Emitir un nuevo número de tarjeta"
 
 #: templates/admin/members/panels/card_actions.html:183
 msgid "Issue New Card"
@@ -8926,7 +8926,7 @@ msgstr "Para reactivar a este socio, emite una tarjeta de socio nueva:"
 
 #: templates/admin/members/panels/card_actions.html:244
 msgid "Issue Card"
-msgstr "Tipo de problema"
+msgstr "Emitir tarjeta"
 
 #: templates/admin/members/panels/card_actions.html:251
 msgid "Save the user first to enable card actions."
@@ -8934,19 +8934,19 @@ msgstr "Guarda el usuario primero para habilitar las acciones de tarjeta."
 
 #: templates/admin/members/panels/request_actions.html:5
 msgid "Request Summary"
-msgstr "Resumen de Inscripción"
+msgstr "Resumen de la solicitud"
 
 #: templates/admin/members/panels/request_actions.html:67
 msgid "No membership card yet"
-msgstr "No hay tarjeta de socio disponible."
+msgstr "Aún sin tarjeta de socio"
 
 #: templates/admin/members/panels/request_actions.html:74
 msgid "View Member Profile"
-msgstr "Mi Perfil"
+msgstr "Ver perfil del socio"
 
 #: templates/admin/members/panels/request_actions.html:81
 msgid "Product Requested"
-msgstr "Enviar Solicitud"
+msgstr "Producto solicitado"
 
 #: templates/admin/members/panels/request_actions.html:93
 msgid "Validity"
@@ -8954,7 +8954,7 @@ msgstr "Validez"
 
 #: templates/admin/members/panels/request_actions.html:98
 msgid "Available"
-msgstr "Disponibilidad"
+msgstr "Disponible"
 
 #: templates/admin/members/panels/request_actions.html:107
 msgid "Purchasable"
@@ -8968,7 +8968,7 @@ msgstr "Sí"
 #: templates/admin/members/panels/request_actions.html:111
 #: templates/website/admin/preview_newsletter.html:24
 msgid "No"
-msgstr "Ninguno"
+msgstr "No"
 
 #: templates/admin/members/panels/request_actions.html:123
 msgid "This member already has this product assigned."
@@ -8994,15 +8994,15 @@ msgstr "ej., Solicitud duplicada"
 #: templates/admin/members/panels/request_actions.html:162
 #: templates/website/uploads/moderation_queue.html:90
 msgid "Reject"
-msgstr "Asunto"
+msgstr "Rechazar"
 
 #: templates/admin/members/panels/request_actions.html:170
 msgid "This request has already been processed."
-msgstr "Tu solicitud de ayuda ha sido enviada."
+msgstr "Esta solicitud ya se ha procesado."
 
 #: templates/admin/members/panels/request_actions.html:173
 msgid "View membership details →"
-msgstr "Ver detalles"
+msgstr "Ver los detalles de la membresía →"
 
 #: templates/admin/members/panels/request_actions.html:181
 msgid "Save the request first to enable actions."
@@ -9055,7 +9055,7 @@ msgstr "Este es un correo de confirmación automática. Por favor, no respondas.
 #: templates/events/my_events.html:15
 #: templates/events/my_events_archive.html:15
 msgid "Events navigation"
-msgstr "Navegación principal"
+msgstr "Navegación de eventos"
 
 #: templates/events/my_events.html:20
 #: templates/events/my_events_archive.html:20
@@ -9120,7 +9120,7 @@ msgstr "Aún no has añadido eventos a tus favoritos."
 #: templates/events/my_events.html:125
 #: templates/events/my_registrations.html:95
 msgid "Browse Events"
-msgstr "Eventos de Socios"
+msgstr "Explorar eventos"
 
 #: templates/events/my_events_archive.html:4
 #: templates/events/my_events_archive.html:12
@@ -9133,7 +9133,7 @@ msgstr "No hay eventos pasados en tus favoritos."
 
 #: templates/events/my_registrations.html:14
 msgid "Manage your event registrations"
-msgstr "Inscripción a eventos"
+msgstr "Gestiona tus inscripciones a eventos"
 
 #: templates/events/my_registrations.html:58
 msgid "Are you sure you want to cancel this registration?"
@@ -9304,7 +9304,7 @@ msgstr "Resumen de Inscripción"
 #: templates/federation/external_events_list.html:4
 #: templates/federation/external_events_list.html:17
 msgid "Partner Events"
-msgstr "Eventos de Socios"
+msgstr "Eventos de clubes asociados"
 
 #: templates/federation/external_event_detail.html:19
 #: templates/includes/breadcrumbs.html:3
@@ -9324,11 +9324,11 @@ msgstr "Ver en Google Maps"
 #: templates/federation/external_event_detail.html:84
 #: templates/mutual_aid/mutual_aid_page.html:178
 msgid "View on partner site"
-msgstr "Ver en el sitio del socio"
+msgstr "Ver en el sitio del club asociado"
 
 #: templates/federation/external_events_list.html:18
 msgid "Events from our federated partner clubs."
-msgstr "Eventos de nuestros clubes socios federados."
+msgstr "Eventos de nuestros clubes asociados federados."
 
 #: templates/federation/external_events_list.html:23
 msgid "Filter events"
@@ -9336,7 +9336,7 @@ msgstr "Filtrar eventos"
 
 #: templates/federation/external_events_list.html:25
 msgid "Partner Club"
-msgstr "Club Socio"
+msgstr "Club asociado"
 
 #: templates/federation/external_events_list.html:27
 msgid "All clubs"
@@ -9363,7 +9363,7 @@ msgstr "Filtrar"
 
 #: templates/federation/external_events_list.html:61
 msgid "No partner events found."
-msgstr "No se encontraron eventos de socios."
+msgstr "No se encontraron eventos de clubes asociados."
 
 #: templates/federation/external_events_list.html:63
 msgid "Clear filters"
@@ -9407,7 +9407,7 @@ msgid ""
 "partner club."
 msgstr ""
 "Los comentarios son visibles solo para nuestros socios. No se comparten con "
-"el club socio."
+"el club asociado."
 
 #: templates/federation/includes/comments_section.html:31
 msgid "Delete this comment?"
@@ -9467,7 +9467,9 @@ msgstr "Quizás"
 
 #: templates/federation/includes/interest_buttons.html:43
 msgid "Only active members can express interest in partner events."
-msgstr "Solo los socios activos pueden expresar interés en eventos de socios."
+msgstr ""
+"Solo los socios activos pueden expresar interés en eventos de clubes "
+"asociados."
 
 #: templates/includes/_field_help_modal.html:6
 msgid "Field help"
@@ -9512,7 +9514,7 @@ msgstr "Todos los derechos reservados."
 
 #: templates/includes/footer.html:173
 msgid "Select theme"
-msgstr "Seleccionar socio"
+msgstr "Seleccionar tema"
 
 #: templates/includes/navbar.html:4
 msgid "Main navigation"
@@ -9524,11 +9526,11 @@ msgstr "Abrir/cerrar navegación"
 
 #: templates/includes/navbar.html:94
 msgid "Search…"
-msgstr "Buscar"
+msgstr "Buscar…"
 
 #: templates/includes/navbar.html:96
 msgid "Confirm search"
-msgstr "Confirmado"
+msgstr "Confirmar búsqueda"
 
 #: templates/includes/navbar.html:125
 msgid "My profile"
@@ -9565,7 +9567,7 @@ msgstr "Idioma"
 #: templates/includes/pagination.html:3
 #: templates/search/search_results.html:194
 msgid "Page navigation"
-msgstr "Abrir/cerrar navegación"
+msgstr "Navegación entre páginas"
 
 #: templates/members/pages/members_area_page.html:24
 msgid "Sign In"
@@ -9951,7 +9953,7 @@ msgstr "configuración de cuenta"
 
 #: templates/pwa/offline.html:7
 msgid "Offline"
-msgstr "Con borde"
+msgstr "Sin conexión"
 
 #: templates/pwa/offline.html:37
 msgid "You are offline"
@@ -9971,7 +9973,7 @@ msgstr "Buscar eventos, noticias, páginas…"
 
 #: templates/search/search_results.html:38
 msgid "Result type"
-msgstr "Resultado"
+msgstr "Tipo de resultado"
 
 #: templates/search/search_results.html:66
 msgid "Near me"
@@ -9984,7 +9986,7 @@ msgstr "A %(r)s km"
 
 #: templates/search/search_results.html:86
 msgid "Clear location"
-msgstr "Mapa de ubicación del club"
+msgstr "Borrar ubicación"
 
 #: templates/search/search_results.html:100
 #, python-format
@@ -10011,11 +10013,11 @@ msgstr "Resultados por página"
 
 #: templates/search/search_results.html:115
 msgid "per page"
-msgstr "Página de inicio"
+msgstr "por página"
 
 #: templates/search/search_results.html:139
 msgid "Partner Event"
-msgstr "Eventos de Socios"
+msgstr "Evento de un club asociado"
 
 #: templates/search/search_results.html:250
 msgid ""
@@ -10200,7 +10202,7 @@ msgstr "Ir a la diapositiva"
 
 #: templates/website/blocks/social_feed_block.html:10
 msgid "View on"
-msgstr "Ver"
+msgstr "Ver en"
 
 #: templates/website/emails/newsletter.html:16
 msgid "Unsubscribe from this newsletter"
@@ -10442,16 +10444,16 @@ msgstr "Próximos Eventos"
 
 #: templates/website/pages/home_page.html:72
 msgid "News & Events"
-msgstr "Eventos"
+msgstr "Noticias y eventos"
 
 #: templates/website/pages/home_page.html:75
 msgid "All Events"
-msgstr "Eventos"
+msgstr "Todos los eventos"
 
 #: templates/website/pages/home_page.html:108
 #: templates/website/pages/home_page.html:113
 msgid "Partners & Sponsors"
-msgstr "Propietario del socio"
+msgstr "Colaboradores y patrocinadores"
 
 #: templates/website/pages/home_page.html:112
 msgid "Our Network"
@@ -10490,11 +10492,11 @@ msgstr "Navegación de noticias"
 
 #: templates/website/pages/partner_index_page.html:97
 msgid "No partners found."
-msgstr "No se encontraron eventos de socios."
+msgstr "No se encontraron colaboradores."
 
 #: templates/website/pages/partner_page.html:21
 msgid "Featured Partner"
-msgstr "Contenido destacado"
+msgstr "Colaborador destacado"
 
 #: templates/website/pages/partner_page.html:29
 msgid "Partner content and details"
@@ -10510,7 +10512,7 @@ msgstr "Enlaces a redes sociales"
 
 #: templates/website/pages/partner_page.html:145
 msgid "Partnership"
-msgstr "Fin de la asociación"
+msgstr "Colaboración"
 
 #: templates/website/pages/partner_page.html:147
 msgid "Since"
