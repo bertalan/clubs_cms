@@ -124,7 +124,7 @@
                     {% if h.distance_km != None %}
                         <span class="aid-card__distance" aria-label="{% trans 'Distance from you' %}">
                             <svg class="aid-card__icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                            {{ h.distance_km }} km
+                            {% if h.distance_is_approximate %}≈ {% endif %}{{ h.distance_km }} km
                         </span>
                     {% endif %}
                 </div>
@@ -165,7 +165,7 @@
                     {% if h.distance_km != None %}
                         <span class="aid-card__distance" aria-label="{% trans 'Distance from you' %}">
                             <svg class="aid-card__icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                            {{ h.distance_km }} km
+                            {% if h.distance_is_approximate %}≈ {% endif %}{{ h.distance_km }} km
                         </span>
                     {% endif %}
                 </div>

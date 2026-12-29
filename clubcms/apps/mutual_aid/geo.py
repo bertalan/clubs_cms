@@ -17,6 +17,28 @@ def haversine_km(lat1, lon1, lat2, lon2):
     return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
+# Areas of 0.1 degrees, about 11 by 8 km in Italy: no point is farther than 8 km
+# from the centre of its area.
+AREA_DECIMALS = 1
+AREA_ERROR_KM = 8
+
+
+def distance_within(lat, lng, coords, radius_km, exact):
+    """
+    Return the km from (lat, lng) to *coords*, or None when out of the radius.
+
+    The caller chooses the start and the radius, so a few answers are enough to
+    work out a position. Unless *exact*, the answer depends only on the area of
+    the helper, and the radius grows by the error: nobody near is left out.
+    """
+    if exact:
+        distance = haversine_km(lat, lng, *coords)
+        return round(distance, 1) if distance <= radius_km else None
+    area = (round(value, AREA_DECIMALS) for value in coords)
+    distance = haversine_km(lat, lng, *area)
+    return round(distance) if distance <= radius_km + AREA_ERROR_KM else None
+
+
 def parse_coordinates(coord_string):
     """Parse a 'lat,lng' string into (float, float) or None."""
     if not coord_string or "," not in coord_string:

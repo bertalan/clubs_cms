@@ -22,6 +22,9 @@ position on the map. All of them are off by default.
 - A contact detail appears only when its own choice is on, and only to active members and
   staff.
 - A helper has a pin on the map only when the exact position is shared.
+- The distance in a search is exact only when the position is shared, and only for active
+  members and staff. Otherwise it comes from an area of about 10 km and is marked with ≈:
+  the exact position cannot be worked out from repeated searches.
 - When nothing is shared, the contact form is the way to reach the helper.
 
 Users say that they offer help, with city, radius and notes, in the "Aid" page of the
