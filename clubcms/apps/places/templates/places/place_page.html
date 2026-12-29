@@ -39,12 +39,12 @@
             {% endif %}
         </header>
 
-        <div class="page-place-detail__layout" role="region" aria-label="{% trans 'Dettagli luogo' %}">
+        <div class="page-place-detail__layout" role="region" aria-label="{% trans 'Place details' %}">
             {# Main content #}
             <div class="page-place-detail__main">
                 {# Mappa #}
                 {% if page.latitude and page.longitude %}
-                <section class="page-place-detail__map-section" aria-label="{% trans 'Mappa' %}">
+                <section class="page-place-detail__map-section" aria-label="{% trans 'Map' %}">
                     {% place_map place=page height="350px" %}
                 </section>
                 {% endif %}
@@ -59,8 +59,8 @@
                 {# Galleria #}
                 {% with gallery=page.gallery_images.all %}
                 {% if gallery %}
-                    <section class="page-place-detail__gallery" aria-label="{% trans 'Galleria' %}">
-                        <h2>{% trans "Galleria" %}</h2>
+                    <section class="page-place-detail__gallery" aria-label="{% trans 'Gallery' %}">
+                        <h2>{% trans "Gallery" %}</h2>
                         <div class="page-place-detail__gallery-grid">
                             {% for item in gallery %}
                                 <figure class="page-place-detail__gallery-item">
@@ -82,15 +82,15 @@
             </div>
 
             {# Sidebar info card #}
-            <aside class="page-place-detail__sidebar" aria-label="{% trans 'Informazioni' %}">
+            <aside class="page-place-detail__sidebar" aria-label="{% trans 'Information' %}">
                 <div class="page-place-detail__info-card">
-                    <h2 class="page-place-detail__info-heading">{% trans "Informazioni" %}</h2>
+                    <h2 class="page-place-detail__info-heading">{% trans "Information" %}</h2>
 
                     {% if page.address %}
                         <div class="page-place-detail__info-item">
                             <span class="page-place-detail__info-label" id="place-address-label">
                                 <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-                                {% trans "Indirizzo" %}
+                                {% trans "Address" %}
                             </span>
                             <div class="page-place-detail__info-value" aria-labelledby="place-address-label">
                                 {{ page.get_full_address }}
@@ -102,7 +102,7 @@
                         <div class="page-place-detail__info-item">
                             <span class="page-place-detail__info-label" id="place-phone-label">
                                 <i class="fa-solid fa-phone" aria-hidden="true"></i>
-                                {% trans "Telefono" %}
+                                {% trans "Phone" %}
                             </span>
                             <div class="page-place-detail__info-value" aria-labelledby="place-phone-label">
                                 <a href="tel:{{ page.phone }}">{{ page.phone }}</a>
@@ -126,7 +126,7 @@
                         <div class="page-place-detail__info-item">
                             <span class="page-place-detail__info-label" id="place-web-label">
                                 <i class="fa-solid fa-globe" aria-hidden="true"></i>
-                                {% trans "Sito web" %}
+                                {% trans "Website" %}
                             </span>
                             <div class="page-place-detail__info-value" aria-labelledby="place-web-label">
                                 <a href="{{ page.website_url }}" target="_blank" rel="noopener noreferrer">
@@ -140,7 +140,7 @@
                         <div class="page-place-detail__info-item">
                             <span class="page-place-detail__info-label" id="place-hours-label">
                                 <i class="fa-solid fa-clock" aria-hidden="true"></i>
-                                {% trans "Orari" %}
+                                {% trans "Opening hours" %}
                             </span>
                             <div class="page-place-detail__info-value" aria-labelledby="place-hours-label">
                                 {{ page.opening_hours }}
@@ -152,8 +152,8 @@
                 {# Tags #}
                 {% with tags=page.tags.all %}
                 {% if tags %}
-                    <nav class="page-place-detail__tags" aria-label="{% trans 'Tag' %}">
-                        <span class="page-place-detail__tags-label">{% trans "Tag" %}:</span>
+                    <nav class="page-place-detail__tags" aria-label="{% trans 'Tags' %}">
+                        <span class="page-place-detail__tags-label">{% trans "Tags" %}:</span>
                         <ul class="page-place-detail__tags-list">
                             {% for tag in tags %}
                                 <li><a href="{{ page.get_parent.url }}?tag={{ tag.slug }}" class="page-place-detail__tag">{{ tag.name }}</a></li>
