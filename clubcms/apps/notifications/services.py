@@ -44,7 +44,8 @@ def check_user_preference(user, notification_type, channel):
 
     The check follows two levels:
     1. Master channel switch (``email_notifications`` / ``push_notifications``).
-    2. Per-type preference field from ``NOTIFICATION_PREFERENCE_MAP``.
+    2. Per-type preference field from ``NOTIFICATION_PREFERENCE_MAP``. For a type
+       without a field, whether the person used the unsubscribe link.
     """
     # Master switch
     if channel == "email" and not getattr(user, "email_notifications", True):
@@ -54,10 +55,11 @@ def check_user_preference(user, notification_type, channel):
 
     # Per-type preference
     pref_field = NOTIFICATION_PREFERENCE_MAP.get(notification_type)
-    if pref_field and not getattr(user, pref_field, True):
-        return False
-
-    return True
+    if pref_field:
+        return bool(getattr(user, pref_field, True))
+    return not UnsubscribeToken.objects.filter(
+        user=user, notification_type=notification_type, unsubscribed_at__isnull=False
+    ).exists()
 
 
 # ---------------------------------------------------------------------------

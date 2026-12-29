@@ -27,9 +27,11 @@
                 </button>
             </form>
 
+            {% if not without_preference %}
             <p class="page-unsubscribe__note">
                 {% trans "You can re-enable notifications at any time from your account settings." %}
             </p>
+            {% endif %}
         </div>
     {% else %}
         <header class="page-unsubscribe__header">

@@ -12,14 +12,20 @@ from urllib.parse import urlparse
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.decorators.csrf import csrf_protect
 from django.views.generic import TemplateView
 
-from .models import NOTIFICATION_PREFERENCE_MAP, PushSubscription
+from .models import (
+    NOTIFICATION_PREFERENCE_MAP,
+    NOTIFICATION_TYPE_CHOICES,
+    PushSubscription,
+    UnsubscribeToken,
+)
 from .services import mask_email, verify_unsubscribe_token
 
 logger = logging.getLogger(__name__)
@@ -53,8 +59,11 @@ class UnsubscribeView(TemplateView):
             ctx["masked_email"] = mask_email(user.email)
             ctx["notification_type"] = notification_type
             ctx["notification_type_display"] = dict(
-                NOTIFICATION_PREFERENCE_MAP
+                NOTIFICATION_TYPE_CHOICES
             ).get(notification_type, notification_type)
+            ctx["without_preference"] = (
+                notification_type not in NOTIFICATION_PREFERENCE_MAP
+            )
         else:
             ctx["valid"] = False
         return ctx
@@ -66,15 +75,24 @@ class UnsubscribeView(TemplateView):
 
         user, notification_type = result
         pref_field = NOTIFICATION_PREFERENCE_MAP.get(notification_type)
-        if pref_field and hasattr(user, pref_field):
+        if pref_field:
             setattr(user, pref_field, False)
             user.save(update_fields=[pref_field])
-            logger.info(
-                "User %s unsubscribed from %s via token",
-                user.pk,
-                notification_type,
-            )
+        else:
+            UnsubscribeToken.objects.filter(
+                user=user, notification_type=notification_type
+            ).update(unsubscribed_at=timezone.now())
+        logger.info(
+            "User %s unsubscribed from %s via token", user.pk, notification_type
+        )
 
+        if not pref_field:
+            # The page must not say that the account settings can undo it.
+            return render(
+                request,
+                "notifications/unsubscribe_success.html",
+                {"without_preference": True},
+            )
         return redirect("notifications:unsubscribe_success")
 
 

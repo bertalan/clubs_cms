@@ -25,7 +25,8 @@ browser.
 
 1. Add the type to `NOTIFICATION_TYPE_CHOICES`.
 2. Map it to a preference in `NOTIFICATION_PREFERENCE_MAP`. A type without a preference
-   follows only the general email and push choices.
+   follows the general email and push choices. Its unsubscribe link turns off only that type,
+   and the member has no setting to turn it on again.
 3. Call `create_notification()`. Never send the email directly, because that skips the
    preferences.
 4. Pass the title and the body as lazy strings, or as functions such as
