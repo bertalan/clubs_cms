@@ -5,6 +5,7 @@ The username would tell who is behind a display name.
 """
 
 import re
+from html import unescape
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -198,15 +199,18 @@ def test_no_form_can_change_the_code(client, area, member):
     assert "profile_code" not in modelform_factory(User, fields="__all__").base_fields
 
 
-def test_staff_pages_do_not_show_the_code(client, member, staff_user):
+def test_staff_pages_do_not_show_the_code_or_the_password_hash(client, member, staff_user):
     staff_user.is_superuser = True
     staff_user.save()
     client.force_login(staff_user)
+    member.set_password(PASSWORD)
+    member.save()
 
     for view in ("clubusers:edit", "clubusers:inspect"):
         response = client.get(reverse(view, args=[member.pk]))
         assert member.username in response.text
         assert member.profile_code not in response.text
+        assert member.password not in unescape(response.text)
 
 
 # ---------------------------------------------------------------------------
