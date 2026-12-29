@@ -50,6 +50,13 @@ def club_name():
 
 
 @pytest.fixture()
+def card_url():
+    home = Page.objects.filter(depth=2).first()
+    area = home.add_child(instance=MembersAreaPage(title="Members", slug="members"))
+    return area.url + "card/"
+
+
+@pytest.fixture()
 def encoded(monkeypatch):
     """Every text written into a QR code, whoever draws it."""
     texts = []
@@ -149,14 +156,24 @@ def test_vcard_values_cannot_add_lines(user_factory):
     assert not [line for line in lines if line.startswith("TEL")]
 
 
-def test_card_page_uses_the_protected_urls(client, member, club_name):
-    home = Page.objects.filter(depth=2).first()
-    area = home.add_child(instance=MembersAreaPage(title="Members", slug="members"))
+def test_card_page_uses_the_protected_urls(client, member, club_name, card_url):
     client.force_login(member)
 
-    html = client.get(area.url + "card/").content.decode()
+    html = client.get(card_url).content.decode()
 
     assert f'src="{reverse("account:card_qr")}"' in html
     assert f'src="{reverse("account:card_barcode")}"' in html
     assert "/media/members/" not in html
     assert f'<span class="membership-card__logo">{club_name}</span>' in html
+
+
+def test_card_page_omits_a_barcode_that_cannot_be_drawn(
+    client, user_factory, card_url
+):
+    client.force_login(user_factory(card_number="N° 12"))
+
+    html = client.get(card_url).content.decode()
+
+    assert "N° 12" in html
+    assert reverse("account:card_qr") in html
+    assert reverse("account:card_barcode") not in html

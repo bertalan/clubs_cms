@@ -742,11 +742,13 @@ class MembersAreaPage(RoutablePageMixin, Page):
         if redir:
             return redir
 
+        from apps.members.utils import has_barcode
         from apps.website.models.settings import SiteSettings
 
         user = request.user
         ctx = {
             "user": user,
+            "has_barcode": has_barcode(user),
             "club_name": SiteSettings.for_request(request).resolved_site_name,
             "page": self,
         }

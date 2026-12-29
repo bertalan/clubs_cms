@@ -97,9 +97,11 @@
                 <div class="membership-card__qr">
                     <img src="{% url 'account:card_qr' %}" alt="{% trans 'QR Code for membership verification' %}" width="56" height="56">
                 </div>
+                {% if has_barcode %}
                 <div class="membership-card__barcode">
                     <img src="{% url 'account:card_barcode' %}" alt="{% trans 'Barcode for membership verification' %}" width="180" height="48">
                 </div>
+                {% endif %}
             </div>
         </article>
 
@@ -113,9 +115,11 @@
             <a href="{% url 'account:card_qr' %}" class="btn btn--outline" aria-label="{% trans 'Download QR code image' %}" download>{# stays Django URL — binary file #}
                 {% trans "QR Code" %}
             </a>
+            {% if has_barcode %}
             <a href="{% url 'account:card_barcode' %}" class="btn btn--outline" aria-label="{% trans 'Download barcode image' %}" download>{# stays Django URL — binary file #}
                 {% trans "Barcode" %}
             </a>
+            {% endif %}
         </nav>
         </div>
 
