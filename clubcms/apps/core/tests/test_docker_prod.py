@@ -190,6 +190,7 @@ def test_a_good_backup_is_kept(tmp_path, name):
 
     assert result.returncode == 0, result.stdout
     (backup,) = backups
+    assert stat.S_IMODE(backup.stat().st_mode) == 0o600  # it holds personal data
     assert "CREATE TABLE t" in gzip.decompress(backup.read_bytes()).decode()
     if name == "deploy.sh":
         assert calls.index("pg_dump") < calls.index("git pull") < calls.index("migrate")

@@ -239,7 +239,8 @@ _DB_NAME=\$(echo "\$_DB_URL" | awk -F/ '{print \$NF}')
 _BACKUP="\$DOMAIN_DIR/backups/db_${TIMESTAMP}.sql.gz"
 # Senza un backup valido non si tocca niente. pg_dump scrive "dump complete"
 # solo in fondo a un dump finito: senza quella riga il file è troncato.
-if PGPASSWORD="\$_DB_PASS" pg_dump -w -U "\$_DB_USER" -h 127.0.0.1 -p 5432 "\$_DB_NAME" | gzip > "\$_BACKUP" \
+# umask: il dump contiene dati personali, lo legge solo il proprietario.
+if (umask 077; PGPASSWORD="\$_DB_PASS" pg_dump -w -U "\$_DB_USER" -h 127.0.0.1 -p 5432 "\$_DB_NAME" | gzip > "\$_BACKUP") \
     && gzip -t "\$_BACKUP" \
     && gzip -dc "\$_BACKUP" | tail -n 10 | grep "PostgreSQL database dump complete" >/dev/null; then
     echo "  Backup OK: \$_BACKUP (\$(du -h "\$_BACKUP" | cut -f1))"

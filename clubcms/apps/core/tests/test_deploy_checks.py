@@ -246,6 +246,7 @@ def test_deploy_makes_the_backup_first(tmp_path):
     ]
     assert steps == sorted(steps)
     (backup,) = (server / "backups").iterdir()
+    assert stat.S_IMODE(backup.stat().st_mode) == 0o600  # it holds personal data
     assert re.fullmatch(r"db_\d{8}_\d{6}\.sql\.gz", backup.name)
     assert "CREATE TABLE t" in gzip.decompress(backup.read_bytes()).decode()
 
