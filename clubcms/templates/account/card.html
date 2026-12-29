@@ -132,7 +132,7 @@
                 <article class="pricing-card pricing-card--active">
                     <span class="pricing-card__badge">{% trans "Active" %}</span>
                     <h3 class="pricing-card__name">{{ product.name }}</h3>
-                    <div class="pricing-card__price" aria-label="{% blocktrans with price=product.price %}{{ price }} euros per year{% endblocktrans %}">&euro;{{ product.price }}<small>/ {% trans "year" %}</small></div>
+                    <div class="pricing-card__price">&euro;{{ product.price }} <small>/ {{ product.duration_label }}</small></div>
                     {% if product.description %}
                     <p class="pricing-card__desc">{{ product.description }}</p>
                     {% endif %}
@@ -164,7 +164,7 @@
                     <span class="pricing-card__badge">{% trans "Your plan" %}</span>
                     {% endif %}
                     <h3 class="pricing-card__name">{{ product.name }}</h3>
-                    <div class="pricing-card__price" aria-label="{% blocktrans with price=product.price %}{{ price }} euros per year{% endblocktrans %}">&euro;{{ product.price }}<small>/ {% trans "year" %}</small></div>
+                    <div class="pricing-card__price">&euro;{{ product.price }} <small>/ {{ product.duration_label }}</small></div>
                     {% if product.description %}
                     <p class="pricing-card__desc">{{ product.description }}</p>
                     {% endif %}
