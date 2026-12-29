@@ -14,6 +14,7 @@ from decimal import Decimal
 
 import factory
 from django.contrib.auth import get_user_model
+from wagtail.images import get_image_model
 
 from apps.website.models.snippets import (
     ColorScheme,
@@ -158,3 +159,16 @@ class FooterSocialLinkFactory(factory.django.DjangoModelFactory):
     platform = "facebook"
     url = "https://facebook.com/example"
     sort_order = factory.Sequence(lambda n: n)
+
+
+# ---------------------------------------------------------------------------
+# Images
+# ---------------------------------------------------------------------------
+
+
+class ImageFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = get_image_model()
+
+    title = factory.Sequence(lambda n: f"Image {n}")
+    file = factory.django.ImageField(width=40, height=30, color="navy")

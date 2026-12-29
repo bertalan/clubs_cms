@@ -9,6 +9,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import models
+from django.http import Http404
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.text import slugify
@@ -1210,7 +1211,7 @@ class EventDetailPage(RoutablePageMixin, Page):
         Includes a server-side debounce (1 second) to prevent spamming.
         """
         from django.core.cache import cache
-        from django.http import Http404, JsonResponse
+        from django.http import JsonResponse
         from django.shortcuts import redirect
 
         from apps.events.models import EventFavorite
@@ -1250,7 +1251,7 @@ class EventDetailPage(RoutablePageMixin, Page):
     @route(r"^ics/$", name="event_ics")
     def event_ics_view(self, request):
         """Export this event as an ICS file download."""
-        from django.http import Http404, HttpResponse
+        from django.http import HttpResponse
 
         from apps.events.utils import generate_single_ics
 
@@ -1963,41 +1964,42 @@ class GalleryPage(RoutablePageMixin, Page):
         # Determine root; fall back to the global root collection.
         root = self.root_collection or Collection.objects.filter(depth=1).first()
 
+        children = root.get_children() if root else Collection.objects.none()
         albums = []
-        if root:
-            children = root.get_children()
-            for child in children:
-                images = ImageModel.objects.filter(collection=child)
-                if images.exists():
-                    albums.append(
-                        {
-                            "id": child.pk,
-                            "name": child.name,
-                            "collection": child,
-                            "cover_image": images.first(),
-                            "image_count": images.count(),
-                        }
-                    )
+        for child in children:
+            images = ImageModel.objects.filter(collection=child)
+            if images.exists():
+                albums.append(
+                    {
+                        "id": child.pk,
+                        "name": child.name,
+                        "collection": child,
+                        "cover_image": images.first(),
+                        "image_count": images.count(),
+                    }
+                )
 
         # If a specific album was requested via GET param, show its images
         album_id = request.GET.get("album")
         album = None
         photos = None
         if album_id:
+            # Only children of the root are albums. The root itself also holds
+            # uploads waiting for approval, other collections are not public.
             try:
-                album = Collection.objects.get(pk=album_id)
-                all_images = ImageModel.objects.filter(collection=album)
-                paginator = Paginator(all_images, 24)
-                page_number = request.GET.get("page")
-                try:
-                    photos = paginator.page(page_number)
-                except PageNotAnInteger:
-                    photos = paginator.page(1)
-                except EmptyPage:
-                    photos = paginator.page(paginator.num_pages)
-                context["paginator"] = paginator
-            except Collection.DoesNotExist:
-                pass
+                album = children.get(pk=int(album_id))
+            except (ValueError, Collection.DoesNotExist):
+                raise Http404
+            all_images = ImageModel.objects.filter(collection=album)
+            paginator = Paginator(all_images, 24)
+            page_number = request.GET.get("page")
+            try:
+                photos = paginator.page(page_number)
+            except PageNotAnInteger:
+                photos = paginator.page(1)
+            except EmptyPage:
+                photos = paginator.page(paginator.num_pages)
+            context["paginator"] = paginator
 
         context["albums"] = albums
         context["album"] = album
