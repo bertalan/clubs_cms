@@ -47,11 +47,12 @@ empty in the English catalogue: Django then shows the source string.
 5. Run the catalogue tests.
 
    ```bash
-   docker compose exec web pytest apps/core/tests/test_catalog_integrity.py apps/core/tests/test_i18n_coverage.py -q
+   docker compose exec web pytest apps/core/tests/test_catalog_integrity.py apps/core/tests/test_translated_catalogs.py apps/core/tests/test_i18n_coverage.py -q
    ```
 
-The tests find broken entries and large gaps. They pass with a few missing translations,
-so check the numbers from step 2 as well.
+The tests find broken entries, `fuzzy` marks, wrong labels on the most important buttons
+and large gaps. They pass with a few missing translations, so check the numbers from step 2
+as well. No test can tell that a guess is wrong: read each one before you remove its mark.
 
 ## Page content
 

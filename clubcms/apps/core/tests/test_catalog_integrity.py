@@ -8,6 +8,7 @@ with the English original glued at the end, and DE/FR/ES rendered a literal
 """
 
 import re
+from collections import Counter
 from pathlib import Path
 
 import polib
@@ -56,7 +57,8 @@ def test_translations_use_only_placeholders_of_the_original(lang):
     bad = []
     for entry, msgstr in _entries(lang):
         source = entry.msgid + (entry.msgid_plural or "")
-        extra = set(PLACEHOLDER.findall(msgstr)) - set(PLACEHOLDER.findall(source))
+        # Counted, not just compared: a text written twice repeats its placeholders.
+        extra = Counter(PLACEHOLDER.findall(msgstr)) - Counter(PLACEHOLDER.findall(source))
         if extra:
             bad.append((entry.msgid[:60], sorted(extra)))
     assert not bad, bad
