@@ -10,6 +10,8 @@ import re
 import shutil
 import stat
 import subprocess
+import textwrap
+import urllib.request
 from ipaddress import ip_address, ip_network
 from pathlib import Path
 
@@ -160,12 +162,101 @@ def test_docker_compose_prod_trusts_only_the_address_of_its_nginx(settings, rf):
     assert get_client_ip(request) == "203.0.113.9"
 
 
-def _run_script(tmp_path, name, pg_dump):
-    """Run deploy/<name> in tmp_path. docker, git and sleep are stubs that list their calls."""
+def _prod_services():
+    """The lines of each service in docker-compose.prod.yml, by name."""
+    content = (Path(settings.BASE_DIR) / "docker-compose.prod.yml").read_text()
+    services = content.split("\nvolumes:\n")[0]
+    return dict(re.findall(r"^  (\w+):\n((?:    .*\n|\n)+)", services + "\n", re.M))
+
+
+@pytest.mark.parametrize("hosts", ["club.org,www.club.org", " .club.org", "*"])
+def test_the_health_check_gets_an_answer_in_production(
+    client, db, settings, monkeypatch, hosts
+):
+    settings.ALLOWED_HOSTS = [host.strip() for host in hosts.split(",")]
+    settings.SECURE_SSL_REDIRECT = True
+    settings.SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    sent = []
+    monkeypatch.setenv("ALLOWED_HOSTS", hosts)
+    monkeypatch.setattr(urllib.request, "urlopen", lambda request, timeout: sent.append(request))
+
+    program = re.search(
+        r"test:\n +- CMD\n +- python\n +- -c\n +- \|\n((?: {10}.*\n)+)", _prod_services()["web"]
+    ).group(1)
+    exec(textwrap.dedent(program), {})
+
+    (request,) = sent
+    assert request.full_url == "http://localhost:8000/health/"
+    assert client.get("/health/", headers=dict(request.headers)).status_code == 200
+    # These settings refuse a request without the headers, as a real site does.
+    assert client.get("/health/", headers={"Host": "localhost"}).status_code in (301, 400)
+
+
+def test_nginx_forwards_the_health_check_as_any_other_page():
+    conf = (Path(settings.BASE_DIR) / "deploy" / "nginx.conf").read_text()
+    location = re.search(r"location /health/ \{(.*?)\}", conf, re.S).group(1)
+
+    assert "proxy_set_header Host $host;" in location
+    assert "proxy_set_header X-Forwarded-Proto $scheme;" in location
+
+
+def test_the_worker_runs_the_image_built_for_the_site():
+    services = _prod_services()
+
+    assert "    build: .\n" in services["web"]
+    assert "    image: clubcms-app\n" in services["web"]
+    assert "    image: clubcms-app\n" in services["qcluster"]
+    assert "build:" not in services["qcluster"]
+
+
+def _run_entrypoint(tmp_path, failing=""):
+    calls = tmp_path / "calls"
+    stub = tmp_path / "python"
+    stub.write_text(
+        f'#!/bin/bash\necho "$*" >> "{calls}"\n'
+        f'if [ "$2" = "{failing}" ]; then echo "{failing} is broken" >&2; exit 1; fi\n'
+    )
+    stub.chmod(0o755)
+    return subprocess.run(
+        ["bash", str(Path(settings.BASE_DIR) / "entrypoint.sh"), "echo", "started"],
+        env={"PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+
+def test_the_container_starts_after_making_the_cache_table(tmp_path):
+    result = _run_entrypoint(tmp_path)
+
+    assert result.returncode == 0
+    assert result.stdout.endswith("started\n")
+    assert "createcachetable" in (tmp_path / "calls").read_text()
+
+
+def test_the_container_stops_when_the_cache_table_cannot_be_made(tmp_path):
+    result = _run_entrypoint(tmp_path, failing="createcachetable")
+
+    assert result.returncode != 0
+    assert "started" not in result.stdout
+    assert "createcachetable is broken" in result.stderr
+
+
+def _run_script(tmp_path, name, pg_dump, docker=""):
+    """
+    Run deploy/<name> in tmp_path. docker, git and sleep are stubs that list their calls.
+
+    ``docker`` has more cases for the docker stub, such as a command that fails.
+    """
     shutil.copytree(Path(settings.BASE_DIR) / "deploy", tmp_path / "deploy")
     calls = tmp_path / "calls"
     stubs = {
-        "docker": f'case "$*" in *pg_dump*) {pg_dump} ;; *urllib*) echo 200 ;; esac',
+        "docker": f'''case "$*" in
+            {docker}
+            *pg_dump*) {pg_dump} ;;
+            *"ps -q web") echo container1 ;;
+            "inspect "*container1) echo sha256:old ;;
+        esac''',
         "git": "",
         "sleep": "",
     }
@@ -230,3 +321,82 @@ def test_backup_uses_the_database_of_the_compose_file():
     for name in ("POSTGRES_USER", "POSTGRES_DB"):
         default = re.search(rf"{name}=(\$\{{{name}:-\w+\}})", compose).group(1)
         assert default in backup
+
+
+DUMP = "echo '-- PostgreSQL database dump complete'"
+GO_BACK = "docker tag clubcms-app:previous clubcms-app"
+
+
+def _docker_steps(calls):
+    return [
+        line.replace("compose -f docker-compose.prod.yml ", "")
+        for line in calls.splitlines()
+        if line.startswith("docker")
+    ]
+
+
+def _position(steps, start):
+    return next(i for i, step in enumerate(steps) if step.startswith(start))
+
+
+def test_a_good_deploy_keeps_the_image_of_before(tmp_path):
+    result, calls, _ = _run_script(tmp_path, "deploy.sh", DUMP)
+    steps = _docker_steps(calls)
+
+    assert result.returncode == 0, result.stdout
+    order = [
+        "docker tag sha256:old clubcms-app:previous",
+        "docker build web",
+        "docker run --rm web python manage.py migrate",
+        "docker run --rm web python manage.py collectstatic",
+        "docker up -d --wait",
+    ]
+    positions = [_position(steps, step) for step in order]
+    assert positions == sorted(positions)
+    assert GO_BACK not in steps
+    assert not [step for step in steps if step.startswith("docker down")]
+
+
+@pytest.mark.parametrize("failing", ["migrate --noinput", "collectstatic", "up -d"])
+def test_a_failed_deploy_goes_back_to_the_image_of_before(tmp_path, failing):
+    # Fails once: the image of before works.
+    broken = f'''*"{failing}"*) if mkdir "{tmp_path}/broken" 2>/dev/null; then exit 1; fi ;;'''
+    result, calls, _ = _run_script(tmp_path, "deploy.sh", DUMP, broken)
+    steps = _docker_steps(calls)
+
+    assert result.returncode != 0
+    after = steps[steps.index(GO_BACK) + 1:]
+    # Static files again, because the new version has replaced their list.
+    assert _position(after, "docker run --rm web python manage.py collectstatic") < _position(
+        after, "docker up -d --wait"
+    )
+    assert "The earlier version is running" in result.stdout
+    assert "backups/" in result.stdout
+    assert not [step for step in steps if step.startswith("docker down")]
+
+
+def test_a_failed_deploy_says_when_the_site_is_down(tmp_path):
+    result, calls, _ = _run_script(tmp_path, "deploy.sh", DUMP, '*"up -d"*) exit 1 ;;')
+
+    assert result.returncode != 0
+    assert GO_BACK in _docker_steps(calls)
+    assert "The site is down" in result.stdout
+    assert "is running" not in result.stdout
+
+
+def test_a_failed_first_deploy_has_nothing_to_go_back_to(tmp_path):
+    result, calls, _ = _run_script(
+        tmp_path, "deploy.sh", DUMP, '*"ps -q web") ;; "inspect "*) exit 1 ;; *"up -d"*) exit 1 ;;'
+    )
+
+    assert result.returncode != 0
+    assert not [step for step in _docker_steps(calls) if step.startswith("docker tag")]
+    assert "no earlier version" in result.stdout
+
+
+def test_a_failed_build_changes_nothing(tmp_path):
+    result, calls, _ = _run_script(tmp_path, "deploy.sh", DUMP, '*"build web") exit 1 ;;')
+    steps = _docker_steps(calls)
+
+    assert result.returncode != 0
+    assert steps[-1] == "docker build web"
