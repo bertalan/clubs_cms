@@ -230,6 +230,20 @@ cd "\$DOMAIN_DIR/clubcms/clubcms"
 source "\$DOMAIN_DIR/venv/bin/activate"
 set -a; source "\$DOMAIN_DIR/.env"; set +a
 
+# Foto in attesa di approvazione: le legge solo l'app, mai il web server.
+# Senza la variabile nel .env vale il valore predefinito di Django.
+_PRIVATE_DIR="\${PRIVATE_MEDIA_ROOT:-\$DOMAIN_DIR/clubcms/clubcms/private_media}"
+for _PUBLIC_DIR in "\$DOMAIN_DIR"/{media,staticfiles} "\$DOMAIN_DIR"/clubcms/clubcms/{media,staticfiles}; do
+    # realpath: media e staticfiles possono essere link.
+    case "\$(realpath -m "\$_PRIVATE_DIR")/" in
+        "\$(realpath -m "\$_PUBLIC_DIR")"/*)
+            echo "  ERRORE: PRIVATE_MEDIA_ROOT (\$_PRIVATE_DIR) è dentro \$_PUBLIC_DIR, che nginx serve a tutti."
+            echo "  Deploy fermato, niente è cambiato. Nel .env usa \$DOMAIN_DIR/private_media."
+            exit 1
+            ;;
+    esac
+done
+
 echo "[1/10] Backup database..."
 mkdir -p "\$DOMAIN_DIR/backups"
 _DB_URL=\$(grep '^DATABASE_URL=' "\$DOMAIN_DIR/.env" | cut -d= -f2-)
@@ -273,9 +287,6 @@ echo "[7/10] Compilazione traduzioni..."
 python manage.py compilemessages
 
 echo "[8/10] Correzione permessi..."
-# Foto in attesa di approvazione: le legge solo l'app, mai il web server.
-# Senza la variabile nel .env vale il valore predefinito di Django.
-_PRIVATE_DIR="\${PRIVATE_MEDIA_ROOT:-\$DOMAIN_DIR/clubcms/clubcms/private_media}"
 case "\$_PRIVATE_DIR" in
     "\$DOMAIN_DIR"/*private_media)
         mkdir -p "\$_PRIVATE_DIR"
@@ -345,13 +356,24 @@ EOF
 
 echo ""
 echo "=== Deploy completato: https://clubs.betabi.it ==="
-# Mai in automatico: il primo comando cancella file, il secondo svuota la cache.
+# Mai in automatico: due comandi cancellano file, prima si legge l'elenco.
 cat <<'NOTE'
 
-Una volta sola, dopo il primo deploy con Django 6.1.4, a mano sul server:
+Una volta sola, dopo il primo deploy con Django 6.1.4, a mano sul server.
+I comandi girano come clubcms, mai come root: i file che creano devono restare
+dell'app. Incolla le prime due righe, poi un comando alla volta, in quest'ordine:
+
   cd /www/wwwroot/clubs.betabi.it/clubcms/clubcms
-  source ../../venv/bin/activate; set -a; source ../../.env; set +a
-  python manage.py remove_card_files            # elenca le vecchie immagini delle tessere
-  python manage.py remove_card_files --delete   # le cancella
-  python manage.py shell -c "from django.core.cache import cache; cache.clear()"
+  cms() { systemd-run --quiet --wait --pipe --uid=clubcms --gid=www -p EnvironmentFile=/www/wwwroot/clubs.betabi.it/.env -p WorkingDirectory="$PWD" /www/wwwroot/clubs.betabi.it/venv/bin/python manage.py "$@"; }
+
+  cms rebuild_references_index     # serve a clean_photo_uploads
+  cms update_index                 # indice della ricerca
+  cms clean_photo_uploads          # elenca le foto da spostare o togliere: leggilo
+  cms clean_photo_uploads --apply  # lo fa
+  cms remove_card_files            # elenca le vecchie immagini delle tessere: leggilo
+  cms remove_card_files --delete   # le cancella
+  cms shell -c "from django.core.cache import cache; cache.clear()"
+
+Poi, nell'admin, scegli la raccolta radice in ogni pagina Galleria, traduzioni
+comprese: senza, la pagina non mostra album.
 NOTE

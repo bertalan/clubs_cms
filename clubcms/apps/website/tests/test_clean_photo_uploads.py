@@ -1,11 +1,12 @@
 """clean_photo_uploads hides the photos that older versions made public."""
 
 import io
+import os
 from pathlib import Path
 
 import pytest
 from django.core.files.base import ContentFile
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from wagtail.images import get_image_model
 from wagtail.models import Collection, Page, ReferenceIndex
 
@@ -142,3 +143,27 @@ def test_a_second_run_finds_nothing(clean):
     clean("--apply")
 
     assert "Nothing to clean" in clean("--apply")
+
+
+@pytest.mark.parametrize("owner", [0, 1000], ids=["root", "service-user"])
+def test_root_never_writes_in_the_folder_of_another_user(
+    clean, settings, tmp_path, monkeypatch, owner
+):
+    upload = _older_upload()
+    settings.PRIVATE_MEDIA_ROOT = tmp_path / "private"
+    settings.PRIVATE_MEDIA_ROOT.mkdir()
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    try:
+        os.chown(settings.PRIVATE_MEDIA_ROOT, owner, -1)
+    except PermissionError:
+        pytest.skip("only root can give a folder to another user")
+
+    assert f"Upload {upload.pk}" in clean()  # the list writes nothing
+    if owner == 0:  # in Docker the application is root too
+        clean("--apply")
+    else:
+        with pytest.raises(CommandError, match="its owner"):
+            clean("--apply")
+
+    upload.refresh_from_db()
+    assert bool(upload.file) == (owner == 0)
