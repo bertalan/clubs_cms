@@ -1,6 +1,10 @@
 """The gallery shows only the albums of its own collection."""
 
+from datetime import timedelta
+
 import pytest
+from django.utils import timezone
+from wagtail.images import get_image_model
 from wagtail.models import Collection, Page
 
 from apps.factories import ImageFactory
@@ -37,10 +41,44 @@ def test_album_of_the_gallery_is_shown(client, gallery, album):
 
 
 def test_images_of_the_root_collection_are_not_an_album(client, gallery, root):
-    """Photos waiting for approval live there."""
-    ImageFactory(title="Unapproved photo", collection=root)
+    """Approved photos not filed in an album yet, covers and logos live there."""
+    ImageFactory(title="Unfiled photo", collection=root)
 
     assert client.get(gallery.url, {"album": root.pk}).status_code == 404
+
+
+def test_index_lists_only_the_albums_of_the_gallery(client, gallery, album, root):
+    ImageFactory(title="Unfiled photo", collection=root)
+    other = root.add_child(instance=Collection(name="Documents scans"))
+    ImageFactory(title="Private scan", collection=other)
+
+    response = client.get(gallery.url)
+
+    assert [item["id"] for item in response.context["albums"]] == [album.pk]
+    html = response.content.decode()
+    assert "Rally" in html
+    assert "Unfiled photo" not in html and "Documents scans" not in html
+
+
+def test_collection_inside_an_album_gives_404(client, gallery, album):
+    nested = album.add_child(instance=Collection(name="Drafts"))
+    ImageFactory(title="Draft photo", collection=nested)
+
+    assert client.get(gallery.url, {"album": nested.pk}).status_code == 404
+
+
+def test_newest_photos_come_first(client, gallery, album):
+    photos = [photo.pk for photo in ImageFactory.create_batch(3, collection=album)]
+    now = timezone.now()
+    images = get_image_model().objects
+    images.filter(collection=album).update(created_at=now)
+    images.filter(pk=photos[1]).update(created_at=now + timedelta(hours=1))
+
+    response = client.get(gallery.url, {"album": album.pk})
+    shown = [photo.pk for photo in response.context["photos"]]
+
+    first = images.get(title="Public photo").pk
+    assert shown == [photos[1], first, photos[0], photos[2]]
 
 
 def test_collection_outside_the_gallery_gives_404(client, gallery, root):
@@ -50,14 +88,19 @@ def test_collection_outside_the_gallery_gives_404(client, gallery, root):
     assert client.get(gallery.url, {"album": private.pk}).status_code == 404
 
 
-def test_gallery_without_a_collection_uses_the_children_of_root(client, gallery, root):
+def test_gallery_without_a_collection_has_no_albums(client, gallery, root):
     gallery.root_collection = None
     gallery.save()
-    album = root.add_child(instance=Collection(name="Trips"))
-    ImageFactory(title="Trip photo", collection=album)
+    other = root.add_child(instance=Collection(name="Documents scans"))
+    ImageFactory(title="Private scan", collection=other)
 
-    assert client.get(gallery.url, {"album": album.pk}).status_code == 200
-    assert client.get(gallery.url, {"album": root.pk}).status_code == 404
+    response = client.get(gallery.url)
+
+    assert response.status_code == 200
+    assert response.context["albums"] == []
+    assert "Documents scans" not in response.content.decode()
+    for collection in (other, root):
+        assert client.get(gallery.url, {"album": collection.pk}).status_code == 404
 
 
 @pytest.mark.parametrize("value", ["abc", "0", "-1", "1.5", "9" * 30, "1\x00"])

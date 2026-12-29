@@ -1922,8 +1922,9 @@ class GalleryPage(RoutablePageMixin, Page):
         related_name="+",
         verbose_name=_("Root collection"),
         help_text=_(
-            "Each sub-collection with at least one image becomes an album. "
-            "If empty, the main Root collection is used."
+            "Choose a collection: each of its sub-collections with at least "
+            "one image becomes a public album. If empty, the gallery has no "
+            "albums."
         ),
     )
     body = StreamField(
@@ -1961,9 +1962,9 @@ class GalleryPage(RoutablePageMixin, Page):
 
         ImageModel = get_image_model()
 
-        # Determine root; fall back to the global root collection.
-        root = self.root_collection or Collection.objects.filter(depth=1).first()
-
+        # Without a chosen collection there are no albums: falling back to Root
+        # would publish every collection of the site.
+        root = self.root_collection
         children = root.get_children() if root else Collection.objects.none()
         albums = []
         for child in children:
@@ -1984,13 +1985,15 @@ class GalleryPage(RoutablePageMixin, Page):
         album = None
         photos = None
         if album_id:
-            # Only children of the root are albums. The root itself also holds
-            # uploads waiting for approval, other collections are not public.
+            # Only children of the chosen collection are albums: the images of
+            # any other collection were not meant for the gallery.
             try:
                 album = children.get(pk=int(album_id))
             except (ValueError, Collection.DoesNotExist):
                 raise Http404
-            all_images = ImageModel.objects.filter(collection=album)
+            all_images = ImageModel.objects.filter(collection=album).order_by(
+                "-created_at", "pk"
+            )
             paginator = Paginator(all_images, 24)
             page_number = request.GET.get("page")
             try:

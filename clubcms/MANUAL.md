@@ -365,9 +365,9 @@ Both combined:  base_fee * (1 - early_bird/100) * (1 - member/100)
 The Gallery page displays images organized by **Wagtail Collections** (albums).
 
 1. Go to **Settings → Collections**
-2. Create sub-collections under Root (e.g., "Raduno 2024", "Track Day Franciacorta")
-3. Upload images to the desired collection via **Images → Add images**
-4. Edit the Gallery page and optionally set a **Root collection** to limit which albums are shown
+2. Create a collection for the gallery (e.g., "Gallery") and, inside it, one collection for each album (e.g., "Raduno 2024", "Track Day Franciacorta")
+3. Upload images to the desired album via **Images → Add images**
+4. Edit the Gallery page and choose the gallery collection as **Root collection**: without it the page shows no albums
 
 ### Image Upload from Admin
 
