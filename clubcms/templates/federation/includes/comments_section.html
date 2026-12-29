@@ -28,7 +28,7 @@
                             <input type="hidden" name="comment_id" value="{{ comment.pk }}">
                             <button type="submit"
                                     class="comments-section__delete-btn"
-                                    onclick="return confirm('{% trans "Delete this comment?" %}');">
+                                    onclick="return confirm('{% filter escapejs %}{% trans "Delete this comment?" %}{% endfilter %}');">
                                 {% trans "Delete" %}
                             </button>
                         </form>
