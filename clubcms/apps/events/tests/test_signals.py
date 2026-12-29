@@ -99,9 +99,10 @@ class TestRegistrationSignals:
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("language, text", [("en", "Event"), ("de", "Veranstaltung")])
-def test_guest_confirmation_declares_the_language_of_its_text(
-    language, text, mailoutbox
+def test_guest_confirmation_has_the_language_of_the_page(
+    language, text, settings, mailoutbox
 ):
+    settings.MEMBER_EMAIL_LANGUAGE = "it"
     event = _create_event_page(slug=f"signal-test-event-{language}")
 
     with translation.override(language):

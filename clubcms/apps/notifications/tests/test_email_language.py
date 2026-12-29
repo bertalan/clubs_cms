@@ -77,7 +77,8 @@ def test_digest_without_a_chosen_language_uses_the_site_default(
     assert "Notification digest" in _html(email)
 
 
-def test_each_digest_has_its_own_language(mailoutbox):
+def test_the_club_chooses_the_language_of_members_without_one(settings, mailoutbox):
+    settings.MEMBER_EMAIL_LANGUAGE = "fr"
     _queue("it", "daily")
     _queue("de", "daily")
     _queue("", "daily")
@@ -85,7 +86,7 @@ def test_each_digest_has_its_own_language(mailoutbox):
     send_daily_digest()
 
     languages = sorted(_html(email).split('lang="')[1][:2] for email in mailoutbox)
-    assert languages == ["de", "en", "it"]
+    assert languages == ["de", "fr", "it"]
 
 
 def test_single_notification_is_in_the_language_of_the_member(

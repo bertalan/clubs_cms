@@ -85,3 +85,16 @@ def _prod(name, **env):
 )
 def test_the_sender_belongs_to_the_site(env, sender):
     assert _prod("DEFAULT_FROM_EMAIL", **env) == sender
+
+
+@pytest.mark.parametrize(
+    ("env", "language"),
+    [
+        ({"MEMBER_EMAIL_LANGUAGE": "it"}, "it"),
+        ({"MEMBER_EMAIL_LANGUAGE": ""}, "en"),
+        ({}, "en"),
+    ],
+    ids=["from-env", "empty", "nothing-set"],
+)
+def test_the_language_of_the_member_emails(env, language):
+    assert _prod("MEMBER_EMAIL_LANGUAGE", **env) == language
