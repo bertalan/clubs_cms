@@ -11,11 +11,12 @@ set -euo pipefail
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 COMPOSE=(docker compose -f "$APP_DIR/docker-compose.yml")
 EXEC=("${COMPOSE[@]}" exec -T web)
+EXEC_STDIN=("${EXEC[@]}")
 APPLE_WEB=clubcms-web
 LOCALES=(it en de fr es)
 
 # Regole ruff bloccanti: errori di sintassi e Pyflakes, tranne quelle
-# cosmetiche ancora da ripulire (vedi idea/tasks/BACKLOG.md, P1 Ruff).
+# cosmetiche ancora da ripulire (vedi docs/BACKLOG.md, PK-03).
 RUFF_SELECT="E9,F"
 RUFF_IGNORE="F401,F841,F541"
 
@@ -32,6 +33,7 @@ step() { printf '\n== [%s] %s\n' "$1" "$2"; }
 step 0 "Stack di sviluppo"
 if command -v container >/dev/null 2>&1 && container exec "$APPLE_WEB" true 2>/dev/null; then
     EXEC=(container exec "$APPLE_WEB")
+    EXEC_STDIN=(container exec -i "$APPLE_WEB")
     echo "Apple container: $APPLE_WEB"
 elif [[ -z "$("${COMPOSE[@]}" ps -q --status running web 2>/dev/null)" ]]; then
     "${COMPOSE[@]}" up -d --build --quiet-pull
@@ -69,7 +71,15 @@ for l in "${LOCALES[@]}"; do
 done
 echo "ok"
 
-step 6 "Test"
+step 6 "Documentation links"
+# The container mounts only clubcms/, so it gets the whole repository as a tar.
+REPO_ROOT="$(git -C "$APP_DIR" rev-parse --show-toplevel)"
+git -C "$REPO_ROOT" ls-files -z \
+    | COPYFILE_DISABLE=1 tar -C "$REPO_ROOT" --null -T - -cf - \
+    | "${EXEC_STDIN[@]}" python scripts/check_links.py
+echo "ok"
+
+step 7 "Test"
 "${EXEC[@]}" pytest apps/ -q -p no:cacheprovider --tb=short
 
 printf '\nCI OK\n'
