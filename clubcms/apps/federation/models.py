@@ -251,7 +251,9 @@ class ExternalEvent(models.Model):
             "The event appears in the partner events list and in site search "
             "only if it is approved and not hidden. The partner club's "
             "\"Publish imported events immediately\" setting fills this box "
-            "when the event first arrives; later syncs never change it."
+            "when the event first arrives. If that setting is off, a sync "
+            "clears the box when the partner changes the name, description, "
+            "venue, address, image or link."
         ),
     )
     is_hidden = models.BooleanField(

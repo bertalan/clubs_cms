@@ -85,7 +85,67 @@ def test_sync_keeps_the_decisions_of_the_staff(sync, auto_import):
 
     # Staff decide the opposite of the club setting, and hide the event.
     ExternalEvent.objects.update(is_approved=not auto_import, is_hidden=True)
-    sync(club, [{**event, "event_name": "New name"}])
+    sync(club, [{**event, "event_status": "EventCancelled"}])
     saved.refresh_from_db()
-    assert saved.event_name == "New name"
+    assert saved.event_status == "EventCancelled"
     assert (saved.is_approved, saved.is_hidden) == (not auto_import, True)
+
+
+# What a partner can write freely, or point at another site.
+CONTENT = {
+    "event_name": "Buy now",
+    "description": "<p>Buy now</p>",
+    "location_name": "Buy now",
+    "location_address": "Buy now",
+    "image_url": "https://partner.example/other.jpg",
+    "detail_url": "https://other.example/",
+}
+# What visitors must know at once.
+FACTS = {
+    "start_date": "2099-05-02T10:00:00+00:00",
+    "end_date": "2099-05-03T10:00:00+00:00",
+    "location_lat": 45.5,
+    "location_lon": 9.5,
+    "event_status": "EventCancelled",
+}
+
+
+@pytest.fixture
+def approved(sync):
+    """Synchronise an event, let staff approve it, then sync it with *changes*."""
+
+    def run(changes, auto_import=False, is_approved=True):
+        club = FederatedClubFactory(
+            outbound_key="pk_x", outbound_secret="sk_x", auto_import=auto_import
+        )
+        event = {
+            "id": "1", "event_name": "Rally", "start_date": "2099-05-01T10:00:00+00:00",
+            "description": "<p>Come</p>", "location_name": "Square",
+            "detail_url": "https://partner.example/1/",
+        }
+        sync(club, [event])
+        ExternalEvent.objects.update(is_approved=is_approved)
+        sync(club, [{**event, **changes}])
+        return ExternalEvent.objects.get()
+
+    return run
+
+
+@pytest.mark.parametrize("field", CONTENT)
+def test_new_content_waits_for_a_new_approval(approved, field):
+    event = approved({field: CONTENT[field]})
+    assert getattr(event, field) == CONTENT[field]
+    assert not event.is_approved
+
+
+@pytest.mark.parametrize("changes", [{}, *({name: value} for name, value in FACTS.items())])
+def test_dates_and_status_are_updated_without_a_new_approval(approved, changes):
+    event = approved(changes)
+    assert event.is_approved
+    if "event_status" in changes:
+        assert event.event_status == "EventCancelled"
+
+
+@pytest.mark.parametrize("is_approved", [True, False])
+def test_automatic_import_never_asks_again(approved, is_approved):
+    assert approved(CONTENT, auto_import=True, is_approved=is_approved).is_approved is is_approved
