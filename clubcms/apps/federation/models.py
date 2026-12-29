@@ -24,7 +24,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
 from apps.core.seo import dump_json_ld
-from apps.federation.utils import generate_public_key, generate_secret_key
+from apps.federation.utils import generate_public_key, generate_secret_key, web_address
 from apps.website.blocks import BODY_BLOCKS, FAQBlock, TimelineBlock
 
 logger = logging.getLogger(__name__)
@@ -279,6 +279,14 @@ class ExternalEvent(models.Model):
 
     def __str__(self):
         return f"{self.event_name} ({self.source_club.short_code})"
+
+    @classmethod
+    def from_db(cls, *args, **kwargs):
+        # Older versions saved the partner's links without a check.
+        event = super().from_db(*args, **kwargs)
+        for name in {"image_url", "detail_url"} - event.get_deferred_fields():
+            setattr(event, name, web_address(getattr(event, name)))
+        return event
 
 
 class ExternalEventInterest(models.Model):

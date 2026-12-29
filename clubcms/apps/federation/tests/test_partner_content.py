@@ -9,6 +9,7 @@ import pytest
 from django.utils import timezone
 from wagtail.models import Page
 
+from apps.core.models import SearchPage
 from apps.factories import ExternalEventFactory, FederatedClubFactory
 from apps.federation.models import ExternalEvent, FederationInfoPage
 from apps.federation.sync.tasks import sync_club_events
@@ -149,3 +150,32 @@ def test_dates_and_status_are_updated_without_a_new_approval(approved, changes):
 @pytest.mark.parametrize("is_approved", [True, False])
 def test_automatic_import_never_asks_again(approved, is_approved):
     assert approved(CONTENT, auto_import=True, is_approved=is_approved).is_approved is is_approved
+
+
+# ---------------------------------------------------------------------------
+# Links saved by older versions
+# ---------------------------------------------------------------------------
+
+
+def test_a_stored_link_that_runs_code_is_not_shown(client, active_member, settings):
+    settings.FEDERATION_ENABLED = True
+    event = ExternalEventFactory(event_name="Raduno")
+    ExternalEvent.objects.update(detail_url="javascript:alert(1)", image_url="data:text/html,x")
+    home = Page.objects.get(depth=2)
+    page = home.add_child(instance=FederationInfoPage(title="F", slug="federation-x"))
+    search = home.add_child(instance=SearchPage(title="Search", slug="search-x"))
+    client.force_login(active_member)
+
+    for url in (
+        page.url + page.reverse_subpage(
+            "event_detail", args=[event.source_club.short_code, event.pk]),
+        page.url + page.reverse_subpage("events_list"),
+        search.url + "?q=Raduno",
+    ):
+        html = client.get(url).content.decode()
+        assert "Raduno" in html
+        assert "javascript:alert" not in html
+        assert "data:text/html" not in html
+
+    for event in (ExternalEvent.objects.get(), ExternalEvent.objects.only("event_name").get()):
+        assert (event.detail_url, event.image_url) == ("", "")
