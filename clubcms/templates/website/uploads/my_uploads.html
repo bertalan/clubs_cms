@@ -22,7 +22,14 @@
         <div class="page-my-uploads__grid">
             {% for upload in uploads %}
             <div class="upload-card upload-card--{{ upload.is_approved|yesno:'approved,pending' }}{% if upload.is_rejected %} upload-card--rejected{% endif %}">
-                {% if upload.image %}
+                {% if upload.is_pending and upload.source_file %}
+                <div class="upload-card__image">
+                    <img src="{% routablepageurl page 'photo_preview' pk=upload.pk %}"
+                         alt="{{ upload.title }}"
+                         loading="lazy"
+                         width="300">
+                </div>
+                {% elif upload.image %}
                 {% image upload.image fill-300x200 as thumb %}
                 <div class="upload-card__image">
                     <img src="{{ thumb.url }}"
@@ -30,13 +37,6 @@
                          loading="lazy"
                          width="{{ thumb.width }}"
                          height="{{ thumb.height }}">
-                </div>
-                {% elif upload.file %}
-                <div class="upload-card__image">
-                    <img src="{% routablepageurl page 'photo_preview' pk=upload.pk %}"
-                         alt="{{ upload.title }}"
-                         loading="lazy"
-                         width="300">
                 </div>
                 {% endif %}
                 <div class="upload-card__info">

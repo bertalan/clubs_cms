@@ -6,6 +6,7 @@ Template convention: website/pages/{model_name_snake_case}.html
 """
 
 from django.conf import settings
+from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import models, transaction
@@ -2208,17 +2209,26 @@ class GalleryPage(RoutablePageMixin, Page):
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
 
-        # The lock makes a second click, or another moderator, wait and get 404.
-        with transaction.atomic():
-            # A cover image is approved together with its page.
-            upload = get_object_or_404(
-                PhotoUpload.objects.pending().filter(page=None).select_for_update(),
-                pk=pk,
-            )
-            upload.approve(request.user)
+        error = None
+        try:
+            # The lock makes a second click, or another moderator, wait and get 404.
+            with transaction.atomic():
+                # A cover image is approved together with its page.
+                upload = get_object_or_404(
+                    PhotoUpload.objects.pending().filter(page=None).select_for_update(),
+                    pk=pk,
+                )
+                upload.approve(request.user)
+        except ValidationError as exc:
+            error = exc.messages[0]
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            if error:
+                return JsonResponse({"status": "error", "pk": pk, "error": error}, status=409)
             return JsonResponse({"status": "approved", "pk": pk})
+
+        if error:
+            messages.error(request, error)
 
         from django.http import HttpResponseRedirect
         return HttpResponseRedirect(

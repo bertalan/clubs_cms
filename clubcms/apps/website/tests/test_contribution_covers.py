@@ -163,6 +163,31 @@ def test_publishing_in_the_admin_records_who_approved(client, draft, cover, edit
     assert _admin_preview(cover) not in client.get(url).content.decode()
 
 
+def test_a_missing_cover_file_does_not_block_the_page(client, draft, cover, editor):
+    Path(cover.file.path).unlink()
+    client.force_login(editor)
+
+    response = client.post(
+        reverse("wagtailadmin_pages:edit", args=[draft.pk]),
+        {
+            "title": "Trip",
+            "slug": "trip",
+            "intro": "Short",
+            "display_date": "2026-12-29",
+            "body-count": "0",
+            "action-publish": "1",
+        },
+        follow=True,
+    )
+
+    draft.refresh_from_db()
+    cover.refresh_from_db()
+    assert draft.live and draft.cover_image is None
+    assert cover.is_pending and not WagtailImage.objects.exists()
+    texts = [str(message) for message in response.context["messages"]]
+    assert any("cover image" in text for text in texts)
+
+
 # ---------------------------------------------------------------------------
 # Refusal: from the photo queue, or together with the page
 # ---------------------------------------------------------------------------

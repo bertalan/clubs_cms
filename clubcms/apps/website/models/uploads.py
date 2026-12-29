@@ -8,6 +8,7 @@ from functools import partial
 from pathlib import Path
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.files import File
 from django.db import models, transaction
 from django.utils import timezone
@@ -145,6 +146,11 @@ class PhotoUpload(models.Model):
         """Return True if the photo is awaiting moderation."""
         return not self.is_approved and not self.rejection_reason
 
+    @property
+    def source_file(self):
+        """The photo that waits: private, or public for the older uploads."""
+        return self.file or (self.image and self.image.file)
+
     def can_be_moderated_by(self, user) -> bool:
         """Staff, and for a cover image also who may edit its page."""
         return user.is_staff or bool(
@@ -156,19 +162,30 @@ class PhotoUpload(models.Model):
         Make the photo public in ``image``, clean, and delete the private file.
 
         Call it in a transaction, with the row locked. ``user`` is None when a
-        scheduled page goes live.
+        scheduled page goes live. Raises ValidationError, and changes nothing, if
+        the file cannot be used.
         """
-        # Uploads from before the private storage already have an image, as the
-        # member sent it.
-        if self.image_id:
-            clean_public_image(self.image)
-        else:
-            with self.file.open("rb") as photo:
-                self.image = get_image_model().objects.create(
-                    title=self.title,
-                    file=File(photo, name=Path(self.file.name).name),
-                    uploaded_by_user=self.uploaded_by,
-                )
+        try:
+            # Uploads from before the private storage already have an image, as
+            # the member sent it.
+            if self.image_id:
+                clean_public_image(self.image)
+            else:
+                with self.file.open("rb") as photo:
+                    self.image = get_image_model().objects.create(
+                        title=self.title,
+                        file=File(photo, name=Path(self.file.name).name),
+                        uploaded_by_user=self.uploaded_by,
+                    )
+        except (OSError, ValidationError) as error:
+            raise ValidationError(
+                _(
+                    "The photo '%(title)s' was not approved: its file is missing, "
+                    "damaged or too large. Reject it and ask the member to send it "
+                    "again."
+                ),
+                params={"title": self.title},
+            ) from error
         self.discard_file()
         self.is_approved = True
         self.approved_by = user

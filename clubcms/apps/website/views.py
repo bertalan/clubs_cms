@@ -9,6 +9,7 @@ Newsletter views are now served by NewsletterPage (RoutablePageMixin)
 in apps.website.models.newsletter.
 """
 
+import logging
 import re
 
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -25,6 +26,8 @@ from apps.website.forms import VerificationForm
 from apps.website.models.partners import PartnerPage
 from apps.website.models.uploads import PhotoUpload
 from apps.website.models.verification import VerificationLog
+
+logger = logging.getLogger(__name__)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -199,15 +202,18 @@ def photo_upload_preview(request, pk):
 
     Used by the gallery page and, for cover images, by the Wagtail admin.
     """
-    upload = get_object_or_404(PhotoUpload.objects.pending().exclude(file=""), pk=pk)
+    upload = get_object_or_404(PhotoUpload.objects.pending(), pk=pk)
     if upload.uploaded_by_id != request.user.pk and not upload.can_be_moderated_by(
         request.user
     ):
         raise Http404
+    if not upload.source_file:
+        raise Http404
     try:
-        with upload.file.open("rb") as photo:
+        with upload.source_file.open("rb") as photo:
             content, content_type = photo_preview(photo)
-    except FileNotFoundError:
+    except Exception:  # missing, or damaged, which raises many different errors
+        logger.warning("No preview for photo upload %s", pk, exc_info=True)
         raise Http404
 
     return HttpResponse(

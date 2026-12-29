@@ -12,6 +12,7 @@ import json
 import logging
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
@@ -32,7 +33,8 @@ def approve_pending_cover(sender, instance, revision, **kwargs):
     Wagtail ``page_published`` handler: the author's cover image goes public.
 
     A signal, because workflows and scheduled publishing do not pass through
-    the page editor. A cover image chosen by the staff takes precedence.
+    the page editor. A cover image chosen by the staff takes precedence. If the
+    file cannot be used, the page goes live without it and the cover stays pending.
     """
     from wagtail.log_actions import get_active_log_context
 
@@ -50,7 +52,11 @@ def approve_pending_cover(sender, instance, revision, **kwargs):
             upload.reject(_("Rejected by moderator."))
             return
 
-        upload.approve(get_active_log_context().user)
+        try:
+            upload.approve(get_active_log_context().user)
+        except ValidationError as error:
+            logger.error("Cover image of page %s: %s", instance.pk, error.messages[0])
+            return
         instance.cover_image = upload.image
         instance.save(update_fields=["cover_image"])
         # The editor starts from a revision, and aliases copy ``revision``.
