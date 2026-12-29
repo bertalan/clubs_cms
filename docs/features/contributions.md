@@ -28,6 +28,11 @@ reject this one in the photo moderation queue, the member's image is deleted.
 | See the state of their own photos | yes | yes | yes |
 | Approve or reject | no | no | yes |
 
+Members send JPEG, PNG or WebP files of 10 MB at most. A JPEG can have up to 52 megapixels,
+the other formats fewer; the limit is `PHOTO_MAX_PIXELS` in the settings. The site keeps a
+copy without metadata, at most 4096 pixels wide or high. The same rules apply to the cover
+images of articles and events.
+
 A photo that waits for approval has no public address. Only the person who sent it and the
 staff can see the preview. A rejection can carry a reason, which the member reads next to
 the photo.

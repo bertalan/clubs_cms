@@ -102,6 +102,18 @@ def test_damaged_photo_is_a_form_error_and_stores_nothing(client, url, active_me
     assert not PhotoUpload.objects.exists()
 
 
+def test_photo_with_too_many_pixels_is_a_form_error(
+    client, url, active_member, settings
+):
+    settings.PHOTO_MAX_PIXELS = 40 * 20 - 1
+    client.force_login(active_member)
+
+    response = _post_photo(client, url, tagged_photo())
+
+    assert "too many pixels" in str(response.context["form"].errors["photos"])
+    assert not PhotoUpload.objects.exists()
+
+
 # ---------------------------------------------------------------------------
 # Preview
 # ---------------------------------------------------------------------------
@@ -147,6 +159,36 @@ def test_preview_is_404_when_there_is_nothing_pending(client, url, staff_user, s
     client.force_login(staff_user)
 
     assert client.get(url("photo_preview", pk=upload.pk)).status_code == 404
+
+
+@pytest.mark.parametrize("older", [False, True], ids=["private", "older"])
+@pytest.mark.parametrize("end", ["approve", "reject", "delete"])
+def test_the_preview_is_made_once_and_goes_with_the_upload(
+    client, url, staff_user, on_commit, monkeypatch, older, end
+):
+    upload = PhotoUploadFactory(
+        **({"file": None, "image": ImageFactory()} if older else {})
+    )
+    client.force_login(staff_user)
+    private_files = _files(settings.PRIVATE_MEDIA_ROOT)
+    public_files = _files(settings.MEDIA_ROOT)
+
+    first = client.get(url("photo_preview", pk=upload.pk))
+    monkeypatch.setattr("apps.website.models.uploads.photo_preview", None)
+    second = client.get(url("photo_preview", pk=upload.pk))
+
+    assert first.status_code == second.status_code == 200
+    assert first.content == second.content
+    (preview,) = _files(settings.PRIVATE_MEDIA_ROOT) - private_files
+    assert _files(settings.MEDIA_ROOT) == public_files
+
+    with on_commit():
+        if end == "delete":
+            upload.uploaded_by.delete()
+        else:
+            client.post(url(f"{end}_photo", pk=upload.pk))
+    assert not preview.exists()
+    assert not PhotoUpload.objects.exclude(preview="").exists()
 
 
 def test_pages_show_the_preview_until_the_approval(client, url, staff_user):

@@ -13,6 +13,7 @@ import logging
 import re
 
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
@@ -21,7 +22,6 @@ from django.utils.translation import gettext_lazy as _
 from django.views.generic import FormView
 
 from apps.core.http import get_client_ip
-from apps.core.images import photo_preview
 from apps.website.forms import VerificationForm
 from apps.website.models.partners import PartnerPage
 from apps.website.models.uploads import PhotoUpload
@@ -202,23 +202,25 @@ def photo_upload_preview(request, pk):
 
     Used by the gallery page and, for cover images, by the Wagtail admin.
     """
-    upload = get_object_or_404(PhotoUpload.objects.pending(), pk=pk)
-    if upload.uploaded_by_id != request.user.pk and not upload.can_be_moderated_by(
-        request.user
-    ):
-        raise Http404
-    if not upload.source_file:
-        raise Http404
-    try:
-        with upload.source_file.open("rb") as photo:
-            content, content_type = photo_preview(photo)
-    except Exception:  # missing, or damaged, which raises many different errors
-        logger.warning("No preview for photo upload %s", pk, exc_info=True)
-        raise Http404
+    with transaction.atomic():
+        upload = get_object_or_404(
+            PhotoUpload.objects.pending().select_for_update(), pk=pk
+        )
+        if upload.uploaded_by_id != request.user.pk and not upload.can_be_moderated_by(
+            request.user
+        ):
+            raise Http404
+        if not upload.source_file:
+            raise Http404
+        try:
+            content = upload.read_preview()
+        except Exception:  # missing, or damaged, which raises many different errors
+            logger.warning("No preview for photo upload %s", pk, exc_info=True)
+            raise Http404
 
     return HttpResponse(
         content,
-        content_type=content_type,
+        content_type="image/webp",
         headers={
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",

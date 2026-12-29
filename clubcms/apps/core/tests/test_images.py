@@ -9,9 +9,9 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
-from PIL import Image
+from PIL import ExifTags, Image, ImageFile
 
-from apps.core.images import clean_photo, has_gps, photo_preview
+from apps.core.images import clean_photo, has_gps, photo_preview, validate_photo
 from apps.core.storage import PrivateMediaStorage
 from apps.factories import tagged_photo
 
@@ -96,10 +96,73 @@ def test_clean_photo_refuses_what_it_cannot_read(content):
         clean_photo(_upload(content))
 
 
-def test_clean_photo_refuses_huge_images(monkeypatch):
-    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 700)
-    with pytest.raises(ValidationError):
-        clean_photo(_upload(tagged_photo()))
+# The test photo has 40 x 20 pixels. Only a JPEG can be decoded at a smaller size,
+# and only if it is not progressive: the other files have a lower limit.
+@pytest.mark.parametrize(
+    "content,limit",
+    [
+        (tagged_photo("JPEG"), 800),
+        (tagged_photo("PNG"), 2400),
+        (_bytes(Image.new("RGB", (40, 20)), "JPEG", progressive=True), 1600),
+        (tagged_photo("WEBP"), 3200),
+    ],
+    ids=["jpeg", "png", "progressive jpeg", "webp"],
+)
+@pytest.mark.parametrize("check", [validate_photo, clean_photo])
+def test_photos_over_the_pixel_limit_are_refused(settings, content, limit, check):
+    settings.PHOTO_MAX_PIXELS = limit
+    check(_upload(content))
+
+    settings.PHOTO_MAX_PIXELS = limit - 1
+    with pytest.raises(ValidationError, match="too many pixels"):
+        check(_upload(content))
+
+
+def test_the_pixel_limit_is_checked_before_decoding(monkeypatch):
+    def load(self):
+        raise AssertionError("decoded")
+
+    content = _bytes(Image.new("L", (15000, 15000)), "PNG")  # Pillow refuses it too
+    monkeypatch.setattr(ImageFile.ImageFile, "load", load)
+
+    for check in (validate_photo, clean_photo):
+        with pytest.raises(ValidationError, match="too many pixels"):
+            check(_upload(content))
+
+
+def test_the_default_limit_accepts_the_cameras_of_today(settings):
+    assert 8192 * 6144 < settings.PHOTO_MAX_PIXELS < 60_000_000  # "50 megapixels"
+    assert 4080 * 3060 < settings.PHOTO_MAX_PIXELS // 4  # "12 megapixels", as WebP
+    assert settings.WAGTAILIMAGES_MAX_IMAGE_PIXELS == settings.PHOTO_MAX_PIXELS
+
+
+@pytest.mark.parametrize(
+    "mode,fmt", [("RGB", "JPEG"), ("RGBA", "PNG"), ("I;16", "PNG"), ("RGB", "WEBP")]
+)
+def test_clean_photo_scales_large_photos_down(mode, fmt):
+    exif = Image.Exif()
+    exif[ExifTags.Base.Orientation] = 6
+    content = _bytes(Image.new(mode, (8160, 600)), fmt, exif=exif)
+
+    with Image.open(clean_photo(_upload(content))) as img:
+        assert img.size == ((300, 4080) if fmt == "JPEG" else (301, 4096))
+        img.load()
+
+
+def test_a_large_jpeg_is_decoded_at_a_smaller_size(monkeypatch):
+    decoded = []
+    load = ImageFile.ImageFile.load
+
+    def spy(self):
+        decoded.append(self.size)
+        return load(self)
+
+    content = _bytes(Image.new("L", (8160, 6120)), "JPEG")
+    monkeypatch.setattr(ImageFile.ImageFile, "load", spy)
+
+    clean_photo(_upload(content))
+
+    assert decoded[0] == (4080, 3060)
 
 
 @pytest.mark.parametrize("mode,fmt", [
@@ -109,9 +172,8 @@ def test_clean_photo_refuses_huge_images(monkeypatch):
 def test_photo_preview_is_small_in_every_mode(mode, fmt):
     photo = clean_photo(_upload(_bytes(Image.new(mode, (1200, 900)), fmt)))
 
-    content, mime_type = photo_preview(photo)
+    content = photo_preview(photo)
 
-    assert mime_type == "image/webp"
     with Image.open(io.BytesIO(content)) as img:
         assert img.format == "WEBP"
         assert img.size == (600, 450)

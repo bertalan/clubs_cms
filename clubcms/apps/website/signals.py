@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 @receiver(post_delete, sender="website.PhotoUpload")
 def delete_private_photo(sender, instance, **kwargs):
     """Also runs when the upload goes away together with its user."""
-    instance.discard_file()
+    instance.discard_files()
 
 
 def approve_pending_cover(sender, instance, revision, **kwargs):

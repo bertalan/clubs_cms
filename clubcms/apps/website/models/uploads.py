@@ -10,12 +10,13 @@ from pathlib import Path
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files import File
+from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from wagtail.images import get_image_model
 
-from apps.core.images import clean_public_image
+from apps.core.images import clean_public_image, photo_preview
 from apps.core.storage import PrivateMediaStorage
 
 
@@ -50,6 +51,13 @@ class PhotoUpload(models.Model):
         upload_to="photo_uploads",
         blank=True,
         verbose_name=_("File"),
+    )
+    preview = models.FileField(
+        storage=PrivateMediaStorage(),
+        upload_to="photo_previews",
+        blank=True,
+        editable=False,
+        verbose_name=_("Preview"),
     )
     image = models.ForeignKey(
         "wagtailimages.Image",
@@ -186,22 +194,46 @@ class PhotoUpload(models.Model):
                 ),
                 params={"title": self.title},
             ) from error
-        self.discard_file()
+        self.discard_files()
         self.is_approved = True
         self.approved_by = user
         self.approved_at = timezone.now()
         self.save(
-            update_fields=["image", "file", "is_approved", "approved_by", "approved_at"]
+            update_fields=[
+                "image",
+                "file",
+                "preview",
+                "is_approved",
+                "approved_by",
+                "approved_at",
+            ]
         )
 
     def reject(self, reason):
         """Keep the record, for the member to read the reason, without the file."""
-        self.discard_file()
+        self.discard_files()
         self.rejection_reason = reason
-        self.save(update_fields=["file", "rejection_reason"])
+        self.save(update_fields=["file", "preview", "rejection_reason"])
 
-    def discard_file(self):
-        """Empty ``file``, to be saved by the caller, and delete it on commit."""
-        if self.file:
-            transaction.on_commit(partial(self.file.storage.delete, self.file.name))
-            self.file = ""
+    def read_preview(self):
+        """
+        Return a small WebP copy of a pending photo, made at the first request.
+
+        Call it in a transaction, with the row locked: a decision taken at the
+        same time must find the new file, to delete it.
+        """
+        if not self.preview:
+            with self.source_file.open("rb") as photo:
+                content = photo_preview(photo)
+            self.preview.save(f"{self.pk}.webp", ContentFile(content), save=False)
+            self.save(update_fields=["preview"])
+        with self.preview.open("rb") as preview:
+            return preview.read()
+
+    def discard_files(self):
+        """Empty the private files, to be saved by the caller; delete on commit."""
+        for name in ("file", "preview"):
+            private = getattr(self, name)
+            if private:
+                transaction.on_commit(partial(private.storage.delete, private.name))
+                setattr(self, name, "")

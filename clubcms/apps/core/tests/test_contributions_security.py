@@ -231,13 +231,23 @@ def _gif():
     return buf.getvalue()
 
 
+def _huge_png():
+    buf = io.BytesIO()
+    Image.new("1", (15000, 15000)).save(buf, format="PNG")
+    return buf.getvalue()
+
+
 @pytest.mark.parametrize(
-    "content",
-    [_gif(), tagged_photo() + b"\0" * 10 * 1024 * 1024],
-    ids=["gif", "over 10 MB"],
+    "content,reason",
+    [
+        (_gif(), "not an allowed format"),
+        (tagged_photo() + b"\0" * 10 * 1024 * 1024, "10 MB"),
+        (_huge_png(), "too many pixels"),
+    ],
+    ids=["gif", "over 10 MB", "too many pixels"],
 )
 def test_refused_cover_image_is_a_form_error(
-    client, contributions, news_index, active_member, content
+    client, contributions, news_index, active_member, content, reason
 ):
     client.force_login(active_member)
 
@@ -245,7 +255,7 @@ def test_refused_cover_image_is_a_form_error(
         f"{contributions.url}submit/news/", _news(cover_image=_cover(content))
     )
 
-    assert response.context["form"].errors["cover_image"]
+    assert reason in str(response.context["form"].errors["cover_image"])
     assert not NewsPage.objects.exists() and not PhotoUpload.objects.exists()
 
 
