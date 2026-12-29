@@ -1,158 +1,188 @@
 """
 Newsletter sending service.
 
-Handles bulk-sending newsletter campaigns to active subscribers,
-filtered by category when applicable.
-Uses Django's email infrastructure and integrates with Django-Q2
-for asynchronous dispatch and scheduled sending.
+A newsletter goes to the active subscribers of its category, or to all of them. The
+first run notes who they are in ``NewsletterDelivery``. Every run sends a batch and
+notes the outcome of each address; the periodic job goes on with the next batch.
 """
 
 import logging
+from time import monotonic
 
 from django.conf import settings
-from django.core.mail import EmailMultiAlternatives
+from django.core.mail import EmailMultiAlternatives, get_connection
+from django.db import transaction
+from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
 
-from apps.website.models.newsletter import NewsletterSubscription, SentNewsletter
+from apps.website.models.newsletter import (
+    NewsletterDelivery,
+    NewsletterSubscription,
+    SentNewsletter,
+)
 
 logger = logging.getLogger(__name__)
-
-# Max emails per batch to avoid memory/timeout issues.
-BATCH_SIZE = 50
 
 
 def send_newsletter(newsletter_id, sent_by_id=None):
     """
-    Send a newsletter campaign to matching active subscribers.
+    Send the next batch of a newsletter, and start it if it is not started.
 
-    If the newsletter has a category, only subscribers who opted into
-    that category will receive it.  Otherwise all active subscribers.
+    Nobody gets the same newsletter twice, whether a run is interrupted, two runs
+    overlap or the newsletter is sent again. Designed for
+    ``django_q.tasks.async_task``; ``sent_by_id`` is the user who asked to send.
 
-    Designed to be called via ``django_q.tasks.async_task``:
-
-        from django_q.tasks import async_task
-        async_task("apps.website.services_newsletter.send_newsletter", pk, user.pk)
-
-    Parameters
-    ----------
-    newsletter_id : int
-        PK of the ``SentNewsletter`` to send.
-    sent_by_id : int, optional
-        PK of the admin user who triggered the send.
+    Returns
+    -------
+    dict
+        Addresses ``sent`` and ``failed`` in this run.
     """
-    from django.contrib.auth import get_user_model
-
-    User = get_user_model()
-
-    try:
-        newsletter = SentNewsletter.objects.get(pk=newsletter_id)
-    except SentNewsletter.DoesNotExist:
-        logger.error("Newsletter %s not found", newsletter_id)
-        return {"sent": 0, "failed": 0, "error": "not_found"}
-
-    if newsletter.status == "sent":
-        logger.warning("Newsletter %s already sent, skipping", newsletter_id)
-        return {"sent": 0, "failed": 0, "error": "already_sent"}
-
-    # Filter by category if the newsletter is category-specific
-    qs = NewsletterSubscription.objects.filter(is_active=True)
-    if newsletter.category:
-        qs = qs.filter(categories=newsletter.category)
-
-    subscriber_list = list(qs.values_list("email", flat=True))
-    total = len(subscriber_list)
-
-    if total == 0:
-        logger.info("No active subscribers for newsletter %s", newsletter_id)
-        newsletter.status = "sent"
-        newsletter.sent_at = timezone.now()
-        newsletter.recipient_count = 0
-        if sent_by_id:
-            newsletter.sent_by_id = sent_by_id
-        newsletter.save(update_fields=["status", "sent_at", "recipient_count", "sent_by_id"])
+    newsletter = _start(newsletter_id, sent_by_id)
+    if newsletter is None:
         return {"sent": 0, "failed": 0}
 
-    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS")
-    base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
+    # An error in the content must stop here, before any address is used up.
+    email = _prepare_email(newsletter)
+    pending = newsletter.deliveries.filter(status="pending").select_related(
+        "subscription"
+    )
+    outcomes = {"sent": 0, "failed": 0, "skipped": 0}
 
-    sent_count = 0
-    fail_count = 0
+    # The worker kills a job that is too slow: stop well before.
+    deadline = monotonic() + settings.Q_CLUSTER["timeout"] / 2
+    while monotonic() < deadline:
+        delivery = pending.first()
+        if delivery is None:
+            _finish(newsletter)
+            break
+        try:
+            outcome = _deliver(delivery, email)
+        except Exception:
+            # Usually the mail server does not answer. The address is still pending.
+            logger.exception("Newsletter %s interrupted", newsletter.pk)
+            break
+        if outcome:
+            outcomes[outcome] += 1
 
-    for i in range(0, total, BATCH_SIZE):
-        batch = subscriber_list[i : i + BATCH_SIZE]
-        for email in batch:
-            try:
-                _send_single(newsletter, email, site_name, base_url)
-                sent_count += 1
-            except Exception:
-                logger.exception(
-                    "Failed to send newsletter %s to %s", newsletter_id, email
-                )
-                fail_count += 1
+    logger.info("Newsletter %s, this run: %s", newsletter.pk, outcomes)
+    return {"sent": outcomes["sent"], "failed": outcomes["failed"]}
 
-    # Mark as sent
-    newsletter.status = "sent"
-    newsletter.sent_at = timezone.now()
-    newsletter.recipient_count = sent_count
+
+@transaction.atomic
+def _start(newsletter_id, sent_by_id):
+    """Note the recipients. Returns the newsletter, or None if there is nothing to send."""
+    newsletter = (
+        SentNewsletter.objects.select_for_update().filter(pk=newsletter_id).first()
+    )
+    if newsletter is None:
+        logger.error("Newsletter %s not found", newsletter_id)
+        return None
+    if newsletter.status == "sent":
+        logger.warning("Newsletter %s already sent, skipping", newsletter_id)
+        return None
+    if newsletter.status == "sending" and newsletter.deliveries.exists():
+        return newsletter
+
+    subscriptions = NewsletterSubscription.objects.filter(is_active=True)
+    if newsletter.category:
+        subscriptions = subscriptions.filter(categories=newsletter.category)
+    # Sent a second time, a newsletter goes only to those who did not get it.
+    NewsletterDelivery.objects.bulk_create(
+        [
+            NewsletterDelivery(newsletter=newsletter, subscription=subscription)
+            for subscription in subscriptions
+        ],
+        batch_size=500,
+        ignore_conflicts=True,
+    )
+    newsletter.status = "sending"
     if sent_by_id:
         newsletter.sent_by_id = sent_by_id
-    newsletter.save(
-        update_fields=["status", "sent_at", "recipient_count", "sent_by_id"]
+    newsletter.save(update_fields=["status", "sent_by_id"])
+    return newsletter
+
+
+def _finish(newsletter):
+    SentNewsletter.objects.filter(pk=newsletter.pk).update(
+        status="sent",
+        sent_at=newsletter.sent_at or timezone.now(),
+        recipient_count=newsletter.deliveries.filter(status="sent").count(),
     )
 
-    logger.info(
-        "Newsletter %s sent: %d ok, %d failed (of %d subscribers)",
-        newsletter_id,
-        sent_count,
-        fail_count,
-        total,
-    )
-    return {"sent": sent_count, "failed": fail_count}
+
+def _deliver(delivery, email):
+    """
+    Send to one address and note the outcome, which is also returned.
+
+    The row leaves ``pending`` before the email leaves. So if the worker stops now,
+    the address may miss this newsletter but never gets it twice.
+    """
+
+    def note(outcome, expected):
+        return NewsletterDelivery.objects.filter(
+            pk=delivery.pk, status=expected
+        ).update(status=outcome)
+
+    if not delivery.subscription.is_active:
+        return "skipped" if note("skipped", expected="pending") else None
+
+    with get_connection() as connection:
+        if not note("sending", expected="pending"):
+            return None  # another run took it
+        try:
+            _send_single(email, delivery.subscription.email, connection)
+            outcome = "sent"
+        except Exception:
+            logger.exception("Newsletter delivery %s failed", delivery.pk)
+            outcome = "failed"
+        note(outcome, expected="sending")
+    return outcome
 
 
-def _send_single(newsletter, email, site_name, base_url):
-    """Send a single newsletter email to one subscriber address."""
+def _prepare_email(newsletter):
+    """The parts of the email that are the same for every address."""
+    from apps.website.models.newsletter import NewsletterPage
     from apps.website.render_email import (
         render_newsletter_body_html,
         render_newsletter_body_text,
     )
 
+    base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
     unsubscribe_url = f"{base_url}/newsletter/unsubscribe/"
-    try:
-        from apps.website.models.newsletter import NewsletterPage
+    page = NewsletterPage.objects.live().first()
+    if page and page.url:
+        unsubscribe_url = f"{base_url}{page.url}{page.reverse_subpage('unsubscribe')}"
 
-        nl_page = NewsletterPage.objects.live().first()
-        if nl_page:
-            unsubscribe_url = f"{base_url}{nl_page.url}{nl_page.reverse_subpage('unsubscribe')}"
-    except Exception:
-        pass
-
-    body_html = render_newsletter_body_html(newsletter, base_url=base_url)
-
-    context = {
-        "subject": newsletter.subject,
-        "body_html": body_html,
-        "site_name": site_name,
-        "base_url": base_url,
-        "unsubscribe_url": unsubscribe_url,
-        "email": email,
+    return {
+        "text_body": render_newsletter_body_text(newsletter),
+        "context": {
+            "subject": newsletter.subject,
+            "body_html": render_newsletter_body_html(newsletter, base_url=base_url),
+            "site_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
+            "base_url": base_url,
+            "unsubscribe_url": unsubscribe_url,
+        },
     }
 
-    html_body = render_to_string("website/emails/newsletter.html", context)
-    text_body = render_newsletter_body_text(newsletter)
 
+def _send_single(email, address, connection):
+    """Send a single newsletter email to one subscriber address."""
+    context = {**email["context"], "email": address}
     msg = EmailMultiAlternatives(
-        subject=newsletter.subject,
-        body=text_body,
+        subject=context["subject"],
+        body=email["text_body"],
         from_email=settings.DEFAULT_FROM_EMAIL,
-        to=[email],
+        to=[address],
+        connection=connection,
         headers={
-            "List-Unsubscribe": f"<{unsubscribe_url}>",
+            "List-Unsubscribe": f"<{context['unsubscribe_url']}>",
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
     )
-    msg.attach_alternative(html_body, "text/html")
+    msg.attach_alternative(
+        render_to_string("website/emails/newsletter.html", context), "text/html"
+    )
     msg.send(fail_silently=False)
 
 
@@ -161,22 +191,18 @@ def _send_single(newsletter, email, site_name, base_url):
 
 def send_scheduled_newsletters():
     """
-    Check for newsletters with status="scheduled" and scheduled_at <= now,
-    and dispatch each one.
+    Start the newsletters whose date has come and go on with the unfinished ones.
 
     Runs every 5 minutes, see apps/core/schedules.py.
     """
-    now = timezone.now()
     due = SentNewsletter.objects.filter(
-        status="scheduled",
-        scheduled_at__lte=now,
+        Q(status="scheduled", scheduled_at__lte=timezone.now()) | Q(status="sending")
     )
     count = 0
     for newsletter in due:
-        logger.info("Sending scheduled newsletter %s (due %s)", newsletter.pk, newsletter.scheduled_at)
-        send_newsletter(newsletter.pk, sent_by_id=newsletter.sent_by_id)
-        count += 1
-
-    if count:
-        logger.info("Dispatched %d scheduled newsletter(s)", count)
+        try:
+            send_newsletter(newsletter.pk)
+            count += 1
+        except Exception:
+            logger.exception("Newsletter %s could not be sent", newsletter.pk)
     return {"dispatched": count}

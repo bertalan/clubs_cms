@@ -8,10 +8,12 @@ Also triggers the notification system for registered users.
 
 import json
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
+from django.utils import timezone
 from django.utils.html import escape, strip_tags
 from django.utils.translation import gettext as _
 
@@ -34,6 +36,13 @@ def on_news_page_published(sender, instance, **kwargs):
     from apps.website.models.pages import NewsPage
 
     if not isinstance(instance, NewsPage):
+        return
+    # Wagtail sends the signal also when the page only gets a future date.
+    if not instance.live:
+        return
+    # Online much later than its date, for example after a stop of the worker.
+    max_age = timedelta(hours=settings.NOTIFICATION_MAX_AGE_HOURS)
+    if instance.go_live_at and instance.go_live_at < timezone.now() - max_age:
         return
     # The newsletter and its archive reach people who cannot open the page.
     if instance.get_view_restrictions():

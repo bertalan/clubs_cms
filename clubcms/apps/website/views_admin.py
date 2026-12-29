@@ -147,6 +147,10 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
             messages.error(request, _("Newsletter not found."))
             return redirect("wagtailadmin_home")
 
+        if newsletter.status == "sending":
+            messages.warning(request, _("This newsletter is being sent."))
+            return redirect("sentnewsletter:index")
+
         # Count subscribers — filter by category if set
         qs = NewsletterSubscription.objects.filter(is_active=True)
         if newsletter.category:
@@ -180,6 +184,9 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
         if newsletter.status == "sent":
             messages.warning(request, _("This newsletter has already been sent."))
             return redirect("sentnewsletter:edit", pk)
+        if newsletter.status == "sending":
+            messages.warning(request, _("This newsletter is being sent."))
+            return redirect("sentnewsletter:index")
 
         async_task(
             "apps.website.services_newsletter.send_newsletter",

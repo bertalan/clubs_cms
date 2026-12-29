@@ -107,7 +107,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 |---|---|
 | Notifications waiting to be sent | every 5 minutes |
 | Pages with a publication or expiry date | every 5 minutes |
-| Newsletters with a date | every 5 minutes |
+| Newsletters with a date, and the rest of those being sent | every 5 minutes |
 | Event registrations whose bank transfer did not arrive in time | every hour |
 | Reminders of memberships that expire in 30 or 7 days | every day at 06:00 |
 | Daily digest of the notifications | every day at 07:00 |

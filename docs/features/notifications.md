@@ -34,15 +34,31 @@ browser.
 Anyone can subscribe on the newsletter page and choose the categories. Editors write a
 newsletter in the admin with the [email blocks](../content-model.md#streamfield-blocks) and
 leave it as a draft, send it or schedule it. The [worker](../architecture.md#background-tasks)
-sends the scheduled ones.
+sends it.
+
+The first run writes down the recipients in `NewsletterDelivery`, with the status Sending for
+the newsletter. A run lasts up to 30 seconds, and every 5 minutes the periodic job goes on
+from there until each address has an outcome. An address never gets the same newsletter
+twice:
+
+- If the worker stops while an email is leaving, nobody knows whether it left. That address
+  stays in the status Sending and is not tried again.
+- If the mail server refuses an address, the outcome is Failed and it is not tried again.
+- If the mail server does not answer, the addresses keep waiting for the next run.
+- If an editor sets a sent newsletter back to draft and sends it again, only the new
+  subscribers get it.
 
 A newsletter marked as public appears in the archive for everyone. The others appear only
 to a signed-in user whose email address is subscribed.
 
 An editor must know what happens when a `NewsPage` is published. The site creates a
 newsletter with the title and introduction of the article and hands it to the worker, which
-sends it. It also creates a notification for the users who want news. Neither happens if a
-newsletter with the same subject already exists, or if the article or a page above it is
-restricted in the privacy settings of Wagtail.
+sends it. It also creates a notification for the users who want news. With a publication date
+in the future, all this happens when the page goes online. Nothing is sent if:
+
+- a newsletter with the same subject already exists
+- the article or a page above it is restricted in the privacy settings of Wagtail
+- the page goes online more than `NOTIFICATION_MAX_AGE_HOURS` after its date, for example
+  because the worker was not running
 
 Check the title and introduction before you publish: a sent email cannot be corrected.
