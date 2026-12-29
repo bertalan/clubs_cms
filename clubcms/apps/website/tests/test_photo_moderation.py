@@ -12,7 +12,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils.html import escape
 from PIL import Image
 from wagtail.images import get_image_model
-from wagtail.models import Collection, Page
+from wagtail.models import Collection, Page, ReferenceIndex
 
 from apps.core.images import has_gps
 from apps.factories import (
@@ -21,7 +21,7 @@ from apps.factories import (
     PhotoUploadFactory,
     tagged_photo,
 )
-from apps.website.models import GalleryPage
+from apps.website.models import GalleryPage, PartnerPage
 from apps.website.models.uploads import PhotoUpload
 
 pytestmark = pytest.mark.django_db
@@ -324,6 +324,44 @@ def test_reject_keeps_the_record_and_deletes_the_file(
     assert upload.is_rejected and upload.rejection_reason == "Blurred"
     assert not upload.file and not private_path.exists()
     assert not WagtailImage.objects.exists()
+
+
+def test_reject_deletes_the_public_image_of_an_older_upload(
+    client, url, staff_user, on_commit
+):
+    image = ImageFactory(file=ContentFile(tagged_photo(), "IMG_0001.jpg"))
+    upload = PhotoUploadFactory(file=None, image=image)
+    public_paths = [
+        Path(image.file.path),
+        Path(image.get_rendition("fill-300x200").file.path),
+    ]
+    client.force_login(staff_user)
+
+    with on_commit():
+        client.post(url("reject_photo", pk=upload.pk), {"reason": "Blurred"})
+
+    upload.refresh_from_db()
+    assert upload.is_rejected and upload.image is None
+    assert not WagtailImage.objects.exists()
+    assert not any(path.exists() for path in public_paths)
+
+
+def test_reject_keeps_an_image_used_on_the_site(client, url, staff_user, on_commit):
+    image = ImageFactory(file=ContentFile(tagged_photo(), "IMG_0001.jpg"))
+    upload = PhotoUploadFactory(file=None, image=image)
+    page = Page.objects.get(depth=2).add_child(
+        instance=PartnerPage(title="Partner", slug="partner", logo=image)
+    )
+    ReferenceIndex.create_or_update_for_object(page)
+    client.force_login(staff_user)
+
+    with on_commit():
+        client.post(url("reject_photo", pk=upload.pk), {"reason": "Blurred"})
+
+    upload.refresh_from_db()
+    page.refresh_from_db()
+    assert upload.is_rejected and page.logo == image
+    assert Path(image.file.path).exists()
 
 
 @pytest.mark.parametrize("route", ["approve_photo", "reject_photo"])

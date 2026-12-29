@@ -35,7 +35,8 @@ the first one. The same rules apply to the cover images of articles and events.
 
 A photo that waits for approval has no public address. Only the person who sent it and the
 staff can see the preview. A rejection can carry a reason, which the member reads next to
-the photo.
+the photo. The file of a rejected photo is deleted; an older photo that the staff already use
+on a page or in an album stays there.
 
 If the file of a photo is missing or damaged, approval shows a message and the photo stays in
 the queue. A page is published without its cover image in the same case.

@@ -30,18 +30,17 @@ import os
 from pathlib import Path
 
 from django.conf import settings
-from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import CharField, Exists, F, OuterRef, Q
 from django.db.models.functions import Cast
 from wagtail.images import get_image_model
-from wagtail.models import Page, ReferenceIndex, Revision
+from wagtail.models import Revision
 
 from apps.core.images import clean_photo, clean_public_image, has_gps
 from apps.website.models import EventDetailPage, NewsPage
-from apps.website.models.uploads import PhotoUpload
+from apps.website.models.uploads import PhotoUpload, other_uses
 from apps.website.services_photos import ask_author, authors_to_ask
 
 
@@ -133,7 +132,7 @@ class Command(BaseCommand):
                 image = getattr(row, field)
                 name = "Upload" if isinstance(row, PhotoUpload) else "Page"
                 line = f"{name} {pk}, image {image.pk}: "
-                uses = self._other_uses(image, row)
+                uses = other_uses(image, row)
                 if uses:
                     line += f"kept, used by {', '.join(uses)}"
                 else:
@@ -254,20 +253,3 @@ class Command(BaseCommand):
         self.stdout.write(
             f"Other public images with a position in the file: {count} (not changed)"
         )
-
-    def _other_uses(self, image, row):
-        """Where the image appears, apart from the upload or page it came with."""
-        model = PhotoUpload if isinstance(row, PhotoUpload) else Page
-        references = (
-            ReferenceIndex.get_references_to(image)
-            .exclude(
-                base_content_type=ContentType.objects.get_for_model(model),
-                object_id=str(row.pk),
-            )
-            .select_related("content_type")
-        )
-        uses = {f"{ref.content_type.model} {ref.object_id}" for ref in references}
-        # Uploads start in the Root collection: staff moved this one to an album.
-        if image.collection.depth > 1:
-            uses.add(f"collection {image.collection_id}")
-        return sorted(uses)

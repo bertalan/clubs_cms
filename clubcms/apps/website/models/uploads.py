@@ -9,6 +9,7 @@ from functools import partial
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.core.files import File
 from django.core.files.base import ContentFile
@@ -16,12 +17,36 @@ from django.db import models, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from wagtail.images import get_image_model
+from wagtail.models import Page, ReferenceIndex
 
 from apps.core.images import clean_public_image, photo_preview, read_position
 from apps.core.storage import PrivateMediaStorage
 
 # How long the author of an older photo can decide about its position.
 POSITION_CONFIRM_DAYS = 90
+
+
+def other_uses(image, row):
+    """
+    Where a public image appears, apart from the upload or page it came with.
+
+    From the reference index of Wagtail, which does not know images used only in
+    the unpublished changes of a page.
+    """
+    model = PhotoUpload if isinstance(row, PhotoUpload) else Page
+    references = (
+        ReferenceIndex.get_references_to(image)
+        .exclude(
+            base_content_type=ContentType.objects.get_for_model(model),
+            object_id=str(row.pk),
+        )
+        .select_related("content_type")
+    )
+    uses = {f"{ref.content_type.model} {ref.object_id}" for ref in references}
+    # Uploads start in the Root collection: staff moved this one to an album.
+    if image.collection.depth > 1:
+        uses.add(f"collection {image.collection_id}")
+    return sorted(uses)
 
 
 class PhotoUploadQuerySet(models.QuerySet):
@@ -276,18 +301,32 @@ class PhotoUpload(models.Model):
         )
 
     def reject(self, reason):
-        """Keep only the record, for the member to read the reason."""
+        """
+        Keep only the record, for the member to read the reason.
+
+        Call it in a transaction, with the row locked. The public image of an
+        older upload goes too, unless the staff already use it on the site.
+        """
+        image = self.image
+        if image and other_uses(image, self):
+            image = None
         self.discard_files()
         self.discard_position()
         self.rejection_reason = reason
+        if image:
+            self.image = None
         self.save(
             update_fields=[
+                "image",
                 "file",
                 "preview",
                 *self.POSITION_FIELDS,
                 "rejection_reason",
             ]
         )
+        # After the save: deleting a linked image would delete the upload too.
+        if image:
+            image.delete()
 
     def read_preview(self):
         """
