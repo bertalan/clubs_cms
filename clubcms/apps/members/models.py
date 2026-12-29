@@ -483,24 +483,6 @@ class ClubUser(AbstractUser):
         self.save()
         return True
 
-    def get_qr_data(self):
-        """
-        Return vCard data for QR code generation.
-        """
-        from django.utils import timezone
-        
-        expiry_str = self.membership_expiry.strftime("%d/%m/%Y") if self.membership_expiry else ""
-        
-        vcard = f"""BEGIN:VCARD
-VERSION:3.0
-FN:{self.get_full_name()}
-ORG:Moto Club Aquile Rosse
-TEL:{self.phone or self.mobile or ''}
-EMAIL:{self.email}
-NOTE:Card: {self.card_number} - Expires: {expiry_str}
-END:VCARD"""
-        return vcard
-
 
 # ---------------------------------------------------------------------------
 # MembershipRequest — Request to purchase a membership product
@@ -760,14 +742,12 @@ class MembersAreaPage(RoutablePageMixin, Page):
         if redir:
             return redir
 
-        import os
-
-        from django.conf import settings
+        from apps.website.models.settings import SiteSettings
 
         user = request.user
         ctx = {
             "user": user,
-            "club_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
+            "club_name": SiteSettings.for_request(request).resolved_site_name,
             "page": self,
         }
 
@@ -785,18 +765,6 @@ class MembersAreaPage(RoutablePageMixin, Page):
         ctx["available_products"] = Product.objects.filter(
             is_active=True, locale=locale
         ).order_by("order")
-
-        # QR code and barcode images
-        if user.card_number:
-            safe_name = user.card_number.replace("/", "-").replace("\\", "-")
-            qr_path = os.path.join("members", "qr", f"{safe_name}.png")
-            barcode_path = os.path.join("members", "barcode", f"{safe_name}.png")
-            qr_full = os.path.join(settings.MEDIA_ROOT, qr_path)
-            barcode_full = os.path.join(settings.MEDIA_ROOT, barcode_path)
-            if os.path.exists(qr_full):
-                ctx["qr_url"] = settings.MEDIA_URL + qr_path
-            if os.path.exists(barcode_full):
-                ctx["barcode_url"] = settings.MEDIA_URL + barcode_path
 
         # Membership request status for banner
         from datetime import timedelta

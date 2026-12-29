@@ -93,16 +93,13 @@
                 </div>
             </div>
             <div class="membership-card__footer">
-                {% if qr_url %}
+                {# Served by views that require login, never from /media/ #}
                 <div class="membership-card__qr">
-                    <img src="{{ qr_url }}" alt="{% trans 'QR Code for membership verification' %}" width="56" height="56">
+                    <img src="{% url 'account:card_qr' %}" alt="{% trans 'QR Code for membership verification' %}" width="56" height="56">
                 </div>
-                {% endif %}
-                {% if barcode_url %}
                 <div class="membership-card__barcode">
-                    <img src="{{ barcode_url }}" alt="{% trans 'Barcode for membership verification' %}" width="180" height="48">
+                    <img src="{% url 'account:card_barcode' %}" alt="{% trans 'Barcode for membership verification' %}" width="180" height="48">
                 </div>
-                {% endif %}
             </div>
         </article>
 
