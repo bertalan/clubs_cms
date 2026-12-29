@@ -1,7 +1,7 @@
 """
 Wagtail Page models for the Club CMS website.
 
-All page models follow the hierarchy defined in 10-PAGE-MODELS.md.
+The page hierarchy is described in docs/content-model.md.
 Template convention: website/pages/{model_name_snake_case}.html
 """
 

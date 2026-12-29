@@ -3,7 +3,7 @@
 ## Table of Contents
 
 1. [Getting Started](#1-getting-started)
-2. [Docker Setup](#2-docker-setup)
+2. [Installation](#2-installation)
 3. [Admin Panel Overview](#3-admin-panel-overview)
 4. [Site Settings](#4-site-settings)
 5. [Managing Pages](#5-managing-pages)
@@ -34,93 +34,11 @@ ClubCMS is a content management system built on Wagtail 8 and Django 6.1, design
 - **5 languages**: Italian, English, German, French, Spanish
 - **SEO**: JSON-LD structured data, sitemaps, RSS feeds
 
-### Prerequisites
-
-- Docker and Docker Compose
-- A modern web browser
-
-### Quick Start
-
-```bash
-cd clubcms/
-docker compose up -d
-
-# Build the demo fixture, then load it as the primary language
-docker compose exec web python manage.py build_demo_db --lang en
-docker compose exec web python manage.py load_demo --lang en --primary --flush
-
-# Optionally add Italian pages alongside English
-docker compose exec web python manage.py build_demo_db --lang it
-docker compose exec web python manage.py load_demo --lang it
-```
-
-Then visit:
-- **Site**: http://localhost:8888/
-- **Admin**: http://localhost:8888/admin/
-- **Login**: `admin` / `admin1234`
-
 ---
 
-## 2. Docker Setup
+## 2. Installation
 
-### Starting the Application
-
-```bash
-# Build and start containers
-docker compose up -d
-
-# View logs
-docker compose logs -f web
-
-# Stop containers
-docker compose down
-
-# Rebuild after code changes
-docker compose up -d --build
-```
-
-### Environment Variables
-
-The `docker-compose.yml` defines these environment variables:
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `DJANGO_SETTINGS_MODULE` | Settings module | `clubcms.settings.dev` |
-| `DATABASE_URL` | PostgreSQL connection string | `postgres://postgres:postgres@db:5432/clubcms` |
-| `SECRET_KEY` | Django secret key | Dev-only key (change in production!) |
-
-### Database Operations
-
-```bash
-# Run migrations
-docker compose exec web python manage.py migrate
-
-# Create a superuser
-docker compose exec web python manage.py createsuperuser
-
-# Access the database shell
-docker compose exec db psql -U postgres clubcms
-
-# Backup the database
-docker compose exec db pg_dump -U postgres clubcms > backup.sql
-```
-
-### Local Development (without Docker)
-
-```bash
-# Create virtual environment
-python -m venv .venv
-source .venv/bin/activate  # Linux/macOS
-# .venv\Scripts\activate   # Windows
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run with SQLite (automatic when DATABASE_URL is not set)
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
-```
+See [INSTALL.md](../INSTALL.md) for development and production, and [docs/operations.md](../docs/operations.md) for settings, updates and backups.
 
 ---
 
@@ -692,17 +610,6 @@ docker compose exec web python manage.py check --deploy
 docker compose logs -f web
 docker compose logs -f db
 ```
-
-### Production Deployment
-
-For production, update `docker-compose.yml`:
-
-1. Use `clubcms.settings.prod` instead of `dev`
-2. Set a strong `SECRET_KEY` (use `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`)
-3. Set `ALLOWED_HOSTS` to your domain
-4. Use `gunicorn` instead of `runserver`
-5. Enable HTTPS with a reverse proxy (nginx, Caddy, Traefik)
-6. Set up email backend for notifications (SMTP, SES, etc.)
 
 ---
 
