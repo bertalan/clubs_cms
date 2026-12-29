@@ -61,17 +61,17 @@ A new site is empty. The demo has pages, events, members and photos in English a
 
 ```bash
 docker compose exec web python manage.py build_demo_db
-docker compose exec web python manage.py load_demo --lang en --primary --flush
+docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
 docker compose exec web python manage.py load_demo --lang it
 ```
 
-`--primary` makes the language the main one of the site. `--flush` deletes pages, site settings, event registrations and other content before loading: never use it on a site with real data.
+`--primary` makes the language the main one of the site. `--flush` deletes pages, site settings, event registrations and other content before loading: never use it on a site with real data. Without `--apply` it only lists what it would delete and load.
 
 Demo members have no password, so nobody can log in as them. To give them one, set `DEMO_MEMBER_PASSWORD` for the first load:
 
 ```bash
 docker compose exec -e DEMO_MEMBER_PASSWORD=<password> web \
-    python manage.py load_demo --lang en --primary --flush
+    python manage.py load_demo --lang en --primary --flush --apply
 ```
 
 The [manual](clubcms/MANUAL.md#14-demo-data) lists what the demo creates.
