@@ -28,7 +28,12 @@ from apps.website.models.newsletter import (
 logger = logging.getLogger(__name__)
 
 
-def send_newsletter(newsletter_id, sent_by_id=None):
+def _deadline():
+    """The worker kills a job that is too slow: stop well before."""
+    return monotonic() + settings.Q_CLUSTER["timeout"] / 2
+
+
+def send_newsletter(newsletter_id, sent_by_id=None, deadline=None):
     """
     Send the next batch of a newsletter, and start it if it is not started.
 
@@ -52,8 +57,7 @@ def send_newsletter(newsletter_id, sent_by_id=None):
     )
     outcomes = {"sent": 0, "failed": 0, "skipped": 0}
 
-    # The worker kills a job that is too slow: stop well before.
-    deadline = monotonic() + settings.Q_CLUSTER["timeout"] / 2
+    deadline = deadline or _deadline()
     while monotonic() < deadline:
         delivery = pending.first()
         if delivery is None:
@@ -207,11 +211,14 @@ def send_scheduled_newsletters():
     """
     due = SentNewsletter.objects.filter(
         Q(status="scheduled", scheduled_at__lte=timezone.now()) | Q(status="sending")
-    )
+    ).order_by("pk")
+    deadline = _deadline()
     count = 0
     for newsletter in due:
+        if monotonic() >= deadline:
+            break
         try:
-            send_newsletter(newsletter.pk)
+            send_newsletter(newsletter.pk, deadline=deadline)
             count += 1
         except Exception:
             logger.exception("Newsletter %s could not be sent", newsletter.pk)

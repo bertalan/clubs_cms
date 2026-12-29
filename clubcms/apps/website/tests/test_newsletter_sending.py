@@ -2,6 +2,7 @@
 
 from collections import Counter
 from datetime import timedelta
+from itertools import chain, repeat
 from unittest.mock import patch
 
 import pytest
@@ -115,6 +116,24 @@ def test_a_run_stops_in_time_and_the_periodic_job_goes_on(
     assert newsletter.status == "sent"
     assert newsletter.recipient_count == 5
     assert _addresses(mailoutbox) == _once(subscribers)
+
+
+def test_several_newsletters_share_the_time_of_one_run(
+    subscribers, settings, mailoutbox
+):
+    first, second = NewsletterFactory.create_batch(2, status="sending")
+    late = settings.Q_CLUSTER["timeout"] - 1
+    clock = chain([0, 0, 0, 0], repeat(late))
+
+    with patch("apps.website.services_newsletter.monotonic", side_effect=clock):
+        send_scheduled_newsletters()
+
+    assert Counter(_outcomes(first).values()) == {"sent": 2, "pending": 3}
+    assert not second.deliveries.exists()
+
+    send_scheduled_newsletters()
+
+    assert _addresses(mailoutbox) == _once(subscribers) + _once(subscribers)
 
 
 def test_a_refused_address_has_its_outcome_and_the_others_get_the_email(
