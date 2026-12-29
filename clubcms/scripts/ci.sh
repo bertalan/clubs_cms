@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # ClubCMS — controlli CI. Stessi controlli in locale (make ci, hook pre-push)
-# e su GitHub Actions. Tutto gira nel container `web` del compose di sviluppo.
+# e su GitHub Actions. Tutto gira nel container `web` di sviluppo: quello di
+# Apple `container` se è attivo (scripts/apple-container.sh), altrimenti compose.
 #
 #   bash clubcms/scripts/ci.sh
 #
@@ -10,6 +11,7 @@ set -euo pipefail
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 COMPOSE=(docker compose -f "$APP_DIR/docker-compose.yml")
 EXEC=("${COMPOSE[@]}" exec -T web)
+APPLE_WEB=clubcms-web
 LOCALES=(it en de fr es)
 
 # Regole ruff bloccanti: errori di sintassi e Pyflakes, tranne quelle
@@ -27,8 +29,11 @@ trap cleanup EXIT
 
 step() { printf '\n== [%s] %s\n' "$1" "$2"; }
 
-step 0 "Stack Docker"
-if [[ -z "$("${COMPOSE[@]}" ps -q --status running web 2>/dev/null)" ]]; then
+step 0 "Stack di sviluppo"
+if command -v container >/dev/null 2>&1 && container exec "$APPLE_WEB" true 2>/dev/null; then
+    EXEC=(container exec "$APPLE_WEB")
+    echo "Apple container: $APPLE_WEB"
+elif [[ -z "$("${COMPOSE[@]}" ps -q --status running web 2>/dev/null)" ]]; then
     "${COMPOSE[@]}" up -d --build --quiet-pull
     STARTED_HERE=1
 fi
