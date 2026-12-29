@@ -9,6 +9,8 @@ Also defines MembersAreaPage — a RoutablePageMixin page that serves
 all member-account views (profile, card, directory, etc.) as sub-routes.
 """
 
+import secrets
+
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -21,6 +23,33 @@ from wagtail.fields import RichTextField
 from wagtail.models import Page
 
 
+def new_profile_code():
+    """64 random bits: short enough to share, too many to guess or walk through."""
+    return secrets.token_hex(8)
+
+
+class RandomProfileCode(models.Func):
+    """
+    ``new_profile_code()`` made by the database.
+
+    It gives a code to the members already there when the column is added, and to
+    those created by a process that does not know the column, as the previous
+    release does between the migration and the restart. The first and the last
+    eight digits of a version 4 UUID are all random.
+    """
+
+    template = "LEFT(GEN_RANDOM_UUID()::text, 8) || RIGHT(GEN_RANDOM_UUID()::text, 8)"
+    output_field = models.CharField()
+
+    def as_sqlite(self, compiler, connection, **extra_context):
+        return self.as_sql(
+            compiler,
+            connection,
+            template="LOWER(HEX(RANDOMBLOB(8)))",
+            **extra_context,
+        )
+
+
 class ClubUser(AbstractUser):
     """
     Extended user model for motorcycle club members.
@@ -29,6 +58,16 @@ class ClubUser(AbstractUser):
     preferences, and mutual aid availability on top of Django's
     built-in AbstractUser.
     """
+
+    # Address of the public profile. Random, because the username would tell who
+    # is behind a display name. Not editable, so no form can set it.
+    profile_code = models.CharField(
+        max_length=16,
+        unique=True,
+        editable=False,
+        default=new_profile_code,
+        db_default=RandomProfileCode(),
+    )
 
     # ---- Display name system ----
     display_name = models.CharField(
@@ -642,7 +681,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
         /directory/             — member directory (login required)
         /membership-request/<id>/ — request a product (login required)
         /membership-requests/   — user's request history (login required)
-        /<username>/            — public profile (public)
+        /<profile_code>/        — public profile (public)
     """
 
     intro = RichTextField(
@@ -1147,13 +1186,13 @@ class MembersAreaPage(RoutablePageMixin, Page):
     # Public profile (no login required)
     # ------------------------------------------------------------------
 
-    @route(r"^(?P<username>[\w.@+-]+)/$", name="public_profile")
-    def public_profile_view(self, request, username):
+    @route(r"^(?P<code>[0-9a-f]{16})/$", name="public_profile")
+    def public_profile_view(self, request, code):
         from django.http import Http404
 
         try:
             member = ClubUser.objects.get(
-                username=username, public_profile=True, is_active=True
+                profile_code=code, public_profile=True, is_active=True
             )
         except ClubUser.DoesNotExist:
             raise Http404

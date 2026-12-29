@@ -27,6 +27,8 @@ class ClubUserViewSet(ModelViewSet):
     menu_order = 200
     add_to_admin_menu = True
     inspect_view_enabled = True
+    # Only of use in the address of the profile, linked from the directory.
+    inspect_view_fields_exclude = ["profile_code"]
     list_per_page = 30
     exclude_form_fields = []
 

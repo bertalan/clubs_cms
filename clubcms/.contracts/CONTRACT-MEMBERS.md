@@ -113,7 +113,7 @@ The page lives under a translatable slug (EN: `/en/members/`, IT: `/it/area-soci
 | `directory/` | `directory` | GET | Login + active member | `account/directory.html` |
 | `membership-request/<product_id>/` | `membership_request` | GET, POST | Login required | `account/membership_request.html` |
 | `membership-requests/` | `membership_requests` | GET | Login + staff | `account/membership_requests.html` |
-| `<username>/` | `public_profile` | GET | No (respects privacy) | `account/public_profile.html` |
+| `<profile_code>/` | `public_profile` | GET | No (respects privacy) | `account/public_profile.html` |
 
 URL resolution in templates uses `{% routablepageurl page 'route_name' %}` when `page` context is available,
 or `{% localized_slugurl 'members' as members_url %}` + path concatenation from navbar/footer templates.
