@@ -12,6 +12,7 @@ own tests (or use ``pytestmark = pytest.mark.django_db`` at module level).
 from datetime import date, timedelta
 
 import pytest
+from django.test import override_settings
 
 from apps.factories import (
     ClubUserFactory,
@@ -23,6 +24,13 @@ from apps.factories import (
     NavbarItemFactory,
     ProductFactory,
 )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def temporary_media_root(tmp_path_factory):
+    """Keep every file written by the tests out of the real media folder."""
+    with override_settings(MEDIA_ROOT=tmp_path_factory.mktemp("media")):
+        yield
 
 
 # ---------------------------------------------------------------------------
