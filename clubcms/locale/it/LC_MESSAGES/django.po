@@ -493,7 +493,7 @@ msgstr "Eventi (RSS)"
 
 #: apps/events/admin.py:25
 msgid "Registrations"
-msgstr "Biglietteria"
+msgstr "Iscrizioni"
 
 #: apps/events/admin.py:97 templates/events/my_registrations.html:26
 msgid "Payment"

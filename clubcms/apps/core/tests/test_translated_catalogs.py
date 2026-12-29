@@ -8,6 +8,7 @@ translation ("Close" and "Dismiss"). These tests cover what can be checked
 without false alarms.
 """
 
+import re
 from pathlib import Path
 
 import polib
@@ -80,3 +81,10 @@ def test_sentences_are_not_left_in_english(catalog):
         and " " in entry.msgid
         and entry.msgid.endswith(".")
     ] == []
+
+
+def test_spanish_speaks_to_the_reader_as_tu():
+    path = LOCALE_DIR / "es" / "LC_MESSAGES" / "django.po"
+    formal = re.compile(r"\b(usted(es)?|inténtelo|introduzca|debe aceptar|está registrado)\b", re.I)
+
+    assert [e.msgstr for e in polib.pofile(str(path)) if formal.search(e.msgstr)] == []

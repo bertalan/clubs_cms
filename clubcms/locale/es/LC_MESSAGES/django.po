@@ -30,12 +30,12 @@ msgstr "Reacciones"
 
 #: apps/core/antispam.py:76 apps/core/antispam.py:86
 msgid "Form submission rejected. Please try again."
-msgstr "Envío del formulario rechazado. Inténtelo de nuevo."
+msgstr "Envío del formulario rechazado. Inténtalo de nuevo."
 
 #: apps/core/antispam.py:93
 msgid "Form submitted too quickly. Please wait a moment and try again."
 msgstr ""
-"Formulario enviado demasiado rápido. Espere un momento e inténtelo de nuevo."
+"Formulario enviado demasiado rápido. Espera un momento e inténtalo de nuevo."
 
 #: apps/core/apps.py:8
 msgid "Core"
@@ -516,7 +516,7 @@ msgstr "Eventos"
 
 #: apps/events/forms.py:49
 msgid "You must accept the terms to register."
-msgstr "Debe aceptar las condiciones para registrarse."
+msgstr "Debes aceptar las condiciones para registrarte."
 
 #: apps/events/forms.py:68
 msgid "Additional guests"
@@ -962,7 +962,7 @@ msgstr "Registro confirmado: {event}"
 #: apps/events/signals.py:42
 #, python-brace-format
 msgid "You are registered for {event} on {date}."
-msgstr "Está registrado/a para {event} el {date}."
+msgstr "Tienes la inscripción confirmada para {event} el {date}."
 
 #: apps/events/tasks.py:47
 #, python-brace-format
@@ -1805,7 +1805,7 @@ msgstr "Enviaremos tus credenciales de acceso a esta dirección."
 msgid ""
 "Choose a nickname that will be shown publicly instead of your real name."
 msgstr ""
-"Elija un apodo que se mostrará públicamente en lugar de su nombre real."
+"Elige un apodo que se mostrará públicamente en lugar de tu nombre real."
 
 #: apps/members/forms.py:176
 msgid "Landline number with country prefix. Example: +39 02 1234567"
@@ -1819,7 +1819,7 @@ msgstr "Número de móvil con prefijo internacional. Ejemplo: +34 600 123456"
 msgid ""
 "Your date of birth. Used for birthday greetings and age-restricted events."
 msgstr ""
-"Su fecha de nacimiento. Se usa para felicitaciones de cumpleaños y eventos "
+"Tu fecha de nacimiento. Se usa para felicitaciones de cumpleaños y eventos "
 "con restricción de edad."
 
 #: apps/members/forms.py:182
@@ -1828,7 +1828,7 @@ msgstr "Ciudad o pueblo donde nació."
 
 #: apps/members/forms.py:184
 msgid "A short description about yourself. Visible on your profile page."
-msgstr "Una breve descripción sobre usted. Visible en su página de perfil."
+msgstr "Una breve descripción sobre ti. Visible en tu página de perfil."
 
 #: apps/members/forms.py:186
 msgid "Street address. Example: Via Roma 42"
@@ -1855,20 +1855,20 @@ msgid ""
 "When enabled, your display name appears in the member directory visible to "
 "other members."
 msgstr ""
-"Cuando está activado, su nombre visible aparece en el directorio de socios "
-"visible para otros miembros."
+"Cuando está activado, tu nombre visible aparece en el directorio de socios, "
+"que ven los demás socios."
 
 #: apps/members/forms.py:220
 msgid ""
 "When enabled, your profile page is visible to anyone, including non-members."
 msgstr ""
-"Cuando está activado, su página de perfil es visible para cualquiera, "
+"Cuando está activado, tu página de perfil es visible para cualquiera, "
 "incluidos los no socios."
 
 #: apps/members/forms.py:224
 msgid "When enabled, active members can see your real first and last name."
 msgstr ""
-"Cuando está activado, los socios activos pueden ver su nombre y apellido "
+"Cuando está activado, los socios activos pueden ver tu nombre y apellidos "
 "reales."
 
 #: apps/members/forms.py:227
@@ -1894,7 +1894,7 @@ msgstr "Recibir notificaciones por correo electrónico."
 
 #: apps/members/forms.py:268
 msgid "Receive push notifications in your browser (requires PWA support)."
-msgstr "Recibir notificaciones push en su navegador (requiere soporte PWA)."
+msgstr "Recibir notificaciones push en tu navegador (requiere soporte PWA)."
 
 #: apps/members/forms.py:271
 msgid "Get notified when new articles or announcements are published."
@@ -1909,7 +1909,8 @@ msgstr ""
 
 #: apps/members/forms.py:278
 msgid "Receive a reminder before events you are registered for."
-msgstr "Recibir un recordatorio antes de los eventos en los que está inscrito."
+msgstr ""
+"Recibir un recordatorio antes de los eventos en los que tienes inscripción."
 
 #: apps/members/forms.py:281
 msgid "Alerts about membership expiry, renewal, and card updates."
@@ -1935,7 +1936,8 @@ msgstr "Comentarios en eventos de asociados en los que mostró interés."
 
 #: apps/members/forms.py:290
 msgid "How often to receive a digest email summarising your notifications."
-msgstr "Con qué frecuencia recibir un correo resumen de sus notificaciones."
+msgstr ""
+"Con qué frecuencia recibir un correo con el resumen de tus notificaciones."
 
 #: apps/members/forms.py:296 apps/members/models.py:246
 msgid "Email notifications"
@@ -1989,8 +1991,7 @@ msgstr ""
 
 #: apps/members/forms.py:336
 msgid "Maximum distance in km you are willing to travel to help. Example: 25"
-msgstr ""
-"Distancia máxima en km que está dispuesto a recorrer para ayudar. Ejemplo: 25"
+msgstr "Distancia máxima en km que quieres recorrer para ayudar. Ejemplo: 25"
 
 #: apps/members/forms.py:340
 msgid "The city where you are usually based for mutual aid."
@@ -2663,7 +2664,7 @@ msgstr "Dirección de correo electrónico"
 
 #: apps/mutual_aid/forms.py:43
 msgid "Describe what you need help with..."
-msgstr "Describa para qué necesita ayuda..."
+msgstr "Describe para qué necesitas ayuda..."
 
 #: apps/mutual_aid/forms.py:46
 msgid "Your current location"
@@ -5997,7 +5998,7 @@ msgstr ""
 
 #: apps/website/models/pages.py:1314
 msgid "You are already registered for this event."
-msgstr "Ya está registrado/a para este evento."
+msgstr "Ya tienes una inscripción para este evento."
 
 #: apps/website/models/pages.py:1420
 msgid "Events Area Page"
@@ -8038,9 +8039,9 @@ msgid ""
 "members in need can see you are available to help within your specified "
 "radius."
 msgstr ""
-"Configure su disponibilidad para la red de ayuda mutua. Cuando está "
-"activada, otros socios que necesiten ayuda pueden ver que usted está "
-"disponible dentro del radio especificado."
+"Configura tu disponibilidad para la red de ayuda mutua. Cuando está "
+"activada, otros socios que necesiten ayuda pueden ver que puedes ayudar "
+"dentro del radio indicado."
 
 #: templates/account/aid.html:22 templates/account/notifications.html:22
 #: templates/account/privacy.html:22 templates/account/profile.html:22
@@ -9137,11 +9138,11 @@ msgstr "Gestiona tus inscripciones a eventos"
 
 #: templates/events/my_registrations.html:58
 msgid "Are you sure you want to cancel this registration?"
-msgstr "¿Está seguro/a de que desea cancelar este registro?"
+msgstr "¿Seguro que quieres cancelar esta inscripción?"
 
 #: templates/events/my_registrations.html:94
 msgid "You have not registered for any events yet."
-msgstr "Aún no se ha registrado en ningún evento."
+msgstr "Aún no te has inscrito en ningún evento."
 
 #: templates/events/payment_bank_transfer.html:4
 #: templates/events/payment_bank_transfer.html:12
@@ -9235,12 +9236,13 @@ msgstr "Pago en proceso"
 
 #: templates/events/payment_success.html:20
 msgid "Your payment has been received. You are registered for this event."
-msgstr "Su pago ha sido recibido. Está registrado/a para este evento."
+msgstr ""
+"Hemos recibido tu pago. Tienes la inscripción confirmada para este evento."
 
 #: templates/events/payment_success.html:27
 msgid ""
 "Your payment is being processed. You will receive a confirmation shortly."
-msgstr "Su pago está siendo procesado. Recibirá una confirmación en breve."
+msgstr "Estamos procesando tu pago. Recibirás una confirmación en breve."
 
 #: templates/events/register.html:12
 msgid "Register for Event"
