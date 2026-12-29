@@ -41,6 +41,18 @@ the photo.
 If the file of a photo is missing or damaged, approval shows a message and the photo stays in
 the queue. A page is published without its cover image in the same case.
 
+### Where a photo was taken
+
+A stored photo never contains its GPS position. A member who wants to keep it ticks a box
+when sending the photos, and the site saves latitude and longitude in the database. Without
+the tick the position is not read at all.
+
+Only the author and the staff see a saved position, in "My uploads" and in the moderation
+queue. No public page, feed or search shows it. The author can delete it at any time.
+Rejecting the photo or deleting the member deletes it too.
+
+### After the approval
+
 An approved photo enters the image library. To show it in the gallery, move it to an album:
 see [collections and gallery](../content-model.md#collections-and-gallery).
 

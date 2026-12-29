@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags %}
+{% load i18n wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags website_tags %}
 
 {% block body_class %}page-my-uploads{% endblock %}
 
@@ -40,7 +40,7 @@
                 </div>
                 {% endif %}
                 <div class="upload-card__info">
-                    <h3 class="upload-card__title">{{ upload.title }}</h3>
+                    <h3 class="upload-card__title" id="upload-title-{{ upload.pk }}">{{ upload.title }}</h3>
 
                     <p class="upload-card__date">
                         {{ upload.uploaded_at|date:"F j, Y H:i" }}
@@ -65,6 +65,16 @@
                             <span class="upload-card__badge upload-card__badge--pending">{% trans "Pending Review" %}</span>
                         {% endif %}
                     </p>
+
+                    {% with position=upload|position_for:request.user %}{% if position %}
+                    <form method="post" action="{% routablepageurl page 'photo_position' pk=upload.pk %}">
+                        {% csrf_token %}
+                        <p>{% blocktrans %}Place: {{ position }}{% endblocktrans %}</p>
+                        <button type="submit" name="action" value="delete" class="btn btn--outline btn--sm" aria-describedby="upload-title-{{ upload.pk }}">
+                            {% trans "Delete the place" %}
+                        </button>
+                    </form>
+                    {% endif %}{% endwith %}
 
                     {% if upload.rejection_reason %}
                     <p class="upload-card__reason">

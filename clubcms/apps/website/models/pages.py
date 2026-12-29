@@ -2051,23 +2051,28 @@ class GalleryPage(RoutablePageMixin, Page):
             form = PhotoUploadForm(request.POST, request.FILES)
             if form.is_valid():
                 files = zip(
-                    form.cleaned_data["photos"], form.cleaned_data["photo_files"]
+                    form.cleaned_data["photos"],
+                    form.cleaned_data["photo_files"],
+                    form.cleaned_data["positions"],
                 )
                 title_prefix = form.cleaned_data.get("title_prefix", "")
                 event = form.cleaned_data.get("event")
                 tags = form.cleaned_data.get("tags", [])
 
                 uploads_created = 0
-                for i, (f, photo_file) in enumerate(files):
+                for i, (f, photo_file, position) in enumerate(files):
                     if title_prefix:
                         title = f"{title_prefix} - {i + 1}"
                     else:
                         name_part = f.name.rsplit(".", 1)[0] if "." in f.name else f.name
                         title = name_part
 
+                    latitude, longitude = position or (None, None)
                     upload = PhotoUpload.objects.create(
                         title=title,
                         file=photo_file,
+                        latitude=latitude,
+                        longitude=longitude,
                         uploaded_by=request.user,
                         event=event,
                     )
@@ -2135,6 +2140,30 @@ class GalleryPage(RoutablePageMixin, Page):
                 "page": self,
             },
         )
+
+    # ------------------------------------------------------------------
+    # Route: delete the place of a photo (its author, POST)
+    # ------------------------------------------------------------------
+
+    @route(r"^uploads/(?P<pk>\d+)/position/$", name="photo_position")
+    def photo_position_view(self, request, pk):
+        from django.contrib.auth.views import redirect_to_login
+        from django.http import HttpResponseNotAllowed
+        from django.shortcuts import get_object_or_404, redirect
+
+        from apps.website.models.uploads import PhotoUpload
+
+        my_uploads = self.url + self.reverse_subpage("my_uploads")
+        if not request.user.is_authenticated:
+            return redirect_to_login(my_uploads)
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+
+        upload = get_object_or_404(PhotoUpload, pk=pk, uploaded_by=request.user)
+        upload.discard_position()
+        upload.save(update_fields=["latitude", "longitude"])
+        messages.success(request, _("The place of the photo was deleted."))
+        return redirect(my_uploads)
 
     # ------------------------------------------------------------------
     # Route: preview of a pending photo (its owner and staff)

@@ -37,6 +37,12 @@
                         {% blocktrans with date=upload.uploaded_at|date:"F j, Y H:i" %}Date: {{ date }}{% endblocktrans %}
                     </p>
 
+                    {% with position=upload|position_for:request.user %}{% if position %}
+                    <p class="moderation-card__meta">
+                        {% blocktrans %}Place: {{ position }}{% endblocktrans %}
+                    </p>
+                    {% endif %}{% endwith %}
+
                     {% if upload.event %}
                     <p class="moderation-card__meta">
                         {% blocktrans with event_title=upload.event.title %}Event: {{ event_title }}{% endblocktrans %}

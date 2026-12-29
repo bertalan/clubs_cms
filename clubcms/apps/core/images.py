@@ -3,7 +3,9 @@ Photos uploaded by members: checks, removal of the metadata, small previews.
 """
 
 import io
+import re
 import secrets
+from decimal import Decimal
 from functools import partial
 from tempfile import NamedTemporaryFile
 
@@ -163,9 +165,68 @@ def photo_preview(photo):
     return buf.getvalue()
 
 
+def _gps_data(img):
+    """Return the GPS part of the EXIF data, and XMP as text."""
+    xmp = img.info.get("xmp") or img.info.get("XML:com.adobe.xmp") or ""
+    if isinstance(xmp, bytes):
+        xmp = xmp.decode("utf-8", "replace")
+    return img.getexif().get_ifd(ExifTags.IFD.GPSInfo), xmp
+
+
 def has_gps(photo):
     """Tell whether the photo carries a position, in its EXIF data or in XMP."""
     with Image.open(photo) as img:
-        gps = img.getexif().get_ifd(ExifTags.IFD.GPSInfo)
-        xmp = img.info.get("xmp") or img.info.get("XML:com.adobe.xmp")
-    return ExifTags.GPS.GPSLatitude in gps or "GPSLatitude" in str(xmp)
+        gps, xmp = _gps_data(img)
+    return ExifTags.GPS.GPSLatitude in gps or "GPSLatitude" in xmp
+
+
+def read_position(photo):
+    """
+    Return where the photo was taken, as latitude and longitude, or None.
+
+    A missing, damaged or impossible position is None, never an error: 0/0 is
+    what cameras write when they do not know. Do not log the result.
+    """
+    try:
+        photo.seek(0)
+        with Image.open(photo) as img:
+            gps, xmp = _gps_data(img)
+    except Exception:  # damaged files raise many different errors
+        return None
+    finally:
+        photo.seek(0)
+    tags = ExifTags.GPS
+    position = _position(
+        _degrees(gps.get(tags.GPSLatitude), gps.get(tags.GPSLatitudeRef), "NS", 90),
+        _degrees(gps.get(tags.GPSLongitude), gps.get(tags.GPSLongitudeRef), "EW", 180),
+    )
+    return position or _position(
+        _degrees(*_xmp_position(xmp, "GPSLatitude"), "NS", 90),
+        _degrees(*_xmp_position(xmp, "GPSLongitude"), "EW", 180),
+    )
+
+
+def _position(latitude, longitude):
+    if latitude is None or longitude is None or not (latitude or longitude):
+        return None
+    return latitude, longitude
+
+
+def _xmp_position(xmp, name):
+    """Split a value such as ``45,30.5N`` or ``45,30,15N``."""
+    match = re.search(rf"\b{name}(?:>|=[\"'])\s*([\d.,]+)([NSEW])", xmp)
+    return (match[1].split(","), match[2]) if match else (None, None)
+
+
+def _degrees(values, hemisphere, hemispheres, limit):
+    """Turn degrees, minutes and maybe seconds into a Decimal, or None."""
+    try:
+        degrees, minutes, seconds = [*(float(value) for value in values), 0.0][:3]
+        # Only these comparisons are false for "not a number" too.
+        if not (degrees >= 0 and 0 <= minutes <= 60 and 0 <= seconds <= 60):
+            return None
+        value = round(Decimal(degrees + minutes / 60 + seconds / 3600), 6)
+        sign = (1, -1)[hemispheres.index(hemisphere)] if hemisphere else None
+    except (TypeError, ValueError, ArithmeticError):
+        return None
+    return sign * value if sign and value <= limit else None

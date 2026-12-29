@@ -2,6 +2,7 @@
 
 import io
 import stat
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -9,9 +10,15 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
-from PIL import ExifTags, Image, ImageFile
+from PIL import ExifTags, Image, ImageFile, TiffImagePlugin
 
-from apps.core.images import clean_photo, has_gps, photo_preview, validate_photo
+from apps.core.images import (
+    clean_photo,
+    has_gps,
+    photo_preview,
+    read_position,
+    validate_photo,
+)
 from apps.core.storage import PrivateMediaStorage
 from apps.factories import tagged_photo
 
@@ -210,6 +217,80 @@ def test_photo_preview_is_small_in_every_mode(mode, fmt):
     with Image.open(io.BytesIO(content)) as img:
         assert img.format == "WEBP"
         assert img.size == (600, 450)
+
+
+# ---------------------------------------------------------------------------
+# Where a photo was taken
+# ---------------------------------------------------------------------------
+
+
+def _photo_at(latitude, north, longitude, east):
+    exif = Image.Exif()
+    exif.get_ifd(ExifTags.IFD.GPSInfo).update(
+        {
+            ExifTags.GPS.GPSLatitudeRef: north,
+            ExifTags.GPS.GPSLatitude: latitude,
+            ExifTags.GPS.GPSLongitudeRef: east,
+            ExifTags.GPS.GPSLongitude: longitude,
+        }
+    )
+    return io.BytesIO(_bytes(Image.new("RGB", (4, 4)), "JPEG", exif=exif))
+
+
+@pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP"])
+def test_read_position(fmt):
+    photo = io.BytesIO(tagged_photo(fmt))
+    photo.seek(100)
+
+    assert read_position(photo) == (Decimal("45.5"), Decimal("9.25"))
+    assert photo.tell() == 0
+
+
+def test_read_position_south_and_west():
+    photo = _photo_at((33.0, 51.0, 24.84), "S", (70.0, 30.0, 0.0), "W")
+
+    assert read_position(photo) == (Decimal("-33.8569"), Decimal("-70.5"))
+
+
+@pytest.mark.parametrize(
+    "xmp",
+    [
+        'exif:GPSLatitude="45,30.0N" exif:GPSLongitude="9,15,0E"',
+        "><exif:GPSLatitude>45,30.0N</exif:GPSLatitude>"
+        "<exif:GPSLongitude>9,15.0E</exif:GPSLongitude",
+    ],
+    ids=["attributes", "elements"],
+)
+def test_read_position_from_xmp(xmp):
+    content = _bytes(Image.new("RGB", (4, 4)), "JPEG", xmp=f"<x {xmp}/>".encode())
+
+    assert read_position(io.BytesIO(content)) == (Decimal("45.5"), Decimal("9.25"))
+
+
+ZERO, NINE = (0.0, 0.0, 0.0), (9.0, 0.0, 0.0)
+
+
+@pytest.mark.parametrize(
+    "photo",
+    [
+        _photo_at(ZERO, "N", ZERO, "E"),
+        _photo_at((91.0, 0.0, 0.0), "N", NINE, "E"),
+        _photo_at(NINE, "N", (180.0, 0.0, 1.0), "E"),
+        _photo_at((9.0, 75.0, 0.0), "N", NINE, "E"),
+        _photo_at(NINE, "", NINE, "E"),
+        _photo_at(NINE, "N", NINE, "N"),
+        _photo_at((TiffImagePlugin.IFDRational(0, 0),) * 3, "N", NINE, "E"),
+        _photo_at((9.0,), "N", NINE, "E"),
+        io.BytesIO(_bytes(Image.new("RGB", (4, 4)), "JPEG")),
+        io.BytesIO(b"not a photo"),
+    ],
+    ids=[
+        "0/0", "latitude", "longitude", "minutes", "no hemisphere",
+        "wrong hemisphere", "not a number", "one value", "no position", "no photo",
+    ],
+)
+def test_read_position_ignores_what_makes_no_sense(photo):
+    assert read_position(photo) is None
 
 
 def test_private_storage_has_no_url_and_closed_permissions(settings, tmp_path):

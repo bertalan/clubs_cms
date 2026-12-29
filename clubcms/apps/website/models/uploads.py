@@ -96,6 +96,22 @@ class PhotoUpload(models.Model):
         verbose_name=_("Tags"),
     )
 
+    # Only if the author asked to keep it. Read it with ``position_for``.
+    latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        verbose_name=_("Latitude"),
+    )
+    longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        verbose_name=_("Longitude"),
+    )
+
     # --- Moderation fields ---
     is_approved = models.BooleanField(
         default=False,
@@ -159,6 +175,23 @@ class PhotoUpload(models.Model):
         """The photo that waits: private, or public for the older uploads."""
         return self.file or (self.image and self.image.file)
 
+    def position_for(self, viewer) -> str:
+        """
+        Where the photo was taken, or "" if there is no position to show.
+
+        For the author and the photo moderators only. Never print the two fields
+        in a template: this method is the check.
+        """
+        if self.latitude is None or self.longitude is None:
+            return ""
+        if viewer.pk != self.uploaded_by_id and not viewer.is_staff:
+            return ""
+        return f"{self.latitude:.5f}, {self.longitude:.5f}"
+
+    def discard_position(self):
+        """Empty the position, to be saved by the caller."""
+        self.latitude = self.longitude = None
+
     def can_be_moderated_by(self, user) -> bool:
         """Staff, and for a cover image also who may edit its page."""
         return user.is_staff or bool(
@@ -210,10 +243,19 @@ class PhotoUpload(models.Model):
         )
 
     def reject(self, reason):
-        """Keep the record, for the member to read the reason, without the file."""
+        """Keep only the record, for the member to read the reason."""
         self.discard_files()
+        self.discard_position()
         self.rejection_reason = reason
-        self.save(update_fields=["file", "preview", "rejection_reason"])
+        self.save(
+            update_fields=[
+                "file",
+                "preview",
+                "latitude",
+                "longitude",
+                "rejection_reason",
+            ]
+        )
 
     def read_preview(self):
         """

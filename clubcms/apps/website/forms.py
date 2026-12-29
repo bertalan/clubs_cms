@@ -6,7 +6,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.antispam import AntispamMixin
-from apps.core.images import clean_photo, validate_photo
+from apps.core.images import clean_photo, read_position, validate_photo
 from apps.website.models.snippets import PhotoTag
 from apps.website.models.pages import EventDetailPage
 
@@ -116,6 +116,15 @@ class PhotoUploadForm(forms.Form):
         label=_("Tags"),
         widget=forms.CheckboxSelectMultiple,
     )
+    keep_position = forms.BooleanField(
+        required=False,
+        label=_("Keep the place where these photos were taken"),
+        help_text=_(
+            "Only you and the photo moderators see it, and you can delete it at "
+            "any time from your uploads. If you do not tick this box, the place "
+            "is not stored."
+        ),
+    )
 
     def clean_photos(self):
         files = self.cleaned_data.get("photos", [])
@@ -135,9 +144,12 @@ class PhotoUploadForm(forms.Form):
         cleaned_data = super().clean()
         # The files to store, in the same order as "photos". Made here because
         # a damaged photo is only found by reading all of it.
+        photos = cleaned_data.get("photos", [])
+        keep_position = cleaned_data.get("keep_position")
         try:
-            cleaned_data["photo_files"] = [
-                clean_photo(f) for f in cleaned_data.get("photos", [])
+            cleaned_data["photo_files"] = [clean_photo(f) for f in photos]
+            cleaned_data["positions"] = [
+                read_position(f) if keep_position else None for f in photos
             ]
         except forms.ValidationError as error:
             self.add_error("photos", error)
