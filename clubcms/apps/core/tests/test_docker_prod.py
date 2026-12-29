@@ -4,9 +4,15 @@ T09 — Test configurazione Docker produzione.
 Verifica che i file di deploy esistano e siano correttamente configurati.
 """
 
+import gzip
+import os
 import re
+import shutil
+import stat
+import subprocess
 from pathlib import Path
 
+import pytest
 from django.conf import settings
 from django.test import TestCase
 
@@ -87,8 +93,7 @@ class TestDockerProdFiles(TestCase):
 
     def test_deploy_script_has_backup(self):
         content = (self.base / "deploy" / "deploy.sh").read_text()
-        self.assertIn("pg_dump", content)
-        self.assertIn("backup", content.lower())
+        self.assertIn("backup.sh", content)
 
     def test_deploy_script_has_migrate(self):
         content = (self.base / "deploy" / "deploy.sh").read_text()
@@ -127,3 +132,64 @@ def test_docker_compose_prod_mounts_private_media_in_the_app_only():
     assert mount in blocks["qcluster"]
     assert "private_media" not in blocks["nginx"]
     assert "  private_media_data:\n" in volumes
+
+
+def _run_script(tmp_path, name, pg_dump):
+    """Run deploy/<name> in tmp_path. docker, git and sleep are stubs that list their calls."""
+    shutil.copytree(Path(settings.BASE_DIR) / "deploy", tmp_path / "deploy")
+    calls = tmp_path / "calls"
+    stubs = {
+        "docker": f'case "$*" in *pg_dump*) {pg_dump} ;; *urllib*) echo 200 ;; esac',
+        "git": "",
+        "sleep": "",
+    }
+    (tmp_path / "bin").mkdir()
+    for command, body in stubs.items():
+        stub = tmp_path / "bin" / command
+        stub.write_text(f'#!/bin/bash\necho "{command} $*" >> "{calls}"\n{body}\n')
+        stub.chmod(0o755)
+
+    result = subprocess.run(
+        ["bash", f"deploy/{name}"],
+        cwd=tmp_path,
+        env={"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}"},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        timeout=60,
+    )
+    return result, calls.read_text(), list((tmp_path / "backups").iterdir())
+
+
+both_scripts = pytest.mark.parametrize("name", ["deploy.sh", "backup.sh"])
+
+
+@both_scripts
+@pytest.mark.parametrize(
+    "pg_dump",
+    ["echo 'CREATE TABLE t ();'; exit 1", "exit 0", "echo 'CREATE TABLE t ();'"],
+    ids=["fails-halfway", "empty-dump", "truncated-dump"],
+)
+def test_a_failed_backup_stops_the_script_and_leaves_no_file(tmp_path, name, pg_dump):
+    result, calls, backups = _run_script(tmp_path, name, pg_dump)
+
+    assert result.returncode != 0
+    assert "ERROR: database backup failed" in result.stdout
+    assert backups == []
+    assert "git pull" not in calls
+    assert "migrate" not in calls
+
+
+@both_scripts
+def test_a_good_backup_is_kept(tmp_path, name):
+    result, calls, backups = _run_script(
+        tmp_path,
+        name,
+        "echo 'CREATE TABLE t ();'; echo '-- PostgreSQL database dump complete'",
+    )
+
+    assert result.returncode == 0, result.stdout
+    (backup,) = backups
+    assert "CREATE TABLE t" in gzip.decompress(backup.read_bytes()).decode()
+    if name == "deploy.sh":
+        assert calls.index("pg_dump") < calls.index("git pull") < calls.index("migrate")

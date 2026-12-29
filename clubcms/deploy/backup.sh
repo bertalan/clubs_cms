@@ -9,10 +9,17 @@ TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 
 mkdir -p "$BACKUP_DIR"
 
-$COMPOSE exec -T db pg_dump -U "${POSTGRES_USER:-postgres}" "${POSTGRES_DB:-clubcms}" \
-  | gzip > "$BACKUP_DIR/db_${TIMESTAMP}.sql.gz"
+BACKUP="$BACKUP_DIR/db_${TIMESTAMP}.sql.gz"
+# pg_dump writes "dump complete" only at the end of a finished dump.
+if $COMPOSE exec -T db pg_dump -U "${POSTGRES_USER:-postgres}" "${POSTGRES_DB:-clubcms}" | gzip > "$BACKUP" \
+    && gzip -t "$BACKUP" \
+    && gzip -dc "$BACKUP" | tail -n 10 | grep "PostgreSQL database dump complete" >/dev/null; then
+    echo "Backup completed: $BACKUP"
+else
+    rm -f "$BACKUP"
+    echo "ERROR: database backup failed, no file kept." >&2
+    exit 1
+fi
 
 # Keep last 30 days
 find "$BACKUP_DIR" -name "db_*.sql.gz" -mtime +30 -delete 2>/dev/null || true
-
-echo "Backup completed: $BACKUP_DIR/db_${TIMESTAMP}.sql.gz"
