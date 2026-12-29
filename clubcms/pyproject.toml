@@ -10,8 +10,8 @@ requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
     "django>=6.1.4,<6.2",
-    "wagtail>=8.0.2,<8.1",
-    "wagtail-localize>=1.14",
+    "wagtail>=8.1.1,<8.2",
+    "wagtail-localize>=1.15",
     "psycopg[binary]>=3.0",
     "pillow>=10.0",
     "django-taggit>=5.0",

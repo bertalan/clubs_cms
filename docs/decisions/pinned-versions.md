@@ -19,7 +19,7 @@ package. Development, CI and production install the lock file.
   `pyproject.toml`, then regenerate the lock file and rebuild the image:
 
   ```bash
-  bash clubcms/scripts/lock.sh
+  bash clubcms/scripts/lock.sh wagtail    # the packages to update
   docker compose -f clubcms/docker-compose.yml up -d --build
   bash clubcms/scripts/ci.sh
   ```

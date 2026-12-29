@@ -193,6 +193,6 @@ docker compose exec web pytest apps/events/ -q --tb=short    # one app
 `requirements.txt` has the accepted ranges, the same as `pyproject.toml`. `requirements.lock` has the exact versions, and it is the file every installation uses. To update:
 
 1. Change the range in both files, if needed.
-2. Run `bash scripts/lock.sh`. It needs Docker Compose and writes a new `requirements.lock`.
+2. Run `bash scripts/lock.sh` with the names of the packages to update. It needs Docker or Apple `container`, writes a new `requirements.lock`, and keeps the version of every other package. `--all` updates them all.
 3. Rebuild with `docker compose up -d --build` and run `scripts/ci.sh`.
 4. Commit the files together.

@@ -1,22 +1,45 @@
 #!/usr/bin/env bash
-# Rigenera requirements.lock da requirements.txt in un venv pulito, dentro
-# l'immagine Docker (Python 3.12, Linux x86_64 come la produzione).
+# Rewrite requirements.lock from requirements.txt, in a clean Python 3.12 image
+# (the version of the Dockerfile and of the live server).
 #
-#   bash clubcms/scripts/lock.sh
+#   bash clubcms/scripts/lock.sh                 adds the new packages, drops the removed ones
+#   bash clubcms/scripts/lock.sh wagtail pillow  also updates these packages
+#   bash clubcms/scripts/lock.sh --all           updates every package
 #
-# Poi: ricostruire l'immagine (docker compose up -d --build) e lanciare la CI.
+# Every other version stays as it is. When pip reports a conflict, name the
+# package it complains about too. Afterwards rebuild the image and run the CI.
 set -euo pipefail
 
-APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-docker compose -f "$APP_DIR/docker-compose.yml" run --rm -T --no-deps --entrypoint sh web -c '
-    set -e
-    python -m venv /tmp/lockenv
-    /tmp/lockenv/bin/pip install -q --upgrade pip
-    /tmp/lockenv/bin/pip install -q -r requirements.txt
-    {
-        echo "# Versioni esatte risolte da requirements.txt (Python 3.12, Linux x86_64)."
-        echo "# Rigenerare con: bash scripts/lock.sh  - non modificare a mano."
-        /tmp/lockenv/bin/pip freeze --exclude-editable | sort -f
-    } > requirements.lock
-'
-echo "requirements.lock aggiornato: $(grep -vc '^#' "$APP_DIR/requirements.lock") pacchetti"
+pins() { # the current versions, without the packages named as arguments
+    [ "${1:-}" != --all ] || return 0
+    local names="$*"
+    names="${names// /|}"
+    # "a-b" and "A_b" are the same package.
+    grep -v '^#' requirements.lock | grep -ivE "^(${names//[-_.]/[-_.]})==" || true
+}
+
+case "${1:-}" in
+    --all) ;;
+    -*) sed -n '2,/^set/s/^# \{0,1\}//p' "$0"; exit 0 ;;
+esac
+
+cd "$(dirname "$0")/.."
+
+ENGINE=docker
+docker info >/dev/null 2>&1 || ENGINE=container
+
+frozen="$(pins "$@" | "$ENGINE" run --rm -i -v "$PWD:/app:ro" -w /app \
+    docker.io/library/python:3.12-slim sh -c '
+        set -e
+        cat > /tmp/pins
+        python -m venv /tmp/env
+        /tmp/env/bin/pip install -q --upgrade pip >&2
+        /tmp/env/bin/pip install -q -r requirements.txt -c /tmp/pins >&2
+        /tmp/env/bin/pip freeze | sort -f
+    ')"
+{
+    echo "# Exact versions of the packages in requirements.txt and of the ones they need."
+    echo "# Written by scripts/lock.sh: do not edit."
+    echo "$frozen"
+} > requirements.lock
+echo "requirements.lock: $(grep -vc '^#' requirements.lock) packages"
