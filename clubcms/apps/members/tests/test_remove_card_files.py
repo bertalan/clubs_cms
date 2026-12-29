@@ -3,7 +3,7 @@
 from io import StringIO
 
 import pytest
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 
 
 @pytest.fixture()
@@ -45,8 +45,10 @@ def test_delete_removes_images_and_empty_folders(card_files, media_root):
     assert not (media_root / "members").exists()
 
 
-def test_other_files_are_kept_and_reported(card_files, media_root):
-    other = media_root / "members" / "qr" / "notes.txt"
+# Older versions only wrote ".png": a ".PNG" comes from somebody else.
+@pytest.mark.parametrize("name", ["notes.txt", "scan.PNG"])
+def test_other_files_are_kept_and_reported(card_files, media_root, name):
+    other = media_root / "members" / "qr" / name
     other.write_text("keep")
     sibling = media_root / "members" / "photo.png"
     sibling.write_bytes(b"png")
@@ -55,20 +57,25 @@ def test_other_files_are_kept_and_reported(card_files, media_root):
 
     assert other.exists()
     assert sibling.exists()
-    assert "notes.txt" in output
+    assert name in output
     assert not any(path.exists() for path in card_files)
 
 
-def test_links_are_not_followed(media_root, tmp_path_factory):
+@pytest.mark.parametrize("link", ["members", "members/qr", "members/barcode"])
+def test_linked_folders_are_refused(media_root, tmp_path_factory, link):
     outside = tmp_path_factory.mktemp("outside")
-    target = outside / "2026-0001.png"
-    target.write_bytes(b"png")
-    (media_root / "members").mkdir()
-    (media_root / "members" / "qr").symlink_to(outside)
+    targets = [outside / "2026-0001.png", outside / "qr" / "2026-0001.png"]
+    for target in targets:
+        target.parent.mkdir(exist_ok=True)
+        target.write_bytes(b"png")
+    path = media_root / link
+    path.parent.mkdir(exist_ok=True)
+    path.symlink_to(outside)
 
-    run("--delete")
+    with pytest.raises(CommandError, match=str(path)):
+        run("--delete")
 
-    assert target.exists()
+    assert all(target.exists() for target in targets)
 
 
 def test_nothing_to_do(media_root):

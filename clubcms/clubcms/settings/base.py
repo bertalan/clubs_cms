@@ -193,6 +193,7 @@ try:
     SITE_ID = 1
 
     # allauth configuration
+    ACCOUNT_ADAPTER = "apps.members.adapter.AccountAdapter"
     ACCOUNT_LOGIN_METHODS = {"email", "username"}
     ACCOUNT_SIGNUP_FIELDS = [
         "email*",

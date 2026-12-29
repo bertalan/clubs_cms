@@ -12,7 +12,7 @@ numbers and are readable without a login.
 from pathlib import Path
 
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 FOLDERS = ("qr", "barcode")
 
@@ -29,11 +29,11 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         members = Path(settings.MEDIA_ROOT) / "members"
-        folders = [
-            members / name
-            for name in FOLDERS
-            if (members / name).is_dir() and not (members / name).is_symlink()
-        ]
+        folders = [members / name for name in FOLDERS]
+        for path in [members, *folders]:
+            if path.is_symlink():
+                raise CommandError(f"{path} is a link. Check by hand what it holds.")
+        folders = [folder for folder in folders if folder.is_dir()]
         images, others = [], []
         for folder in folders:
             for path in sorted(folder.iterdir()):

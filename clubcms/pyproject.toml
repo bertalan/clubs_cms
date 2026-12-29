@@ -8,8 +8,8 @@ version = "0.1.0"
 description = "Motorcycle Club CMS built on Django and Wagtail"
 requires-python = ">=3.12"
 dependencies = [
-    "django>=6.1,<6.2",
-    "wagtail>=8.0,<8.1",
+    "django>=6.1.4,<6.2",
+    "wagtail>=8.0.2,<8.1",
     "wagtail-localize>=1.14",
     "psycopg[binary]>=3.0",
     "pillow>=10.0",
@@ -22,7 +22,7 @@ dependencies = [
 members = [
     "qrcode>=7.4",
     "python-barcode>=0.15",
-    "django-allauth>=0.60",
+    "django-allauth>=65.23.4",
 ]
 notifications = [
     "django-q2>=1.6",

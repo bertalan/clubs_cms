@@ -10,6 +10,7 @@ from io import BytesIO
 
 import barcode
 import qrcode
+from barcode.errors import BarcodeError
 from barcode.writer import ImageWriter
 from django.utils import timezone
 
@@ -106,12 +107,27 @@ def card_qr_png(user, club_name, *, border=4, **colors):
     return buffer.getvalue()
 
 
+def has_barcode(user):
+    """
+    Tell whether ``card_barcode_png`` can draw the user's card number.
+
+    Cheap: python-barcode checks the characters without drawing anything.
+    """
+    if not user.card_number:
+        return False
+    try:
+        barcode.get("code128", user.card_number)
+    except BarcodeError:
+        return False
+    return True
+
+
 def card_barcode_png(user):
     """
     Return the Code128 barcode of the user's card number as PNG bytes.
 
-    Raises ``barcode.errors.BarcodeError`` if the card number holds characters
-    that Code128 cannot encode.
+    Raises ``BarcodeError`` if the card number holds characters that Code128
+    cannot encode.
     """
     buffer = BytesIO()
     barcode.get("code128", user.card_number, writer=ImageWriter()).write(buffer)
