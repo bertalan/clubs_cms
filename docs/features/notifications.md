@@ -17,6 +17,10 @@ Users choose in the members area:
 - which kinds of notification they want
 - how often: immediately, daily or weekly
 
+A digest leaves at most once. Its notifications become Sent just before the email leaves,
+so if the worker stops at that moment the email can be lost, but it is not repeated. The
+history on the site still shows them.
+
 Every notification email has an unsubscribe link that works without signing in. Users see
 only their own history. Push needs the VAPID keys in the environment and the consent of the
 browser.
