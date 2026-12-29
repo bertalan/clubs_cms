@@ -232,9 +232,9 @@
                 maxZoom: 19,
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             }).addTo(map);
-            var popup = '<strong>{{ page.location_name|escapejs }}</strong>';
+            var popup = '<strong>{{ page.location_name|force_escape|escapejs }}</strong>';
             {% if page.location_address %}
-            popup += '<br>{{ page.location_address|escapejs }}';
+            popup += '<br>{{ page.location_address|force_escape|escapejs }}';
             {% endif %}
             popup += '<br><a href="https://maps.google.com/maps?daddr=' + lat + ',' + lng + '"'
                    + ' target="_blank" rel="noopener" style="color:#1a73e8;font-weight:600;">'

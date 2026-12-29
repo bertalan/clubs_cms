@@ -12,7 +12,7 @@ import logging
 from django.conf import settings
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
-from django.utils.html import strip_tags
+from django.utils.html import escape, strip_tags
 from django.utils.translation import gettext as _
 
 logger = logging.getLogger(__name__)
@@ -57,7 +57,7 @@ def on_news_page_published(sender, instance, **kwargs):
     page_url = f"{base_url}{instance.url}" if instance.url else ""
 
     body_data = []
-    body_data.append({"type": "text", "value": f"<p>{intro}</p>"})
+    body_data.append({"type": "text", "value": f"<p>{escape(intro)}</p>"})
     if page_url:
         body_data.append({
             "type": "button",

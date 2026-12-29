@@ -13,8 +13,10 @@ from django.contrib import messages
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
-from django.db import models
+from django.db import models, transaction
 from django.shortcuts import redirect, render
+from django.utils.decorators import method_decorator
+from django.utils.html import linebreaks
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
@@ -23,6 +25,7 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
+from apps.members.decorators import active_member_required
 from apps.website.blocks import BODY_BLOCKS
 
 
@@ -601,8 +604,8 @@ class ContributionsPage(RoutablePageMixin, Page):
 
     Routes:
     - index: my submissions list (login required)
-    - submit/: choose page type
-    - submit/<type>/: type-specific form
+    - submit/: choose page type (active members)
+    - submit/<type>/: type-specific form (active members)
     """
 
     intro = RichTextField(blank=True, verbose_name=_("Introduction"))
@@ -624,10 +627,8 @@ class ContributionsPage(RoutablePageMixin, Page):
     @staticmethod
     def _text_to_streamfield(text):
         """Convert plain text (double-newline separated) to StreamField data."""
-        paragraphs = text.strip().split("\n\n")
-        html = "".join(
-            f"<p>{p.strip()}</p>" for p in paragraphs if p.strip()
-        )
+        # Rich text is stored and shown as HTML: the text of a member is escaped.
+        html = linebreaks(text.strip(), autoescape=True)
         return [{"type": "rich_text", "value": html}]
 
     @staticmethod
@@ -644,13 +645,16 @@ class ContributionsPage(RoutablePageMixin, Page):
         return slug
 
     @staticmethod
-    def _handle_image_upload(image_file, user):
-        """Create a Wagtail Image from an uploaded file."""
-        if not image_file:
-            return None
+    def _create_cover_image(image_file, title, user):
+        """
+        Create a Wagtail Image from a file cleaned by the form.
+
+        It has a public URL before approval, unlike the gallery photos: staff
+        edit the draft in the Wagtail admin, which needs a normal image.
+        """
         from wagtail.images.models import Image
         return Image.objects.create(
-            title=image_file.name,
+            title=title,
             file=image_file,
             uploaded_by_user=user,
         )
@@ -691,11 +695,8 @@ class ContributionsPage(RoutablePageMixin, Page):
     # ── submit: type selection ────────────────────────────────────────
 
     @route(r"^submit/$", name="submit_contribution")
+    @method_decorator(active_member_required)
     def submit_type_selector(self, request):
-        if not request.user.is_authenticated:
-            from django.contrib.auth.views import redirect_to_login
-            return redirect_to_login(request.get_full_path())
-
         return render(
             request,
             "account/submit_select_type.html",
@@ -708,11 +709,8 @@ class ContributionsPage(RoutablePageMixin, Page):
     # ── submit: type-specific form ────────────────────────────────────
 
     @route(r"^submit/(?P<page_type>[\w-]+)/$", name="submit_page_type")
+    @method_decorator(active_member_required)
     def submit_page_type_view(self, request, page_type):
-        if not request.user.is_authenticated:
-            from django.contrib.auth.views import redirect_to_login
-            return redirect_to_login(request.get_full_path())
-
         type_info = SUBMITTABLE_PAGE_TYPES.get(page_type)
         if not type_info:
             from django.http import Http404
@@ -757,9 +755,6 @@ class ContributionsPage(RoutablePageMixin, Page):
     ):
         """Build the correct page model instance and save as draft."""
         data = form.cleaned_data
-        cover_image = self._handle_image_upload(
-            data.get("cover_image"), request.user,
-        )
 
         if page_type == "story":
             # ContributionPage: child of self
@@ -791,7 +786,6 @@ class ContributionsPage(RoutablePageMixin, Page):
                 author=request.user,
                 owner=request.user,
                 category=data.get("category"),
-                cover_image=cover_image,
                 live=False,
                 has_unpublished_changes=True,
             )
@@ -813,7 +807,6 @@ class ContributionsPage(RoutablePageMixin, Page):
                 location_name=data.get("location_name", ""),
                 location_address=data.get("location_address", ""),
                 category=data.get("category"),
-                cover_image=cover_image,
                 owner=request.user,
                 live=False,
                 has_unpublished_changes=True,
@@ -822,8 +815,16 @@ class ContributionsPage(RoutablePageMixin, Page):
             from django.http import Http404
             raise Http404
 
-        parent.add_child(instance=instance)
-        instance.save_revision()
+        with transaction.atomic():
+            parent.add_child(instance=instance)
+            cover_image = data.get("cover_image")
+            if cover_image:
+                # Last: if the page cannot be saved, no file is left behind.
+                instance.cover_image = self._create_cover_image(
+                    cover_image, instance.title, request.user,
+                )
+                instance.save()
+            instance.save_revision()
         messages.success(
             request,
             _("Your submission has been received and is awaiting moderation."),
