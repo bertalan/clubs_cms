@@ -126,7 +126,7 @@ class NewsSubmissionForm(_CoverImageMixin, _PendingLimitMixin, forms.Form):
         label=_("Category"),
         help_text=_("Select a category for your article."),
     )
-    cover_image = forms.ImageField(
+    cover_image = forms.FileField(
         required=False,
         label=_("Cover image"),
         help_text=_("An image to display with your article (optional)."),
@@ -196,7 +196,7 @@ class EventSubmissionForm(_CoverImageMixin, _PendingLimitMixin, forms.Form):
         widget=forms.Select(attrs={"class": "form-select"}),
         label=_("Category"),
     )
-    cover_image = forms.ImageField(
+    cover_image = forms.FileField(
         required=False,
         label=_("Cover image"),
         help_text=_("An image for the event (optional)."),
