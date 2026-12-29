@@ -59,6 +59,7 @@ step 3 "Django system check (dev + prod --deploy)"
     SECRET_KEY="ci-only-$(date +%s)-not-a-real-secret-key-0123456789abcdef" \
     ALLOWED_HOSTS=example.com \
     CSRF_TRUSTED_ORIGINS=https://example.com \
+    DEFAULT_FROM_EMAIL=noreply@example.com \
     python manage.py check --deploy --fail-level WARNING
 
 step 4 "Migrazioni mancanti"

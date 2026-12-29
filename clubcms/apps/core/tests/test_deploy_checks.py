@@ -159,7 +159,7 @@ echo '-- PostgreSQL database dump complete'
 """
 
 
-def _run_deploy(tmp_path, pg_dump=DUMP, env=""):
+def _run_deploy(tmp_path, pg_dump=DUMP, env="", scheme="postgres", password="secret"):
     """
     Run a copy of deploy.sh on a fake server under tmp_path.
 
@@ -168,11 +168,11 @@ def _run_deploy(tmp_path, pg_dump=DUMP, env=""):
     bash, so the quoting of the heredoc is tested too.
     """
     server = tmp_path / "server"
-    (server / "clubcms" / "clubcms").mkdir(parents=True)
+    (server / "clubcms" / "clubcms").mkdir(parents=True, exist_ok=True)
     (server / "venv" / "bin").mkdir(parents=True)
     (server / "venv" / "bin" / "activate").touch()
     (server / ".env").write_text(
-        "DATABASE_URL=postgres://club:secret@127.0.0.1:5432/clubdb\n" + env
+        f"DATABASE_URL={scheme}://club:{password}@127.0.0.1:5432/clubdb\n" + env
     )
 
     script = tmp_path / "deploy.sh"
@@ -235,6 +235,20 @@ def test_deploy_shows_why_the_backup_failed(tmp_path):
     assert "password rejected" in result.stdout
 
 
+@pytest.mark.parametrize("scheme", ["postgres", "postgresql"])
+@pytest.mark.parametrize(
+    ("password", "plain"), [("secret", "secret"), ("p%40ss%3A", "p@ss:"), ("100%", "100%")]
+)
+def test_the_backup_reads_the_same_address_as_django(tmp_path, scheme, password, plain):
+    dump = 'echo "-- [$PGPASSWORD]"\n' + DUMP
+    result, calls, server = _run_deploy(tmp_path, dump, scheme=scheme, password=password)
+
+    assert result.returncode == 0, result.stdout
+    assert "pg_dump -w -U club -h 127.0.0.1 -p 5432 clubdb" in calls
+    (backup,) = (server / "backups").iterdir()
+    assert f"-- [{plain}]" in gzip.decompress(backup.read_bytes()).decode()
+
+
 def test_deploy_makes_the_backup_first(tmp_path):
     result, calls, server = _run_deploy(tmp_path)
 
@@ -270,14 +284,86 @@ def test_deploy_adds_the_private_media_folder(tmp_path, env, folder):
     assert (server / ".env").read_text().endswith("/clubdb\n" + env)
 
 
-@pytest.mark.parametrize("value", ["/", "/srv/photos", SERVER_DIR + "/media"])
+@pytest.mark.parametrize("value", ["/", "/srv/photos"])
 def test_deploy_leaves_an_unexpected_private_media_folder_alone(tmp_path, value):
-    value = value.replace(SERVER_DIR, str(tmp_path / "server"))
     result, calls, _ = _run_deploy(tmp_path, env=f"PRIVATE_MEDIA_ROOT={value}\n")
 
     assert result.returncode == 0, result.stdout
     assert "AVVISO: PRIVATE_MEDIA_ROOT" in result.stdout
     assert not [c for c in calls if c.startswith("chown") and c.endswith(f" {value}")]
+
+
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "media",
+        "media/private_media",
+        "staticfiles/private_media",
+        "clubcms/clubcms/media/private_media",  # MEDIA_ROOT, a link to media/
+        "clubcms/../media/private_media",
+        "photos/private_media",  # a link into media/
+    ],
+)
+def test_deploy_refuses_a_private_folder_that_nginx_serves(tmp_path, folder):
+    server = tmp_path / "server"
+    (server / "media" / "photos").mkdir(parents=True)
+    (server / "clubcms" / "clubcms").mkdir(parents=True)
+    (server / "clubcms" / "clubcms" / "media").symlink_to(server / "media")
+    (server / "photos").symlink_to(server / "media" / "photos")
+
+    result, calls, _ = _run_deploy(tmp_path, env=f"PRIVATE_MEDIA_ROOT={server}/{folder}\n")
+
+    assert result.returncode != 0
+    assert "ERRORE: PRIVATE_MEDIA_ROOT" in result.stdout
+    # Stopped before the backup: nothing has changed.
+    assert not [c for c in calls if c.startswith(("pg_dump", "git pull", "python", "chown"))]
+
+
+def test_deploy_ends_with_the_one_time_steps_in_order(tmp_path):
+    result, calls, _ = _run_deploy(tmp_path)
+
+    note = result.stdout.split("=== Deploy completato")[1]
+    steps = [
+        "cms rebuild_references_index",
+        "cms update_index",
+        "cms clean_photo_uploads ",
+        "cms clean_photo_uploads --apply",
+        "cms remove_card_files ",
+        "cms remove_card_files --delete",
+        "cache.clear()",
+        "Galleria",
+    ]
+    positions = [note.index(step) for step in steps]
+    assert positions == sorted(positions)
+    assert not [c for c in calls if "clean_photo_uploads" in c or "remove_card_files" in c]
+
+
+def test_the_one_time_steps_run_as_the_service_user(tmp_path):
+    result, _, server = _run_deploy(tmp_path)
+    note = result.stdout.split("=== Deploy completato")[1]
+
+    # Paste the note in a shell, as the operator does. The stubs list the calls.
+    commands = [line for line in note.splitlines() if line.startswith("  c")]
+    calls = tmp_path / "calls"
+    calls.write_text("")
+    subprocess.run(
+        ["bash", "-e"],
+        input="\n".join(commands),
+        env={"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}"},
+        text=True,
+        check=True,
+        timeout=60,
+    )
+
+    lines = calls.read_text().splitlines()
+    assert len(lines) == 7
+    for line in lines:
+        assert line.startswith("systemd-run ")
+        assert "--uid=clubcms --gid=www" in line
+        assert f"EnvironmentFile={server}/.env" in line
+        assert f"WorkingDirectory={server}/clubcms/clubcms" in line
+        assert f"{server}/venv/bin/python manage.py " in line
+    assert lines[-1].endswith("from django.core.cache import cache; cache.clear()")
 
 
 def test_first_installation_creates_the_private_media_folder():

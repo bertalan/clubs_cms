@@ -1,0 +1,55 @@
+"""System checks for settings that go wrong without an error message."""
+
+import os
+from ipaddress import ip_network
+from pathlib import Path
+
+from django.conf import settings
+from django.core.checks import Error, Warning, register
+
+
+@register()
+def private_media_is_not_public(app_configs, **kwargs):
+    private = Path(settings.PRIVATE_MEDIA_ROOT).resolve()
+    return [
+        Error(
+            f"PRIVATE_MEDIA_ROOT is inside {name}, which the web server publishes.",
+            hint="Choose a folder outside it and move there the files it already has.",
+            id="core.E001",
+        )
+        for name in ("MEDIA_ROOT", "STATIC_ROOT")
+        if getattr(settings, name)
+        and private.is_relative_to(Path(getattr(settings, name)).resolve())
+    ]
+
+
+@register()
+def trusted_proxies_are_usable(app_configs, **kwargs):
+    """Without a good value every visitor has the address of the proxy."""
+    hint = (
+        "List the addresses or networks of the web servers in front of the site,"
+        " such as 127.0.0.1 or 10.0.0.0/24. Otherwise all visitors share the same"
+        " rate limits."
+    )
+    messages = []
+    for value in settings.TRUSTED_PROXY_IPS:
+        try:
+            ip_network(value)
+        except ValueError as error:
+            messages.append(Error(f"TRUSTED_PROXY_IPS: {error}.", hint=hint, id="core.E002"))
+    if not settings.TRUSTED_PROXY_IPS and not settings.DEBUG:
+        messages.append(Warning("TRUSTED_PROXY_IPS is empty.", hint=hint, id="core.W001"))
+    return messages
+
+
+@register()
+def sender_is_set(app_configs, **kwargs):
+    if settings.DEBUG or os.environ.get("DEFAULT_FROM_EMAIL"):
+        return []
+    return [
+        Warning(
+            f"DEFAULT_FROM_EMAIL is not set: emails leave from {settings.DEFAULT_FROM_EMAIL}.",
+            hint="Set a sender that your mail server accepts.",
+            id="core.W002",
+        )
+    ]

@@ -114,6 +114,17 @@ class TestGetClientIp(TestCase):
         request = self.rf.get("/", REMOTE_ADDR="127.0.0.1", HTTP_X_REAL_IP="nope")
         self.assertEqual(get_client_ip(request), "127.0.0.1")
 
+    @override_settings(TRUSTED_PROXY_IPS=["nginx", "172.30.57.0/24", "2001:db8::/32"])
+    def test_proxy_in_a_trusted_network(self):
+        for proxy, expected in [
+            ("172.30.57.10", "203.0.113.9"),
+            ("2001:db8::1", "203.0.113.9"),
+            ("172.30.58.10", "172.30.58.10"),
+            ("127.0.0.1", "127.0.0.1"),
+        ]:
+            request = self.rf.get("/", REMOTE_ADDR=proxy, HTTP_X_REAL_IP="203.0.113.9")
+            self.assertEqual(get_client_ip(request), expected)
+
 
 # ---------------------------------------------------------------------------
 # Photo upload format detection
