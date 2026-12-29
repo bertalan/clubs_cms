@@ -194,3 +194,13 @@ def test_a_good_backup_is_kept(tmp_path, name):
     assert "CREATE TABLE t" in gzip.decompress(backup.read_bytes()).decode()
     if name == "deploy.sh":
         assert calls.index("pg_dump") < calls.index("git pull") < calls.index("migrate")
+
+
+def test_backup_uses_the_database_of_the_compose_file():
+    base = Path(settings.BASE_DIR)
+    compose = (base / "docker-compose.prod.yml").read_text()
+    backup = (base / "deploy" / "backup.sh").read_text()
+
+    for name in ("POSTGRES_USER", "POSTGRES_DB"):
+        default = re.search(rf"{name}=(\$\{{{name}:-\w+\}})", compose).group(1)
+        assert default in backup
