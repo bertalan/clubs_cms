@@ -386,23 +386,27 @@ class ClubUser(AbstractUser):
     def get_visible_name(self, viewer=None):
         """
         Return the appropriate display name based on who is viewing.
+
+        Never empty: without any name it is a neutral label, not the username.
         """
-        if viewer and getattr(viewer, "is_staff", False):
-            dn = self.display_name or ""
-            return f"{self.first_name} {self.last_name} ({dn})" if dn else self.get_full_name()
+        full_name = self.get_full_name()
+
+        if full_name and viewer and getattr(viewer, "is_staff", False):
+            return f"{full_name} ({self.display_name})" if self.display_name else full_name
 
         if (
-            viewer
+            full_name
+            and viewer
             and getattr(viewer, "is_active_member", False)
             and self.show_real_name_to_members
         ):
-            return self.get_full_name()
+            return full_name
 
         if self.display_name:
             return self.display_name
 
         last_initial = f"{self.last_name[0]}." if self.last_name else ""
-        return f"{self.first_name} {last_initial}".strip()
+        return f"{self.first_name} {last_initial}".strip() or str(_("Member"))
 
     @property
     def is_active_member(self):
