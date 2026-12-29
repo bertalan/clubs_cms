@@ -242,6 +242,17 @@ def test_a_decision_cannot_be_changed_from_an_old_tab(
 # ---------------------------------------------------------------------------
 
 
+def test_moderation_queue_shows_the_name_staff_may_see(client, url, staff_user):
+    member = ClubUserFactory(username="login1", first_name="Mario", last_name="Rossi")
+    PhotoUploadFactory(uploaded_by=member)
+    client.force_login(staff_user)
+
+    html = client.get(url("moderation_queue")).content.decode()
+
+    assert "Uploaded by: Mario Rossi" in html
+    assert "login1" not in html
+
+
 @pytest.mark.parametrize("deleted", ["upload", "user"])
 def test_deleting_the_upload_deletes_the_private_file(on_commit, deleted):
     upload = PhotoUploadFactory(uploaded_by=ClubUserFactory())

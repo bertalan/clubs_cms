@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags %}
+{% load i18n wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags website_tags %}
 
 {% block body_class %}page-moderation{% endblock %}
 
@@ -40,7 +40,7 @@
                     <h3 class="moderation-card__title">{{ upload.title }}</h3>
 
                     <p class="moderation-card__meta">
-                        {% blocktrans with name=upload.uploaded_by.display_name|default:upload.uploaded_by.username %}Uploaded by: {{ name }}{% endblocktrans %}
+                        {% blocktrans with name=upload.uploaded_by|visible_name:request.user %}Uploaded by: {{ name }}{% endblocktrans %}
                     </p>
                     <p class="moderation-card__meta">
                         {% blocktrans with date=upload.uploaded_at|date:"F j, Y H:i" %}Date: {{ date }}{% endblocktrans %}
