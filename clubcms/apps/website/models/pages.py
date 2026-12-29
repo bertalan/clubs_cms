@@ -36,6 +36,7 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 # StreamField block imports from apps.website.blocks (created by AG-3)
 # ---------------------------------------------------------------------------
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
+from apps.website.panels import PendingCoverPanel
 
 
 # ---------------------------------------------------------------------------
@@ -563,6 +564,7 @@ class NewsPage(Page):
             ],
             heading=_("Article metadata"),
         ),
+        PendingCoverPanel(),
         FieldPanel("cover_image"),
         FieldPanel("intro"),
         FieldPanel("body"),
@@ -924,6 +926,7 @@ class EventDetailPage(RoutablePageMixin, Page):
 
     # --- Panels ---
     content_panels = Page.content_panels + [
+        PendingCoverPanel(),
         FieldPanel("cover_image"),
         FieldPanel("intro"),
         MultiFieldPanel(
@@ -2110,7 +2113,7 @@ class GalleryPage(RoutablePageMixin, Page):
 
         uploads_qs = PhotoUpload.objects.filter(
             uploaded_by=request.user
-        ).select_related("image", "event").order_by("-uploaded_at")
+        ).select_related("image", "event", "page").order_by("-uploaded_at")
 
         paginator = Paginator(uploads_qs, 20)
         page_number = request.GET.get("page")
@@ -2138,30 +2141,9 @@ class GalleryPage(RoutablePageMixin, Page):
 
     @route(r"^uploads/(?P<pk>\d+)/preview/$", name="photo_preview")
     def photo_preview_view(self, request, pk):
-        from django.http import HttpResponse
-        from django.shortcuts import get_object_or_404
+        from apps.website.views import photo_upload_preview
 
-        from apps.core.images import photo_preview
-        from apps.website.models.uploads import PhotoUpload
-
-        uploads = PhotoUpload.objects.pending().exclude(file="")
-        if not request.user.is_staff:
-            uploads = uploads.filter(uploaded_by=request.user.pk)
-        upload = get_object_or_404(uploads, pk=pk)
-        try:
-            with upload.file.open("rb") as photo:
-                content, content_type = photo_preview(photo)
-        except FileNotFoundError:
-            raise Http404
-
-        return HttpResponse(
-            content,
-            content_type=content_type,
-            headers={
-                "Cache-Control": "private, no-store",
-                "X-Content-Type-Options": "nosniff",
-            },
-        )
+        return photo_upload_preview(request, pk)
 
     # ------------------------------------------------------------------
     # Route: moderation queue (staff only)
@@ -2186,7 +2168,7 @@ class GalleryPage(RoutablePageMixin, Page):
             )
 
         uploads_qs = PhotoUpload.objects.pending().select_related(
-            "image", "uploaded_by", "event"
+            "image", "uploaded_by", "event", "page"
         ).order_by("-uploaded_at")
 
         paginator = Paginator(uploads_qs, 30)
@@ -2215,12 +2197,8 @@ class GalleryPage(RoutablePageMixin, Page):
 
     @route(r"^moderation/approve/(?P<pk>\d+)/$", name="approve_photo")
     def approve_photo_view(self, request, pk):
-        from pathlib import Path
-
-        from django.core.files import File
         from django.http import HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
-        from django.shortcuts import get_object_or_404, redirect
-        from wagtail.images import get_image_model
+        from django.shortcuts import get_object_or_404
 
         from apps.website.models.uploads import PhotoUpload
 
@@ -2232,28 +2210,12 @@ class GalleryPage(RoutablePageMixin, Page):
 
         # The lock makes a second click, or another moderator, wait and get 404.
         with transaction.atomic():
+            # A cover image is approved together with its page.
             upload = get_object_or_404(
-                PhotoUpload.objects.pending().select_for_update(), pk=pk
+                PhotoUpload.objects.pending().filter(page=None).select_for_update(),
+                pk=pk,
             )
-            # Uploads from before the private storage already have an image.
-            if upload.image_id is None:
-                with upload.file.open("rb") as photo:
-                    upload.image = get_image_model().objects.create(
-                        title=upload.title,
-                        file=File(photo, name=Path(upload.file.name).name),
-                        uploaded_by_user=upload.uploaded_by,
-                    )
-            upload.discard_file()
-            upload.is_approved = True
-            upload.approved_by = request.user
-            upload.approved_at = timezone.now()
-            upload.save(update_fields=[
-                "image",
-                "file",
-                "is_approved",
-                "approved_by",
-                "approved_at",
-            ])
+            upload.approve(request.user)
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({"status": "approved", "pk": pk})
@@ -2289,9 +2251,7 @@ class GalleryPage(RoutablePageMixin, Page):
             upload = get_object_or_404(
                 PhotoUpload.objects.pending().select_for_update(), pk=pk
             )
-            upload.discard_file()
-            upload.rejection_reason = reason
-            upload.save(update_fields=["file", "rejection_reason"])
+            upload.reject(reason)
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({

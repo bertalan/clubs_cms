@@ -46,6 +46,10 @@
                         {{ upload.uploaded_at|date:"F j, Y H:i" }}
                     </p>
 
+                    {% if upload.page %}
+                    <p class="upload-card__event">{% trans "Cover image" %}</p>
+                    {% endif %}
+
                     {% if upload.event %}
                     <p class="upload-card__event">
                         {% blocktrans with event_title=upload.event.title %}Event: {{ event_title }}{% endblocktrans %}

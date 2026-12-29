@@ -13,6 +13,7 @@ class WebsiteConfig(AppConfig):
 
         from . import signals  # noqa: F401
 
+        page_published.connect(signals.approve_pending_cover)
         page_published.connect(signals.on_news_page_published)
 
         # Register scheduled newsletter dispatch after migration

@@ -6,12 +6,18 @@ from pathlib import Path
 import pytest
 from django.core.files.base import ContentFile
 from django.core.management import call_command
+from django.utils import timezone
 from wagtail.images import get_image_model
 from wagtail.models import Collection, Page, ReferenceIndex
 
 from apps.core.images import has_gps
-from apps.factories import ImageFactory, PhotoUploadFactory, tagged_photo
-from apps.website.models import PartnerPage
+from apps.factories import (
+    ClubUserFactory,
+    ImageFactory,
+    PhotoUploadFactory,
+    tagged_photo,
+)
+from apps.website.models import NewsIndexPage, NewsPage, PartnerPage
 from apps.website.models.uploads import PhotoUpload
 
 pytestmark = pytest.mark.django_db
@@ -137,8 +143,93 @@ def test_approved_photos_are_only_counted(clean):
     ).count() == 2
 
 
+# ---------------------------------------------------------------------------
+# Cover images of contributions
+# ---------------------------------------------------------------------------
+
+
+def _older_draft(image=None, **kwargs):
+    """A news article sent when the cover was public at once."""
+    member = ClubUserFactory()
+    image = image or ImageFactory(
+        title="Trip",
+        file=ContentFile(tagged_photo(), "IMG_0001.jpg"),
+        uploaded_by_user=member,
+    )
+    home = Page.objects.get(depth=2)
+    index = NewsIndexPage.objects.first() or home.add_child(
+        instance=NewsIndexPage(title="News", slug="news")
+    )
+    page = NewsPage(title="Trip", slug=f"trip-{member.pk}", intro="Short", live=False)
+    page.owner, page.cover_image = member, image
+    for name, value in kwargs.items():
+        setattr(page, name, value)
+    index.add_child(instance=page)
+    page.save_revision()
+    ReferenceIndex.create_or_update_for_object(page)
+    return page
+
+
+def test_cover_of_a_waiting_contribution_becomes_private(clean):
+    page = _older_draft()
+    image = page.cover_image
+    public_paths = [
+        Path(image.file.path),
+        Path(image.get_rendition("fill-300x200").file.path),
+    ]
+
+    assert f"Page {page.pk}" in clean()
+    assert Path(image.file.path).exists() and not PhotoUpload.objects.exists()
+    clean("--apply")
+
+    page.refresh_from_db()
+    upload = PhotoUpload.objects.get()
+    assert page.cover_image is None and not WagtailImage.objects.exists()
+    assert not any(path.exists() for path in public_paths)
+    assert (upload.title, upload.uploaded_by) == ("Trip", page.owner)
+    assert upload.page_id == page.pk and upload.is_pending
+    with upload.file.open("rb") as photo:
+        assert not has_gps(photo)
+
+    # The draft still names the deleted image, and gets the cover back.
+    page.get_latest_revision().publish()
+    page.refresh_from_db()
+    assert page.live and page.cover_image.title == "Trip"
+    assert page.get_latest_revision_as_object().cover_image == page.cover_image
+
+
+@pytest.mark.parametrize("case", ["published", "unpublished", "written by staff"])
+def test_covers_that_nobody_has_to_approve_stay(clean, case):
+    page = _older_draft(
+        live=case == "published",
+        first_published_at=None if case == "written by staff" else timezone.now(),
+    )
+    if case == "written by staff":
+        page.save_revision(user=page.owner)
+
+    assert "Nothing to clean" in clean("--apply")
+
+    page.refresh_from_db()
+    assert page.cover_image and Path(page.cover_image.file.path).exists()
+
+
+def test_cover_used_elsewhere_is_kept_and_reported(clean):
+    page = _older_draft()
+    other = Page.objects.get(depth=2).add_child(
+        instance=PartnerPage(title="Partner", slug="partner", logo=page.cover_image)
+    )
+    ReferenceIndex.create_or_update_for_object(other)
+
+    output = clean("--apply")
+
+    page.refresh_from_db()
+    assert page.cover_image and not PhotoUpload.objects.exists()
+    assert "kept" in output and f"partnerpage {other.pk}" in output
+
+
 def test_a_second_run_finds_nothing(clean):
     _older_upload()
+    _older_draft()
     clean("--apply")
 
     assert "Nothing to clean" in clean("--apply")

@@ -22,6 +22,7 @@ from apps.website.models import (
     NewsPage,
     SentNewsletter,
 )
+from apps.website.models.uploads import PhotoUpload
 from apps.website.signals import on_news_page_published
 
 pytestmark = pytest.mark.django_db
@@ -187,23 +188,27 @@ def test_news_intro_is_escaped_in_the_automatic_newsletter(news_index):
 # ---------------------------------------------------------------------------
 
 
-def test_cover_image_is_clean_and_does_not_show_the_original_name(
+def test_cover_image_waits_clean_in_the_private_storage(
     client, contributions, news_index, active_member
 ):
     client.force_login(active_member)
+    public_files = _files(settings.MEDIA_ROOT)
 
     client.post(f"{contributions.url}submit/news/", _news(cover_image=_cover()))
 
-    cover = NewsPage.objects.get().cover_image
-    assert cover.title == "Big news"
-    assert cover.uploaded_by_user == active_member
-    assert "Rossi" not in cover.file.name
-    with cover.file.open("rb") as photo:
+    page = NewsPage.objects.get()
+    upload = PhotoUpload.objects.get()
+    assert page.cover_image is None
+    assert upload.page == page.page_ptr and upload.is_pending
+    assert (upload.title, upload.uploaded_by) == ("Big news", active_member)
+    assert "Rossi" not in upload.file.name
+    assert Path(upload.file.path).is_relative_to(settings.PRIVATE_MEDIA_ROOT)
+    with upload.file.open("rb") as photo:
         content = photo.read()
     assert not has_gps(io.BytesIO(content))
     assert b"Tagged Camera" not in content
-    draft = NewsPage.objects.get().get_latest_revision_as_object()
-    assert draft.cover_image == cover
+    assert not WagtailImage.objects.exists()
+    assert _files(settings.MEDIA_ROOT) == public_files
 
 
 def test_event_has_a_cover_image_too(client, contributions, events_page, active_member):
@@ -211,7 +216,13 @@ def test_event_has_a_cover_image_too(client, contributions, events_page, active_
 
     client.post(f"{contributions.url}submit/event/", _event(cover_image=_cover()))
 
-    assert EventDetailPage.objects.get().cover_image.title == "Rally"
+    page = EventDetailPage.objects.get()
+    assert PhotoUpload.objects.get().page_id == page.pk
+
+    page.get_latest_revision().publish()
+
+    page.refresh_from_db()
+    assert page.cover_image.title == "Rally"
 
 
 def _gif():
@@ -235,7 +246,7 @@ def test_refused_cover_image_is_a_form_error(
     )
 
     assert response.context["form"].errors["cover_image"]
-    assert not NewsPage.objects.exists() and not WagtailImage.objects.exists()
+    assert not NewsPage.objects.exists() and not PhotoUpload.objects.exists()
 
 
 @pytest.mark.parametrize("page_type", ["news", "event"])
@@ -252,7 +263,7 @@ def test_without_the_upload_privilege_the_cover_image_is_ignored(
 
     page = {"news": NewsPage, "event": EventDetailPage}[page_type].objects.get()
     assert page.cover_image is None
-    assert not WagtailImage.objects.exists()
+    assert not PhotoUpload.objects.exists() and not WagtailImage.objects.exists()
 
 
 @pytest.mark.parametrize("page_type,data", [("news", _news()), ("event", _event())])

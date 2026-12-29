@@ -5,10 +5,14 @@ PhotoUpload: tracks member-uploaded photos through a moderation workflow.
 """
 
 from functools import partial
+from pathlib import Path
 
 from django.conf import settings
+from django.core.files import File
 from django.db import models, transaction
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from wagtail.images import get_image_model
 
 from apps.core.storage import PrivateMediaStorage
 
@@ -29,6 +33,9 @@ class PhotoUpload(models.Model):
 
     A pending photo is only in ``file``, without a public URL. Approval creates
     ``image`` from it; approval and rejection both delete the private file.
+
+    With ``page`` it is the cover image of a contribution: publishing that page
+    approves it (see ``signals.approve_pending_cover``).
     """
 
     title = models.CharField(
@@ -63,6 +70,14 @@ class PhotoUpload(models.Model):
         on_delete=models.SET_NULL,
         related_name="photo_uploads",
         verbose_name=_("Event"),
+    )
+    page = models.OneToOneField(
+        "wagtailcore.Page",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="cover_upload",
+        verbose_name=_("Page"),
     )
     tags = models.ManyToManyField(
         "website.PhotoTag",
@@ -128,6 +143,41 @@ class PhotoUpload(models.Model):
     def is_pending(self) -> bool:
         """Return True if the photo is awaiting moderation."""
         return not self.is_approved and not self.rejection_reason
+
+    def can_be_moderated_by(self, user) -> bool:
+        """Staff, and for a cover image also who may edit its page."""
+        return user.is_staff or bool(
+            self.page and self.page.permissions_for_user(user).can_edit()
+        )
+
+    def approve(self, user):
+        """
+        Create the public ``image`` and delete the private file.
+
+        Call it in a transaction, with the row locked. ``user`` is None when a
+        scheduled page goes live.
+        """
+        # Uploads from before the private storage already have an image.
+        if self.image_id is None:
+            with self.file.open("rb") as photo:
+                self.image = get_image_model().objects.create(
+                    title=self.title,
+                    file=File(photo, name=Path(self.file.name).name),
+                    uploaded_by_user=self.uploaded_by,
+                )
+        self.discard_file()
+        self.is_approved = True
+        self.approved_by = user
+        self.approved_at = timezone.now()
+        self.save(
+            update_fields=["image", "file", "is_approved", "approved_by", "approved_at"]
+        )
+
+    def reject(self, reason):
+        """Keep the record, for the member to read the reason, without the file."""
+        self.discard_file()
+        self.rejection_reason = reason
+        self.save(update_fields=["file", "rejection_reason"])
 
     def discard_file(self):
         """Empty ``file``, to be saved by the caller, and delete it on commit."""

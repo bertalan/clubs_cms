@@ -14,6 +14,11 @@ member can send:
 Staff find the drafts in the Wagtail admin, edit them and publish them. Publishing a news
 article also [sends a newsletter](notifications.md#newsletter).
 
+A member whose products allow photos can add a cover image to an article or an event. The
+image waits without a public address, like the [photos](#photos). The page editor shows it to
+the staff, and publishing the page approves it. If the staff choose another cover image, or
+reject this one in the photo moderation queue, the member's image is deleted.
+
 ## Photos
 
 | Action | User | Active member | Staff |

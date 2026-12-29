@@ -644,21 +644,6 @@ class ContributionsPage(RoutablePageMixin, Page):
             counter += 1
         return slug
 
-    @staticmethod
-    def _create_cover_image(image_file, title, user):
-        """
-        Create a Wagtail Image from a file cleaned by the form.
-
-        It has a public URL before approval, unlike the gallery photos: staff
-        edit the draft in the Wagtail admin, which needs a normal image.
-        """
-        from wagtail.images.models import Image
-        return Image.objects.create(
-            title=title,
-            file=image_file,
-            uploaded_by_user=user,
-        )
-
     # ── index: my submissions ─────────────────────────────────────────
 
     def get_context(self, request, *args, **kwargs):
@@ -817,14 +802,17 @@ class ContributionsPage(RoutablePageMixin, Page):
 
         with transaction.atomic():
             parent.add_child(instance=instance)
-            cover_image = data.get("cover_image")
-            if cover_image:
-                # Last: if the page cannot be saved, no file is left behind.
-                instance.cover_image = self._create_cover_image(
-                    cover_image, instance.title, request.user,
-                )
-                instance.save()
             instance.save_revision()
+            if data.get("cover_image"):
+                from apps.website.models.uploads import PhotoUpload
+
+                # Last: if the page cannot be saved, no file is left behind.
+                PhotoUpload.objects.create(
+                    title=instance.title,
+                    file=data["cover_image"],
+                    uploaded_by=request.user,
+                    page=instance,
+                )
         messages.success(
             request,
             _("Your submission has been received and is awaiting moderation."),

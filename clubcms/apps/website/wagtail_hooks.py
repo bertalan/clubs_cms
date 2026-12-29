@@ -31,6 +31,19 @@ def register_maintenance_url():
 
 
 @hooks.register("register_admin_urls")
+def register_photo_preview_url():
+    from apps.website.views import photo_upload_preview
+
+    return [
+        path(
+            "photo-uploads/<int:pk>/preview/",
+            photo_upload_preview,
+            name="photo_upload_preview",
+        ),
+    ]
+
+
+@hooks.register("register_admin_urls")
 def register_newsletter_admin_urls():
     from apps.website.views_admin import PreviewNewsletterView, SendNewsletterView
 
