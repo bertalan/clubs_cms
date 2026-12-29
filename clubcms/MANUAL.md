@@ -88,6 +88,7 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 - **Site name**: Displayed in header and meta tags
 - **Tagline**: Short description shown in the header
 - **Description**: Default SEO meta description
+- **Card number prefix**: First part of new card numbers (`AQR` by default)
 
 ### Theme Tab
 - **Theme**: Choose from 6 visual themes
@@ -385,6 +386,8 @@ Members register through the site's registration form. After registration:
 1. Email verification is sent
 2. Profile can be completed (personal data, motorcycle info)
 3. Membership card with QR code and barcode is generated
+
+Every new card gets the prefix, the year and the next number, for example `AQR-2026-0001`; each year starts again from 0001. Numbers already given never change and are never given to someone else.
 
 ### Managing Members (Admin)
 
