@@ -244,6 +244,12 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Files without a public URL, such as photos waiting for approval. Keep this
+# folder outside MEDIA_ROOT and outside everything the web server serves.
+PRIVATE_MEDIA_ROOT = Path(
+    os.environ.get("PRIVATE_MEDIA_ROOT") or BASE_DIR / "private_media"
+)
+
 # --------------------------------------------------------------------------
 # Default primary key field type
 # --------------------------------------------------------------------------

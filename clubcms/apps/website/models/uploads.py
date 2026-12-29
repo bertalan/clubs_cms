@@ -4,9 +4,19 @@ Gallery upload models for member photo contributions.
 PhotoUpload: tracks member-uploaded photos through a moderation workflow.
 """
 
+from functools import partial
+
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
+
+from apps.core.storage import PrivateMediaStorage
+
+
+class PhotoUploadQuerySet(models.QuerySet):
+    def pending(self):
+        """Photos nobody has approved or rejected yet."""
+        return self.filter(is_approved=False, rejection_reason="")
 
 
 class PhotoUpload(models.Model):
@@ -16,10 +26,26 @@ class PhotoUpload(models.Model):
     Members with can_upload privilege may submit photos, optionally
     linked to an event.  Staff approve or reject uploads before they
     appear publicly.
+
+    A pending photo is only in ``file``, without a public URL. Approval creates
+    ``image`` from it; approval and rejection both delete the private file.
     """
 
+    title = models.CharField(
+        max_length=255,
+        blank=True,
+        verbose_name=_("Title"),
+    )
+    file = models.FileField(
+        storage=PrivateMediaStorage(),
+        upload_to="photo_uploads",
+        blank=True,
+        verbose_name=_("File"),
+    )
     image = models.ForeignKey(
         "wagtailimages.Image",
+        null=True,
+        blank=True,
         on_delete=models.CASCADE,
         related_name="photo_uploads",
         verbose_name=_("Image"),
@@ -78,6 +104,8 @@ class PhotoUpload(models.Model):
         verbose_name=_("Uploaded at"),
     )
 
+    objects = PhotoUploadQuerySet.as_manager()
+
     class Meta:
         ordering = ["-uploaded_at"]
         verbose_name = _("photo upload")
@@ -100,3 +128,9 @@ class PhotoUpload(models.Model):
     def is_pending(self) -> bool:
         """Return True if the photo is awaiting moderation."""
         return not self.is_approved and not self.rejection_reason
+
+    def discard_file(self):
+        """Empty ``file``, to be saved by the caller, and delete it on commit."""
+        if self.file:
+            transaction.on_commit(partial(self.file.storage.delete, self.file.name))
+            self.file = ""

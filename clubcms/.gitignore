@@ -17,6 +17,7 @@ env/
 staticfiles/
 media/*
 !media/.gitkeep
+private_media/
 
 # Environment
 .env

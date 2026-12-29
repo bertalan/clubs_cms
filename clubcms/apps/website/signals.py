@@ -10,10 +10,18 @@ import json
 import logging
 
 from django.conf import settings
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.utils.html import strip_tags
 from django.utils.translation import gettext as _
 
 logger = logging.getLogger(__name__)
+
+
+@receiver(post_delete, sender="website.PhotoUpload")
+def delete_private_photo(sender, instance, **kwargs):
+    """Also runs when the upload goes away together with its user."""
+    instance.discard_file()
 
 
 def on_news_page_published(sender, instance, **kwargs):

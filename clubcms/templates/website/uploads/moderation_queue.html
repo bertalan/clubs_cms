@@ -19,16 +19,25 @@
         <div class="page-moderation__grid">
             {% for upload in uploads %}
             <div class="moderation-card" id="upload-{{ upload.pk }}">
+                {% if upload.image %}
                 {% image upload.image fill-300x200 as thumb %}
                 <div class="moderation-card__image">
                     <img src="{{ thumb.url }}"
-                         alt="{{ upload.image.title }}"
+                         alt="{{ upload.title }}"
                          loading="lazy"
                          width="{{ thumb.width }}"
                          height="{{ thumb.height }}">
                 </div>
+                {% elif upload.file %}
+                <div class="moderation-card__image">
+                    <img src="{% routablepageurl page 'photo_preview' pk=upload.pk %}"
+                         alt="{{ upload.title }}"
+                         loading="lazy"
+                         width="300">
+                </div>
+                {% endif %}
                 <div class="moderation-card__info">
-                    <h3 class="moderation-card__title">{{ upload.image.title }}</h3>
+                    <h3 class="moderation-card__title">{{ upload.title }}</h3>
 
                     <p class="moderation-card__meta">
                         {% blocktrans with name=upload.uploaded_by.display_name|default:upload.uploaded_by.username %}Uploaded by: {{ name }}{% endblocktrans %}
