@@ -174,7 +174,7 @@ def premium_view(request):
 
 ## Signals (`apps.members.signals`)
 
-- **post_save on ClubUser**: Auto-generates `card_number` in YYYY-NNNN format when `membership_date` is set and `card_number` is empty. Regenerates QR code and barcode when card_number is present.
+- **post_save on ClubUser**: Auto-generates `card_number` in YYYY-NNNN format when `membership_date` is set and `card_number` is empty.
 
 ---
 
@@ -183,9 +183,12 @@ def premium_view(request):
 | Function | Description |
 |---|---|
 | `generate_card_number(user)` | Returns YYYY-NNNN card number |
-| `build_vcard(user)` | Returns vCard 3.0 string (non-sensitive data only) |
-| `generate_qr_code(user)` | Saves QR to media/members/qr/, returns relative path |
-| `generate_barcode(user)` | Saves barcode to media/members/barcode/, returns relative path |
+| `build_vcard(user, club_name)` | Returns vCard 3.0 string (non-sensitive data only) |
+| `card_qr_png(user, club_name, *, border=4, **colors)` | Returns the QR code of the vCard as PNG bytes |
+| `has_barcode(user)` | True if Code128 can encode the card number; draws nothing |
+| `card_barcode_png(user)` | Returns the Code128 barcode as PNG bytes; raises `BarcodeError` if the number cannot be encoded |
+
+The images hold personal data: they are built in memory for each request and never saved under `MEDIA_ROOT`.
 
 ---
 
