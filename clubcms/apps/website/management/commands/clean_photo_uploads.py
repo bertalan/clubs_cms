@@ -133,9 +133,11 @@ class Command(BaseCommand):
                 image = getattr(row, field)
                 name = "Upload" if isinstance(row, PhotoUpload) else "Page"
                 line = f"{name} {pk}, image {image.pk}: "
-                uses = other_uses(image, row)
+                uses = set(other_uses(image, row))
+                if field == "cover_image":
+                    uses |= self._pages_with_cover(row, image)
                 if uses:
-                    line += f"kept, used by {', '.join(uses)}"
+                    line += f"kept, used by {', '.join(sorted(uses))}"
                 else:
                     try:
                         line += hide(row, image, apply)
@@ -143,6 +145,15 @@ class Command(BaseCommand):
                         line += "kept, the file cannot be read"
                 self.stdout.write(line)
         return len(ids)
+
+    def _pages_with_cover(self, page, image):
+        """
+        The other pages, as a draft translation, that would lose this cover.
+
+        From the table and not from the reference index, which can be old.
+        """
+        others = type(page).objects.filter(cover_image=image).exclude(pk=page.pk)
+        return {f"{page._meta.model_name} {pk}" for pk in others.values_list("pk", flat=True)}
 
     def _hide_photo(self, upload, image, apply):
         photo = ""

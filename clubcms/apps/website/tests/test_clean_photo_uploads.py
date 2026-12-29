@@ -497,6 +497,23 @@ def test_cover_used_elsewhere_is_kept_and_reported(clean):
     assert "kept" in output and f"partnerpage {other.pk}" in output
 
 
+def test_cover_shared_by_two_drafts_is_kept_and_reported(clean):
+    page = _older_draft()
+    italian, _ = Locale.objects.get_or_create(language_code="it")
+    translated = page.copy_for_translation(italian, copy_parents=True)
+    # Nobody ran rebuild_references_index: the index does not know the pages.
+    ReferenceIndex.objects.all().delete()
+
+    output = clean("--apply")
+
+    for draft, other in ((page, translated), (translated, page)):
+        draft.refresh_from_db()
+        assert draft.cover_image and Path(draft.cover_image.file.path).exists()
+        line = f"Page {draft.pk}, image {draft.cover_image_id}: kept, used by"
+        assert f"{line} newspage {other.pk}\n" in output
+    assert not PhotoUpload.objects.exists()
+
+
 def test_a_second_run_finds_nothing(clean):
     _older_upload()
     _older_draft()
