@@ -4,6 +4,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils.html import escape
+from wagtail.models import Collection, CollectionViewRestriction, Page, PageViewRestriction
 
 pytestmark = pytest.mark.django_db
 
@@ -102,3 +103,128 @@ def test_admin_and_member_reset_count_on_the_same_limit(
 
     assert response.status_code == 429
     assert len(mailoutbox) == LIMIT
+
+
+# ---------------------------------------------------------------------------
+# Shared password of private pages and private document collections
+# ---------------------------------------------------------------------------
+
+
+def restrict_page():
+    page = Page.objects.get(depth=2)
+    restriction = PageViewRestriction.objects.create(
+        page=page, restriction_type="password", password="right-password"
+    )
+    return restriction, "wagtailcore_authenticate_with_password", [
+        restriction.pk,
+        page.pk,
+    ]
+
+
+def restrict_collection():
+    restriction = CollectionViewRestriction.objects.create(
+        collection=Collection.get_first_root_node(),
+        restriction_type="password",
+        password="right-password",
+    )
+    return restriction, "wagtaildocs_authenticate_with_password", [restriction.pk]
+
+
+@pytest.fixture(params=[restrict_page, restrict_collection])
+def restrict(request):
+    return request.param
+
+
+@pytest.fixture
+def unlock(client):
+    """Send the shared password; return "in", or the error shown."""
+
+    def attempt(restricted, password, address=ADDRESS):
+        restriction, view, args = restricted
+        client.session.flush()
+        response = client.post(
+            reverse(view, args=args),
+            {"password": password, "return_url": "/wanted/"},
+            REMOTE_ADDR=PROXY,
+            HTTP_X_REAL_IP=address,
+        )
+        passed = client.session.get(restriction.passed_view_restrictions_session_key)
+        if response.status_code == 302:
+            assert response["Location"] == "/wanted/"
+            assert passed == [restriction.pk]
+            return "in"
+        assert not passed
+        content = response.content.decode()
+        assert 'value="/wanted/"' in content
+        [error] = response.context["form"].errors["password"]
+        assert escape(error) in content
+        return error
+
+    return attempt
+
+
+WRONG = "The password you have entered is not correct. Please try again."
+BLOCKED = "Too many failed login attempts. Try again later."
+
+
+def test_shared_password_is_refused_while_blocked(settings, restrict, unlock):
+    settings.ACCOUNT_RATE_LIMITS = {"login_failed": f"100/m/ip,{LIMIT}/m/key"}
+    restricted = restrict()
+    for _ in range(LIMIT):
+        assert unlock(restricted, "wrong") == WRONG
+
+    assert unlock(restricted, "wrong") == BLOCKED
+    assert unlock(restricted, "right-password") == BLOCKED
+    assert unlock(restricted, "right-password", OTHER_ADDRESS) == "in"
+
+
+def test_shared_password_limit_is_per_restriction(settings, restrict, unlock):
+    settings.ACCOUNT_RATE_LIMITS = {"login_failed": f"100/m/ip,{LIMIT}/m/key"}
+    first, second = restrict(), restrict()
+    for _ in range(LIMIT + 1):
+        unlock(first, "wrong")
+
+    assert unlock(second, "right-password") == "in"
+
+
+def test_shared_password_counts_on_the_address_limit(settings, restrict, unlock):
+    settings.ACCOUNT_RATE_LIMITS = {"login_failed": f"{LIMIT}/m/ip"}
+    for _ in range(LIMIT):
+        assert unlock(restrict(), "wrong") == WRONG
+
+    assert unlock(restrict(), "right-password") == BLOCKED
+
+
+def test_right_shared_password_does_not_count(settings, restrict, unlock):
+    settings.ACCOUNT_RATE_LIMITS = {"login_failed": f"{LIMIT}/m/ip,{LIMIT}/m/key"}
+    restricted = restrict()
+
+    assert [unlock(restricted, "right-password") for _ in range(4)] == ["in"] * 4
+
+
+def test_page_id_and_language_do_not_open_a_new_count(settings, client, unlock):
+    settings.ACCOUNT_RATE_LIMITS = {"login_failed": f"100/m/ip,{LIMIT}/m/key"}
+    restriction, view, args = restrict_page()
+    other_page = Page.objects.get(depth=1)
+    for _ in range(LIMIT):
+        assert unlock((restriction, view, args), "wrong") == WRONG
+
+    assert unlock((restriction, view, [args[0], other_page.pk]), "wrong") == BLOCKED
+    url = reverse(view, args=args).replace("/en/", "/it/", 1)
+    response = client.post(
+        url,
+        {"password": "right-password", "return_url": "/wanted/"},
+        REMOTE_ADDR=PROXY,
+        HTTP_X_REAL_IP=ADDRESS,
+    )
+    assert response.status_code == 200
+    assert "Troppi tentativi di accesso" in response.content.decode()
+
+
+def test_password_form_still_opens(client, restrict):
+    _, view, args = restrict()
+
+    response = client.get(reverse(view, args=args))
+
+    assert response.status_code == 200
+    assert not response.context["form"].errors
