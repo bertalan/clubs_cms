@@ -16,6 +16,7 @@
                 <p>{% trans "You have been unsubscribed from these notifications. You will no longer receive them." %}</p>
             </div>
 
+            {% if not without_preference %}
             <p class="page-unsubscribe__note">
                 {% trans "If you change your mind, you can re-enable notifications from your" %}
                 {% localized_slugurl 'members' as members_url %}
@@ -25,6 +26,7 @@
                 {% trans "account settings" %}.
                 {% endif %}
             </p>
+            {% endif %}
         </div>
     </div>
 </section>

@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('website', '0034_photoupload_position_confirm_by'),
+        ('website', '0035_newsletter_delivery'),
     ]
 
     operations = [

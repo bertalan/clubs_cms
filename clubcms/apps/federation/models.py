@@ -752,8 +752,12 @@ class FederationInfoPage(RoutablePageMixin, Page):
                 display_name = request.user.get_visible_name()
                 create_notification(
                     notification_type="partner_event_comment",
-                    title=f"New comment on {event.event_name}",
-                    body=f"{display_name} commented on the partner event '{event.event_name}'",
+                    title=lambda: _("New comment on {event}").format(
+                        event=event.event_name
+                    ),
+                    body=lambda: _(
+                        "{name} commented on the partner event {event}."
+                    ).format(name=display_name, event=event.event_name),
                     url=detail_url,
                     recipients=recipients,
                     content_object=event,

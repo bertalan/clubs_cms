@@ -124,8 +124,10 @@ class NotificationQueue(models.Model):
         blank=True,
         verbose_name=_("content type"),
     )
-    object_id = models.PositiveIntegerField(
+    # Text, because partner events and aid requests have a UUID
+    object_id = models.CharField(
         _("object ID"),
+        max_length=36,
         null=True,
         blank=True,
     )
@@ -231,6 +233,10 @@ class UnsubscribeToken(models.Model):
         unique=True,
     )
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    # Only for the types that are not in NOTIFICATION_PREFERENCE_MAP
+    unsubscribed_at = models.DateTimeField(
+        _("Unsubscribed at"), null=True, blank=True
+    )
 
     class Meta:
         unique_together = [("user", "notification_type")]

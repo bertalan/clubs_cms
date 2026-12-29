@@ -137,6 +137,7 @@ class SentNewsletter(models.Model):
     STATUS_CHOICES = [
         ("draft", _("Draft")),
         ("scheduled", _("Scheduled")),
+        ("sending", _("Sending")),
         ("sent", _("Sent")),
     ]
 
@@ -216,6 +217,56 @@ class SentNewsletter(models.Model):
 
     def __str__(self):
         return f"{self.subject} ({self.get_status_display()})"
+
+
+class NewsletterDelivery(models.Model):
+    """
+    The outcome of one newsletter for one subscriber.
+
+    Only ``pending`` rows are sent. A row is ``sending`` from just before the email
+    leaves until its outcome is known. If the worker stops in between nobody knows
+    whether the email left, so the row stays like that and is never sent again.
+    """
+
+    STATUS_CHOICES = [
+        ("pending", _("Pending")),
+        ("sending", _("Sending")),
+        ("sent", _("Sent")),
+        ("failed", _("Failed")),
+        ("skipped", _("Skipped")),
+    ]
+
+    newsletter = models.ForeignKey(
+        SentNewsletter,
+        on_delete=models.CASCADE,
+        related_name="deliveries",
+        verbose_name=_("Newsletter"),
+    )
+    subscription = models.ForeignKey(
+        NewsletterSubscription,
+        on_delete=models.CASCADE,
+        related_name="deliveries",
+        verbose_name=_("Newsletter subscription"),
+    )
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default="pending",
+        verbose_name=_("Status"),
+    )
+
+    class Meta:
+        verbose_name = _("Newsletter delivery")
+        verbose_name_plural = _("Newsletter deliveries")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["newsletter", "subscription"],
+                name="one_delivery_per_newsletter_and_subscription",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.newsletter_id} -> {self.subscription_id}: {self.status}"
 
 
 # ═══════════════════════════════════════════════════════════════════════════

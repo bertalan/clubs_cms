@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from apps.events.models import EventRegistration
 from apps.events.tasks import expire_pending_bank_transfers
+from apps.factories import ClubUserFactory
 
 User = get_user_model()
 
@@ -137,3 +138,32 @@ class TestExpirePendingBankTransfers:
         reg.refresh_from_db()
         assert count == 0
         assert reg.payment_status == "paid"
+
+
+@pytest.mark.django_db
+def test_a_past_event_sends_no_emails_and_promotes_nobody():
+    """The first run on a site finds registrations of events that ended long ago."""
+    event = _create_event_page(
+        slug="past-event", start_date=timezone.now() - timedelta(days=90), max_attendees=1
+    )
+    late, waiting = ClubUserFactory.create_batch(2)
+    with patch("apps.notifications.services.create_notification"):
+        unpaid = EventRegistration.objects.create(
+            event=event,
+            user=late,
+            payment_provider="bank_transfer",
+            payment_status="pending",
+            payment_expires_at=timezone.now() - timedelta(days=95),
+        )
+        waitlisted = EventRegistration.objects.create(
+            event=event, user=waiting, status="waitlist"
+        )
+
+    with patch("apps.notifications.services.create_notification") as notify:
+        assert expire_pending_bank_transfers() == 1
+
+    unpaid.refresh_from_db()
+    waitlisted.refresh_from_db()
+    assert (unpaid.status, unpaid.payment_status) == ("cancelled", "expired")
+    assert waitlisted.status == "waitlist"
+    notify.assert_not_called()

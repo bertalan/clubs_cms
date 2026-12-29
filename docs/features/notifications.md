@@ -25,24 +25,45 @@ browser.
 
 1. Add the type to `NOTIFICATION_TYPE_CHOICES`.
 2. Map it to a preference in `NOTIFICATION_PREFERENCE_MAP`. A type without a preference
-   follows only the general email and push choices.
+   follows the general email and push choices. Its unsubscribe link turns off only that type,
+   and the member has no setting to turn it on again.
 3. Call `create_notification()`. Never send the email directly, because that skips the
    preferences.
+4. Pass the title and the body as lazy strings, or as functions such as
+   `lambda: _("Spot available: {event}").format(event=event.title)`. They are evaluated for
+   each recipient, in the language of that person. A string that is already translated is in
+   the language of whoever caused the notification.
 
 ## Newsletter
 
 Anyone can subscribe on the newsletter page and choose the categories. Editors write a
 newsletter in the admin with the [email blocks](../content-model.md#streamfield-blocks) and
 leave it as a draft, send it or schedule it. The [worker](../architecture.md#background-tasks)
-sends the scheduled ones.
+sends it.
+
+The first run writes down the recipients in `NewsletterDelivery`, with the status Sending for
+the newsletter. A run lasts up to 30 seconds, and every 5 minutes the periodic job goes on
+from there until each address has an outcome. An address never gets the same newsletter
+twice:
+
+- If the worker stops while an email is leaving, nobody knows whether it left. That address
+  stays in the status Sending and is not tried again.
+- If the mail server refuses an address, the outcome is Failed and it is not tried again.
+- If the mail server does not answer, the addresses keep waiting for the next run.
+- If an editor sets a sent newsletter back to draft and sends it again, only the new
+  subscribers get it.
 
 A newsletter marked as public appears in the archive for everyone. The others appear only
 to a signed-in user whose email address is subscribed.
 
 An editor must know what happens when a `NewsPage` is published. The site creates a
 newsletter with the title and introduction of the article and hands it to the worker, which
-sends it. It also creates a notification for the users who want news. Neither happens if a
-newsletter with the same subject already exists, or if the article or a page above it is
-restricted in the privacy settings of Wagtail.
+sends it. It also creates a notification for the users who want news. With a publication date
+in the future, all this happens when the page goes online. Nothing is sent if:
+
+- a newsletter with the same subject already exists
+- the article or a page above it is restricted in the privacy settings of Wagtail
+- the page goes online more than `NOTIFICATION_MAX_AGE_HOURS` after its date, for example
+  because the worker was not running
 
 Check the title and introduction before you publish: a sent email cannot be corrected.

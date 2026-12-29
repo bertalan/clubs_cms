@@ -13,7 +13,9 @@ from django.core.mail import EmailMultiAlternatives
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.template.loader import render_to_string
+from django.utils.formats import date_format
 from django.utils.html import strip_tags
+from django.utils.timezone import localtime
 from django.utils.translation import gettext_lazy as _
 
 from apps.events.models import EventRegistration
@@ -36,12 +38,12 @@ def on_registration_created(sender, instance, created, **kwargs):
 
     create_notification(
         notification_type="event_registered",
-        title=str(_("Registration confirmed: {event}")).format(
+        title=lambda: _("Registration confirmed: {event}").format(
             event=instance.event.title,
         ),
-        body=str(_("You are registered for {event} on {date}.")).format(
+        body=lambda: _("You are registered for {event} on {date}.").format(
             event=instance.event.title,
-            date=instance.event.start_date.strftime("%d/%m/%Y %H:%M"),
+            date=date_format(localtime(instance.event.start_date), "DATETIME_FORMAT"),
         ),
         url=instance.event.url,
         recipients=[user],

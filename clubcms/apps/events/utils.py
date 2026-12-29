@@ -417,12 +417,12 @@ def promote_from_waitlist(event_page):
 
                 create_notification(
                     notification_type="waitlist_promoted",
-                    title=str(_("Spot available: {event}")).format(
+                    title=lambda: _("Spot available: {event}").format(
                         event=event_page.title,
                     ),
-                    body=str(
-                        _("A spot has opened up! You have been promoted "
-                          "from the waitlist for {event}.")
+                    body=lambda: _(
+                        "A spot has opened up! You have been promoted "
+                        "from the waitlist for {event}."
                     ).format(event=event_page.title),
                     recipients=[waitlisted.user],
                     channels=["email", "push"],

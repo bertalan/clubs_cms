@@ -8,4 +8,9 @@ class CoreConfig(AppConfig):
     verbose_name = _("Core")
 
     def ready(self):
+        from django.db.models.signals import post_migrate
+
         from . import checks  # noqa: F401
+        from .schedules import sync_schedules
+
+        post_migrate.connect(sync_schedules, sender=self)

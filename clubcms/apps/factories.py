@@ -20,6 +20,7 @@ from PIL import ExifTags, Image, ImageCms, PngImagePlugin
 from wagtail.images import get_image_model
 
 from apps.federation.models import ExternalEvent, FederatedClub
+from apps.website.models.newsletter import NewsletterSubscription, SentNewsletter
 from apps.website.models.snippets import (
     ColorScheme,
     Footer,
@@ -214,6 +215,26 @@ class ExternalEventFactory(factory.django.DjangoModelFactory):
     external_id = factory.Sequence(lambda n: f"event-{n}")
     event_name = factory.Sequence(lambda n: f"Partner event {n}")
     start_date = factory.LazyFunction(lambda: timezone.now() + timedelta(days=7))
+
+
+# ---------------------------------------------------------------------------
+# Newsletter
+# ---------------------------------------------------------------------------
+
+
+class NewsletterSubscriptionFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = NewsletterSubscription
+
+    email = factory.Sequence(lambda n: f"subscriber{n}@example.com")
+
+
+class NewsletterFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = SentNewsletter
+
+    subject = factory.Sequence(lambda n: f"Newsletter {n}")
+    body = '[{"type": "text", "value": "<p>Hello</p>"}]'
 
 
 # ---------------------------------------------------------------------------

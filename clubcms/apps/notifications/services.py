@@ -14,6 +14,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.mail import EmailMultiAlternatives
+from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import strip_tags
@@ -43,7 +44,8 @@ def check_user_preference(user, notification_type, channel):
 
     The check follows two levels:
     1. Master channel switch (``email_notifications`` / ``push_notifications``).
-    2. Per-type preference field from ``NOTIFICATION_PREFERENCE_MAP``.
+    2. Per-type preference field from ``NOTIFICATION_PREFERENCE_MAP``. For a type
+       without a field, whether the person used the unsubscribe link.
     """
     # Master switch
     if channel == "email" and not getattr(user, "email_notifications", True):
@@ -53,10 +55,11 @@ def check_user_preference(user, notification_type, channel):
 
     # Per-type preference
     pref_field = NOTIFICATION_PREFERENCE_MAP.get(notification_type)
-    if pref_field and not getattr(user, pref_field, True):
-        return False
-
-    return True
+    if pref_field:
+        return bool(getattr(user, pref_field, True))
+    return not UnsubscribeToken.objects.filter(
+        user=user, notification_type=notification_type, unsubscribed_at__isnull=False
+    ).exists()
 
 
 # ---------------------------------------------------------------------------
@@ -91,6 +94,10 @@ def _push_count_last_hour(user):
 # ---------------------------------------------------------------------------
 
 
+def _evaluate(text):
+    return str(text() if callable(text) else text)
+
+
 def create_notification(
     notification_type,
     title,
@@ -108,10 +115,9 @@ def create_notification(
     ----------
     notification_type : str
         One of the keys in ``NOTIFICATION_TYPE_CHOICES``.
-    title : str
-        Short title displayed in notification.
-    body : str
-        Full body content.
+    title, body : str, lazy string or function without arguments
+        Lazy strings and functions are evaluated for each recipient, in the
+        language of that person: the request or the job has another one.
     url : str, optional
         Click-through destination URL.
     recipients : queryset or list of User, optional
@@ -135,7 +141,9 @@ def create_notification(
         channels = ["email", "push"]
 
     if recipients is None:
-        recipients = User.objects.filter(is_active=True)
+        recipients = User.objects.filter(is_active=True).select_related(
+            "wagtail_userprofile"
+        )
 
     ct = None
     obj_id = None
@@ -156,6 +164,9 @@ def create_notification(
                 effective_scheduled = _next_digest_time("weekly")
             # "immediate" -> None (send now)
 
+        with override(get_email_language(user)):
+            user_title, user_body = _evaluate(title), _evaluate(body)
+
         for channel in channels:
             if not check_user_preference(user, notification_type, channel):
                 continue
@@ -167,8 +178,8 @@ def create_notification(
                 recipient=user,
                 channel=channel,
                 status="pending",
-                title=title,
-                body=body,
+                title=user_title,
+                body=user_body,
                 url=url,
                 scheduled_for=effective_scheduled,
             )
@@ -179,6 +190,28 @@ def create_notification(
         NotificationQueue.objects.bulk_create(created)
 
     return created
+
+
+def skip_old_notifications():
+    """
+    Close the queued notifications older than NOTIFICATION_MAX_AGE_HOURS.
+
+    Every job that sends calls this first, so a worker that starts after a long stop
+    does not send the backlog. The age counts from the date chosen for the delivery,
+    if there is one: an entry can wait a week for the weekly digest.
+    """
+    cutoff = timezone.now() - timedelta(hours=settings.NOTIFICATION_MAX_AGE_HOURS)
+    return (
+        NotificationQueue.objects.filter(status="pending")
+        .filter(
+            Q(scheduled_for__lt=cutoff)
+            | Q(scheduled_for__isnull=True, created_at__lt=cutoff)
+        )
+        .update(
+            status="skipped",
+            error_message=f"Older than {settings.NOTIFICATION_MAX_AGE_HOURS} hours",
+        )
+    )
 
 
 def _next_digest_time(frequency):
