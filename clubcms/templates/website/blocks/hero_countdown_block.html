@@ -1,6 +1,6 @@
 {% load i18n wagtailcore_tags wagtailimages_tags %}
 
-{% with event=self.event.specific %}
+{% if event %}
 <section class="block-hero-countdown" aria-label="{% trans 'Event countdown' %}">
     {% if self.background_image %}
         {% image self.background_image fill-1920x700 as bg_img %}
@@ -55,7 +55,6 @@
         </div>
     </div>
 </section>
-{% endwith %}
 
 <script>
 (function() {
@@ -86,3 +85,4 @@
     });
 })();
 </script>
+{% endif %}

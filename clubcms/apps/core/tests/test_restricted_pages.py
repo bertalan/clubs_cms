@@ -276,6 +276,41 @@ def test_places_index_shows_members_the_places_reserved_for_them(home, client):
     assert shown() == ["Magazzino", "Piazza"]
 
 
+def test_countdown_block_hides_an_event_the_visitor_cannot_open(home, events, client):
+    def shown(event):
+        home.body = json.dumps([{"type": "hero_countdown", "value": {
+            "event": event.pk, "title_override": "Partiamo", "show_registration_button": True}}])
+        home.save()
+        html = client.get(home.url, HTTP_HOST="localhost").content.decode()
+        return "block-hero-countdown" in html, event.slug in html
+
+    events["private"].location_name = "Sede segreta"
+    events["private"].save()
+    draft = make_event(events["index"], "Raduno bozza", live=False)
+    assert shown(events["public"]) == (True, True)
+    assert shown(events["private"]) == (False, False)
+    assert shown(draft) == (False, False)
+
+    client.force_login(ClubUserFactory())
+    assert shown(events["private"]) == (True, True)
+    assert shown(draft) == (False, False)
+
+
+def test_featured_pages_block_hides_pages_the_visitor_cannot_open(home, pages, client):
+    def shown(*names):
+        home.body = json.dumps([{"type": "featured_pages", "value": {
+            "title": "In evidenza", "columns": "3",
+            "pages": [{"page": pages[name].pk} for name in names]}}])
+        home.save()
+        html = client.get(home.url, HTTP_HOST="localhost").content.decode()
+        return "In evidenza" in html, {name for name in names if f"Raduno {name}" in html}
+
+    assert shown("public", "login", "child") == (True, {"public"})
+    assert shown("login") == (False, set())
+    client.force_login(ClubUserFactory())
+    assert shown("public", "login", "group") == (True, {"public", "login"})
+
+
 # ---------------------------------------------------------------------------
 # Calendar files, favorites, federation
 # ---------------------------------------------------------------------------

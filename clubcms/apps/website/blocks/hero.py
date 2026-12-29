@@ -22,6 +22,8 @@ from wagtail.blocks import (
 )
 from wagtail.images.blocks import ImageChooserBlock
 
+from apps.core.page_access import visible_pages
+
 from .common import BlockSettings
 
 
@@ -269,6 +271,16 @@ class HeroCountdownBlock(StructBlock):
         ),
     )
     settings = BlockSettings(required=False, label=_("Advanced settings"))
+
+    def get_context(self, value, parent_context=None):
+        ctx = super().get_context(value, parent_context=parent_context)
+        from apps.website.models import EventDetailPage
+
+        event = value.get("event")
+        ctx["event"] = event and visible_pages(
+            EventDetailPage.objects.filter(pk=event.pk), ctx.get("request")
+        ).first()
+        return ctx
 
     class Meta:
         template = "website/blocks/hero_countdown_block.html"
