@@ -1,6 +1,8 @@
 services:
   web:
-    build: .
+    build:
+      context: .
+      target: prod
     # The worker runs this image too. deploy.sh keeps the one before as
     # clubcms-app:previous.
     image: clubcms-app

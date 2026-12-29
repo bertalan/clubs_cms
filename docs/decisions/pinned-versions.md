@@ -11,12 +11,16 @@ resolves the versions by itself, two copies of the site can differ on the same d
 
 [`requirements.txt`](../../clubcms/requirements.txt) states the accepted ranges.
 [`requirements.lock`](../../clubcms/requirements.lock) states the exact version of every
-package. Development, CI and production install the lock file.
+package, and every installation uses it. Development and CI add
+[`requirements-dev.lock`](../../clubcms/requirements-dev.lock), made from
+[`requirements-dev.txt`](../../clubcms/requirements-dev.txt): tests, lint and debugging
+stay out of production.
 
 ## Consequences
 
-- To add or update a package, change the range in `requirements.txt` and in
-  `pyproject.toml`, then regenerate the lock file and rebuild the image:
+- To add or update a package, change the range in `requirements.txt` or
+  `requirements-dev.txt`, then regenerate the lock files and rebuild the image.
+  `pyproject.toml` reads the same files:
 
   ```bash
   bash clubcms/scripts/lock.sh wagtail    # the packages to update
@@ -24,5 +28,5 @@ package. Development, CI and production install the lock file.
   bash clubcms/scripts/ci.sh
   ```
 
-- Never edit the lock file by hand.
-- A security update arrives only when someone regenerates the lock file.
+- Never edit a lock file by hand.
+- A security update arrives only when someone regenerates the lock files.

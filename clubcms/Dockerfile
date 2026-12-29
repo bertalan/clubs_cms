@@ -1,29 +1,32 @@
-FROM python:3.12-slim
+# Two images from one file: "dev" for docker-compose.yml and apple-container.sh,
+# "prod" for docker-compose.prod.yml and for a build that names no target.
+FROM python:3.12-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# System dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq-dev \
-    gcc \
-    gettext \
-    libjpeg62-turbo-dev \
-    zlib1g-dev \
+# gettext: compilemessages. The Python packages bring their own libraries.
+RUN apt-get update && apt-get install -y --no-install-recommends gettext \
     && rm -rf /var/lib/apt/lists/*
 
-# Python dependencies
 COPY requirements.txt requirements.lock ./
 RUN pip install --no-cache-dir -r requirements.lock
-
-# Application code
-COPY . .
-
-# Entrypoint
-RUN chmod +x /app/entrypoint.sh
 
 EXPOSE 8000
 
 ENTRYPOINT ["/app/entrypoint.sh"]
+
+
+FROM base AS dev
+
+COPY requirements-dev.txt requirements-dev.lock ./
+RUN pip install --no-cache-dir -r requirements-dev.lock
+
+COPY . .
+
+
+FROM base AS prod
+
+COPY . .

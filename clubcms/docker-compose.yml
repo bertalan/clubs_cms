@@ -1,7 +1,9 @@
 name: clubcms
 services:
   web:
-    build: .
+    build:
+      context: .
+      target: dev
     command: python manage.py runserver 0.0.0.0:8888
     volumes:
       - .:/app

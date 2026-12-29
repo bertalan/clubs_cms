@@ -1,18 +1,71 @@
-"""requirements.txt (Docker, CI) and pyproject.toml must ask for the same packages."""
+"""The lock files: what production installs, and what development adds to it."""
 
-import tomllib
+import ast
+import sys
+from importlib.metadata import packages_distributions
 from pathlib import Path
 
+import pytest
 from django.conf import settings
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
+
+BASE = Path(settings.BASE_DIR)
 
 
-def test_requirements_match_pyproject():
-    base = Path(settings.BASE_DIR)
-    project = tomllib.loads((base / "pyproject.toml").read_text())["project"]
-    declared = set(project["dependencies"])
-    for name, packages in project["optional-dependencies"].items():
-        if name != "all":  # Only groups the others.
-            declared.update(packages)
+def lines(name):
+    found = (BASE / name).read_text().splitlines()
+    return [line for line in found if line and not line.startswith("#")]
 
-    lines = (base / "requirements.txt").read_text().splitlines()
-    assert {line for line in lines if line and not line.startswith("#")} == declared
+
+def locked(name):
+    """{package: version} of a lock file."""
+    pairs = (line.split("==") for line in lines(name) if not line.startswith("-r"))
+    return {canonicalize_name(package): version for package, version in pairs}
+
+
+@pytest.mark.parametrize("name", ["requirements", "requirements-dev"])
+def test_the_lock_has_what_is_asked(name):
+    versions = locked(f"{name}.lock")
+    for requirement in map(Requirement, lines(f"{name}.txt")):
+        version = versions.get(canonicalize_name(requirement.name))
+        assert version, f"{requirement} is not in {name}.lock: run scripts/lock.sh"
+        assert requirement.specifier.contains(version), f"{requirement}, locked {version}"
+
+
+def test_development_adds_to_production_and_repeats_nothing():
+    assert lines("requirements-dev.lock")[0] == "-r requirements.lock"
+    assert not set(locked("requirements.lock")) & set(locked("requirements-dev.lock"))
+    assert {"pytest", "faker", "ruff", "django-debug-toolbar"} <= set(
+        locked("requirements-dev.lock")
+    )
+
+
+def test_the_site_imports_only_production_packages():
+    production = set(locked("requirements.lock"))
+    distributions = packages_distributions()
+    # The debug toolbar is optional: urls.py and dev.py do without it.
+    known = sys.stdlib_module_names | {"apps", "clubcms", "debug_toolbar"}
+    only_development = {"conftest.py", "factories.py"}
+    for path in [*BASE.glob("apps/**/*.py"), *BASE.glob("clubcms/**/*.py")]:
+        if "tests" in path.parts or path.name in only_development:
+            continue
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and not node.level:
+                names = [node.module]
+            else:
+                continue
+            for module in {name.split(".")[0] for name in names} - known:
+                packages = {canonicalize_name(d) for d in distributions.get(module, [])}
+                assert packages & production, f"{path.relative_to(BASE)} imports {module}"
+
+
+def test_each_compose_file_builds_its_own_image():
+    dockerfile = (BASE / "Dockerfile").read_text()
+    stages = [line.split()[-1] for line in dockerfile.splitlines() if line.startswith("FROM")]
+    assert stages[-1] == "prod", "the image of a build that names no target"
+    assert "requirements-dev" not in dockerfile.split("AS prod")[1]
+    for name, target in (("docker-compose.yml", "dev"), ("docker-compose.prod.yml", "prod")):
+        assert f"      target: {target}\n" in (BASE / name).read_text()

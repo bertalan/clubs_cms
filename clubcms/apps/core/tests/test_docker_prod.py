@@ -204,7 +204,7 @@ def test_nginx_forwards_the_health_check_as_any_other_page(name):
 def test_the_worker_runs_the_image_built_for_the_site():
     services = _prod_services()
 
-    assert "    build: .\n" in services["web"]
+    assert "    build:\n" in services["web"]
     assert "    image: clubcms-app\n" in services["web"]
     assert "    image: clubcms-app\n" in services["qcluster"]
     assert "build:" not in services["qcluster"]

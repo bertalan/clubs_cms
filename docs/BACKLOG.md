@@ -9,7 +9,7 @@ The packages are listed in the order in which they will be done. Each one is rel
 ## 2. Platform and everyday features
 
 - **PK-02 Everyday features.** One format for membership numbers, and smaller modules for the page models.
-- **PK-03 Platform.** Separate dependency lists for production and development, a smaller Docker image, and the last Ruff rules (F401, F541 and F841) in `ci.sh`.
+- **PK-03 Platform.** The last Ruff rules (F401, F541 and F841) in `ci.sh`.
 
 ## 3. Theme foundation, simplification, privacy
 
