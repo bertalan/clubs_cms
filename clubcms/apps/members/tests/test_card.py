@@ -12,6 +12,7 @@ import pytest
 import qrcode
 from django.urls import reverse
 from PIL import Image
+from reportlab.pdfgen.canvas import Canvas
 from wagtail.models import Page, Site
 
 from apps.members.models import MembersAreaPage
@@ -163,6 +164,28 @@ def test_qr_holds_only_the_data_printed_on_the_card(
         "X-EXPIRY:2027-01-31",
         "END:VCARD",
     ]
+
+
+@pytest.mark.parametrize(
+    ("display_name", "shown"), [("Night Rider", "Night Rider"), ("", "2026-0001")]
+)
+def test_card_without_a_real_name_never_shows_the_username(
+    client, member, encoded, monkeypatch, display_name, shown
+):
+    printed = []
+    monkeypatch.setattr(
+        Canvas, "drawString", lambda self, x, y, text, *a, **kw: printed.append(text)
+    )
+    member.first_name = member.last_name = ""
+    member.display_name = display_name
+    member.save()
+    client.force_login(member)
+
+    assert client.get(reverse("account:card_pdf")).status_code == 200
+
+    assert shown in printed
+    assert f"FN:{shown}" in encoded[0].split("\n")
+    assert member.username not in " ".join([*printed, *encoded])
 
 
 def test_vcard_values_cannot_add_lines(user_factory):

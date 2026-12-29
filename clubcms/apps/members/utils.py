@@ -54,6 +54,13 @@ def generate_card_number(user):
     return f"{year_str}-{new_seq:04d}"
 
 
+def card_name(user):
+    """
+    Return the name on the card. Never the username: partner clubs see the card.
+    """
+    return user.get_full_name() or user.display_name or user.card_number or ""
+
+
 def _vcard_escape(value):
     """Escape a vCard 3.0 value; line breaks would start a new property."""
     value = " ".join(str(value).split())
@@ -79,7 +86,7 @@ def build_vcard(user, club_name):
     lines = [
         "BEGIN:VCARD",
         "VERSION:3.0",
-        f"FN:{_vcard_escape(user.get_full_name() or user.username)}",
+        f"FN:{_vcard_escape(card_name(user))}",
         f"N:{last_name};{first_name};;;",
         f"ORG:{_vcard_escape(club_name)}",
     ]
