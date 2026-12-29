@@ -60,6 +60,12 @@ def test_search_page_gives_its_script_translated_messages(rf, add_translations):
         assert source not in script
 
 
+def test_icon_picker_leaves_its_own_search_box_alone():
+    assert "input.closest('.iconpicker')) return false" in _script(
+        "admin_iconpicker.js"
+    )
+
+
 def test_icon_picker_receives_translated_texts(add_translations):
     texts = {
         "Choose icon": "Scegli icona",

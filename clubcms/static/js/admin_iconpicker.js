@@ -139,6 +139,8 @@
     if (!input || input.dataset.iconpickerEnhanced === '1') return false;
     if (input.disabled || input.readOnly) return false;
     if (input.type !== 'text') return false;
+    /* Skip the picker's own search box: its placeholder contains "icon" */
+    if (input.closest('.iconpicker')) return false;
     /* Skip color fields */
     if (input.dataset.colorpickerEnhanced === '1') return false;
     return hasIconHint(input);
