@@ -18,9 +18,8 @@ class LimitedLoginMixin:
     """
     Refuse the login, even with the right password, after too many failures.
 
-    Failures count per address, together with the member login, and per account
-    from that address. A count per account alone would let a stranger who knows
-    a staff username lock its owner out.
+    Failures count together with those of the member login: per address, and per
+    account from that address (see ``AccountAdapter``).
     """
 
     def clean(self):
@@ -28,16 +27,16 @@ class LimitedLoginMixin:
         if not username or not self.cleaned_data.get("password"):
             return super().clean()
 
-        address = ratelimit.get_ip(self.request)
+        adapter = get_adapter()
         # Counted before the check, so that parallel attempts cannot slip by.
         usage = ratelimit.consume(
             self.request,
             app="allauth.account",
             action="login_failed",
-            key=f"login:{username.lower()}:{address}",
+            key=adapter._get_login_attempts_cache_key(self.request, username=username),
         )
         if usage is None:
-            raise get_adapter().validation_error("too_many_login_attempts")
+            raise adapter.validation_error("too_many_login_attempts")
         cleaned_data = super().clean()
         usage.rollback()
         return cleaned_data

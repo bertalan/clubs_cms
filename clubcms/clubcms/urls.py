@@ -12,6 +12,7 @@ from django.contrib import admin
 from django.contrib.auth.views import LoginView
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
+from django.views.decorators.cache import never_cache
 
 from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
@@ -21,6 +22,11 @@ from wagtail.documents import urls as wagtaildocs_urls
 from apps.core.sitemaps import MultilingualSitemap
 from apps.core.views import HealthCheckView, PWAManifestView, PWAOfflineView, PWAServiceWorkerView, RobotsTxtView
 from apps.members.login_forms import DjangoAdminLoginForm, PrivatePageLoginForm
+from apps.members.password_views import (
+    AdminPasswordResetView,
+    document_password,
+    page_password,
+)
 
 admin.site.login_form = DjangoAdminLoginForm
 
@@ -40,7 +46,11 @@ urlpatterns = [
         name="sitemap-xml",
     ),
     path("django-admin/", admin.site.urls),
+    path("admin/password_reset/", never_cache(AdminPasswordResetView.as_view())),
     path("admin/", include(wagtailadmin_urls)),
+    path(
+        "documents/authenticate_with_password/<int:restriction_id>/", document_password
+    ),
     path("documents/", include(wagtaildocs_urls)),
     # Language switcher helper
     path("i18n/", include("django.conf.urls.i18n")),
@@ -78,16 +88,20 @@ try:
 except ImportError:
     pass
 
-# Same URL as wagtailcore_login, which has no limit on wrong passwords.
-_i18n_urls.append(
+# Same URLs as in wagtail_urls, where wrong passwords have no limit.
+_i18n_urls += [
     path(
         "_util/login/",
         LoginView.as_view(
             template_name="wagtailcore/login.html",
             authentication_form=PrivatePageLoginForm,
         ),
-    )
-)
+    ),
+    path(
+        "_util/authenticate_with_password/<int:restriction_id>/<int:page_id>/",
+        page_password,
+    ),
+]
 
 # Wagtail pages (must be last — catch-all)
 _i18n_urls.append(path("", include(wagtail_urls)))
