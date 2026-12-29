@@ -349,5 +349,7 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "django_cache",
+        # Above this, live entries go too, limit counters included (default 300).
+        "OPTIONS": {"MAX_ENTRIES": 10_000},
     }
 }
