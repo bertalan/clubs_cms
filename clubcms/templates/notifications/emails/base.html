@@ -1,5 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -74,7 +74,7 @@
                 &copy; {{ site_name }}<br>
                 {% if unsubscribe_token %}
                 <a href="{{ base_url }}/notifications/unsubscribe/{{ unsubscribe_token }}/">
-                    Unsubscribe from these notifications
+                    {% trans "Unsubscribe from these notifications" %}
                 </a>
                 {% endif %}
             </p>

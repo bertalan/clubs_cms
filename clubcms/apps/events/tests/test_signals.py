@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from apps.events.models import EventRegistration
 
@@ -95,3 +95,20 @@ class TestRegistrationSignals:
         reg.save()
 
         mock_notify.assert_not_called()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("language, text", [("en", "Event"), ("de", "Veranstaltung")])
+def test_guest_confirmation_declares_the_language_of_its_text(
+    language, text, mailoutbox
+):
+    event = _create_event_page(slug=f"signal-test-event-{language}")
+
+    with translation.override(language):
+        EventRegistration.objects.create(
+            event=event, user=None, email="guest@example.com"
+        )
+
+    html = mailoutbox[0].alternatives[0].content
+    assert f'<html lang="{language}">' in html
+    assert f">{text}</td>" in html
