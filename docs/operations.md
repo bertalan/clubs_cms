@@ -26,6 +26,7 @@ These are optional:
 | `TRUSTED_PROXY_IPS` | Addresses or networks (`10.0.0.0/24`) of the web servers in front of the application, as the application sees them, separated by commas. Default: `127.0.0.1` and `::1`. With an empty list all visitors share the same rate limits. `check` reports an empty list and any value it cannot read |
 | `PRIVATE_MEDIA_ROOT` | Folder for the files without a public address. Default: `private_media/` next to `manage.py`. `check` gives an error if it is inside `media/` or `staticfiles/` |
 | `MEMBER_EMAIL_LANGUAGE` | Language of the notification emails for members who have not chosen one: `en`, `it`, `de`, `fr` or `es`. Default: `en`. `check` gives an error for any other value |
+| `NOTIFICATION_MAX_AGE_HOURS` | Age in hours after which a waiting notification is no longer sent. Default: `48`. `check` gives an error for 0 or less |
 | `FEDERATION_ENABLED` | `true` turns on the exchange of events with other clubs |
 | `FEDERATION_OUR_CLUB_CODE`, `FEDERATION_OUR_CLUB_NAME` | Code and name that identify this club to its partners |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_ADMIN_EMAIL` | Keys and contact for browser push messages |
@@ -100,17 +101,29 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 
 ## Background worker
 
-`python manage.py qcluster` must always run next to the web process, with the same settings, code and media folders. It sends the newsletters and runs the periodic jobs:
+`python manage.py qcluster` must always run next to the web process, with the same settings, code and media folders. It sends the notifications and the newsletters, and runs the periodic jobs:
 
-| Job | Frequency |
+| Job | When |
 |---|---|
-| Newsletters with a date | 5 minutes |
-| Deletion of the photo positions that their authors did not confirm | 1 day |
-| Events and interest counts of partner clubs, if federation is on | 1 hour |
+| Notifications waiting to be sent | every 5 minutes |
+| Pages with a publication or expiry date | every 5 minutes |
+| Newsletters with a date, and the rest of those being sent | every 5 minutes |
+| Event registrations whose bank transfer did not arrive in time | every hour |
+| Reminders of memberships that expire in 30 or 7 days | every day at 06:00 |
+| Daily digest of the notifications | every day at 07:00 |
+| Weekly digest of the notifications | Monday at 07:00 |
+| Deletion of notifications older than 90 days | every day at 03:00 |
+| Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
+| Events and interest counts of partner clubs, if federation is on | every hour |
+| Deletion of partner events that began more than 90 days ago, if federation is on | every day at 03:30 |
+
+The times follow `TIME_ZONE`. The list is in [`schedules.py`](../clubcms/apps/core/schedules.py), and every `migrate` copies it to the database. A change made by hand to these schedules lasts until the next `migrate`. After a stop of the worker, each job that missed its time runs once.
+
+A notification that has waited longer than `NOTIFICATION_MAX_AGE_HOURS` is not sent: it gets the status Skipped and the reason. For a digest the age counts from the day of the digest. `migrate` does the same before it creates the schedules, so the first start of the worker, or a start after a long stop, does not send old messages. The job for bank transfers cancels the unpaid registrations of past events without writing to anyone.
 
 Superusers see the queue and the failed jobs in the admin, under Settings > Maintenance. Restart the worker after every update, because it keeps the old code in memory.
 
-Pages with a publication or expiry date need one more job, which the worker does not run. Start `publish_scheduled` from cron, for example every hour.
+Earlier versions needed `publish_scheduled` in cron. The worker runs it now, so remove that line from cron.
 
 ## Backup and restore
 
@@ -171,7 +184,7 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 | Command | Use |
 |---|---|
 | `check --deploy` | Check the production settings |
-| `publish_scheduled` | Publish and expire pages at their date |
+| `publish_scheduled --dryrun` | List the pages that the worker is about to publish or expire |
 | `sync_federation --dry-run` | List the partner clubs that a sync would contact |
 | `clearsessions` | Delete expired sessions |
 | `update_index` | Rebuild the search index |

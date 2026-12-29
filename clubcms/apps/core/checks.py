@@ -68,3 +68,17 @@ def member_email_language_is_known(app_configs, **kwargs):
             id="core.E003",
         )
     ]
+
+
+@register()
+def notification_age_limit_is_positive(app_configs, **kwargs):
+    """With 0 or less every notification is too old and none is sent."""
+    if settings.NOTIFICATION_MAX_AGE_HOURS > 0:
+        return []
+    return [
+        Error(
+            "NOTIFICATION_MAX_AGE_HOURS must be greater than 0.",
+            hint="Remove it to use the default of 48 hours.",
+            id="core.E004",
+        )
+    ]

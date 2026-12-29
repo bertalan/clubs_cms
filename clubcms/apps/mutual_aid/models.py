@@ -350,10 +350,12 @@ class MutualAidPage(RoutablePageMixin, Page):
 
                     create_notification(
                         notification_type="mutual_aid_request",
-                        title=f"New aid request from {aid_request.requester_name}",
-                        body=(
-                            f"{aid_request.requester_name} needs help: "
-                            f"{aid_request.get_issue_type_display()}"
+                        title=lambda: _("New aid request from {name}").format(
+                            name=aid_request.requester_name
+                        ),
+                        body=lambda: _("{name} needs help: {issue}").format(
+                            name=aid_request.requester_name,
+                            issue=aid_request.get_issue_type_display(),
                         ),
                         url=self.url + self.reverse_subpage(
                             "helper_detail", kwargs={"pk": helper.pk}
@@ -482,11 +484,13 @@ class MutualAidPage(RoutablePageMixin, Page):
                     admins = User.objects.filter(is_staff=True, is_active=True)
                     create_notification(
                         notification_type="aid_request",
-                        title="New federation access request",
-                        body=(
-                            f"{access.external_display_name} from "
-                            f"{access.source_club.name} is requesting "
-                            f"access to the mutual aid directory."
+                        title=_("New federation access request"),
+                        body=lambda: _(
+                            "{name} from {club} asks for access to the mutual aid"
+                            " directory."
+                        ).format(
+                            name=access.external_display_name,
+                            club=access.source_club.name,
                         ),
                         url="/admin/",
                         recipients=admins,

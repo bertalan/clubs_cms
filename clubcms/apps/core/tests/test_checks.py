@@ -93,6 +93,15 @@ def test_a_language_the_site_does_not_have_is_an_error(settings, language):
     assert "en, it, de, fr, es" in error.hint
 
 
+@pytest.mark.parametrize("hours, ids", [(1, []), (0, ["core.E004"]), (-48, ["core.E004"])])
+def test_an_age_limit_that_stops_every_notification_is_an_error(settings, hours, ids):
+    settings.NOTIFICATION_MAX_AGE_HOURS = hours
+
+    errors = checks.notification_age_limit_is_positive(None)
+
+    assert [error.id for error in errors] == ids
+
+
 def test_django_runs_the_checks():
     from django.core.checks.registry import registry
 
@@ -101,4 +110,5 @@ def test_django_runs_the_checks():
         checks.trusted_proxies_are_usable,
         checks.sender_is_set,
         checks.member_email_language_is_known,
+        checks.notification_age_limit_is_positive,
     } <= set(registry.get_checks())
