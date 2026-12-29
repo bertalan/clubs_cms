@@ -256,6 +256,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # --------------------------------------------------------------------------
 
 WAGTAIL_SITE_NAME = "Club CMS"
+WAGTAILADMIN_USER_LOGIN_FORM = "apps.members.login_forms.WagtailAdminLoginForm"
 WAGTAILADMIN_BASE_URL = os.environ.get(
     "WAGTAILADMIN_BASE_URL", "http://localhost:8000"
 )
