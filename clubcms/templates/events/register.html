@@ -132,31 +132,13 @@
 
             {# Passenger details (hidden until has_passenger is checked) #}
             <div id="passenger-fields" class="register-passenger-fields" hidden aria-labelledby="id_has_passenger">
-                {# Member toggle — only for authenticated users (privacy) #}
-                {% if user.is_authenticated %}
-                {% for field in form %}
-                    {% if field.name == "passenger_is_member" %}
-                {% include "includes/_form_field.html" with field=field %}
-                {% endif %}
-                {% endfor %}
-                <div id="passenger-member-select" hidden>
-                    {% for field in form %}
-                        {% if field.name == "passenger_member" %}
-                        {% include "includes/_form_field.html" with field=field %}
-                        {% endif %}
-                    {% endfor %}
-                </div>
-                {% endif %}
-
-                <div id="passenger-manual-fields">
-                    {% include "includes/_form_field.html" with field=form.passenger_first_name %}
-                    {% include "includes/_form_field.html" with field=form.passenger_last_name %}
-                    {% include "includes/_form_field.html" with field=form.passenger_email %}
-                    {% include "includes/_form_field.html" with field=form.passenger_phone %}
-                    {% include "includes/_form_field.html" with field=form.passenger_fiscal_code %}
-                    {% include "includes/_form_field.html" with field=form.passenger_birth_date %}
-                    {% include "includes/_form_field.html" with field=form.passenger_emergency_contact %}
-                </div>
+                {% include "includes/_form_field.html" with field=form.passenger_first_name %}
+                {% include "includes/_form_field.html" with field=form.passenger_last_name %}
+                {% include "includes/_form_field.html" with field=form.passenger_email %}
+                {% include "includes/_form_field.html" with field=form.passenger_phone %}
+                {% include "includes/_form_field.html" with field=form.passenger_fiscal_code %}
+                {% include "includes/_form_field.html" with field=form.passenger_birth_date %}
+                {% include "includes/_form_field.html" with field=form.passenger_emergency_contact %}
             </div>
         </fieldset>
 
@@ -204,28 +186,15 @@
     /* ── Passenger toggle ── */
     var hasPassenger = document.getElementById('id_has_passenger');
     var passengerFields = document.getElementById('passenger-fields');
-    var isMember = document.getElementById('id_passenger_is_member');
-    var memberSelect = document.getElementById('passenger-member-select');
-    var manualFields = document.getElementById('passenger-manual-fields');
 
     function togglePassenger() {
         passengerFields.hidden = !hasPassenger.checked;
         hasPassenger.setAttribute('aria-expanded', hasPassenger.checked);
     }
-    function toggleMemberMode() {
-        if (isMember) {
-            memberSelect.hidden = !isMember.checked;
-            manualFields.hidden = isMember.checked;
-        }
-    }
 
     if (hasPassenger) {
         hasPassenger.addEventListener('change', togglePassenger);
         togglePassenger();
-    }
-    if (isMember) {
-        isMember.addEventListener('change', toggleMemberMode);
-        toggleMemberMode();
     }
 
     /* ── GAP-16: Show pre-submit summary when accept_terms is checked ── */
