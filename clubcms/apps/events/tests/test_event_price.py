@@ -1,5 +1,6 @@
 """The price on the page, on the form and on the registration is one price."""
 
+import json
 import re
 import time
 from datetime import timedelta
@@ -7,9 +8,12 @@ from decimal import Decimal
 
 import pytest
 from django.utils import timezone
+from django.utils.translation import override
 from wagtail.models import Page
 
 from apps.events.models import EventRegistration, PricingTier
+from apps.events.utils import registration_totals
+from apps.factories import ClubUserFactory
 from apps.website.models import EventDetailPage
 
 pytestmark = pytest.mark.django_db
@@ -72,6 +76,13 @@ def amount(html, pattern):
 
 def page_price(html):
     return amount(html, r'class="page-event-detail__price">')
+
+
+def shown_totals(html):
+    """What the script of the form can show: one row for each number of guests."""
+    found = re.search(r'<script id="pricing-totals"[^>]*>(.*?)</script>', html, re.S)
+    assert found, "no totals from the server"
+    return json.loads(found[1])
 
 
 def post_registration(client, event, has_passenger=False, guests=0, **extra):
@@ -214,3 +225,72 @@ def test_number_of_guests_out_of_range_is_refused(client, guests):
 
     assert "guests" in response.context["form"].errors
     assert not EventRegistration.objects.exists()
+
+
+@pytest.mark.parametrize("has_passenger", [False, True], ids=["alone", "passenger"])
+@pytest.mark.parametrize("guests", [0, 1, 3, 20])
+def test_shown_total_is_the_stored_total(client, active_member, guests, has_passenger):
+    event = make_event(TIERS["small tier"], EARLY_BIRD["before"])
+    client.force_login(active_member)
+    html = client.get(event.url + "register/").content.decode()
+    row = shown_totals(html)[guests]
+
+    registration = register(client, event, has_passenger=has_passenger, guests=guests)
+
+    shown = row["with_passenger" if has_passenger else "total"]
+    assert Decimal(shown) == registration.payment_amount > 0
+
+
+def test_totals_use_the_decimal_sign_of_the_language():
+    pricing = {"final_price": Decimal("16.58"), "passenger_price": Decimal("11.49")}
+
+    with override("it"):
+        row = registration_totals(pricing)[2]
+
+    assert row == {"guests": "33,16", "total": "49,74", "with_passenger": "61,23"}
+
+
+def test_rule_higher_time_discount_plus_member_discount(client):
+    """Tier 5% and early bird 20% do not add up; the member adds 10%: 30%."""
+    event = make_event(
+        TIERS["small tier"], EARLY_BIRD["before"], base_fee=Decimal("100.00")
+    )
+    member = ClubUserFactory(membership_expiry=(NOW + timedelta(days=90)).date())
+    client.force_login(member)
+
+    assert page_price(client.get(event.url).content.decode()) == Decimal("70.00")
+    assert register(client, event).payment_amount == Decimal("70.00")
+
+
+def test_every_accepted_number_of_guests_has_a_total(client):
+    html = client.get(make_event().url + "register/").content.decode()
+
+    accepted = int(re.search(r'name="guests"[^>]*max="(\d+)"', html)[1])
+    assert len(shown_totals(html)) == accepted + 1
+
+
+def test_script_of_the_form_does_not_calculate(client):
+    html = client.get(make_event().url + "register/").content.decode()
+    script = html[html.index("function updateTotal"):]
+    script = script[: script.index("</script>")]
+
+    assert not re.search(r"toFixed|parseFloat|Number\(", html)
+    assert not re.search(r"[*]\s*[\w(]|\+=|-=", re.sub(r"/[*].*?[*]/", "", script, flags=re.S))
+
+
+def test_price_that_changed_after_the_page_was_opened_is_shown_first(client):
+    event = make_event(early_bird=EARLY_BIRD["before"])
+    url = event.url + "register/"
+    opened = re.search(r'name="price_shown" value="([^"]+)"', client.get(url).content.decode())[1]
+    EventDetailPage.objects.filter(pk=event.pk).update(early_bird_deadline=NOW - HOUR)
+
+    response = post_registration(client, event, price_shown=opened)
+
+    html = response.content.decode()
+    assert response.status_code == 200
+    assert not EventRegistration.objects.exists()
+    assert "The price has changed" in html
+    assert amount(html, 'id="review-per-person">') == Decimal("25.50")
+
+    now = re.search(r'name="price_shown" value="([^"]+)"', html)[1]
+    assert register(client, event, price_shown=now).payment_amount == Decimal("25.50")

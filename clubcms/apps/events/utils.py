@@ -9,6 +9,7 @@ from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.utils import timezone
+from django.utils.formats import number_format
 from django.utils.translation import gettext_lazy as _
 
 # Extra people one registration can bring, not counting the passenger.
@@ -158,6 +159,37 @@ def calculate_price(event_page, user=None):
         "member_price": _discounted(base_fee, time_discount + event_member_discount),
         "passenger_price": _calculate_passenger_price(event_page, user),
     }
+
+
+def registration_total(pricing, guests=0, has_passenger=False):
+    """Return the amount of a registration: the only place that adds the prices."""
+    total = pricing["final_price"] * (1 + guests)
+    return total + pricing["passenger_price"] if has_passenger else total
+
+
+def registration_totals(pricing):
+    """
+    Return the amounts the registration form can show, ready to print.
+
+    One row for each number of guests, so the script of the page chooses a
+    row and never calculates.
+    """
+    return [
+        {
+            name: number_format(amount, decimal_pos=2)
+            for name, amount in {
+                "guests": registration_total(pricing, guests) - pricing["final_price"],
+                "total": registration_total(pricing, guests),
+                "with_passenger": registration_total(pricing, guests, has_passenger=True),
+            }.items()
+        }
+        for guests in range(MAX_GUESTS + 1)
+    ]
+
+
+def price_key(pricing):
+    """Return the prices as the form sends them back, to notice a change."""
+    return f"{pricing['final_price']} {pricing['passenger_price']}"
 
 
 def _calculate_passenger_price(event_page, user=None):

@@ -267,7 +267,9 @@ Member price:   base_fee * (1 - member_discount/100)
 Both combined:  base_fee * (1 - (time_discount + member_discount)/100)
 ```
 
-The event page, the registration form, the amount charged and the emails use the same price, rounded to the cent.
+The early bird and the pricing tier do not add up: the higher one applies, then the member discount is added. For example, a 20% early bird, a 5% tier and a 10% member discount give 30% off.
+
+The event page, the registration form, the amount charged and the emails use the same price, rounded to the cent. If the price changes while the form is open, the member sees the new price before confirming.
 
 ### Event Features
 
