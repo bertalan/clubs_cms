@@ -6,52 +6,56 @@ images of membership cards. The images hold personal data: they are built in
 memory for each request and never saved under MEDIA_ROOT, which is public.
 """
 
+import re
 from io import BytesIO
 
 import barcode
 import qrcode
 from barcode.errors import BarcodeError
 from barcode.writer import ImageWriter
+from django.db import transaction
 from django.utils import timezone
 
 
-def generate_card_number(user):
+def card_number_prefix():
+    """Return the prefix set in the settings of the default site."""
+    from wagtail.models import Site
+
+    from apps.website.models import SiteSettings
+
+    site = Site.objects.filter(is_default_site=True).first()
+    settings = SiteSettings.for_site(site) if site else SiteSettings()
+    return settings.card_number_prefix
+
+
+def generate_card_number(year=None):
     """
-    Generate a card number in YYYY-NNNN format.
+    Return a new card number, PREFIX-YYYY-NNNN: the only place that makes one.
 
-    Uses the membership_date year (or current year if not set)
-    and a zero-padded sequential number based on existing cards
-    in the same year.
-
-    Args:
-        user: ClubUser instance.
-
-    Returns:
-        str: Card number in 'YYYY-NNNN' format.
+    The row of the sequence stays locked while the number is chosen, so
+    parallel requests get different numbers. A number is never given twice,
+    even if the member who had it is deleted. Numbers written by hand or by
+    the old generators are counted too.
     """
-    from apps.members.models import ClubUser
+    from apps.members.models import CardNumberSequence, ClubUser
 
-    year = user.membership_date.year if user.membership_date else timezone.now().year
-    year_str = str(year)
+    prefix = card_number_prefix()
+    year = year or timezone.localdate().year
+    stem = f"{prefix}-{year}-" if prefix else f"{year}-"
 
-    # Find the highest existing card number for this year
-    existing = (
-        ClubUser.objects.filter(card_number__startswith=f"{year_str}-")
-        .exclude(pk=user.pk)
-        .values_list("card_number", flat=True)
-    )
-
-    max_seq = 0
-    for cn in existing:
-        try:
-            seq = int(cn.split("-")[1])
-            if seq > max_seq:
-                max_seq = seq
-        except (IndexError, ValueError):
-            continue
-
-    new_seq = max_seq + 1
-    return f"{year_str}-{new_seq:04d}"
+    with transaction.atomic():
+        CardNumberSequence.objects.get_or_create(prefix=prefix, year=year)
+        sequence = CardNumberSequence.objects.select_for_update().get(
+            prefix=prefix, year=year
+        )
+        # Up to 9 digits: a longer number written by hand is not a sequence.
+        used = ClubUser.objects.filter(
+            card_number__regex=rf"^{re.escape(stem)}[0-9]{{1,9}}$"
+        ).values_list("card_number", flat=True)
+        highest = max((int(number.removeprefix(stem)) for number in used), default=0)
+        sequence.last_number = max(sequence.last_number, highest) + 1
+        sequence.save(update_fields=["last_number"])
+    return f"{stem}{sequence.last_number:04d}"
 
 
 def card_name(user):

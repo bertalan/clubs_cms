@@ -6,6 +6,7 @@ Access in templates via ``{{ settings.website.SiteSettings }}``.
 """
 
 from django.conf import settings as django_settings
+from django.core.validators import RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -70,6 +71,17 @@ class SiteSettings(BaseSiteSetting):
         help_text=_(
             "Used by search engines for pages that have no search "
             "description of their own."
+        ),
+    )
+
+    card_number_prefix = models.CharField(
+        max_length=10, blank=True, default="AQR",
+        validators=[RegexValidator(r"^[A-Za-z0-9]*\Z", _("Use only letters and digits."))],
+        verbose_name=_("Card number prefix"),
+        help_text=_(
+            "First part of the numbers of new membership cards. Example: AQR "
+            "gives AQR-2026-0001. Leave empty to have only year and number. "
+            "Cards already issued keep their number."
         ),
     )
 
@@ -399,6 +411,7 @@ class SiteSettings(BaseSiteSetting):
                     FieldPanel("site_name"),
                     FieldPanel("tagline"),
                     FieldPanel("description"),
+                    FieldPanel("card_number_prefix"),
                 ],
                 heading=_("General"),
             ),

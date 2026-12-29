@@ -467,7 +467,8 @@ class ClubUser(AbstractUser):
         Returns True if card was issued, False if user already has an active card.
         """
         from django.utils import timezone
-        import random
+
+        from apps.members.utils import generate_card_number
 
         # Don't re-issue if already has active card (unless forcing)
         if self.card_number and self.card_status == "active" and self.is_active_member and not force_new:
@@ -475,13 +476,7 @@ class ClubUser(AbstractUser):
 
         # Generate new card number if needed or forcing new card
         if not self.card_number or force_new:
-            year = timezone.now().year
-            # Generate unique sequence
-            existing = ClubUser.objects.filter(
-                card_number__startswith=f"AQR-{year}-"
-            ).count()
-            seq = existing + 1001
-            self.card_number = f"AQR-{year}-{seq:04d}"
+            self.card_number = generate_card_number()
 
         # Set membership dates
         today = timezone.localdate()
@@ -521,6 +516,24 @@ class ClubUser(AbstractUser):
         self.membership_expiry = base_date + timezone.timedelta(days=validity_days)
         self.save()
         return True
+
+
+class CardNumberSequence(models.Model):
+    """The last card number given for a prefix and a year."""
+
+    prefix = models.CharField(max_length=10, blank=True, editable=False)
+    year = models.PositiveIntegerField(editable=False)
+    last_number = models.PositiveIntegerField(default=0, editable=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["prefix", "year"], name="unique_card_number_sequence"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.prefix} {self.year}: {self.last_number}"
 
 
 # ---------------------------------------------------------------------------
@@ -610,6 +623,8 @@ class MembershipRequest(models.Model):
         from django.utils import timezone
         from datetime import timedelta
 
+        from apps.members.utils import generate_card_number
+
         if self.status != "pending":
             return False
 
@@ -618,10 +633,7 @@ class MembershipRequest(models.Model):
 
         # Generate card number if needed
         if not self.user.card_number:
-            import random
-            year = timezone.now().year
-            seq = random.randint(1000, 9999)
-            self.user.card_number = f"AQR-{year}-{seq}"
+            self.user.card_number = generate_card_number()
 
         # Set membership dates if not set
         if not self.user.membership_date:
