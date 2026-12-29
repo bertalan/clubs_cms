@@ -257,6 +257,25 @@ def test_photo_upload_event_choices(events, board):
     assert not PhotoUploadForm().fields["event"].queryset.exists()
 
 
+def test_places_index_shows_members_the_places_reserved_for_them(home, client):
+    index = home.add_child(instance=PlaceIndexPage(title="Places", slug="rp-places"))
+    for title, live in (("Piazza", True), ("Magazzino", True), ("Bozza", False)):
+        page = index.add_child(instance=PlacePage(
+            title=title, slug=title.lower(), live=live, latitude="45.1", longitude="9.1"))
+        if title == "Magazzino":
+            restrict(page, LOGIN)
+
+    def shown():
+        context = client.get(index.url, HTTP_HOST="localhost").context
+        on_map = [f["properties"]["name"] for f in json.loads(context["places_geojson"])["features"]]
+        assert on_map == [place.title for place in context["places"]]
+        return on_map
+
+    assert shown() == ["Piazza"]
+    client.force_login(ClubUserFactory())
+    assert shown() == ["Magazzino", "Piazza"]
+
+
 # ---------------------------------------------------------------------------
 # Calendar files, favorites, federation
 # ---------------------------------------------------------------------------
