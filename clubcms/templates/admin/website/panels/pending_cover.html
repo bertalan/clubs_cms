@@ -1,0 +1,6 @@
+{% load i18n %}
+<p>
+    {% trans "The author sent this cover image. It is not public: it is added to the page when you publish it, unless you choose another cover image below." %}
+    {% if queue_url %}<a href="{{ queue_url }}">{% trans "To publish the page without it, reject the image in the photo moderation queue." %}</a>{% endif %}
+</p>
+<img src="{% url 'photo_upload_preview' upload.pk %}" alt="{{ upload.title }}" width="300">
