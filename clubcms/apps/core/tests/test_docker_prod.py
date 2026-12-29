@@ -243,14 +243,17 @@ def test_the_container_stops_when_the_cache_table_cannot_be_made(tmp_path):
     assert "createcachetable is broken" in result.stderr
 
 
-def _run_script(tmp_path, name, pg_dump, docker=""):
+def _run_script(tmp_path, name, pg_dump, docker="", args=None):
     """
     Run deploy/<name> in tmp_path. docker, git and sleep are stubs that list their calls.
 
     ``docker`` has more cases for the docker stub, such as a command that fails.
     """
+    if args is None:
+        args = ["--apply"] if name == "deploy.sh" else []
     shutil.copytree(Path(settings.BASE_DIR) / "deploy", tmp_path / "deploy")
     calls = tmp_path / "calls"
+    calls.touch()
     stubs = {
         "docker": f'''case "$*" in
             {docker}
@@ -268,7 +271,7 @@ def _run_script(tmp_path, name, pg_dump, docker=""):
         stub.chmod(0o755)
 
     result = subprocess.run(
-        ["bash", f"deploy/{name}"],
+        ["bash", f"deploy/{name}", *args],
         cwd=tmp_path,
         env={"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}"},
         stdout=subprocess.PIPE,
@@ -276,7 +279,39 @@ def _run_script(tmp_path, name, pg_dump, docker=""):
         text=True,
         timeout=60,
     )
-    return result, calls.read_text(), list((tmp_path / "backups").iterdir())
+    return result, calls.read_text(), list(tmp_path.glob("backups/*"))
+
+
+def test_the_docker_deploy_changes_nothing_without_apply(tmp_path):
+    result, calls, _ = _run_script(tmp_path, "deploy.sh", DUMP, args=[])
+
+    assert result.returncode == 0, result.stdout
+    assert str(tmp_path) in result.stdout
+    assert "Nothing was changed" in result.stdout
+    assert "deploy/deploy.sh --apply" in result.stdout
+    assert calls == ""
+    assert {path.name for path in tmp_path.iterdir()} == {"bin", "calls", "deploy"}
+
+
+def test_the_dry_run_lists_the_steps_of_the_docker_deploy(tmp_path):
+    (tmp_path / "dry").mkdir()
+    (tmp_path / "real").mkdir()
+    dry, _, _ = _run_script(tmp_path / "dry", "deploy.sh", DUMP, args=[])
+    real, _, _ = _run_script(tmp_path / "real", "deploy.sh", DUMP)
+
+    steps = re.findall(r"\[\d/7\] [^.\n]+", real.stdout)
+    assert len(steps) == 7
+    assert re.findall(r"\[\d/7\] [^.\n]+", dry.stdout) == steps
+
+
+@pytest.mark.parametrize("args", [["--aply"], ["--apply", "now"], ["--force"]], ids=" ".join)
+def test_the_docker_deploy_stops_at_an_unknown_option(tmp_path, args):
+    result, calls, backups = _run_script(tmp_path, "deploy.sh", DUMP, args=args)
+
+    assert result.returncode == 2
+    assert "Usage: " in result.stdout
+    assert calls == ""
+    assert backups == []
 
 
 both_scripts = pytest.mark.parametrize("name", ["deploy.sh", "backup.sh"])
