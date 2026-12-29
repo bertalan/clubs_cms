@@ -6,7 +6,7 @@ waitlist promotion logic, and EventsAreaPage URL resolution.
 """
 
 from datetime import timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -88,44 +88,71 @@ def calculate_current_tier(event_page):
 # ---------------------------------------------------------------------------
 
 
+def _discounted(amount, percent):
+    """Take a percentage off, rounded to the cent: what is shown is what is paid."""
+    price = amount * (100 - min(percent, 100)) / Decimal(100)
+    return price.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _early_bird_discount(event_page):
+    """Return the early-bird percentage, 0 once its deadline has passed."""
+    deadline = getattr(event_page, "early_bird_deadline", None)
+    if not deadline or timezone.now() > deadline:
+        return 0
+    return getattr(event_page, "early_bird_discount", 0) or 0
+
+
 def calculate_price(event_page, user=None):
     """
-    Calculate the final price for an event registration.
+    Calculate the price of an event for this user (None for a guest).
 
-    Applies the active tier discount first, then the member discount
-    on the remaining amount.  Discounts are capped at 100%.
+    The only place where the price is computed: the event page, the
+    registration form, the stored amount and the emails all use it.
+
+    The early bird and the pricing tier are both discounts on time, so they
+    do not add up: the higher one applies.  The member discount is added to
+    it.  Discounts are capped at 100%.
 
     Returns a dict with:
         - base_fee: Decimal
-        - tier: PricingTier or None
+        - tier: PricingTier or None (also None when the early bird wins)
         - tier_discount_percent: int
+        - early_bird_discount_percent: int (0 when the tier wins)
         - member_discount_percent: int
         - total_discount_percent: int (capped at 100)
         - final_price: Decimal
+        - member_price: Decimal, what a member without a better plan pays
+        - passenger_price: Decimal
     """
     base_fee = Decimal(str(event_page.base_fee or 0))
 
     tier = calculate_current_tier(event_page)
     tier_discount = tier.discount_percent if tier else 0
+    early_bird = _early_bird_discount(event_page)
+    if early_bird and early_bird > tier_discount:
+        tier, tier_discount = None, 0
+    else:
+        early_bird = 0
+    time_discount = tier_discount + early_bird
 
+    event_member_discount = getattr(event_page, "member_discount_percent", 0) or 0
     member_discount = 0
-    if user and hasattr(user, "is_active_member") and user.is_active_member:
+    if user and getattr(user, "is_active_member", False):
         # Use the higher of event member_discount_percent and user max_discount_percent
-        event_member_discount = getattr(event_page, "member_discount_percent", 0) or 0
         user_max_discount = getattr(user, "max_discount_percent", 0) or 0
         member_discount = max(event_member_discount, user_max_discount)
 
-    total_discount = min(tier_discount + member_discount, 100)
-    discount_amount = base_fee * Decimal(total_discount) / Decimal(100)
-    final_price = max(base_fee - discount_amount, Decimal("0.00"))
+    total_discount = min(time_discount + member_discount, 100)
 
     return {
         "base_fee": base_fee,
         "tier": tier,
         "tier_discount_percent": tier_discount,
+        "early_bird_discount_percent": early_bird,
         "member_discount_percent": member_discount,
         "total_discount_percent": total_discount,
-        "final_price": final_price,
+        "final_price": _discounted(base_fee, total_discount),
+        "member_price": _discounted(base_fee, time_discount + event_member_discount),
         "passenger_price": _calculate_passenger_price(event_page, user),
     }
 
@@ -146,11 +173,10 @@ def _calculate_passenger_price(event_page, user=None):
         passenger_fee = Decimal(str(event_page.base_fee or 0))
 
     discount = 0
-    if user and hasattr(user, "is_active_member") and user.is_active_member:
+    if user and getattr(user, "is_active_member", False):
         discount = getattr(event_page, "passenger_member_discount_percent", 0) or 0
 
-    discount_amount = passenger_fee * Decimal(discount) / Decimal(100)
-    return max(passenger_fee - discount_amount, Decimal("0.00"))
+    return _discounted(passenger_fee, discount)
 
 
 # ---------------------------------------------------------------------------

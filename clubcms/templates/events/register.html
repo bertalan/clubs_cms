@@ -44,6 +44,12 @@
                 <span>-{{ pricing.tier_discount_percent }}%</span>
             </div>
             {% endif %}
+            {% if pricing.early_bird_discount_percent %}
+            <div class="register-pricing__row register-pricing__row--discount">
+                <span>{% trans "Early bird" %}</span>
+                <span>-{{ pricing.early_bird_discount_percent }}%</span>
+            </div>
+            {% endif %}
             {% if pricing.member_discount_percent %}
             <div class="register-pricing__row register-pricing__row--discount">
                 <span>{% trans "Member discount" %}</span>

@@ -262,10 +262,12 @@ The system automatically calculates prices:
 
 ```
 Standard price: base_fee
-Early bird:     base_fee * (1 - early_bird_discount/100)  [before deadline]
-Member price:   base_fee * (1 - member_discount_percent/100)
-Both combined:  base_fee * (1 - early_bird/100) * (1 - member/100)
+Time discount:  the higher of early bird (until its deadline) and active pricing tier
+Member price:   base_fee * (1 - member_discount/100)
+Both combined:  base_fee * (1 - (time_discount + member_discount)/100)
 ```
+
+The event page, the registration form, the amount charged and the emails use the same price, rounded to the cent.
 
 ### Event Features
 
