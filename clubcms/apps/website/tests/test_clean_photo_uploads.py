@@ -351,19 +351,98 @@ def test_cover_of_a_waiting_contribution_becomes_private(clean):
     assert page.get_latest_revision_as_object().cover_image == page.cover_image
 
 
-@pytest.mark.parametrize("case", ["published", "unpublished", "written by staff"])
-def test_covers_that_nobody_has_to_approve_stay(clean, case):
-    page = _older_draft(
-        live=case == "published",
-        first_published_at=None if case == "written by staff" else timezone.now(),
+def test_position_of_a_waiting_cover_is_kept_for_its_author_too(clean):
+    page = _older_draft()
+
+    assert "Authors to ask: 1" in clean()
+    clean("--apply")
+
+    upload = page.cover_upload
+    assert _position(upload) == (LATITUDE, LONGITUDE, _in_90_days())
+    assert upload.is_pending
+
+
+@pytest.mark.parametrize("live", [True, False], ids=["published", "unpublished"])
+def test_cover_of_a_published_contribution_loses_its_position(clean, live):
+    page = _older_draft(live=live, first_published_at=timezone.now())
+    image = page.cover_image
+    public_paths = [
+        Path(image.file.path),
+        Path(image.get_rendition("fill-300x200").file.path),
+    ]
+    content = public_paths[0].read_bytes()
+
+    output = clean()
+    assert f"Page {page.pk}, image {image.pk}" in output
+    assert "Published photos with a position in the file: 1" in output
+    assert "Authors to ask: 1" in output
+    assert "45.5" not in output and "9.25" not in output
+    assert public_paths[0].read_bytes() == content
+    assert not PhotoUpload.objects.exists() and not mail.outbox
+
+    clean("--apply")
+
+    page.refresh_from_db()
+    assert page.cover_image == image and page.live == live
+    assert not any(path.exists() for path in public_paths)
+    with page.cover_image.file.open("rb") as photo:
+        assert not has_gps(photo)
+    upload = PhotoUpload.objects.get()
+    assert (upload.page_id, upload.image, upload.uploaded_by) == (
+        page.pk,
+        image,
+        page.owner,
     )
-    if case == "written by staff":
-        page.save_revision(user=page.owner)
+    assert upload.is_approved
+    assert _position(upload) == (LATITUDE, LONGITUDE, _in_90_days())
+    (message,) = mail.outbox
+    assert message.to == [page.owner.email]
 
     assert "Nothing to clean" in clean("--apply")
 
+
+def test_published_cover_shared_by_two_pages_is_cleaned_once(clean):
+    page = _older_draft(live=True, first_published_at=timezone.now())
+    _older_draft(
+        page.cover_image,
+        live=True,
+        first_published_at=timezone.now(),
+        owner=page.owner,
+    )
+
+    for output in (clean(), clean("--apply")):
+        assert "Published photos with a position in the file: 1" in output
+        assert "Other public images with a position in the file: 0" in output
+    assert PhotoUpload.objects.count() == 1
+
+
+def test_published_cover_without_a_position_is_not_touched(clean):
+    image = ImageFactory()
+    page = _older_draft(image, live=True, first_published_at=timezone.now())
+    image.uploaded_by_user = page.owner
+    image.save()
+
+    assert "Nothing to clean" in clean("--apply")
+
+    image.refresh_from_db()
+    assert Path(image.file.path).exists() and not PhotoUpload.objects.exists()
+
+
+@pytest.mark.parametrize("live", [True, False], ids=["published", "draft"])
+def test_images_of_the_staff_are_only_counted(clean, live):
+    page = _older_draft(
+        live=live, first_published_at=timezone.now() if live else None
+    )
+    page.save_revision(user=page.owner)
+    content = Path(page.cover_image.file.path).read_bytes()
+
+    output = clean("--apply")
+
+    assert "Nothing to clean" in output and "Authors to ask: 0" in output
+    assert "Other public images with a position in the file: 1" in output
     page.refresh_from_db()
-    assert page.cover_image and Path(page.cover_image.file.path).exists()
+    assert Path(page.cover_image.file.path).read_bytes() == content
+    assert not PhotoUpload.objects.exists()
 
 
 def test_cover_used_elsewhere_is_kept_and_reported(clean):

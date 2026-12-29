@@ -50,12 +50,16 @@ Only the author and the staff see a saved position, in "My uploads" and in the m
 queue. No public page, feed or search shows it. The author can delete it at any time.
 Rejecting the photo or deleting the member deletes it too.
 
-For the photos sent before this choice existed, `clean_photo_uploads --apply` moves the
-position from the file to the database and sends each author one notice. The author has 90
-days to keep or delete it, in "My uploads", and until then is the only one who sees it. A
-position without an answer is deleted by a daily job, and is no longer shown after the
-deadline even if the job does not run. Run the command without `--apply` first: it lists what
-it would do.
+For the photos and the cover images sent before this choice existed, `clean_photo_uploads
+--apply` moves the position from the file to the database and sends each author one notice.
+The author has 90 days to keep or delete it, in "My uploads", and until then is the only one
+who sees it. A position without an answer is deleted by a daily job, and is no longer shown
+after the deadline even if the job does not run. Run the command without `--apply` first: it
+lists what it would do.
+
+These rules are for the photos of members. An image that the staff add in the admin keeps the
+data of its file, position included. `clean_photo_uploads` counts these images and does not
+change them.
 
 ### After the approval
 

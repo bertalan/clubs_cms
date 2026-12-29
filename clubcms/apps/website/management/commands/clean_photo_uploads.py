@@ -9,8 +9,10 @@ data, before anybody approved them. This command
 - deletes the Wagtail image of rejected photos, keeping the record;
 - does the same as for waiting photos with the cover image of the contributions
   that nobody has published yet: publishing the page makes it public again;
-- replaces the file of the approved photos that carry a GPS position with a copy
-  without metadata.
+- replaces the file of the approved photos, and of the cover images of published
+  contributions, that carry a GPS position with a copy without metadata;
+- counts the other images of the library with a GPS position, for the staff to
+  decide. It does not change them.
 
 The position of a waiting or approved photo is saved for its author only, who has
 90 days to confirm it, and one notice tells each author. The output never shows
@@ -28,8 +30,9 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.db.models import CharField, Exists, F, OuterRef
+from django.db.models import CharField, Exists, F, OuterRef, Q
 from django.db.models.functions import Cast
+from wagtail.images import get_image_model
 from wagtail.models import Page, ReferenceIndex, Revision
 
 from apps.core.images import clean_photo, clean_public_image, has_gps
@@ -53,7 +56,9 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         apply = options["apply"]
-        self.to_confirm = []  # uploads with a position found in this run
+        self.to_ask = set()  # authors of the positions found in this run
+        self.covers = set()  # images of contributions, already dealt with
+        self.unreadable = 0
         photos = PhotoUpload.objects.filter(is_approved=False, image__isnull=False)
         found = self._each(photos, "image", self._hide_photo, apply)
 
@@ -62,20 +67,34 @@ class Command(BaseCommand):
         signed_by_owner = Revision.page_revisions.filter(
             object_id=Cast(OuterRef("pk"), CharField()), user=OuterRef("owner")
         )
-        for model in (NewsPage, EventDetailPage):
-            contributions = model.objects.filter(
+        never_published = Q(live=False, first_published_at=None)
+        contributions = [
+            model.objects.filter(
                 ~Exists(signed_by_owner),
-                live=False,
-                first_published_at=None,
                 cover_image__uploaded_by_user=F("owner"),
                 cover_upload=None,
             )
-            found += self._each(contributions, "cover_image", self._hide_cover, apply)
-        found += self._move_positions(apply)
+            for model in (NewsPage, EventDetailPage)
+        ]
+        for pages in contributions:
+            waiting = pages.filter(never_published)
+            found += self._each(waiting, "cover_image", self._hide_cover, apply)
+
+        approved = PhotoUpload.objects.filter(is_approved=True, image__isnull=False)
+        published = self._move_positions(approved, "image", apply)
+        for pages in contributions:
+            pages = pages.exclude(never_published)
+            published += self._move_positions(pages, "cover_image", apply)
+        self.stdout.write(f"Published photos with a position in the file: {published}")
+        found += published
+
+        self._count_other_images()
+        if self.unreadable:
+            self.stdout.write(f"Published photos that cannot be read: {self.unreadable}")
 
         # Last, and from the database: a run that stops earlier tells nobody, and
         # the next one tells everybody.
-        authors = list(authors_to_ask(self.to_confirm))
+        authors = list(authors_to_ask(self.to_ask))
         self.stdout.write(f"Authors to ask: {len(authors)}")
         if apply:
             for author in authors:
@@ -126,11 +145,17 @@ class Command(BaseCommand):
         return "rejected, delete the image"
 
     def _hide_cover(self, page, image, apply):
-        photo = self._clean_copy(image)
+        upload = PhotoUpload(
+            title=image.title,
+            file=self._clean_copy(image),
+            uploaded_by=page.owner,
+            page=page,
+        )
+        self._take_position(upload, image)
+        self._note(upload)
+        self.covers.add(image.pk)
         if apply:
-            PhotoUpload.objects.create(
-                title=image.title, file=photo, uploaded_by=page.owner, page=page
-            )
+            upload.save()
             image.delete()  # also empties the field of the page
         return "cover waiting for approval, move to the private storage"
 
@@ -145,34 +170,44 @@ class Command(BaseCommand):
 
     def _note(self, upload):
         if upload.position_confirm_by:
-            self.to_confirm.append(upload.pk)
+            self.to_ask.add(upload.uploaded_by_id)
 
-    def _move_positions(self, apply):
+    def _has_position(self, image):
+        try:
+            with image.file.open("rb") as photo:
+                return has_gps(photo)
+        except Exception:  # missing, or damaged in many different ways
+            self.unreadable += 1
+            return False
+
+    def _move_positions(self, queryset, field, apply):
         """Take the position out of the published photos; return how many had one."""
-        found = unreadable = 0
-        approved = PhotoUpload.objects.filter(is_approved=True, image__isnull=False)
-        for pk in list(approved.order_by("pk").values_list("pk", flat=True)):
+        found = 0
+        for pk in list(queryset.order_by("pk").values_list("pk", flat=True)):
             # One transaction for the position and the new file: the old file is
             # deleted only after both are saved.
             with transaction.atomic():
-                upload = approved.select_for_update(of=("self",)).filter(pk=pk).first()
-                if upload is None:
+                row = queryset.select_for_update(of=("self",)).filter(pk=pk).first()
+                if row is None:
                     continue
-                image = upload.image
-                try:
-                    with image.file.open("rb") as photo:
-                        if not has_gps(photo):
-                            continue
-                except Exception:  # missing, or damaged in many different ways
-                    unreadable += 1
+                image = getattr(row, field)
+                if isinstance(row, PhotoUpload):
+                    name, upload = "Upload", row
+                elif image.pk in self.covers:  # shared with a translation
+                    continue
+                else:
+                    name, upload = "Page", self._cover_record(row, image)
+                    self.covers.add(image.pk)
+                if not self._has_position(image):
                     continue
                 found += 1
-                line = f"Upload {pk}, image {image.pk}: "
+                line = f"{name} {pk}, image {image.pk}: "
                 try:
                     self._take_position(upload, image)
                     if apply:
                         clean_public_image(image)
-                        upload.save(update_fields=upload.POSITION_FIELDS)
+                        if upload.position_confirm_by:
+                            upload.save()
                     else:
                         self._clean_copy(image)
                     self._note(upload)
@@ -180,10 +215,29 @@ class Command(BaseCommand):
                 except (OSError, ValidationError):
                     line += "kept, the file with a position cannot be cleaned"
                 self.stdout.write(line)
-        self.stdout.write(f"Published photos with a position in the file: {found}")
-        if unreadable:
-            self.stdout.write(f"Published photos that cannot be read: {unreadable}")
         return found
+
+    def _cover_record(self, page, image):
+        """The record that shows a published cover, and its place, to its author."""
+        return PhotoUpload(
+            title=image.title,
+            image=image,
+            uploaded_by=page.owner,
+            page=page,
+            is_approved=True,
+            approved_at=page.first_published_at,
+        )
+
+    def _count_other_images(self):
+        """Count, without changing them, the images that no member sent for approval."""
+        others = get_image_model().objects.filter(photo_uploads=None)
+        count = sum(
+            self._has_position(image)
+            for image in others.exclude(pk__in=self.covers).iterator()
+        )
+        self.stdout.write(
+            f"Other public images with a position in the file: {count} (not changed)"
+        )
 
     def _other_uses(self, image, row):
         """Where the image appears, apart from the upload or page it came with."""

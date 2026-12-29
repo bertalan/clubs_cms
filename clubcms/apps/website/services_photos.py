@@ -31,19 +31,20 @@ def delete_expired_positions():
     logger.info("Deleted %s photo positions that were not confirmed", count)
 
 
-def authors_to_ask(upload_ids=()):
+def authors_to_ask(author_ids=()):
     """
     Active authors with a position to confirm who have not received the notice.
 
-    ``upload_ids`` adds uploads whose position is not in the database yet.
+    ``author_ids`` adds authors of positions that are not in the database yet.
     """
-    waiting = PhotoUpload.objects.filter(
-        Q(position_confirm_by__gte=timezone.localdate()) | Q(pk__in=upload_ids)
-    )
+    waiting = PhotoUpload.objects.filter(position_confirm_by__gte=timezone.localdate())
     told = NotificationQueue.objects.filter(notification_type=NOTICE)
     return (
         get_user_model()
-        .objects.filter(is_active=True, pk__in=waiting.values("uploaded_by"))
+        .objects.filter(
+            Q(pk__in=waiting.values("uploaded_by")) | Q(pk__in=author_ids),
+            is_active=True,
+        )
         .exclude(pk__in=told.values("recipient"))
         .order_by("pk")
     )
@@ -59,7 +60,7 @@ def ask_author(author):
         notification_type=NOTICE,
         title=_("Do you want to keep the place of your photos?"),
         body=_(
-            "Some photos you sent to the gallery contained the place where they were "
+            "Some photos you sent to the site contained the place where they were "
             "taken. The place is no longer in the published files: it is saved in the "
             "site, and only you see it. In your uploads you can choose to keep it or "
             "to delete it. If you do not answer by %(date)s, it is deleted."
