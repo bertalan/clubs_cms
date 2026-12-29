@@ -15,6 +15,7 @@ from collections import defaultdict
 from django.db import models, transaction
 from django.db.models.signals import m2m_changed, post_save, pre_delete
 from django.dispatch import receiver
+from django.utils.translation import gettext_lazy as _
 from wagtail.models import Locale, Page, PageViewRestriction
 from wagtail.signals import copy_for_translation_done, post_page_move
 
@@ -27,10 +28,16 @@ class RestrictionCopy(models.Model):
     """Marks a restriction that this module, not the staff, put on a translation."""
 
     original = models.ForeignKey(
-        PageViewRestriction, on_delete=models.CASCADE, related_name="copies"
+        PageViewRestriction,
+        on_delete=models.CASCADE,
+        related_name="copies",
+        verbose_name=_("Restriction of the original page"),
     )
     copy = models.OneToOneField(
-        PageViewRestriction, on_delete=models.CASCADE, related_name="copied_from"
+        PageViewRestriction,
+        on_delete=models.CASCADE,
+        related_name="copied_from",
+        verbose_name=_("Restriction of the translation"),
     )
 
 
