@@ -30,6 +30,8 @@ _FORMATS = {
 }
 _PROGRESSIVE_JPEG_PART = 2  # keeps the data of the whole image in memory
 PHOTO_MIME_TYPES = [mime_type for mime_type, _ext, _part in _FORMATS.values()]
+# A JPEG file with several pictures, made by some phones: only the first is kept.
+_FORMATS["MPO"] = _FORMATS["JPEG"]
 
 
 def _check_header(uploaded_file):
@@ -101,7 +103,7 @@ def clean_photo(uploaded_file):
     _check_header(uploaded_file)
     try:
         with Image.open(uploaded_file) as img:
-            img_format = img.format
+            img_format = "JPEG" if img.format == "MPO" else img.format
             extension = _FORMATS[img_format][1]
             # First of all, because every other step needs memory for the pixels.
             _shrink(img)

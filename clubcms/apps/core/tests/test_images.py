@@ -96,6 +96,39 @@ def test_clean_photo_refuses_what_it_cannot_read(content):
         clean_photo(_upload(content))
 
 
+def _mpo(first, second):
+    """A JPEG file with two pictures, as some phones make."""
+    exif = first.info.get("exif", b"")
+    return _bytes(first, "MPO", save_all=True, append_images=[second], exif=exif)
+
+
+def test_jpeg_with_several_pictures_keeps_only_the_first():
+    with Image.open(io.BytesIO(tagged_photo())) as img:
+        content = _mpo(img, Image.new("RGB", (40, 20), "lime"))
+    with Image.open(io.BytesIO(content)) as img:
+        assert (img.format, img.n_frames) == ("MPO", 2)
+    assert has_gps(io.BytesIO(content))
+
+    validate_photo(_upload(content))
+    photo = clean_photo(_upload(content))
+
+    assert photo.name.endswith(".jpg")
+    cleaned = photo.read()
+    assert not has_gps(io.BytesIO(cleaned)) and b"Tagged Camera" not in cleaned
+    assert cleaned.count(b"\xff\xd8\xff") == 1  # one picture
+    with Image.open(io.BytesIO(cleaned)) as img:
+        assert img.format == "JPEG" and not img.info.get("mp")
+        assert img.size == (20, 40)
+        assert img.getpixel((10, 5))[0] > 200
+
+
+def test_large_jpeg_with_several_pictures_is_decoded_at_a_smaller_size():
+    content = _mpo(Image.new("RGB", (8160, 600)), Image.new("RGB", (40, 20)))
+
+    with Image.open(clean_photo(_upload(content))) as img:
+        assert img.size == (4080, 300)
+
+
 # The test photo has 40 x 20 pixels. Only a JPEG can be decoded at a smaller size,
 # and only if it is not progressive: the other files have a lower limit.
 @pytest.mark.parametrize(
