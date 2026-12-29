@@ -80,7 +80,7 @@
       fillColor: '#e53935',
       fillOpacity: 0.9,
       weight: 2,
-    }).addTo(map).bindPopup('<b>' + (locationInput ? locationInput.value || 'You' : 'You') + '</b>');
+    }).addTo(map).bindPopup('<b>' + escapeHtml(locationInput && locationInput.value || 'You') + '</b>');
   }
 
   // ── Load helpers from API ───────────────────────────────────

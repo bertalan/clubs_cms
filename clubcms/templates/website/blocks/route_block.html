@@ -75,8 +75,12 @@
         var lat = parseFloat(coords[0]);
         var lng = parseFloat(coords[1]);
         var marker = L.marker([lat, lng]).addTo(map);
-        var popup = '<strong>' + (idx + 1) + '. ' + wp.name + '</strong>';
-        if (wp.notes) popup += '<br>' + wp.notes;
+        var popup = document.createElement('div');
+        popup.appendChild(document.createElement('strong')).textContent = (idx + 1) + '. ' + wp.name;
+        if (wp.notes) {
+            popup.appendChild(document.createElement('br'));
+            popup.appendChild(document.createTextNode(wp.notes));
+        }
         marker.bindPopup(popup);
     });
 
