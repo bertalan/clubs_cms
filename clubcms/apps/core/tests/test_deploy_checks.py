@@ -159,7 +159,7 @@ echo '-- PostgreSQL database dump complete'
 """
 
 
-def _run_deploy(tmp_path, pg_dump=DUMP, env=""):
+def _run_deploy(tmp_path, pg_dump=DUMP, env="", scheme="postgres", password="secret"):
     """
     Run a copy of deploy.sh on a fake server under tmp_path.
 
@@ -172,7 +172,7 @@ def _run_deploy(tmp_path, pg_dump=DUMP, env=""):
     (server / "venv" / "bin").mkdir(parents=True)
     (server / "venv" / "bin" / "activate").touch()
     (server / ".env").write_text(
-        "DATABASE_URL=postgres://club:secret@127.0.0.1:5432/clubdb\n" + env
+        f"DATABASE_URL={scheme}://club:{password}@127.0.0.1:5432/clubdb\n" + env
     )
 
     script = tmp_path / "deploy.sh"
@@ -233,6 +233,20 @@ def test_deploy_shows_why_the_backup_failed(tmp_path):
     result, _, _ = _run_deploy(tmp_path, "echo 'password rejected' >&2; exit 1")
 
     assert "password rejected" in result.stdout
+
+
+@pytest.mark.parametrize("scheme", ["postgres", "postgresql"])
+@pytest.mark.parametrize(
+    ("password", "plain"), [("secret", "secret"), ("p%40ss%3A", "p@ss:"), ("100%", "100%")]
+)
+def test_the_backup_reads_the_same_address_as_django(tmp_path, scheme, password, plain):
+    dump = 'echo "-- [$PGPASSWORD]"\n' + DUMP
+    result, calls, server = _run_deploy(tmp_path, dump, scheme=scheme, password=password)
+
+    assert result.returncode == 0, result.stdout
+    assert "pg_dump -w -U club -h 127.0.0.1 -p 5432 clubdb" in calls
+    (backup,) = (server / "backups").iterdir()
+    assert f"-- [{plain}]" in gzip.decompress(backup.read_bytes()).decode()
 
 
 def test_deploy_makes_the_backup_first(tmp_path):

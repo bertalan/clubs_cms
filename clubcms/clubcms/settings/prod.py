@@ -55,7 +55,9 @@ EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.environ.get("EMAIL_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_PASSWORD", "")
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@betabi.it")
+# Without the variable the sender is on the main domain, and a check asks to set it.
+_domain = next((host for host in ALLOWED_HOSTS if host != "*"), "localhost").lstrip(".")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or f"noreply@{_domain}"
 
 # --------------------------------------------------------------------------
 # Logging

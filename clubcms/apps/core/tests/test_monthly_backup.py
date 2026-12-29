@@ -72,6 +72,14 @@ def test_the_password_is_not_on_the_command_line(backup):
     assert "clubdb" in backup.pg_dump_calls()
 
 
+def test_an_encoded_password_is_decoded(backup):
+    result = backup(url="postgresql://club:p%40ss%3A@127.0.0.1:5432/clubdb")
+
+    assert result.returncode == 0, result.stderr
+    copy = backup.folder / "monthly_2026-12.sql.gz"
+    assert "-- p@ss:\n" in gzip.decompress(copy.read_bytes()).decode()
+
+
 def test_three_months_are_kept(backup):
     for month in ["2026-11", "2026-12", "2027-01", "2027-02"]:
         assert backup(month).returncode == 0

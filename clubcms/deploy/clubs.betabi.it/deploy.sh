@@ -247,8 +247,10 @@ done
 echo "[1/10] Backup database..."
 mkdir -p "\$DOMAIN_DIR/backups"
 _DB_URL=\$(grep '^DATABASE_URL=' "\$DOMAIN_DIR/.env" | cut -d= -f2-)
-_DB_USER=\$(echo "\$_DB_URL" | sed 's|postgres://||' | cut -d: -f1)
-_DB_PASS=\$(echo "\$_DB_URL" | sed 's|postgres://[^:]*:||' | cut -d@ -f1)
+# pg_dump vuole i valori in chiaro: nell'indirizzo possono essere codificati (%40 = @).
+_decode() { python3 -c 'import sys, urllib.parse as u; print(u.unquote(sys.stdin.read().rstrip("\n")))'; }
+_DB_USER=\$(echo "\$_DB_URL" | sed -E 's|postgres(ql)?://||' | cut -d: -f1 | _decode)
+_DB_PASS=\$(echo "\$_DB_URL" | sed -E 's|postgres(ql)?://[^:]*:||' | cut -d@ -f1 | _decode)
 _DB_NAME=\$(echo "\$_DB_URL" | awk -F/ '{print \$NF}')
 _BACKUP="\$DOMAIN_DIR/backups/db_${TIMESTAMP}.sql.gz"
 # Senza un backup valido non si tocca niente. pg_dump scrive "dump complete"
