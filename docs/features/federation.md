@@ -24,7 +24,8 @@ guide. A partner club works only when it is both approved and active.
 | Share our events | The partner can read our events |
 | Automatic import | Its events appear on our site as soon as they arrive. When it is off, staff approve each one |
 
-Staff can hide an imported event. The next synchronisation keeps it hidden.
+Staff can approve an imported event, withdraw the approval or hide it. The next
+synchronisation updates the details of the event and keeps these decisions.
 
 The worker synchronises every hour. To do it by hand:
 

@@ -249,9 +249,9 @@ class ExternalEvent(models.Model):
         verbose_name=_("Approved"),
         help_text=_(
             "The event appears in the partner events list and in site search "
-            "only if it is approved and not hidden. Every sync resets "
-            "this box to the partner club's \"Publish imported events "
-            "immediately\" setting."
+            "only if it is approved and not hidden. The partner club's "
+            "\"Publish imported events immediately\" setting fills this box "
+            "when the event first arrives; later syncs never change it."
         ),
     )
     is_hidden = models.BooleanField(

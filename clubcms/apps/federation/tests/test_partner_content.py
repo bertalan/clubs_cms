@@ -34,7 +34,22 @@ def test_partner_event_cannot_close_the_json_ld_script(client, active_member):
     assert "</script><script>alert(" not in content
 
 
-def test_sync_keeps_only_web_addresses(monkeypatch):
+@pytest.fixture
+def sync(monkeypatch):
+    """Return a function that synchronises *club*, whose site answers *events*."""
+
+    def run(club, events):
+        monkeypatch.setattr(
+            urllib.request,
+            "urlopen",
+            lambda *args, **kwargs: io.BytesIO(json.dumps({"events": events}).encode()),
+        )
+        sync_club_events(str(club.pk))
+
+    return run
+
+
+def test_sync_keeps_only_web_addresses(sync):
     club = FederatedClubFactory(outbound_key="pk_x", outbound_secret="sk_x")
     start = (timezone.now() + timedelta(days=3)).isoformat()
     links = {
@@ -45,16 +60,32 @@ def test_sync_keeps_only_web_addresses(monkeypatch):
         {"id": key, "event_name": key, "start_date": start, "detail_url": link, "image_url": link}
         for key, link in links.items()
     ]
-    monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
-        lambda *args, **kwargs: io.BytesIO(json.dumps({"events": events}).encode()),
-    )
-
-    sync_club_events(str(club.pk))
+    sync(club, events)
 
     saved = ExternalEvent.objects.values_list("external_id", "detail_url", "image_url")
     assert set(saved) == {
         ("bad", "", ""),
         ("good", links["good"], links["good"]),
     }
+
+
+@pytest.mark.parametrize("auto_import", [True, False])
+def test_sync_keeps_the_decisions_of_the_staff(sync, auto_import):
+    club = FederatedClubFactory(
+        outbound_key="pk_x", outbound_secret="sk_x", auto_import=auto_import
+    )
+    event = {
+        "id": "1",
+        "event_name": "Old name",
+        "start_date": (timezone.now() + timedelta(days=3)).isoformat(),
+    }
+    sync(club, [event])
+    saved = ExternalEvent.objects.get()
+    assert (saved.is_approved, saved.is_hidden) == (auto_import, False)
+
+    # Staff decide the opposite of the club setting, and hide the event.
+    ExternalEvent.objects.update(is_approved=not auto_import, is_hidden=True)
+    sync(club, [{**event, "event_name": "New name"}])
+    saved.refresh_from_db()
+    assert saved.event_name == "New name"
+    assert (saved.is_approved, saved.is_hidden) == (not auto_import, True)
