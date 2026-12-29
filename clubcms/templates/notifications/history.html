@@ -36,7 +36,7 @@
                     </div>
                     <div class="page-notification-history__content">
                         <h2 class="page-notification-history__item-title">{{ notification.title }}</h2>
-                        <p class="page-notification-history__body">{{ notification.body|truncatewords:30 }}</p>
+                        <p class="page-notification-history__body">{{ notification.body }}</p>
                         {% if notification.url %}
                         <a href="{{ notification.url|localize_internal_url }}" class="page-notification-history__link">
                             {% trans "View" %} &rarr;
