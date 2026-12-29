@@ -1,0 +1,57 @@
+# Events
+
+The event is a page, `EventDetailPage`. Its registrations, price tiers and payments are in
+[`apps/events/`](../../clubcms/apps/events/). The "Events area" page collects what belongs
+to the signed-in user.
+
+## Who can do what
+
+| Action | Visitor | User | Staff |
+|---|---|---|---|
+| Read events, download the event or the public calendar | yes | yes | yes |
+| Register for an event | with name and email | yes, if their products allow it | same as a user |
+| Save favourites, see and cancel their own registrations | no | yes | same as a user |
+| Choose how to pay | no | for their own registrations | same as a user |
+| See and edit all registrations | no | no | in the Wagtail admin |
+
+A user without any product can register. A user with products needs one that gives the event
+right. Each user has one active registration for an event, and it can include other people.
+
+Registrations close when the deadline passes, when the event is full or when it is over. If
+a price tier is marked as the deadline, it wins over the date written on the event.
+
+Users can cancel until the event starts.
+
+## Price
+
+The final price starts from the base fee of the event:
+
+1. The current price tier gives its discount. Tiers depend on the time left before the start.
+2. An active member also gets the higher of two discounts: the one set on the event and the
+   one given by the member's products.
+3. The two percentages are added and never go above 100.
+
+The passenger has a separate fee, set on the event. The code is `calculate_price()` in
+[`utils.py`](../../clubcms/apps/events/utils.py): use it everywhere a price appears.
+
+## Payments
+
+Stripe, PayPal and bank transfer are switched on in the payment settings, with separate
+credentials for test and live mode. The help text of the Stripe fields explains how to
+register the webhook.
+
+- A card or PayPal payment counts as paid only after the provider confirms it to the server.
+  The page the browser returns to is never the proof.
+- For a bank transfer, the site shows the account details and a reference. Staff check the
+  bank account and set the payment status in the admin.
+- The site makes no refunds. Staff refund with the provider or the bank, then update the
+  registration.
+
+## Privacy
+
+- The public calendar and the event file contain the event and nobody's name.
+- The personal calendar contains the favourite events of one user and has a private address.
+- The passenger's name is typed by hand. Staff can link a passenger to a member in the
+  admin.
+
+Not complete: the waiting list.

@@ -1,0 +1,37 @@
+# Contributions
+
+Members send content and staff decide what goes online. Nothing that a member sends is
+published by itself.
+
+## Stories, news and events
+
+The "Contributions" page requires sign-in and shows the user's own submissions. An active
+member can send:
+
+- a story, which becomes a `ContributionPage`
+- a news article or an event, as a draft in its own section
+
+Staff find the drafts in the Wagtail admin, edit them and publish them. Publishing a news
+article also [sends a newsletter](notifications.md#newsletter).
+
+## Photos
+
+| Action | User | Active member | Staff |
+|---|---|---|---|
+| See the public albums | yes | yes | yes |
+| Send photos | no | yes, if their products allow it | same as a member |
+| See the state of their own photos | yes | yes | yes |
+| Approve or reject | no | no | yes |
+
+A photo that waits for approval has no public address. Only the person who sent it and the
+staff can see the preview. A rejection can carry a reason, which the member reads next to
+the photo.
+
+An approved photo enters the image library. To show it in the gallery, move it to an album:
+see [collections and gallery](../content-model.md#collections-and-gallery).
+
+## Duties of the staff
+
+- Read the text and check links before you publish.
+- Look at every photo before you approve it. Visitors can see an approved photo without an
+  account.

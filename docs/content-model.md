@@ -1,0 +1,127 @@
+# Content model
+
+The site content is made of Wagtail pages, StreamField blocks, snippets and site
+settings. The classes in the code are the reference: this page lists them and explains
+the rules between them.
+
+## Page types
+
+"One" means that the class sets `max_count = 1`. Wagtail counts the pages of every
+language, so the "Add child page" menu offers these types only while no copy exists.
+Create the copy in another language with the "Translate this page" action.
+
+### Sections with child pages
+
+| Section | How many | Child pages | Defined in |
+|---|---|---|---|
+| `HomePage` | one, below the root | declares none | `website` |
+| `AboutPage` | one | `BoardPage` | `website` |
+| `NewsIndexPage` | one | `NewsPage` | `website` |
+| `EventsPage` | one | `EventDetailPage` | `website` |
+| `PartnerIndexPage` | one | `PartnerPage` | `website` |
+| `PlaceIndexPage` | one | `PlacePage`, `RoutePage` | `places` |
+| `ContributionsPage` | one | `ContributionPage` | `core` |
+
+`HomePage` lists no child types, so the admin does not offer "Add child page" on it.
+The demo loader (`load_demo`) places all the sections below the home page.
+
+### Sections without child pages
+
+| Section | How many | Defined in |
+|---|---|---|
+| `GalleryPage`, `ContactPage`, `PrivacyPage`, `TransparencyPage`, `PressPage` | one of each | `website` |
+| `MembershipPlansPage`, `EventsAreaPage` | one of each | `website` |
+| `NewsletterPage` (only below `HomePage`) | one | `website` |
+| `MembersAreaPage` | one | `members` |
+| `FederationInfoPage` | one | `federation` |
+| `SearchPage` | one | `core` |
+| `NotificationsPage` (only below `HomePage`) | one | `notifications` |
+| `MutualAidPage` | no limit | `mutual_aid` |
+
+`EventsAreaPage`, `EventDetailPage`, `GalleryPage`, `NewsletterPage`, `MembersAreaPage`,
+`FederationInfoPage`, `NotificationsPage`, `MutualAidPage` and `ContributionsPage` have
+sub-routes. Look for `@route` in the class to see them.
+
+Most page classes are in
+[`website/models/pages.py`](../clubcms/apps/website/models/pages.py).
+
+## StreamField blocks
+
+[`website/blocks/__init__.py`](../clubcms/apps/website/blocks/__init__.py) builds the
+lists of blocks that the pages use.
+
+| Group | Blocks |
+|---|---|
+| `HERO_BLOCKS` | `hero_slider`, `hero_banner`, `hero_countdown`, `hero_video` |
+| `CONTENT_BLOCKS` | `rich_text`, `cards_grid`, `cta`, `stats`, `quote`, `timeline`, `team_grid`, `newsletter_signup`, `alert`, `partners_grid`, `table`, `testimonials`, `featured_pages`, `faq`, `pricing_table`, `counter_up`, `social_feed` |
+| `MEDIA_BLOCKS` | `image`, `gallery`, `video_embed`, `document`, `document_list`, `map` |
+| `LAYOUT_BLOCKS` | `accordion`, `tabs`, `two_columns`, `section`, `divider`, `spacer` |
+| `ROUTE_BLOCKS` | `route` |
+
+| List | Contents | Used by |
+|---|---|---|
+| `BODY_BLOCKS` | content, media, layout | Most pages with a body |
+| `HOME_BLOCKS` | hero, then body | `HomePage` |
+| `NEWS_BLOCKS` | body, `news_gallery` | `NewsPage` |
+| `EVENT_BLOCKS` | body, `route`, `event_gallery`, `event_map` | `EventDetailPage` |
+
+`MutualAidPage` accepts only `emergency_contact`. Newsletters use `NEWSLETTER_BLOCKS` from
+[`blocks/email.py`](../clubcms/apps/website/blocks/email.py), which render to HTML that
+email programs understand.
+
+Most section blocks share `BlockSettings` from
+[`blocks/common.py`](../clubcms/apps/website/blocks/common.py): anchor, extra classes,
+background and padding. The templates are in
+[`templates/website/blocks/`](../clubcms/templates/website/blocks/).
+
+To add a block, write the class and the template, add it to the right group, create the
+migration and style it in `base.css` and in the six themes.
+
+## Snippets
+
+| App | Snippets |
+|---|---|
+| `website` | `ColorScheme`, `Navbar`, `Footer`, `FAQ`, `Testimonial`, `NewsCategory`, `EventCategory`, `PhotoTag`, `PartnerCategory`, `PressRelease`, `BrandAsset`, `AidSkill`, `Product` |
+| `federation` | `FederatedClub`, `ExternalEvent` |
+| `mutual_aid` | `AidRequest`, `FederatedAidAccess`, `FederatedAidAccessRequest` |
+| `places` | `PlaceTag` |
+
+- `Product` is a membership type. It sets the price, how long the membership lasts and
+  which rights it gives. See [membership](features/membership.md).
+- `ExternalEvent` records come from the federation. The admin does not create them by hand.
+- `Navbar` items can have one level of children. An item with a page shows the title of
+  that page in the language of the visitor. The label is used only without a page.
+- `AidSkill` exists in the admin, but no page uses it yet.
+
+## Site settings
+
+Settings belong to one Wagtail site. Both models are in
+[`website/models/settings.py`](../clubcms/apps/website/models/settings.py).
+
+`SiteSettings` has the tabs General, Theme, Branding, Contact, Social, Navigation, PWA,
+Forms, Map, SEO, Analytics and GitHub.
+
+`PaymentSettings` holds the payment mode (test or live), Stripe, PayPal and the bank
+transfer details. It is a separate model so that its permission can go to different
+people.
+
+## Collections and gallery
+
+`GalleryPage.root_collection` points to a Wagtail collection. Each direct child
+collection that contains at least one image becomes a public album. Without a root
+collection the page shows no albums.
+
+An approved member photo enters the image library in the "Root" collection. Move it to an
+album collection to show it in the gallery.
+
+## What is translated
+
+The project uses the default rules of wagtail-localize.
+
+- Pages: text, rich text, StreamField text and the slug have one version per language.
+  Numbers, dates, images, links and categories stay the same in all languages.
+- `Product` is the only translatable snippet. Name, slug and description are translated.
+  Price, rights and validity are shared.
+- All the other snippets and the settings are shared by all languages.
+
+The full procedure is in [languages and SEO](i18n-seo.md).
