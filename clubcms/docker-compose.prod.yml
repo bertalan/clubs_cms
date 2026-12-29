@@ -12,6 +12,11 @@ services:
       - .env
     environment:
       - DJANGO_SETTINGS_MODULE=clubcms.settings.prod
+      # The nginx address below: without it all visitors share the login limits.
+      - TRUSTED_PROXY_IPS=172.30.57.10
+    networks:
+      - default
+      - proxy
     volumes:
       - static_data:/app/staticfiles
       - media_data:/app/media
@@ -74,6 +79,9 @@ services:
         condition: service_healthy
     environment:
       - DOMAIN=${DOMAIN:-localhost}
+    networks:
+      proxy:
+        ipv4_address: 172.30.57.10
     ports:
       - "80:80"
       - "443:443"
@@ -92,3 +100,13 @@ volumes:
   private_media_data:
   letsencrypt_data:
   certbot_webroot:
+
+networks:
+  # Only nginx and web. The other containers get an address from ip_range, so
+  # none of them can take the one of nginx.
+  proxy:
+    ipam:
+      config:
+        - subnet: 172.30.57.0/24
+          ip_range: 172.30.57.128/25
+          gateway: 172.30.57.1

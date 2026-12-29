@@ -10,11 +10,14 @@ import re
 import shutil
 import stat
 import subprocess
+from ipaddress import ip_address, ip_network
 from pathlib import Path
 
 import pytest
 from django.conf import settings
 from django.test import TestCase
+
+from apps.core.http import get_client_ip
 
 
 class TestDockerProdFiles(TestCase):
@@ -132,6 +135,29 @@ def test_docker_compose_prod_mounts_private_media_in_the_app_only():
     assert mount in blocks["qcluster"]
     assert "private_media" not in blocks["nginx"]
     assert "  private_media_data:\n" in volumes
+
+
+def test_docker_compose_prod_trusts_only_the_address_of_its_nginx(settings, rf):
+    content = (Path(settings.BASE_DIR) / "docker-compose.prod.yml").read_text()
+    services, networks = content.split("\nnetworks:\n")
+    blocks = dict(re.findall(r"^  (\w+):\n((?:    .*\n|\n)+)", services + "\n", re.M))
+
+    trusted = re.search(r"- TRUSTED_PROXY_IPS=(.+)\n", blocks["web"]).group(1)
+    nginx = re.search(r"ipv4_address: (.+)\n", blocks["nginx"]).group(1)
+    assert trusted == nginx
+
+    # No other container, nor the host, can be given that address.
+    subnet, ip_range, gateway = (
+        re.search(rf"{key}: (.+)\n", networks).group(1)
+        for key in ("subnet", "ip_range", "gateway")
+    )
+    assert ip_address(nginx) in ip_network(subnet)
+    assert ip_address(nginx) not in ip_network(ip_range)
+    assert nginx != gateway
+
+    settings.TRUSTED_PROXY_IPS = [trusted]
+    request = rf.get("/", REMOTE_ADDR=nginx, HTTP_X_REAL_IP="203.0.113.9")
+    assert get_client_ip(request) == "203.0.113.9"
 
 
 def _run_script(tmp_path, name, pg_dump):

@@ -9,6 +9,7 @@ from django.conf import settings
 from django.conf.urls.i18n import i18n_patterns
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.contrib.auth.views import LoginView
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
 
@@ -19,6 +20,9 @@ from wagtail.documents import urls as wagtaildocs_urls
 
 from apps.core.sitemaps import MultilingualSitemap
 from apps.core.views import HealthCheckView, PWAManifestView, PWAOfflineView, PWAServiceWorkerView, RobotsTxtView
+from apps.members.login_forms import DjangoAdminLoginForm, PrivatePageLoginForm
+
+admin.site.login_form = DjangoAdminLoginForm
 
 # Non-i18n URLs (admin, API, documents - no language prefix)
 urlpatterns = [
@@ -73,6 +77,17 @@ try:
     _i18n_urls.append(path("account/", include("allauth.urls")))
 except ImportError:
     pass
+
+# Same URL as wagtailcore_login, which has no limit on wrong passwords.
+_i18n_urls.append(
+    path(
+        "_util/login/",
+        LoginView.as_view(
+            template_name="wagtailcore/login.html",
+            authentication_form=PrivatePageLoginForm,
+        ),
+    )
+)
 
 # Wagtail pages (must be last — catch-all)
 _i18n_urls.append(path("", include(wagtail_urls)))

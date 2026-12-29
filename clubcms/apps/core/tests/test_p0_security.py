@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from django.conf import settings
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory, TestCase, override_settings
@@ -37,6 +38,15 @@ def test_default_cache_is_shared_database_cache():
         settings.CACHES["default"]["BACKEND"]
         == "django.core.cache.backends.db.DatabaseCache"
     )
+
+
+@pytest.mark.django_db
+def test_cache_keeps_live_counters_when_it_grows():
+    """Django's default drops live entries, in key order, above 300 of them."""
+    cache.set("a-counter", 1)
+    for n in range(301):
+        cache.set(f"b-{n}", 1)
+    assert cache.get("a-counter") == 1
 
 
 def test_deploy_creates_cache_table():
