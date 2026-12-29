@@ -13,7 +13,7 @@ import secrets
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AbstractUser
-from django.db import models
+from django.db import models, transaction
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 
@@ -619,6 +619,19 @@ class MembershipRequest(models.Model):
     def __str__(self):
         return f"{self.user.username} - {self.product.name} ({self.get_status_display()})"
 
+    def _lock_if_pending(self):
+        """
+        Lock the row until the end of the transaction and read it again.
+
+        Two people can decide at the same moment: the second one waits here,
+        then finds the request already decided.
+        """
+        self.refresh_from_db(
+            from_queryset=type(self).objects.select_for_update()
+        )
+        return self.status == "pending"
+
+    @transaction.atomic
     def approve(self, admin_user=None):
         """
         Approve the request and assign the product to the user.
@@ -629,8 +642,11 @@ class MembershipRequest(models.Model):
 
         from apps.members.utils import generate_card_number
 
-        if self.status != "pending":
+        if not self._lock_if_pending():
             return False
+
+        # Another request of the same member may be changing the expiry
+        self.user = ClubUser.objects.select_for_update().get(pk=self.user_id)
 
         # Assign product to user
         self.user.products.add(self.product)
@@ -661,11 +677,12 @@ class MembershipRequest(models.Model):
 
         return True
 
+    @transaction.atomic
     def reject(self, admin_user=None, reason=""):
         """Reject the membership request."""
         from django.utils import timezone
 
-        if self.status != "pending":
+        if not self._lock_if_pending():
             return False
 
         self.status = "rejected"

@@ -9,9 +9,11 @@ All fixtures that touch the database are implicitly compatible with
 own tests (or use ``pytestmark = pytest.mark.django_db`` at module level).
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 import pytest
+from django.db import connection
 from django.test import override_settings
 from django.utils.translation import deactivate, trans_real
 
@@ -42,6 +44,29 @@ def default_language():
     """Drop the language that a request leaves active in the thread."""
     yield
     deactivate()
+
+
+@pytest.fixture()
+def in_threads(db):
+    """
+    Run functions at the same time, each with its own connection.
+
+    What they write is committed, the test must delete it, also through
+    ``in_threads``. Never replace ``db`` with the database blocker: without
+    a test that asks for ``db``, pytest-django keeps the real database.
+    """
+
+    def run(*functions):
+        def work(function):
+            try:
+                return function()
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(len(functions)) as pool:
+            return list(pool.map(work, functions))
+
+    return run
 
 
 # ---------------------------------------------------------------------------

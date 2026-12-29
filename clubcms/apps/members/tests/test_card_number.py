@@ -1,11 +1,9 @@
 """One generator gives every card number, and never the same one twice."""
 
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import pytest
 from django.core.exceptions import ValidationError
-from django.db import connection
 from django.utils import timezone
 from wagtail.models import Site
 
@@ -124,24 +122,15 @@ def test_works_without_a_default_site():
     assert generate_card_number() == f"AQR-{YEAR}-0001"
 
 
-def test_parallel_requests_get_different_numbers(
-    django_db_setup, django_db_blocker, monkeypatch
-):
-    """Real connections and commits: no test transaction, so clean up by hand."""
+def test_parallel_requests_get_different_numbers(in_threads, monkeypatch):
     monkeypatch.setattr(utils, "card_number_prefix", lambda: "PARALLEL")
 
-    def work(_):
-        try:
-            return [generate_card_number(2099) for _ in range(5)]
-        finally:
-            connection.close()
+    def five_numbers():
+        return [generate_card_number(2099) for _ in range(5)]
 
-    with django_db_blocker.unblock():
-        try:
-            with ThreadPoolExecutor(8) as pool:
-                numbers = [n for part in pool.map(work, range(8)) for n in part]
-        finally:
-            CardNumberSequence.objects.filter(prefix="PARALLEL").delete()
-            connection.close()
+    try:
+        numbers = sum(in_threads(*[five_numbers] * 8), [])
+    finally:
+        in_threads(CardNumberSequence.objects.filter(prefix="PARALLEL").delete)
 
     assert sorted(numbers) == [f"PARALLEL-2099-{n:04d}" for n in range(1, 41)]
