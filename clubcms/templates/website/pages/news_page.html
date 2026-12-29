@@ -77,7 +77,9 @@
 
         {# Navigation to adjacent posts #}
         <nav class="page-news-detail__nav" aria-label="{% trans 'News navigation' %}">
-            {% with prev=page.get_prev_siblings.live.first next=page.get_next_siblings.live.first %}
+            {% visible_pages page.get_prev_siblings as prev_pages %}
+            {% visible_pages page.get_next_siblings as next_pages %}
+            {% with prev=prev_pages.first next=next_pages.first %}
             {% if prev or next %}
             <div class="page-news-detail__nav-links">
                 {% if prev %}

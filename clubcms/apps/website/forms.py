@@ -7,6 +7,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.core.antispam import AntispamMixin
 from apps.core.images import clean_photo, validate_photo
+from apps.core.page_access import visible_pages
 from apps.website.models.snippets import PhotoTag
 from apps.website.models.pages import EventDetailPage
 
@@ -104,7 +105,7 @@ class PhotoUploadForm(forms.Form):
         }),
     )
     event = forms.ModelChoiceField(
-        queryset=EventDetailPage.objects.live().order_by("-start_date"),
+        queryset=EventDetailPage.objects.none(),
         required=False,
         label=_("Event"),
         help_text=_("Optionally link photos to an event."),
@@ -116,6 +117,13 @@ class PhotoUploadForm(forms.Form):
         label=_("Tags"),
         widget=forms.CheckboxSelectMultiple,
     )
+
+    def __init__(self, *args, request=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if request is not None:
+            self.fields["event"].queryset = visible_pages(
+                EventDetailPage.objects.order_by("-start_date"), request
+            )
 
     def clean_photos(self):
         files = self.cleaned_data.get("photos", [])

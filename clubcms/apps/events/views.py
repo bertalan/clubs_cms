@@ -27,6 +27,7 @@ try:
 except ImportError:
     stripe_lib = None
 
+from apps.core.page_access import visible_pages
 from apps.events.models import EventFavorite, EventRegistration
 from apps.events.utils import generate_ics, generate_single_ics
 
@@ -151,6 +152,8 @@ class MyEventsICSView(View):
     """
 
     def get(self, request):
+        from apps.website.models.pages import EventDetailPage
+
         # Authenticate via token
         uid = request.GET.get("uid")
         token = request.GET.get("token")
@@ -172,10 +175,15 @@ class MyEventsICSView(View):
             expected_token = _generate_user_token(user)
             if not hmac.compare_digest(token, expected_token):
                 raise Http404
+            # The privacy settings of the events are checked against the owner.
+            request.user = user
 
         # Get all favorite events for this user
         favorites = (
-            EventFavorite.objects.filter(user=user)
+            EventFavorite.objects.filter(
+                user=user,
+                event__in=visible_pages(EventDetailPage.objects.all(), request),
+            )
             .select_related("event")
             .order_by("event__start_date")
         )

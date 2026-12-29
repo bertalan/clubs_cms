@@ -22,6 +22,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 from wagtail.search import index
 
+from apps.core.page_access import visible_pages
 from apps.website.blocks import BODY_BLOCKS
 
 
@@ -74,7 +75,7 @@ class PartnerIndexPage(Page):
         context = super().get_context(request, *args, **kwargs)
 
         partners = (
-            PartnerPage.objects.live()
+            visible_pages(PartnerPage.objects.all(), request)
             .descendant_of(self)
             .order_by("display_order", "title")
         )
