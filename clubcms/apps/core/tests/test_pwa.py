@@ -121,6 +121,18 @@ class TestPWAServiceWorker(TestCase):
         content = resp.content.decode()
         self.assertIn("/offline/", content)
 
+    def test_sw_caches_only_static_files(self):
+        """Pages, /media/ and the member area hold personal data."""
+        content = self.client.get("/sw.js").content.decode()
+        self.assertIn('new URL("/static/", self.location.origin)', content)
+        self.assertIn("request.url.startsWith(STATIC_BASE)", content)
+        self.assertEqual(content.count("cache.put("), 1)
+
+    def test_sw_cache_name_drops_the_old_cache(self):
+        """The first version stored card images: its cache must be deleted."""
+        content = self.client.get("/sw.js").content.decode()
+        self.assertNotIn("clubcms-v1", content)
+
     def test_sw_contains_push_handler(self):
         resp = self.client.get("/sw.js")
         content = resp.content.decode()
