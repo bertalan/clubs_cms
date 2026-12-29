@@ -164,18 +164,7 @@ def send_scheduled_newsletters():
     Check for newsletters with status="scheduled" and scheduled_at <= now,
     and dispatch each one.
 
-    Designed to run as a periodic Django-Q2 task (every 5 minutes).
-    Register via::
-
-        from django_q.models import Schedule
-        Schedule.objects.get_or_create(
-            name="send-scheduled-newsletters",
-            defaults={
-                "func": "apps.website.services_newsletter.send_scheduled_newsletters",
-                "schedule_type": Schedule.MINUTES,
-                "minutes": 5,
-            },
-        )
+    Runs every 5 minutes, see apps/core/schedules.py.
     """
     now = timezone.now()
     due = SentNewsletter.objects.filter(

@@ -100,16 +100,26 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 
 ## Background worker
 
-`python manage.py qcluster` must always run next to the web process, with the same settings, code and media folders. It sends the newsletters and runs the periodic jobs:
+`python manage.py qcluster` must always run next to the web process, with the same settings, code and media folders. It sends the notifications and the newsletters, and runs the periodic jobs:
 
-| Job | Frequency |
+| Job | When |
 |---|---|
-| Newsletters with a date | 5 minutes |
-| Events and interest counts of partner clubs, if federation is on | 1 hour |
+| Notifications waiting to be sent | every 5 minutes |
+| Pages with a publication or expiry date | every 5 minutes |
+| Newsletters with a date | every 5 minutes |
+| Event registrations whose bank transfer did not arrive in time | every hour |
+| Reminders of memberships that expire in 30 or 7 days | every day at 06:00 |
+| Daily digest of the notifications | every day at 07:00 |
+| Weekly digest of the notifications | Monday at 07:00 |
+| Deletion of notifications older than 90 days | every day at 03:00 |
+| Events and interest counts of partner clubs, if federation is on | every hour |
+| Deletion of partner events that began more than 90 days ago, if federation is on | every day at 03:30 |
+
+The times follow `TIME_ZONE`. The list is in [`schedules.py`](../clubcms/apps/core/schedules.py), and every `migrate` copies it to the database. A change made by hand to these schedules lasts until the next `migrate`. After a stop of the worker, each job that missed its time runs once.
 
 Superusers see the queue and the failed jobs in the admin, under Settings > Maintenance. Restart the worker after every update, because it keeps the old code in memory.
 
-Pages with a publication or expiry date need one more job, which the worker does not run. Start `publish_scheduled` from cron, for example every hour.
+Earlier versions needed `publish_scheduled` in cron. The worker runs it now, so remove that line from cron.
 
 ## Backup and restore
 
@@ -170,7 +180,7 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 | Command | Use |
 |---|---|
 | `check --deploy` | Check the production settings |
-| `publish_scheduled` | Publish and expire pages at their date |
+| `publish_scheduled --dryrun` | List the pages that the worker is about to publish or expire |
 | `sync_federation --dry-run` | List the partner clubs that a sync would contact |
 | `clearsessions` | Delete expired sessions |
 | `update_index` | Rebuild the search index |

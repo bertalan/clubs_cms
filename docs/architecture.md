@@ -89,15 +89,11 @@ python manage.py qcluster
 [`docker-compose.prod.yml`](../clubcms/docker-compose.prod.yml) starts it as the
 `qcluster` service. The development stack does not start a worker.
 
-`migrate` creates these schedules:
-
-| Schedule | How often | Condition |
-|---|---|---|
-| `send-scheduled-newsletters` | every 5 minutes | always |
-| `federation-sync-events` | hourly | federation enabled |
-| `federation-sync-interests` | hourly | federation enabled |
-
-The next `migrate` removes the two federation schedules when federation is off.
+The periodic jobs are all in [`schedules.py`](../clubcms/apps/core/schedules.py). Every
+`migrate` makes the schedules in the database equal to that list, and removes the jobs of
+a function that is off, such as federation. To add a job, add a line to `JOBS`: a test
+fails if a function in a `tasks.py` is not in the list. [Operations](operations.md#background-worker)
+says what runs and when.
 
 ## Cache
 

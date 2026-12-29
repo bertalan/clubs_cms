@@ -20,7 +20,7 @@ def expire_pending_bank_transfers():
     """
     Mark expired bank transfer registrations and promote from waitlist.
 
-    Should be called periodically (e.g. every hour via cron or Celery beat).
+    Runs every hour, see apps/core/schedules.py.
     """
     now = timezone.now()
     expired_qs = EventRegistration.objects.filter(

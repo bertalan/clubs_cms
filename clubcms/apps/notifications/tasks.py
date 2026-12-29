@@ -2,7 +2,7 @@
 Django-Q2 background tasks for the notification system.
 
 Each function is a standalone importable callable suitable for
-``django_q.tasks.async_task`` or ``django_q.tasks.schedule``.
+``django_q.tasks.async_task``. When they run is written in apps/core/schedules.py.
 """
 
 import logging
@@ -41,7 +41,7 @@ def process_notification_queue():
     either have no ``scheduled_for`` or whose ``scheduled_for`` is in the
     past.  Dispatches each to the appropriate channel handler.
 
-    Designed to run every 5 minutes via Django-Q2 schedule.
+    Runs every 5 minutes, see apps/core/schedules.py.
     """
     now = timezone.now()
     pending = NotificationQueue.objects.filter(

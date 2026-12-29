@@ -322,6 +322,8 @@ Q_CLUSTER = {
     "queue_limit": 50,
     "bulk": 10,
     "orm": "default",
+    # After a stop of the worker a periodic job runs once, not once for each missed time.
+    "catch_up": False,
 }
 
 # --------------------------------------------------------------------------

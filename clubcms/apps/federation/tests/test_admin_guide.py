@@ -10,7 +10,7 @@ import urllib.error
 from unittest.mock import patch
 
 import pytest
-from django.test import Client, override_settings
+from django.test import Client
 from django.urls import reverse
 
 from apps.federation.models import FederatedClub
@@ -155,28 +155,3 @@ def test_connection_without_secret_does_not_call_partner(admin_client, club):
     with patch("urllib.request.urlopen") as urlopen:
         _test_connection(admin_client, club)
     urlopen.assert_not_called()
-
-
-# ---------------------------------------------------------------------------
-# Scheduled sync
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.django_db
-def test_sync_is_scheduled_only_when_federation_is_enabled():
-    from django_q.models import Schedule
-
-    from apps.federation.apps import ensure_federation_schedules
-
-    with override_settings(FEDERATION_ENABLED=False):
-        ensure_federation_schedules()
-    assert not Schedule.objects.filter(name__startswith="federation-").exists()
-
-    with override_settings(FEDERATION_ENABLED=True):
-        ensure_federation_schedules()
-        ensure_federation_schedules()  # idempotent
-    funcs = set(Schedule.objects.filter(name__startswith="federation-").values_list("func", flat=True))
-    assert funcs == {
-        "apps.federation.sync.tasks.sync_all_clubs",
-        "apps.federation.sync.tasks.sync_interest_counts",
-    }

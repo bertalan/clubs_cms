@@ -1,0 +1,141 @@
+"""
+The periodic jobs of the site, all in one list.
+
+``migrate`` copies the list to the schedules of Django-Q2, so a new job needs only
+one more line in ``JOBS``. The cron type of Django-Q2 is not used because it needs
+croniter.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime, time, timedelta
+
+from django.conf import settings
+from django.core.management import call_command
+from django.db import connection
+from django.utils import timezone
+
+MONDAY = 0
+
+
+def publish_scheduled_pages():
+    call_command("publish_scheduled")
+
+
+@dataclass(frozen=True)
+class Job:
+    """
+    A function that runs every ``minutes``, or once a day ``at`` a local time, or
+    once a week if it also has a ``weekday``. With a ``setting`` the job exists
+    only while that setting is true.
+    """
+
+    func: str
+    minutes: int | None = None
+    at: time | None = None
+    weekday: int | None = None
+    setting: str = ""
+
+    @property
+    def is_active(self):
+        return not self.setting or bool(getattr(settings, self.setting))
+
+    @property
+    def fields(self):
+        if self.at is None:
+            schedule_type = "I"  # Schedule.MINUTES
+        else:
+            schedule_type = "D" if self.weekday is None else "W"
+        return {
+            "func": self.func,
+            "schedule_type": schedule_type,
+            "minutes": self.minutes,
+            "repeats": -1,
+        }
+
+    def first_run(self, now: datetime):
+        """Never at once: during a deploy the worker may still have the old code."""
+        if self.at is None:
+            return now + timedelta(minutes=self.minutes)
+        now = timezone.localtime(now)
+        run = datetime.combine(now, self.at, tzinfo=now.tzinfo)
+        if self.weekday is not None:
+            run += timedelta(days=(self.weekday - now.weekday()) % 7)
+        if run <= now:
+            run += timedelta(days=1 if self.weekday is None else 7)
+        return run
+
+    def matches(self, schedule):
+        if any(getattr(schedule, name) != value for name, value in self.fields.items()):
+            return False
+        if schedule.next_run is None:
+            return False
+        run = timezone.localtime(schedule.next_run)
+        return (self.at is None or run.time() == self.at) and (
+            self.weekday is None or run.weekday() == self.weekday
+        )
+
+
+JOBS = {
+    "notification-queue": Job(
+        "apps.notifications.tasks.process_notification_queue", minutes=5
+    ),
+    "daily-digest": Job("apps.notifications.tasks.send_daily_digest", at=time(7)),
+    "weekly-digest": Job(
+        "apps.notifications.tasks.send_weekly_digest", at=time(7), weekday=MONDAY
+    ),
+    # Before the digests, so that they include the reminders of the day.
+    "membership-expiry": Job(
+        "apps.notifications.tasks.check_expiring_memberships", at=time(6)
+    ),
+    "bank-transfer-expiry": Job(
+        "apps.events.tasks.expire_pending_bank_transfers", minutes=60
+    ),
+    "publish-scheduled-pages": Job(
+        "apps.core.schedules.publish_scheduled_pages", minutes=5
+    ),
+    "send-scheduled-newsletters": Job(
+        "apps.website.services_newsletter.send_scheduled_newsletters", minutes=5
+    ),
+    "cleanup-notifications": Job(
+        "apps.notifications.tasks.cleanup_old_notifications", at=time(3)
+    ),
+    "federation-sync-events": Job(
+        "apps.federation.sync.tasks.sync_all_clubs",
+        minutes=60,
+        setting="FEDERATION_ENABLED",
+    ),
+    "federation-sync-interests": Job(
+        "apps.federation.sync.tasks.sync_interest_counts",
+        minutes=60,
+        setting="FEDERATION_ENABLED",
+    ),
+    "federation-cleanup": Job(
+        "apps.federation.sync.tasks.cleanup_past_events",
+        at=time(3, 30),
+        setting="FEDERATION_ENABLED",
+    ),
+}
+
+
+def sync_schedules(**kwargs):
+    """
+    Make the schedules equal to ``JOBS``. Runs after every ``migrate``.
+
+    A correct schedule keeps its next run. Schedules of functions of the site that
+    are off or not in the list are deleted; those of other packages stay.
+    """
+    from django_q.models import Schedule
+
+    # ``migrate <app>`` on a new database can end before this table exists.
+    if Schedule._meta.db_table not in connection.introspection.table_names():
+        return
+
+    active = {name: job for name, job in JOBS.items() if job.is_active}
+    Schedule.objects.filter(func__startswith="apps.").exclude(name__in=active).delete()
+    now = timezone.now()
+    for name, job in active.items():
+        existing = list(Schedule.objects.filter(name=name))
+        if len(existing) == 1 and job.matches(existing[0]):
+            continue
+        Schedule.objects.filter(name=name).delete()
+        Schedule.objects.create(name=name, next_run=job.first_run(now), **job.fields)
