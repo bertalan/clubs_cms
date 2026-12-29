@@ -185,3 +185,18 @@ def test_helpers_api_ignores_a_position_that_is_not_shared(client, aid_page):
     assert "lat" not in before[0]["helpers"][0]
     _move(helper, SAME_AREA)
     assert answers() == before
+
+
+@pytest.mark.parametrize("value", ["inf", "nan"])
+def test_impossible_start_is_like_no_start(client, aid_page, value):
+    helper = _helper("coarse", HOME, exact=True)
+    client.force_login(_member("viewer"))
+    params = {"lat": value, "lng": "9.1", "radius": 5}
+
+    response = client.get(aid_page.url, params)
+    assert response.status_code == 200
+    assert not response.context["search_active"]
+    assert [h["pk"] for h in response.context["all_helpers"]] == [helper.pk]
+
+    response = client.get(aid_page.url + aid_page.reverse_subpage("helpers_api"), params)
+    assert [h["id"] for h in response.json()["helpers"]] == [helper.pk]

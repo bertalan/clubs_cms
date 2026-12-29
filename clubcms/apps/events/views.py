@@ -12,12 +12,10 @@ import logging
 
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.cache import cache
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.decorators import method_decorator
-from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
@@ -29,96 +27,9 @@ except ImportError:
 
 from apps.core.page_access import visible_pages
 from apps.events.models import EventFavorite, EventRegistration
-from apps.events.utils import generate_ics, generate_single_ics
+from apps.events.utils import generate_ics
 
 logger = logging.getLogger(__name__)
-
-
-# ---------------------------------------------------------------------------
-# Helper: load EventDetailPage without a hard import
-# ---------------------------------------------------------------------------
-
-
-def _get_event_page(pk):
-    """
-    Load an EventDetailPage by PK.
-
-    Uses a lazy import to avoid circular dependencies.
-    """
-    from wagtail.models import Page
-
-    page = get_object_or_404(Page.objects.specific(), pk=pk)
-    # Verify the page is actually an EventDetailPage
-    from apps.website.models.pages import EventDetailPage
-
-    if not isinstance(page, EventDetailPage):
-        raise Http404
-    return page
-
-
-# ---------------------------------------------------------------------------
-# ToggleFavoriteView — AJAX POST to add/remove favorite
-# ---------------------------------------------------------------------------
-
-class ToggleFavoriteView(LoginRequiredMixin, View):
-    """
-    Toggle an event as favorite for the authenticated user.
-
-    Accepts only POST requests.  Returns JSON with the new state.
-    Includes a server-side debounce (1 second) to prevent spamming.
-    """
-
-    def post(self, request, event_pk):
-        # Server-side debounce: 1 second between toggles (cache-based)
-        cache_key = f"toggle_fav_{request.user.pk}"
-        if cache.get(cache_key):
-            if request.headers.get("X-Requested-With") == "XMLHttpRequest":
-                return JsonResponse(
-                    {"error": _("Please wait before toggling again.")},
-                    status=429,
-                )
-            return redirect(request.META.get("HTTP_REFERER", "/"))
-        cache.set(cache_key, True, 1)
-
-        event_page = _get_event_page(event_pk)
-
-        favorite, created = EventFavorite.objects.get_or_create(
-            user=request.user,
-            event=event_page,
-        )
-
-        if not created:
-            favorite.delete()
-
-        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
-            return JsonResponse({"favorited": created, "event_pk": event_pk})
-
-        return redirect(request.META.get("HTTP_REFERER", event_page.url))
-
-
-# ---------------------------------------------------------------------------
-# 7. EventICSView — export single event as ICS
-# ---------------------------------------------------------------------------
-
-
-class EventICSView(View):
-    """Export a single event as an ICS file download."""
-
-    def get(self, request, event_pk):
-        event_page = _get_event_page(event_pk)
-
-        if not event_page.start_date:
-            raise Http404
-
-        ics_content = generate_single_ics(event_page)
-        response = HttpResponse(ics_content, content_type="text/calendar")
-        date_prefix = event_page.start_date.strftime("%Y-%m-%d")
-        slug = slugify(event_page.title)[:60]
-        filename = f"{date_prefix}-{slug}.ics"
-        response["Content-Disposition"] = (
-            f'attachment; filename="{filename}"'
-        )
-        return response
 
 
 # ---------------------------------------------------------------------------

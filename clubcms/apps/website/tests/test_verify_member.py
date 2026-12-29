@@ -3,6 +3,8 @@
 from datetime import date, timedelta
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from wagtail.models import Page
@@ -199,6 +201,19 @@ def test_twenty_attempts_per_hour(verify, member):
         assert verify().context["result"] == "success"
 
     assert verify().context["result"] == "rate_limited"
+
+
+def test_parallel_attempts_wait_for_each_other(verify, member):
+    """The user's row is locked before the count and until the attempt is logged."""
+    with CaptureQueriesContext(connection) as queries:
+        verify(value="Torino")
+
+    sql = [query["sql"] for query in queries]
+    lock = next(i for i, q in enumerate(sql) if "members_clubuser" in q and "FOR UPDATE" in q)
+    count = next(i for i, q in enumerate(sql) if "COUNT" in q and "verificationlog" in q)
+    log = next(i for i, q in enumerate(sql) if "INSERT" in q and "verificationlog" in q)
+    assert lock < count < log
+    assert not [q for q in sql[lock:log] if q.startswith("RELEASE")]
 
 
 def test_log_does_not_store_the_second_factor(verify, member):

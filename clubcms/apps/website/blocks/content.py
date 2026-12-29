@@ -22,6 +22,9 @@ from wagtail.blocks import (
     URLBlock,
 )
 from wagtail.images.blocks import ImageChooserBlock
+from wagtail.models import Page
+
+from apps.core.page_access import visible_pages
 
 from .common import BlockSettings
 
@@ -786,6 +789,16 @@ class FeaturedPagesBlock(StructBlock):
         label=_("Columns"),
     )
     settings = BlockSettings(required=False, label=_("Advanced settings"))
+
+    def get_context(self, value, parent_context=None):
+        ctx = super().get_context(value, parent_context=parent_context)
+        items = [item for item in value["pages"] if item["page"]]
+        chosen = Page.objects.filter(pk__in=[item["page"].pk for item in items])
+        visible = set(
+            visible_pages(chosen, ctx.get("request")).values_list("pk", flat=True)
+        )
+        ctx["items"] = [item for item in items if item["page"].pk in visible]
+        return ctx
 
     class Meta:
         template = "website/blocks/featured_pages_block.html"

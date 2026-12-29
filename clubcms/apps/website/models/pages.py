@@ -665,11 +665,6 @@ class EventsPage(Page):
         else:
             events_qs = events_qs.filter(start_date__gte=now).order_by("start_date")
 
-        # Text search
-        search_query = request.GET.get("q", "").strip()
-        if search_query:
-            events_qs = events_qs.search(search_query)
-
         # Filtering
         category_slug = request.GET.get("category")
         tag = request.GET.get("tag")
@@ -678,6 +673,13 @@ class EventsPage(Page):
             events_qs = events_qs.filter(category__slug=category_slug)
         if tag:
             events_qs = events_qs.filter(tags__slug=tag)
+
+        # Text search: last, because its results cannot be filtered. It accepts
+        # only filters on indexed fields, so the ones above become a list of ids.
+        search_query = request.GET.get("q", "").strip()
+        if search_query:
+            found = list(events_qs.values_list("pk", flat=True))
+            events_qs = EventDetailPage.objects.filter(pk__in=found).search(search_query)
 
         # Pagination
         paginator = Paginator(events_qs, 12)

@@ -1,7 +1,6 @@
 """
-Tests for security fixes: rate limiting and access control.
+Tests for security fixes: access control.
 
-SEC-2: Favorites rate limiting uses Django cache.
 SEC-3: HelperDetailView requires active membership.
 """
 
@@ -9,36 +8,10 @@ from datetime import date, timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.core.cache import cache
 from django.test import Client
 from django.urls import reverse
 
 User = get_user_model()
-
-
-@pytest.mark.django_db
-class TestFavoritesRateLimiting:
-    """SEC-2: Rate limiting uses Django cache, not in-memory dict."""
-
-    def test_rate_limit_uses_cache(self):
-        """Verify the toggle_fav cache key pattern exists after toggle attempt."""
-        user = User.objects.create_user(
-            username="rateuser", password="testpass123!",
-            membership_expiry=date.today() + timedelta(days=30),
-        )
-        # Set a cache key manually to simulate a recent toggle
-        cache_key = f"toggle_fav_{user.pk}"
-        cache.set(cache_key, True, 1)
-
-        # The cache key should exist
-        assert cache.get(cache_key) is True
-
-    def test_no_module_level_dict_in_events_views(self):
-        """The in-memory _toggle_timestamps dict should not exist in events.views."""
-        from apps.events import views as events_views
-        assert not hasattr(events_views, "_toggle_timestamps"), (
-            "SEC-2: _toggle_timestamps dict still exists in events.views"
-        )
 
 
 @pytest.mark.django_db
