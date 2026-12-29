@@ -192,8 +192,9 @@ def test_the_health_check_gets_an_answer_in_production(
     assert client.get("/health/", headers={"Host": "localhost"}).status_code in (301, 400)
 
 
-def test_nginx_forwards_the_health_check_as_any_other_page():
-    conf = (Path(settings.BASE_DIR) / "deploy" / "nginx.conf").read_text()
+@pytest.mark.parametrize("name", ["nginx.conf", "clubs.betabi.it/nginx.conf"])
+def test_nginx_forwards_the_health_check_as_any_other_page(name):
+    conf = (Path(settings.BASE_DIR) / "deploy" / name).read_text()
     location = re.search(r"location /health/ \{(.*?)\}", conf, re.S).group(1)
 
     assert "proxy_set_header Host $host;" in location
