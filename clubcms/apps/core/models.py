@@ -26,6 +26,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
 from apps.core.page_access import visible_pages
+from apps.core.translation_privacy import RestrictionCopy  # noqa: F401
 from apps.members.decorators import active_member_required
 from apps.website.blocks import BODY_BLOCKS
 

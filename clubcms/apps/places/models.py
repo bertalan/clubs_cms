@@ -105,8 +105,7 @@ class PlaceIndexPage(Page):
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
         places = (
-            PlacePage.objects.live()
-            .public()
+            visible_pages(PlacePage.objects.all(), request)
             .descendant_of(self)
             .order_by("title")
         )

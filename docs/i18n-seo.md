@@ -70,6 +70,23 @@ with the language and those that stay the same.
 
 A page that has no translation in a language has no address in that language.
 
+### Privacy of the translations
+
+Wagtail stores the privacy of a page on one page and applies it to the pages below. Our
+code repeats it on the translations:
+
+- A restriction on the original page reaches its translations, the existing and the new
+  ones, and follows when staff change or remove it.
+- A restriction that staff set on a translation is never changed. When it differs from the
+  one of the original, Wagtail asks for both.
+- A restriction set only on a translation does not reach the original.
+- Staff can open one translation in its privacy settings. It is restricted again when they
+  next save the privacy of the original.
+
+`python manage.py restrict_translations` lists the translations more public than their
+original page, and the originals more public than a translation. With `--apply` it
+restricts the translations.
+
 ## Addresses
 
 Every page address starts with the language code, English included. The slug of a page is
