@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 from wagtail import hooks
+from wagtail.admin.auth import permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
 from apps.members.admin import clubuser_viewset, membership_request_viewset
@@ -30,6 +31,9 @@ def register_membership_request_viewset():
 
 # ---------------------------------------------------------------------------
 # Custom Admin Views for Card Actions
+#
+# register_admin_urls only checks that the user can enter the admin: every view
+# needs its own permission, checked before the record is looked up.
 # ---------------------------------------------------------------------------
 
 
@@ -41,6 +45,7 @@ def _user_edit_redirect(user_id):
 
 
 @require_POST
+@permission_required("members.change_clubuser")
 def issue_card_view(request, user_id):
     """Admin action to issue a membership card."""
     user = get_object_or_404(ClubUser, pk=user_id)
@@ -61,6 +66,7 @@ def issue_card_view(request, user_id):
 
 
 @require_POST
+@permission_required("members.change_clubuser")
 def renew_card_view(request, user_id):
     """Admin action to renew a membership card."""
     user = get_object_or_404(ClubUser, pk=user_id)
@@ -80,6 +86,7 @@ def renew_card_view(request, user_id):
 
 
 @require_POST
+@permission_required("members.change_clubuser")
 def suspend_card_view(request, user_id):
     """Admin action to suspend a membership card temporarily."""
     user = get_object_or_404(ClubUser, pk=user_id)
@@ -105,6 +112,7 @@ def suspend_card_view(request, user_id):
 
 
 @require_POST
+@permission_required("members.change_clubuser")
 def reactivate_card_view(request, user_id):
     """Admin action to reactivate a suspended membership card."""
     user = get_object_or_404(ClubUser, pk=user_id)
@@ -129,6 +137,7 @@ def reactivate_card_view(request, user_id):
 
 
 @require_POST
+@permission_required("members.change_clubuser")
 def terminate_card_view(request, user_id):
     """Admin action to terminate a membership card permanently."""
     user = get_object_or_404(ClubUser, pk=user_id)
@@ -152,6 +161,7 @@ def terminate_card_view(request, user_id):
 
 
 @require_POST
+@permission_required("members.change_membershiprequest")
 def approve_request_view(request, request_id):
     """Admin action to approve a membership request."""
     membership_request = get_object_or_404(MembershipRequest, pk=request_id)
@@ -175,6 +185,7 @@ def approve_request_view(request, request_id):
 
 
 @require_POST
+@permission_required("members.change_membershiprequest")
 def reject_request_view(request, request_id):
     """Admin action to reject a membership request."""
     membership_request = get_object_or_404(MembershipRequest, pk=request_id)

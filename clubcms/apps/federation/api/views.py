@@ -254,7 +254,7 @@ class FederationInterestAPIView(View):
         from apps.website.models.pages import EventDetailPage
 
         try:
-            EventDetailPage.objects.live().get(pk=event_id)
+            EventDetailPage.objects.live().public().get(pk=event_id)
         except EventDetailPage.DoesNotExist:
             return JsonResponse({"error": "Event not found"}, status=404)
 

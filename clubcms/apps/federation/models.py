@@ -249,9 +249,9 @@ class ExternalEvent(models.Model):
         verbose_name=_("Approved"),
         help_text=_(
             "The event appears in the partner events list and in site search "
-            "only if it is approved and not hidden. Every sync resets "
-            "this box to the partner club's \"Publish imported events "
-            "immediately\" setting."
+            "only if it is approved and not hidden. The partner club's "
+            "\"Publish imported events immediately\" setting fills this box "
+            "when the event first arrives; later syncs never change it."
         ),
     )
     is_hidden = models.BooleanField(
@@ -595,6 +595,17 @@ class FederationInfoPage(RoutablePageMixin, Page):
             },
         )
 
+    @staticmethod
+    def _get_event(club_code, event_id):
+        """The event for every route: 404 unless it is approved and not hidden."""
+        return get_object_or_404(
+            ExternalEvent.objects.select_related("source_club"),
+            source_club__short_code=club_code,
+            pk=event_id,
+            is_approved=True,
+            is_hidden=False,
+        )
+
     # ------------------------------------------------------------------
     # Route: event detail
     # ------------------------------------------------------------------
@@ -602,13 +613,7 @@ class FederationInfoPage(RoutablePageMixin, Page):
     @route(r"^events/(?P<club_code>[\w-]+)/(?P<event_id>[0-9a-f-]+)/$", name="event_detail")
     @method_decorator(login_required)
     def event_detail_view(self, request, club_code, event_id):
-        event = get_object_or_404(
-            ExternalEvent.objects.select_related("source_club"),
-            source_club__short_code=club_code,
-            pk=event_id,
-            is_approved=True,
-            is_hidden=False,
-        )
+        event = self._get_event(club_code, event_id)
 
         user = request.user
         user_interest = None
@@ -662,12 +667,7 @@ class FederationInfoPage(RoutablePageMixin, Page):
         if not _is_active_member(request.user):
             return HttpResponseForbidden("Active membership required")
 
-        event = get_object_or_404(
-            ExternalEvent,
-            source_club__short_code=club_code,
-            pk=event_id,
-            is_approved=True,
-        )
+        event = self._get_event(club_code, event_id)
 
         interest_level = request.POST.get("interest_level", "")
 
@@ -705,12 +705,7 @@ class FederationInfoPage(RoutablePageMixin, Page):
         if not _is_active_member(request.user):
             return HttpResponseForbidden("Active membership required")
 
-        event = get_object_or_404(
-            ExternalEvent,
-            source_club__short_code=club_code,
-            pk=event_id,
-            is_approved=True,
-        )
+        event = self._get_event(club_code, event_id)
 
         content = request.POST.get("content", "").strip()
         if not content:
@@ -778,8 +773,7 @@ class FederationInfoPage(RoutablePageMixin, Page):
             ExternalEventComment,
             pk=comment_id,
             user=request.user,
-            external_event__source_club__short_code=club_code,
-            external_event__pk=event_id,
+            external_event=self._get_event(club_code, event_id),
         )
 
         comment.is_deleted = True

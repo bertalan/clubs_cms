@@ -141,13 +141,14 @@ def sync_club_events(club_id):
             "event_status": event_data.get("event_status", "EventScheduled"),
             "image_url": web_address(event_data.get("image_url"))[:200],
             "detail_url": web_address(event_data.get("detail_url"))[:200],
-            "is_approved": club.auto_import,
         }
 
         _, created = ExternalEvent.objects.update_or_create(
             source_club=club,
             external_id=external_id,
             defaults=defaults,
+            # Staff may change the approval later: only a new event gets it here.
+            create_defaults={**defaults, "is_approved": club.auto_import},
         )
 
         if created:

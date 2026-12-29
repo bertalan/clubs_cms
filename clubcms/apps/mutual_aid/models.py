@@ -165,9 +165,11 @@ class MutualAidPage(RoutablePageMixin, Page):
     @method_decorator(login_required)
     def map_view(self, request):
         from apps.mutual_aid.forms import GeoSearchForm
-        from apps.mutual_aid.geo import haversine_km, parse_coordinates
+        from apps.mutual_aid.geo import distance_within, parse_coordinates
 
         User = get_user_model()
+        # The map and its positions are for active members only.
+        is_active_member = self._is_active_member(request.user)
         is_geo = self._has_geo_search(request)
         user_lat, user_lng, radius = self._parse_geo_params(request)
 
@@ -179,14 +181,18 @@ class MutualAidPage(RoutablePageMixin, Page):
         )
 
         helpers_list = list(qs)
+        privacy_of = {helper.pk: self._get_privacy(helper) for helper in helpers_list}
         if is_geo and user_lat is not None:
             filtered = []
             for helper in helpers_list:
                 coords = parse_coordinates(getattr(helper, "aid_coordinates", ""))
                 if coords:
-                    dist = haversine_km(user_lat, user_lng, coords[0], coords[1])
-                    if dist <= radius:
-                        helper.distance_km = round(dist, 1)
+                    exact = is_active_member and privacy_of[helper.pk].show_exact_location
+                    helper.distance_km = distance_within(
+                        user_lat, user_lng, coords, radius, exact
+                    )
+                    helper.distance_is_approximate = not exact
+                    if helper.distance_km is not None:
                         filtered.append(helper)
                 else:
                     helper.distance_km = None
@@ -220,9 +226,12 @@ class MutualAidPage(RoutablePageMixin, Page):
                 }
                 if is_geo and user_lat is not None:
                     if fh.latitude and fh.longitude:
-                        dist = haversine_km(user_lat, user_lng, fh.latitude, fh.longitude)
-                        if dist <= radius:
-                            entry["distance_km"] = round(dist, 1)
+                        entry["distance_km"] = distance_within(
+                            user_lat, user_lng, (fh.latitude, fh.longitude), radius,
+                            exact=is_active_member,
+                        )
+                        entry["distance_is_approximate"] = not is_active_member
+                        if entry["distance_km"] is not None:
                             federated_helpers.append(entry)
                     else:
                         entry["distance_km"] = None
@@ -238,7 +247,7 @@ class MutualAidPage(RoutablePageMixin, Page):
         # Build unified list
         all_helpers = []
         for h in helpers_list:
-            privacy = self._get_privacy(h)
+            privacy = privacy_of[h.pk]
             all_helpers.append({
                 "type": "local",
                 "pk": h.pk,
@@ -247,6 +256,7 @@ class MutualAidPage(RoutablePageMixin, Page):
                 "radius_km": h.aid_radius_km,
                 "notes": h.aid_notes if privacy.show_bio_on_aid else "",
                 "distance_km": getattr(h, "distance_km", None),
+                "distance_is_approximate": getattr(h, "distance_is_approximate", False),
             })
         for fh in federated_helpers:
             all_helpers.append({
@@ -256,6 +266,7 @@ class MutualAidPage(RoutablePageMixin, Page):
                 "radius_km": fh["radius_km"],
                 "notes": fh.get("notes", ""),
                 "distance_km": fh.get("distance_km"),
+                "distance_is_approximate": fh.get("distance_is_approximate", False),
                 "source_club_name": fh.get("source_club_name", ""),
                 "source_club_url": fh.get("source_club_url", ""),
             })
@@ -267,7 +278,7 @@ class MutualAidPage(RoutablePageMixin, Page):
             "helpers": helpers_list,
             "all_helpers": all_helpers,
             "federated_helpers": federated_helpers,
-            "is_active_member": self._is_active_member(request.user),
+            "is_active_member": is_active_member,
             "geo_form": GeoSearchForm(request.GET or None),
             "search_active": is_geo,
             "search_lat": user_lat,

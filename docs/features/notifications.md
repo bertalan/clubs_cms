@@ -42,6 +42,7 @@ to a signed-in user whose email address is subscribed.
 An editor must know what happens when a `NewsPage` is published. The site creates a
 newsletter with the title and introduction of the article and hands it to the worker, which
 sends it. It also creates a notification for the users who want news. Neither happens if a
-newsletter with the same subject already exists.
+newsletter with the same subject already exists, or if the article or a page above it is
+restricted in the privacy settings of Wagtail.
 
 Check the title and introduction before you publish: a sent email cannot be corrected.

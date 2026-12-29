@@ -35,6 +35,9 @@ def on_news_page_published(sender, instance, **kwargs):
 
     if not isinstance(instance, NewsPage):
         return
+    # The newsletter and its archive reach people who cannot open the page.
+    if instance.get_view_restrictions():
+        return
 
     from apps.website.models.newsletter import NewsletterCategory, SentNewsletter
 

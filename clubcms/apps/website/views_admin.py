@@ -11,9 +11,11 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
 from django.shortcuts import redirect
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.views import View
 
+from wagtail.admin.auth import any_permission_required, permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
 logger = logging.getLogger(__name__)
@@ -126,17 +128,12 @@ class MaintenanceView(WagtailAdminTemplateMixin, View):
 # ═══════════════════════════════════════════════════════════════════════════
 
 
+@method_decorator(permission_required("website.change_sentnewsletter"), name="dispatch")
 class SendNewsletterView(WagtailAdminTemplateMixin, View):
     """Confirm and trigger async sending of a newsletter campaign."""
 
     template_name = "website/admin/send_newsletter.html"
     page_title = _("Send Newsletter")
-
-    def dispatch(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            messages.error(request, _("Access denied."))
-            return redirect("wagtailadmin_home")
-        return super().dispatch(request, *args, **kwargs)
 
     def get(self, request, pk):
         from apps.website.models.newsletter import (
@@ -199,17 +196,17 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
         return redirect("sentnewsletter:index")
 
 
+@method_decorator(
+    any_permission_required(
+        *(f"website.{action}_sentnewsletter" for action in ("add", "change", "delete", "view"))
+    ),
+    name="dispatch",
+)
 class PreviewNewsletterView(WagtailAdminTemplateMixin, View):
     """Render a full email preview of a newsletter campaign in admin."""
 
     template_name = "website/admin/preview_newsletter.html"
     page_title = _("Preview Newsletter")
-
-    def dispatch(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            messages.error(request, _("Access denied."))
-            return redirect("wagtailadmin_home")
-        return super().dispatch(request, *args, **kwargs)
 
     def get(self, request, pk):
         from apps.website.models.newsletter import SentNewsletter

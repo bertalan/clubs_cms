@@ -17,7 +17,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
-from wagtail.models import Page, Site
+from wagtail.models import Page, PageViewRestriction, Site
 
 import secrets
 
@@ -284,6 +284,22 @@ class TestInterestAPI(FederationAPIBase):
         cached = cache.get(cache_key)
         self.assertIsNotNone(cached)
         self.assertEqual(cached["counts"]["interested"], 5)
+
+    def test_restricted_event_is_not_found(self):
+        PageViewRestriction.objects.create(
+            page=self.events_index, restriction_type=PageViewRestriction.LOGIN
+        )
+        body = json.dumps({"event_id": str(self.event.pk), "counts": {"interested": 1}})
+        resp = self.client.post(
+            INTEREST_URL,
+            data=body,
+            content_type="application/json",
+            **self._sign_headers(body=body),
+        )
+        self.assertNotEqual(resp.status_code, 200)
+        self.assertIsNone(
+            cache.get(f"federation_interest_{self.event.pk}_{self.partner.short_code}")
+        )
 
     def test_missing_event_id_returns_400(self):
         body = json.dumps({"counts": {"interested": 1}})
