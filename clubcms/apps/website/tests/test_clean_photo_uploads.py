@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from django.core import mail
 from django.core.files.base import ContentFile
+from django.core.mail import EmailMultiAlternatives
 from django.core.management import CommandError, call_command
 from django.utils import timezone, translation
 from django.utils.formats import date_format
@@ -332,6 +333,96 @@ def test_the_notice_has_the_language_of_the_member_emails(clean, settings):
     in_app = NotificationQueue.objects.get(channel="in_app")
     assert deadline in in_app.body
     assert "/it/" in in_app.url and in_app.url.endswith("/my-uploads/")
+
+
+def _email_fails(author, monkeypatch):
+    def refuse(*args, **kwargs):
+        raise OSError("the mail server is down")
+
+    monkeypatch.setattr(EmailMultiAlternatives, "send", refuse)
+
+
+def _five_emails_today(author, monkeypatch):
+    for _ in range(5):
+        NotificationQueue.objects.create(
+            recipient=author, channel="email", status="sent", sent_at=timezone.now()
+        )
+
+
+def _no_address(author, monkeypatch):
+    type(author).objects.filter(pk=author.pk).update(email="")
+
+
+@pytest.mark.parametrize(
+    "problem, result",
+    [(_email_fails, "failed"), (_five_emails_today, "skipped"), (_no_address, "skipped")],
+)
+def test_an_author_without_the_email_is_asked_again(clean, monkeypatch, problem, result):
+    author, told = ClubUserFactory(), ClubUserFactory()
+    _older_upload(is_approved=True, uploaded_by=told)
+    clean("--apply")
+    _older_upload(is_approved=True, uploaded_by=author)
+    address = author.email
+
+    with monkeypatch.context() as patch:
+        problem(author, patch)
+        output = clean("--apply")
+    assert f"1 {result}" in output and "0 sent" in output
+    assert len(mail.outbox) == 1
+    assert "Authors to ask: 1" in clean()
+
+    type(author).objects.filter(pk=author.pk).update(email=address)
+    NotificationQueue.objects.exclude(notification_type="photo_position").delete()
+    assert "1 sent, 0 failed, 0 skipped" in clean("--apply")
+    assert "Authors to ask: 0" in clean("--apply")
+
+    assert [message.to for message in mail.outbox] == [[told.email], [address]]
+    # The site shows the notice once.
+    assert author.notifications.filter(channel="in_app").count() == 1
+
+
+def test_an_email_that_still_waits_is_not_written_twice(clean):
+    upload = _older_upload(is_approved=True)
+    NotificationQueue.objects.create(
+        notification_type="photo_position",
+        recipient=upload.uploaded_by,
+        channel="email",
+        status="pending",
+    )
+
+    assert "Authors to ask: 0" in clean("--apply")
+    assert not mail.outbox
+
+
+def test_a_run_stopped_during_an_email_asks_that_author_again(clean, monkeypatch):
+    upload = _older_upload(is_approved=True)
+
+    def stop(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(EmailMultiAlternatives, "send", stop)
+        with pytest.raises(KeyboardInterrupt):
+            clean("--apply")
+
+    clean("--apply")
+    (message,) = mail.outbox
+    assert message.to == [upload.uploaded_by.email]
+
+
+def test_an_author_who_turned_emails_off_is_told_on_the_site(clean):
+    author = ClubUserFactory(email_notifications=False)
+    _older_upload(is_approved=True, uploaded_by=author)
+
+    assert "told only on the site: 1" in clean("--apply")
+    assert "Authors to ask: 0" in clean("--apply")
+
+    # With the emails on again there is one to send, and no second notice.
+    author.email_notifications = True
+    author.save()
+    assert "1 sent" in clean("--apply")
+    assert len(mail.outbox) == 1
+    assert author.notifications.filter(channel="in_app").count() == 1
 
 
 # ---------------------------------------------------------------------------

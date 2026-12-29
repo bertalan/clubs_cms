@@ -16,8 +16,8 @@ data, before anybody approved them. This command
   their record was deleted with the member.
 
 The position of a waiting or approved photo is saved for its author only, who has
-90 days to confirm it, and one notice tells each author. The output never shows
-a position.
+90 days to confirm it, and one notice tells each author. The next run asks again
+the authors whose email failed or was skipped. The output never shows a position.
 
 An image to delete that is used elsewhere is kept and reported. The check relies
 on the reference index of Wagtail: run rebuild_references_index first. The index
@@ -28,6 +28,7 @@ does not know images used only in the unpublished changes of a page.
 """
 
 import os
+from collections import Counter
 from pathlib import Path
 
 from django.conf import settings
@@ -103,13 +104,28 @@ class Command(BaseCommand):
         authors = list(authors_to_ask(self.to_ask))
         self.stdout.write(f"Authors to ask: {len(authors)}")
         if apply:
-            for author in authors:
-                ask_author(author)
+            self._ask(authors)
 
-        if not found:
+        if not found and not authors:
             self.stdout.write("Nothing to clean.")
         elif not apply:
             self.stdout.write("Nothing was changed. Run with --apply to do it.")
+
+    def _ask(self, authors):
+        results = Counter(ask_author(author) for author in authors)
+        self.stdout.write(
+            "Emails: "
+            + ", ".join(f"{results[name]} {name}" for name in ("sent", "failed", "skipped"))
+        )
+        if results[None]:
+            self.stdout.write(
+                f"Authors with emails turned off, told only on the site: {results[None]}"
+            )
+        if results["failed"] or results["skipped"]:
+            self.stdout.write(
+                "The reasons are in the notifications of the admin. "
+                "Run again with --apply to ask these authors again."
+            )
 
     def _refuse_root(self):
         """Private files are readable by their owner only: root must not own them."""
