@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from django.utils import timezone, translation
 from django.utils.formats import date_format
-from wagtail.models import Page
+from wagtail.models import Page, Site
 from wagtail.users.models import UserProfile
 
 from apps.events.models import EventRegistration
@@ -27,7 +27,13 @@ from apps.mutual_aid.models import FederatedAidAccess, MutualAidPage
 from apps.notifications.models import NotificationQueue
 from apps.notifications.services import create_notification
 from apps.notifications.tasks import check_expiring_memberships
-from apps.website.models import EventDetailPage, NewsIndexPage, NewsPage
+from apps.website.models import (
+    EventDetailPage,
+    NewsIndexPage,
+    NewsPage,
+)
+from apps.website.models.pages import EventsAreaPage
+from apps.website.models.settings import PaymentSettings
 from apps.website.services_newsletter import send_newsletter
 
 pytestmark = pytest.mark.django_db
@@ -131,6 +137,45 @@ def test_registration_and_unpaid_transfer(home, add_translations):
     expire_pending_bank_transfers()
 
     assert _text(member)[0] == "Pagamento scaduto: Winter ride"
+
+
+def test_payment_instructions(home, client, add_translations):
+    add_translations(
+        "it",
+        {
+            "Payment instructions: {event}": "Come pagare: {event}",
+            (
+                "Please complete the bank transfer of \u20ac{amount} "
+                "with reference {ref} by {expires}."
+            ): "Paga {amount} entro il {expires}.",
+        },
+    )
+    PaymentSettings.objects.create(
+        site=Site.objects.get(is_default_site=True),
+        bank_transfer_enabled=True,
+        bank_transfer_expiry_days=5,
+    )
+    area = home.add_child(instance=EventsAreaPage(title="Area", slug="area-language"))
+    member = reader("it")
+    registration = EventRegistration.objects.create(
+        event=_event(home), user=member, payment_amount=50, payment_status="pending"
+    )
+    NotificationQueue.objects.all().delete()
+    client.force_login(member)
+
+    with translation.override("de"):
+        client.post(
+            area.url
+            + area.reverse_subpage("payment_choice", args=[str(registration.pk)]),
+            {"provider": "bank_transfer"},
+        )
+
+    title, body = _text(member)
+    registration.refresh_from_db()
+    with translation.override("it"):
+        day = date_format(timezone.localtime(registration.payment_expires_at))
+    assert title == "Come pagare: Winter ride"
+    assert body.startswith("Paga 50") and body.endswith(f"entro il {day}.")
 
 
 def test_promotion_from_the_waitlist(home, add_translations):
