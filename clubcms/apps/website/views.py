@@ -8,7 +8,10 @@ Newsletter views are now served by NewsletterPage (RoutablePageMixin)
 in apps.website.models.newsletter.
 """
 
+import re
+
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Q
 from django.http import HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -45,11 +48,15 @@ class VerifyMemberView(LoginRequiredMixin, FormView):
             login_url = getattr(django_settings, "LOGIN_URL", "/accounts/login/")
             return redirect(f"{login_url}?next={request.path}")
 
-        # Check that the user is a partner owner or staff
+        # Partner owners with a partnership valid today, or staff.
+        # Page.owner is not the partner: it is who created the page.
         if not request.user.is_staff:
-            is_partner_owner = PartnerPage.objects.filter(
-                owner=request.user
-            ).live().exists()
+            today = timezone.localdate()
+            is_partner_owner = PartnerPage.objects.live().filter(
+                Q(partnership_start=None) | Q(partnership_start__lte=today),
+                Q(partnership_end=None) | Q(partnership_end__gte=today),
+                partner_owner=request.user,
+            ).exists()
             if not is_partner_owner:
                 return HttpResponseForbidden(
                     _("Access denied. Only partner owners and staff "
@@ -121,101 +128,58 @@ class VerifyMemberView(LoginRequiredMixin, FormView):
         # Look up the member by card number
         from apps.members.models import ClubUser
 
-        try:
-            member = ClubUser.objects.get(card_number=card_number)
-        except ClubUser.DoesNotExist:
-            VerificationLog.objects.create(
-                partner=user,
-                card_number=card_number,
-                verification_type=v_type,
-                result="not_found",
-                ip_address=ip_address,
-            )
-            return render(
-                self.request,
-                "website/verification/verify_result.html",
-                {
-                    "result": "not_found",
-                    "message": _("No member found with this card number."),
-                },
-            )
-
-        # Check if membership is expired
-        if not member.is_active_member:
-            VerificationLog.objects.create(
-                partner=user,
-                card_number=card_number,
-                verification_type=v_type,
-                result="expired",
-                ip_address=ip_address,
-            )
-            return render(
-                self.request,
-                "website/verification/verify_result.html",
-                {
-                    "result": "expired",
-                    "message": _("This member's membership has expired."),
-                },
-            )
-
-        # Verify the secondary factor
-        match = False
-        if v_type == "display_name":
-            match = (
-                member.display_name.strip().lower()
-                == v_value.strip().lower()
-            )
-        elif v_type == "city":
-            match = (
-                member.city.strip().lower()
-                == v_value.strip().lower()
-            )
-        elif v_type == "phone":
-            # Normalize phone: strip spaces, dashes, dots
-            import re
-
-            normalize = lambda p: re.sub(r"[\s\-\.\(\)]", "", p)
-            match = normalize(member.phone) == normalize(v_value)
-
-        if match:
-            VerificationLog.objects.create(
-                partner=user,
-                card_number=card_number,
-                verification_type=v_type,
-                result="success",
-                ip_address=ip_address,
-            )
-            # Return ONLY safe information: display_name, valid_until,
-            # member_since. NEVER expose real name, email, full phone,
-            # or address.
-            return render(
-                self.request,
-                "website/verification/verify_result.html",
-                {
-                    "result": "success",
-                    "message": _("Member verified successfully."),
-                    "member_display_name": member.display_name or _("N/A"),
-                    "member_valid_until": member.membership_expiry,
-                    "member_since": member.membership_date,
-                },
-            )
+        member = ClubUser.objects.filter(card_number=card_number).first()
+        if member is None:
+            result = "not_found"
+        elif not self._second_factor_matches(member, v_type, v_value):
+            result = "wrong_data"
+        elif not member.is_active_member:
+            result = "expired"
         else:
-            VerificationLog.objects.create(
-                partner=user,
-                card_number=card_number,
-                verification_type=v_type,
-                result="wrong_data",
-                ip_address=ip_address,
-            )
-            return render(
-                self.request,
-                "website/verification/verify_result.html",
-                {
-                    "result": "wrong_data",
-                    "message": _(
-                        "Verification failed. The provided information "
-                        "does not match our records."
-                    ),
-                },
-            )
+            result = "success"
 
+        VerificationLog.objects.create(
+            partner=user,
+            card_number=card_number,
+            verification_type=v_type,
+            result=result,
+            ip_address=ip_address,
+        )
+
+        if result == "success":
+            # Nothing else about the member may be added here.
+            context = {
+                "result": result,
+                "message": _("Member verified successfully."),
+                "member_display_name": member.display_name or _("N/A"),
+                "member_valid_until": member.membership_expiry,
+            }
+        elif result == "expired":
+            context = {
+                "result": result,
+                "message": _("This member's membership has expired."),
+            }
+        else:
+            # One answer for both cases, or it would tell which cards exist.
+            context = {
+                "result": "failed",
+                "message": _(
+                    "Verification failed. The provided information "
+                    "does not match our records."
+                ),
+            }
+        return render(
+            self.request, "website/verification/verify_result.html", context
+        )
+
+    @staticmethod
+    def _second_factor_matches(member, v_type, v_value):
+        def normalize(value):
+            if v_type == "phone":
+                return re.sub(r"[\s\-\.\(\)]", "", value)
+            return value.strip().lower()
+
+        # v_type is one of the form choices, each the name of a member field.
+        expected = normalize(getattr(member, v_type))
+        # An empty field never matches: "-" would normalize to it.
+        return bool(expected) and expected == normalize(v_value)
