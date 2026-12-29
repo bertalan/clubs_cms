@@ -7,9 +7,11 @@ all managed through ContributionsPage routes.
 """
 
 import json
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 
 from wagtail.models import Page, Site
 
@@ -44,6 +46,14 @@ def _setup_contributions_page():
         },
     )
     return contrib_page
+
+
+def _create_active_member(username):
+    return User.objects.create_user(
+        username=username,
+        password="testpass123",
+        membership_expiry=timezone.localdate() + timedelta(days=30),
+    )
 
 
 def _create_contribution_page(parent, user, **kwargs):
@@ -91,9 +101,7 @@ class TestSubmitTypeSelector(TestCase):
         cls.contrib_page = _setup_contributions_page()
 
     def setUp(self):
-        self.user = User.objects.create_user(
-            username="selector_user", password="testpass123"
-        )
+        self.user = _create_active_member("selector_user")
         self.client.login(username="selector_user", password="testpass123")
         self.url = self.contrib_page.url + self.contrib_page.reverse_subpage(
             "submit_contribution"
@@ -119,9 +127,7 @@ class TestSubmitContribution(TestCase):
         cls.contrib_page = _setup_contributions_page()
 
     def setUp(self):
-        self.user = User.objects.create_user(
-            username="contrib_user", password="testpass123"
-        )
+        self.user = _create_active_member("contrib_user")
         self.client.login(username="contrib_user", password="testpass123")
         self.url = self.contrib_page.url + "submit/story/"
 
@@ -213,9 +219,7 @@ class TestSubmitNews(TestCase):
         cls.news_index.save_revision().publish()
 
     def setUp(self):
-        self.user = User.objects.create_user(
-            username="news_user", password="testpass123"
-        )
+        self.user = _create_active_member("news_user")
         self.client.login(username="news_user", password="testpass123")
         self.url = self.contrib_page.url + "submit/news/"
 
@@ -254,9 +258,7 @@ class TestSubmitEvent(TestCase):
         cls.events_page.save_revision().publish()
 
     def setUp(self):
-        self.user = User.objects.create_user(
-            username="event_user", password="testpass123"
-        )
+        self.user = _create_active_member("event_user")
         self.client.login(username="event_user", password="testpass123")
         self.url = self.contrib_page.url + "submit/event/"
 

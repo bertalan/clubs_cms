@@ -8,7 +8,7 @@ Template convention: website/pages/{model_name_snake_case}.html
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
-from django.db import models
+from django.db import models, transaction
 from django.http import Http404
 from django.utils import timezone
 from django.utils.functional import cached_property
@@ -1922,8 +1922,9 @@ class GalleryPage(RoutablePageMixin, Page):
         related_name="+",
         verbose_name=_("Root collection"),
         help_text=_(
-            "Each sub-collection with at least one image becomes an album. "
-            "If empty, the main Root collection is used."
+            "Choose a collection: each of its sub-collections with at least "
+            "one image becomes a public album. If empty, the gallery has no "
+            "albums."
         ),
     )
     body = StreamField(
@@ -1961,9 +1962,9 @@ class GalleryPage(RoutablePageMixin, Page):
 
         ImageModel = get_image_model()
 
-        # Determine root; fall back to the global root collection.
-        root = self.root_collection or Collection.objects.filter(depth=1).first()
-
+        # Without a chosen collection there are no albums: falling back to Root
+        # would publish every collection of the site.
+        root = self.root_collection
         children = root.get_children() if root else Collection.objects.none()
         albums = []
         for child in children:
@@ -1984,13 +1985,15 @@ class GalleryPage(RoutablePageMixin, Page):
         album = None
         photos = None
         if album_id:
-            # Only children of the root are albums. The root itself also holds
-            # uploads waiting for approval, other collections are not public.
+            # Only children of the chosen collection are albums: the images of
+            # any other collection were not meant for the gallery.
             try:
                 album = children.get(pk=int(album_id))
             except (ValueError, Collection.DoesNotExist):
                 raise Http404
-            all_images = ImageModel.objects.filter(collection=album)
+            all_images = ImageModel.objects.filter(collection=album).order_by(
+                "-created_at", "pk"
+            )
             paginator = Paginator(all_images, 24)
             page_number = request.GET.get("page")
             try:
@@ -2020,7 +2023,6 @@ class GalleryPage(RoutablePageMixin, Page):
         from apps.members.decorators import active_member_required
         from apps.website.forms import PhotoUploadForm
         from apps.website.models.uploads import PhotoUpload
-        from wagtail.images import get_image_model
 
         if not request.user.is_authenticated:
             from django.conf import settings as django_settings
@@ -2040,33 +2042,27 @@ class GalleryPage(RoutablePageMixin, Page):
                   "gallery upload privileges.")
             )
 
-        ImageModel = get_image_model()
-
         if request.method == "POST":
             form = PhotoUploadForm(request.POST, request.FILES)
             if form.is_valid():
-                files = form.cleaned_data["photos"]
+                files = zip(
+                    form.cleaned_data["photos"], form.cleaned_data["photo_files"]
+                )
                 title_prefix = form.cleaned_data.get("title_prefix", "")
                 event = form.cleaned_data.get("event")
                 tags = form.cleaned_data.get("tags", [])
 
                 uploads_created = 0
-                for i, f in enumerate(files):
+                for i, (f, photo_file) in enumerate(files):
                     if title_prefix:
                         title = f"{title_prefix} - {i + 1}"
                     else:
                         name_part = f.name.rsplit(".", 1)[0] if "." in f.name else f.name
                         title = name_part
 
-                    image = ImageModel(
-                        title=title,
-                        file=f,
-                        uploaded_by_user=request.user,
-                    )
-                    image.save()
-
                     upload = PhotoUpload.objects.create(
-                        image=image,
+                        title=title,
+                        file=photo_file,
                         uploaded_by=request.user,
                         event=event,
                     )
@@ -2136,6 +2132,37 @@ class GalleryPage(RoutablePageMixin, Page):
         )
 
     # ------------------------------------------------------------------
+    # Route: preview of a pending photo (its owner and staff)
+    # ------------------------------------------------------------------
+
+    @route(r"^uploads/(?P<pk>\d+)/preview/$", name="photo_preview")
+    def photo_preview_view(self, request, pk):
+        from django.http import HttpResponse
+        from django.shortcuts import get_object_or_404
+
+        from apps.core.images import photo_preview
+        from apps.website.models.uploads import PhotoUpload
+
+        uploads = PhotoUpload.objects.pending().exclude(file="")
+        if not request.user.is_staff:
+            uploads = uploads.filter(uploaded_by=request.user.pk)
+        upload = get_object_or_404(uploads, pk=pk)
+        try:
+            with upload.file.open("rb") as photo:
+                content, content_type = photo_preview(photo)
+        except FileNotFoundError:
+            raise Http404
+
+        return HttpResponse(
+            content,
+            content_type=content_type,
+            headers={
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+    # ------------------------------------------------------------------
     # Route: moderation queue (staff only)
     # ------------------------------------------------------------------
 
@@ -2157,10 +2184,7 @@ class GalleryPage(RoutablePageMixin, Page):
                 _("Access denied. Staff only.")
             )
 
-        uploads_qs = PhotoUpload.objects.filter(
-            is_approved=False,
-            rejection_reason="",
-        ).select_related(
+        uploads_qs = PhotoUpload.objects.pending().select_related(
             "image", "uploaded_by", "event"
         ).order_by("-uploaded_at")
 
@@ -2190,8 +2214,12 @@ class GalleryPage(RoutablePageMixin, Page):
 
     @route(r"^moderation/approve/(?P<pk>\d+)/$", name="approve_photo")
     def approve_photo_view(self, request, pk):
+        from pathlib import Path
+
+        from django.core.files import File
         from django.http import HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
         from django.shortcuts import get_object_or_404, redirect
+        from wagtail.images import get_image_model
 
         from apps.website.models.uploads import PhotoUpload
 
@@ -2201,18 +2229,30 @@ class GalleryPage(RoutablePageMixin, Page):
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
 
-        upload = get_object_or_404(PhotoUpload, pk=pk)
-
-        upload.is_approved = True
-        upload.approved_by = request.user
-        upload.approved_at = timezone.now()
-        upload.rejection_reason = ""
-        upload.save(update_fields=[
-            "is_approved",
-            "approved_by",
-            "approved_at",
-            "rejection_reason",
-        ])
+        # The lock makes a second click, or another moderator, wait and get 404.
+        with transaction.atomic():
+            upload = get_object_or_404(
+                PhotoUpload.objects.pending().select_for_update(), pk=pk
+            )
+            # Uploads from before the private storage already have an image.
+            if upload.image_id is None:
+                with upload.file.open("rb") as photo:
+                    upload.image = get_image_model().objects.create(
+                        title=upload.title,
+                        file=File(photo, name=Path(upload.file.name).name),
+                        uploaded_by_user=upload.uploaded_by,
+                    )
+            upload.discard_file()
+            upload.is_approved = True
+            upload.approved_by = request.user
+            upload.approved_at = timezone.now()
+            upload.save(update_fields=[
+                "image",
+                "file",
+                "is_approved",
+                "approved_by",
+                "approved_at",
+            ])
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({"status": "approved", "pk": pk})
@@ -2239,15 +2279,18 @@ class GalleryPage(RoutablePageMixin, Page):
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
 
-        upload = get_object_or_404(PhotoUpload, pk=pk)
         reason = request.POST.get("reason", "").strip()
 
         if not reason:
             reason = _("Rejected by moderator.")
 
-        upload.is_approved = False
-        upload.rejection_reason = reason
-        upload.save(update_fields=["is_approved", "rejection_reason"])
+        with transaction.atomic():
+            upload = get_object_or_404(
+                PhotoUpload.objects.pending().select_for_update(), pk=pk
+            )
+            upload.discard_file()
+            upload.rejection_reason = reason
+            upload.save(update_fields=["file", "rejection_reason"])
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({

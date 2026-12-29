@@ -1,0 +1,264 @@
+"""A photo has no public URL until staff approve it."""
+
+import io
+from importlib import import_module
+from pathlib import Path
+
+import pytest
+from django.apps import apps as django_apps
+from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
+from wagtail.images import get_image_model
+from wagtail.models import Collection, Page
+
+from apps.core.images import has_gps
+from apps.factories import (
+    ClubUserFactory,
+    ImageFactory,
+    PhotoUploadFactory,
+    tagged_photo,
+)
+from apps.website.models import GalleryPage
+from apps.website.models.uploads import PhotoUpload
+
+pytestmark = pytest.mark.django_db
+
+WagtailImage = get_image_model()
+
+
+@pytest.fixture()
+def gallery():
+    home = Page.objects.filter(depth=2).first()
+    return home.add_child(instance=GalleryPage(title="Gallery", slug="gallery"))
+
+
+@pytest.fixture()
+def url(gallery):
+    def build(name, **kwargs):
+        return gallery.url + gallery.reverse_subpage(name, kwargs=kwargs)
+
+    return build
+
+
+@pytest.fixture()
+def on_commit(django_capture_on_commit_callbacks):
+    return lambda: django_capture_on_commit_callbacks(execute=True)
+
+
+def _files(root):
+    return {path for path in Path(root).rglob("*") if path.is_file()}
+
+
+def _post_photo(client, url, content, name="IMG_0001.jpg", **data):
+    photo = SimpleUploadedFile(name, content, content_type="image/jpeg")
+    return client.post(url("upload_photo"), {"photos": [photo], **data})
+
+
+# ---------------------------------------------------------------------------
+# Upload
+# ---------------------------------------------------------------------------
+
+
+def test_upload_is_stored_clean_and_outside_the_public_media(
+    client, url, active_member
+):
+    client.force_login(active_member)
+    public_files = _files(settings.MEDIA_ROOT)
+
+    response = _post_photo(client, url, tagged_photo(), title_prefix="Rally")
+
+    assert response.context["success"] is True
+    upload = PhotoUpload.objects.get()
+    assert (upload.title, upload.image, upload.is_pending) == ("Rally - 1", None, True)
+    assert "IMG_0001" not in upload.file.name
+    assert Path(upload.file.path).is_relative_to(settings.PRIVATE_MEDIA_ROOT)
+    with upload.file.open("rb") as photo:
+        content = photo.read()
+    assert not has_gps(io.BytesIO(content))
+    assert b"Tagged Camera" not in content
+    assert not WagtailImage.objects.exists()
+    assert _files(settings.MEDIA_ROOT) == public_files
+
+
+def test_damaged_photo_is_a_form_error_and_stores_nothing(client, url, active_member):
+    buf = io.BytesIO()
+    Image.effect_noise((200, 200), 90).save(buf, format="JPEG")
+    client.force_login(active_member)
+
+    response = client.post(
+        url("upload_photo"),
+        {
+            "photos": [
+                SimpleUploadedFile("good.jpg", tagged_photo()),
+                SimpleUploadedFile("damaged.jpg", buf.getvalue()[:3000]),
+            ]
+        },
+    )
+
+    assert "damaged.jpg" in str(response.context["form"].errors["photos"])
+    assert not PhotoUpload.objects.exists()
+
+
+# ---------------------------------------------------------------------------
+# Preview
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("viewer", ["owner", "staff"])
+def test_preview_for_the_owner_and_for_staff(client, url, staff_user, viewer):
+    upload = PhotoUploadFactory(file__width=1200, file__height=900)
+    client.force_login({"owner": upload.uploaded_by, "staff": staff_user}[viewer])
+
+    response = client.get(url("photo_preview", pk=upload.pk))
+
+    assert response.status_code == 200
+    assert response["Content-Type"] == "image/webp"
+    assert response["Cache-Control"] == "private, no-store"
+    assert response["X-Content-Type-Options"] == "nosniff"
+    with Image.open(io.BytesIO(response.content)) as img:
+        assert max(img.size) == 600
+
+
+@pytest.mark.parametrize("viewer", ["anonymous", "another member"])
+def test_preview_is_404_for_others(client, url, active_member, viewer):
+    upload = PhotoUploadFactory()
+    if viewer == "another member":
+        client.force_login(active_member)
+
+    assert client.get(url("photo_preview", pk=upload.pk)).status_code == 404
+
+
+@pytest.mark.parametrize("state", ["approved", "rejected", "no file", "lost file"])
+def test_preview_is_404_when_there_is_nothing_pending(client, url, staff_user, state):
+    upload = PhotoUploadFactory(
+        is_approved=state == "approved",
+        rejection_reason="Blurred" if state == "rejected" else "",
+        **({"file": None} if state == "no file" else {}),
+    )
+    if state == "lost file":
+        Path(upload.file.path).unlink()
+    client.force_login(staff_user)
+
+    assert client.get(url("photo_preview", pk=upload.pk)).status_code == 404
+
+
+def test_pages_show_the_preview_until_there_is_an_image(client, url, staff_user):
+    pending = PhotoUploadFactory(uploaded_by=staff_user, title="Waiting")
+    PhotoUploadFactory(
+        uploaded_by=staff_user, title="Refused", file=None, rejection_reason="Blurred"
+    )
+    older = PhotoUploadFactory(uploaded_by=staff_user, file=None, image=ImageFactory())
+    client.force_login(staff_user)
+
+    for name, titles in (
+        ("moderation_queue", ["Waiting", older.title]),
+        ("my_uploads", ["Waiting", "Refused", older.title]),
+    ):
+        html = client.get(url(name)).content.decode()
+        assert f'src="{url("photo_preview", pk=pending.pk)}"' in html
+        assert f'src="{url("photo_preview", pk=older.pk)}"' not in html
+        assert older.image.get_rendition("fill-300x200").url in html
+        assert all(title in html for title in titles)
+
+
+# ---------------------------------------------------------------------------
+# Approve and reject
+# ---------------------------------------------------------------------------
+
+
+def test_approve_creates_the_image_and_drops_the_private_file(
+    client, url, staff_user, on_commit
+):
+    upload = PhotoUploadFactory(title="Summer rally")
+    private_path = Path(upload.file.path)
+    client.force_login(staff_user)
+
+    with on_commit() as callbacks:
+        response = client.post(url("approve_photo", pk=upload.pk))
+        assert private_path.exists()  # only the commit deletes it
+
+    assert callbacks
+    assert response.status_code == 302
+    upload.refresh_from_db()
+    assert upload.is_approved and upload.approved_by == staff_user
+    assert not upload.file and not private_path.exists()
+    assert upload.image.title == "Summer rally"
+    assert upload.image.uploaded_by_user == upload.uploaded_by
+    assert upload.image.collection == Collection.get_first_root_node()
+    assert Path(upload.image.file.name).name == private_path.name
+
+
+def test_approve_keeps_the_image_of_an_older_upload(client, url, staff_user):
+    image = ImageFactory()
+    upload = PhotoUploadFactory(file=None, image=image)
+    client.force_login(staff_user)
+
+    client.post(url("approve_photo", pk=upload.pk))
+
+    upload.refresh_from_db()
+    assert upload.is_approved and upload.image == image
+    assert WagtailImage.objects.count() == 1
+
+
+def test_reject_keeps_the_record_and_deletes_the_file(
+    client, url, staff_user, on_commit
+):
+    upload = PhotoUploadFactory()
+    private_path = Path(upload.file.path)
+    client.force_login(staff_user)
+
+    with on_commit():
+        client.post(url("reject_photo", pk=upload.pk), {"reason": "Blurred"})
+
+    upload.refresh_from_db()
+    assert upload.is_rejected and upload.rejection_reason == "Blurred"
+    assert not upload.file and not private_path.exists()
+    assert not WagtailImage.objects.exists()
+
+
+@pytest.mark.parametrize("route", ["approve_photo", "reject_photo"])
+@pytest.mark.parametrize("state", ["approved", "rejected"])
+def test_a_decision_cannot_be_changed_from_an_old_tab(
+    client, url, staff_user, route, state
+):
+    upload = PhotoUploadFactory(
+        file=None,
+        is_approved=state == "approved",
+        rejection_reason="Blurred" if state == "rejected" else "",
+    )
+    client.force_login(staff_user)
+
+    response = client.post(url(route, pk=upload.pk), {"reason": "Changed my mind"})
+
+    assert response.status_code == 404
+    upload.refresh_from_db()
+    assert upload.is_approved is (state == "approved")
+    assert upload.rejection_reason == ("Blurred" if state == "rejected" else "")
+
+
+# ---------------------------------------------------------------------------
+# Deletion and migration
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("deleted", ["upload", "user"])
+def test_deleting_the_upload_deletes_the_private_file(on_commit, deleted):
+    upload = PhotoUploadFactory(uploaded_by=ClubUserFactory())
+    private_path = Path(upload.file.path)
+
+    with on_commit():
+        (upload if deleted == "upload" else upload.uploaded_by).delete()
+
+    assert not PhotoUpload.objects.exists()
+    assert not private_path.exists()
+
+
+def test_migration_copies_the_titles_of_existing_uploads():
+    migration = import_module("apps.website.migrations.0029_photoupload_private_file")
+    upload = PhotoUploadFactory(title="", file=None, image=ImageFactory(title="Lake"))
+
+    migration.copy_titles(django_apps, None)
+
+    upload.refresh_from_db()
+    assert upload.title == "Lake"

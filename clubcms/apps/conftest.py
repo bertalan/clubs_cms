@@ -28,8 +28,11 @@ from apps.factories import (
 
 @pytest.fixture(scope="session", autouse=True)
 def temporary_media_root(tmp_path_factory):
-    """Keep every file written by the tests out of the real media folder."""
-    with override_settings(MEDIA_ROOT=tmp_path_factory.mktemp("media")):
+    """Keep every file written by the tests out of the real media folders."""
+    with override_settings(
+        MEDIA_ROOT=tmp_path_factory.mktemp("media"),
+        PRIVATE_MEDIA_ROOT=tmp_path_factory.mktemp("private_media"),
+    ):
         yield
 
 
