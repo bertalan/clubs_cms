@@ -159,13 +159,17 @@ echo '-- PostgreSQL database dump complete'
 """
 
 
-def _run_deploy(tmp_path, pg_dump=DUMP, env="", scheme="postgres", password="secret"):
+def _run_deploy(
+    tmp_path, pg_dump=DUMP, env="", scheme="postgres", password="secret",
+    args=("--apply",), git="", ssh="exec bash",
+):
     """
     Run a copy of deploy.sh on a fake server under tmp_path.
 
     Every command that reaches the network, the system or Django is a stub that
     writes its arguments to a list. ``ssh`` runs the remote script in a local
-    bash, so the quoting of the heredoc is tested too.
+    bash, so the quoting of the heredoc is tested too. Without an answer from
+    ``git`` the script skips the checks on the local repository.
     """
     server = tmp_path / "server"
     (server / "clubcms" / "clubcms").mkdir(parents=True, exist_ok=True)
@@ -184,16 +188,18 @@ def _run_deploy(tmp_path, pg_dump=DUMP, env="", scheme="postgres", password="sec
     )
 
     stubs = {
-        "ssh": "exec bash",
+        "ssh": ssh,
+        "git": git,
         "pg_dump": pg_dump,
         "curl": "echo 200",
         **dict.fromkeys(
-            ["git", "pip", "python", "chown", "systemctl", "systemd-run",
+            ["pip", "python", "chown", "systemctl", "systemd-run",
              "journalctl", "ps", "sleep"],
             "",
         ),
     }
     calls = tmp_path / "calls"
+    calls.touch()
     (tmp_path / "bin").mkdir()
     for name, body in stubs.items():
         stub = tmp_path / "bin" / name
@@ -201,13 +207,126 @@ def _run_deploy(tmp_path, pg_dump=DUMP, env="", scheme="postgres", password="sec
         stub.chmod(0o755)
 
     result = subprocess.run(
-        ["bash", str(script)],
+        ["bash", str(script), *args],
         env={"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "HOME": str(tmp_path)},
         capture_output=True,
         text=True,
         timeout=60,
     )
     return result, calls.read_text().splitlines(), server
+
+
+# An ssh stub for the runs that must not connect: if they do, nothing is executed.
+NO_SERVER = "cat > /dev/null"
+
+
+def _git(branch="main", head="1234567", status=""):
+    """A git stub for a clone on ``branch``, where origin/main is at 1234567."""
+    return f'''case "$*" in
+        *--show-toplevel) echo /repo ;;
+        *--abbrev-ref*) echo {branch} ;;
+        *rev-parse*origin/main) echo 1234567 ;;
+        *rev-parse*HEAD) echo {head} ;;
+        *status*) echo "{status}" ;;
+    esac'''
+
+
+def _files(folder):
+    return {str(path.relative_to(folder)) for path in folder.rglob("*")}
+
+
+@pytest.mark.parametrize(
+    "args", [[], ["--force"], ["--setup"], ["--setup", "--force"]], ids=" ".join
+)
+def test_the_live_deploy_changes_nothing_without_apply(tmp_path, args):
+    result, calls, server = _run_deploy(tmp_path, args=args, git=_git(), ssh=NO_SERVER)
+
+    assert result.returncode == 0, result.stdout
+    assert "guzzi-days.net" in result.stdout
+    assert str(server) in result.stdout
+    assert "Niente è stato modificato" in result.stdout
+    assert " ".join(["deploy.sh", *args, "--apply"]) in result.stdout
+    # Only questions to the local clone: no ssh, no pull. The first install has no checks.
+    assert {call.split()[0] for call in calls} == ({"git"} if "--setup" not in args else set())
+    assert not [c for c in calls if not re.search(r" (fetch|rev-parse|status) ", c)]
+    assert {name for name in _files(tmp_path) if not name.startswith("bin/")} == {
+        "bin", "calls", "deploy.sh", "server", "server/.env", "server/clubcms",
+        "server/clubcms/clubcms", "server/venv", "server/venv/bin", "server/venv/bin/activate",
+    }
+
+
+def test_the_dry_run_lists_the_steps_of_the_live_deploy(tmp_path):
+    dry, _, _ = _run_deploy(tmp_path / "dry", args=[])
+    real, calls, _ = _run_deploy(tmp_path / "real")
+
+    steps = re.findall(r"\[\d+/10\] [^.\n]+", real.stdout)
+    assert len(steps) == 10
+    assert re.findall(r"\[\d+/10\] [^.\n]+", dry.stdout) == steps
+    assert "ssh -p 100 -i ~/.ssh/id_rsa guzzi-days.net bash" in calls
+
+
+def test_the_dry_run_of_the_first_installation_says_what_it_overwrites(tmp_path):
+    result, _, _ = _run_deploy(tmp_path, args=["--setup"], ssh=NO_SERVER)
+
+    for name in ("git reset --hard", ".env", "clubcms-qcluster", "nginx"):
+        assert name in result.stdout
+    assert "/10]" not in result.stdout
+
+
+def test_the_first_installation_runs_with_apply(tmp_path):
+    # The stub keeps the remote script and does not run it.
+    result, calls, _ = _run_deploy(
+        tmp_path, args=["--setup", "--apply"], git=_git(), ssh=f'cat > "{tmp_path}/remote"'
+    )
+
+    assert result.returncode == 0, result.stdout
+    assert calls == ["ssh -p 100 -i ~/.ssh/id_rsa guzzi-days.net bash"]
+    remote = (tmp_path / "remote").read_text()
+    assert "git reset --hard origin/main" in remote
+    assert "systemctl enable clubcms clubcms-qcluster" in remote
+    assert "[1/10]" not in remote
+    assert re.search(r"Esegui: bash \S+/deploy.sh .*--apply", result.stdout)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [["--aply"], ["--apply", "--forse"], ["--setup", "apply"], ["--apply", ""]],
+    ids=" ".join,
+)
+def test_the_live_deploy_stops_at_an_unknown_option(tmp_path, args):
+    result, calls, _ = _run_deploy(tmp_path, args=args, git=_git(), ssh=NO_SERVER)
+
+    assert result.returncode == 2
+    assert "Uso: " in result.stderr
+    assert "--apply" in result.stderr
+    assert calls == []
+    assert not (tmp_path / "logs").exists()
+
+
+@pytest.mark.parametrize("args", [[], ["--force"], ["--apply"], ["--force", "--apply"]], ids=" ".join)
+@pytest.mark.parametrize("clone", [{"branch": "work"}, {"head": "7654321"}], ids=["branch", "commit"])
+def test_the_live_deploy_starts_only_from_origin_main(tmp_path, args, clone):
+    result, calls, _ = _run_deploy(tmp_path, args=args, git=_git(**clone), ssh=NO_SERVER)
+
+    assert result.returncode == 1
+    assert "allineato a origin/main" in result.stdout
+    assert not [c for c in calls if c.startswith("ssh")]
+
+
+@pytest.mark.parametrize("apply", [[], ["--apply"]], ids=["dry-run", "apply"])
+def test_uncommitted_changes_need_force(tmp_path, apply):
+    git = _git(status=" M deploy.sh")
+    refused, calls, _ = _run_deploy(tmp_path / "refused", args=apply, git=git)
+
+    assert refused.returncode == 1
+    assert " ".join(["deploy.sh", *apply, "--force"]) in refused.stdout
+    assert not [c for c in calls if c.startswith("ssh")]
+
+    # In either order. Only --apply reaches the server.
+    for number, args in enumerate([["--force", *apply], [*apply, "--force"]]):
+        accepted, calls, _ = _run_deploy(tmp_path / str(number), args=args, git=git)
+        assert accepted.returncode == 0, accepted.stdout
+        assert bool([c for c in calls if c.startswith("ssh")]) == bool(apply)
 
 
 @pytest.mark.parametrize(
@@ -324,18 +443,21 @@ def test_deploy_ends_with_the_one_time_steps_in_order(tmp_path):
 
     note = result.stdout.split("=== Deploy completato")[1]
     steps = [
+        "cms restrict_translations ",  # first: it closes pages that are public today
+        "cms restrict_translations --apply",
         "cms rebuild_references_index",
         "cms update_index",
         "cms clean_photo_uploads ",
         "cms clean_photo_uploads --apply",
         "cms remove_card_files ",
-        "cms remove_card_files --delete",
+        "cms remove_card_files --apply",
         "cache.clear()",
         "Galleria",
     ]
     positions = [note.index(step) for step in steps]
     assert positions == sorted(positions)
-    assert not [c for c in calls if "clean_photo_uploads" in c or "remove_card_files" in c]
+    by_hand = ("restrict_translations", "clean_photo_uploads", "remove_card_files")
+    assert not [c for c in calls if any(name in c for name in by_hand)]
 
 
 def test_the_one_time_steps_run_as_the_service_user(tmp_path):
@@ -356,7 +478,7 @@ def test_the_one_time_steps_run_as_the_service_user(tmp_path):
     )
 
     lines = calls.read_text().splitlines()
-    assert len(lines) == 7
+    assert len(lines) == 9
     for line in lines:
         assert line.startswith("systemd-run ")
         assert "--uid=clubcms --gid=www" in line

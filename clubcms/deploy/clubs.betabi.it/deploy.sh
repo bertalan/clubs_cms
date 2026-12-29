@@ -1,13 +1,36 @@
 #!/bin/bash
 # ClubCMS — Deploy script per clubs.betabi.it (aaPanel, bare metal)
-# Eseguire dalla macchina locale: bash deploy/clubs.betabi.it/deploy.sh
+# Eseguire dalla macchina locale:
+#   bash deploy/clubs.betabi.it/deploy.sh           # prova: elenca i passi
+#   bash deploy/clubs.betabi.it/deploy.sh --apply   # deploy
 #
 # Server bare metal: Python venv + gunicorn + systemd
 # Nessun Docker in produzione.
 #
-# Prima installazione sul server:
+# Prima installazione sul server, con la stessa regola:
 #   bash deploy/clubs.betabi.it/deploy.sh --setup
+#   bash deploy/clubs.betabi.it/deploy.sh --setup --apply
 set -euo pipefail
+
+# ── Opzioni ─────────────────────────────────────────────────────────────────
+usage() {
+    echo "Uso: bash $0 [--setup] [--force] [--apply]"
+    echo "  Senza --apply è una prova: controlla il repository locale ed elenca i passi."
+    echo "  --setup   prima installazione al posto del deploy"
+    echo "  --force   accetta modifiche locali non committate"
+    echo "  --apply   esegue davvero, sul server"
+}
+
+APPLY="" SETUP="" FORCE=""
+for arg in "$@"; do
+    case "$arg" in
+        --apply) APPLY=1 ;;
+        --setup) SETUP=1 ;;
+        --force) FORCE=1 ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Opzione sconosciuta: '$arg'" >&2; usage >&2; exit 2 ;;
+    esac
+done
 
 # ── Configurazione ──────────────────────────────────────────────────────────
 REMOTE_HOST="guzzi-days.net"
@@ -24,11 +47,15 @@ SSH_CMD="ssh -p $REMOTE_PORT -i ~/.ssh/id_rsa $REMOTE_HOST"
 # ── Log ─────────────────────────────────────────────────────────────────────
 # Tutto l'output (locale e remoto) va anche in deploy/clubs.betabi.it/logs/
 # (non versionato). Il server tiene una copia in /var/log/clubcms/.
-LOG_DIR="$(cd "$(dirname "$0")" && pwd)/logs"
-mkdir -p "$LOG_DIR"
-LOG_FILE="$LOG_DIR/deploy-$TIMESTAMP.log"
-exec > >(tee -a "$LOG_FILE") 2>&1
-trap 'rc=$?; if [[ $rc -ne 0 ]]; then echo ""; echo "=== DEPLOY FALLITO (exit $rc) — log: $LOG_FILE ==="; fi' EXIT
+# La prova non scrive log.
+LOG_FILE="nessuno (prova)"
+if [[ -n "$APPLY" ]]; then
+    LOG_DIR="$(cd "$(dirname "$0")" && pwd)/logs"
+    mkdir -p "$LOG_DIR"
+    LOG_FILE="$LOG_DIR/deploy-$TIMESTAMP.log"
+    exec > >(tee -a "$LOG_FILE") 2>&1
+    trap 'rc=$?; if [[ $rc -ne 0 ]]; then echo ""; echo "=== DEPLOY FALLITO (exit $rc) — log: $LOG_FILE ==="; fi' EXIT
+fi
 
 echo "=== ClubCMS Deploy → clubs.betabi.it — $TIMESTAMP ==="
 echo "    Server: $REMOTE_HOST (porta $REMOTE_PORT) — bare metal"
@@ -39,7 +66,7 @@ echo "    Log: $LOG_FILE"
 # Lo script esegue sul server la SUA copia dei comandi, ma il server scarica
 # sempre origin/main: si deploya solo da main allineato a origin/main.
 # --force permette soltanto modifiche locali non committate.
-if [[ "${1:-}" != "--setup" ]]; then
+if [[ -z "$SETUP" ]]; then
     GIT_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel 2>/dev/null || true)"
 
     if [[ -n "$GIT_ROOT" ]]; then
@@ -68,8 +95,8 @@ if [[ "${1:-}" != "--setup" ]]; then
             git -C "$GIT_ROOT" status --short
             echo "  Il server riceve solo origin/main, ma le modifiche a questo script"
             echo "  verrebbero eseguite comunque sul server."
-            if [[ "${1:-}" != "--force" ]]; then
-                echo "  Esegui 'git add' + 'git commit' prima del deploy (o: bash $0 --force)."
+            if [[ -z "$FORCE" ]]; then
+                echo "  Esegui 'git add' + 'git commit' prima del deploy (o: bash $0 ${*:+$* }--force)."
                 exit 1
             fi
             echo "  --force: proseguo con il working tree non pulito."
@@ -79,8 +106,32 @@ if [[ "${1:-}" != "--setup" ]]; then
     fi
 fi
 
+# ── Prova ────────────────────────────────────────────────────────────────────
+# Senza --apply lo script finisce qui, prima di ogni connessione al server.
+if [[ -z "$APPLY" ]]; then
+    echo ""
+    echo "  PROVA. Con --apply, su $REMOTE_HOST in $DOMAIN_DIR, nell'ordine:"
+    if [[ -n "$SETUP" ]]; then
+        echo "    1. crea le cartelle staticfiles, media e backups"
+        echo "    2. clona il repository; se c'è già, git reset --hard a origin/main"
+        echo "    3. crea il virtualenv, se manca, e installa le dipendenze"
+        echo "    4. crea il file .env, se manca"
+        echo "    5. crea l'utente clubcms, se manca, e la cartella private_media; assegna i permessi"
+        echo "    6. scrive e abilita i servizi clubcms e clubcms-qcluster, sostituendo quelli presenti"
+        echo "    7. copia nginx.conf nel vhost di aaPanel, sostituendo quello presente"
+    else
+        # I titoli stampati dai passi qui sotto: l'elenco non può restare indietro.
+        sed -nE 's/^echo "(\[[0-9]+\/[0-9]+\] .*)\.\.\."$/    \1/p' "$0"
+        echo "    Alla fine cancella i backup db_* più vecchi di 30 giorni e tiene gli ultimi 50 log."
+    fi
+    echo ""
+    echo "  Niente è stato modificato e il server non è stato contattato."
+    echo "  Per eseguire: bash $0 ${*:+$* }--apply"
+    exit 0
+fi
+
 # ── Prima installazione ──────────────────────────────────────────────────────
-if [[ "${1:-}" == "--setup" ]]; then
+if [[ -n "$SETUP" ]]; then
     echo ""
     echo "[SETUP] Prima installazione su $REMOTE_HOST..."
 
@@ -212,7 +263,7 @@ ENDSSH
     echo "[SETUP] Completato. Prossimi passi:"
     echo "  1. Modifica /www/wwwroot/clubs.betabi.it/.env con i valori reali"
     echo "  2. Configura SSL in aaPanel per clubs.betabi.it"
-    echo "  3. Esegui: bash deploy/clubs.betabi.it/deploy.sh"
+    echo "  3. Esegui: bash deploy/clubs.betabi.it/deploy.sh (elenca i passi), poi lo stesso con --apply"
     exit 0
 fi
 
@@ -368,12 +419,14 @@ dell'app. Incolla le prime due righe, poi un comando alla volta, in quest'ordine
   cd /www/wwwroot/clubs.betabi.it/clubcms/clubcms
   cms() { systemd-run --quiet --wait --pipe --uid=clubcms --gid=www -p EnvironmentFile=/www/wwwroot/clubs.betabi.it/.env -p WorkingDirectory="$PWD" /www/wwwroot/clubs.betabi.it/venv/bin/python manage.py "$@"; }
 
-  cms rebuild_references_index     # serve a clean_photo_uploads
-  cms update_index                 # indice della ricerca
-  cms clean_photo_uploads          # elenca le foto da spostare o togliere: leggilo
-  cms clean_photo_uploads --apply  # lo fa
-  cms remove_card_files            # elenca le vecchie immagini delle tessere: leggilo
-  cms remove_card_files --delete   # le cancella
+  cms restrict_translations          # elenca le traduzioni meno riservate dell'originale: leggilo
+  cms restrict_translations --apply  # le riserva come l'originale
+  cms rebuild_references_index       # serve a clean_photo_uploads
+  cms update_index                   # indice della ricerca
+  cms clean_photo_uploads            # elenca le foto da spostare o togliere: leggilo
+  cms clean_photo_uploads --apply    # lo fa
+  cms remove_card_files              # elenca le vecchie immagini delle tessere: leggilo
+  cms remove_card_files --apply      # le cancella
   cms shell -c "from django.core.cache import cache; cache.clear()"
 
 Poi, nell'admin, scegli la raccolta radice in ogni pagina Galleria, traduzioni

@@ -499,10 +499,10 @@ Fixtures are written to `fixtures/demo/demo_<lang>.sqlite3`.
 
 ```bash
 # English-primary site (clean start)
-docker compose exec web python manage.py load_demo --lang en --primary --flush
+docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
 
 # Italian-primary site (clean start)
-docker compose exec web python manage.py load_demo --lang it --primary --flush
+docker compose exec web python manage.py load_demo --lang it --primary --flush --apply
 
 # Add a second language to an existing site (does NOT overwrite)
 docker compose exec web python manage.py load_demo --lang it
@@ -513,7 +513,8 @@ docker compose exec web python manage.py load_demo --lang en
 |------|--------|
 | `--lang XX` | Language code. Fixtures available: `en`, `it` |
 | `--primary` | Set this language as default, create Site + root page + all shared (non-translatable) snippets |
-| `--flush` | Wipe existing demo content before loading |
+| `--flush` | List the content that would be deleted (all pages, settings, registrations and more, not only the demo) and what would be loaded |
+| `--flush --apply` | Delete that content, then load |
 
 **Default behaviour (no `--primary`)**: adds pages as a secondary
 language.  Non-translatable data (categories, FAQs, testimonials,
@@ -569,7 +570,7 @@ Event data is inspired by real motorcycle club events from Northern Italy:
 **Site shows "Welcome to Wagtail" instead of demo content:**
 ```bash
 docker compose exec web python manage.py build_demo_db --lang en
-docker compose exec web python manage.py load_demo --lang en --primary --flush
+docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
 ```
 
 **Database migrations out of sync:**
@@ -594,7 +595,7 @@ docker compose up -d
 docker compose exec web python manage.py migrate
 docker compose exec web python manage.py createsuperuser
 docker compose exec web python manage.py build_demo_db --lang en
-docker compose exec web python manage.py load_demo --lang en --primary --flush
+docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
 ```
 
 ### Checking System Health
@@ -622,8 +623,8 @@ These commands are for the development site. For a site in production see [Opera
 | `build_demo_db --lang en` | Build English demo SQLite fixture |
 | `build_demo_db --lang it` | Build Italian demo SQLite fixture |
 | `build_demo_db` | Build all available language fixtures |
-| `load_demo --lang en --primary --flush` | Load English demo as primary (clean start) |
-| `load_demo --lang it --primary --flush` | Load Italian demo as primary (clean start) |
+| `load_demo --lang en --primary --flush --apply` | Load English demo as primary (clean start) |
+| `load_demo --lang it --primary --flush --apply` | Load Italian demo as primary (clean start) |
 | `load_demo --lang it` | Add Italian pages to existing site |
 | `load_demo --lang en` | Add English pages to existing site |
 | `createsuperuser` | Create admin user |
@@ -632,6 +633,7 @@ These commands are for the development site. For a site in production see [Opera
 | `fixtree` | Fix Wagtail page tree inconsistencies |
 | `rebuild_references_index` | Rebuild the list of where images and documents are used |
 | `update_index` | Rebuild the search index |
+| `restrict_translations` | List the translations more public than their original page; `--apply` restricts them |
 | `clean_photo_uploads` | List the uploaded photos to move to the private folder or remove; `--apply` does it |
-| `remove_card_files` | List the old membership card images; `--delete` removes them |
+| `remove_card_files` | List the old membership card images; `--apply` removes them |
 | `sync_federation` | Sync events with federated partner clubs |

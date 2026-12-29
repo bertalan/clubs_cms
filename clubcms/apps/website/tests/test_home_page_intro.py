@@ -35,7 +35,7 @@ class HomePageIntroTests(TestCase):
             patch("apps.core.demo.loader.DemoLoader._load_members", _noop_members),
             patch("apps.core.demo.loader.DemoLoader._load_aid_requests", _noop_aid),
         ):
-            call_command("load_demo", lang="en", primary=True, flush=True, verbosity=0)
+            call_command("load_demo", lang="en", primary=True, flush=True, apply=True, verbosity=0)
 
     def test_opening_streamfield_blocks_are_promoted(self):
         page = HomePage.objects.live().first()

@@ -1,7 +1,22 @@
 #!/bin/bash
 # ClubCMS — Production deploy script
-# Usage: ./deploy/deploy.sh
+# Usage: ./deploy/deploy.sh            lists the steps, changes nothing
+#        ./deploy/deploy.sh --apply    deploys
 set -euo pipefail
+
+usage() {
+    echo "Usage: $0 [--apply]"
+    echo "  Without --apply it only lists the steps."
+}
+
+APPLY=""
+for arg in "$@"; do
+    case "$arg" in
+        --apply) APPLY=1 ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Unknown option: '$arg'" >&2; usage >&2; exit 2 ;;
+    esac
+done
 
 COMPOSE="docker compose -f docker-compose.prod.yml"
 # The image of web and qcluster in docker-compose.prod.yml.
@@ -33,6 +48,15 @@ go_back() {
 }
 
 echo "=== ClubCMS Deploy — $TIMESTAMP ==="
+
+if [ -z "$APPLY" ]; then
+    echo "  DRY RUN. With --apply, on the site of docker-compose.prod.yml in $(pwd):"
+    # The titles printed by the steps below, so that the list stays true.
+    sed -nE 's/^echo "(\[[0-9]+\/[0-9]+\] .*)\.\.\."$/    \1/p' "$0"
+    echo "    The backup step also deletes database copies older than 30 days."
+    echo "  Nothing was changed. To deploy: $0 --apply"
+    exit 0
+fi
 
 # 1. Backup database
 echo "[1/7] Backing up database..."
