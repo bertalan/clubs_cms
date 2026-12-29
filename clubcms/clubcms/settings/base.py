@@ -285,6 +285,8 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = os.environ.get(
     "DEFAULT_FROM_EMAIL", "noreply@example.com"
 )
+# Emails to members who have not chosen a language: one of LANGUAGES.
+MEMBER_EMAIL_LANGUAGE = os.environ.get("MEMBER_EMAIL_LANGUAGE") or LANGUAGE_CODE
 
 # --------------------------------------------------------------------------
 # Federation settings

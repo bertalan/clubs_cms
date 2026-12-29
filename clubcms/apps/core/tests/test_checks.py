@@ -75,6 +75,24 @@ def test_production_needs_a_sender(settings, monkeypatch, debug, sender, ids):
     assert all("noreply@club.org" in warning.msg for warning in warnings)
 
 
+@pytest.mark.parametrize("language", ["en", "it"])
+def test_a_language_of_the_site_is_good_for_the_emails(settings, language):
+    settings.MEMBER_EMAIL_LANGUAGE = language
+
+    assert checks.member_email_language_is_known(None) == []
+
+
+@pytest.mark.parametrize("language", ["pt", "IT", "italiano"])
+def test_a_language_the_site_does_not_have_is_an_error(settings, language):
+    settings.MEMBER_EMAIL_LANGUAGE = language
+
+    (error,) = checks.member_email_language_is_known(None)
+
+    assert error.id == "core.E003"
+    assert language in error.msg
+    assert "en, it, de, fr, es" in error.hint
+
+
 def test_django_runs_the_checks():
     from django.core.checks.registry import registry
 
@@ -82,4 +100,5 @@ def test_django_runs_the_checks():
         checks.private_media_is_not_public,
         checks.trusted_proxies_are_usable,
         checks.sender_is_set,
+        checks.member_email_language_is_known,
     } <= set(registry.get_checks())

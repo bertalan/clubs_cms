@@ -53,3 +53,18 @@ def sender_is_set(app_configs, **kwargs):
             id="core.W002",
         )
     ]
+
+
+@register()
+def member_email_language_is_known(app_configs, **kwargs):
+    """With an unknown language the emails leave untranslated."""
+    languages = dict(settings.LANGUAGES)
+    if settings.MEMBER_EMAIL_LANGUAGE in languages:
+        return []
+    return [
+        Error(
+            f"MEMBER_EMAIL_LANGUAGE: the site has no language {settings.MEMBER_EMAIL_LANGUAGE!r}.",
+            hint=f"Use one of {', '.join(languages)}.",
+            id="core.E003",
+        )
+    ]

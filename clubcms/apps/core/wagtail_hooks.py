@@ -9,6 +9,7 @@ import os
 
 from django.templatetags.static import static
 from django.utils.html import format_html
+from django.utils.translation import gettext
 
 from wagtail import hooks
 
@@ -86,6 +87,11 @@ def admin_iconpicker_css():
 @hooks.register("insert_global_admin_js")
 def admin_iconpicker_js():
     return format_html(
-        '<script src="{}"></script>',
-        static("js/admin_iconpicker.js"),
+        '<script src="{src}" data-msg-choose="{choose}" data-msg-clear="{clear}"'
+        ' data-msg-search="{search}" data-msg-empty="{empty}"></script>',
+        src=static("js/admin_iconpicker.js"),
+        choose=gettext("Choose icon"),
+        clear=gettext("Clear icon"),
+        search=gettext("Search icons…"),
+        empty=gettext("No icons found"),
     )

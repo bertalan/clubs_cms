@@ -18,6 +18,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import override
 
 from .models import (
     NOTIFICATION_PREFERENCE_MAP,
@@ -207,6 +208,20 @@ def _next_digest_time(frequency):
 # ---------------------------------------------------------------------------
 
 
+def get_email_language(user):
+    """
+    Return the language code for the emails sent to *user*.
+
+    The only language stored for a person is the one of their Wagtail admin
+    account. Everyone else gets MEMBER_EMAIL_LANGUAGE.
+    """
+    profile = getattr(user, "wagtail_userprofile", None)
+    language = profile.preferred_language if profile else ""
+    if language in dict(settings.LANGUAGES):
+        return language
+    return settings.MEMBER_EMAIL_LANGUAGE
+
+
 def build_email_html(notification):
     """
     Render the HTML version of an email notification.
@@ -274,7 +289,8 @@ def send_email_notification(notification):
         return False
 
     try:
-        html_body = build_email_html(notification)
+        with override(get_email_language(user)):
+            html_body = build_email_html(notification)
         text_body = strip_tags(notification.body)
 
         unsubscribe_token = generate_unsubscribe_token(
