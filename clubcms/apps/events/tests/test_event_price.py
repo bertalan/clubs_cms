@@ -74,7 +74,7 @@ def page_price(html):
     return amount(html, r'class="page-event-detail__price">')
 
 
-def register(client, event, has_passenger=False, guests=0):
+def post_registration(client, event, has_passenger=False, guests=0, **extra):
     data = {
         "accept_terms": "on",
         "guests": guests,
@@ -82,6 +82,7 @@ def register(client, event, has_passenger=False, guests=0):
         "last_name": "Rossi",
         "email": "maria@example.org",
         "form_ts": int(time.time()) - 60,
+        **extra,
     }
     if has_passenger:
         data |= {
@@ -89,7 +90,11 @@ def register(client, event, has_passenger=False, guests=0):
             "passenger_first_name": "Marco",
             "passenger_last_name": "Verdi",
         }
-    response = client.post(event.url + "register/", data)
+    return client.post(event.url + "register/", data)
+
+
+def register(client, event, **data):
+    response = post_registration(client, event, **data)
     assert response.status_code == 302, response.context["form"].errors
     return EventRegistration.objects.get(event=event)
 
@@ -109,7 +114,7 @@ def test_shown_price_is_the_stored_amount(
     form = client.get(event.url + "register/").content.decode()
     per_person = amount(form, 'id="review-per-person">')
     passenger = amount(form, 'id="review-passenger-price" hidden>')
-    registration = register(client, event, has_passenger, guests=1)
+    registration = register(client, event, has_passenger=has_passenger, guests=1)
 
     assert on_page == per_person
     expected = per_person * 2 + (passenger if has_passenger else 0)
@@ -198,3 +203,14 @@ def test_confirmation_email_gives_the_stored_amount(client, mailoutbox):
     ]
     assert html
     assert str(registration.payment_amount) in html[0]
+
+
+@pytest.mark.parametrize("guests", [-1, -5, 21])
+def test_number_of_guests_out_of_range_is_refused(client, guests):
+    """With -1 guests the total was 0 and the registration counted as paid."""
+    event = make_event()
+
+    response = post_registration(client, event, guests=guests)
+
+    assert "guests" in response.context["form"].errors
+    assert not EventRegistration.objects.exists()

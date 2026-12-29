@@ -11,6 +11,9 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+# Extra people one registration can bring, not counting the passenger.
+MAX_GUESTS = 20
+
 
 # ---------------------------------------------------------------------------
 # EventsAreaPage URL resolver
