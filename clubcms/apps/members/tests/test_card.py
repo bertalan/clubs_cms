@@ -5,6 +5,7 @@ The card shows personal data, so nothing may end up under MEDIA_ROOT, which the
 web server exposes without a login.
 """
 
+from datetime import date
 from io import BytesIO
 
 import pytest
@@ -37,7 +38,13 @@ def member(user_factory):
         email="ada@example.com",
         phone="+39 055 111",
         mobile="+39 333 222",
+        birth_date=date(1980, 5, 17),
+        fiscal_code="RSSDAA80E57D612X",
+        document_number="AX1234567",
+        address="Via Roma 1",
+        city="Firenze",
         card_number="2026-0001",
+        membership_expiry=date(2027, 1, 31),
     )
 
 
@@ -82,6 +89,13 @@ def test_saving_a_member_writes_no_file(member, media_root):
     member.first_name = "Grace"
     member.save()
 
+    assert files_in(media_root) == []
+
+
+def test_assigning_a_card_number_writes_no_file(user_factory, media_root):
+    user = user_factory(membership_date=date(2026, 1, 1))
+
+    assert user.card_number == "2026-0001"
     assert files_in(media_root) == []
 
 
@@ -131,7 +145,7 @@ def test_card_number_not_valid_for_a_barcode_gives_404(client, user_factory):
 
 
 @pytest.mark.parametrize("view", ["account:card_qr", "account:card_pdf"])
-def test_qr_holds_the_club_name_and_no_contact_data(
+def test_qr_holds_only_the_data_printed_on_the_card(
     client, member, club_name, encoded, view
 ):
     client.force_login(member)
@@ -139,10 +153,16 @@ def test_qr_holds_the_club_name_and_no_contact_data(
     assert client.get(reverse(view)).status_code == 200
 
     [text] = encoded
-    assert f"ORG:{club_name}" in text
-    assert "2026-0001" in text
-    for private in [member.email, member.phone, member.mobile, "TEL", "EMAIL"]:
-        assert private not in text
+    assert text.split("\n") == [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        "FN:Ada Rossi",
+        "N:Rossi;Ada;;;",
+        f"ORG:{club_name}",
+        "NOTE:Card 2026-0001",
+        "X-EXPIRY:2027-01-31",
+        "END:VCARD",
+    ]
 
 
 def test_vcard_values_cannot_add_lines(user_factory):
@@ -165,6 +185,13 @@ def test_card_page_uses_the_protected_urls(client, member, club_name, card_url):
     assert f'src="{reverse("account:card_barcode")}"' in html
     assert "/media/members/" not in html
     assert f'<span class="membership-card__logo">{club_name}</span>' in html
+
+
+def test_card_page_writes_no_file(client, member, card_url, media_root):
+    client.force_login(member)
+
+    assert client.get(card_url).status_code == 200
+    assert files_in(media_root) == []
 
 
 def test_card_page_omits_a_barcode_that_cannot_be_drawn(
