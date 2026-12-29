@@ -581,7 +581,8 @@ class NewsPage(Page):
         index.SearchField("intro"),
         index.SearchField("body"),
         index.RelatedFields("category", [index.SearchField("name")]),
-        index.RelatedFields("author", [index.SearchField("get_full_name")]),
+        # Not the full name: a public search would tell who is behind a display name
+        index.RelatedFields("author", [index.SearchField("get_visible_name")]),
     ]
 
     class Meta:

@@ -55,7 +55,7 @@
                                 <form method="post" action="{% routablepageurl page 'cancel' reg.pk %}" class="page-registrations__cancel-form">
                                     {% csrf_token %}
                                     <button type="submit" class="btn btn--danger btn--sm"
-                                            onclick="return confirm('{% trans "Are you sure you want to cancel this registration?" %}')">
+                                            onclick="return confirm('{% filter escapejs %}{% trans "Are you sure you want to cancel this registration?" %}{% endfilter %}')">
                                         {% trans "Cancel" %}
                                     </button>
                                 </form>

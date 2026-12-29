@@ -27,7 +27,7 @@
 
     {# Route map #}
     <div class="block-route__map" id="route-map-{{ block.id }}" style="height: {{ self.map_height|default:'500' }}px;"
-        data-waypoints='[{% for wp in self.waypoints %}{"name":"{{ wp.name }}","coordinates":"{{ wp.coordinates }}","icon_type":"{{ wp.icon_type }}","notes":"{{ wp.notes|default:'' }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
+        data-waypoints="{{ waypoints_json }}">
         <noscript>
             <p>Enable JavaScript to view the interactive route map.</p>
         </noscript>

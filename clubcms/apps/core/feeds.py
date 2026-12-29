@@ -106,10 +106,7 @@ class LatestNewsFeed(BrowsableFeed):
         return item.url
 
     def item_author_name(self, item):
-        author = getattr(item, "author", None)
-        if author and hasattr(author, "get_full_name"):
-            return author.get_full_name() or str(author)
-        return ""
+        return item.author.get_visible_name() if item.author else ""
 
     def item_categories(self, item):
         categories = []

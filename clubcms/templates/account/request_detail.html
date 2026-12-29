@@ -102,7 +102,7 @@
         <div class="request-detail-actions">
             {% if membership_req.status == 'pending' %}
             <form method="post" action="{% routablepageurl page 'cancel_request' membership_req.pk %}"
-                  onsubmit="return confirm('{% trans "Are you sure you want to cancel this request?" %}');">
+                  onsubmit="return confirm('{% filter escapejs %}{% trans "Are you sure you want to cancel this request?" %}{% endfilter %}');">
                 {% csrf_token %}
                 <button type="submit" class="btn btn--danger">
                     {% trans "Cancel Request" %}
