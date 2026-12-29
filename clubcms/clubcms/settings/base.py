@@ -271,6 +271,15 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Wagtail settings
 # --------------------------------------------------------------------------
 
+# Largest photo that a member can send, in pixels: enough for the "50 megapixels"
+# of phones and cameras. Formats that need more memory have a lower limit, a part of
+# this one: see apps/core/images.py. Measured at the limits, one photo needs 100 MB
+# as a camera JPEG and at most 330 MB in any other format.
+PHOTO_MAX_PIXELS = 52_000_000
+# For the images of the staff. Wagtail does not scale them down before it uses them:
+# up to 390 MB as JPEG or PNG and 770 MB as WebP. Its own default is 128 million.
+WAGTAILIMAGES_MAX_IMAGE_PIXELS = PHOTO_MAX_PIXELS
+
 WAGTAIL_SITE_NAME = "Club CMS"
 WAGTAILADMIN_USER_LOGIN_FORM = "apps.members.login_forms.WagtailAdminLoginForm"
 WAGTAILADMIN_BASE_URL = os.environ.get(

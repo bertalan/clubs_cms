@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('website', '0030_gallery_root_collection_help'),
+        ('website', '0034_photoupload_position_confirm_by'),
     ]
 
     operations = [

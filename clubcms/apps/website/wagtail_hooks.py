@@ -11,6 +11,7 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 from wagtail import hooks
+from wagtail.admin import messages
 from wagtail.admin.menu import AdminOnlyMenuItem
 from wagtail.admin.viewsets.base import ViewSetGroup
 
@@ -28,6 +29,34 @@ def register_maintenance_url():
     return [
         path("maintenance/", MaintenanceView.as_view(), name="maintenance_admin"),
     ]
+
+
+@hooks.register("register_admin_urls")
+def register_photo_preview_url():
+    from apps.website.views import photo_upload_preview
+
+    return [
+        path(
+            "photo-uploads/<int:pk>/preview/",
+            photo_upload_preview,
+            name="photo_upload_preview",
+        ),
+    ]
+
+
+@hooks.register("after_publish_page")
+def warn_about_the_missing_cover(request, page):
+    """The cover image still waits after the page went live: it cannot be used."""
+    from apps.website.models.uploads import PhotoUpload
+
+    if page.live and PhotoUpload.objects.pending().filter(page=page.pk).exists():
+        messages.warning(
+            request,
+            _(
+                "The page was published without the cover image sent by its "
+                "author: the file is missing, damaged or too large."
+            ),
+        )
 
 
 @hooks.register("register_admin_urls")

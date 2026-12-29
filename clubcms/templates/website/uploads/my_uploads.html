@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags %}
+{% load i18n wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags website_tags %}
 
 {% block body_class %}page-my-uploads{% endblock %}
 
@@ -22,7 +22,14 @@
         <div class="page-my-uploads__grid">
             {% for upload in uploads %}
             <div class="upload-card upload-card--{{ upload.is_approved|yesno:'approved,pending' }}{% if upload.is_rejected %} upload-card--rejected{% endif %}">
-                {% if upload.image %}
+                {% if upload.is_pending and upload.source_file %}
+                <div class="upload-card__image">
+                    <img src="{% routablepageurl page 'photo_preview' pk=upload.pk %}"
+                         alt="{{ upload.title }}"
+                         loading="lazy"
+                         width="300">
+                </div>
+                {% elif upload.image %}
                 {% image upload.image fill-300x200 as thumb %}
                 <div class="upload-card__image">
                     <img src="{{ thumb.url }}"
@@ -31,20 +38,17 @@
                          width="{{ thumb.width }}"
                          height="{{ thumb.height }}">
                 </div>
-                {% elif upload.file %}
-                <div class="upload-card__image">
-                    <img src="{% routablepageurl page 'photo_preview' pk=upload.pk %}"
-                         alt="{{ upload.title }}"
-                         loading="lazy"
-                         width="300">
-                </div>
                 {% endif %}
                 <div class="upload-card__info">
-                    <h3 class="upload-card__title">{{ upload.title }}</h3>
+                    <h3 class="upload-card__title" id="upload-title-{{ upload.pk }}">{{ upload.title }}</h3>
 
                     <p class="upload-card__date">
                         {{ upload.uploaded_at|date:"F j, Y H:i" }}
                     </p>
+
+                    {% if upload.page %}
+                    <p class="upload-card__event">{% trans "Cover image" %}</p>
+                    {% endif %}
 
                     {% if upload.event %}
                     <p class="upload-card__event">
@@ -61,6 +65,22 @@
                             <span class="upload-card__badge upload-card__badge--pending">{% trans "Pending Review" %}</span>
                         {% endif %}
                     </p>
+
+                    {% with position=upload|position_for:request.user %}{% if position %}
+                    <form method="post" action="{% routablepageurl page 'photo_position' pk=upload.pk %}">
+                        {% csrf_token %}
+                        <p>{% blocktrans %}Place: {{ position }}{% endblocktrans %}</p>
+                        {% if upload.position_confirm_by %}
+                        <p>{% blocktrans with date=upload.position_confirm_by|date:"DATE_FORMAT" %}The file you sent contained this place. Now only you see it. If you keep it, the photo moderators see it too. If you do not answer by {{ date }}, it is deleted.{% endblocktrans %}</p>
+                        <button type="submit" name="action" value="keep" class="btn btn--primary btn--sm" aria-describedby="upload-title-{{ upload.pk }}">
+                            {% trans "Keep the place" %}
+                        </button>
+                        {% endif %}
+                        <button type="submit" name="action" value="delete" class="btn btn--outline btn--sm" aria-describedby="upload-title-{{ upload.pk }}">
+                            {% trans "Delete the place" %}
+                        </button>
+                    </form>
+                    {% endif %}{% endwith %}
 
                     {% if upload.rejection_reason %}
                     <p class="upload-card__reason">

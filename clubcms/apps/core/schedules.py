@@ -99,6 +99,9 @@ JOBS = {
     "cleanup-notifications": Job(
         "apps.notifications.tasks.cleanup_old_notifications", at=time(3)
     ),
+    "delete-unconfirmed-photo-positions": Job(
+        "apps.website.services_photos.delete_expired_positions", at=time(3, 15)
+    ),
     "federation-sync-events": Job(
         "apps.federation.sync.tasks.sync_all_clubs",
         minutes=60,

@@ -35,6 +35,7 @@ NOTIFICATION_TYPE_CHOICES = [
     ("weekend_favorites", _("Weekend favorites")),
     ("registration_opens", _("Registration opens")),
     ("photo_approved", _("Photo approved")),
+    ("photo_position", _("Place of your photos")),
     ("membership_expiring", _("Membership expiring")),
     # Partner / federation
     ("partner_news", _("Partner news")),

@@ -87,7 +87,7 @@ A site that was already online needs these steps once, in this order. A new site
 1. Run `restrict_translations` and read the list of translations more public than their original page. Then run it with `--apply` to restrict them. It comes first because visitors can read those pages until then. See [Privacy of the translations](i18n-seo.md#privacy-of-the-translations).
 2. Save the media folder. Steps 4 and 5 delete files, and a database backup does not contain them.
 3. Run `rebuild_references_index`, then `update_index`.
-4. Run `clean_photo_uploads` and read the list. Then run it with `--apply`: photos waiting for approval move to the private folder, and the images of rejected photos are deleted. Images used elsewhere on the site stay.
+4. Run `clean_photo_uploads` and read the list. Then run it with `--apply`: photos and cover images waiting for approval move to the private folder, the images of rejected photos are deleted, and the published photos of members lose the GPS position in their file. Images used elsewhere on the site stay. The authors of photos with a position receive one email, and have 90 days to [keep or delete it](features/contributions.md#where-a-photo-was-taken).
 5. Run `remove_card_files` and read the list of old membership card images. Then run it with `--apply`. The site now draws the cards at each request.
 6. Clear the cache: `python manage.py shell -c "from django.core.cache import cache; cache.clear()"`.
 7. In the admin, edit every Gallery page, translations included, and choose the Root collection. Without it the page shows no albums.
@@ -113,6 +113,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Daily digest of the notifications | every day at 07:00 |
 | Weekly digest of the notifications | Monday at 07:00 |
 | Deletion of notifications older than 90 days | every day at 03:00 |
+| Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Events and interest counts of partner clubs, if federation is on | every hour |
 | Deletion of partner events that began more than 90 days ago, if federation is on | every day at 03:30 |
 
