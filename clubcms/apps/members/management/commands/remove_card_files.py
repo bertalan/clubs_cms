@@ -6,7 +6,7 @@ The files left in ``members/qr`` and ``members/barcode`` hold names and card
 numbers and are readable without a login.
 
     python manage.py remove_card_files            # list only
-    python manage.py remove_card_files --delete
+    python manage.py remove_card_files --apply
 """
 
 from pathlib import Path
@@ -18,11 +18,11 @@ FOLDERS = ("qr", "barcode")
 
 
 class Command(BaseCommand):
-    help = "List, or delete with --delete, the card images left in the media folder."
+    help = "List, or delete with --apply, the card images left in the media folder."
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--delete",
+            "--apply",
             action="store_true",
             help="Delete the images. Without it the command only lists them.",
         )
@@ -44,15 +44,15 @@ class Command(BaseCommand):
             self.stdout.write(f"Not a card image, kept: {path}")
         if not images:
             self.stdout.write("No card images found.")
-        elif not options["delete"]:
+        elif not options["apply"]:
             for path in images:
                 self.stdout.write(str(path))
             self.stdout.write(
-                f"Found {len(images)} card images. Run with --delete to remove them."
+                f"Found {len(images)} card images. Run with --apply to remove them."
             )
             return
 
-        if options["delete"]:
+        if options["apply"]:
             for path in images:
                 path.unlink()
             for folder in [*folders, members]:

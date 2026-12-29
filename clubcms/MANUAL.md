@@ -632,6 +632,7 @@ These commands are for the development site. For a site in production see [Opera
 | `fixtree` | Fix Wagtail page tree inconsistencies |
 | `rebuild_references_index` | Rebuild the list of where images and documents are used |
 | `update_index` | Rebuild the search index |
+| `restrict_translations` | List the translations more public than their original page; `--apply` restricts them |
 | `clean_photo_uploads` | List the uploaded photos to move to the private folder or remove; `--apply` does it |
-| `remove_card_files` | List the old membership card images; `--delete` removes them |
+| `remove_card_files` | List the old membership card images; `--apply` removes them |
 | `sync_federation` | Sync events with federated partner clubs |

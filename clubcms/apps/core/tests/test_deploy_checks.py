@@ -443,18 +443,21 @@ def test_deploy_ends_with_the_one_time_steps_in_order(tmp_path):
 
     note = result.stdout.split("=== Deploy completato")[1]
     steps = [
+        "cms restrict_translations ",  # first: it closes pages that are public today
+        "cms restrict_translations --apply",
         "cms rebuild_references_index",
         "cms update_index",
         "cms clean_photo_uploads ",
         "cms clean_photo_uploads --apply",
         "cms remove_card_files ",
-        "cms remove_card_files --delete",
+        "cms remove_card_files --apply",
         "cache.clear()",
         "Galleria",
     ]
     positions = [note.index(step) for step in steps]
     assert positions == sorted(positions)
-    assert not [c for c in calls if "clean_photo_uploads" in c or "remove_card_files" in c]
+    by_hand = ("restrict_translations", "clean_photo_uploads", "remove_card_files")
+    assert not [c for c in calls if any(name in c for name in by_hand)]
 
 
 def test_the_one_time_steps_run_as_the_service_user(tmp_path):
@@ -475,7 +478,7 @@ def test_the_one_time_steps_run_as_the_service_user(tmp_path):
     )
 
     lines = calls.read_text().splitlines()
-    assert len(lines) == 7
+    assert len(lines) == 9
     for line in lines:
         assert line.startswith("systemd-run ")
         assert "--uid=clubcms --gid=www" in line

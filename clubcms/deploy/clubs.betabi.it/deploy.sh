@@ -419,12 +419,14 @@ dell'app. Incolla le prime due righe, poi un comando alla volta, in quest'ordine
   cd /www/wwwroot/clubs.betabi.it/clubcms/clubcms
   cms() { systemd-run --quiet --wait --pipe --uid=clubcms --gid=www -p EnvironmentFile=/www/wwwroot/clubs.betabi.it/.env -p WorkingDirectory="$PWD" /www/wwwroot/clubs.betabi.it/venv/bin/python manage.py "$@"; }
 
-  cms rebuild_references_index     # serve a clean_photo_uploads
-  cms update_index                 # indice della ricerca
-  cms clean_photo_uploads          # elenca le foto da spostare o togliere: leggilo
-  cms clean_photo_uploads --apply  # lo fa
-  cms remove_card_files            # elenca le vecchie immagini delle tessere: leggilo
-  cms remove_card_files --delete   # le cancella
+  cms restrict_translations          # elenca le traduzioni meno riservate dell'originale: leggilo
+  cms restrict_translations --apply  # le riserva come l'originale
+  cms rebuild_references_index       # serve a clean_photo_uploads
+  cms update_index                   # indice della ricerca
+  cms clean_photo_uploads            # elenca le foto da spostare o togliere: leggilo
+  cms clean_photo_uploads --apply    # lo fa
+  cms remove_card_files              # elenca le vecchie immagini delle tessere: leggilo
+  cms remove_card_files --apply      # le cancella
   cms shell -c "from django.core.cache import cache; cache.clear()"
 
 Poi, nell'admin, scegli la raccolta radice in ogni pagina Galleria, traduzioni

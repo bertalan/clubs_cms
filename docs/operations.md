@@ -37,7 +37,14 @@ Theme, contacts and search engine options are in the admin, under Settings > Sit
 
 ## Update a site
 
-With Docker, [`deploy/deploy.sh`](../clubcms/deploy/deploy.sh) does this from the server:
+With Docker, run [`deploy/deploy.sh`](../clubcms/deploy/deploy.sh) on the server, from the `clubcms/` folder:
+
+```bash
+./deploy/deploy.sh            # lists the steps, changes nothing
+./deploy/deploy.sh --apply    # deploys
+```
+
+With `--apply` the script does this:
 
 1. Back up the database. If the backup is not valid, stop before any change.
 2. Pull the code. Only a fast-forward is accepted.
@@ -75,12 +82,13 @@ What the commands are for:
 
 A site that was already online needs these steps once, in this order. A new site does not.
 
-1. Save the media folder. Steps 3 and 4 delete files, and a database backup does not contain them.
-2. Run `rebuild_references_index`, then `update_index`.
-3. Run `clean_photo_uploads` and read the list. Then run it with `--apply`: photos waiting for approval move to the private folder, and the images of rejected photos are deleted. Images used elsewhere on the site stay.
-4. Run `remove_card_files` and read the list of old membership card images. Then run it with `--delete`. The site now draws the cards at each request.
-5. Clear the cache: `python manage.py shell -c "from django.core.cache import cache; cache.clear()"`.
-6. In the admin, edit every Gallery page, translations included, and choose the Root collection. Without it the page shows no albums.
+1. Run `restrict_translations` and read the list of translations more public than their original page. Then run it with `--apply` to restrict them. It comes first because visitors can read those pages until then. See [Privacy of the translations](i18n-seo.md#privacy-of-the-translations).
+2. Save the media folder. Steps 4 and 5 delete files, and a database backup does not contain them.
+3. Run `rebuild_references_index`, then `update_index`.
+4. Run `clean_photo_uploads` and read the list. Then run it with `--apply`: photos waiting for approval move to the private folder, and the images of rejected photos are deleted. Images used elsewhere on the site stay.
+5. Run `remove_card_files` and read the list of old membership card images. Then run it with `--apply`. The site now draws the cards at each request.
+6. Clear the cache: `python manage.py shell -c "from django.core.cache import cache; cache.clear()"`.
+7. In the admin, edit every Gallery page, translations included, and choose the Root collection. Without it the page shows no albums.
 
 Run the commands as the user of the application, because new files belong to the user who runs them. The Docker command at the top of this page already does. Without Docker, use the user, the group and the `.env` file of the gunicorn service, never root:
 
@@ -166,7 +174,7 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 | `clearsessions` | Delete expired sessions |
 | `update_index` | Rebuild the search index |
 | `rebuild_references_index` | Rebuild the list of where images and documents are used |
-| `clean_photo_uploads`, `remove_card_files` | [Once, after the update to Django 6.1.4](#once-after-the-update-to-django-614) |
+| `restrict_translations`, `clean_photo_uploads`, `remove_card_files` | [Once, after the update to Django 6.1.4](#once-after-the-update-to-django-614) |
 | `fixtree` | Repair the page tree |
 | `build_demo_db`, `load_demo` | Demo content, never on a real site: see [INSTALL.md](../INSTALL.md#demo-content) |
 
