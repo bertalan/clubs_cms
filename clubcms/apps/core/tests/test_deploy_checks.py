@@ -246,6 +246,7 @@ def test_deploy_makes_the_backup_first(tmp_path):
     ]
     assert steps == sorted(steps)
     (backup,) = (server / "backups").iterdir()
+    assert stat.S_IMODE(backup.stat().st_mode) == 0o600  # it holds personal data
     assert re.fullmatch(r"db_\d{8}_\d{6}\.sql\.gz", backup.name)
     assert "CREATE TABLE t" in gzip.decompress(backup.read_bytes()).decode()
 
@@ -292,23 +293,33 @@ def test_env_example_keeps_private_media_out_of_the_public_folders():
     assert f"\nPRIVATE_MEDIA_ROOT={SERVER_DIR}/private_media\n" in env
 
 
-def _nginx_locations():
-    conf = (BARE_METAL / "nginx.conf").read_text()
-    return conf, dict(re.findall(r"\n    location ([^{]+) \{\n(.*?)\n    \}", conf, re.S))
+both_vhosts = pytest.mark.parametrize(
+    "vhost",
+    [BARE_METAL / "nginx.conf", BASE_DIR / "deploy" / "nginx.conf"],
+    ids=["bare-metal", "docker"],
+)
 
 
-def test_nginx_hides_the_old_card_images():
-    _, locations = _nginx_locations()
+def _nginx_locations(vhost):
+    conf = vhost.read_text()
+    https = conf[conf.index("listen 443"):]
+    return conf, dict(re.findall(r"\n    location ([^{]+) \{\n(.*?)\n    \}", https, re.S))
+
+
+@both_vhosts
+def test_nginx_hides_the_old_card_images(vhost):
+    _, locations = _nginx_locations(vhost)
 
     assert "return 404;" in locations["^~ /media/members/"]
     names = list(locations)
     assert names.index("^~ /media/members/") < names.index("/media/")
 
 
+@both_vhosts
 @pytest.mark.parametrize("path", ["/static/", "/media/"])
-def test_nginx_repeats_the_security_headers(path):
+def test_nginx_repeats_the_security_headers(vhost, path):
     # A block with its own add_header does not inherit those of the server.
-    _, locations = _nginx_locations()
+    _, locations = _nginx_locations(vhost)
 
     for header in (
         "X-Content-Type-Options nosniff",
@@ -319,8 +330,9 @@ def test_nginx_repeats_the_security_headers(path):
         assert f"add_header {header}" in locations[path]
 
 
-def test_nginx_never_runs_an_uploaded_file_as_a_page():
-    conf, locations = _nginx_locations()
+@both_vhosts
+def test_nginx_never_runs_an_uploaded_file_as_a_page(vhost):
+    conf, locations = _nginx_locations(vhost)
 
     assert "add_header Content-Security-Policy $clubs_media_csp always;" in locations["/media/"]
     pattern, policy = re.search(
@@ -333,7 +345,8 @@ def test_nginx_never_runs_an_uploaded_file_as_a_page():
         assert not re.search(pattern, passive)
 
 
-def test_nginx_does_not_know_the_private_media_folder():
-    conf, _ = _nginx_locations()
+@both_vhosts
+def test_nginx_does_not_know_the_private_media_folder(vhost):
+    conf, _ = _nginx_locations(vhost)
 
     assert "private_media" not in conf

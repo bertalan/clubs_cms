@@ -4,17 +4,14 @@
 set -euo pipefail
 
 COMPOSE="docker compose -f docker-compose.prod.yml"
-BACKUP_DIR="./backups"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 
 echo "=== ClubCMS Deploy — $TIMESTAMP ==="
 
 # 1. Backup database
 echo "[1/8] Backing up database..."
-mkdir -p "$BACKUP_DIR"
-$COMPOSE exec -T db pg_dump -U "${POSTGRES_USER:-postgres}" "${POSTGRES_DB:-clubcms}" \
-  | gzip > "$BACKUP_DIR/db_${TIMESTAMP}.sql.gz"
-echo "  Backup saved: $BACKUP_DIR/db_${TIMESTAMP}.sql.gz"
+# Stops here, before any change, when the backup is not valid.
+bash "$(dirname "$0")/backup.sh"
 
 # 2. Pull latest code
 echo "[2/8] Pulling latest code..."
@@ -61,8 +58,5 @@ else
     echo "  Check logs: $COMPOSE logs web"
     exit 1
 fi
-
-# Cleanup old backups (keep last 30)
-find "$BACKUP_DIR" -name "db_*.sql.gz" -mtime +30 -delete 2>/dev/null || true
 
 echo "=== Deploy complete ==="

@@ -13,6 +13,8 @@ env/
 *.sqlite3
 clubcms/media/*
 !clubcms/media/.gitkeep
+# Photos waiting for approval (PRIVATE_MEDIA_ROOT)
+clubcms/private_media/
 clubcms/staticfiles/
 clubcms/messages.mo
 
