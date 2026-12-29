@@ -7,6 +7,11 @@ ones set before that, and to check the site.
 It never makes a page more public. A translation opened on purpose by staff is
 listed too, and --apply restricts it again.
 
+Somebody has to check by hand the other versions more public than a restricted
+page: the original of a translation that staff restricted, and the copies made by
+code, where nothing says which version is the original. The command never changes
+them, because they can be public on purpose.
+
     python manage.py restrict_translations            # list only
     python manage.py restrict_translations --apply
 """
@@ -14,7 +19,14 @@ listed too, and --apply restricts it again.
 from django.core.management.base import BaseCommand
 from wagtail.models import Page
 
-from apps.core.translation_privacy import covers, originals, protect, unprotected
+from apps.core.translation_privacy import (
+    covers,
+    is_recorded,
+    originals,
+    protect,
+    translation_steps,
+    unprotected,
+)
 
 
 class Command(BaseCommand):
@@ -35,9 +47,21 @@ class Command(BaseCommand):
             fixed += len(pages)
             for page in pages:
                 self._line("restricted" if apply else "to restrict", page, restriction)
+        by_hand = set()
         for restriction in originals():
-            for page in self._more_public_originals(restriction):
-                self._line("original more public, not changed", page, restriction)
+            pages = self._more_public(restriction)
+            steps = translation_steps([page.translation_key for page in pages])
+            for page in pages:
+                known = is_recorded(page.locale_id, steps[page.translation_key])
+                what = (
+                    "original more public, not changed"
+                    if known
+                    else "to check by hand, original not known"
+                )
+                self._line(what, page, restriction)
+                by_hand.add(page.pk)
+        if by_hand:
+            self.stdout.write(f"Pages to check by hand: {len(by_hand)}")
         self.stdout.write(
             f"Translations {'restricted' if apply else 'to restrict'}: {fixed}, "
             "with the pages below them"
@@ -53,12 +77,20 @@ class Command(BaseCommand):
             f"{restriction.page.url or restriction.page.url_path}"
         )
 
-    def _more_public_originals(self, restriction):
-        """Other versions of the page that staff restricted only in this language."""
-        others = Page.objects.filter(translation_key=restriction.page.translation_key)
-        waiting = {page.pk for page in unprotected(restriction)}
-        return [
-            page
-            for page in others.exclude(pk=restriction.page_id).exclude(pk__in=waiting)
-            if not any(covers(existing, restriction) for existing in page.get_view_restrictions())
-        ]
+    def _more_public(self, restriction):
+        """
+        Other versions of the restricted pages that --apply leaves more public.
+
+        Parents first, without the pages below them.
+        """
+        restricted = Page.objects.descendant_of(restriction.page, inclusive=True)
+        others = Page.objects.filter(translation_key__in=restricted.values("translation_key"))
+        done = [restriction.page.path, *(page.path for page in unprotected(restriction))]
+        found = []
+        for page in others.order_by("path"):
+            if page.path.startswith(tuple(done)):
+                continue
+            if not any(covers(existing, restriction) for existing in page.get_view_restrictions()):
+                done.append(page.path)
+                found.append(page)
+        return found
