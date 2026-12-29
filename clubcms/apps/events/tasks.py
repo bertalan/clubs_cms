@@ -50,12 +50,12 @@ def expire_pending_bank_transfers():
 
                 create_notification(
                     notification_type="payment_expired",
-                    title=str(_("Payment expired: {event}")).format(
+                    title=lambda: _("Payment expired: {event}").format(
                         event=reg.event.title,
                     ),
-                    body=str(
-                        _("Your bank transfer for {event} was not received in time. "
-                          "Your registration has been cancelled.")
+                    body=lambda: _(
+                        "Your bank transfer for {event} was not received in time. "
+                        "Your registration has been cancelled."
                     ).format(event=reg.event.title),
                     recipients=[reg.user],
                     channels=["email"],

@@ -124,8 +124,10 @@ class NotificationQueue(models.Model):
         blank=True,
         verbose_name=_("content type"),
     )
-    object_id = models.PositiveIntegerField(
+    # Text, because partner events and aid requests have a UUID
+    object_id = models.CharField(
         _("object ID"),
+        max_length=36,
         null=True,
         blank=True,
     )

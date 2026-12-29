@@ -92,6 +92,10 @@ def _push_count_last_hour(user):
 # ---------------------------------------------------------------------------
 
 
+def _evaluate(text):
+    return str(text() if callable(text) else text)
+
+
 def create_notification(
     notification_type,
     title,
@@ -109,10 +113,9 @@ def create_notification(
     ----------
     notification_type : str
         One of the keys in ``NOTIFICATION_TYPE_CHOICES``.
-    title : str
-        Short title displayed in notification.
-    body : str
-        Full body content.
+    title, body : str, lazy string or function without arguments
+        Lazy strings and functions are evaluated for each recipient, in the
+        language of that person: the request or the job has another one.
     url : str, optional
         Click-through destination URL.
     recipients : queryset or list of User, optional
@@ -136,7 +139,9 @@ def create_notification(
         channels = ["email", "push"]
 
     if recipients is None:
-        recipients = User.objects.filter(is_active=True)
+        recipients = User.objects.filter(is_active=True).select_related(
+            "wagtail_userprofile"
+        )
 
     ct = None
     obj_id = None
@@ -157,6 +162,9 @@ def create_notification(
                 effective_scheduled = _next_digest_time("weekly")
             # "immediate" -> None (send now)
 
+        with override(get_email_language(user)):
+            user_title, user_body = _evaluate(title), _evaluate(body)
+
         for channel in channels:
             if not check_user_preference(user, notification_type, channel):
                 continue
@@ -168,8 +176,8 @@ def create_notification(
                 recipient=user,
                 channel=channel,
                 status="pending",
-                title=title,
-                body=body,
+                title=user_title,
+                body=user_body,
                 url=url,
                 scheduled_for=effective_scheduled,
             )

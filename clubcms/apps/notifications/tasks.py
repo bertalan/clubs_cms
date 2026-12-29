@@ -280,15 +280,11 @@ def check_expiring_memberships():
     Expects ``ClubUser.membership_expiry`` (DateField) on the user model.
     If the field does not exist this task is a no-op.
     """
-    now = timezone.now().date()
-    thresholds = [
-        (30, "30 days"),
-        (7, "7 days"),
-    ]
+    today = timezone.localdate()
 
     total_queued = 0
-    for days, label in thresholds:
-        target_date = now + timedelta(days=days)
+    for days in (30, 7):
+        target_date = today + timedelta(days=days)
         expiring_users = User.objects.filter(
             is_active=True,
             membership_expiry=target_date,
@@ -300,12 +296,12 @@ def check_expiring_memberships():
         for user in expiring_users:
             create_notification(
                 notification_type="membership_expiring",
-                title=f"Membership expiring in {label}",
-                body=(
-                    f"Your membership expires on "
-                    f"{target_date.strftime('%d/%m/%Y')}. "
-                    f"Please renew to maintain your benefits."
-                ),
+                title=lambda: gettext(
+                    "Your membership expires in {days} days"
+                ).format(days=days),
+                body=lambda: gettext(
+                    "Your membership expires on {date}. Renew it to keep your benefits."
+                ).format(date=date_format(target_date)),
                 url="/account/membership/",
                 recipients=[user],
                 channels=["email", "push"],

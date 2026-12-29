@@ -10,12 +10,15 @@ import logging
 from time import monotonic
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.mail import EmailMultiAlternatives, get_connection
 from django.db import transaction
 from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
+from django.utils.translation import override
 
+from apps.notifications.services import get_email_language
 from apps.website.models.newsletter import (
     NewsletterDelivery,
     NewsletterSubscription,
@@ -180,9 +183,16 @@ def _send_single(email, address, connection):
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
     )
-    msg.attach_alternative(
-        render_to_string("website/emails/newsletter.html", context), "text/html"
+    # Subscribers have no language of their own, unless they have an account too.
+    reader = (
+        get_user_model()
+        .objects.filter(email__iexact=address)
+        .select_related("wagtail_userprofile")
+        .first()
     )
+    with override(get_email_language(reader)):
+        html_body = render_to_string("website/emails/newsletter.html", context)
+    msg.attach_alternative(html_body, "text/html")
     msg.send(fail_silently=False)
 
 
