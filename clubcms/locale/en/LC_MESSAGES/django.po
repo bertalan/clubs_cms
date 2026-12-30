@@ -8725,6 +8725,17 @@ msgstr ""
 msgid "Save the request first to enable actions."
 msgstr "Save the request first to enable actions."
 
+#: templates/admin/website/panels/original_event.html:3
+msgid ""
+"Dates, places and prices are the same in every language of this event. The "
+"site takes them from the original page, so change them there."
+msgstr ""
+
+#: templates/admin/website/panels/original_event.html:4
+#, python-format
+msgid "Original page: %(title)s (%(language)s)"
+msgstr ""
+
 #: templates/admin/website/panels/pending_cover.html:3
 msgid ""
 "The author sent this cover image. It is not public: it is added to the page "

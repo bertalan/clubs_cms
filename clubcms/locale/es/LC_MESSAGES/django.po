@@ -9418,6 +9418,19 @@ msgstr "Ver los detalles de la membresía →"
 msgid "Save the request first to enable actions."
 msgstr "Guarda la solicitud primero para habilitar las acciones."
 
+#: templates/admin/website/panels/original_event.html:3
+msgid ""
+"Dates, places and prices are the same in every language of this event. The "
+"site takes them from the original page, so change them there."
+msgstr ""
+"Las fechas, las plazas y los precios son los mismos en todos los idiomas de "
+"este evento. El sitio los toma de la página original: cámbialos allí."
+
+#: templates/admin/website/panels/original_event.html:4
+#, python-format
+msgid "Original page: %(title)s (%(language)s)"
+msgstr "Página original: %(title)s (%(language)s)"
+
 #: templates/admin/website/panels/pending_cover.html:3
 msgid ""
 "The author sent this cover image. It is not public: it is added to the page "
