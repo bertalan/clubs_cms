@@ -77,7 +77,7 @@ Without Docker the order is the same: back up, pull, `pip install -r requirement
 
 What the commands are for:
 
-- `migrate` updates the database and creates the periodic jobs of the worker. With Docker it also runs each time a container starts.
+- `migrate` updates the database, creates the periodic jobs of the worker and copies the [themes](themes.md#from-the-folders-to-the-database) from their folders. With Docker it also runs each time a container starts.
 - `createcachetable` creates the cache table. The cache is in the database because all the processes must share it: it holds the counters of the rate limits.
 - `collectstatic` copies CSS and JavaScript to `staticfiles/`. Restart the application afterwards, because it reads the list of files only once.
 - `compilemessages` builds the `.mo` files from the translations.

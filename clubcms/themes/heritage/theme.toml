@@ -12,6 +12,9 @@ en = "Heritage"
 [description]
 en = "Classic, with serif headings, navy blue and gold lines"
 it = "Classico, con titoli graziati, blu navy e fili d'oro"
+de = "Klassisch, mit Serifen in den Überschriften, Marineblau und goldenen Linien"
+fr = "Classique, titres à empattements, bleu marine et filets dorés"
+es = "Clásico, con títulos con serifa, azul marino y líneas doradas"
 
 [tokens]
 font-body      = "'Lato', system-ui, -apple-system, sans-serif"

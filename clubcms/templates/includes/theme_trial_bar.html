@@ -1,0 +1,13 @@
+{% load i18n static %}
+{% if label %}
+    <link rel="stylesheet" href="{% static 'css/theme_trial.css' %}">
+    <aside class="theme-trial" aria-label="{% trans 'Theme on trial' %}">
+        <p>{% blocktrans trimmed %}You are trying the theme “{{ label }}”. Only you see it, in this browser.{% endblocktrans %}</p>
+        <form action="{% url 'themes_stop' %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ path }}">
+            <button type="submit">{% trans "Stop the trial" %}</button>
+        </form>
+        <a href="{% url 'themes_admin' %}">{% trans "Go to the themes" %}</a>
+    </aside>
+{% endif %}

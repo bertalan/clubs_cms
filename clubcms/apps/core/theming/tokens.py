@@ -169,14 +169,12 @@ def resolve(raw: dict[str, str]) -> tuple[dict[str, str], dict[str, str]]:
     return values, errors
 
 
-def with_scheme(raw: dict[str, str], roles: dict[str, str], scheme: dict[str, str]):
+def scheme_tokens(roles: dict[str, str], scheme: dict[str, str]) -> dict[str, str]:
     """
-    The final values with the colours of the club in place of those of the theme.
+    The colours of the club by token.
 
     ``scheme`` has the fields of ``ColorScheme`` that hold a colour, and ``roles``
-    says which one becomes brand, action and accent. The text on them is chosen
-    again. The other texts keep their hue and move only as much as they need to
-    be readable: a theme never gets this correction on its own colours.
+    says which one becomes brand, action and accent.
     """
     given = {
         "bg": scheme.get("surface"),
@@ -185,7 +183,18 @@ def with_scheme(raw: dict[str, str], roles: dict[str, str], scheme: dict[str, st
         "text-muted": scheme.get("text_muted"),
         **{role: scheme.get(field) for role, field in roles.items()},
     }
-    given = {name: colour for name, colour in given.items() if colour}
+    return {name: colour for name, colour in given.items() if colour}
+
+
+def with_scheme(raw: dict[str, str], roles: dict[str, str], scheme: dict[str, str]):
+    """
+    The final values with the colours of the club in place of those of the theme.
+
+    The text on the brand, the actions and the accent of the club is chosen
+    again. The other texts keep their hue and move only as much as they need to
+    be readable: a theme never gets this correction on its own colours.
+    """
+    given = scheme_tokens(roles, scheme)
     raw = raw | given
     before, _ = resolve(raw)
 

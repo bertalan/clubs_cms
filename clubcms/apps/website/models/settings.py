@@ -5,12 +5,14 @@ Uses ``BaseSiteSetting`` so each Wagtail Site can have its own configuration.
 Access in templates via ``{{ settings.website.SiteSettings }}``.
 """
 
+from django import forms
 from django.conf import settings as django_settings
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from wagtail.admin.forms import WagtailAdminModelForm
 from wagtail.admin.panels import (
     FieldPanel,
     MultiFieldPanel,
@@ -21,16 +23,8 @@ from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from wagtail.fields import RichTextField
 
 from apps.core.theming.colour import check_typed_colours
+from apps.core.theming.models import theme_choices
 
-
-THEME_CHOICES = [
-    ("velocity", _("Velocity")),
-    ("heritage", _("Heritage")),
-    ("terra", _("Terra / Eco")),
-    ("zen", _("Zen")),
-    ("clubs", _("Clubs")),
-    ("tricolore", _("Tricolore")),
-]
 
 CAPTCHA_PROVIDER_CHOICES = [
     ("honeypot", _("Honeypot (no external service)")),
@@ -43,6 +37,18 @@ MAP_ROUTING_CHOICES = [
     ("google", _("Google Maps")),
     ("mapbox", _("Mapbox")),
 ]
+
+
+class SiteSettingsForm(WagtailAdminModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The model has no list: it would freeze the themes in a migration.
+        field = self.fields["theme"]
+        self.fields["theme"] = forms.ChoiceField(
+            choices=theme_choices(self.instance.theme),
+            label=field.label,
+            help_text=field.help_text,
+        )
 
 
 @register_setting
@@ -91,10 +97,12 @@ class SiteSettings(BaseSiteSetting):
     # -- Theme tab ----------------------------------------------------------
     theme = models.CharField(
         max_length=20,
-        choices=THEME_CHOICES,
         default="velocity",
         verbose_name=_("Theme"),
-        help_text=_("Visual style of the public site. The admin keeps its own look."),
+        help_text=_(
+            "Visual style of the public site. The admin keeps its own look. "
+            "Only the themes that are on are here: see Settings > Themes."
+        ),
     )
     color_scheme = models.ForeignKey(
         "website.ColorScheme",
@@ -410,6 +418,8 @@ class SiteSettings(BaseSiteSetting):
         return f"https://www.openstreetmap.org/?mlat={lat}&mlon={lng}#map=16/{lat}/{lng}"
 
     # -- Tabbed admin interface ---------------------------------------------
+
+    base_form_class = SiteSettingsForm
 
     general_panels = ObjectList(
         [

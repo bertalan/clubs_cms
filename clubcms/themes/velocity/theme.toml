@@ -12,6 +12,9 @@ en = "Velocity"
 [description]
 en = "Fast and modern, with condensed capital headings and pill buttons"
 it = "Veloce e moderno, con titoli maiuscoli stretti e pulsanti a pillola"
+de = "Schnell und modern, mit schmalen Überschriften in Großbuchstaben und Schaltflächen in Pillenform"
+fr = "Rapide et moderne, titres étroits en majuscules et boutons en forme de pilule"
+es = "Rápido y moderno, con títulos estrechos en mayúsculas y botones en forma de píldora"
 
 [tokens]
 font-body        = "'Inter', system-ui, -apple-system, sans-serif"

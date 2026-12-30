@@ -91,7 +91,7 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 - **Card number prefix**: First part of new card numbers (`AQR` by default)
 
 ### Theme Tab
-- **Theme**: Choose from 6 visual themes
+- **Theme**: Choose one of the themes that are on. **Settings → Themes** shows them all, lets you try one without changing the site for the others, and turns them on or off
   - `Velocity` - Modern, dynamic design
   - `Heritage` - Classic, vintage feel
   - `Terra` - Natural, earth tones

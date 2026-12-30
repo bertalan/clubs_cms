@@ -16,6 +16,7 @@ from wagtail.admin.menu import AdminOnlyMenuItem
 from wagtail.admin.ui.components import Component
 from wagtail.admin.viewsets.base import ViewSetGroup
 
+from apps.core.theming.readability import club_warning
 from apps.core.theming.resolver import for_settings
 from apps.website.admin_contact import ContactMessageViewSet
 from apps.website.admin_newsletter import (
@@ -23,7 +24,7 @@ from apps.website.admin_newsletter import (
     NewsletterSubscriptionViewSet,
     SentNewsletterViewSet,
 )
-from apps.website.models import SiteSettings
+from apps.website.models import ColorScheme, SiteSettings
 
 
 @hooks.register("register_admin_urls")
@@ -170,7 +171,7 @@ class ThemeProblemsPanel(Component):
                     {
                         "theme": site_settings.theme,
                         "site": site_settings.site,
-                        "shown": active.theme.label["en"],
+                        "shown": active.label,
                         "url": reverse(
                             "wagtailsettings:edit",
                             args=["website", "sitesettings", site_settings.site_id],
@@ -183,3 +184,27 @@ class ThemeProblemsPanel(Component):
 @hooks.register("construct_homepage_panels")
 def add_theme_problems(request, panels):
     panels.append(ThemeProblemsPanel())
+
+
+def _warn_about_colours(request, site_settings):
+    warning = club_warning(site_settings, for_settings(site_settings))
+    if warning:
+        messages.warning(request, warning)
+
+
+@hooks.register("after_edit_setting")
+def warn_about_the_colours_of_the_site(request, instance):
+    if isinstance(instance, SiteSettings):
+        _warn_about_colours(request, instance)
+
+
+@hooks.register("after_create_snippet")
+@hooks.register("after_edit_snippet")
+def warn_about_the_colours_of_a_scheme(request, instance):
+    """With the sites that use it. If none does, as if all of them did."""
+    if not isinstance(instance, ColorScheme):
+        return
+    sites = SiteSettings.objects.select_related("site")
+    for site_settings in sites.filter(color_scheme=instance) or sites:
+        site_settings.color_scheme = instance
+        _warn_about_colours(request, site_settings)

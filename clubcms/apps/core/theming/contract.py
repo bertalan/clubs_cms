@@ -115,7 +115,10 @@ def check(theme: Theme) -> Report:
 
 
 def contrast_pairs(theme: Theme, mode: str, scheme=None) -> list[Pair]:
-    values = theme.values(mode, scheme)
+    return pairs_of(theme, mode, theme.values(mode, scheme))
+
+
+def pairs_of(theme: Theme, mode: str, values: dict[str, str]) -> list[Pair]:
     pairs = []
     for table, minimum in ((TEXT_ON, TEXT_MINIMUM), (UI_ON, UI_MINIMUM)):
         for name, backgrounds in table.items():
