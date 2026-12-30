@@ -120,6 +120,15 @@ def test_every_theme_has_a_card(staff):
         assert "<svg" in text
 
 
+def test_the_header_has_the_title_of_the_page(staff):
+    response = staff.get(reverse("themes_admin"))
+
+    assert [str(item["label"]) for item in response.context["breadcrumbs_items"]] == [
+        "Home",
+        "Themes",
+    ]
+
+
 def test_a_card_says_if_the_theme_is_light_or_dark(staff):
     html = page_of(staff)
 

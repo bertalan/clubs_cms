@@ -39,6 +39,9 @@ class ThemesView(WagtailAdminTemplateMixin, TemplateView):
     page_title = gettext_lazy("Themes")
     header_icon = "view"
 
+    def get_breadcrumbs_items(self):
+        return [*self.breadcrumbs_items, {"url": "", "label": self.page_title}]
+
     def get_context_data(self, **kwargs):
         sites, users = [], {}
         for settings in _all_settings():
