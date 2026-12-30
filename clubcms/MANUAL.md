@@ -107,6 +107,10 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 
 ### Contact Tab
 - Phone, email, address, opening hours
+- **Email** also receives the messages sent from the contact page. Reply to one of these
+  emails to answer the visitor. The site keeps no copy of the messages.
+- If the email is empty, the contact page shows a notice in place of the form. A message
+  that cannot be sent leaves an error in the server log, without the text of the message.
 
 ### Social Tab
 - URLs for Facebook, Instagram, Twitter/X, YouTube, LinkedIn, TikTok
@@ -119,7 +123,7 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 - Progressive Web App configuration (name, icons, colors)
 
 ### Forms Tab
-- **CAPTCHA provider**: `Honeypot` (default, no external service), `Cloudflare Turnstile`, or `hCaptcha`
+- **CAPTCHA provider** (newsletter forms only): `Honeypot` (default, no external service), `Cloudflare Turnstile`, or `hCaptcha`
 - Site key and secret key for external providers
 
 ### Map Tab
