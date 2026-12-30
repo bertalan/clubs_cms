@@ -291,6 +291,20 @@ def test_the_keys_of_another_secret_key_are_told(client, owner, settings):
     assert "the SECRET_KEY of the server has changed" in page(client)
 
 
+def test_a_save_encrypts_the_keys_with_the_new_secret_key(client, owner, settings):
+    key = recovery_key.show(RECOVERY_KEY)
+    change(recovery_key=key, s3_secret=SECRET)
+    settings.SECRET_KEY_FALLBACKS = [settings.SECRET_KEY]
+    settings.SECRET_KEY = "another key of the server" * 3
+    client.force_login(owner)
+
+    assert client.post(reverse("backups"), values()).status_code == 302
+
+    settings.SECRET_KEY_FALLBACKS = []
+    saved = BackupSettings.load()
+    assert (saved.recovery_key, saved.s3_secret) == (key, SECRET)
+
+
 # ── What the page says ─────────────────────────────────────────────────────
 
 
