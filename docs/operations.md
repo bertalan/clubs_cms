@@ -259,10 +259,11 @@ systemctl daemon-reload
 systemctl enable --now clubcms-monitor.timer
 ```
 
-Then send yourself a test email, with the settings of the service:
+The service copies from `.env` only the settings it needs, at each start, to `/run/clubcms-monitor.env`. Start it once, then send yourself a test email with the same settings:
 
 ```bash
-systemd-run --quiet --wait --pipe -p DynamicUser=yes -p EnvironmentFile=/path/to/.env \
+systemctl start clubcms-monitor
+systemd-run --quiet --wait --pipe -p DynamicUser=yes -p EnvironmentFile=/run/clubcms-monitor.env \
     /usr/bin/python3 -I /usr/local/sbin/clubcms-monitor --test-email
 journalctl -u clubcms-monitor -n 20    # the last answers
 ```
