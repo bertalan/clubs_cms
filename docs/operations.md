@@ -85,10 +85,33 @@ What the commands are for:
 
 ### Once, before the update to Django 6.1.4
 
-Earlier versions did not run all the [periodic jobs](#background-worker). After the update they start within an hour, so on a site with real members check two things first, on the version that is still online. A new site or a demo does not need this.
+Earlier versions did not run all the [periodic jobs](#background-worker). After the update they start within an hour, so on a site with real members check four things first, on the version that is still online. A new site or a demo does not need this.
 
 1. In the admin, under Registrations, filter by payment provider (bank transfer) and payment status (pending). Set to paid the registrations whose transfer has arrived. The first run marks the others that are past their payment deadline as overdue and, if the event is still to come, sends staff one notice for each. It cancels nothing.
 2. Run `python manage.py publish_scheduled --dryrun`. It lists the pages that go online or expire as soon as the job starts. Change or remove the date of the pages that must stay as they are.
+3. Count the push devices that the first night deletes. They are those that received no notification for 90 days, so on a site that sends few of them they can be almost all, also of members who use the site. Those members then find the push notifications off in their settings, and can turn them on again.
+
+   ```bash
+   python manage.py shell -c "
+   from datetime import timedelta
+   from django.db.models import Q
+   from django.utils import timezone
+   from apps.notifications.models import PushSubscription as Device
+   limit = timezone.now() - timedelta(days=90)
+   idle = Q(last_used__lt=limit) | Q(last_used=None, created_at__lt=limit) | Q(is_active=False)
+   print(Device.objects.filter(idle).count(), 'of', Device.objects.count())"
+   ```
+
+4. Count the newsletter addresses written in more than one way, for example with and without a capital letter. The update keeps one subscription for each address, and going back does not bring the others back: a copy of the database does. The latest choice of the person counts. If the dates do not tell which one it is, the address stays unsubscribed.
+
+   ```bash
+   python manage.py shell -c "
+   from django.db.models import Count
+   from django.db.models.functions import Lower
+   from apps.website.models import NewsletterSubscription as Subscription
+   addresses = Subscription.objects.order_by().values(address=Lower('email'))
+   print(addresses.annotate(rows=Count('pk')).filter(rows__gt=1).count())"
+   ```
 
 ### Once, after the update to Django 6.1.4
 
