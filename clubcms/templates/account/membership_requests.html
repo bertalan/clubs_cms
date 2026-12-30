@@ -26,7 +26,7 @@
                         <span class="badge badge--warning">{% trans "Pending" %}</span>
                     </div>
                     <div class="request-card__body">
-                        <span class="request-card__price">&euro;{{ req.product.price }}<small>/ {% trans "year" %}</small></span>
+                        <span class="request-card__price">&euro;{{ req.product.price }}<small>/ {{ req.product.duration_label }}</small></span>
                         <span class="request-card__date">
                             <time datetime="{{ req.created_at|date:'Y-m-d' }}">{{ req.created_at|date:"d/m/Y" }}</time>
                         </span>
@@ -61,7 +61,7 @@
                         {% endif %}
                     </div>
                     <div class="request-card__body">
-                        <span class="request-card__price">&euro;{{ req.product.price }}<small>/ {% trans "year" %}</small></span>
+                        <span class="request-card__price">&euro;{{ req.product.price }}<small>/ {{ req.product.duration_label }}</small></span>
                         <span class="request-card__date">
                             {% if req.processed_at %}
                             <time datetime="{{ req.processed_at|date:'Y-m-d' }}">{{ req.processed_at|date:"d/m/Y" }}</time>

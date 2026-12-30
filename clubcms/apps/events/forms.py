@@ -6,12 +6,14 @@ GuestRegistrationForm for non-logged-in visitors.
 """
 
 from django import forms
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _, gettext
 
 from apps.core.antispam import AntispamMixin
 from apps.core.forms_helpers import _apply_wcag_attrs
 from apps.events.models import EventRegistration
+from apps.events.utils import MAX_GUESTS
 
 
 def _privacy_url():
@@ -113,7 +115,7 @@ class EventRegistrationForm(forms.ModelForm):
         widgets = {
             "guests": forms.NumberInput(attrs={
                 "min": "0",
-                "max": "20",
+                "max": str(MAX_GUESTS),
                 "placeholder": "0",
             }),
             "guest_names": forms.Textarea(attrs={
@@ -152,6 +154,12 @@ class EventRegistrationForm(forms.ModelForm):
             gettext("I accept the <a href='%(url)s' target='_blank' rel='noopener'>terms and conditions</a>")
             % {"url": url}
         )
+
+        # The browser limits are not enough: -1 guests would make the total 0
+        self.fields["guests"].validators += [
+            MinValueValidator(0),
+            MaxValueValidator(MAX_GUESTS),
+        ]
 
         # Passenger fields are not required by default
         passenger_fields = [

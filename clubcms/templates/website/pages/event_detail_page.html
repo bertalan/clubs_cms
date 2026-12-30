@@ -87,21 +87,27 @@
 
                     {# Pricing #}
                     {% if page.base_fee %}
+                    {% event_pricing page as pricing %}
                     <div class="page-event-detail__info-item">
                         <span class="page-event-detail__info-label" id="event-price-label">{% trans "Price" %}</span>
                         <div class="page-event-detail__info-value" aria-labelledby="event-price-label">
-                            <span class="page-event-detail__price">{{ page.current_price|floatformat:2 }} &euro;</span>
-                            {% if page.early_bird_discount and page.early_bird_deadline %}
+                            <span class="page-event-detail__price">{{ pricing.final_price|floatformat:2 }} &euro;</span>
+                            {% if pricing.early_bird_discount_percent %}
                                 <br>
                                 <small class="page-event-detail__early-bird">
-                                    {% trans "Early bird" %}: -{{ page.early_bird_discount }}%
-                                    ({% trans "until" %} {{ page.early_bird_deadline|date:"j M Y" }})
+                                    {% trans "Early bird" %}: -{{ pricing.early_bird_discount_percent }}%
+                                    ({% trans "until" %} {{ page.early_bird_deadline|date:"j M Y, H:i" }})
+                                </small>
+                            {% elif pricing.tier_discount_percent > 0 %}
+                                <br>
+                                <small class="page-event-detail__early-bird">
+                                    {{ pricing.tier.label }}: -{{ pricing.tier_discount_percent }}%
                                 </small>
                             {% endif %}
-                            {% if page.member_discount_percent %}
+                            {% if page.member_discount_percent and not pricing.member_discount_percent %}
                                 <br>
                                 <small class="page-event-detail__member-discount">
-                                    {% trans "Members" %}: {{ page.member_price|floatformat:2 }} &euro;
+                                    {% trans "Members" %}: {{ pricing.member_price|floatformat:2 }} &euro;
                                     (-{{ page.member_discount_percent }}%)
                                 </small>
                             {% endif %}

@@ -13,7 +13,7 @@ See docs/content-model.md for how pages use them.
 """
 
 from django.db import models
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, ngettext
 
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
@@ -918,6 +918,15 @@ class Product(TranslatableMixin, models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def duration_label(self):
+        """How long the product lasts, to show after the price ("/ year")."""
+        if self.validity_days in (365, 366):
+            return _("year")
+        return ngettext(
+            "%(count)d day", "%(count)d days", self.validity_days
+        ) % {"count": self.validity_days}
 
     @property
     def is_purchasable(self):

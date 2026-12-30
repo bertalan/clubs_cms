@@ -827,8 +827,9 @@ class EventDetailPage(RoutablePageMixin, Page):
         default=0,
         verbose_name=_("Early-bird discount (%)"),
         help_text=_(
-            "Shown on the event page until the early-bird deadline. "
-            "The amount charged at registration follows the pricing tiers instead."
+            "Applied until the early-bird deadline. If the active pricing tier "
+            "has a higher discount, that one is used instead: the two do not add "
+            "up. The member discount is added."
         ),
     )
     early_bird_deadline = models.DateTimeField(
@@ -1119,31 +1120,6 @@ class EventDetailPage(RoutablePageMixin, Page):
         remaining = self.max_attendees - self.confirmed_count
         return max(0, remaining)
 
-    @property
-    def current_price(self) -> "models.Decimal":
-        """Return current price considering early-bird discount."""
-        from decimal import Decimal
-
-        price = self.base_fee
-        if (
-            self.early_bird_discount
-            and self.early_bird_deadline
-            and timezone.now() < self.early_bird_deadline
-        ):
-            discount = Decimal(self.early_bird_discount) / Decimal(100)
-            price = price * (1 - discount)
-        return price
-
-    def member_price(self) -> "models.Decimal":
-        """Return price with member discount applied on top of current price."""
-        from decimal import Decimal
-
-        price = self.current_price
-        if self.member_discount_percent:
-            discount = Decimal(self.member_discount_percent) / Decimal(100)
-            price = price * (1 - discount)
-        return price
-
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
         if request.user.is_authenticated:
@@ -1184,7 +1160,6 @@ class EventDetailPage(RoutablePageMixin, Page):
 
         from apps.events.forms import EventRegistrationForm, GuestRegistrationForm
         from apps.events.models import EventRegistration
-        from apps.events.utils import calculate_price
 
         user = request.user if request.user.is_authenticated else None
         form_class = EventRegistrationForm if user else GuestRegistrationForm
@@ -1198,17 +1173,7 @@ class EventDetailPage(RoutablePageMixin, Page):
         else:
             form = form_class(event_page=self, user=user)
 
-        pricing = calculate_price(self, user=user)
-        return self.render(
-            request,
-            template="events/register.html",
-            context_overrides={
-                "form": form,
-                "event": self,
-                "pricing": pricing,
-                "page": self,
-            },
-        )
+        return self._render_register_form(request, form, user)
 
     @route(r"^toggle-favorite/$", name="toggle_favorite")
     def toggle_favorite_view(self, request):
@@ -1283,7 +1248,12 @@ class EventDetailPage(RoutablePageMixin, Page):
         from django.utils import timezone as tz
 
         from apps.events.models import EventRegistration
-        from apps.events.utils import calculate_price, events_area_url
+        from apps.events.utils import (
+            calculate_price,
+            events_area_url,
+            price_key,
+            registration_total,
+        )
 
         # Validate registration is open
         if not self.is_registration_open:
@@ -1324,13 +1294,20 @@ class EventDetailPage(RoutablePageMixin, Page):
 
         # Calculate payment amount
         pricing = calculate_price(self, user=user)
-        guests = form.cleaned_data.get("guests", 0) or 0
-        has_passenger = form.cleaned_data.get("has_passenger", False)
-        per_person = pricing["final_price"]
-        total_heads = 1 + guests
-        payment_amount = per_person * total_heads
-        if has_passenger:
-            payment_amount += pricing["passenger_price"]
+        if request.POST.get("price_shown", price_key(pricing)) != price_key(pricing):
+            form.add_error(
+                None,
+                _(
+                    "The price has changed since you opened this page. "
+                    "Check the new price and confirm again."
+                ),
+            )
+            return self._render_register_form(request, form, user)
+        payment_amount = registration_total(
+            pricing,
+            guests=form.cleaned_data.get("guests") or 0,
+            has_passenger=form.cleaned_data.get("has_passenger", False),
+        )
 
         # Build registration
         max_attendees = self.max_attendees or 0
@@ -1373,8 +1350,8 @@ class EventDetailPage(RoutablePageMixin, Page):
         return redirect(self.url)
 
     def _render_register_form(self, request, form, user):
-        """Re-render the register form with errors."""
-        from apps.events.utils import calculate_price
+        """Render the register form with its prices."""
+        from apps.events.utils import calculate_price, price_key, registration_totals
 
         pricing = calculate_price(self, user=user)
         return self.render(
@@ -1384,6 +1361,8 @@ class EventDetailPage(RoutablePageMixin, Page):
                 "form": form,
                 "event": self,
                 "pricing": pricing,
+                "price_key": price_key(pricing),
+                "totals": registration_totals(pricing),
                 "page": self,
             },
         )

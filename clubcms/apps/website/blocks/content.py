@@ -943,7 +943,7 @@ class PricingTableBlock(StructBlock):
 
 
 class CounterItemBlock(StructBlock):
-    """A single animated counter."""
+    """A single counter."""
 
     value = IntegerBlock(
         required=True,
@@ -979,7 +979,7 @@ class CounterItemBlock(StructBlock):
 
 class CounterUpBlock(StructBlock):
     """
-    Animated count-up counters section.
+    Counters section: numbers with a label.
     """
 
     title = CharBlock(
@@ -1006,7 +1006,7 @@ class CounterUpBlock(StructBlock):
     class Meta:
         template = "website/blocks/counter_up_block.html"
         icon = "order"
-        label = _("Animated counters")
+        label = _("Counters")
 
 
 # ---------------------------------------------------------------------------

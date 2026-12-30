@@ -96,7 +96,7 @@ def test_saving_a_member_writes_no_file(member, media_root):
 def test_assigning_a_card_number_writes_no_file(user_factory, media_root):
     user = user_factory(membership_date=date(2026, 1, 1))
 
-    assert user.card_number == "2026-0001"
+    assert user.card_number == "AQR-2026-0001"
     assert files_in(media_root) == []
 
 

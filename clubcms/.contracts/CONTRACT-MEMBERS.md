@@ -33,7 +33,7 @@ Extends `django.contrib.auth.models.AbstractUser`.
 | `postal_code` | CharField(5) | |
 | `country` | CharField(2) | default "IT" |
 | **Membership card** | | |
-| `card_number` | CharField(50) | unique, nullable, auto-generated YYYY-NNNN |
+| `card_number` | CharField(50) | unique, nullable, auto-generated PREFIX-YYYY-NNNN |
 | `membership_date` | DateField | nullable |
 | `membership_expiry` | DateField | nullable |
 | **Preferences** | | |
@@ -174,7 +174,7 @@ def premium_view(request):
 
 ## Signals (`apps.members.signals`)
 
-- **post_save on ClubUser**: Auto-generates `card_number` in YYYY-NNNN format when `membership_date` is set and `card_number` is empty.
+- **post_save on ClubUser**: Auto-generates `card_number` when `membership_date` is set and `card_number` is empty.
 
 ---
 
@@ -182,7 +182,7 @@ def premium_view(request):
 
 | Function | Description |
 |---|---|
-| `generate_card_number(user)` | Returns YYYY-NNNN card number |
+| `generate_card_number(year=None)` | Returns a new PREFIX-YYYY-NNNN card number, never given twice; prefix from `SiteSettings.card_number_prefix` |
 | `build_vcard(user, club_name)` | Returns vCard 3.0 string (non-sensitive data only) |
 | `card_qr_png(user, club_name, *, border=4, **colors)` | Returns the QR code of the vCard as PNG bytes |
 | `has_barcode(user)` | True if Code128 can encode the card number; draws nothing |

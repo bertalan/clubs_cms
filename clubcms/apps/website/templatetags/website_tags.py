@@ -129,6 +129,15 @@ def visible_pages_tag(context, pages):
 
 
 @register.simple_tag(takes_context=True)
+def event_pricing(context, event):
+    """The price of the event for the visitor, the same one the registration charges."""
+    from apps.events.utils import calculate_price
+
+    request = context.get("request")
+    return calculate_price(event, user=getattr(request, "user", None))
+
+
+@register.simple_tag(takes_context=True)
 def upcoming_events(context, count=3):
     """Return up to `count` upcoming (future) events, ordered by start_date."""
     from apps.website.models import EventDetailPage

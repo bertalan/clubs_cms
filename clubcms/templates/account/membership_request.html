@@ -19,7 +19,7 @@
                 <h2 class="pricing-card__name">{{ product.name }}</h2>
                 <div class="pricing-card__price">
                     &euro;{{ product.price }}
-                    <small>/ {% trans "year" %}</small>
+                    <small>/ {{ product.duration_label }}</small>
                 </div>
                 {% if product.description %}
                 <p class="pricing-card__desc">{{ product.description }}</p>

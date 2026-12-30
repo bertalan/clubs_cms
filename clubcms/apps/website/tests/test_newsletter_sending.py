@@ -332,7 +332,7 @@ def test_news_announced_before_the_update_are_recognised(news_index):
     page = _news(news_index)
     SentNewsletter.objects.update(news_key=None)
     other = NewsletterFactory(subject="Written by hand")
-    migration = import_module("apps.website.migrations.0036_sentnewsletter_news_key")
+    migration = import_module("apps.website.migrations.0037_sentnewsletter_news_key")
 
     migration.link_newsletters_to_news(apps, None)
     _publish_with_title(page, "Winter ride, new date")

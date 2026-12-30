@@ -16,7 +16,7 @@ def link_newsletters_to_news(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('website', '0035_newsletter_delivery'),
+        ('website', '0036_card_prefix_and_early_bird_help'),
     ]
 
     operations = [

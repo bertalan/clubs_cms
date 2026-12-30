@@ -306,9 +306,11 @@ def get_event_schema(page, request, site_settings=None):
     # Offers (pricing)
     base_fee = getattr(page, "base_fee", 0)
     if base_fee and float(base_fee) > 0:
+        from apps.events.utils import calculate_price
+
         schema["offers"] = {
             "@type": "Offer",
-            "price": str(base_fee),
+            "price": str(calculate_price(page)["final_price"]),
             "priceCurrency": "EUR",
             "availability": (
                 "https://schema.org/InStock"
