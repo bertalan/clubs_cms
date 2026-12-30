@@ -1,0 +1,8 @@
+{% extends "wagtailsnippets/snippets/edit.html" %}
+
+{% block main_content %}
+{{ block.super }}
+{# HTML allows no form inside the edit form: the buttons of the panels name these. #}
+<form id="club-new-credential" method="post" action="{% url 'federation_regenerate_inbound' object.pk %}">{% csrf_token %}</form>
+<form id="club-test-connection" method="post" action="{% url 'federation_test_connection' object.pk %}">{% csrf_token %}</form>
+{% endblock %}

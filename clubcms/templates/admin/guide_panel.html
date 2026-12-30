@@ -10,11 +10,10 @@
             aria-labelledby="admin-guide-{{ guide.key }}-title">
         <div class="admin-guide__header">
             <h2 id="admin-guide-{{ guide.key }}-title" class="admin-guide__title">{{ guide.title }}</h2>
-            <form method="dialog">
-                <button type="submit" class="button button-small button-secondary" aria-label="{% trans 'Close guide' %}">
-                    {% trans "Close" %}
-                </button>
-            </form>
+            <button type="button" class="button button-small button-secondary"
+                    data-admin-guide-close aria-label="{% trans 'Close guide' %}">
+                {% trans "Close" %}
+            </button>
         </div>
         {% for section in guide.sections %}
             <section class="admin-guide__section">
