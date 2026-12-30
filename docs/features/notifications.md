@@ -57,6 +57,11 @@ twice:
 - If an editor sets a sent newsletter back to draft and sends it again, only the new
   subscribers get it.
 
+Each email has a link that unsubscribes its address, without an account. The page asks for
+a confirmation, and mail programs that offer an unsubscribe button use the same address.
+Whoever comes from the site writes the email address in a form. The answer is the same for
+every address, because it must not say who is subscribed.
+
 A newsletter marked as public appears in the archive for everyone. The others appear only
 to a signed-in user whose email address is subscribed.
 

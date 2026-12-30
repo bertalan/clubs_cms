@@ -9,13 +9,12 @@ Newsletter models.
   archive, and detail views.
 """
 
-import hashlib
-import hmac
-
 from django.conf import settings
 from django.db import models
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.translation import gettext_lazy as _
 
 from wagtail.contrib.routable_page.models import RoutablePageMixin, route
@@ -119,16 +118,35 @@ class NewsletterSubscription(models.Model):
         return f"{self.email} ({status})"
 
     def make_unsubscribe_token(self):
-        """Generate an HMAC token for email-based unsubscribe links."""
-        key = settings.SECRET_KEY.encode()
-        return hmac.new(key, self.email.encode(), hashlib.sha256).hexdigest()[:32]
+        """Proof for the links of the emails. It can only unsubscribe this address."""
+        return salted_hmac(
+            "newsletter.unsubscribe", f"{self.pk}:{self.email}", algorithm="sha256"
+        ).hexdigest()
+
+    def get_unsubscribe_url(self):
+        """Full address of the unsubscribe page, in the active language."""
+        path = reverse(
+            "website:newsletter_unsubscribe",
+            args=[self.pk, self.make_unsubscribe_token()],
+        )
+        return getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/") + path
 
     @classmethod
-    def verify_unsubscribe_token(cls, email, token):
-        """Verify that a token matches the given email."""
-        key = settings.SECRET_KEY.encode()
-        expected = hmac.new(key, email.encode(), hashlib.sha256).hexdigest()[:32]
-        return hmac.compare_digest(expected, token)
+    def from_unsubscribe_token(cls, pk, token):
+        """The subscription of an unsubscribe link, or None if the link is wrong."""
+        subscription = cls.objects.filter(pk=pk).first()
+        if subscription and constant_time_compare(
+            token, subscription.make_unsubscribe_token()
+        ):
+            return subscription
+        return None
+
+    @classmethod
+    def unsubscribe(cls, **lookup):
+        """Who left before keeps the first date."""
+        cls.objects.filter(is_active=True, **lookup).update(
+            is_active=False, unsubscribed_at=timezone.now()
+        )
 
 
 class SentNewsletter(models.Model):
@@ -421,22 +439,17 @@ class NewsletterPage(RoutablePageMixin, Page):
         if request.method == "POST":
             form = NewsletterUnsubscribeForm(request.POST)
             if form.is_valid():
-                email = form.cleaned_data["email"]
-                try:
-                    sub = NewsletterSubscription.objects.get(
-                        email=email, is_active=True
-                    )
-                    sub.is_active = False
-                    sub.unsubscribed_at = timezone.now()
-                    sub.save(update_fields=["is_active", "unsubscribed_at"])
-                    msg_framework.success(
-                        request, _("You have been unsubscribed.")
-                    )
-                except NewsletterSubscription.DoesNotExist:
-                    msg_framework.info(
-                        request,
-                        _("This email is not subscribed to our newsletter."),
-                    )
+                NewsletterSubscription.unsubscribe(
+                    email__iexact=form.cleaned_data["email"]
+                )
+                # The same answer for every address: who is subscribed is private.
+                msg_framework.success(
+                    request,
+                    _(
+                        "If this address was subscribed, it will no longer receive"
+                        " our newsletter."
+                    ),
+                )
                 return redirect(self.url + self.reverse_subpage("unsubscribe"))
 
             ctx = {"form": form, "page": self}
