@@ -118,6 +118,10 @@ event and to all its translations. An album deleted, or moved out of the root co
 again at the next approval. Without a root collection the photo stays in the "Root" collection of
 the library, and the moderator reads a warning.
 
+A load of the demo gives its gallery pages the collection "Demo gallery", with albums made of the
+demo photos. The languages share the albums, whose names are in the main language of the site. If one
+of the pages already has a root collection, the load gives the same one to the others.
+
 ## What is translated
 
 The project uses the default rules of wagtail-localize.

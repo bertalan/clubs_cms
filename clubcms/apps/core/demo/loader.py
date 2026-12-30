@@ -28,7 +28,7 @@ from django.utils.text import slugify
 from django.utils.translation import override
 
 from wagtail.images.models import Image
-from wagtail.models import Locale, Page, Site
+from wagtail.models import Collection, Locale, Page, Site
 
 from apps.core.models import Activity, Comment, Contribution, ContributionPage, Reaction
 from apps.events.models import EventFavorite, EventRegistration
@@ -142,6 +142,8 @@ TIMEDELTA_FIELDS = {
     "estimated_duration",  # stored as minutes integer
 }
 
+# Only the admin shows this name. The same in every language, so that a load finds it again.
+GALLERY_COLLECTION = "Demo gallery"
 
 
 def demo_member_password():
@@ -241,6 +243,7 @@ class DemoLoader:
             self._load_site_settings(home, navbar, footer, primary=primary)
 
             self._assign_page_images()
+            self._load_gallery()
 
             # 6. Members
             members = self._load_members()
@@ -1074,6 +1077,43 @@ class DemoLoader:
                     revision.publish()
 
         self.stdout.write("  Assigned images to pages")
+
+    def _load_gallery(self):
+        """
+        Give a root collection to the gallery pages without one, which show no albums.
+
+        The languages share it, because a photo is in one collection only. So the names of
+        the albums are in the language loaded first. A collection that somebody chose stays.
+        """
+        pages = GalleryPage.objects.filter(translation_key=TRANSLATION_KEYS["gallery"])
+        empty = list(pages.filter(root_collection=None))
+        if not empty:
+            return
+        chosen = pages.exclude(root_collection=None).first()
+        root = chosen.root_collection if chosen else self._make_albums()
+        for page in empty:
+            page.root_collection = root
+            revision = page.save_revision()
+            if page.live:
+                revision.publish()
+        self.stdout.write("  Chose the albums of the gallery")
+
+    def _make_albums(self) -> Collection:
+        """Put the photos in the albums, and return the collection that holds these."""
+        root = self._get_collection(Collection.get_first_root_node(), GALLERY_COLLECTION)
+        for row in self._rows("gallery_albums"):
+            album = self._get_collection(root, row["name"])
+            for key in json.loads(row["photos"]):
+                image = self.images[key]
+                image.collection = album
+                image.save(update_fields=["collection"])
+        return root
+
+    @staticmethod
+    def _get_collection(parent: Collection, name: str) -> Collection:
+        """The one of an earlier load, or a new one: a flush does not delete collections."""
+        old = parent.get_children().filter(name=name).first()
+        return old or parent.add_child(instance=Collection(name=name))
 
     # ---- members ---------------------------------------------------------
 

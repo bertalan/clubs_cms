@@ -571,6 +571,7 @@ Each fixture contains:
 - Federation: 3 partner clubs, external events, interests, comments
 - Notifications, contributions, comments, reactions
 - 21 photos from `apps/core/demo/photos/`, and a "Photo Credits" page, linked in the footer, that names their authors
+- 3 albums in the gallery, made of these photos
 
 All slugs and URLs are native to the fixture language
 (e.g. `/en/news/` vs `/it/notizie/`).

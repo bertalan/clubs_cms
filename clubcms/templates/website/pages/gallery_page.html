@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags i18n %}
+{% load wagtailcore_tags wagtailimages_tags i18n demo_tags %}
 
 {% block body_class %}page-gallery{% endblock %}
 
@@ -33,11 +33,11 @@
                     <figure class="page-gallery__photo">
                         {% image photo fill-300x300 as thumb %}
                         {% image photo max-1600x1200 as full %}
-                        <a href="{{ full.url }}" class="page-gallery__photo-link" data-lightbox-src="{{ full.url }}" data-lightbox-caption="{{ photo.title }}">
-                            <img src="{{ thumb.url }}" alt="{{ photo.title }}" loading="lazy" width="{{ thumb.width }}" height="{{ thumb.height }}" class="page-gallery__photo-img">
+                        <a href="{{ full.url }}" class="page-gallery__photo-link" data-lightbox-src="{{ full.url }}" data-lightbox-caption="{{ photo|photo_caption }}">
+                            <img src="{{ thumb.url }}" alt="{{ photo|photo_caption }}" loading="lazy" width="{{ thumb.width }}" height="{{ thumb.height }}" class="page-gallery__photo-img">
                         </a>
                         {% if photo.title %}
-                        <figcaption class="page-gallery__photo-caption">{{ photo.title }}</figcaption>
+                        <figcaption class="page-gallery__photo-caption">{{ photo|photo_caption }}</figcaption>
                         {% endif %}
                     </figure>
                     {% endfor %}

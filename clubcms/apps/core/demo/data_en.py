@@ -259,6 +259,26 @@ DATA = {
     # ==================================================================
     "images": IMAGES,
 
+    # The albums of the gallery. The second language uses the ones of the first: a photo
+    # is in one album only, and an album has one name.
+    "gallery_albums": [
+        {
+            "name": "On the road",
+            "photos": [
+                "hero_homepage", "event_orobie", "event_mandello", "event_garda",
+                "event_franciacorta", "news_bayern",
+            ],
+        },
+        {
+            "name": "Rallies and meetups",
+            "photos": ["hero_about", "hero_contact", "event_pisa", "event_children"],
+        },
+        {
+            "name": "Bikes and workshop",
+            "photos": ["news_mandello", "news_pisa", "news_officina", "news_manutenzione"],
+        },
+    ],
+
     # ==================================================================
     # PLACE TAGS
     # ==================================================================
