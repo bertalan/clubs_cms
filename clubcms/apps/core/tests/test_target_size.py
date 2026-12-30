@@ -1,0 +1,57 @@
+"""
+The small controls are easy to hit with a finger (WCAG 2.2, 2.5.8).
+
+A target is at least 24 by 24 pixels, and does not lie on the one next to it. The
+sizes come from the real stylesheets, without a browser.
+"""
+
+import re
+
+from .css_page import Page, declared
+from .test_theme_contrast import SLIDER_SAMPLE, every_theme
+
+SMALLEST_TARGET = 24
+
+
+def pixels(value):
+    number, unit = re.fullmatch(r"([\d.]+)(px|rem)", value).groups()
+    return float(number) * (16 if unit == "rem" else 1)
+
+
+@every_theme
+def test_the_dots_of_the_slider_have_a_target_around_them(slug):
+    """The dot stays small: what takes the click is a box with nothing in it."""
+    page = Page(slug, "light", SLIDER_SAMPLE)
+    target = declared(".block-hero-slider__dot::after", slug)
+
+    assert target["content"] in ("''", '""')
+    assert target["position"] == "absolute"
+    for side in ("min-width", "min-height"):
+        assert pixels(target[side]) >= SMALLEST_TARGET
+    for dot in page.soup.select(".block-hero-slider__dot"):
+        assert page.property(dot, "position") == "relative"
+
+
+@every_theme
+def test_the_targets_of_two_dots_do_not_overlap(slug):
+    """From the centre of a dot to the next, on its line and on the one below."""
+    page = Page(slug, "light", SLIDER_SAMPLE)
+    row = page.soup.select_one(".block-hero-slider__dots")
+    gap = pixels(page.property(row, "gap"))
+
+    for dot in page.soup.select(".block-hero-slider__dot"):
+        for side in ("width", "height"):
+            assert pixels(page.property(dot, side)) + gap >= SMALLEST_TARGET, side
+
+
+@every_theme
+def test_many_dots_go_on_more_lines(slug):
+    """On one line they would get narrower, or leave the screen of a phone."""
+    page = Page(slug, "light", SLIDER_SAMPLE)
+    row = page.soup.select_one(".block-hero-slider__dots")
+
+    assert page.property(row, "flex-wrap") == "wrap"
+    # The empty part of the row does not take the clicks of what is below.
+    assert page.property(row, "pointer-events") == "none"
+    for dot in row.select("button"):
+        assert page.property(dot, "pointer-events") == "auto"

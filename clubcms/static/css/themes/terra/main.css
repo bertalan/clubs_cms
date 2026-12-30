@@ -751,13 +751,8 @@ a:hover {
 }
 
 .block-hero-slider__dots {
-  position: absolute;
   bottom: 3.75rem; /* above the slanted band */
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
-  display: flex;
-  gap: 0.5rem;
+  gap: 0.875rem;
 }
 
 /* On any photo: the white ring shows on a dark one, the dark line around it on a light
