@@ -192,15 +192,13 @@ a:hover {
    5. Navigation
    -------------------------------------------------------------------------- */
 /* The navigation is fixed: see .demo-bar in base.css */
-body {
+/* The header stays on the screen: see base.css */
+:root {
   --header-position: sticky;
+  --header-room: calc(var(--header-height, 8rem) + 1rem);
 }
+
 .site-nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
   background: color-mix(in srgb, var(--color-primary) 95%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -304,11 +302,6 @@ body {
   .site-nav__user {
     border-top-color: var(--velocity-border);
   }
-}
-
-/* Nav spacer to push content below fixed nav */
-.nav-spacer {
-  height: 72px;
 }
 
 /* --------------------------------------------------------------------------
@@ -2029,8 +2022,6 @@ body {
 
 .block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-accent-band)); color: var(--color-on-primary); }
 .block-cta[data-style="gradient"] .btn { background: var(--color-text-inverse); color: var(--color-primary); }
-
-.nav-spacer { height: var(--nav-height, 70px); }
 
 /* ==========================================================================
    Events & News — Velocity Overrides

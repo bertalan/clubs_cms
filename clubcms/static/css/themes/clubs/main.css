@@ -220,15 +220,13 @@ a:hover {
    5. Navigation
    -------------------------------------------------------------------------- */
 /* The navigation is fixed: see .demo-bar in base.css */
-body {
+/* The header stays on the screen: see base.css */
+:root {
   --header-position: sticky;
+  --header-room: calc(var(--header-height, 8rem) + 1rem);
 }
+
 .site-nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
   background: rgba(10, 10, 10, 0.95);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -339,11 +337,6 @@ body {
   .site-nav__user {
     border-top-color: rgba(255, 255, 255, 0.08);
   }
-}
-
-/* Nav spacer for fixed nav */
-.nav-spacer {
-  height: 72px;
 }
 
 /* --------------------------------------------------------------------------

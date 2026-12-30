@@ -539,6 +539,32 @@ section.block-cta[style*="background-image"] .block-cta__text {
   max-width: 1400px;
 }
 
+/* The header takes its own room, so it covers nothing, whatever the name of the club
+   and the menu make of its height. A theme that keeps it on the screen sets
+   --header-position: sticky, and --header-room: how far from the top of the screen the
+   page stops when something gets the focus. The script of the navigation measures
+   --header-height. */
+body > header {
+  position: var(--header-position, static);
+  top: 0;
+  z-index: 1000;
+}
+
+html {
+  scroll-padding-top: var(--header-room, 0px);
+}
+
+/* What is in the header is already on the screen: the page does not move for it */
+:where(body > header *) {
+  scroll-margin-top: calc(-1 * var(--header-room, 0px));
+}
+
+/* The class of a page is on the body too: its space goes in the section inside, not
+   above the header and below the footer */
+body[class] {
+  padding: 0;
+}
+
 /* --------------------------------------------------------------------------
    5. Grid Utilities
    -------------------------------------------------------------------------- */
@@ -1166,6 +1192,12 @@ input[type="file"] {
 @media (max-width: 767px) {
   .site-nav .container {
     flex-wrap: wrap;
+  }
+  /* A long name goes on two lines, and leaves the menu button beside it */
+  .site-nav__logo {
+    flex: 1 1 0;
+    min-width: 0;
+    line-height: 1.2;
   }
   .site-nav__links {
     display: none;
@@ -6171,7 +6203,7 @@ input[type="file"] {
   min-height: 60vh;
 }
 
-.page-payment .container {
+main .page-payment .container {
   max-width: 640px;
 }
 
@@ -8307,14 +8339,6 @@ input[type="file"] {
 .demo-bar a:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
-}
-/* A navigation with a fixed position stays inside the header, so below the bar. A
-   theme that has one also sets --header-position: sticky. */
-.demo-bar ~ header {
-  position: var(--header-position, relative);
-  top: 0;
-  z-index: 1000;
-  contain: layout;
 }
 .demo-enter {
   margin-bottom: 1.5rem;
