@@ -16,6 +16,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -35,12 +36,13 @@ from django_q.tasks import async_task
 from wagtail.log_actions import log
 from wagtail.models import ModelLogEntry, Page, Site
 
+from apps.core.demo import wipe
 from apps.core.demo.loader import DemoLoader
 from apps.members.models import ClubUser
 
 logger = logging.getLogger(__name__)
 
-ACTION = "demo.reload"
+ACTION = wipe.NOTES
 LANGUAGES = ("en", "it")  # the first one is the main language of the site
 
 # A request that waited longer is dropped: the site may have changed in the meantime.
@@ -253,17 +255,20 @@ def _reload(run_id, stdout, style):
             call_command("build_demo_db", output_dir=folder, stdout=stdout)
             files = [Path(folder) / f"demo_{language}.sqlite3" for language in LANGUAGES]
             with transaction.atomic():
+                wipe.wipe_database()
+                wiped_at = time.time()
                 for file in files:
                     loader = DemoLoader(file, stdout, style)
                     loader.new_files = new_files
-                    main = file == files[0]
-                    if not loader.load(primary=main, flush=main):
+                    if not loader.load(primary=file == files[0]):
                         raise RuntimeError(f"No home page in {file.name}")
                 call_after_the_load(stdout)
-                _note(run_id, State.DONE, **details, **_result(loader))
-        # They delete or read files, which do not come back with a rollback.
-        call_command("clean_photo_uploads", stdout=stdout)
-        call_command("remove_card_files", "--apply", stdout=stdout)
+                done = {**details, **_result(loader)}
+                _note(run_id, State.DONE, **done)
+        # After the commit, because a file does not come back with a rollback.
+        if left := wipe.wipe_files(before=wiped_at):
+            logger.error("Reload of the demo data: %s files not deleted", left)
+            _note(run_id, State.DONE, **done, files_left=left)
     except BaseException as error:
         logger.exception("Reload of the demo data: %s", problem.name)
         # After the commit only the work on the files can fail.
@@ -287,7 +292,7 @@ def _reload(run_id, stdout, style):
 
 
 def call_after_the_load(stdout):
-    """What a new site needs. The flush made the site again, with the address of a new one."""
+    """What a new site needs."""
     for command in (
         "configure_sites",
         "restrict_translations",  # only a check: it lists nothing
@@ -295,14 +300,6 @@ def call_after_the_load(stdout):
         "update_index",
     ):
         call_command(command, stdout=stdout, stderr=stdout)
-
-
-def rows_to_delete():
-    """How many rows of each model a reload deletes, as in the dry run of ``load_demo``."""
-    with tempfile.TemporaryDirectory() as folder:
-        call_command("build_demo_db", lang=LANGUAGES[0], output_dir=folder, stdout=StringIO())
-        file = Path(folder) / f"demo_{LANGUAGES[0]}.sqlite3"
-        return DemoLoader(file, StringIO(), no_style()).rows_to_delete()
 
 
 def _result(loader):
@@ -323,7 +320,7 @@ def backup_database():
     web server never serves it. Only the last copies made here stay.
     """
     database = connection.settings_dict
-    folder = Path(settings.PRIVATE_MEDIA_ROOT) / "backups"
+    folder = Path(settings.PRIVATE_MEDIA_ROOT) / wipe.BACKUPS
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     for unfinished in folder.glob("demo_reload_*.partial"):  # of a killed worker
         unfinished.unlink()

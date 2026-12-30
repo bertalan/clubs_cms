@@ -13,7 +13,7 @@ from wagtail.admin import messages
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.models import Site
 
-from apps.core.demo import reload
+from apps.core.demo import reload, wipe
 from apps.website.models import SiteSettings
 
 
@@ -87,6 +87,6 @@ class ReloadDemoView(WagtailAdminTemplateMixin, FormView):
         if not status or not status.is_active:
             context["rows"] = sorted(
                 (str(capfirst(model._meta.verbose_name_plural)), count)
-                for model, count in reload.rows_to_delete().items()
+                for model, count in wipe.rows_to_wipe().items()
             )
         return context

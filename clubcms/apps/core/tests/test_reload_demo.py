@@ -20,7 +20,7 @@ from django_q.models import OrmQ
 from wagtail.models import ModelLogEntry, Page, ReferenceIndex, Site
 from wagtail.search.models import IndexEntry
 
-from apps.core.demo import loader, reload
+from apps.core.demo import loader, reload, wipe
 from apps.core.demo.reload import Problem, State
 from apps.core.tests.test_demo_photos import image as demo_photo
 from apps.factories import ClubUserFactory
@@ -406,7 +406,7 @@ def test_the_site_is_replaced(
     assert "Translations to restrict: 0" in out.getvalue()
     assert "by hand" not in out.getvalue()
     # Nothing left to send, and the same superuser is still inside
-    assert OrmQ.objects.count() == 1
+    assert not OrmQ.objects.exists()
     html = admin.get(url).content.decode()
     assert "copy.sql.gz" in html
     assert status.data["photos"] == 21
@@ -465,6 +465,16 @@ def test_after_a_failed_load_the_site_is_the_same(
     assert "member@example.com" not in html
     # Ready for another try
     assert 'id="id_site_name"' in html
+
+
+def test_the_page_says_that_some_files_are_left(admin, superuser, demo_site, url, no_backup, monkeypatch):
+    monkeypatch.setattr(loader.DemoLoader, "load", lambda self, **options: True)
+    monkeypatch.setattr(reload, "call_after_the_load", lambda stdout: None)
+    monkeypatch.setattr(wipe, "wipe_files", lambda before: 3)
+
+    assert reload.run(*queue(superuser)) == State.DONE
+
+    assert "3 files could not be deleted" in admin.get(url).content.decode()
 
 
 def test_the_timeout_of_the_worker_is_a_failed_load(superuser, demo_site, no_backup, monkeypatch):

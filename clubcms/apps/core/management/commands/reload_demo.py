@@ -14,7 +14,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.core.demo import reload
+from apps.core.demo import reload, wipe
 from apps.core.demo.loader import DemoLoader
 
 
@@ -53,14 +53,20 @@ class Command(BaseCommand):
         )
 
     def _show_plan(self):
-        folder = Path(settings.PRIVATE_MEDIA_ROOT) / "backups"
+        folder = Path(settings.PRIVATE_MEDIA_ROOT) / wipe.BACKUPS
         self.stdout.write(f"First it would save a copy of the database in {folder}.")
+        self.stdout.write(
+            "\nThen it would delete the uploaded files, except the photos of the demo, "
+            "and these rows:"
+        )
+        rows = {model._meta.label: count for model, count in wipe.rows_to_wipe().items()}
+        for label in sorted(rows):
+            self.stdout.write(f"  {rows[label]:>6}  {label}")
         with tempfile.TemporaryDirectory() as demo:
             language = reload.LANGUAGES[0]
             call_command("build_demo_db", lang=language, output_dir=demo, verbosity=0)
             DemoLoader(
                 Path(demo) / f"demo_{language}.sqlite3", self.stdout, self.style
-            ).load(primary=True, flush=True, dry_run=True)
-        call_command("remove_card_files", stdout=self.stdout)
+            ).show_content()
         if not settings.DEMO_SITE:
             self.stdout.write("--apply also needs DEMO_SITE=True, which is not set here.")

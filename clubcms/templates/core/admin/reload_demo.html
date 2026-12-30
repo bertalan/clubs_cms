@@ -32,6 +32,11 @@
                 <p>{% blocktrans trimmed with pages=status.data.pages members=status.data.members photos=status.data.photos %}
                     Loaded: {{ pages }} pages, {{ members }} members, {{ photos }} photos.
                 {% endblocktrans %}</p>
+                {% if status.data.files_left %}<p>{% blocktrans trimmed count left=status.data.files_left %}
+                    {{ left }} file could not be deleted. The next reload tries again.
+                {% plural %}
+                    {{ left }} files could not be deleted. The next reload tries again.
+                {% endblocktrans %}</p>{% endif %}
                 {% endif %}
                 {% if status.data.backup %}<p>{% trans "Copy of the database:" %} <code>{{ status.data.backup }}</code></p>{% endif %}
             </div>
@@ -45,9 +50,9 @@
         <div class="help-block help-warning">
             {% icon name="warning" %}
             <p><strong>{% trans "This replaces the whole site." %}</strong>
-            {% trans "Everything in the list below is deleted, also what you wrote yourself. Then the demo is loaded again, in English and Italian. Superusers keep their access." %}</p>
-            <p>{% trans "The demo photos stay, or are replaced if the software has newer ones. Old images of membership cards, made by earlier versions of the software, are deleted." %}</p>
-            <p>{% trans "A copy of the database is saved first. If that fails, nothing is deleted. The copy does not contain the image files, so deleted images cannot be recovered." %}</p>
+            {% trans "Pages, members, messages, photos, documents and settings are deleted, also what you wrote yourself. Then the demo is loaded again, in English and Italian." %}</p>
+            <p>{% trans "Only the superusers with their login stay, and the test keys of Stripe and PayPal." %}</p>
+            <p>{% trans "A copy of the database is saved first. If that fails, nothing is deleted. The copy does not contain the uploaded files, so they cannot be recovered." %}</p>
         </div>
 
         <table class="listing">
