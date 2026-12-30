@@ -14,13 +14,16 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 
 from . import registry
-from .colour import typed_colour
+from .colour import WHITE, readable, text_on, typed_colour
 from .manifest import Theme, load
-from .tokens import checked_css
+from .tokens import PAGE_BACKGROUNDS, checked_css
 
 logger = logging.getLogger(__name__)
 
 STARTER = Path(__file__).parent / "starter"
+
+# The fields of ColorScheme that fill buttons and bands, and that also write.
+SCHEME_FILLS = ("primary", "secondary", "accent")
 
 
 @dataclass(frozen=True)
@@ -65,13 +68,28 @@ class ActiveTheme:
 
     @property
     def scheme_css(self) -> dict[str, str]:
-        """The variables that the club's colours replace in the current CSS."""
-        return checked_css(
-            {
-                f"--color-{field.replace('_', '-')}": colour
-                for field, colour in self.scheme.items()
-            }
-        )
+        """
+        The variables that the club's colours replace in the current CSS.
+
+        The stylesheets have their own text for each colour that fills something,
+        and a darker or lighter version for when that colour writes on the page. For
+        the colours of a club they are computed here: ``--club-on-primary`` and
+        ``--club-primary-ink``. ``--club-primary-on-white`` is for the buttons that
+        are white in light and in dark mode.
+        """
+        variables = {
+            f"--color-{field.replace('_', '-')}": colour
+            for field, colour in self.scheme.items()
+        }
+        page = [self.colours[name] for name in PAGE_BACKGROUNDS] if self.scheme else []
+        for field in SCHEME_FILLS:
+            if colour := self.scheme.get(field):
+                variables[f"--club-{field}"] = colour
+                variables[f"--club-on-{field}"] = text_on(colour)
+                variables[f"--club-{field}-ink"] = readable(colour, page)
+        if primary := self.scheme.get("primary"):
+            variables["--club-primary-on-white"] = readable(primary, [WHITE])
+        return checked_css(variables)
 
 
 def for_request(request) -> ActiveTheme:
