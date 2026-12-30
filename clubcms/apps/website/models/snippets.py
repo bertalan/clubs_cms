@@ -12,6 +12,7 @@ Template access: snippets assigned via SiteSettings are available as
 See docs/content-model.md for how pages use them.
 """
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _, ngettext
 
@@ -854,6 +855,7 @@ class Product(TranslatableMixin, models.Model):
     )
     discount_percent = models.IntegerField(
         default=0, verbose_name=_("Discount percent"),
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
         help_text=_(
             "Example: 10 means 10 percent off event fees. If the event offers a higher "
             "member discount, or the member has a better product, that one is used."
