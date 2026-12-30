@@ -175,7 +175,9 @@ def test_event_place_is_escaped_in_the_map_popup(client, events_page):
 def test_news_intro_is_escaped_in_the_automatic_newsletter(news_index):
     # strip_tags leaves a tag without the final ">".
     intro = "Hello <img src=x onerror=alert(1) "
-    page = news_index.add_child(instance=NewsPage(title="N", slug="n", intro=intro))
+    page = news_index.add_child(
+        instance=NewsPage(title="N", slug="n", intro=intro, send_newsletter=True)
+    )
 
     on_news_page_published(NewsPage, page)
 

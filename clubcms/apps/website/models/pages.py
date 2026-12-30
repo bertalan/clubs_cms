@@ -555,8 +555,19 @@ class NewsPage(Page):
             "Categories are managed under Snippets."
         ),
     )
+    send_newsletter = models.BooleanField(
+        default=False,
+        verbose_name=_("Send this article to the newsletter subscribers"),
+        help_text=_(
+            "The title and the introduction leave by email when the article goes "
+            "online. This happens only once: later changes and translations send "
+            "nothing. An article that is not public is not sent."
+        ),
+    )
 
     # --- Wagtail config ---
+    # The copy of an article is a new article: its editor decides again.
+    exclude_fields_in_copy = ["send_newsletter"]
     parent_page_types = ["website.NewsIndexPage"]
     subpage_types = []
     template = "website/pages/news_page.html"
@@ -580,6 +591,7 @@ class NewsPage(Page):
             ],
             heading=_("Categorisation"),
         ),
+        MultiFieldPanel([FieldPanel("send_newsletter")], heading=_("Newsletter")),
     ]
 
     promote_panels = Page.promote_panels
@@ -2445,20 +2457,22 @@ class ContactPage(Page):
     ]
 
     def get_context(self, request, *args, **kwargs):
+        from apps.website import captcha
         from apps.website.forms import ContactForm
-        from apps.website.services_contact import get_recipient
+        from apps.website.services_contact import KEEP_DAYS, get_recipient
 
         context = super().get_context(request, *args, **kwargs)
         initial = {"subject": request.GET.get("subject", "")}
         if request.user.is_authenticated:
             initial["name"] = request.user.get_full_name()
             initial["email"] = request.user.email
-        context["form"] = ContactForm(initial=initial)
+        context["form"] = ContactForm(initial=initial, captcha=captcha.for_request(request))
         context["form_success"] = "sent" in request.GET
         # After an error the form stays, so that nobody loses what they wrote.
         context["form_available"] = request.method == "POST" or bool(
             get_recipient(request)
         )
+        context["keep_days"] = KEEP_DAYS
         privacy_pages = visible_pages(PrivacyPage.objects.all(), request)
         context["privacy_page"] = (
             privacy_pages.filter(locale=self.locale).first() or privacy_pages.first()
@@ -2469,10 +2483,11 @@ class ContactPage(Page):
         if request.method != "POST":
             return super().serve(request, *args, **kwargs)
 
+        from apps.website import captcha
         from apps.website.forms import ContactForm
         from apps.website.services_contact import send_contact_message, within_limit
 
-        form = ContactForm(request.POST)
+        form = ContactForm(request.POST, captcha=captcha.for_request(request))
         # A bot must not learn that it was recognised.
         sent = form.has_error(NON_FIELD_ERRORS, "spam_honeypot")
         if not sent and form.is_valid():

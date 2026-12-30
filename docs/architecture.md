@@ -142,7 +142,7 @@ themes share one stylesheet: see [themes](themes.md) and the
 | OpenStreetMap, Nominatim | Map tiles and address search | Pages with a map |
 | cdnjs, unpkg | Icons and the Leaflet map library | Public pages |
 | Google Fonts | Fonts | Themes `heritage`, `tricolore`, `velocity`, `zen` |
-| Cloudflare Turnstile, hCaptcha | Captcha widget | If chosen in the site settings |
+| Cloudflare Turnstile, hCaptcha | Extra check on the contact form and the newsletter subscription. The service receives the IP address of whoever opens one of these pages | If chosen in the site settings, off by default |
 | Video sites | Embedded videos | Pages with a video block |
 | LoremFlickr | Demo images | Only while loading the demo content |
 

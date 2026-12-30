@@ -31,6 +31,11 @@ Every notification email has an unsubscribe link that works without signing in. 
 only their own history. Push needs the VAPID keys in the environment and the consent of the
 browser.
 
+Every day the site deletes the devices that the push service reports as no longer valid, and
+those that received nothing for 90 days. This includes the devices of a club that sent no push
+for 90 days. Nobody is told: the member sees "Push notifications disabled" in the notification
+settings and can turn the device on again there.
+
 ### Adding a notification
 
 1. Add the type to `NOTIFICATION_TYPE_CHOICES`.
@@ -46,10 +51,14 @@ browser.
 
 ## Newsletter
 
-Anyone can subscribe on the newsletter page and choose the categories. Editors write a
-newsletter in the admin with the [email blocks](../content-model.md#streamfield-blocks) and
-leave it as a draft, send it or schedule it. The [worker](../architecture.md#background-tasks)
-sends it.
+Anyone can subscribe on the newsletter page and choose the categories. The sign-up box of the
+other pages leads there. An address has one subscription, also if it is written with other
+capital letters: earlier versions could have two, and the update merged them. Whoever had
+unsubscribed with one of the two spellings stays unsubscribed.
+
+Editors write a newsletter in the admin with the
+[email blocks](../content-model.md#streamfield-blocks) and leave it as a draft, send it or
+schedule it. The [worker](../architecture.md#background-tasks) sends it.
 
 The first run writes down the recipients in `NewsletterDelivery`, with the status Sending for
 the newsletter. A run lasts up to 30 seconds, and every 5 minutes the periodic job goes on
@@ -78,16 +87,27 @@ every address, because it must not say who is subscribed.
 A newsletter marked as public appears in the archive for everyone. The others appear only
 to a signed-in user whose email address is subscribed.
 
-An editor must know what happens when a `NewsPage` is published. The site creates a
-newsletter with the title and introduction of the article and hands it to the worker, which
-sends it. It also creates a notification for the users who want news. With a publication date
-in the future, all this happens when the page goes online. Nothing is sent if:
+### News pages
 
-- the article was announced before, also with another title or in another language. The
-  site knows it from the newsletter, so do not delete that newsletter in the admin
-- a newsletter with the same subject already exists
+Publishing a `NewsPage` can write to two groups of people:
+
+- The users who want news always get a notification. Each of them chooses this, and the
+  channels, in the notification settings.
+- The newsletter subscribers get an email only if the editor ticks "Send this article to the
+  newsletter subscribers" on the page. The box is off in every new article and in every copy.
+  The site then creates a newsletter with the title and introduction of the article and hands
+  it to the worker.
+
+With a publication date in the future, this happens when the page goes online. The box can
+also be ticked later: the newsletter leaves with the next publication. Nothing is sent if:
+
+- it was sent before for the same article, also with another title or in another language.
+  For the newsletter the site knows it from the newsletter in the admin, so do not delete it
 - the article or a page above it is restricted in the privacy settings of Wagtail
 - the page goes online more than `NOTIFICATION_MAX_AGE_HOURS` after its date, for example
   because the worker was not running
+- the page is an alias. Also, a copy with the same title and date as an article that is online
+  causes no notification, so copying a whole section is safe
 
+Another article can have the title of an old newsletter, for example the yearly meeting.
 Check the title and introduction before you publish: a sent email cannot be corrected.

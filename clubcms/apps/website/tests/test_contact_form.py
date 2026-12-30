@@ -104,8 +104,8 @@ def test_the_subject_can_be_empty(client, page, mailoutbox):
     assert "Ada Rossi" in mail.subject
 
 
-def test_the_message_is_not_stored(client, page, mailoutbox):
-    """The queue is in the database: a message must not go through it."""
+def test_the_message_does_not_go_through_the_queue(client, page, mailoutbox):
+    """The queue would keep a second copy, with another end date."""
     client.post(page.url, message())
 
     assert len(mailoutbox) == 1

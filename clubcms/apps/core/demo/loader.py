@@ -664,6 +664,9 @@ class DemoLoader:
 
         fields = json.loads(row["fields"]) if row["fields"] else {}
         resolved = self._resolve_fields(model, fields)
+        if model is NewsPage:
+            # It fills the newsletter archive. Nothing leaves during a load.
+            resolved["send_newsletter"] = True
 
         # --- Secondary locale: use copy_for_translation if source exists ---
         if not primary:

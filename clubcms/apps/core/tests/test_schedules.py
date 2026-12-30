@@ -20,13 +20,6 @@ from apps.core.schedules import JOBS, sync_schedules
 APPS = Path(settings.BASE_DIR) / "apps"
 ROME = ZoneInfo("Europe/Rome")
 
-# Functions of the tasks modules that no schedule runs, with the reason.
-NOT_SCHEDULED = {
-    # It would delete the push subscription of every member who received no push
-    # in 90 days, also when the club sent none.
-    "apps.notifications.tasks.cleanup_inactive_subscriptions",
-}
-
 
 def _task_functions():
     """Public functions of the tasks modules that can run without arguments."""
@@ -47,7 +40,7 @@ def test_every_periodic_function_is_in_the_list():
     functions = set(_task_functions())
 
     assert "apps.notifications.tasks.process_notification_queue" in functions
-    assert functions - listed == NOT_SCHEDULED
+    assert functions - listed == set()
 
 
 def test_no_other_module_creates_schedules():

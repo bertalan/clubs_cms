@@ -12,7 +12,7 @@ member can send:
 - a news article or an event, as a draft in its own section
 
 Staff find the drafts in the Wagtail admin, edit them and publish them. Publishing a news
-article also [sends a newsletter](notifications.md#newsletter).
+article can also [send a newsletter](notifications.md#news-pages).
 
 A member whose products allow photos can add a cover image to an article or an event. The
 image waits without a public address, like the [photos](#photos). The page editor shows it to

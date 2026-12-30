@@ -43,20 +43,6 @@
                 {# AntispamMixin: timestamp #}
                 {{ form.form_ts }}
 
-                {# CAPTCHA — Turnstile #}
-                {% if captcha_provider == 'turnstile' and captcha_site_key %}
-                <div class="page-newsletter__captcha">
-                    <div class="cf-turnstile" data-sitekey="{{ captcha_site_key }}"></div>
-                </div>
-                {% endif %}
-
-                {# CAPTCHA — hCaptcha #}
-                {% if captcha_provider == 'hcaptcha' and captcha_site_key %}
-                <div class="page-newsletter__captcha">
-                    <div class="h-captcha" data-sitekey="{{ captcha_site_key }}"></div>
-                </div>
-                {% endif %}
-
                 <div class="page-newsletter__submit">
                     <button type="submit" class="btn btn-primary">{% trans "Unsubscribe" %}</button>
                 </div>
@@ -68,12 +54,4 @@
         </section>
     </div>
 </section>
-{% endblock %}
-
-{% block extra_js %}
-{% if captcha_provider == 'turnstile' %}
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-{% elif captcha_provider == 'hcaptcha' %}
-<script src="https://js.hcaptcha.com/1/api.js" async defer></script>
-{% endif %}
 {% endblock %}

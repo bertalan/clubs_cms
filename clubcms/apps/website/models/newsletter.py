@@ -11,6 +11,7 @@ Newsletter models.
 
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -74,10 +75,9 @@ class NewsletterCategory(models.Model):
 class NewsletterSubscription(models.Model):
     """Stores a newsletter email subscription."""
 
-    email = models.EmailField(
-        unique=True,
-        verbose_name=_("Email address"),
-    )
+    # As the person wrote it. The same address with other capitals is the same person:
+    # look it up with ``email__iexact``.
+    email = models.EmailField(verbose_name=_("Email address"))
     is_active = models.BooleanField(
         default=True,
         verbose_name=_("Active"),
@@ -112,6 +112,13 @@ class NewsletterSubscription(models.Model):
         verbose_name = _("Newsletter subscription")
         verbose_name_plural = _("Newsletter subscriptions")
         ordering = ["-subscribed_at"]
+        constraints = [
+            models.UniqueConstraint(
+                Lower("email"),
+                name="one_newsletter_subscription_per_address",
+                violation_error_message=_("This address is already subscribed."),
+            )
+        ]
 
     def __str__(self):
         status = "active" if self.is_active else "inactive"
@@ -246,6 +253,21 @@ class SentNewsletter(models.Model):
         return f"{self.subject} ({self.get_status_display()})"
 
 
+class NewsAnnouncement(models.Model):
+    """
+    A news page that the members were notified of: it does not happen again.
+
+    Not a field of the page, because publishing an older revision would reset it.
+    """
+
+    # As SentNewsletter.news_key: one row for all the translations of a page.
+    news_key = models.UUIDField(unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Created at"))
+
+    def __str__(self):
+        return str(self.news_key)
+
+
 class NewsletterDelivery(models.Model):
     """
     The outcome of one newsletter for one subscriber.
@@ -328,28 +350,6 @@ class NewsletterPage(RoutablePageMixin, Page):
         verbose_name_plural = _("Newsletter pages")
 
     # ------------------------------------------------------------------
-    # Helpers
-    # ------------------------------------------------------------------
-
-    @staticmethod
-    def _get_captcha_context():
-        """Return captcha provider/key from SiteSettings for templates."""
-        from apps.website.models.settings import SiteSettings
-        from wagtail.models import Site
-
-        site = Site.objects.filter(is_default_site=True).first()
-        if not site:
-            return {}
-        try:
-            ss = SiteSettings.for_site(site)
-        except Exception:
-            return {}
-        return {
-            "captcha_provider": ss.captcha_provider,
-            "captcha_site_key": ss.captcha_site_key,
-        }
-
-    # ------------------------------------------------------------------
     # Route: archive (index)  — default serve
     # ------------------------------------------------------------------
 
@@ -369,7 +369,7 @@ class NewsletterPage(RoutablePageMixin, Page):
         is_subscriber = False
         if request.user.is_authenticated:
             is_subscriber = NewsletterSubscription.objects.filter(
-                email=request.user.email, is_active=True
+                email__iexact=request.user.email, is_active=True
             ).exists()
 
         if not is_subscriber:
@@ -395,16 +395,21 @@ class NewsletterPage(RoutablePageMixin, Page):
     @route(r"^subscribe/$", name="subscribe")
     def subscribe_view(self, request):
         from django.contrib import messages as msg_framework
+        from apps.website import captcha
         from apps.website.forms import NewsletterSubscribeForm
 
-        if request.method == "POST":
-            form = NewsletterSubscribeForm(request.POST)
+        check = captcha.for_request(request)
+        # The sign-up box of the other pages sends only the address. The checks are
+        # here, so the other pages load no external script.
+        from_box = request.method == "POST" and "form_ts" not in request.POST
+        if request.method == "POST" and not from_box:
+            form = NewsletterSubscribeForm(request.POST, captcha=check)
             if form.is_valid():
                 email = form.cleaned_data["email"]
                 categories = form.cleaned_data.get("categories", [])
                 sub, created = NewsletterSubscription.objects.get_or_create(
-                    email=email,
-                    defaults={"ip_address": get_client_ip(request)},
+                    email__iexact=email,
+                    defaults={"email": email, "ip_address": get_client_ip(request)},
                 )
                 if not created and not sub.is_active:
                     sub.is_active = True
@@ -423,14 +428,11 @@ class NewsletterPage(RoutablePageMixin, Page):
 
                 msg_framework.success(request, _("Thanks for subscribing!"))
                 return redirect(self.url + self.reverse_subpage("subscribe"))
+        else:
+            initial = {"email": request.POST.get("email", "")}
+            form = NewsletterSubscribeForm(initial=initial, captcha=check)
 
-            ctx = {"form": form, "page": self}
-            ctx.update(self._get_captcha_context())
-            return render(request, "website/newsletter_subscribe.html", ctx)
-
-        form = NewsletterSubscribeForm()
-        ctx = {"form": form, "page": self}
-        ctx.update(self._get_captcha_context())
+        ctx = {"form": form, "page": self, "from_box": from_box}
         return render(request, "website/newsletter_subscribe.html", ctx)
 
     # ------------------------------------------------------------------
@@ -458,13 +460,10 @@ class NewsletterPage(RoutablePageMixin, Page):
                 )
                 return redirect(self.url + self.reverse_subpage("unsubscribe"))
 
-            ctx = {"form": form, "page": self}
-            ctx.update(self._get_captcha_context())
-            return render(request, "website/newsletter_unsubscribe.html", ctx)
+        else:
+            form = NewsletterUnsubscribeForm()
 
-        form = NewsletterUnsubscribeForm()
         ctx = {"form": form, "page": self}
-        ctx.update(self._get_captcha_context())
         return render(request, "website/newsletter_unsubscribe.html", ctx)
 
     # ------------------------------------------------------------------
@@ -482,7 +481,7 @@ class NewsletterPage(RoutablePageMixin, Page):
             is_subscriber = False
             if request.user.is_authenticated:
                 is_subscriber = NewsletterSubscription.objects.filter(
-                    email=request.user.email, is_active=True
+                    email__iexact=request.user.email, is_active=True
                 ).exists()
             if not is_subscriber:
                 raise Http404

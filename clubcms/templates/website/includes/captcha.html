@@ -1,0 +1,10 @@
+{% load i18n %}
+{# The check of Turnstile or hCaptcha, only if it is on in Site Settings. "compact" also fits a screen of 320 pixels. #}
+{% if captcha %}
+<div class="{{ css_class }}">
+    <div class="{{ captcha.provider.css_class }}" data-sitekey="{{ captcha.site_key }}" data-size="compact" data-language="{{ captcha.language }}"></div>
+    <noscript><p>{% trans "This form needs JavaScript for the anti-spam check. Without JavaScript, contact us in another way." %}</p></noscript>
+    {# From the address of the service: its documentation says not to copy the file. #}
+    <script src="{{ captcha.script_url }}" async defer></script>
+</div>
+{% endif %}

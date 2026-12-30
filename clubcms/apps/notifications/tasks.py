@@ -310,8 +310,11 @@ def cleanup_old_notifications():
 
 def cleanup_inactive_subscriptions():
     """
-    Remove push subscriptions that have been inactive (not used) for
-    more than 90 days or that are marked inactive.  Runs weekly.
+    Delete the push devices that the push service reported as no longer valid and
+    those that received nothing for 90 days.  Runs daily.
+
+    A device can be idle only because the club sent nothing: the club chose to delete
+    it anyway. The member can turn it on again in the notification settings.
     """
     cutoff = timezone.now() - timedelta(days=90)
 
