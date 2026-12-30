@@ -9,6 +9,8 @@ import hashlib
 import hmac
 import json
 import logging
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import timedelta
 
 from django.conf import settings
@@ -95,6 +97,27 @@ def _push_count_last_hour(user):
 # ---------------------------------------------------------------------------
 
 
+_paused = ContextVar("notifications_paused", default=False)
+
+
+@contextmanager
+def pause_notifications():
+    """
+    Announce nothing that happens in this block, for example while demo content loads.
+
+    Nothing enters the queue, so what is already there keeps going.
+    """
+    token = _paused.set(True)
+    try:
+        yield
+    finally:
+        _paused.reset(token)
+
+
+def notifications_are_paused():
+    return _paused.get()
+
+
 def _evaluate(text):
     return str(text() if callable(text) else text)
 
@@ -137,6 +160,9 @@ def create_notification(
         The created (but not yet sent) entries.
     """
     from django.contrib.contenttypes.models import ContentType
+
+    if notifications_are_paused():
+        return []
 
     if channels is None:
         channels = ["email", "push"]

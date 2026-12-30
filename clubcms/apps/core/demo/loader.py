@@ -15,6 +15,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from time import monotonic
 
 import requests as http_requests
 from django.contrib.admin.utils import NestedObjects
@@ -25,6 +26,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import override
+from PIL import Image as PILImage
 
 from wagtail.images.models import Image
 from wagtail.models import Locale, Page, Site
@@ -44,6 +46,7 @@ from apps.federation.models import (
 from apps.members.models import ClubUser, MembershipRequest, MembersAreaPage
 from apps.mutual_aid.models import AidRequest, FederatedHelper, MutualAidPage
 from apps.notifications.models import NotificationQueue
+from apps.notifications.services import pause_notifications
 from apps.website.models.pages import EventsAreaPage
 from apps.places.models import (
     PlaceGalleryImage,
@@ -157,10 +160,13 @@ def demo_member_password():
 class DemoLoader:
     """Reads a per-language SQLite fixture and populates the CMS."""
 
-    def __init__(self, db_path: str | Path, stdout, style):
+    def __init__(self, db_path: str | Path, stdout, style, photos=None):
+        """``photos`` is the result of ``fetch_photos``. Without it the load downloads them."""
         self.db_path = Path(db_path)
         self.stdout = stdout
         self.style = style
+        self.photos: dict[str, bytes | None] | None = photos
+        self.new_files: list = []
         self.conn: sqlite3.Connection | None = None
         self.locale: Locale | None = None
         self.lang: str = ""
@@ -174,22 +180,34 @@ class DemoLoader:
     # ---- public API -------------------------------------------------------
 
     def load(self, *, primary: bool = False, flush: bool = False, dry_run: bool = False):
-        """Run the full import pipeline. With dry_run, list what a flush and load would do."""
+        """
+        Run the full import pipeline. With dry_run, list what a flush and load would do.
+
+        Nobody hears about the demo content: no newsletter, no notification. Returns
+        whether the content is there.
+        """
         if not self.db_path.exists():
             self.stdout.write(self.style.ERROR(
                 f"Fixture not found: {self.db_path}"
             ))
-            return
+            return False
 
+        with pause_notifications():
+            return self._load(primary=primary, flush=flush, dry_run=dry_run)
+
+    def _connect(self):
         self.conn = sqlite3.connect(str(self.db_path))
         self.conn.row_factory = sqlite3.Row
+
+    def _load(self, *, primary: bool, flush: bool, dry_run: bool):
+        self._connect()
         self.primary = primary
 
         try:
             self.lang = self._meta("language")
             if dry_run:
                 self._show_plan()
-                return
+                return False
             self.stdout.write(f"\nLoading demo data for '{self.lang}'...")
 
             if flush:
@@ -214,7 +232,7 @@ class DemoLoader:
             # 2. Pages
             home = self._create_pages(primary=primary)
             if not home:
-                return
+                return False
 
             # 3. Navigation
             navbar = self._load_navbar(home)
@@ -258,6 +276,7 @@ class DemoLoader:
                 f"\nDemo content loaded successfully for '{self.lang}'! "
                 f"Visit http://localhost:8888/ to see the site."
             ))
+            return True
 
         finally:
             self.conn.close()
@@ -273,7 +292,8 @@ class DemoLoader:
     def _rows(self, table: str) -> list[sqlite3.Row]:
         return self.conn.execute(f"SELECT * FROM [{table}]").fetchall()
 
-    def _to_flush(self):
+    @staticmethod
+    def _to_flush():
         """What a flush deletes, in order. Not only demo content: whole tables and page trees."""
         return [
             NotificationQueue.objects.all(),
@@ -287,7 +307,8 @@ class DemoLoader:
             EventRegistration.objects.all(),
             EventFavorite.objects.all(),
             Image.objects.filter(file__startswith="original_images/demo_"),
-            ClubUser.objects.filter(username__startswith="demo_"),
+            # Never a superuser: somebody must be able to enter the site afterwards.
+            ClubUser.objects.filter(username__startswith="demo_", is_superuser=False),
             AidRequest.objects.filter(requester_name__startswith="Demo:"),
             RouteStop.objects.all(),
             PlaceGalleryImage.objects.all(),
@@ -309,19 +330,21 @@ class DemoLoader:
         for queryset in self._to_flush():
             queryset.delete()
 
-    def _welcome_pages(self):
+    @staticmethod
+    def _welcome_pages():
         """The first page of a new Wagtail site, which a primary load removes."""
         return Page.objects.filter(depth=2, slug="home").exclude(
             content_type__model="homepage"
         )
 
-    def _show_plan(self):
-        """List what a flush and load would delete and create. It only reads."""
+    @classmethod
+    def rows_to_delete(cls, *, primary: bool):
+        """How many rows of each model a flush and load would delete. It only reads."""
         # The class behind the admin's "are you sure?" page: it follows the links to other rows.
         collector = NestedObjects(using=DEFAULT_DB_ALIAS)
-        querysets = self._to_flush()
-        if self.primary:
-            querysets.append(self._welcome_pages())
+        querysets = cls._to_flush()
+        if primary:
+            querysets.append(cls._welcome_pages())
         for queryset in querysets:
             if issubclass(queryset.model, Page):
                 # The pages below a page go with it, but no foreign key says so.
@@ -329,14 +352,20 @@ class DemoLoader:
                     collector.collect(page.get_descendants(inclusive=True))
             else:
                 collector.collect(queryset)
+        return {
+            model: len(rows)
+            for model, rows in collector.model_objs.items()
+            if not model._meta.auto_created
+        }
 
+    def _show_plan(self):
+        """List what a flush and load would delete and create. It only reads."""
         self.stdout.write(
             "\nDRY RUN. With --apply it would delete, with the files of the images:"
         )
         deleted = {
-            model._meta.label: len(rows)
-            for model, rows in collector.model_objs.items()
-            if not model._meta.auto_created
+            model._meta.label: count
+            for model, count in self.rows_to_delete(primary=self.primary).items()
         }
         for label in sorted(deleted):
             self.stdout.write(f"  {deleted[label]:>6}  {label}")
@@ -899,8 +928,47 @@ class DemoLoader:
 
     # ---- images ----------------------------------------------------------
 
+    def fetch_photos(self, seconds: float) -> dict[str, bytes | None]:
+        """
+        Download the demo photos without touching the site.
+
+        For a load inside a transaction, which must be short. A photo that does not
+        arrive is None, and after ``seconds`` no other download starts.
+        """
+        self._connect()
+        deadline = monotonic() + seconds
+        photos = {}
+        try:
+            for row in self._rows("images"):
+                photos[row["key"]] = None
+                if monotonic() > deadline:
+                    self.stdout.write(f"  No time left for {row['key']}")
+                    continue
+                try:
+                    photos[row["key"]] = self._download(row)
+                    self.stdout.write(f"  Downloaded: {row['key']}")
+                except Exception as e:
+                    self.stdout.write(f"  Failed to download {row['key']}: {e}")
+        finally:
+            self.conn.close()
+        return photos
+
+    @staticmethod
+    def _download(row) -> bytes:
+        """One photo from LoremFlickr. An answer that is not an image is an error."""
+        url = LOREMFLICKR.format(
+            w=row["width"],
+            h=row["height"],
+            keywords=row["keywords"],
+        )
+        resp = http_requests.get(url, timeout=30, allow_redirects=True)
+        resp.raise_for_status()
+        with PILImage.open(io.BytesIO(resp.content)) as image:
+            image.verify()
+        return resp.content
+
     def _download_images(self) -> dict[str, Image]:
-        """Download demo images from LoremFlickr."""
+        """Create the demo images, from ``photos`` or from LoremFlickr."""
         self.stdout.write("\nDownloading demo images...")
         images = {}
         for row in self._rows("images"):
@@ -912,22 +980,19 @@ class DemoLoader:
             if existing:
                 images[key] = existing
                 continue
+            if self.photos is not None and not self.photos.get(key):
+                continue
             try:
-                url = LOREMFLICKR.format(
-                    w=row["width"],
-                    h=row["height"],
-                    keywords=row["keywords"],
-                )
-                resp = http_requests.get(url, timeout=30, allow_redirects=True)
-                resp.raise_for_status()
+                content = self._download(row) if self.photos is None else self.photos[key]
                 fname = f"demo_{uuid.uuid4().hex[:8]}.jpg"
-                image_file = ImageFile(io.BytesIO(resp.content), name=fname)
+                image_file = ImageFile(io.BytesIO(content), name=fname)
                 img = Image(
                     title=f"Demo: {key}",
                     file=image_file,
                     width=row["width"],
                     height=row["height"],
                 )
+                self.new_files.append(img.file)
                 img.save()
                 images[key] = img
                 self.stdout.write(f"  Downloaded: {key}")
@@ -1455,6 +1520,9 @@ class DemoLoader:
                 "url": url,
                 "status": row["status"],
             }
+            if row["status"] == "pending" and row["channel"] != "in_app":
+                data["status"] = "skipped"
+                data["error_message"] = "Demo data"
             if row["sent_hours_ago"] and row["status"] == "sent":
                 data["sent_at"] = now - timedelta(hours=row["sent_hours_ago"])
 
