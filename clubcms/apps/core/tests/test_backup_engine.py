@@ -12,6 +12,7 @@ import pytest
 
 from apps.core.backups import cleaning, database, engine, files, recovery_key
 from apps.core.backups.deadline import Deadline
+from apps.core.backups.destinations.local import LocalFolder
 from apps.core.backups.problems import BackupError, Problem
 from apps.core.backups.store import Store, backups_folder
 from apps.core.tests.backup_fixtures import (  # noqa: F401
@@ -75,8 +76,8 @@ def test_the_copies_of_the_server_are_not_in_a_copy(site, local):  # noqa: F811
     make(local)
     (site / "private" / "backups" / "site").mkdir()
     (site / "private" / "backups" / "site" / "x").write_bytes(b"x")
-    (site / "media" / ".restore-1").mkdir()
-    (site / "media" / ".restore-1" / "0").write_bytes(b"x")
+    waiting = files.waiting_name("20260101T000000Z-abcdef", 0)
+    (site / "media/documents" / waiting).write_bytes(b"x")
 
     assert set(content(local, make(local).manifest.copy_id)) == set(FILES)
 
@@ -191,9 +192,21 @@ def test_a_copy_that_comes_back_different_is_thrown_away(cloud, service, part): 
     assert before.items() <= service.files.items()
 
 
+GB = 1024**3
+usage = namedtuple("usage", "total used free")
+
+
+@pytest.mark.parametrize(
+    ("total", "free", "room"), [(20, 5, 3), (100, 10, 0), (100, 8, -2), (4000, 30, 20)]
+)
+def test_a_tenth_of_the_disk_is_not_for_the_copies(tmp_path, monkeypatch, total, free, room):
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(total * GB, 0, free * GB))
+
+    assert LocalFolder(tmp_path / "not/yet").room() == room * GB
+
+
 def test_a_full_disk_stops_before_anything_is_written(store, monkeypatch):  # noqa: F811
-    usage = namedtuple("usage", "total used free")
-    monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(1, 1, engine.SPARE))
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(100 * GB, 90 * GB, 10 * GB))
 
     assert problem_of(make, store) == Problem.DISK
     assert store.sizes() == {}
@@ -215,19 +228,48 @@ def test_a_disk_that_fills_up_during_the_copy(local, monkeypatch):  # noqa: F811
     assert work_folders() == []
 
 
+def test_a_disk_that_fills_up_later_gets_its_space_back(local, site, monkeypatch):  # noqa: F811
+    good = make(local).manifest.copy_id
+    before = local.sizes()
+    for number in range(5):
+        (site / f"media/new{number}.jpg").write_bytes(b"new" * number + b"photo")
+    calls = []
+
+    def full(descriptor, original=os.fsync):
+        calls.append(original(descriptor))
+        if len(calls) > 4:
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "fsync", full)
+        assert problem_of(make, local) == Problem.DISK
+    assert len(calls) == 5 and local.sizes() == before
+
+    # A file that was damaged is good again: the earlier copy needs it.
+    name = min(local.sizes("files/"), key=local.sizes().get)
+    monkeypatch.setattr(engine, "wrong_sizes", full_at_the_end)
+    assert problem_of(engine.make_copy, local, damaged={name}) == Problem.DISK
+    assert local.sizes() == before
+    assert content(local, good) == FILES
+
+
+def full_at_the_end(store, manifest):  # noqa: F811
+    raise BackupError(Problem.DISK)
+
+
 def test_a_copy_that_takes_too_long_stops(cloud):  # noqa: F811
     assert problem_of(engine.make_copy, cloud, Deadline(-1)) == Problem.SLOW
     assert cloud.copies() == []
     assert work_folders() == []
 
 
-def test_a_work_folder_left_by_a_killed_run_goes_away(local):  # noqa: F811
+def test_a_work_folder_left_by_a_killed_run_goes_away():
     (backups_folder() / "work-old").mkdir()
     (backups_folder() / "work-old" / "database.dump").write_bytes(b"personal data")
 
-    make(local)
-
-    assert work_folders() == []
+    with engine.alone() as mine:
+        assert mine
+        assert work_folders() == []
     assert (backups_folder() / "demo_reload_20260101_000000.sql.gz").exists()
 
 

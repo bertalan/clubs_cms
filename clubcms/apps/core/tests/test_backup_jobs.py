@@ -1,6 +1,7 @@
 """The copies in the worker: when they start, what they remember and who is told."""
 
 import logging
+import shutil
 from datetime import datetime, timedelta
 
 import psycopg
@@ -127,6 +128,44 @@ def test_an_old_request_is_dropped(admins, mailoutbox):
     assert (run.state, run.problem) == (State.FAILED, Problem.LATE)
     assert len(mailoutbox) == 1
     assert not places.local_store().copies()
+
+
+def test_what_a_killed_copy_left_goes_away_with_the_next_one():
+    """Half a database, not encrypted, would stay on the disk for ever."""
+
+    def killed(folder):
+        yield b"x"
+        (partial,) = folder.rglob("*.partial")
+        shutil.copy(partial, partial.with_name(f"left.{partial.name}"))
+
+    left = []
+    for store in (places.local_store(), places.safety_store()):
+        folder = store.destination.folder
+        store.put("copies/20260101T000000Z-abcdef/database.dump", killed(folder), 1)
+        left += folder.rglob("left.*")
+    assert len(left) == 2
+
+    copy()
+
+    assert not any(path.exists() for path in left)
+
+
+def test_a_copy_and_a_check_share_the_time_of_their_job(monkeypatch):
+    """The worker kills a job that is too long, so together they must end before."""
+    times = []
+
+    class Spy(jobs.Deadline):
+        def __init__(self, seconds=None):
+            times.append(seconds)
+            super().__init__(seconds)
+
+    copy()
+    change(last_check=timezone.now() - timedelta(days=8))
+    monkeypatch.setattr(jobs, "Deadline", Spy)
+    copy()
+
+    assert BackupSettings.load().last_check > timezone.now() - timedelta(minutes=5)
+    assert 0 < sum(times) < jobs.JOB_SECONDS
 
 
 @pytest.mark.parametrize("state", BackupRun.ACTIVE)

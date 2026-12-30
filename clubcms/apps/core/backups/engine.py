@@ -1,8 +1,8 @@
 """
 Make a copy and check it.
 
-Whoever calls these functions holds the lock ``BACKUP_RUN``: two runs at once would delete
-each other's files.
+Whoever calls these functions is ``alone``: two runs at once would delete each other's
+files.
 """
 
 import hashlib
@@ -23,15 +23,15 @@ import wagtail
 from django.conf import settings
 from django.db import connections
 
-from apps.core.backups import database, files
+from apps.core.backups import database, files, places
 from apps.core.backups.deadline import Deadline
-from apps.core.backups.destinations.local import disk_errors
+from apps.core.backups.destinations.local import disk_errors, room
 from apps.core.backups.problems import BackupError, Problem
 from apps.core.backups.store import MEDIA, Manifest, backups_folder, exactly, new_copy_id
+from apps.core.locks import BACKUP_RUN, if_free
 
 logger = logging.getLogger(__name__)
 
-SPARE = 500 * 1024 * 1024  # bytes that a copy leaves free on the disk
 SAMPLE_FILES = 20
 SAMPLE_BYTES = 64 * 1024 * 1024
 
@@ -44,17 +44,32 @@ class Made:
 
 
 @contextmanager
+def alone():
+    """Whether this process may work: False while another one does."""
+    with if_free(BACKUP_RUN) as mine:
+        if mine:
+            _clear_leftovers()
+        yield mine
+
+
+def _clear_leftovers():
+    """What a killed run left on this server, where nothing is encrypted."""
+    for left in backups_folder().glob("work-*"):
+        shutil.rmtree(left, ignore_errors=True)
+    for folder in places.folders_of_this_server():
+        folder.clean()
+
+
+@contextmanager
 def work_folder(needed=0):
     """
     A private folder that goes away at the end, on the disk of the copies: ``/tmp`` is
-    often small. What a killed run left goes away at the start.
+    often small.
     """
     home = backups_folder()
     with disk_errors():
         home.mkdir(mode=0o700, parents=True, exist_ok=True)
-        for left in home.glob("work-*"):
-            shutil.rmtree(left, ignore_errors=True)
-        if shutil.disk_usage(home).free < needed + SPARE:
+        if room(home) < needed:
             raise BackupError(Problem.DISK)
         folder = Path(tempfile.mkdtemp(prefix="work-", dir=home))
     try:
@@ -66,14 +81,17 @@ def work_folder(needed=0):
 # ── A new copy ─────────────────────────────────────────────────────────────
 
 
-def make_copy(store, deadline=None, on_step=lambda step: None, damaged=(), using="default"):
+def make_copy(
+    store, deadline=None, on_step=lambda step: None, damaged=(), using="default",
+    allow_no_media=False,
+):
     """
     Send a new copy and check it. ``damaged`` files are sent again, even if they are there.
 
     The database comes first: a photo that arrives in the meantime is one more file in the
     copy, and never a page without its photo. The manifest comes last, when all the rest has
     been checked, so an interrupted copy is not a copy. The files that did arrive stay, and
-    the next copy finds them.
+    the next copy finds them, unless the disk of the server is full.
     """
     deadline = deadline or Deadline()
     copy_id = new_copy_id()
@@ -88,7 +106,8 @@ def make_copy(store, deadline=None, on_step=lambda step: None, damaged=(), using
         on_step("files")
         found = [files.survey(root, name, deadline) for root, name in files.site_files()]
         found = [file for file in found if file]
-        _check_media(store, sizes, found)
+        if not allow_no_media:
+            _check_media(store, sizes, found)
         there = {
             store.file_name(file.sha256)
             for file in found
@@ -105,10 +124,10 @@ def make_copy(store, deadline=None, on_step=lambda step: None, damaged=(), using
             database_size=size,
             database_sha256=sha256,
         )
+        made = Made(manifest, sent=size)
         try:
             content = exactly(files.blocks(path), size, sha256, "database.dump")
             store.put(store.database_name(copy_id), deadline.over(content), size)
-            made = Made(manifest, sent=size)
             for file in found:
                 if store.file_name(file.sha256) not in there:
                     file = files.send(store, file, deadline)
@@ -127,8 +146,9 @@ def make_copy(store, deadline=None, on_step=lambda step: None, damaged=(), using
             store.put_manifest(manifest)
             if store.manifest(copy_id) != manifest:
                 raise BackupError(Problem.DAMAGED, "manifest.json")
-        except BaseException:
-            _discard(store, copy_id)
+        except BaseException as error:
+            full = isinstance(error, BackupError) and error.problem == Problem.DISK
+            _discard(store, copy_id, made.sent_names - set(sizes) if full else ())
             raise
     return made
 
@@ -154,15 +174,15 @@ def _check_media(store, sizes, found):
 
 
 def _check_space(store, needed):
-    free = store.destination.free_space()
-    if free is not None and free < needed + SPARE:
+    room_ = store.destination.room()
+    if room_ is not None and room_ < needed:
         raise BackupError(Problem.FULL if store.destination.leaves_the_server else Problem.DISK)
 
 
-def _discard(store, copy_id):
+def _discard(store, copy_id, files_):
     try:
-        store.delete(store.manifest_name(copy_id))
-        store.delete(store.database_name(copy_id))
+        for name in (store.manifest_name(copy_id), store.database_name(copy_id), *files_):
+            store.delete(name)
     except BackupError as error:
         # The next good copy deletes them: without a manifest it is not a copy.
         logger.warning("Parts of an incomplete copy are still there: %s", error)

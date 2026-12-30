@@ -11,13 +11,18 @@ from apps.core.backups.store import Store, backups_folder
 from apps.core.secret_field import is_unreadable
 
 
+def folders_of_this_server():
+    """For the copies of the site, and for its state just before a restore."""
+    return [LocalFolder(backups_folder() / name) for name in ("site", "before-restore")]
+
+
 def local_store():
-    return Store(LocalFolder(backups_folder() / "site"), installation.name())
+    return Store(folders_of_this_server()[0], installation.name())
 
 
 def safety_store():
-    """The state of the site just before a restore. Apart, or the next copies delete it."""
-    return Store(LocalFolder(backups_folder() / "before-restore"), installation.name())
+    """Apart, or the next copies of the site delete it."""
+    return Store(folders_of_this_server()[1], installation.name())
 
 
 def s3(settings, **options):

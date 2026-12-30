@@ -18,14 +18,15 @@ from apps.core.backups import alerts, cleaning, engine, installation, places
 from apps.core.backups.deadline import Deadline
 from apps.core.backups.models import BackupRun, BackupSettings, Destination
 from apps.core.backups.problems import BackupError, Problem
-from apps.core.locks import BACKUP_RUN, BACKUP_START, if_free, is_locked, one_at_a_time
+from apps.core.locks import BACKUP_RUN, BACKUP_START, is_locked, one_at_a_time
 
 logger = logging.getLogger(__name__)
 
 State, Frequency = BackupRun.State, BackupSettings.Frequency
 
 JOB_SECONDS = 3 * 60 * 60
-# The copy stops by itself a little earlier, so it can clean up and say why.
+# The copy stops by itself a little earlier, so it can clean up and say why. The check after
+# it has only the time that is left.
 COPY_SECONDS = JOB_SECONDS - 10 * 60
 MAX_WAIT = timedelta(hours=1)
 CHECK_EVERY = timedelta(days=7)
@@ -131,14 +132,15 @@ def check_is_due(settings):
 
 def run(run_id):
     """The job of the worker. The queue can deliver it twice: only the first one works."""
-    with if_free(BACKUP_RUN) as mine:
+    with engine.alone() as mine:
         if not mine or installation.is_paused() or not _claim(run_id):
             return "nothing to do"
         settings = BackupSettings.load()
         run_ = BackupRun.objects.get(pk=run_id)
-        _copy(settings, run_)
+        deadline = Deadline(COPY_SECONDS)
+        _copy(settings, run_, deadline)
         if run_.state == State.DONE and check_is_due(settings):
-            _check(settings)
+            _check(settings, deadline)
         return run_.state
 
 
@@ -156,7 +158,7 @@ def _claim(run_id):
         return True
 
 
-def _copy(settings, run_):
+def _copy(settings, run_, deadline):
     def on_step(step):
         run_.step = step
         run_.save(update_fields=["step"])
@@ -166,9 +168,7 @@ def _copy(settings, run_):
         for name, value in places.place_of(settings).items():
             setattr(run_, name, value)
         store = places.current_store(settings)
-        made = engine.make_copy(
-            store, Deadline(COPY_SECONDS), on_step, damaged=settings.damaged_files
-        )
+        made = engine.make_copy(store, deadline, on_step, damaged=settings.damaged_files)
     except BaseException as error:
         problem = error.problem if isinstance(error, BackupError) else Problem.OTHER
         detail = error.detail if isinstance(error, BackupError) else type(error).__name__
@@ -261,11 +261,11 @@ def _delete_former(settings, store, here):
 
 def check():
     """The job of the worker for the nights without a copy."""
-    with if_free(BACKUP_RUN) as mine:
+    with engine.alone() as mine:
         settings = BackupSettings.load()
         if not mine or installation.is_paused() or not check_is_due(settings):
             return "nothing to do"
-        return _check(settings)
+        return _check(settings, Deadline(COPY_SECONDS))
 
 
 def _copy_to_check(settings):
@@ -277,7 +277,7 @@ def _copy_to_check(settings):
     )
 
 
-def _check(settings):
+def _check(settings, deadline):
     run_ = _copy_to_check(settings)
     problem, damaged = "", set()
     try:
@@ -286,7 +286,7 @@ def _check(settings):
         whole = run_.check_problem or not store.destination.leaves_the_server
         part = None if whole else timezone.localdate().toordinal() // 7
         damaged = engine.check_copy(
-            store, run_.copy_id, Deadline(COPY_SECONDS), part=part, parts=CHECK_PARTS
+            store, run_.copy_id, deadline, part=part, parts=CHECK_PARTS
         )
         if damaged:
             problem = Problem.DAMAGED

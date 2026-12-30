@@ -1,6 +1,7 @@
 """The database in and out of a copy, with the programs of PostgreSQL."""
 
 import logging
+import math
 import os
 import re
 import shutil
@@ -10,12 +11,13 @@ from contextlib import suppress
 
 from django.conf import settings
 from django.contrib.sessions.models import Session
-from django.db import connections
+from django.db import OperationalError, connections, transaction
 from django.db.migrations.loader import MigrationLoader
 from django_q.models import OrmQ
 
 from apps.core.backups.deadline import Deadline
 from apps.core.backups.problems import BackupError, Problem
+from apps.core.locks import BACKUP_RUN
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +53,29 @@ BEGIN
     END LOOP;
 END $$;
 """
+
+
+# All that the restore deletes, with the indexes and the hidden tables of the large values.
+OBJECTS = """
+SELECT count(*) FROM pg_class c WHERE relnamespace = 'public'::regnamespace
+OR oid IN (SELECT reltoastrelid FROM pg_class WHERE relnamespace = 'public'::regnamespace)
+OR oid IN (SELECT i.indexrelid FROM pg_index i JOIN pg_class t ON t.reltoastrelid = i.indrelid
+           WHERE t.relnamespace = 'public'::regnamespace)
+"""
+
+
+class TooFewLocks(Exception):
+    """PostgreSQL has a setting that is too small for a restore."""
+
+    def __init__(self, needed, using):
+        with connections[using].cursor() as cursor:
+            cursor.execute("SELECT current_setting('max_connections')::int")
+            each = max(needed / cursor.fetchone()[0], 65)
+        super().__init__(
+            f"PostgreSQL has no room for the {needed} locks that a restore needs. Set "
+            f"max_locks_per_transaction = {2 ** math.ceil(math.log2(each))} in postgresql.conf, "
+            "restart PostgreSQL and try again."
+        )
 
 
 def missing_programs():
@@ -131,12 +156,45 @@ def _run(command, problem, deadline=None, **options):
 # ── The way back ───────────────────────────────────────────────────────────
 
 
-def load(path, using="default"):
+def locks_needed(path, using="default"):
+    """
+    A restore is one transaction, and it locks all that it deletes and creates. For each
+    object PostgreSQL also locks what depends on it. The two factors come from a count on a
+    real site: 3,073 locks for 1,089 objects and 3,407 for the 1,455 entries of its copy.
+    """
+    with connections[using].cursor() as cursor:
+        cursor.execute(OBJECTS)
+        there = cursor.fetchone()[0]
+    listed = _run(["pg_restore", "--list", str(path)], Problem.DAMAGED, stdout=subprocess.PIPE)
+    entries = [line for line in listed.stdout.splitlines() if line and not line.startswith(b";")]
+    return math.ceil(2.9 * there + 2.4 * len(entries))
+
+
+def check_locks(path, using="default"):
+    """
+    Take as many locks as a restore, for a moment. The setting alone does not say if there
+    is room, because PostgreSQL also uses the memory that it has left.
+    """
+    needed = locks_needed(path, using)
+    try:
+        with transaction.atomic(using), connections[using].cursor() as cursor:
+            cursor.execute(
+                "SELECT count(pg_advisory_xact_lock_shared(%s, n)) FROM generate_series(1, %s) n",
+                [BACKUP_RUN, needed],
+            )
+    except OperationalError as error:
+        if getattr(error.__cause__, "sqlstate", "") != "53200":
+            raise
+        raise TooFewLocks(needed, using) from error
+
+
+def load(path, using="default", last_thing=lambda: None):
     """
     Put the copy in place of everything that is in the database.
 
     One transaction: if anything goes wrong the database is as it was. So the end is
     written only after ``pg_restore`` has finished well, never by ``psql`` on its own.
+    ``last_thing`` runs just before it, when ``psql`` has done all the rest.
     """
     command, env = _command("psql", using)
     command += ["--no-psqlrc", "--quiet", "--set=ON_ERROR_STOP=1", "--output=/dev/null"]
@@ -144,7 +202,7 @@ def load(path, using="default"):
     with (
         tempfile.TemporaryFile() as errors,
         subprocess.Popen(
-            command, env=env, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=errors
+            command, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors
         ) as psql,
         subprocess.Popen(script, stdout=subprocess.PIPE, stderr=errors) as reader,
     ):
@@ -153,8 +211,12 @@ def load(path, using="default"):
             psql.stdin.write(f"BEGIN;\n{EMPTY_THE_DATABASE}\n".encode())
             shutil.copyfileobj(reader.stdout, psql.stdin)
             if reader.wait() == 0:
-                psql.stdin.write(b"\nCOMMIT;\n")
-                complete = True
+                psql.stdin.write(b"\n\\! echo ready\n")
+                psql.stdin.flush()
+                if psql.stdout.readline() == b"ready\n":  # and not the end, after an error
+                    last_thing()
+                    psql.stdin.write(b"COMMIT;\n")
+                    complete = True
             psql.stdin.close()
         except BrokenPipeError:  # psql has stopped at an error
             complete = False
@@ -166,7 +228,7 @@ def load(path, using="default"):
         text = errors.read(20000).decode(errors="replace")
     if not worked:
         # Only the errors: the lines around them can quote a row of the site.
-        lines = re.findall(r"(?:ERROR|FATAL|error): .*", text)
+        lines = re.findall(r"(?:ERROR|FATAL|error|HINT): .*", text)
         raise BackupError(Problem.OTHER, "; ".join(lines[:3]) or "psql")
 
 

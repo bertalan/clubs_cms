@@ -1,15 +1,21 @@
 """From one site to another: real databases, made for these tests and deleted after them."""
 
+import errno
+import os
 import shutil
 import stat
+import subprocess
+import tempfile
 from contextlib import contextmanager
+from pathlib import Path
 
 import psycopg
 import pytest
-from django.db import connection, connections
+from django.core.management import call_command
+from django.db import connection, connections, transaction
 from psycopg import sql
 
-from apps.core.backups import database, engine, restore
+from apps.core.backups import database, engine, files, installation, restore
 from apps.core.backups.problems import BackupError, Problem
 from apps.core.backups.store import Store
 from apps.core.tests.backup_fixtures import (  # noqa: F401
@@ -21,8 +27,11 @@ pytestmark = pytest.mark.django_db
 
 
 @contextmanager
-def another_database(name, content=None):
-    """An alias for a new database of the test server, empty or with this copy inside."""
+def another_database(name, content=None, owner=None):
+    """
+    An alias for a new database of the test server, empty or with this copy inside. With
+    ``owner`` it belongs to a new user, who can do nothing more on the server.
+    """
     values = connection.settings_dict
     full_name = f"{values['NAME']}_{name}"
     server = {"host": values["HOST"], "port": values["PORT"], "user": values["USER"],
@@ -35,6 +44,13 @@ def another_database(name, content=None):
     with psycopg.connect(**server) as cursor:
         drop(cursor)
         cursor.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(full_name)))
+        if owner:
+            cursor.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(owner)))
+            cursor.execute(sql.SQL("CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB PASSWORD 'x'").format(
+                sql.Identifier(owner)))
+            cursor.execute(sql.SQL("ALTER DATABASE {} OWNER TO {}").format(
+                sql.Identifier(full_name), sql.Identifier(owner)))
+            values = {**values, "USER": owner, "PASSWORD": "x"}
     connections.databases[name] = {**values, "NAME": full_name}
     # Django refuses to open a database that the test did not ask for.
     connections[name].connect()
@@ -48,6 +64,8 @@ def another_database(name, content=None):
         del connections.databases[name]
         with psycopg.connect(**server) as cursor:
             drop(cursor)
+            if owner:
+                cursor.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(owner)))
 
 
 @pytest.fixture(scope="module")
@@ -149,6 +167,23 @@ def test_a_site_moves_to_a_new_server(old, new, store, settings, tmp_path):  # n
     assert len(names(new)) == 3
 
 
+def test_a_restore_needs_no_special_right_on_the_server(old, empty_site, local):  # noqa: F811
+    copy_id = engine.make_copy(local, using=old).manifest.copy_id
+    before = rows(old)
+
+    # The user of the site owns its database and nothing else.
+    with another_database("mine", empty_site, owner=f"{connection.settings_dict['NAME']}_owner") as mine:
+        with connections[mine].cursor() as cursor:
+            cursor.execute("SELECT rolsuper OR rolcreatedb FROM pg_roles WHERE rolname = current_user")
+            assert cursor.fetchone() == (False,)
+        plan = restore.prepare(local, copy_id)
+        restore.apply(local, plan, using=mine)
+        restore.apply(local, plan, using=mine)
+        assert rows(mine) == before
+        restore.finish(using=mine)
+        assert engine.make_copy(local, using=mine).manifest.database_size > 0
+
+
 def test_what_must_not_come_back_is_left_out(old, new, local):  # noqa: F811
     copy_id = engine.make_copy(local, using=old).manifest.copy_id
 
@@ -204,6 +239,49 @@ def test_a_restore_replaces_what_is_there(old, local, site):  # noqa: F811
     assert on_disk(site) == {**FILES, "media/later.jpg": b"later"}
 
 
+@pytest.fixture()
+def another_disk(site):  # noqa: F811
+    """The documents are on another file system, and a link brings there."""
+    disk = Path(tempfile.mkdtemp(dir="/dev/shm")) if os.path.isdir("/dev/shm") else site
+    if disk.stat().st_dev == site.stat().st_dev:
+        pytest.skip("this computer has no other file system to write on")
+    shutil.move(site / "media/documents", disk / "documents")
+    (site / "media/documents").symlink_to(disk / "documents")
+    yield disk
+    shutil.rmtree(disk)
+
+
+def test_the_files_of_a_linked_folder_come_back_too(old, local, site, another_disk):  # noqa: F811
+    (site / "media/documents/2026/may").mkdir(parents=True)
+    (site / "media/documents/2026/may/minutes.pdf").write_bytes(b"minutes")
+    copy_id = engine.make_copy(local, using=old).manifest.copy_id
+    before = on_disk(site / "media/documents/")
+    (site / "media/documents/statute.pdf").write_bytes(b"changed")
+    shutil.rmtree(site / "media/documents/2026")
+
+    restore.apply(local, restore.prepare(local, copy_id), using=old)
+
+    assert on_disk(site / "media/documents/") == before
+    assert (site / "media/documents").is_symlink()
+    assert (another_disk / "documents/statute.pdf").read_bytes() == b"statute"
+
+
+def waiting(site):  # noqa: F811
+    return [path.name for path in site.rglob(".*")]
+
+
+def test_what_a_killed_restore_left_is_no_part_of_the_site(old, local, site):  # noqa: F811
+    left = site / f"media/documents/{files.waiting_name('20260101T000000Z-abcdef', 7)}"
+    left.write_bytes(b"half")
+
+    copy_id = engine.make_copy(local, using=old).manifest.copy_id
+    plan = restore.prepare(local, copy_id)
+    assert (plan.same, plan.extra) == (len(FILES), 0)
+    restore.apply(local, plan, using=old)
+
+    assert on_disk(site) == FILES
+
+
 def test_a_restore_that_fails_changes_nothing(old, local, site, monkeypatch):  # noqa: F811
     copy_id = engine.make_copy(local, using=old).manifest.copy_id
     ClubUser(username="later", email="later@example.com").save(using=old)
@@ -229,6 +307,92 @@ def test_a_restore_that_fails_changes_nothing(old, local, site, monkeypatch):  #
         assert rows(old) == before, name
     shutil.rmtree(programs)
     assert on_disk(site) == files
+    # It is still the same site, so its copies go on.
+    assert not installation.is_paused()
+
+
+def test_the_pause_begins_before_the_database_changes(old, local, site, monkeypatch):  # noqa: F811
+    copy_id = engine.make_copy(local, using=old).manifest.copy_id
+    ClubUser(username="later", email="later@example.com").save(using=old)
+    plan = restore.prepare(local, copy_id)
+    before = rows(old)
+
+    def full():
+        raise BackupError(Problem.DISK)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(installation, "pause", full)
+        assert problem_of(restore.apply, local, plan, using=old) == Problem.DISK
+    assert rows(old) == before
+
+    # The database has changed, but its last answer is lost.
+    programs = site / "bin"
+    programs.mkdir()
+    (programs / "psql").write_text(f'#!/bin/sh\n{shutil.which("psql")} "$@"\nexit 1\n')
+    (programs / "psql").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{programs}:/usr/local/bin:/usr/bin:/bin")
+    assert problem_of(restore.apply, local, plan, using=old) == Problem.OTHER
+    assert names(old) == ["rider1", "rider2"]
+    assert installation.is_paused()
+
+
+def test_a_folder_that_was_made_for_nothing_goes_away(old, new, local, settings, tmp_path, monkeypatch):  # noqa: F811
+    copy_id = engine.make_copy(local, using=old).manifest.copy_id
+    server = another_server(settings, tmp_path)
+    (server / "media").mkdir(parents=True)
+    plan = restore.prepare(local, copy_id)
+
+    def fail(*args, **options):
+        assert (server / "media/original_images").is_dir()
+        raise BackupError(Problem.OTHER)
+
+    monkeypatch.setattr(database, "load", fail)
+    assert problem_of(restore.apply, local, plan, using=new) == Problem.OTHER
+
+    left = [path.name for path in server.rglob("*") if "backups" not in path.parts]
+    assert sorted(left) == ["media", "private"]  # the copies of this server are in the second
+
+
+# ── The locks of the one transaction ───────────────────────────────────────
+
+
+def test_the_locks_of_a_restore_are_counted_well(old, site):  # noqa: F811
+    """PostgreSQL says how many the transaction has just before its end."""
+    dump = site / "dump"
+    database.dump(dump, old)
+    guess = database.locks_needed(dump, old)
+    command, env = database._command("psql", old)
+    script = subprocess.run(
+        ["pg_restore", "--no-owner", "--no-privileges", "--file=-", str(dump)],
+        capture_output=True, check=True,
+    ).stdout
+    count = b"\nSELECT 'locks ' || count(*) FROM pg_locks WHERE pid = pg_backend_pid();\nROLLBACK;\n"
+
+    done = subprocess.run(
+        [*command, "--no-psqlrc", "--quiet", "--tuples-only", "--set=ON_ERROR_STOP=1"],
+        input=f"BEGIN;\n{database.EMPTY_THE_DATABASE}\n".encode() + script + count,
+        env=env, capture_output=True, check=True,
+    )
+
+    (real,) = [int(line.split()[1]) for line in done.stdout.decode().splitlines() if " locks " in line]
+    assert real <= guess < real * 1.2
+
+
+def test_a_server_with_too_few_locks_is_told_at_once(old, local, site, monkeypatch):  # noqa: F811
+    copy_id = engine.make_copy(local, using=old).manifest.copy_id
+    (site / "media/documents/statute.pdf").unlink()
+    plan = restore.prepare(local, copy_id)
+    before = rows(old)
+    monkeypatch.setattr(database, "locks_needed", lambda path, using: 3_000_000)
+    monkeypatch.setattr(restore, "_fetch_files", lambda *args: pytest.fail("it has begun"))
+
+    with pytest.raises(database.TooFewLocks, match=r"max_locks_per_transaction = \d+"):
+        restore.apply(local, plan, using=old)
+
+    assert rows(old) == before
+    with connections[old].cursor() as cursor:
+        cursor.execute("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()")
+        assert cursor.fetchone() == (0,)
 
 
 @pytest.mark.parametrize("part", ["database", "file"])

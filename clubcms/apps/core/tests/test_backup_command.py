@@ -1,13 +1,21 @@
 """The copies from the command line, also on a new server."""
 
 import os
+import shutil
+from contextlib import contextmanager
 from io import StringIO
 
+import psycopg
 import pytest
 from django.core.management import CommandError, call_command
+from django.db import connections
 
-from apps.core.backups import database, engine, installation, places, recovery_key
+from apps.core import locks
+from apps.core.backups import (
+    database, engine, files, installation, places, recovery_key, restore,
+)
 from apps.core.backups.models import BackupRun, BackupSettings
+from apps.core.backups.problems import BackupError, Problem
 from apps.core.management.commands import backups
 from apps.core.tests.backup_fixtures import (  # noqa: F401
     FILES, RECOVERY_KEY, cloud, service, site,
@@ -27,8 +35,6 @@ def not_a_terminal(monkeypatch):
     for name in backups.VARIABLES.values():
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(backups.sys.stdin, "isatty", lambda: False, raising=False)
-    # The connections of the tests are not the site.
-    monkeypatch.setattr(database, "others_connected", lambda using="default": 0)
 
 
 def run(*args):
@@ -41,6 +47,24 @@ def fails(*args):
     with pytest.raises(CommandError) as error:
         run(*args)
     return str(error.value)
+
+
+def breaks(error, *args):
+    """What the command writes before it stops with this error."""
+    out = StringIO()
+    with pytest.raises(error):
+        call_command("backups", *args, stdout=out)
+    return out.getvalue()
+
+
+@contextmanager
+def somebody_connected(using):
+    values = connections[using].settings_dict
+    with psycopg.connect(
+        host=values["HOST"], port=values["PORT"], user=values["USER"],
+        password=values["PASSWORD"], dbname=values["NAME"], autocommit=True,
+    ) as other:
+        yield other
 
 
 def in_the_cloud(service, **changes):  # noqa: F811
@@ -101,10 +125,129 @@ def test_a_restore_keeps_a_way_back(old, site):  # noqa: F811
     assert not BackupRun.objects.using(old).filter(state="running").exists()
 
     (safety,) = places.safety_store().copies()
-    assert f"backups restore {safety} --from before-restore" in text
+    assert way_back(safety, old) in text
     run("restore", safety, "--from", "before-restore", "--apply", "--database", old)
     assert names(old) == ["later", "rider1", "rider2"]
     assert (site / "media/documents/statute.pdf").read_bytes() == b"changed"
+
+
+def way_back(safety, using):
+    return f"backups restore {safety} --from before-restore --apply --database {using}"
+
+
+@pytest.mark.parametrize("moment", ["files", "migrate", "interrupted", "keys"])
+def test_after_the_database_a_failure_leaves_a_way_back(old, site, monkeypatch, moment):  # noqa: F811
+    """The site is half of the copy and half of before, but it makes no copy by itself."""
+    BackupSettings(pk=1, frequency="weekly", destination="s3", s3_bucket="real").save(using=old)
+    engine.make_copy(places.local_store(), using=old)
+    ClubUser(username="later", email="later@example.com").save(using=old)
+    (site / "media/documents/statute.pdf").write_bytes(b"changed")
+
+    def broken(*args, **options):
+        raise KeyboardInterrupt if moment == "interrupted" else RuntimeError("broken")
+
+    def replace(source, target, original=os.replace):
+        return broken() if files.WAITING.fullmatch(os.path.basename(source)) else original(source, target)
+
+    with monkeypatch.context() as patch:
+        if moment == "files":
+            patch.setattr(os, "replace", replace)
+        elif moment == "keys":
+            patch.setattr(BackupSettings, "save", broken)
+        else:
+            patch.setattr(restore, "call_command", broken)
+        error = KeyboardInterrupt if moment == "interrupted" else RuntimeError
+        text = breaks(error, "restore", "latest", "--from", "server", "--apply", "--database", old)
+
+    assert names(old) == ["rider1", "rider2"]
+    assert installation.is_paused()
+    (safety,) = places.safety_store().copies()
+    # Once when it was made, for a server that stops here, and once at the end.
+    assert text.count(way_back(safety, old)) == 2
+    assert "Do not start the site" in text and "Nothing has changed" not in text
+
+    run("restore", safety, "--from", "before-restore", "--apply", "--database", old)
+    assert names(old) == ["later", "rider1", "rider2"]
+    assert (site / "media/documents/statute.pdf").read_bytes() == b"changed"
+    assert BackupSettings.objects.using(old).get().frequency == "weekly"
+
+
+def test_a_failure_before_the_database_says_that_nothing_has_changed(old, site, monkeypatch):  # noqa: F811
+    engine.make_copy(places.local_store(), using=old)
+    before = rows(old)
+
+    def broken(*args, **options):
+        raise BackupError(Problem.OTHER, "psql")
+
+    monkeypatch.setattr(database, "load", broken)
+    text = breaks(CommandError, "restore", "latest", "--apply", "--database", old)
+
+    (safety,) = places.safety_store().copies()
+    assert text.count(way_back(safety, old)) == 2
+    assert "Nothing has changed" in text and "Do not start the site" not in text
+    assert rows(old) == before and not installation.is_paused()
+
+
+def test_a_site_without_its_images_can_be_restored(old, site):  # noqa: F811
+    """The copy of the state before must not refuse an empty folder: that is why we are here."""
+    engine.make_copy(places.local_store(), using=old)
+    run("restore", "latest", "--apply", "--database", old)
+    shutil.rmtree(site / "media")
+
+    run("restore", "latest", "--apply", "--database", old)
+
+    assert on_disk(site) == FILES
+
+
+# ── A copy with damaged files ──────────────────────────────────────────────
+
+
+@pytest.fixture()
+def damaged(old, site):  # noqa: F811
+    """A copy without a photo and with a wrong document. Another photo has gone from the site."""
+    store = places.local_store()
+    made = engine.make_copy(store, using=old).manifest
+    folder = store.destination.folder / store.folder
+    photo, document = (
+        next(file for file in made.files if file.path.endswith(name)) for name in ("ride.jpg", "statute.pdf")
+    )
+    (folder / store.file_name(photo.sha256)).unlink()
+    path = folder / store.file_name(document.sha256)
+    path.write_bytes(b"?" * len(path.read_bytes()))
+    ClubUser(username="later", email="later@example.com").save(using=old)
+    shutil.rmtree(site / "media")
+    return "media/original_images/ride.jpg", "media/original_images/same.jpg", "media/documents/statute.pdf"
+
+
+def test_a_copy_with_damaged_files_is_refused_with_their_names(old, site, damaged):  # noqa: F811
+    before, on_the_disk = rows(old), on_disk(site)
+
+    # What is missing is seen in the list of the service, without a download.
+    for options in ((), ("--apply",)):
+        message = fails("restore", "latest", "--database", old, *options)
+        assert damaged[0] in message and damaged[1] in message
+        assert "--skip-damaged-files" in message
+    # The content is seen only when it is read.
+    (places.local_store().destination.folder / "x").touch()
+    for name in ("ride.jpg", "same.jpg"):
+        path = site / "media/original_images" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(FILES[f"media/original_images/{name}"])
+    on_the_disk = on_disk(site)
+    message = fails("restore", "latest", "--apply", "--database", old)
+    assert damaged[2] in message and "--skip-damaged-files" in message
+
+    assert rows(old) == before and on_disk(site) == on_the_disk
+
+
+def test_the_rest_of_a_damaged_copy_can_be_restored(old, site, damaged):  # noqa: F811
+    text = run("restore", "latest", "--apply", "--skip-damaged-files", "--database", old)
+
+    assert names(old) == ["rider1", "rider2"]
+    assert on_disk(site) == {name: data for name, data in FILES.items() if name not in damaged}
+    ending = text.split("The site is the one of the copy")[1]
+    for name in damaged:
+        assert name in ending
 
 
 def test_the_state_before_a_restore_is_kept_twice(old, site):  # noqa: F811
@@ -211,24 +354,43 @@ def refused(old, site):  # noqa: F811
     return work
 
 
-def test_not_while_the_site_is_running(refused, monkeypatch):
-    monkeypatch.setattr(database, "others_connected", lambda using="default": 3)
+def test_not_while_the_site_is_running(refused, old):  # noqa: F811
+    with somebody_connected(old), somebody_connected(old):
+        assert "in use by 2 other connections" in refused()
 
-    assert "in use by 3 other connections" in refused()
+
+def test_the_site_can_start_again_during_the_download(refused, old, monkeypatch):  # noqa: F811
+    """The question comes again when the files are here, just before the change."""
+    fetch = restore._fetch_files
+    sites = []
+
+    def fetch_files(*args):
+        fetch(*args)
+        site_ = somebody_connected(old)
+        site_.__enter__()
+        sites.append(site_)
+
+    monkeypatch.setattr(restore, "_fetch_files", fetch_files)
+    try:
+        assert "in use by 1 other connection" in refused()
+    finally:
+        sites[0].__exit__(None, None, None)
 
 
-def test_the_connections_of_the_site_are_counted(old):  # noqa: F811
-    import psycopg
-    from django.db import connections
+def test_the_way_back_has_what_was_written_during_the_download(old, site, monkeypatch):  # noqa: F811
+    engine.make_copy(places.local_store(), using=old)
+    fetch = restore._fetch_files
 
-    values = connections[old].settings_dict
-    count = "SELECT count(*) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()"
-    with psycopg.connect(
-        host=values["HOST"], port=values["PORT"], user=values["USER"],
-        password=values["PASSWORD"], dbname=values["NAME"],
-    ), connections[old].cursor() as cursor:
-        cursor.execute(count, [values["NAME"]])
-        assert cursor.fetchone()[0] == 1
+    def fetch_files(*args):
+        fetch(*args)
+        ClubUser(username="just_now", email="now@example.com").save(using=old)
+
+    monkeypatch.setattr(restore, "_fetch_files", fetch_files)
+    run("restore", "latest", "--apply", "--database", old)
+    assert names(old) == ["rider1", "rider2"]
+
+    run("restore", "latest", "--from", "before-restore", "--apply", "--database", old)
+    assert "just_now" in names(old)
 
 
 def test_not_without_the_programs(refused, monkeypatch, tmp_path):
@@ -245,16 +407,11 @@ def test_not_as_root_for_the_files_of_somebody_else(refused, site):  # noqa: F81
     assert "as the user of the site (www-data)" in refused()
 
 
-def test_not_while_a_copy_is_at_work(refused, monkeypatch):
-    from contextlib import contextmanager
+def test_not_while_a_copy_is_at_work(refused):
+    with somebody_connected("default") as worker:
+        worker.execute("SELECT pg_advisory_lock(%s)", [locks.BACKUP_RUN])
 
-    @contextmanager
-    def busy(_lock):
-        yield False
-
-    monkeypatch.setattr(backups, "if_free", busy)
-
-    assert "A copy is at work now" in refused()
+        assert "A copy is at work now" in refused()
 
 
 def test_not_with_a_copy_of_a_newer_version(refused, monkeypatch):
@@ -264,6 +421,20 @@ def test_not_with_a_copy_of_a_newer_version(refused, monkeypatch):
 
     assert "A newer version of the site made this copy" in message
     assert "core.9999_new" in message
+    assert "--accept-unknown-migrations" in message
+
+
+def test_a_copy_with_an_app_that_the_code_has_lost_needs_an_answer(old, site):  # noqa: F811
+    store = places.local_store()
+    made = engine.make_copy(store, using=old).manifest
+    made.migrations.append(["old_app", "0001_initial"])
+    store.put_manifest(made)
+    ClubUser(username="later", email="later@example.com").save(using=old)
+    assert "old_app.0001_initial" in fails("restore", "latest", "--apply", "--database", old)
+
+    run("restore", "latest", "--apply", "--accept-unknown-migrations", "--database", old)
+
+    assert names(old) == ["rider1", "rider2"]
 
 
 @pytest.mark.parametrize(

@@ -57,8 +57,8 @@ class Destination(ABC):
     def delete(self, name):
         """No error if the file is not there."""
 
-    def free_space(self):
-        """Bytes, or None if the service does not say."""
+    def room(self):
+        """The bytes that a copy may still send, or None if the service does not say."""
         return None
 
     def test(self):

@@ -3,20 +3,41 @@
 import hashlib
 import logging
 import os
+import re
 from pathlib import Path
 
 from apps.core.backups.problems import BackupError, Problem
-from apps.core.backups.store import MEDIA, PRIVATE, File, backups_folder, exactly, folder_of
+from apps.core.backups.store import (
+    COPY_ID, MEDIA, PRIVATE, File, backups_folder, exactly, folder_of,
+)
 
 logger = logging.getLogger(__name__)
 
 BLOCK = 1024 * 1024
 ATTEMPTS = 3  # for a file that changes while it is read
-RESTORING = ".restore-"  # where a restore keeps the files until all of them are there
+WAITING = re.compile(rf"\.restore-{COPY_ID}-\d+")
+
+
+def waiting_name(copy_id, number):
+    """The name of a file in the folder where it goes, until a restore has all of them."""
+    return f".restore-{copy_id}-{number}"
 
 
 def site_files():
     """(root, path in the root) of every file. A link to a folder counts as a folder."""
+    for root, path in _walk():
+        if not WAITING.fullmatch(path.name) and path.is_file():
+            yield root, path.relative_to(folder_of(root)).as_posix()
+
+
+def remove_waiting():
+    """What a restore that was killed left. Only while no other one is at work."""
+    for _root, path in _walk():
+        if WAITING.fullmatch(path.name):
+            path.unlink(missing_ok=True)
+
+
+def _walk():
     for root in (MEDIA, PRIVATE):
         base, seen = folder_of(root), set()
         if not base.is_dir():
@@ -27,18 +48,11 @@ def site_files():
                 folders.clear()
                 continue
             seen.add(real)
-            if Path(folder) == base:
-                left_out = {backups_folder().name} if root == PRIVATE else set()
-                folders[:] = [
-                    name
-                    for name in folders
-                    if name not in left_out and not name.startswith(RESTORING)
-                ]
+            if root == PRIVATE and Path(folder) == base:
+                folders[:] = [name for name in folders if name != backups_folder().name]
             folders.sort()
             for name in sorted(files):
-                path = Path(folder, name)
-                if path.is_file():
-                    yield root, path.relative_to(base).as_posix()
+                yield root, Path(folder, name)
 
 
 def _unreadable(error):

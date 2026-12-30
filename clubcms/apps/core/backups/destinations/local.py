@@ -4,7 +4,7 @@ import errno
 import os
 import secrets
 import shutil
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 from apps.core.backups.destinations import NAME, Destination, Stored
@@ -12,6 +12,9 @@ from apps.core.backups.problems import BackupError, Problem
 
 PARTIAL = ".partial"
 BLOCK = 1024 * 1024
+# Copies and restores leave free a tenth of the disk, where the database often is too, but
+# not more bytes than these.
+RESERVE = 10 * 1024**3
 
 
 @contextmanager
@@ -24,6 +27,12 @@ def disk_errors():
         raise BackupError(
             Problem.DISK if full else Problem.OTHER, errno.errorcode.get(error.errno, "OSError")
         ) from error
+
+
+def room(folder):
+    """The bytes that a copy or a restore may write on this disk."""
+    disk = shutil.disk_usage(folder)
+    return disk.free - min(disk.total // 10, RESERVE)
 
 
 class LocalFolder(Destination):
@@ -96,10 +105,17 @@ class LocalFolder(Destination):
     def clean(self):
         """Remove what a run that was killed left behind. Only while nobody else writes."""
         for path in self.folder.rglob(f"*{PARTIAL}"):
-            path.unlink(missing_ok=True)
+            with suppress(OSError):
+                path.unlink()
+
+    def room(self):
+        return room(self._disk())
 
     def free_space(self):
+        return shutil.disk_usage(self._disk()).free
+
+    def _disk(self):
         folder = self.folder
         while not folder.exists():
             folder = folder.parent
-        return shutil.disk_usage(folder).free
+        return folder
