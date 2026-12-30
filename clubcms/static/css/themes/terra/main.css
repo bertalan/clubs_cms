@@ -20,12 +20,17 @@
   --color-text-primary: #1a1a1a;
   --color-text-muted: #555555;
   --color-border: rgba(45, 59, 45, 0.4);
+  --color-border-control: var(--club-border-control, rgba(45, 59, 45, 0.65));
   --color-surface-muted: #FAF7F2;
+  --color-success-ink: #016F30;
+  --color-danger-ink: #B91C1C;
+  --color-federated-ink: #944A06;
   --color-focus-ring: #AB4201;
   --focus-halo: 0 0 0 2px #FFFFFF;
 
   /* What is written on each colour, and the colour as it writes on the page */
   --color-on-primary: var(--club-on-primary, #FFFFFF);
+  --color-accent-band: var(--club-accent-band, #8E7104);
   --color-on-secondary: var(--club-on-secondary, #FFFFFF);
   --color-on-accent: var(--club-on-accent, #2D3B2D);
   --color-primary-ink: var(--club-primary-ink, #2D3B2D);
@@ -35,8 +40,8 @@
   --color-link-hover: var(--color-primary-ink);
 
   --footer-bg: var(--color-primary);
-  --footer-fg: color-mix(in srgb, var(--color-on-primary) 80%, transparent);
-  --footer-link: color-mix(in srgb, var(--color-on-primary) 70%, transparent);
+  --footer-fg: var(--club-on-primary, color-mix(in srgb, var(--color-on-primary) 80%, transparent));
+  --footer-link: var(--club-on-primary, color-mix(in srgb, var(--color-on-primary) 70%, transparent));
   --footer-muted: var(--club-on-primary, #9BA29B);
 
   /* ── Font stacks ── */
@@ -161,21 +166,21 @@ a:hover {
 .site-nav__logo {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .site-nav__logo span {
-  color: var(--color-accent);
+  color: var(--color-accent-on-primary);
 }
 
 .site-nav__links {
   display: none;
   gap: 2rem;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
 }
 
 .site-nav__links a {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
   font-size: 0.9rem;
   font-weight: 600;
   transition: color var(--terra-transition);
@@ -183,7 +188,7 @@ a:hover {
 
 .site-nav__links a:hover,
 .site-nav__links a.active {
-  color: var(--color-accent);
+  color: var(--color-accent-on-primary);
 }
 
 .site-nav .site-nav__cta {
@@ -202,7 +207,7 @@ a:hover {
 }
 
 .site-nav__toggle {
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 @media (min-width: 768px) {
@@ -270,7 +275,7 @@ a:hover {
 
 .site-footer__list a:hover,
 .site-footer__address a:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-on-primary);
 }
 
 .site-footer__label {
@@ -300,7 +305,7 @@ a:hover {
 }
 
 .site-footer__social a:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-on-primary);
   background: rgba(255, 255, 255, 0.15);
 }
 
@@ -310,7 +315,7 @@ a:hover {
   transition: color var(--terra-transition);
 }
 .site-footer__feeds a:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-on-primary);
 }
 
 /* --------------------------------------------------------------------------
@@ -325,7 +330,7 @@ a:hover {
   justify-content: center;
   min-height: 60vh;
   overflow: hidden;
-  color: var(--color-on-primary);
+  color: #fff;
   background: var(--color-primary);
 }
 
@@ -451,7 +456,7 @@ a:hover {
 .block-hero-banner .btn-secondary:hover,
 .block-hero-video .btn-secondary:hover {
   background: #fff;
-  color: var(--color-primary);
+  color: var(--color-primary-on-white);
 }
 
 /* --------------------------------------------------------------------------
@@ -570,6 +575,7 @@ a:hover {
 
 .home-partners__card {
   background: var(--terra-paper);
+  border: 1px solid var(--color-border-control);
   border-top: 4px solid var(--color-accent);
   box-shadow: var(--terra-shadow);
   transition: transform var(--terra-transition), box-shadow var(--terra-transition);
@@ -598,15 +604,25 @@ a:hover {
   letter-spacing: 0.08em;
 }
 
+/* The focus mark on the main colour of a club has the colour of the text there */
+.site-nav :focus-visible,
+.site-footer :focus-visible {
+  outline-color: var(--club-on-primary, var(--color-focus-ring));
+}
+.site-nav__dropdown-menu a:focus-visible,
+.site-nav__lang-menu a:focus-visible {
+  outline-color: var(--color-focus-ring);
+}
+
 /* Partner-card visual — terra */
 .partner-card__visual {
   background-color: var(--color-primary);
   border-bottom: 4px solid var(--color-accent);
 }
 
-.partner-card:nth-child(4n+2) .partner-card__visual { background-color: #3a4a2d; }
-.partner-card:nth-child(4n+3) .partner-card__visual { background-color: #4a3a2d; }
-.partner-card:nth-child(4n+4) .partner-card__visual { background-color: #2d4a3a; }
+.partner-card:nth-child(4n+2) .partner-card__visual { background-color: #3a4a2d; --partner-ink: #fff; }
+.partner-card:nth-child(4n+3) .partner-card__visual { background-color: #4a3a2d; --partner-ink: #fff; }
+.partner-card:nth-child(4n+4) .partner-card__visual { background-color: #2d4a3a; --partner-ink: #fff; }
 
 .partner-card__logo-img {
   filter: drop-shadow(0 3px 8px rgba(0,0,0,0.25));
@@ -674,6 +690,7 @@ a:hover {
 
 .page-home__spotlight-cta {
   padding: 1.5rem;
+  --color-focus-ring: var(--color-on-primary);
   background: var(--color-primary);
   color: var(--color-on-primary);
   border-left: 4px solid var(--color-accent);
@@ -877,7 +894,7 @@ a:hover {
 
 .block-cta[data-style="primary"] h2,
 .block-cta[data-style="primary"] h3 {
-  color: #fff;
+  color: inherit;
 }
 
 .block-cta__title {
@@ -1129,12 +1146,13 @@ a:hover {
   border-radius: var(--terra-radius);
   text-align: center;
   background: var(--color-primary);
+  --color-focus-ring: var(--color-on-primary);
   color: var(--color-on-primary);
 }
 
 .block-newsletter-signup h2,
 .block-newsletter-signup h3 {
-  color: #fff;
+  color: inherit;
 }
 
 .block-newsletter-signup__form {
@@ -1150,10 +1168,10 @@ a:hover {
   flex: 1;
   min-width: 180px;
   padding: 0.675rem 0.875rem;
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  border: 2px solid color-mix(in srgb, currentColor 80%, transparent);
   border-radius: var(--terra-radius-sm);
   background: transparent;
-  color: #fff;
+  color: inherit;
   font-size: 0.95rem;
 }
 
@@ -1526,7 +1544,7 @@ a:hover {
 .block-section[data-bg="alt"]         { background: var(--color-surface-alt); }
 .block-section[data-bg="primary"]     { background: var(--color-primary); color: var(--color-on-primary); }
 .block-section[data-bg="primary"] h2,
-.block-section[data-bg="primary"] h3  { color: #fff; }
+.block-section[data-bg="primary"] h3  { color: inherit; }
 
 .block-section[data-padding="sm"]     { padding: 1.5rem 0; }
 .block-section[data-padding="md"]     { padding: 3rem 0; }
@@ -1684,12 +1702,12 @@ a:hover {
    Places pages – Terra overrides
    -------------------------------------------------------------------------- */
 .place-card {
-  border: 1px solid rgba(45, 59, 45, 0.15);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--terra-radius);
 }
 
 .place-card:hover {
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-ink);
 }
 
 .place-card__badge {
@@ -1762,6 +1780,10 @@ a:hover {
   --color-text-primary: #E0DDD5;
   --color-text-muted: #A8A393;
   --color-border: rgba(255, 255, 255, 0.2);
+  --color-border-control: var(--club-border-control, rgba(255, 255, 255, 0.39));
+  --color-success-ink: #22C55E;
+  --color-danger-ink: #F87171;
+  --color-federated-ink: #FFB74D;
   --color-focus-ring: #F2C94C;
 
   --color-primary-ink: var(--club-primary-ink, #E0DDD5);
@@ -1830,7 +1852,7 @@ a:hover {
 .block-card__badge { display: inline-block; background: var(--color-primary); color: var(--color-on-primary); padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; position: absolute; top: 0.75rem; left: 0.75rem; border-radius: var(--radius, 4px); z-index: 1; }
 .block-card { position: relative; }
 
-.block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark, var(--color-accent, #333))); color: var(--color-on-primary); }
+.block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-accent-band)); color: var(--color-on-primary); }
 .block-cta[data-style="gradient"] .btn { background: #fff; color: var(--color-primary-on-white); }
 
 /* ==========================================================================
@@ -1972,7 +1994,7 @@ a:hover {
   width: 100%;
   padding: 0.875rem 1rem;
   background: var(--color-surface-alt);
-  border: 1px solid rgba(45, 59, 45, 0.2);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--terra-radius-sm);
   color: var(--color-text-primary);
   font-size: 1rem;
@@ -2020,7 +2042,7 @@ a:hover {
   border: 1px solid rgba(34, 197, 94, 0.2);
   border-radius: var(--terra-radius);
   text-align: center;
-  color: #16A34A;
+  color: var(--color-success-ink);
 }
 
 .page-contact__submit {
@@ -2318,16 +2340,16 @@ a:hover {
 .site-nav__user-toggle,
 .site-nav__login,
 .site-nav__search-toggle {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
   font-weight: 500;
 }
 .site-nav__dropdown-toggle:hover,
 .site-nav__user-toggle:hover,
 .site-nav__login:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-on-primary);
 }
 .site-nav__dropdown-arrow {
-  opacity: 0.7;
+  opacity: 0.8;
 }
 /* Dropdown menu panel - light background for readability */
 .site-nav__dropdown-menu {
@@ -2345,13 +2367,13 @@ a:hover {
 }
 /* Language switcher */
 .site-nav__lang-toggle {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
   border-color: rgba(255, 255, 255, 0.2);
   border-radius: 0;
 }
 .site-nav__lang-toggle:hover,
 .site-nav__lang-toggle:focus-visible {
-  color: #fff;
+  color: var(--color-on-primary);
   background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.4);
 }
@@ -2367,9 +2389,10 @@ a:hover {
 .site-nav__lang-menu .site-nav__lang-link:hover,
 .site-nav__lang-menu .site-nav__lang-link:focus-visible {
   background: var(--color-surface, #E8DFD0);
+  color: var(--color-primary-ink);
 }
 .site-nav__lang-menu .site-nav__lang-link.active {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 .auth-card {
   border-width: 2px;
@@ -2829,7 +2852,7 @@ a:hover {
 .register-form select,
 .register-form textarea {
   border-radius: 4px;
-  border: 2px solid rgba(45, 59, 45, 0.25);
+  border: 2px solid var(--color-border-control);
 }
 
 .register-form input:focus,
@@ -3043,7 +3066,7 @@ a:hover {
   display: flex;
   gap: 1.5rem;
   padding: 2rem;
-  background: linear-gradient(135deg, var(--color-primary, #2D5016) 0%, var(--color-accent, #4A7023) 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent-band) 100%);
 }
 
 .page-profile__avatar-container {
@@ -3071,20 +3094,20 @@ a:hover {
 .page-profile__info {
   flex: 1;
   min-width: 0;
-  color: #FFFFFF;
+  color: var(--color-on-primary);
 }
 
 .page-profile__name {
   font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 700;
-  color: #FFFFFF;
+  color: var(--color-on-primary);
   margin: 0 0 0.75rem 0;
 }
 
 .page-profile__badge {
   display: inline-flex;
-  background: rgba(255, 255, 255, 0.2);
-  color: #FFFFFF;
+  background: var(--club-on-primary, rgba(255, 255, 255, 0.2));
+  color: var(--club-primary, #FFFFFF);
   padding: 0.25rem 0.75rem;
   font-size: 0.75rem;
   font-weight: 700;
@@ -3099,7 +3122,7 @@ a:hover {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--color-on-primary);
   margin: 0;
 }
 
@@ -3871,7 +3894,7 @@ a:hover {
 }
 .contribution-card {
   background: var(--terra-paper);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--color-border-control);
   border-radius: 8px;
   transition: all 0.2s ease;
 }
@@ -3896,7 +3919,7 @@ a:hover {
 }
 .dark-mode .contribution-card {
   background: var(--color-surface);
-  border-color: rgba(255, 255, 255, 0.1);
+  border-color: var(--color-border-control);
 }
 .dark-mode .contribution-card__note {
   background: rgba(255, 255, 255, 0.05);
