@@ -11,10 +11,13 @@ from time import monotonic
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.mail import EmailMultiAlternatives, get_connection
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.utils.translation import gettext, override
+from django.utils.translation import gettext, gettext_noop, override
+from django_q.tasks import async_task
 
 from .models import NotificationQueue, PushSubscription
 from .services import (
@@ -109,163 +112,105 @@ def process_notification_queue():
 
 
 # ---------------------------------------------------------------------------
-# Daily digest (runs daily at 07:00)
+# Digests (daily at 07:00, weekly on Monday at 07:00)
 # ---------------------------------------------------------------------------
 
 
-def send_daily_digest():
-    """
-    Compile and send daily digest emails for users with
-    ``digest_frequency='daily'``.
+def send_daily_digest(user_ids=None):
+    """Send the waiting notifications in one email, if ``digest_frequency='daily'``."""
+    return _send_digests("daily", gettext_noop("Daily digest - {date}"), 50, user_ids)
 
-    Gathers all pending email notifications for these users and sends
-    them as a single digest email.
-    """
-    from django.core.mail import EmailMultiAlternatives
-    from django.utils.html import strip_tags
 
-    skip_old_notifications()
-    now = timezone.now()
-
-    # Find users with daily digest preference and pending notifications
-    users_with_pending = (
-        NotificationQueue.objects.filter(
-            status="pending",
-            channel="email",
-            recipient__digest_frequency="daily",
-        )
-        .values_list("recipient", flat=True)
-        .distinct()
+def send_weekly_digest(user_ids=None):
+    """The same for ``digest_frequency='weekly'``."""
+    return _send_digests(
+        "weekly", gettext_noop("Weekly digest - {date}"), 100, user_ids
     )
 
+
+def _send_digests(frequency, subject, limit, user_ids):
+    """
+    Send one digest of at most ``limit`` notifications to each member.
+
+    The worker kills a job that is too slow, so a run stops before and a new task
+    goes on with ``user_ids``, the members who are left.
+    """
+    skip_old_notifications()
+    if user_ids is None:
+        user_ids = (
+            User.objects.filter(
+                is_active=True,
+                digest_frequency=frequency,
+                notifications__channel="email",
+                notifications__status="pending",
+            )
+            .exclude(email="")
+            .order_by("pk")
+            .values_list("pk", flat=True)
+            .distinct()
+        )
+    left = list(user_ids)
+    deadline = monotonic() + settings.Q_CLUSTER["timeout"] / 2
     sent_count = 0
-    for user_id in users_with_pending:
-        try:
-            user = User.objects.get(pk=user_id, is_active=True)
-            if not user.email:
-                continue
-
-            notifications = list(
-                NotificationQueue.objects.filter(
-                    recipient=user,
-                    channel="email",
-                    status="pending",
-                ).order_by("-created_at")[:50]
-            )
-
-            if not notifications:
-                continue
-
-            with override(get_email_language(user)):
-                html_body = build_digest_html(user, notifications)
-                subject = gettext("Daily digest - {date}").format(
-                    date=date_format(timezone.localdate(now))
-                )
-            text_lines = [f"- {n.title}: {n.body}" for n in notifications]
-            text_body = "\n".join(text_lines)
-
-            site_name = getattr(
-                settings, "WAGTAIL_SITE_NAME", "Club CMS"
-            )
-            msg = EmailMultiAlternatives(
-                subject=f"[{site_name}] {subject}",
-                body=text_body,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                to=[user.email],
-            )
-            msg.attach_alternative(html_body, "text/html")
-            msg.send(fail_silently=False)
-
-            # Mark all as sent
-            NotificationQueue.objects.filter(
-                pk__in=[n.pk for n in notifications]
-            ).update(status="sent", sent_at=now)
-
+    while left and monotonic() < deadline:
+        user = User.objects.filter(pk=left[0], is_active=True).first()
+        if user and _send_digest(user, subject, limit):
             sent_count += 1
+        del left[0]
+    if left:
+        async_task(f"{__name__}.send_{frequency}_digest", left)
 
-        except Exception as exc:
-            logger.exception("Failed to send daily digest for user %s: %s", user_id, exc)
-
-    logger.info("Daily digests sent: %d", sent_count)
+    logger.info("%s digests sent: %d, left: %d", frequency, sent_count, len(left))
     return {"digests_sent": sent_count}
 
 
-# ---------------------------------------------------------------------------
-# Weekly digest (runs Monday at 07:00)
-# ---------------------------------------------------------------------------
-
-
-def send_weekly_digest():
-    """
-    Compile and send weekly digest emails for users with
-    ``digest_frequency='weekly'``.
-    """
-    from django.core.mail import EmailMultiAlternatives
-
-    skip_old_notifications()
-    now = timezone.now()
-
-    users_with_pending = (
-        NotificationQueue.objects.filter(
-            status="pending",
-            channel="email",
-            recipient__digest_frequency="weekly",
-        )
-        .values_list("recipient", flat=True)
-        .distinct()
+def _send_digest(user, subject, limit):
+    """Returns whether the email left."""
+    pending = NotificationQueue.objects.filter(
+        recipient=user, channel="email", status="pending"
     )
-
-    sent_count = 0
-    for user_id in users_with_pending:
-        try:
-            user = User.objects.get(pk=user_id, is_active=True)
-            if not user.email:
-                continue
-
+    if not pending.exists():
+        return False
+    # If the mail server does not answer this raises before any notification is used
+    # up, and the worker tries the job again.
+    with get_connection() as connection:
+        with transaction.atomic():
             notifications = list(
-                NotificationQueue.objects.filter(
-                    recipient=user,
-                    channel="email",
-                    status="pending",
-                ).order_by("-created_at")[:100]
+                pending.select_for_update(skip_locked=True).order_by("-created_at")[
+                    :limit
+                ]
             )
-
-            if not notifications:
-                continue
-
-            with override(get_email_language(user)):
-                html_body = build_digest_html(user, notifications)
-                subject = gettext("Weekly digest - {date}").format(
-                    date=date_format(timezone.localdate(now))
-                )
-            text_lines = [f"- {n.title}: {n.body}" for n in notifications]
-            text_body = "\n".join(text_lines)
-
-            site_name = getattr(
-                settings, "WAGTAIL_SITE_NAME", "Club CMS"
+            taken = NotificationQueue.objects.filter(
+                pk__in=[notification.pk for notification in notifications]
             )
-            msg = EmailMultiAlternatives(
-                subject=f"[{site_name}] {subject}",
-                body=text_body,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                to=[user.email],
-            )
-            msg.attach_alternative(html_body, "text/html")
-            msg.send(fail_silently=False)
-
-            NotificationQueue.objects.filter(
-                pk__in=[n.pk for n in notifications]
-            ).update(status="sent", sent_at=now)
-
-            sent_count += 1
-
+            # Before the email leaves: if the worker stops now the digest can be
+            # lost, but it is never sent twice.
+            taken.update(status="sent", sent_at=timezone.now())
+        if not notifications:
+            return False
+        try:
+            _digest_email(user, notifications, subject, connection).send()
         except Exception as exc:
-            logger.exception(
-                "Failed to send weekly digest for user %s: %s", user_id, exc
-            )
+            logger.exception("Failed to send the digest of user %s", user.pk)
+            taken.update(status="failed", sent_at=None, error_message=str(exc)[:1000])
+            return False
+    return True
 
-    logger.info("Weekly digests sent: %d", sent_count)
-    return {"digests_sent": sent_count}
+
+def _digest_email(user, notifications, subject, connection):
+    with override(get_email_language(user)):
+        html_body = build_digest_html(user, notifications)
+        subject = gettext(subject).format(date=date_format(timezone.localdate()))
+    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS")
+    msg = EmailMultiAlternatives(
+        subject=f"[{site_name}] {subject}",
+        body="\n".join(f"- {n.title}: {n.body}" for n in notifications),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[user.email],
+        connection=connection,
+    )
+    msg.attach_alternative(html_body, "text/html")
+    return msg
 
 
 # ---------------------------------------------------------------------------

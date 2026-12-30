@@ -16,6 +16,7 @@ from django.contrib.auth import get_user_model
 from django.core.mail import EmailMultiAlternatives
 from django.db.models import Q
 from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.translation import gettext_lazy as _
@@ -259,12 +260,11 @@ def build_email_html(notification):
     """
     Render the HTML version of an email notification.
     """
-    unsubscribe_token = generate_unsubscribe_token(
-        notification.recipient, notification.notification_type
-    )
     context = {
         "notification": notification,
-        "unsubscribe_token": unsubscribe_token,
+        "unsubscribe_url": get_unsubscribe_url(
+            notification.recipient, notification.notification_type
+        ),
         "site_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
         "base_url": getattr(settings, "WAGTAILADMIN_BASE_URL", ""),
     }
@@ -275,9 +275,6 @@ def build_digest_html(user, notifications):
     """
     Render the HTML for a digest email containing multiple notifications.
     """
-    # Use a single unsubscribe token for digest (generic type "digest")
-    unsubscribe_token = generate_unsubscribe_token(user, "news_published")
-
     # Resolve NotificationsPage URL (Wagtail page)
     from apps.notifications.models import NotificationsPage
 
@@ -291,7 +288,8 @@ def build_digest_html(user, notifications):
     context = {
         "user": user,
         "notifications": notifications,
-        "unsubscribe_token": unsubscribe_token,
+        # A digest has one link, for the news
+        "unsubscribe_url": get_unsubscribe_url(user, "news_published"),
         "site_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
         "base_url": base_url,
         "history_url": history_url,
@@ -324,13 +322,8 @@ def send_email_notification(notification):
     try:
         with override(get_email_language(user)):
             html_body = build_email_html(notification)
+            unsubscribe_url = get_unsubscribe_url(user, notification.notification_type)
         text_body = strip_tags(notification.body)
-
-        unsubscribe_token = generate_unsubscribe_token(
-            user, notification.notification_type
-        )
-        base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "")
-        unsubscribe_url = f"{base_url}/notifications/unsubscribe/{unsubscribe_token}/"
 
         msg = EmailMultiAlternatives(
             subject=notification.title,
@@ -484,6 +477,20 @@ def generate_unsubscribe_token(user, notification_type):
         defaults={"token": token},
     )
     return token
+
+
+def get_unsubscribe_url(user, notification_type):
+    """
+    Full address of the unsubscribe page, in the active language.
+
+    With the language and the translated path, because an address without them is
+    a redirect, or does not exist for a browser in Italian.
+    """
+    path = reverse(
+        "notifications:unsubscribe",
+        args=[generate_unsubscribe_token(user, notification_type)],
+    )
+    return getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/") + path
 
 
 def verify_unsubscribe_token(token):

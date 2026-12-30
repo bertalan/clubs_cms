@@ -1686,20 +1686,24 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
         if registration.user:
             try:
+                from django.utils.formats import date_format
+
                 from apps.notifications.services import create_notification
 
                 create_notification(
                     notification_type="payment_instructions",
-                    title=str(_("Payment instructions: {event}")).format(
+                    title=lambda: _("Payment instructions: {event}").format(
                         event=registration.event.title,
                     ),
-                    body=str(
-                        _("Please complete the bank transfer of \u20ac{amount} "
-                          "with reference {ref} by {expires}.")
+                    body=lambda: _(
+                        "Please complete the bank transfer of \u20ac{amount} "
+                        "with reference {ref} by {expires}."
                     ).format(
                         amount=registration.payment_amount,
                         ref=registration.payment_reference,
-                        expires=registration.payment_expires_at.strftime("%d/%m/%Y"),
+                        expires=date_format(
+                            timezone.localtime(registration.payment_expires_at)
+                        ),
                     ),
                     url=self.url + self.reverse_subpage("bank_transfer_instructions", args=[str(registration.pk)]),
                     recipients=[registration.user],

@@ -12,12 +12,12 @@ from urllib.parse import urlparse
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import render
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import View
-from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView
 
 from .models import (
@@ -36,11 +36,15 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
-@method_decorator(csrf_protect, name="post")
+@method_decorator(csrf_exempt, name="dispatch")
 class UnsubscribeView(TemplateView):
     """
-    GET: Show confirmation page with masked email.
-    POST: Process unsubscribe and redirect to success.
+    Turn off one type of notification with the link of an email, without signing in.
+
+    GET changes nothing: it asks for a confirmation. POST has no CSRF check, because
+    mail programs send it without cookies (RFC 8058). The proof is the token, an HMAC
+    made with SECRET_KEY that only the recipient has, and it can only unsubscribe.
+    The answer is not a redirect, because mail programs do not follow it.
     """
 
     template_name = "notifications/unsubscribe.html"
@@ -86,20 +90,11 @@ class UnsubscribeView(TemplateView):
             "User %s unsubscribed from %s via token", user.pk, notification_type
         )
 
-        if not pref_field:
-            # The page must not say that the account settings can undo it.
-            return render(
-                request,
-                "notifications/unsubscribe_success.html",
-                {"without_preference": True},
-            )
-        return redirect("notifications:unsubscribe_success")
-
-
-class UnsubscribeSuccessView(TemplateView):
-    """Simple success page after unsubscribe."""
-
-    template_name = "notifications/unsubscribe_success.html"
+        return render(
+            request,
+            "notifications/unsubscribe_success.html",
+            {"without_preference": not pref_field},
+        )
 
 
 # ---------------------------------------------------------------------------

@@ -38,9 +38,9 @@ def test_the_unsubscribe_link_opens_its_page(client, settings):
     (notification,) = create_notification(
         "news_published", "Ride", "Body", "", [ClubUserFactory()], ["email"]
     )
-    (path,) = re.findall(r'href="(/notifications/[^"]+)"', build_email_html(notification))
+    (path,) = re.findall(r'href="([^"]+/unsubscribe/[^"]+)"', build_email_html(notification))
 
-    response = client.get(path, follow=True)
+    response = client.get(path)
 
     assert response.status_code == 200
     assert "Confirm unsubscribe" in response.content.decode()

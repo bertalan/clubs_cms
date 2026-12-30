@@ -16,11 +16,6 @@ urlpatterns = [
         views.UnsubscribeView.as_view(),
         name="unsubscribe",
     ),
-    path(
-        _("unsubscribe/success/"),
-        views.UnsubscribeSuccessView.as_view(),
-        name="unsubscribe_success",
-    ),
     # Push subscription management (login required)
     path(
         "push/subscribe/",
