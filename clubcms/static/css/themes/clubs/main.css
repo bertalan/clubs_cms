@@ -19,12 +19,12 @@
   --color-surface-alt: #1A1A1A;
   --color-text-primary: #FFFFFF;
   --color-text-muted: #A0A0A0;
-  --color-border: rgba(255, 255, 255, 0.1);
+  --color-border: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
   --color-border-control: var(--club-border-control, rgba(255, 255, 255, 0.38));
   --color-focus-ring: #E84656;
-  --color-success-ink: #22C55E;
-  --color-danger-ink: #F87171;
-  --color-federated-ink: #FFB74D;
+  --color-success-ink: var(--club-success-ink, #22C55E);
+  --color-danger-ink: var(--club-danger-ink, #F87171);
+  --color-federated-ink: var(--club-federated-ink, #FFB74D);
 
   /* What is written on each colour, and the colour as it writes on the page */
   --color-on-primary: var(--club-on-primary, #FFFFFF);
@@ -48,8 +48,18 @@
   --clubs-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
   --clubs-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.5);
   --clubs-transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  --clubs-border: 1px solid rgba(255, 255, 255, 0.1);
-  color-scheme: dark;
+  --clubs-border: 1px solid var(--color-border);
+  /* The theme is dark, but the page is light if the club says so. What stands on the page
+     is made from --color-text-primary and --color-surface, not from white and black. */
+  color-scheme: var(--club-color-scheme, dark);
+}
+
+/* The shadows for a dark page are too heavy on a light one, and reach the text nearby */
+@supports (color: light-dark(#FFFFFF, #000000)) {
+  :root {
+    --clubs-shadow: 0 4px 20px light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.3));
+    --clubs-shadow-lg: 0 12px 40px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.5));
+  }
 }
 
 :where(input, button, textarea, select) {
@@ -133,13 +143,13 @@ a:hover {
 
 .btn-secondary {
   background: transparent;
-  color: #fff;
-  border: 2px solid #fff;
+  color: var(--color-text-primary);
+  border: 2px solid var(--color-text-primary);
 }
 
 .btn-secondary:hover {
-  background: #fff;
-  color: var(--color-primary-on-white);
+  background: var(--color-text-primary);
+  color: var(--color-surface);
 }
 
 .btn--secondary {
@@ -164,8 +174,8 @@ a:hover {
 }
 
 .btn-dark:hover {
-  background: #fff;
-  color: var(--color-primary);
+  background: var(--color-text-primary);
+  color: var(--color-surface);
 }
 
 /* Focus ring — red-based shadow to match theme accent */
@@ -430,6 +440,9 @@ a:hover {
 .block-hero-slider,
 .block-hero-banner,
 .block-hero-video {
+  /* A photo under a black layer, also when the page of the club is light */
+  --color-surface: #0A0A0A;
+  --color-text-primary: #FFFFFF;
   position: relative;
   display: flex;
   align-items: center;
@@ -597,14 +610,14 @@ a:hover {
 .block-hero-slider__dot {
   width: 3px;
   height: 24px;
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.5);
   border: none;
   cursor: pointer;
   transition: all var(--clubs-transition);
 }
 
 .block-hero-slider__dot.active {
-  background: var(--color-secondary);
+  background: var(--color-secondary-on-black);
   height: 36px;
 }
 
@@ -782,8 +795,8 @@ a:hover {
 }
 
 .home-events__viewall:hover {
-  color: #fff;
-  border-color: #fff;
+  color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
 }
 
 .home-events__card-image img {
@@ -802,7 +815,7 @@ a:hover {
 .home-events__card {
   gap: 1rem;
   padding-bottom: 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-primary) 12%, transparent);
 }
 
 .page-home__card-body {
@@ -818,7 +831,7 @@ a:hover {
 }
 
 .home-events__card-text {
-  color: rgba(255, 255, 255, 0.72);
+  color: color-mix(in srgb, var(--color-text-primary) 72%, transparent);
 }
 
 .home-events__card:hover .home-events__card-title {
@@ -848,8 +861,8 @@ a:hover {
 }
 
 .home-partners__viewall:hover {
-  color: #fff;
-  border-color: #fff;
+  color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
 }
 
 .home-partners__grid {
@@ -969,7 +982,7 @@ a:hover {
 }
 
 .block-card:hover {
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: color-mix(in srgb, var(--color-text-primary) 30%, transparent);
   transform: scale(1.02);
   box-shadow: var(--clubs-shadow-lg);
 }
@@ -1030,8 +1043,8 @@ a:hover {
 }
 
 .block-card__link:hover {
-  color: #fff;
-  border-color: #fff;
+  color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
 }
 
 /* --------------------------------------------------------------------------
@@ -1300,7 +1313,7 @@ a:hover {
 .block-team-grid__grid {
   display: grid;
   gap: 2rem;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
 }
 
 .block-team-member {
@@ -1379,7 +1392,7 @@ a:hover {
 
 .block-newsletter-signup__input {
   flex: 1;
-  min-width: 200px;
+  min-width: min(100%, 200px);
   padding: 0.875rem 1rem;
   border: 1px solid color-mix(in srgb, currentColor 80%, transparent);
   background: rgba(255, 255, 255, 0.1);
@@ -1460,7 +1473,7 @@ a:hover {
   margin: 0 auto 1rem;
   display: block;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
 }
 
 .block-partners-grid__name {
@@ -1861,7 +1874,7 @@ a:hover {
 }
 
 .block-tabs__tab.active {
-  color: #fff;
+  color: var(--color-text-primary);
 }
 
 .block-tabs__tab.active::after {
@@ -1939,7 +1952,7 @@ a:hover {
 }
 
 .block-divider[data-style="line"]        { border-top: var(--clubs-border); }
-.block-divider[data-style="dashed"]      { border-top: 2px dashed rgba(255, 255, 255, 0.1); }
+.block-divider[data-style="dashed"]      { border-top: 2px dashed color-mix(in srgb, var(--color-text-primary) 10%, transparent); }
 .block-divider[data-style="dots"]::after {
   content: '\2022 \2022 \2022';
   display: block;
@@ -2011,10 +2024,10 @@ a:hover {
   border: var(--clubs-border);
 }
 
-.block-route__difficulty[data-level="easy"]     { color: #22C55E; border-color: #22C55E; }
-.block-route__difficulty[data-level="moderate"] { color: #F59E0B; border-color: #F59E0B; }
+.block-route__difficulty[data-level="easy"]     { color: var(--club-success-ink, #22C55E); border-color: #22C55E; }
+.block-route__difficulty[data-level="moderate"] { color: var(--club-warning-ink, #F59E0B); border-color: #F59E0B; }
 .block-route__difficulty[data-level="hard"]     { color: var(--color-secondary-ink); border-color: var(--color-secondary); }
-.block-route__difficulty[data-level="expert"]   { color: #A855F7; border-color: #A855F7; }
+.block-route__difficulty[data-level="expert"]   { color: color-mix(in srgb, #AC5DF7, var(--club-text, #AC5DF7) 40%); border-color: #A855F7; }
 
 .block-route__map {
   overflow: hidden;
@@ -2045,7 +2058,7 @@ a:hover {
 }
 
 .block-route__waypoint:hover {
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: color-mix(in srgb, var(--color-text-primary) 30%, transparent);
 }
 
 .block-route__waypoint-marker {
@@ -2174,7 +2187,7 @@ a:hover {
 /* Auth form inputs on dark background */
 .auth-card {
   background: var(--color-surface-alt);
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: color-mix(in srgb, var(--color-text-primary) 15%, transparent);
 }
 .auth-card input[type="text"],
 .auth-card input[type="email"],
@@ -2210,7 +2223,7 @@ a:hover {
 /* Pricing cards dark overrides */
 .pricing-card {
   background: var(--color-surface-alt);
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: color-mix(in srgb, var(--color-text-primary) 15%, transparent);
 }
 .pricing-card--active {
   border-color: var(--color-secondary);
@@ -2223,7 +2236,7 @@ a:hover {
   background: var(--color-secondary);
 }
 .pricing-card__features li::before {
-  color: #22c55e;
+  color: var(--club-success-ink, #22C55E);
 }
 
 /* --------------------------------------------------------------------------
@@ -2294,6 +2307,7 @@ html.dark-mode {
 }
 
 .page-home__spotlight-copy-inner {
+  --color-text-primary: #FFFFFF;
   padding: clamp(2rem, 4vw, 3.5rem);
   background: linear-gradient(135deg, rgba(12, 12, 12, 0.97), rgba(28, 28, 28, 0.92));
   color: #fff;
@@ -2314,7 +2328,7 @@ html.dark-mode {
 .page-home__spotlight-stats {
   padding: 1.4rem;
   background: var(--color-surface);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-primary) 12%, transparent);
 }
 
 .page-home__spotlight-stats-title {
@@ -2328,7 +2342,7 @@ html.dark-mode {
 .page-home__spotlight-stat {
   padding-top: 0.9rem;
   padding-bottom: 0.9rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-primary) 12%, transparent);
 }
 
 .page-home__spotlight-stat-value {
@@ -2337,7 +2351,7 @@ html.dark-mode {
 }
 
 .page-home__spotlight-stat-label {
-  color: rgba(255, 255, 255, 0.65);
+  color: color-mix(in srgb, var(--color-text-primary) 65%, transparent);
 }
 
 .page-home__spotlight-cta {
@@ -2368,11 +2382,11 @@ html.dark-mode {
 
 .dark-mode .page-home__spotlight-stats {
   background: var(--color-surface);
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
 }
 
 .dark-mode .page-home__spotlight-stat {
-  border-bottom-color: rgba(255, 255, 255, 0.08);
+  border-bottom-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
 }
 
 /* --------------------------------------------------------------------------
@@ -2436,8 +2450,10 @@ html.dark-mode {
   margin-bottom: 0;
 }
 
-.page-about__layout {
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem);
+@media (min-width: 1024px) {
+  .page-about__layout {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem);
+  }
 }
 
 .page-about__main {
@@ -2586,12 +2602,12 @@ html.dark-mode {
 }
 
 .page-events__toggle .btn[data-active] {
-  color: #fff;
+  color: var(--color-text-primary);
   border-bottom-color: var(--color-secondary);
 }
 
 .page-events__toggle .btn:hover {
-  color: #fff;
+  color: var(--color-text-primary);
   transform: none;
 }
 
@@ -2697,7 +2713,7 @@ html.dark-mode {
 }
 
 .event-card__badge[data-variant="past"] {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(10, 10, 10, 0.8);
   color: #fff;
 }
 
@@ -2728,7 +2744,7 @@ html.dark-mode {
 }
 
 .event-card__title a {
-  color: #fff;
+  color: var(--color-text-primary);
   transition: color var(--clubs-transition);
 }
 
@@ -2884,7 +2900,7 @@ html.dark-mode {
 }
 
 .page-event-detail__status[data-status="open"] {
-  color: #22C55E;
+  color: var(--club-success-ink, #22C55E);
   font-weight: 600;
 }
 
@@ -3098,8 +3114,8 @@ html.dark-mode {
 }
 
 .page-gallery__back-link:hover {
-  color: #fff;
-  border-color: #fff;
+  color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
 }
 
 .page-gallery__album-title {
@@ -3573,7 +3589,7 @@ html.dark-mode {
 }
 
 .page-card__content .membership-card__actions {
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
 }
 
 /* Membership Card - Dark Premium Style */
@@ -3614,7 +3630,7 @@ html.dark-mode {
 
 /* Plans */
 .page-card__plans {
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
 }
 
 .page-card__plans-title {
@@ -3626,18 +3642,18 @@ html.dark-mode {
 /* Dark Badge Overrides */
 .badge--warning {
   background: rgba(217, 119, 6, 0.2);
-  color: #FBBF24;
+  color: color-mix(in srgb, var(--club-warning-ink, #FBBF24) 75%, var(--club-text, #FBBF24));
 }
 .badge--success {
   background: rgba(34, 197, 94, 0.2);
-  color: #22C55E;
+  color: color-mix(in srgb, var(--club-success-ink, #22C55E) 75%, var(--club-text, #22C55E));
 }
 .badge--danger {
   background: rgba(239, 68, 68, 0.2);
-  color: #EF4444;
+  color: color-mix(in srgb, var(--color-danger-ink) 75%, var(--club-text, var(--color-danger-ink)));
 }
 .badge--muted {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
   color: var(--color-text-muted);
 }
 
@@ -3728,7 +3744,7 @@ html.dark-mode {
 }
 
 .news-card__title a {
-  color: #fff;
+  color: var(--color-text-primary);
   transition: color var(--clubs-transition);
 }
 
@@ -3775,7 +3791,7 @@ html.dark-mode {
 }
 
 .page-news-detail__nav-title {
-  color: #fff;
+  color: var(--color-text-primary);
   transition: color var(--clubs-transition);
 }
 
@@ -3884,14 +3900,14 @@ html.dark-mode {
 .pricing-card .btn-outline,
 .pricing-card .btn--outline {
   background: transparent;
-  color: #fff;
-  border: 2px solid rgba(255, 255, 255, 0.5);
+  color: var(--color-text-primary);
+  border: 2px solid color-mix(in srgb, var(--color-text-primary) 50%, transparent);
 }
 .pricing-card .btn-outline:hover,
 .pricing-card .btn--outline:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
   border-color: var(--color-secondary, #E53E3E);
-  color: var(--color-secondary-ink);
+  color: var(--color-accent-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -4194,7 +4210,7 @@ html.dark-mode {
 /* Search results page */
 .page-search {
   padding: 6rem 0;
-  background: var(--color-primary);
+  background: var(--color-surface);
 }
 
 .page-search__title {
@@ -4256,7 +4272,7 @@ html.dark-mode {
 .search-form__tab:hover {
   background: rgba(196, 30, 58, 0.2);
   border-color: var(--color-secondary);
-  color: #fff;
+  color: var(--color-text-primary);
 }
 
 .search-form__tab--active {
@@ -4281,9 +4297,7 @@ html.dark-mode {
 }
 
 .search-geo__btn {
-  background: var(--color-secondary);
-  border: 2px solid var(--color-secondary);
-  color: var(--color-on-secondary);
+  color: var(--color-text-primary);
   border-radius: 0;
   font-weight: 700;
   text-transform: uppercase;
@@ -4297,22 +4311,14 @@ html.dark-mode {
   gap: 0.5rem;
 }
 
-.search-geo__btn:hover {
+.search-geo .search-geo__btn:hover {
   background: var(--color-accent);
-  border-color: var(--color-accent);
   transform: scale(1.02);
   color: var(--color-on-accent);
 }
 
-.search-geo__btn--active {
-  background: #fff;
-  border-color: #fff;
-  color: var(--color-primary);
-}
-
-.search-geo__btn--active:hover {
+.search-geo .search-geo__btn--active:hover {
   background: var(--color-secondary);
-  border-color: var(--color-secondary);
   color: var(--color-on-secondary);
 }
 
@@ -4429,7 +4435,7 @@ html.dark-mode {
 }
 
 .search-result:hover {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: color-mix(in srgb, var(--color-text-primary) 20%, transparent);
   border-left-color: var(--color-secondary);
   transform: translateX(4px);
 }
@@ -4469,9 +4475,9 @@ html.dark-mode {
 }
 
 .search-result .search-result__type--page {
-  background: rgba(255, 255, 255, 0.1);
-  color: #D0D0D0;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  color: var(--club-text, #D0D0D0);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 20%, transparent);
 }
 
 .search-result__title {
@@ -4484,7 +4490,7 @@ html.dark-mode {
 .search-result__title a,
 .search-result__title a:link,
 .search-result__title a:visited {
-  color: #fff !important;
+  color: var(--color-text-primary) !important;
   text-decoration: none;
   transition: color var(--clubs-transition);
 }
@@ -4501,7 +4507,7 @@ html.dark-mode {
 }
 
 .search-result__excerpt {
-  color: #D0D0D0;
+  color: var(--club-text, #D0D0D0);
   line-height: 1.7;
   font-size: 0.9375rem;
   margin-bottom: 1rem;
@@ -4521,7 +4527,7 @@ html.dark-mode {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: #fff;
+  color: var(--color-text-primary);
   font-weight: 600;
 }
 
@@ -4553,7 +4559,7 @@ html.dark-mode {
   border: var(--clubs-border);
   padding: 3rem 2rem;
   text-align: center;
-  color: #D0D0D0;
+  color: var(--club-text, #D0D0D0);
 }
 
 /* ==========================================================================
@@ -4850,7 +4856,7 @@ html.dark-mode {
 }
 
 .page-registrations__table thead {
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
 }
 
 .page-registrations__table th {
@@ -4872,7 +4878,7 @@ html.dark-mode {
 }
 
 .page-registrations__row:hover {
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--color-text-primary) 2%, transparent);
 }
 
 .page-registrations__event-link {
@@ -4896,22 +4902,22 @@ html.dark-mode {
 .page-registrations .badge--confirmed,
 .page-registrations .badge--paid {
   background: rgba(16, 185, 129, 0.15);
-  color: #34D399;
+  color: color-mix(in srgb, var(--club-success-ink, #34D399) 75%, var(--club-text, #34D399));
 }
 
 .page-registrations .badge--pending {
   background: rgba(251, 191, 36, 0.15);
-  color: #FBBF24;
+  color: color-mix(in srgb, var(--club-warning-ink, #FBBF24) 75%, var(--club-text, #FBBF24));
 }
 
 .page-registrations .badge--cancelled {
   background: rgba(239, 68, 68, 0.15);
-  color: #F87171;
+  color: color-mix(in srgb, var(--club-danger-ink, #F87171) 75%, var(--club-text, #F87171));
 }
 
 .page-registrations .badge--waitlist {
   background: rgba(139, 92, 246, 0.15);
-  color: #A78BFA;
+  color: color-mix(in srgb, #A78BFA, var(--club-text, #A78BFA) 60%);
 }
 
 .page-registrations__pagination {
@@ -4920,7 +4926,7 @@ html.dark-mode {
   align-items: center;
   gap: 1.5rem;
   padding: 1.5rem;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--color-text-primary) 2%, transparent);
   border-top: var(--clubs-border);
 }
 
@@ -5067,12 +5073,12 @@ html.dark-mode {
 }
 
 .page-payment__iban {
-  color: #fff;
+  color: var(--color-text-primary);
   font-weight: 700;
 }
 
 .page-payment__reference-code {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
   color: var(--color-secondary-ink);
   border-radius: 0;
 }
@@ -5102,21 +5108,21 @@ html.dark-mode {
   background: rgba(59, 130, 246, 0.08);
   border: 1px solid rgba(59, 130, 246, 0.2);
   border-radius: 0;
-  color: #93C5FD;
+  color: var(--club-text, #93C5FD);
 }
 
 .page-payment__alert.alert-success {
   background: rgba(16, 185, 129, 0.08);
   border: 1px solid rgba(16, 185, 129, 0.2);
   border-radius: 0;
-  color: #34D399;
+  color: color-mix(in srgb, var(--club-success-ink, #34D399) 75%, var(--club-text, #34D399));
 }
 
 .page-payment__alert.alert-warning {
   background: rgba(251, 191, 36, 0.08);
   border: 1px solid rgba(251, 191, 36, 0.2);
   border-radius: 0;
-  color: #FBBF24;
+  color: color-mix(in srgb, var(--club-warning-ink, #FBBF24) 75%, var(--club-text, #FBBF24));
 }
 
 /* Footer */
@@ -5136,13 +5142,13 @@ html.dark-mode {
 .register-summary,
 .register-pricing {
   background: var(--color-surface-alt);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent);
   border-radius: 0;
   box-shadow: var(--clubs-shadow);
 }
 
 .register-fieldset__legend {
-  border-bottom-color: rgba(255, 255, 255, 0.1);
+  border-bottom-color: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
   color: var(--color-text-primary);
 }
 
@@ -5150,9 +5156,14 @@ html.dark-mode {
 .register-form select,
 .register-form textarea {
   border-radius: 0;
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
   border: 1px solid var(--color-border-control);
   color: var(--color-text-primary);
+}
+
+/* The field is a little darker than a light page */
+.register-form ::placeholder {
+  color: color-mix(in srgb, var(--color-text-muted) 75%, var(--club-text, var(--color-text-muted)));
 }
 
 .register-form input:focus,
@@ -5185,25 +5196,25 @@ html.dark-mode {
 }
 
 .register-pricing__row--total {
-  border-top-color: rgba(255, 255, 255, 0.15);
+  border-top-color: color-mix(in srgb, var(--color-text-primary) 15%, transparent);
 }
 
 .register-summary-review {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent);
   border-radius: 0;
 }
 
 .field-help-modal__content {
   background: var(--color-surface);
   border-radius: 0;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent);
   box-shadow: var(--clubs-shadow-lg);
 }
 
 .field-help-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-text-primary) 20%, transparent);
   color: var(--color-text-muted);
 }
 
@@ -5306,13 +5317,13 @@ html.dark-mode {
 }
 
 .page-privacy__alert .alert__icon {
-  color: #F87171;
+  color: var(--club-danger-ink, #F87171);
   flex-shrink: 0;
 }
 
 .page-privacy__alert p {
   margin: 0;
-  color: #FCA5A5;
+  color: color-mix(in srgb, var(--club-danger-ink, #FCA5A5) 75%, var(--club-text, #FCA5A5));
   font-size: 0.9375rem;
 }
 
@@ -5353,21 +5364,21 @@ html.dark-mode {
 
 .page-privacy__field {
   padding: 1rem;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--color-text-primary) 2%, transparent);
   border: var(--clubs-border);
   border-radius: 0;
   transition: border-color var(--clubs-transition);
 }
 
 .page-privacy__field:hover {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: color-mix(in srgb, var(--color-text-primary) 20%, transparent);
 }
 
 .page-privacy__actions {
   display: flex;
   gap: 1rem;
   padding: 1.5rem 2rem;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--color-text-primary) 2%, transparent);
   border-top: var(--clubs-border);
 }
 
@@ -5447,7 +5458,7 @@ html.dark-mode {
 .page-profile__badge {
   display: inline-flex;
   background: rgba(16, 185, 129, 0.15);
-  color: #34D399;
+  color: color-mix(in srgb, var(--club-success-ink, #34D399) 75%, var(--club-text, #34D399));
   padding: 0.25rem 0.75rem;
   font-size: 0.75rem;
   font-weight: 700;
@@ -5506,7 +5517,7 @@ html.dark-mode {
 .page-profile__footer {
   display: flex;
   padding: 1.5rem 2rem;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--color-text-primary) 2%, transparent);
   border-top: var(--clubs-border);
 }
 
@@ -5716,14 +5727,14 @@ html.dark-mode {
   background: var(--color-surface-alt);
   border: var(--clubs-border);
   border-radius: 0;
-  color: #e5e7eb; /* High contrast on dark */
+  color: var(--club-text, #E5E7EB); /* High contrast on dark */
   transition: all var(--clubs-transition);
 }
 
 .page-my-events__nav-link:hover {
   background: rgba(196, 30, 58, 0.1);
   border-color: var(--color-secondary);
-  color: #fff;
+  color: var(--color-text-primary);
 }
 
 .page-my-events__nav-link--active {
@@ -5739,7 +5750,7 @@ html.dark-mode {
 }
 
 .page-my-events__map-placeholder {
-  color: #9ca3af; /* Contrast fix */
+  color: var(--club-text-muted, #9CA3AF); /* Contrast fix */
 }
 
 .page-my-events__year-title {
@@ -5763,7 +5774,7 @@ html.dark-mode {
 }
 
 .page-my-events__card-title {
-  color: #f3f4f6; /* High contrast title */
+  color: var(--club-text, #F3F4F6); /* High contrast title */
 }
 
 .page-my-events__card-link:hover {
@@ -5771,7 +5782,7 @@ html.dark-mode {
 }
 
 .page-my-events__card-meta {
-  color: #9ca3af; /* Contrast fix */
+  color: var(--club-text-muted, #9CA3AF); /* Contrast fix */
 }
 
 .page-my-events__card-actions {
@@ -5780,13 +5791,13 @@ html.dark-mode {
 
 .page-my-events__btn--outline {
   border-color: var(--clubs-border);
-  color: #e5e7eb; /* High contrast */
+  color: var(--club-text, #E5E7EB); /* High contrast */
 }
 
 .page-my-events__btn--outline:hover {
   background: rgba(196, 30, 58, 0.1);
   border-color: var(--color-secondary);
-  color: #fff;
+  color: var(--color-text-primary);
 }
 
 .page-my-events__btn--primary {
@@ -5809,7 +5820,7 @@ html.dark-mode {
   background: var(--color-surface-alt);
   border: var(--clubs-border);
   border-radius: 0;
-  color: #e5e7eb; /* High contrast */
+  color: var(--club-text, #E5E7EB); /* High contrast */
 }
 
 .page-my-events__pagination-link:hover {
@@ -5819,7 +5830,7 @@ html.dark-mode {
 }
 
 .page-my-events__pagination-info {
-  color: #9ca3af; /* Contrast fix */
+  color: var(--club-text-muted, #9CA3AF); /* Contrast fix */
 }
 
 .page-my-events__empty {
@@ -5828,11 +5839,11 @@ html.dark-mode {
 }
 
 .page-my-events__empty-icon {
-  color: #9ca3af;
+  color: var(--club-text-muted, #9CA3AF);
 }
 
 .page-my-events__empty-text {
-  color: #9ca3af;
+  color: var(--club-text-muted, #9CA3AF);
 }
 
 /* === Federation Info Page === */
@@ -5896,10 +5907,10 @@ html.dark-mode {
 }
 
 .federation-club-card__logo--placeholder {
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
   border-radius: var(--clubs-radius);
   color: var(--color-text-muted);
-  border: 1px dashed rgba(255, 255, 255, 0.15);
+  border: 1px dashed color-mix(in srgb, var(--color-text-primary) 15%, transparent);
 }
 
 .federation-club-card__content {
@@ -6010,9 +6021,11 @@ html.dark-mode {
 .helper-detail__call-btn--emergency {
   background: var(--color-secondary, #C41E3A);
   border-color: var(--color-secondary, #C41E3A);
+  color: var(--color-on-secondary);
 }
 .helper-detail__call-btn--emergency:hover {
   background: var(--color-accent, #E02547);
+  color: var(--color-on-accent);
 }
 .helper-detail__radius-badge {
   border-radius: var(--clubs-radius-sm, 0);
@@ -6043,7 +6056,7 @@ html.dark-mode {
   letter-spacing: 0.1em;
 }
 .page-event-detail__my-regs-link:hover {
-  color: #fff;
+  color: var(--color-text-primary);
 }
 .dark-mode .page-event-detail__registered-badge {
   border-bottom-color: var(--color-accent, #E02547);
@@ -6087,9 +6100,9 @@ html.dark-mode {
   background: var(--color-surface);
 }
 .request-banner--pending { border-left: 3px solid var(--color-warning-border); }
-.request-banner--pending .request-banner__icon { color: var(--color-warning-border); }
+.request-banner--pending .request-banner__icon { color: var(--club-warning-ink, var(--color-warning-border)); }
 .request-banner--approved { border-left: 3px solid var(--color-success-border); }
-.request-banner--approved .request-banner__icon { color: var(--color-success-border); }
+.request-banner--approved .request-banner__icon { color: var(--club-success-ink, var(--color-success-border)); }
 .request-banner--rejected { border-left: 3px solid var(--color-secondary); }
 .request-banner--rejected .request-banner__icon { color: var(--color-secondary-ink); }
 .request-banner__text { color: var(--color-text-primary); }
@@ -6114,22 +6127,22 @@ html.dark-mode {
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
   transform: scale(1.02);
 }
-.request-card__product { color: #f3f4f6; }
-.request-card__date { color: #9ca3af; }
-.request-card__notes { color: #9ca3af; }
-.request-card__arrow { color: #6b7280; }
+.request-card__product { color: var(--club-text, #F3F4F6); }
+.request-card__date { color: var(--club-text-muted, #9CA3AF); }
+.request-card__notes { color: var(--club-text-muted, #9CA3AF); }
+.request-card__arrow { color: var(--club-text-muted, #6B7280); }
 .request-card:hover .request-card__arrow { color: var(--color-primary-ink); }
 .page-requests__empty {
   background: var(--color-surface, #0A0A0A);
   border: 1px solid var(--clubs-border, rgba(255, 255, 255, 0.1));
   border-radius: 0;
 }
-.page-requests__empty-icon { color: #6b7280; }
-.page-requests__empty-text { color: #9ca3af; }
+.page-requests__empty-icon { color: var(--club-text-muted, #6B7280); }
+.page-requests__empty-text { color: var(--club-text-muted, #9CA3AF); }
 
 /* ── Request Detail ── */
-.page-request-detail__title { color: #f3f4f6; }
-.page-request-detail__subtitle { color: #9ca3af; }
+.page-request-detail__title { color: var(--club-text, #F3F4F6); }
+.page-request-detail__subtitle { color: var(--club-text-muted, #9CA3AF); }
 .request-stepper__indicator {
   border-radius: 0;
   border: 2px solid var(--clubs-border, rgba(255, 255, 255, 0.1));
@@ -6149,8 +6162,8 @@ html.dark-mode {
   border-color: #6B7280;
 }
 .request-stepper__dot { border-radius: 0; }
-.request-stepper__label { color: #9ca3af; }
-.request-stepper__step--done .request-stepper__label { color: #f3f4f6; }
+.request-stepper__label { color: var(--club-text-muted, #9CA3AF); }
+.request-stepper__step--done .request-stepper__label { color: var(--club-text, #F3F4F6); }
 .request-stepper__list::before {
   background: var(--clubs-border, rgba(255, 255, 255, 0.1));
 }
@@ -6159,10 +6172,10 @@ html.dark-mode {
   border: 1px solid var(--clubs-border, rgba(255, 255, 255, 0.1));
   border-radius: 0;
 }
-.request-detail-card__product-name { color: #f3f4f6; }
+.request-detail-card__product-name { color: var(--club-text, #F3F4F6); }
 .request-detail-card__product-price { color: var(--color-primary-ink); }
-.request-detail-info__row dt { color: #9ca3af; }
-.request-detail-info__row dd { color: #e5e7eb; }
+.request-detail-info__row dt { color: var(--club-text-muted, #9CA3AF); }
+.request-detail-info__row dd { color: var(--club-text, #E5E7EB); }
 
 /* ── Contributions Page ── */
 .page-contributions__title { color: var(--color-text-primary); }
@@ -6177,13 +6190,13 @@ html.dark-mode {
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
   transform: scale(1.02);
 }
-.contribution-card__title { color: #f3f4f6; }
-.contribution-card__excerpt { color: #9ca3af; }
+.contribution-card__title { color: var(--club-text, #F3F4F6); }
+.contribution-card__excerpt { color: var(--club-text-muted, #9CA3AF); }
 .contribution-card__date { color: var(--color-text-muted); }
 .contribution-card__note {
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
   border-radius: 0;
-  color: #9ca3af;
+  color: var(--club-text-muted, #9CA3AF);
 }
 .contribution-form {
   background: var(--color-surface);
@@ -6195,8 +6208,8 @@ html.dark-mode {
   border: 1px solid var(--clubs-border, rgba(255, 255, 255, 0.1));
   border-radius: 0;
 }
-.empty-state__icon { color: #6b7280; }
-.empty-state__text { color: #9ca3af; }
+.empty-state__icon { color: var(--club-text-muted, #6B7280); }
+.empty-state__text { color: var(--club-text-muted, #9CA3AF); }
 
 /* ── Notification Preferences ── */
 .page-notification-prefs {
@@ -6204,7 +6217,7 @@ html.dark-mode {
 }
 
 .page-notification-prefs__subtitle {
-  color: #9ca3af;
+  color: var(--club-text-muted, #9CA3AF);
   font-size: 1rem;
   margin: 0;
 }
@@ -6230,7 +6243,7 @@ html.dark-mode {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #f3f4f6;
+  color: var(--club-text, #F3F4F6);
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
   border-bottom: var(--clubs-border);
@@ -6246,7 +6259,7 @@ html.dark-mode {
 
 .page-notification-prefs__field {
   padding: 1rem 1.25rem;
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
   border: var(--clubs-border);
   border-radius: var(--clubs-radius);
   transition: border-color var(--clubs-transition), box-shadow var(--clubs-transition);
@@ -6328,7 +6341,7 @@ html.dark-mode {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--clubs-radius);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
   border: var(--clubs-border);
 }
 
@@ -6345,12 +6358,12 @@ html.dark-mode {
   letter-spacing: 0.04em;
   margin: 0 0 0.25rem;
   line-height: 1.3;
-  color: #f3f4f6;
+  color: var(--club-text, #F3F4F6);
 }
 
 .page-notification-history__body {
   font-size: 0.9rem;
-  color: #9ca3af;
+  color: var(--club-text-muted, #9CA3AF);
   margin: 0 0 0.5rem;
   line-height: 1.5;
 }
@@ -6397,7 +6410,7 @@ html.dark-mode {
 }
 
 .page-notification-history__empty-text {
-  color: #6b7280;
+  color: var(--club-text-muted, #6B7280);
   font-size: 0.95rem;
   font-weight: 700;
   text-transform: uppercase;

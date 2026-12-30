@@ -22,9 +22,9 @@
   --color-border: rgba(45, 59, 45, 0.4);
   --color-border-control: var(--club-border-control, rgba(45, 59, 45, 0.65));
   --color-surface-muted: #FAF7F2;
-  --color-success-ink: #016F30;
-  --color-danger-ink: #B91C1C;
-  --color-federated-ink: #944A06;
+  --color-success-ink: var(--club-success-ink, #016F30);
+  --color-danger-ink: var(--club-danger-ink, #B91C1C);
+  --color-federated-ink: var(--club-federated-ink, #944A06);
   --color-focus-ring: #AB4201;
   --focus-halo: 0 0 0 2px #FFFFFF;
 
@@ -331,7 +331,7 @@ a:hover {
   min-height: 60vh;
   overflow: hidden;
   color: #fff;
-  background: var(--color-primary);
+  background: var(--color-photo-veil);
 }
 
 .block-hero-slider__slide {
@@ -752,7 +752,7 @@ a:hover {
 
 .block-hero-slider__dots {
   position: absolute;
-  bottom: 1.5rem;
+  bottom: 3.75rem; /* above the slanted band */
   left: 50%;
   transform: translateX(-50%);
   z-index: 3;
@@ -760,16 +760,20 @@ a:hover {
   gap: 0.5rem;
 }
 
+/* On any photo: the white ring shows on a dark one, the dark line around it on a light
+   one. The current dot is also longer, its colour may be near to that of the photo. */
 .block-hero-slider__dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
-  border: none;
+  border-radius: 999px;
+  background: transparent;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
   cursor: pointer;
 }
 
 .block-hero-slider__dot.active {
+  width: 24px;
   background: var(--color-accent);
 }
 
@@ -1099,7 +1103,7 @@ a:hover {
 .block-team-grid__grid {
   display: grid;
   gap: 1.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
 }
 
 .block-team-member {
@@ -1166,7 +1170,7 @@ a:hover {
 
 .block-newsletter-signup__input {
   flex: 1;
-  min-width: 180px;
+  min-width: min(100%, 180px);
   padding: 0.675rem 0.875rem;
   border: 2px solid color-mix(in srgb, currentColor 80%, transparent);
   border-radius: var(--terra-radius-sm);
@@ -1781,9 +1785,9 @@ a:hover {
   --color-text-muted: #A8A393;
   --color-border: rgba(255, 255, 255, 0.2);
   --color-border-control: var(--club-border-control, rgba(255, 255, 255, 0.39));
-  --color-success-ink: #22C55E;
-  --color-danger-ink: #F87171;
-  --color-federated-ink: #FFB74D;
+  --color-success-ink: var(--club-success-ink, #22C55E);
+  --color-danger-ink: var(--club-danger-ink, #F87171);
+  --color-federated-ink: var(--club-federated-ink, #FFB74D);
   --color-focus-ring: #F2C94C;
 
   --color-primary-ink: var(--club-primary-ink, #E0DDD5);

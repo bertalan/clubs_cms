@@ -39,11 +39,12 @@
   --color-accent-band: var(--club-accent-band, var(--color-accent));
 
   /* What a state is called: open, removed, from another club. The ink writes on the
-     page, the fill goes under white text. They do not follow the colours of the club. */
-  --color-success-ink: #047F38;
-  --color-danger-ink: #D32F2F;
+     page, the fill goes under white text. The club does not choose them, but gets a
+     tone that can be read on its own page. */
+  --color-success-ink: var(--club-success-ink, #047F38);
+  --color-danger-ink: var(--club-danger-ink, #D32F2F);
   --color-danger-fill: #D32F2F;
-  --color-federated-ink: #A65200;
+  --color-federated-ink: var(--club-federated-ink, #A65200);
 
   /* Status / feedback palette */
   --color-success-bg: #ecfdf5;
@@ -560,6 +561,11 @@ h4, .h4 {
 /* --------------------------------------------------------------------------
    10. Button Base
    -------------------------------------------------------------------------- */
+/* The name of the chosen file is as long as it likes */
+input[type="file"] {
+  max-width: 100%;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -915,9 +921,9 @@ h4, .h4 {
 .dark-mode {
   color-scheme: dark;
   --color-border-control: var(--club-border-control, rgba(255, 255, 255, 0.5));
-  --color-success-ink: #22C55E;
-  --color-danger-ink: #F87171;
-  --color-federated-ink: #FFB74D;
+  --color-success-ink: var(--club-success-ink, #22C55E);
+  --color-danger-ink: var(--club-danger-ink, #F87171);
+  --color-federated-ink: var(--club-federated-ink, #FFB74D);
 }
 
 /* --------------------------------------------------------------------------
@@ -1893,6 +1899,8 @@ h4, .h4 {
 
 .page-about__main {
   display: grid;
+  /* Not wider than the page, or tabs and tables that scroll make the whole page scroll */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
 }
 
@@ -2182,7 +2190,7 @@ h4, .h4 {
 }
 
 .event-card__badge[data-variant="past"] {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.6);
   color: #fff;
 }
 
@@ -2665,7 +2673,7 @@ h4, .h4 {
 .page-board__body,
 .page-privacy__body,
 .page-transparency__body {
-  max-width: 800px;
+  max-width: min(100%, 800px);
   margin: 0 auto;
   line-height: 1.7;
 }
@@ -4433,6 +4441,12 @@ h4, .h4 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+.block-cta .btn,
+.block-pricing__cta.btn,
+.pricing-card .btn {
+  white-space: normal;
+  text-align: center;
 }
 .pricing-card__features li::before {
   content: "\2713";
@@ -7282,6 +7296,11 @@ h4, .h4 {
   gap: 0.5rem;
   margin-top: auto;
 }
+@media (max-width: 767px) {
+  .aid-card__actions {
+    flex-wrap: wrap;
+  }
+}
 .aid-card__detail-label {
   pointer-events: none;
 }
@@ -7403,6 +7422,7 @@ h4, .h4 {
 }
 .dark-mode .helper-detail__call-btn--emergency {
   background: #b91c1c;
+  color: #fff;
   border-color: #b91c1c;
 }
 .dark-mode .helper-detail__club-contacts {

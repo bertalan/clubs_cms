@@ -126,7 +126,7 @@
                         {% image partner.logo fill-200x120 as p_logo %}
                         <img src="{{ p_logo.url }}" alt="" class="home-partners__logo" loading="lazy" width="{{ p_logo.width }}" height="{{ p_logo.height }}">
                     {% else %}
-                        <span class="home-partners__card-initial">{{ partner.title|truncatewords:1|truncatechars:1 }}</span>
+                        <span class="home-partners__card-initial" aria-hidden="true">{{ partner.title|first|upper }}</span>
                     {% endif %}
                 </div>
                 <div class="home-partners__card-info">

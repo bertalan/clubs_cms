@@ -12,7 +12,7 @@ from apps.core.theming import registry, resolver
 from apps.core.theming.colour import TEXT_MINIMUM, UI_MINIMUM, contrast
 from apps.core.theming.contract import SAMPLE_SCHEMES
 
-from .css_page import Page, colours, over, parse, to_hex
+from .css_page import Page, colours, over, parse, ratio, to_hex
 
 LEGACY = [
     theme.slug
@@ -432,6 +432,161 @@ HERO_SAMPLE = """
   </section>
 </main></body></html>
 """
+# What stands on the page or on a card, and a theme may take for always dark.
+LISTS_SAMPLE = """
+<html><body><main>
+  <a href="#" class="btn btn-secondary">All events</a>
+  <section class="page-home__hero block-hero-banner"><div class="block-hero-banner__overlay">
+    <div class="block-hero-banner__content page-home__hero-panel">
+      <a href="#" class="btn btn-secondary">Events</a>
+      <a href="#" class="btn btn-outline-light">Events</a>
+    </div>
+  </div></section>
+  <section class="home-events">
+    <a href="#" class="home-events__viewall">All events</a>
+    <article class="home-events__card">
+      <h3 class="home-events__card-title"><a href="#">Lake tour</a></h3>
+      <p class="home-events__card-text">Two days.</p>
+    </article>
+  </section>
+  <section class="home-partners">
+    <a href="#" class="home-partners__viewall">All partners</a>
+  </section>
+  <section class="page-home__spotlight">
+    <div class="page-home__spotlight-copy"><div class="page-home__spotlight-copy-inner">
+      <div class="page-home__spotlight-copy-text"><h2>Welcome</h2><p>Ride with us.</p></div>
+    </div></div>
+    <div class="page-home__spotlight-stats"><div class="page-home__spotlight-stat">
+      <span class="page-home__spotlight-stat-value">42</span>
+      <span class="page-home__spotlight-stat-label">Members</span>
+    </div></div>
+  </section>
+  <article class="block-card"><div class="block-card__body">
+    <h3 class="block-card__title">Garage</h3><p class="block-card__text">Open on Tuesday.</p>
+    <a href="#" class="block-card__link">More</a>
+  </div></article>
+  <div class="block-tabs"><div class="block-tabs__nav">
+    <button class="block-tabs__tab active">One</button><button class="block-tabs__tab">Two</button>
+  </div><div class="block-tabs__panel"><p>Text</p></div></div>
+  <div class="pricing-card"><h3 class="pricing-card__name">Standard</h3>
+    <p class="pricing-card__price">50 euro</p>
+    <ul class="pricing-card__features"><li>Vote</li></ul>
+    <a href="#" class="btn btn-outline">Choose</a>
+  </div>
+  <div class="page-events">
+    <div class="page-events__toggle">
+      <a href="#" class="btn btn-secondary" data-active>Upcoming</a>
+      <a href="#" class="btn btn-secondary">Past</a>
+    </div>
+    <article class="event-card">
+      <span class="event-card__badge" data-variant="past">Past</span>
+      <h2 class="event-card__title"><a href="#">Lake tour</a></h2>
+      <p class="event-card__meta">14 March</p>
+    </article>
+  </div>
+  <article class="page-event-detail">
+    <a href="#" class="page-event-detail__my-regs-link">My registrations</a>
+  </article>
+  <article class="news-card">
+    <h2 class="news-card__title"><a href="#">Season opener</a></h2>
+    <p class="news-card__excerpt">Back on the road.</p>
+  </article>
+  <nav class="page-news-detail__nav"><a href="#" class="page-news-detail__nav-link">
+    <span class="page-news-detail__nav-label">Next</span>
+    <span class="page-news-detail__nav-title">Lands of Pisa</span>
+  </a></nav>
+  <div class="page-gallery"><a href="#" class="page-gallery__back-link">All albums</a></div>
+  <article class="page-card"><div class="page-card__content">
+    <span class="badge badge--success">Active</span>
+    <span class="badge badge--warning">Expiring</span>
+    <span class="badge badge--danger">Expired</span>
+    <span class="badge badge--muted">Off</span>
+  </div></article>
+
+  <div class="page-search">
+    <h1 class="page-search__title">Search</h1><p class="search-results__count">9 results</p>
+    <nav class="search-form__tabs"><a href="#" class="search-form__tab">News</a></nav>
+    <div class="search-geo">
+      <button class="search-geo__btn">Near me</button>
+      <button class="search-geo__btn search-geo__btn--active">Near me</button>
+    </div>
+    <article class="search-result">
+      <span class="search-result__type search-result__type--page">Page</span>
+      <h2 class="search-result__title"><a href="#">Lake tour</a></h2>
+      <p class="search-result__excerpt">Two days.</p>
+      <div class="search-result__meta"><span class="search-result__date">14 March</span></div>
+    </article>
+    <div class="search-results__empty"><p>Nothing found.</p></div>
+  </div>
+
+  <div class="page-my-events">
+    <article class="page-my-events__card">
+      <h2 class="page-my-events__card-title">
+        <a href="#" class="page-my-events__card-link">Lake tour</a>
+      </h2>
+      <div class="page-my-events__card-meta"><time class="page-my-events__card-date">14 March</time></div>
+      <button class="page-my-events__btn page-my-events__btn--outline">Remove</button>
+    </article>
+    <a href="#" class="page-my-events__pagination-link">Next</a>
+    <p class="page-my-events__empty-text">Nothing yet.</p>
+  </div>
+  <a href="#" class="request-card"><div class="request-card__header">
+    <h3 class="request-card__product">Standard</h3>
+    <span class="request-card__date">30 December</span>
+  </div><p class="request-card__notes">Five years on the road.</p></a>
+  <div class="page-request-detail">
+    <h1 class="page-request-detail__title">Request</h1>
+    <p class="page-request-detail__subtitle">Standard</p>
+    <ol class="request-stepper__list">
+      <li class="request-stepper__step request-stepper__step--done">
+        <span class="request-stepper__label">Sent</span></li>
+      <li class="request-stepper__step"><span class="request-stepper__label">Read</span></li>
+    </ol>
+    <div class="request-detail-card">
+      <h3 class="request-detail-card__product-name">Standard</h3>
+      <dl><div class="request-detail-info__row"><dt>Status</dt><dd>Sent</dd></div></dl>
+    </div>
+  </div>
+  <a href="#" class="contribution-card__link"><h2 class="contribution-card__title">My ride</h2>
+    <p class="contribution-card__excerpt">It rained.</p></a>
+  <div class="empty-state"><p class="empty-state__text">Nothing yet.</p></div>
+  <div class="page-notification-prefs">
+    <p class="page-notification-prefs__subtitle">Choose.</p>
+    <fieldset class="page-notification-prefs__fieldset">
+      <legend class="page-notification-prefs__legend">Channels</legend>
+    </fieldset>
+  </div>
+  <div class="page-notification-history"><div class="page-notification-history__content">
+    <h2 class="page-notification-history__item-title">Reminder</h2>
+    <p class="page-notification-history__body">On Sunday.</p>
+  </div></div>
+  <code class="page-payment__iban">IT60 X054</code>
+  <div class="page-payment__alert alert-success">Paid.</div>
+  <div class="page-payment__alert alert-warning">Not yet.</div>
+  <div class="page-payment__alert alert-info">By bank transfer.</div>
+  <div class="page-privacy__alert"><p>This cannot be undone.</p></div>
+  <div class="block-route"><div class="block-route__meta">
+    <span class="block-route__difficulty" data-level="easy">Easy</span>
+    <span class="block-route__difficulty" data-level="moderate">Moderate</span>
+    <span class="block-route__difficulty" data-level="hard">Hard</span>
+    <span class="block-route__difficulty" data-level="expert">Expert</span>
+  </div></div>
+  <a href="#" class="helper-detail__call-btn helper-detail__call-btn--emergency">Call</a>
+</main></body></html>
+"""
+SLIDER_SAMPLE = """
+<html><body><main>
+  <section class="block-hero-slider">
+    <div class="block-hero-slider__slide active">
+      <img src="photo.jpg"><div class="block-hero-slider__overlay"></div>
+    </div>
+    <div class="block-hero-slider__dots">
+      <button class="block-hero-slider__dot active"></button>
+      <button class="block-hero-slider__dot"></button>
+    </div>
+  </section>
+</main></body></html>
+"""
 LINKS = """
 <html><body><main>
   <p><a href="#">Read more</a></p>
@@ -513,6 +668,7 @@ def club(slug, mode, scheme):
 def test_every_text_is_readable(slug, mode, state):
     assert unreadable(Page(slug, mode, SAMPLE, state)) == ""
     assert unreadable(Page(slug, mode, CLUB_SAMPLE, state)) == ""
+    assert unreadable(Page(slug, mode, LISTS_SAMPLE, state)) == ""
 
 
 @every_theme
@@ -550,9 +706,10 @@ every_scheme = pytest.mark.parametrize("scheme", SAMPLE_SCHEMES.values(), ids=SA
 @every_scheme
 def test_a_page_is_readable_with_the_club_colours(slug, state, scheme):
     mode, colours = scheme
-    page = Page(slug, mode, CLUB_SAMPLE, state, club=club(slug, mode, colours))
+    variables = club(slug, mode, colours)
 
-    assert unreadable(page) == ""
+    for sample in (CLUB_SAMPLE, SAMPLE, STATES_SAMPLE, LISTS_SAMPLE):
+        assert unreadable(Page(slug, mode, sample, state, club=variables)) == ""
 
 
 @every_theme
@@ -595,6 +752,53 @@ def test_the_veil_of_a_hero_suits_its_text_with_the_club_colours(slug, scheme):
         for colour in colours(veil):
             text = to_hex(over(page.texts(element)[0], colour))
             assert contrast(text, to_hex(colour)) >= TEXT_MINIMUM, name_of(element)
+
+
+def dots_and_photo(page):
+    """The two dots, and what is behind them on a white and on a black photo."""
+    section = page.soup.section
+    opacity = float(page.property(section.img, "opacity") or 1)
+    # The dots are at the bottom, where a gradient ends.
+    veil = page.fills(section.select_one(".block-hero-slider__overlay"))[-1:]
+    behind = []
+    for photo in ("#FFFFFF", "#000000"):
+        colour = over((*parse(photo)[:3], opacity), page.backgrounds(section)[0])
+        behind.append(over(veil[0], colour) if veil else colour)
+    return section.select(".block-hero-slider__dot"), behind
+
+
+@every_theme
+@pytest.mark.parametrize(
+    "scheme",
+    [("light", None), ("dark", None), *SAMPLE_SCHEMES.values()],
+    ids=["light", "dark", *SAMPLE_SCHEMES],
+)
+def test_the_dots_of_the_slider_are_visible_on_any_photo(slug, scheme):
+    mode, own = scheme
+    page = Page(slug, mode, SLIDER_SAMPLE, club=own and club(slug, mode, own))
+    dots, photos = dots_and_photo(page)
+
+    for dot in dots:
+        # The border and the line around it. A dot without them shows with its fill.
+        lines = [
+            page.dimmed(dot, colour)
+            for name in ("border", "box-shadow")
+            for colour in colours(page.property(dot, name) or "")
+        ]
+        for photo in photos:
+            best = max(ratio(over(line, photo), photo) for line in lines or page.fills(dot))
+            assert best >= UI_MINIMUM, name_of(dot)
+
+
+@every_theme
+def test_the_shape_says_which_dot_of_the_slider_is_the_current_one(slug):
+    """The colours of the two dots may be too near on some photos."""
+    page = Page(slug, "light", SLIDER_SAMPLE)
+    current, other = page.soup.select(".block-hero-slider__dot")
+
+    assert [page.property(current, side) for side in ("width", "height")] != [
+        page.property(other, side) for side in ("width", "height")
+    ]
 
 
 @every_theme

@@ -14,7 +14,16 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 
 from . import registry
-from .colour import BLACK, UI_MINIMUM, WHITE, mix, readable, text_on, typed_colour
+from .colour import (
+    BLACK,
+    UI_MINIMUM,
+    WHITE,
+    contrast,
+    mix,
+    readable,
+    text_on,
+    typed_colour,
+)
 from .manifest import Theme, load
 from .tokens import PAGE_BACKGROUNDS, checked_css
 
@@ -31,6 +40,14 @@ PAPER = (WHITE, "#F5EFE6")
 VEIL_MINIMUM = 9
 # The header of the theme clubs and the rows of its menus: the club cannot change them.
 BLACK_HEADER = ("#0A0A0A", "#1A1A1A", "#252525")
+# What a state writes, on a light and on a dark page. A club does not choose these, but
+# its page can be light in a theme that is dark, or grey enough to need another tone.
+STATE_INKS = {
+    "success": ("#047F38", "#22C55E"),
+    "danger": ("#D32F2F", "#F87171"),
+    "warning": ("#92400E", "#FBBF24"),
+    "federated": ("#A65200", "#FFB74D"),
+}
 
 
 @dataclass(frozen=True)
@@ -88,6 +105,11 @@ class ActiveTheme:
         ``--club-accent-band`` for the end of a gradient under the same text,
         ``--club-secondary-on-black`` for a header that is always black, and
         ``--club-border-control`` for the borders of the fields.
+
+        A theme may be made for a dark page only, and the page of the club be light:
+        ``--club-color-scheme`` says which one it is, ``--club-text`` and
+        ``--club-text-muted`` are the texts of the club for where a theme has its own,
+        and ``--club-success-ink`` and the like write the states of STATE_INKS.
         """
         variables = {
             f"--color-{field.replace('_', '-')}": colour
@@ -114,9 +136,17 @@ class ActiveTheme:
         if secondary := self.scheme.get("secondary"):
             variables["--club-secondary-on-black"] = readable(secondary, BLACK_HEADER)
         if text := self.scheme.get("text_primary"):
+            variables["--club-text"] = text
             variables["--club-border-control"] = readable(
                 mix(page[0], text, 0.45), page, UI_MINIMUM
             )
+        if muted := self.scheme.get("text_muted"):
+            variables["--club-text-muted"] = muted
+        if page:
+            is_dark = contrast(WHITE, page[0]) > contrast(BLACK, page[0])
+            variables["--club-color-scheme"] = "dark" if is_dark else "light"
+            for state, inks in STATE_INKS.items():
+                variables[f"--club-{state}-ink"] = readable(inks[is_dark], page + rows)
         return checked_css(variables)
 
 

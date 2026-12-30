@@ -825,20 +825,21 @@ a:hover {
   gap: 0.375rem;
 }
 
+/* The current dot is longer and full, the others are rings */
 .block-hero-slider__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-text-muted);
-  border: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: transparent;
+  border: 2px solid var(--color-text-muted);
   cursor: pointer;
-  opacity: 0.4;
-  transition: opacity var(--zen-transition);
+  transition: width var(--zen-transition);
 }
 
 .block-hero-slider__dot.active {
-  opacity: 1;
-  background: var(--color-primary);
+  width: 20px;
+  background: var(--color-primary-ink);
+  border-color: var(--color-primary-ink);
 }
 
 .block-hero-slider__dot:focus-visible,
@@ -1253,6 +1254,17 @@ a:hover {
   line-height: 1.6;
 }
 
+@media (max-width: 767px) {
+  .block-team-member {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+
+  .block-team-member__bio {
+    flex: 1 1 100%;
+  }
+}
+
 /* --------------------------------------------------------------------------
    14. Newsletter Signup
    -------------------------------------------------------------------------- */
@@ -1272,6 +1284,7 @@ a:hover {
 
 .block-newsletter-signup__form {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   max-width: 400px;
   margin-top: 1rem;
@@ -1279,6 +1292,7 @@ a:hover {
 
 .block-newsletter-signup__input {
   flex: 1;
+  min-width: min(100%, 180px);
   padding: 0.9rem;
   border: 3px solid var(--color-border-control);
   font-size: 1rem;
@@ -1748,10 +1762,10 @@ a:hover {
   border: var(--zen-border);
 }
 
-.block-route__difficulty[data-level="easy"]     { color: #065F46; }
-.block-route__difficulty[data-level="moderate"] { color: #92400E; }
-.block-route__difficulty[data-level="hard"]     { color: #991B1B; }
-.block-route__difficulty[data-level="expert"]   { color: #5B21B6; }
+.block-route__difficulty[data-level="easy"]     { color: var(--color-success-ink); }
+.block-route__difficulty[data-level="moderate"] { color: var(--color-federated-ink); }
+.block-route__difficulty[data-level="hard"]     { color: var(--color-danger-ink); }
+.block-route__difficulty[data-level="expert"]   { color: color-mix(in srgb, #7C3AED, var(--color-text-primary) 45%); }
 
 .block-route__map {
   overflow: hidden;
