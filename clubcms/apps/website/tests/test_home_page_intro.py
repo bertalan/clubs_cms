@@ -1,11 +1,12 @@
 from unittest.mock import patch
 
+from bs4 import BeautifulSoup
 from django.core.management import call_command
 from django.test import TestCase
 
 from wagtail.models import Site
 
-from apps.website.models import HomePage, SiteSettings
+from apps.website.models import HomePage, PartnerPage, SiteSettings
 
 
 def _noop_members(self):
@@ -50,6 +51,21 @@ class HomePageIntroTests(TestCase):
 
         content = response.content.decode()
         self.assertLess(content.find('class="home-partners'), content.find('page-home__spotlight'))
+
+    def test_a_partner_without_logo_shows_its_first_letter(self):
+        PartnerPage.objects.update(logo=None)
+
+        response = self.client.get("/en/", follow=True)
+
+        page = BeautifulSoup(response.content, "html.parser")
+        cards = page.select(".home-partners__card")
+        self.assertTrue(cards)
+        for card in cards:
+            name = card.select_one(".home-partners__card-name").get_text(strip=True)
+            initial = card.select_one(".home-partners__card-initial")
+            self.assertEqual(initial.get_text(strip=True), name[0].upper())
+            # The name is next to it: a screen reader would read "G Garage".
+            self.assertEqual(initial["aria-hidden"], "true")
 
     def test_spotlight_renders_for_each_theme(self):
         site = Site.objects.filter(is_default_site=True).first()
