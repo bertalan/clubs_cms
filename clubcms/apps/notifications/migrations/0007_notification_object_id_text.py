@@ -3,6 +3,18 @@
 from django.db import migrations, models
 
 
+def forget_uuids(apps, schema_editor):
+    """
+    For the way back: the number column of 0006 has no place for a UUID.
+
+    The notifications of partner events and aid requests stay, without the link to
+    their object. Applying the migration again does not bring the link back.
+    """
+    apps.get_model("notifications", "NotificationQueue").objects.exclude(
+        object_id__regex=r"^\d{1,9}$"
+    ).update(object_id=None)
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -15,4 +27,6 @@ class Migration(migrations.Migration):
             name='object_id',
             field=models.CharField(blank=True, max_length=36, null=True, verbose_name='object ID'),
         ),
+        # After the change of type, so on the way back it runs first
+        migrations.RunPython(migrations.RunPython.noop, forget_uuids),
     ]
