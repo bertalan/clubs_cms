@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClubCMS 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 14:48+0100\n"
+"POT-Creation-Date: 2026-12-30 15:48+0100\n"
 "PO-Revision-Date: 2024-01-01 00:00+0000\n"
 "Last-Translator: ClubCMS Team\n"
 "Language-Team: German\n"
@@ -242,7 +242,7 @@ msgstr "Veranstaltungsort"
 #: apps/core/forms.py:182 apps/federation/models.py:236
 #: apps/members/admin.py:133 apps/members/models.py:149
 #: apps/places/templates/places/place_page.html:93
-#: apps/website/blocks/media.py:251 apps/website/blocks/route.py:47
+#: apps/website/blocks/media.py:251 apps/website/blocks/route.py:45
 #: apps/website/models/pages.py:783 apps/website/models/partners.py:185
 #: apps/website/models/settings.py:166 apps/website/models/snippets.py:294
 #: templates/account/profile.html:62
@@ -599,6 +599,10 @@ msgstr "Beitrag"
 msgid "Contributions"
 msgstr "Beiträge"
 
+#: apps/core/templatetags/on_click_tags.py:51
+msgid "Get directions"
+msgstr "Route planen"
+
 #: apps/core/templatetags/seo_tags.py:256
 msgid "News (RSS)"
 msgstr "Nachrichten (RSS)"
@@ -826,19 +830,19 @@ msgstr ""
 msgid "Known vulnerabilities in the libraries of the site"
 msgstr "Bekannte Sicherheitslücken in den Bibliotheken der Website"
 
-#: apps/core/wagtail_hooks.py:204
+#: apps/core/wagtail_hooks.py:200
 msgid "Choose icon"
 msgstr "Symbol wählen"
 
-#: apps/core/wagtail_hooks.py:205
+#: apps/core/wagtail_hooks.py:201
 msgid "Clear icon"
 msgstr "Symbol entfernen"
 
-#: apps/core/wagtail_hooks.py:206
+#: apps/core/wagtail_hooks.py:202
 msgid "Search icons…"
 msgstr "Symbole suchen…"
 
-#: apps/core/wagtail_hooks.py:207
+#: apps/core/wagtail_hooks.py:203
 msgid "No icons found"
 msgstr "Keine Symbole gefunden"
 
@@ -941,7 +945,7 @@ msgstr "Gästenamen"
 
 #: apps/events/forms.py:72 apps/events/models.py:170 apps/members/admin.py:189
 #: apps/members/forms.py:357 apps/members/models.py:593
-#: apps/mutual_aid/models.py:1052 apps/website/blocks/route.py:73
+#: apps/mutual_aid/models.py:1052 apps/website/blocks/route.py:71
 #: templates/mutual_aid/helper_card.html:127
 msgid "Notes"
 msgstr "Notizen"
@@ -1086,7 +1090,7 @@ msgstr "Ihr Nachname. Beispiel: Müller"
 #: apps/website/models/snippets.py:293
 #: templates/mutual_aid/helper_card.html:151
 #: templates/website/emails/contact_message.txt:4
-#: templates/website/pages/contact_page.html:148
+#: templates/website/pages/contact_page.html:152
 #: templates/website/pages/partner_page.html:86
 msgid "Email"
 msgstr "E-Mail"
@@ -1803,7 +1807,7 @@ msgstr ""
 #: apps/places/models.py:429 apps/website/blocks/content.py:325
 #: apps/website/blocks/content.py:456 apps/website/blocks/content.py:556
 #: apps/website/blocks/content.py:878 apps/website/blocks/media.py:204
-#: apps/website/blocks/route.py:103 apps/website/models/newsletter.py:48
+#: apps/website/blocks/route.py:101 apps/website/models/newsletter.py:48
 #: apps/website/models/snippets.py:279 apps/website/models/snippets.py:485
 #: apps/website/models/snippets.py:600 apps/website/models/snippets.py:718
 #: apps/website/models/snippets.py:765 apps/website/models/snippets.py:817
@@ -1974,11 +1978,11 @@ msgstr "Partnerclub"
 msgid "ID at the partner"
 msgstr "ID beim Partner"
 
-#: apps/federation/models.py:233 apps/website/blocks/route.py:60
+#: apps/federation/models.py:233 apps/website/blocks/route.py:58
 msgid "Start"
 msgstr "Start"
 
-#: apps/federation/models.py:234 apps/website/blocks/route.py:66
+#: apps/federation/models.py:234 apps/website/blocks/route.py:64
 #: templates/events/emails/registration_confirmation.html:36
 msgid "End"
 msgstr "Ende"
@@ -2346,7 +2350,7 @@ msgstr "Benachrichtigungen"
 #: templates/mutual_aid/helper_card.html:12
 #: templates/mutual_aid/limit_reached.html:6
 #: templates/mutual_aid/mutual_aid_page.html:4
-#: templates/mutual_aid/mutual_aid_page.html:20
+#: templates/mutual_aid/mutual_aid_page.html:15
 msgid "Mutual Aid"
 msgstr "Gegenseitige Hilfe"
 
@@ -2644,7 +2648,7 @@ msgstr ""
 #: apps/website/models/partners.py:181 apps/website/models/settings.py:164
 #: apps/website/models/snippets.py:292 apps/website/models/verification.py:15
 #: templates/mutual_aid/helper_card.html:139
-#: templates/website/pages/contact_page.html:142
+#: templates/website/pages/contact_page.html:146
 #: templates/website/pages/partner_page.html:95
 msgid "Phone"
 msgstr "Telefon"
@@ -2794,7 +2798,7 @@ msgstr "Kartenstatus geändert am"
 
 #: apps/members/models.py:216 apps/website/models/newsletter.py:248
 #: apps/website/models/newsletter.py:292 apps/website/models/pages.py:594
-#: apps/website/wagtail_hooks.py:101
+#: apps/website/wagtail_hooks.py:102
 #: templates/website/newsletter_subscribe.html:4
 msgid "Newsletter"
 msgstr "Newsletter"
@@ -3348,27 +3352,27 @@ msgstr ""
 
 #: apps/mutual_aid/forms.py:131 apps/mutual_aid/models.py:774
 #: apps/places/models.py:300 apps/website/models/pages.py:1032
-#: apps/website/models/pages.py:1041 templates/account/aid.html:38
+#: apps/website/models/pages.py:1041 templates/account/aid.html:33
 #: templates/account/public_profile.html:47
 #: templates/events/emails/registration_confirmation.html:42
 #: templates/events/payment_success.html:44
-#: templates/federation/external_event_detail.html:65
-#: templates/mutual_aid/mutual_aid_page.html:116
-#: templates/mutual_aid/mutual_aid_page.html:157
+#: templates/federation/external_event_detail.html:75
+#: templates/mutual_aid/mutual_aid_page.html:112
+#: templates/mutual_aid/mutual_aid_page.html:153
 #: templates/website/pages/event_detail_page.html:77
-#: templates/website/pages/event_detail_page.html:221
+#: templates/website/pages/event_detail_page.html:220
+#: templates/website/pages/partner_page.html:162
 #: templates/website/pages/partner_page.html:163
-#: templates/website/pages/partner_page.html:164
 msgid "Location"
 msgstr "Ort"
 
-#: apps/mutual_aid/forms.py:133 templates/mutual_aid/mutual_aid_page.html:35
+#: apps/mutual_aid/forms.py:133 templates/mutual_aid/mutual_aid_page.html:30
 msgid "City or address…"
 msgstr "Ort oder Adresse…"
 
 #: apps/mutual_aid/models.py:41 apps/mutual_aid/models.py:851
 #: apps/places/models.py:58 apps/website/blocks/content.py:370
-#: apps/website/blocks/content.py:689 apps/website/blocks/route.py:38
+#: apps/website/blocks/content.py:689 apps/website/blocks/route.py:36
 #: apps/website/forms.py:282 apps/website/models/contact.py:18
 #: apps/website/models/newsletter.py:35 apps/website/models/snippets.py:45
 #: apps/website/models/snippets.py:147 apps/website/models/snippets.py:272
@@ -4272,7 +4276,7 @@ msgstr ""
 #: apps/places/models.py:270 apps/places/templates/places/place_page.html:129
 #: apps/website/apps.py:8 apps/website/blocks/content.py:569
 #: apps/website/models/partners.py:172
-#: templates/federation/federation_info_page.html:99
+#: templates/federation/federation_info_page.html:104
 #: templates/website/pages/partner_page.html:75
 msgid "Website"
 msgstr "Webseite"
@@ -4359,7 +4363,7 @@ msgstr "Geschätzte Dauer"
 msgid "Hours, minutes and seconds, e.g. 2:30:00 for two and a half hours."
 msgstr "Stunden, Minuten und Sekunden, z. B. 2:30:00 für zweieinhalb Stunden."
 
-#: apps/places/models.py:454 apps/website/blocks/route.py:145
+#: apps/places/models.py:454 apps/website/blocks/route.py:143
 #: apps/website/models/pages.py:901
 msgid "Easy"
 msgstr "Einfach"
@@ -4374,7 +4378,7 @@ msgid "Hard"
 msgstr "Schwer"
 
 #: apps/places/models.py:459 apps/places/templates/places/route_page.html:51
-#: apps/website/blocks/route.py:151
+#: apps/website/blocks/route.py:149
 msgid "Difficulty"
 msgstr "Schwierigkeit"
 
@@ -4420,10 +4424,6 @@ msgstr ""
 msgid "Stop"
 msgstr "Stopp"
 
-#: apps/places/templates/places/includes/map_widget.html:6
-msgid "Place map"
-msgstr "Ortskarte"
-
 #: apps/places/templates/places/place_index_page.html:20
 msgid "Filter by place type"
 msgstr "Nach Ortstyp filtern"
@@ -4447,6 +4447,7 @@ msgstr "Ortsdetails"
 
 #: apps/places/templates/places/place_page.html:47
 #: apps/website/blocks/media.py:286 apps/website/models/settings.py:573
+#: templates/includes/on_click.html:3
 msgid "Map"
 msgstr "Karte"
 
@@ -4462,7 +4463,7 @@ msgid "Information"
 msgstr "Informationen"
 
 #: apps/places/templates/places/route_page.html:40
-#: apps/website/blocks/route.py:128
+#: apps/website/blocks/route.py:126
 msgid "Distance"
 msgstr "Entfernung"
 
@@ -4636,7 +4637,7 @@ msgstr "Innenabstand"
 #: apps/website/blocks/layout.py:258 apps/website/blocks/media.py:98
 #: apps/website/blocks/media.py:134 apps/website/blocks/media.py:179
 #: apps/website/blocks/media.py:229 apps/website/blocks/media.py:281
-#: apps/website/blocks/route.py:158
+#: apps/website/blocks/route.py:156
 msgid "Advanced settings"
 msgstr "Erweiterte Einstellungen"
 
@@ -5819,7 +5820,7 @@ msgstr "Dokumentenliste"
 msgid "Shown as text under the map."
 msgstr "Erscheint als Text unter der Karte."
 
-#: apps/website/blocks/media.py:257 apps/website/blocks/route.py:52
+#: apps/website/blocks/media.py:257 apps/website/blocks/route.py:50
 #: apps/website/models/pages.py:789
 msgid "Coordinates"
 msgstr "Koordinaten"
@@ -5838,7 +5839,7 @@ msgstr "Zoomstufe"
 msgid "Higher numbers zoom in closer, for example 14 for a town."
 msgstr "Höhere Zahlen zoomen näher heran, z. B. 14 für eine Stadt."
 
-#: apps/website/blocks/media.py:272 apps/website/blocks/route.py:155
+#: apps/website/blocks/media.py:272 apps/website/blocks/route.py:153
 msgid "Map height"
 msgstr "Kartenhöhe"
 
@@ -5850,7 +5851,7 @@ msgstr "In Pixeln, z. B. 400."
 msgid "Shown as a heading above the map."
 msgstr "Erscheint als Überschrift über der Karte."
 
-#: apps/website/blocks/route.py:40
+#: apps/website/blocks/route.py:38
 msgid ""
 "For example Passo dello Stelvio. Shown in the list under the map and when a "
 "visitor clicks the marker."
@@ -5858,51 +5859,51 @@ msgstr ""
 "Z. B. Stilfser Joch. Erscheint in der Liste unter der Karte und wenn ein "
 "Besucher auf die Markierung klickt."
 
-#: apps/website/blocks/route.py:54
+#: apps/website/blocks/route.py:52
 msgid ""
 "Latitude and longitude separated by a comma, for example 46.5287,10.4531."
 msgstr ""
 "Breiten- und Längengrad, durch ein Komma getrennt, z. B. 46.5287,10.4531."
 
-#: apps/website/blocks/route.py:61 apps/website/blocks/route.py:82
+#: apps/website/blocks/route.py:59 apps/website/blocks/route.py:80
 msgid "Waypoint"
 msgstr "Wegpunkt"
 
-#: apps/website/blocks/route.py:62
+#: apps/website/blocks/route.py:60
 msgid "Fuel stop"
 msgstr "Tankstelle"
 
-#: apps/website/blocks/route.py:63
+#: apps/website/blocks/route.py:61
 msgid "Food / restaurant"
 msgstr "Restaurant"
 
-#: apps/website/blocks/route.py:64
+#: apps/website/blocks/route.py:62
 msgid "Photo spot"
 msgstr "Fotopunkt"
 
-#: apps/website/blocks/route.py:65
+#: apps/website/blocks/route.py:63
 msgid "Warning / caution"
 msgstr "Warnung / Vorsicht"
 
-#: apps/website/blocks/route.py:69
+#: apps/website/blocks/route.py:67
 msgid "Point type"
 msgstr "Punkttyp"
 
-#: apps/website/blocks/route.py:75
+#: apps/website/blocks/route.py:73
 msgid "Shown in the list under the map and when a visitor clicks the marker."
 msgstr ""
 "Erscheint in der Liste unter der Karte und wenn ein Besucher auf die "
 "Markierung klickt."
 
-#: apps/website/blocks/route.py:99
+#: apps/website/blocks/route.py:97
 msgid "Route name"
 msgstr "Name der Route"
 
-#: apps/website/blocks/route.py:108
+#: apps/website/blocks/route.py:106
 msgid "Waypoints"
 msgstr "Wegpunkte"
 
-#: apps/website/blocks/route.py:110
+#: apps/website/blocks/route.py:108
 msgid ""
 "Add at least 2, from start to finish. The map joins them with a line in this "
 "order."
@@ -5910,67 +5911,67 @@ msgstr ""
 "Mindestens 2 hinzufügen, vom Start bis zum Ziel. Die Karte verbindet sie in "
 "dieser Reihenfolge mit einer Linie."
 
-#: apps/website/blocks/route.py:116
+#: apps/website/blocks/route.py:114
 msgid "Scenic ride"
 msgstr "Panoramafahrt"
 
-#: apps/website/blocks/route.py:117
+#: apps/website/blocks/route.py:115
 msgid "Touring"
 msgstr "Touring"
 
-#: apps/website/blocks/route.py:118
+#: apps/website/blocks/route.py:116
 msgid "Sport / twisties"
 msgstr "Sport / Kurven"
 
-#: apps/website/blocks/route.py:119
+#: apps/website/blocks/route.py:117
 msgid "Off-road / adventure"
 msgstr "Offroad / Abenteuer"
 
-#: apps/website/blocks/route.py:120
+#: apps/website/blocks/route.py:118
 msgid "Commute / practical"
 msgstr "Pendeln / Praktisch"
 
-#: apps/website/blocks/route.py:123
+#: apps/website/blocks/route.py:121
 msgid "Route type"
 msgstr "Routentyp"
 
-#: apps/website/blocks/route.py:129
+#: apps/website/blocks/route.py:127
 msgid "Shown exactly as written, for example 320 km."
 msgstr "Erscheint genau so, wie es hier steht, z. B. 320 km."
 
-#: apps/website/blocks/route.py:134
+#: apps/website/blocks/route.py:132
 msgid "Elevation gain"
 msgstr "Höhenmeter"
 
-#: apps/website/blocks/route.py:135
+#: apps/website/blocks/route.py:133
 msgid "Shown exactly as written, for example 2500 m."
 msgstr "Erscheint genau so, wie es hier steht, z. B. 2500 m."
 
-#: apps/website/blocks/route.py:140
+#: apps/website/blocks/route.py:138
 msgid "Riding time"
 msgstr "Fahrzeit"
 
-#: apps/website/blocks/route.py:141
+#: apps/website/blocks/route.py:139
 msgid "Shown exactly as written, for example 5-6 hours."
 msgstr "Erscheint genau so, wie es hier steht, z. B. 5-6 Stunden."
 
-#: apps/website/blocks/route.py:146 apps/website/models/pages.py:902
+#: apps/website/blocks/route.py:144 apps/website/models/pages.py:902
 msgid "Moderate"
 msgstr "Mittel"
 
-#: apps/website/blocks/route.py:147
+#: apps/website/blocks/route.py:145
 msgid "Challenging"
 msgstr "Anspruchsvoll"
 
-#: apps/website/blocks/route.py:148 apps/website/models/pages.py:904
+#: apps/website/blocks/route.py:146 apps/website/models/pages.py:904
 msgid "Expert"
 msgstr "Experte"
 
-#: apps/website/blocks/route.py:156
+#: apps/website/blocks/route.py:154
 msgid "In pixels, for example 500."
 msgstr "In Pixeln, z. B. 500."
 
-#: apps/website/blocks/route.py:174
+#: apps/website/blocks/route.py:161
 msgid "Route map"
 msgstr "Routenkarte"
 
@@ -8838,7 +8839,7 @@ msgstr ""
 "Überprüfung fehlgeschlagen. Die angegebenen Informationen stimmen nicht mit "
 "unseren Aufzeichnungen überein."
 
-#: apps/website/views_admin.py:30 apps/website/wagtail_hooks.py:88
+#: apps/website/views_admin.py:30 apps/website/wagtail_hooks.py:89
 #: templates/website/admin/maintenance.html:4
 #: templates/website/admin/maintenance.html:56
 msgid "Maintenance"
@@ -8902,7 +8903,7 @@ msgstr "Newsletter „%(subject)s“ zum Versand eingeplant."
 msgid "Preview Newsletter"
 msgstr "Newsletter-Vorschau"
 
-#: apps/website/wagtail_hooks.py:61
+#: apps/website/wagtail_hooks.py:62
 msgid ""
 "The page was published without the cover image sent by its author: the file "
 "is missing, damaged or too large."
@@ -8922,11 +8923,11 @@ msgstr ""
 msgid "notifications/"
 msgstr ""
 
-#: templates/account/aid.html:6 templates/account/aid.html:16
+#: templates/account/aid.html:6 templates/account/aid.html:11
 msgid "Mutual Aid Availability"
 msgstr "Verfügbarkeit für gegenseitige Hilfe"
 
-#: templates/account/aid.html:18
+#: templates/account/aid.html:13
 msgid ""
 "Set your availability for the mutual aid network. When enabled, other "
 "members in need can see you are available to help within your specified "
@@ -8936,12 +8937,12 @@ msgstr ""
 "aktiviert, können andere Mitglieder in Not sehen, dass Sie innerhalb Ihres "
 "angegebenen Radius zur Hilfe bereit sind."
 
-#: templates/account/aid.html:22 templates/account/notifications.html:22
+#: templates/account/aid.html:17 templates/account/notifications.html:22
 #: templates/account/privacy.html:22 templates/account/profile.html:22
 msgid "Please correct the errors below."
 msgstr "Bitte korrigieren Sie die folgenden Fehler."
 
-#: templates/account/aid.html:40
+#: templates/account/aid.html:35
 msgid ""
 "Search an address, click the map, or use your GPS to set your position. You "
 "can also enter coordinates manually."
@@ -8949,11 +8950,11 @@ msgstr ""
 "Suchen Sie eine Adresse, klicken Sie auf die Karte oder nutzen Sie GPS, um "
 "Ihre Position festzulegen. Sie können die Koordinaten auch von Hand eingeben."
 
-#: templates/account/aid.html:44
+#: templates/account/aid.html:39
 msgid "Search address…"
 msgstr "Adresse suchen…"
 
-#: templates/account/aid.html:60
+#: templates/account/aid.html:55
 msgid "Save Availability"
 msgstr "Verfügbarkeit speichern"
 
@@ -8999,7 +9000,7 @@ msgstr "Ihre Anfrage für <strong>%(product)s</strong> wurde nicht genehmigt."
 msgid "Details of %(product)s request"
 msgstr "Details der Anfrage für %(product)s"
 
-#: templates/account/card.html:63 templates/mutual_aid/mutual_aid_page.html:135
+#: templates/account/card.html:63 templates/mutual_aid/mutual_aid_page.html:131
 #: templates/website/pages/events_page.html:103
 msgid "Details"
 msgstr "Details"
@@ -9121,7 +9122,7 @@ msgstr "Profil ansehen"
 #: templates/events/my_events.html:97
 #: templates/events/my_events_archive.html:84
 #: templates/events/my_registrations.html:76
-#: templates/mutual_aid/mutual_aid_page.html:189
+#: templates/mutual_aid/mutual_aid_page.html:185
 #: templates/website/uploads/moderation_queue.html:104
 #: templates/website/uploads/my_uploads.html:97
 msgid "Pagination"
@@ -9133,7 +9134,7 @@ msgstr "Seitennummerierung"
 #: templates/events/my_events_archive.html:90
 #: templates/events/my_registrations.html:79
 #: templates/includes/pagination.html:9 templates/includes/pagination.html:14
-#: templates/mutual_aid/mutual_aid_page.html:191
+#: templates/mutual_aid/mutual_aid_page.html:187
 #: templates/search/search_results.html:213
 #: templates/search/search_results.html:218
 #: templates/website/pages/news_page.html:87
@@ -9159,7 +9160,7 @@ msgstr ""
 #: templates/events/my_events_archive.html:96
 #: templates/events/my_registrations.html:85
 #: templates/includes/pagination.html:41 templates/includes/pagination.html:46
-#: templates/mutual_aid/mutual_aid_page.html:201
+#: templates/mutual_aid/mutual_aid_page.html:197
 #: templates/search/search_results.html:245
 #: templates/search/search_results.html:250
 #: templates/website/pages/news_page.html:93
@@ -10605,12 +10606,27 @@ msgstr "Brotkrümelnavigation"
 msgid "Club"
 msgstr "Club"
 
-#: templates/federation/external_event_detail.html:73
+#: templates/federation/external_event_detail.html:53
+#: templates/wagtailembeds/embed_frontend.html:5
+#: templates/website/blocks/hero_video_block.html:43
+#, python-format
+msgid ""
+"This content comes from %(site)s, which sees your IP address and can use "
+"cookies when you open it."
+msgstr ""
+"Dieser Inhalt kommt von %(site)s. Wenn Sie ihn öffnen, sieht der Anbieter Ihre "
+"IP-Adresse und kann Cookies verwenden."
+
+#: templates/federation/external_event_detail.html:56
+msgid "Show the image"
+msgstr "Bild anzeigen"
+
+#: templates/federation/external_event_detail.html:83
 msgid "View on Google Maps"
 msgstr "Auf Google Maps ansehen"
 
-#: templates/federation/external_event_detail.html:84
-#: templates/mutual_aid/mutual_aid_page.html:178
+#: templates/federation/external_event_detail.html:94
+#: templates/mutual_aid/mutual_aid_page.html:174
 msgid "View on partner site"
 msgstr "Auf Partnerseite ansehen"
 
@@ -10633,7 +10649,7 @@ msgstr "Alle Clubs"
 #: templates/federation/external_events_list.html:36
 #: templates/includes/navbar.html:88 templates/includes/navbar.html:89
 #: templates/includes/navbar.html:92 templates/includes/navbar.html:97
-#: templates/mutual_aid/mutual_aid_page.html:64
+#: templates/mutual_aid/mutual_aid_page.html:59
 #: templates/search/search_results.html:5
 #: templates/search/search_results.html:19
 #: templates/search/search_results.html:26
@@ -10649,11 +10665,11 @@ msgstr "Veranstaltungen suchen..."
 msgid "Filter"
 msgstr "Filtern"
 
-#: templates/federation/external_events_list.html:61
+#: templates/federation/external_events_list.html:62
 msgid "No partner events found."
 msgstr "Keine Partnerveranstaltungen gefunden."
 
-#: templates/federation/external_events_list.html:63
+#: templates/federation/external_events_list.html:64
 msgid "Clear filters"
 msgstr "Filter löschen"
 
@@ -10669,19 +10685,19 @@ msgstr "Geteilte Veranstaltungen"
 msgid "How It Works"
 msgstr "So funktioniert es"
 
-#: templates/federation/federation_info_page.html:82
+#: templates/federation/federation_info_page.html:87
 msgid "events"
 msgstr "Veranstaltungen"
 
-#: templates/federation/federation_info_page.html:86
+#: templates/federation/federation_info_page.html:91
 msgid "since"
 msgstr "seit"
 
-#: templates/federation/federation_info_page.html:93
+#: templates/federation/federation_info_page.html:98
 msgid "View events"
 msgstr "Veranstaltungen ansehen"
 
-#: templates/federation/federation_info_page.html:113
+#: templates/federation/federation_info_page.html:118
 msgid "Frequently Asked Questions"
 msgstr "Häufige Fragen"
 
@@ -10806,6 +10822,20 @@ msgstr[1] ""
 msgid "If you choose new files, they replace the ones on hold."
 msgstr "Wenn Sie neue Dateien auswählen, ersetzen sie die wartenden."
 
+#: templates/includes/map_on_click.html:3
+#: templates/website/pages/contact_page.html:98
+msgid ""
+"The map comes from OpenStreetMap, which sees your IP address when you open "
+"it."
+msgstr ""
+"Die Karte kommt von OpenStreetMap. Wenn Sie sie öffnen, sieht OpenStreetMap "
+"Ihre IP-Adresse."
+
+#: templates/includes/map_on_click.html:4
+#: templates/website/pages/contact_page.html:99
+msgid "Show the map"
+msgstr "Karte anzeigen"
+
 #: templates/includes/navbar.html:4
 msgid "Main navigation"
 msgstr "Hauptnavigation"
@@ -10854,10 +10884,32 @@ msgstr "Pannenhilfe"
 msgid "Language"
 msgstr "Sprache"
 
+#: templates/includes/on_click.html:8
+#, python-format
+msgid "Open on %(site)s"
+msgstr "Auf %(site)s öffnen"
+
+#: templates/includes/on_click.html:8
+#: templates/website/pages/contact_page.html:113
+msgid "opens in a new window"
+msgstr "öffnet in einem neuen Fenster"
+
 #: templates/includes/pagination.html:3
 #: templates/search/search_results.html:207
 msgid "Page navigation"
 msgstr "Seitennavigation"
+
+#: templates/includes/partner_images.html:3
+msgid ""
+"The images come from the sites of partner clubs, which see your IP address "
+"when you open them."
+msgstr ""
+"Die Bilder kommen von den Websites der Partnerclubs. Wenn Sie sie öffnen, "
+"sehen diese Websites Ihre IP-Adresse."
+
+#: templates/includes/partner_images.html:4
+msgid "Show the images"
+msgstr "Bilder anzeigen"
 
 #: templates/includes/theme_menu.html:9
 msgid "Select theme"
@@ -10913,7 +10965,7 @@ msgstr ""
 #: templates/mutual_aid/contact_form.html:6
 #: templates/mutual_aid/contact_form.html:16
 #: templates/mutual_aid/contact_form.html:43
-#: templates/mutual_aid/mutual_aid_page.html:138
+#: templates/mutual_aid/mutual_aid_page.html:134
 msgid "Request Help"
 msgstr "Hilfe anfordern"
 
@@ -11036,7 +11088,7 @@ msgid "Availability"
 msgstr "Verfügbarkeit"
 
 #: templates/mutual_aid/helper_card.html:122
-#: templates/mutual_aid/mutual_aid_page.html:54
+#: templates/mutual_aid/mutual_aid_page.html:49
 #: templates/search/search_results.html:80
 msgid "Radius"
 msgstr "Radius"
@@ -11078,70 +11130,70 @@ msgstr ""
 msgid "Back to Mutual Aid"
 msgstr "Zurück zur Gegenseitigen Hilfe"
 
-#: templates/mutual_aid/mutual_aid_page.html:27
+#: templates/mutual_aid/mutual_aid_page.html:22
 msgid "Search helpers by location"
 msgstr "Helfer nach Ort suchen"
 
-#: templates/mutual_aid/mutual_aid_page.html:37
+#: templates/mutual_aid/mutual_aid_page.html:32
 msgid "Search location"
 msgstr "Ort suchen"
 
-#: templates/mutual_aid/mutual_aid_page.html:46
-#: templates/mutual_aid/mutual_aid_page.html:47
+#: templates/mutual_aid/mutual_aid_page.html:41
+#: templates/mutual_aid/mutual_aid_page.html:42
 msgid "Use my position"
 msgstr "Meinen Standort verwenden"
 
-#: templates/mutual_aid/mutual_aid_page.html:70
+#: templates/mutual_aid/mutual_aid_page.html:65
 msgid "Location suggestions"
 msgstr "Ortsvorschläge"
 
-#: templates/mutual_aid/mutual_aid_page.html:77
+#: templates/mutual_aid/mutual_aid_page.html:72
 #, python-format
 msgid "%(total)s helper found"
 msgid_plural "%(total)s helpers found"
 msgstr[0] "%(total)s Helfer gefunden"
 msgstr[1] "%(total)s Helfer gefunden"
 
-#: templates/mutual_aid/mutual_aid_page.html:84
+#: templates/mutual_aid/mutual_aid_page.html:79
 #, python-format
 msgid "within %(radius)s km of %(loc)s"
 msgstr "im Umkreis von %(radius)s km um %(loc)s"
 
-#: templates/mutual_aid/mutual_aid_page.html:88
+#: templates/mutual_aid/mutual_aid_page.html:83
 msgid "Clear search"
 msgstr "Suche zurücksetzen"
 
-#: templates/mutual_aid/mutual_aid_page.html:95
+#: templates/mutual_aid/mutual_aid_page.html:90
 msgid "Map of available helpers"
 msgstr "Karte der verfügbaren Helfer"
 
-#: templates/mutual_aid/mutual_aid_page.html:103
+#: templates/mutual_aid/mutual_aid_page.html:99
 msgid "Available Helpers"
 msgstr "Verfügbare Helfer"
 
-#: templates/mutual_aid/mutual_aid_page.html:120
-#: templates/mutual_aid/mutual_aid_page.html:161
+#: templates/mutual_aid/mutual_aid_page.html:116
+#: templates/mutual_aid/mutual_aid_page.html:157
 msgid "Coverage radius"
 msgstr "Einsatzradius"
 
-#: templates/mutual_aid/mutual_aid_page.html:125
-#: templates/mutual_aid/mutual_aid_page.html:166
+#: templates/mutual_aid/mutual_aid_page.html:121
+#: templates/mutual_aid/mutual_aid_page.html:162
 msgid "Distance from you"
 msgstr "Entfernung zu Ihnen"
 
-#: templates/mutual_aid/mutual_aid_page.html:208
+#: templates/mutual_aid/mutual_aid_page.html:204
 msgid "No helpers are currently available."
 msgstr "Derzeit sind keine Helfer verfügbar."
 
-#: templates/mutual_aid/mutual_aid_page.html:210
+#: templates/mutual_aid/mutual_aid_page.html:206
 msgid "Try expanding the search radius or searching a different location."
 msgstr "Vergrößern Sie den Suchradius oder suchen Sie an einem anderen Ort."
 
-#: templates/mutual_aid/mutual_aid_page.html:212
+#: templates/mutual_aid/mutual_aid_page.html:208
 msgid "Check back later or contact the club directly."
 msgstr "Schauen Sie später vorbei oder kontaktieren Sie den Club direkt."
 
-#: templates/mutual_aid/mutual_aid_page.html:220
+#: templates/mutual_aid/mutual_aid_page.html:216
 msgid "Emergency Contacts"
 msgstr "Notfallkontakte"
 
@@ -11377,6 +11429,15 @@ msgid ""
 msgstr ""
 "Geben Sie oben einen Suchbegriff ein oder nutzen Sie \"In meiner Nähe\", um "
 "Veranstaltungen in Ihrer Umgebung zu finden."
+
+#: templates/wagtailembeds/embed_frontend.html:8
+#: templates/website/blocks/hero_video_block.html:46
+msgid "Show the video"
+msgstr "Video anzeigen"
+
+#: templates/wagtailembeds/embed_frontend.html:9
+msgid "Show the content"
+msgstr "Inhalt anzeigen"
 
 #: templates/website/admin/maintenance.html:57
 msgid "Manage cache, sessions, and background task logs."
@@ -11716,31 +11777,27 @@ msgstr ""
 "Das Kontaktformular ist zurzeit nicht verfügbar. Bitte kontaktieren Sie uns "
 "auf anderem Weg."
 
-#: templates/website/pages/contact_page.html:99
+#: templates/website/pages/contact_page.html:103
 msgid "Club location map"
 msgstr "Club-Standortkarte"
 
-#: templates/website/pages/contact_page.html:108
+#: templates/website/pages/contact_page.html:112
 msgid "View larger map"
 msgstr "Größere Karte anzeigen"
 
-#: templates/website/pages/contact_page.html:109
-msgid "opens in a new window"
-msgstr "öffnet in einem neuen Fenster"
-
-#: templates/website/pages/contact_page.html:121
+#: templates/website/pages/contact_page.html:125
 msgid "Where to Find Us"
 msgstr "So finden Sie uns"
 
-#: templates/website/pages/contact_page.html:137
+#: templates/website/pages/contact_page.html:141
 msgid "Direct Contacts"
 msgstr "Direktkontakte"
 
-#: templates/website/pages/contact_page.html:161
+#: templates/website/pages/contact_page.html:165
 msgid "Opening Hours"
 msgstr "Öffnungszeiten"
 
-#: templates/website/pages/contact_page.html:179
+#: templates/website/pages/contact_page.html:183
 msgid "Learn More"
 msgstr "Mehr erfahren"
 
@@ -11806,11 +11863,6 @@ msgstr "Zu Favoriten hinzufügen"
 #: templates/website/pages/event_detail_page.html:195
 msgid "Add to calendar"
 msgstr "Zum Kalender hinzufügen"
-
-#: templates/website/pages/event_detail_page.html:247
-#: templates/website/pages/partner_page.html:193
-msgid "Get directions"
-msgstr "Route planen"
 
 #: templates/website/pages/events_page.html:22
 msgid "Event period"
@@ -12159,6 +12211,9 @@ msgstr "Zu viele Anfragen"
 #: templates/website/verification/verify_result.html:54
 msgid "Verify Another Member"
 msgstr "Weiteres Mitglied prüfen"
+
+#~ msgid "Place map"
+#~ msgstr "Ortskarte"
 
 #~ msgid "Velocity"
 #~ msgstr "Velocity"
