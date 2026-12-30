@@ -781,6 +781,89 @@ def test_a_passkey_is_not_good_when_the_site_changes_address(client, boss, passk
     assert not is_in(client)
 
 
+# ── The help of an administrator and of the server ─────────────────────────
+
+
+def enter(client, user):
+    """A session that passed both steps."""
+    client.logout()
+    turn_on(user)
+    log_in(client, user)
+    client.post(reverse("mfa_authenticate"), {"code": app_code()})
+    assert is_in(client)
+
+
+def test_a_superuser_resets_another_person(client, boss, ada, mailoutbox):
+    from wagtail.models import ModelLogEntry
+
+    turn_on(ada)
+    enter(client, boss)
+    address = reverse("members_reset_two_step", args=[ada.pk])
+    assert address in client.get(reverse("clubusers:edit", args=[ada.pk])).text
+    client.get(address)
+    assert two_step.is_on(ada)
+
+    client.post(address)
+
+    assert not Authenticator.objects.filter(user=ada).exists()
+    [email] = mailoutbox
+    assert email.to == [ada.email]
+    entry = ModelLogEntry.objects.filter(action=two_step.RESET_ACTION).get()
+    assert (entry.object_id, entry.user) == (str(ada.pk), boss)
+
+
+def test_only_superusers_reset(client, ada):
+    from django.contrib.auth.models import Permission
+
+    editor = make_user("editor", is_staff=True)
+    editor.user_permissions.add(
+        *Permission.objects.filter(codename__in=["access_admin", "change_clubuser"])
+    )
+    turn_on(ada)
+    enter(client, editor)
+    address = reverse("members_reset_two_step", args=[ada.pk])
+
+    client.post(address)
+
+    assert two_step.is_on(ada)
+    page = client.get(reverse("clubusers:edit", args=[ada.pk]))
+    assert page.status_code == 200
+    assert address not in page.text
+
+
+def test_nobody_resets_oneself_without_a_confirmation(client, boss):
+    enter(client, boss)
+
+    client.post(reverse("members_reset_two_step", args=[boss.pk]))
+
+    assert two_step.is_on(boss)
+
+
+def test_the_command_only_tells_what_it_would_do(boss, capsys, mailoutbox):
+    turn_on(boss)
+
+    call_command("reset_two_step_verification", "boss")
+
+    assert two_step.is_on(boss)
+    assert mailoutbox == []
+    assert "--apply" in capsys.readouterr().out
+
+
+def test_the_command_lets_a_locked_out_superuser_in(client, boss, mailoutbox):
+    turn_on(boss)
+
+    call_command("reset_two_step_verification", "boss", "--apply")
+
+    assert not two_step.is_on(boss)
+    assert [email.to for email in mailoutbox] == [[boss.email]]
+    assert log_in(client, boss, "wagtailadmin_login").url == reverse("mfa_index")
+
+
+def test_the_command_refuses_an_unknown_username():
+    with pytest.raises(CommandError, match="nobody"):
+        call_command("reset_two_step_verification", "nobody", "--apply")
+
+
 # ── The pages ──────────────────────────────────────────────────────────────
 
 

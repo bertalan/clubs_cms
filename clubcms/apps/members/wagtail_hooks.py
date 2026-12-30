@@ -15,10 +15,12 @@ from wagtail import hooks
 from wagtail.admin.auth import permission_required
 from wagtail.admin.ui.components import Component
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
+from wagtail.log_actions import LogFormatter
 
 from apps.members import two_step
 from apps.members.admin import clubuser_viewset, membership_request_viewset
 from apps.members.models import ClubUser, MembershipRequest
+from apps.members.views_admin import ResetTwoStepView
 
 
 @hooks.register("register_admin_viewset")
@@ -246,6 +248,11 @@ def register_card_action_urls():
             reject_request_view,
             name="members_reject_request"
         ),
+        path(
+            "members/reset-two-step/<int:user_id>/",
+            ResetTwoStepView.as_view(),
+            name="members_reset_two_step"
+        ),
     ]
 
 
@@ -273,3 +280,13 @@ class TwoStepSoonPanel(Component):
 @hooks.register("construct_homepage_panels")
 def add_two_step_soon(request, panels):
     panels.append(TwoStepSoonPanel())
+
+
+@hooks.register("register_log_actions")
+def register_two_step_log(actions):
+    @actions.register_action(two_step.RESET_ACTION)
+    class ResetTwoStepFormatter(LogFormatter):
+        label = _("Reset two-step verification")
+
+        def format_message(self, log_entry):
+            return _("Two-step verification reset")

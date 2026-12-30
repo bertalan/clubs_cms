@@ -1,0 +1,13 @@
+{% load i18n %}
+<p>
+    {% if is_on %}{% trans "This account asks for a second step at login." %}
+    {% else %}{% trans "This account asks only for the password at login." %}{% endif %}
+</p>
+{% if is_on and not is_own %}
+<p>
+    <a href="{% url "members_reset_two_step" instance.pk %}" class="button button-secondary">{% trans "Reset two-step verification" %}</a>
+</p>
+<p class="help">{% trans "For who has lost both the phone and the recovery codes." %}</p>
+{% elif is_own %}
+<p><a href="{% url "mfa_index" %}" class="button button-secondary">{% trans "Two-step verification" %}</a></p>
+{% endif %}

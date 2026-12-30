@@ -13,7 +13,7 @@ from wagtail.admin.panels import FieldPanel, MultiFieldPanel, TabbedInterface, O
 from wagtail.admin.viewsets.model import ModelViewSet
 
 from apps.members.models import ClubUser, MembershipRequest
-from apps.members.panels import CardActionsPanel, RequestActionsPanel
+from apps.members.panels import CardActionsPanel, RequestActionsPanel, TwoStepPanel
 
 
 class ClubUserViewSet(ModelViewSet):
@@ -75,6 +75,7 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("birth_place"),
         FieldPanel("photo"),
         FieldPanel("bio"),
+        TwoStepPanel(heading=_("Two-step verification")),
     ]
 
     identity_panels = [
@@ -205,5 +206,6 @@ class MembershipRequestViewSet(ModelViewSet):
 membership_request_viewset = MembershipRequestViewSet("membership_requests")
 
 
-# allauth lists there the secrets of the accounts.
+# allauth lists there the secrets of the accounts. A reset has its own page, which tells
+# the person: see ResetTwoStepView.
 admin.site.unregister(Authenticator)
