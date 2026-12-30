@@ -1,6 +1,6 @@
 """
 Partner club admin page: page guide, read-only system fields, the
-credential we issue (shown, regenerated), the partner's credential
+credential we issue (shown once, regenerated), the partner's credential
 (pasted), connection test and scheduled sync.
 """
 
@@ -11,8 +11,10 @@ from unittest.mock import patch
 
 import pytest
 from django.test import Client
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
+from django.utils.html import escape
 
+from apps.factories import ClubUserFactory
 from apps.federation.models import FederatedClub
 
 ADD_URL_NAME = "wagtailsnippets_federation_federatedclub:add"
@@ -53,11 +55,41 @@ def test_system_fields_are_read_only(admin_client, club):
     assert 'type="password" name="outbound_secret"' in html
 
 
-def test_edit_page_shows_the_credential_we_issued(admin_client, club):
-    html = admin_client.get(reverse(EDIT_URL_NAME, args=[club.pk])).content.decode()
+def test_edit_page_shows_the_key_we_issued_and_the_end_of_the_secret(admin_client, club):
+    html = admin_client.get(reverse(EDIT_URL_NAME, args=[club.pk])).text
     assert club.inbound_key in html
-    assert club.inbound_secret in html  # masked in a password input, copyable
+    assert club.inbound_secret not in html
+    assert f"ends with {escape(club.inbound_secret[-4:])}." in html
     assert reverse("federation_regenerate_inbound", args=[club.pk]) in html
+
+
+@pytest.mark.parametrize("address", [EDIT_URL_NAME, "admin:federation_federatedclub_change"])
+def test_no_page_sends_the_secret_of_the_partner_back(admin_client, club, address):
+    FederatedClub.objects.update(outbound_secret="sk_partner-long-enough-wxyz")
+
+    html = admin_client.get(reverse(address, args=[club.pk])).text
+
+    assert 'name="outbound_secret"' in html
+    assert "sk_partner-long" not in html
+    assert "ends with wxyz." in html
+
+
+def test_a_partner_club_cannot_be_copied(admin_client, club):
+    """The secret would not follow the copy, and the credentials belong to one club."""
+    with pytest.raises(NoReverseMatch):
+        reverse("wagtailsnippets_federation_federatedclub:copy", args=[club.pk])
+
+
+def test_a_new_server_key_is_explained_and_breaks_nothing(admin_client, club, settings):
+    settings.SECRET_KEY = "a-new-secret-key"
+    admin_client.force_login(ClubUserFactory(is_superuser=True))
+
+    response = admin_client.get(reverse(EDIT_URL_NAME, args=[club.pk]))
+
+    assert response.status_code == 200
+    assert "can no longer read the saved key" in response.text
+    assert "The site has no access secret that it can read" in response.text
+    assert not FederatedClub.objects.get().has_outbound_credential
 
 
 def test_add_page_does_not_show_a_credential_that_will_change(admin_client):
@@ -76,10 +108,20 @@ def test_add_page_saves_a_long_partner_secret(admin_client):
         "outbound_key": generate_public_key(), "outbound_secret": secret,
         "auto_import": "on",
     })
-    assert resp.status_code == 302, resp.context["form"].errors if resp.context else resp
     club = FederatedClub.objects.get(short_code="NEWP")
     assert club.outbound_secret == secret
     assert club.inbound_secret.startswith("sk_") and club.inbound_secret != secret
+    assert club.created_by.username == "guide_admin"
+    check_new_credential_page(resp, club)
+    assert secret not in resp.text
+
+
+def check_new_credential_page(response, club):
+    """The only page with the secret we issued."""
+    assert response.status_code == 200
+    assert club.inbound_key in response.text and club.inbound_secret in response.text
+    assert "no-store" in response["Cache-Control"]
+    assert reverse(EDIT_URL_NAME, args=[club.pk]) in response.text
 
 
 # ---------------------------------------------------------------------------
@@ -90,10 +132,11 @@ def test_add_page_saves_a_long_partner_secret(admin_client):
 def test_regenerate_replaces_key_and_secret(admin_client, club):
     old_key, old_secret = club.inbound_key, club.inbound_secret
     resp = admin_client.post(reverse("federation_regenerate_inbound", args=[club.pk]))
-    assert resp.status_code == 302
     club.refresh_from_db()
     assert club.inbound_key != old_key
     assert club.inbound_secret != old_secret
+    check_new_credential_page(resp, club)
+    assert old_secret not in resp.text
     assert club.outbound_key == "pk_partner"  # the partner's credential is untouched
 
 

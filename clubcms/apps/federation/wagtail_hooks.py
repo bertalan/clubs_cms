@@ -5,7 +5,6 @@ Registers FederatedClub and ExternalEvent admin panels under
 a "Federation" menu group in the Wagtail sidebar.
 """
 
-from django import forms
 from django.contrib.auth import get_user_model
 from django.urls import path
 from django.utils.translation import gettext_lazy as _
@@ -18,6 +17,7 @@ from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
 
 from apps.core.admin_guides import GuidePanel
+from apps.core.secret_field import end_of
 from apps.federation import views_admin
 from apps.federation.admin_guides import FEDERATED_CLUB_GUIDE
 from apps.federation.models import ExternalEvent, FederatedClub
@@ -38,11 +38,17 @@ class _PartnerToolsPanel(HelpPanel):
 
 
 class InboundCredentialPanel(_PartnerToolsPanel):
-    """The access credential we issued: read-only, copy and regenerate."""
+    """The access credential we issued: copy the key, or replace key and secret."""
 
     def __init__(self, **kwargs):
         kwargs.setdefault("template", "admin/federation/inbound_credential_panel.html")
         super().__init__(**kwargs)
+
+    class BoundPanel(_PartnerToolsPanel.BoundPanel):
+        def get_context_data(self, parent_context=None):
+            context = super().get_context_data(parent_context)
+            context["secret_end"] = end_of(self.instance.inbound_secret)
+            return context
 
 
 class ConnectionTestPanel(_PartnerToolsPanel):
@@ -57,6 +63,8 @@ class FederatedClubViewSet(SnippetViewSet):
     """Admin interface for managing partner clubs."""
 
     model = FederatedClub
+    # A copy would have the partner's key without its secret.
+    copy_view_enabled = False
     edit_template_name = "admin/federation/federatedclub_edit.html"
     icon = "globe"
     menu_label = _("Partner Clubs")
@@ -95,10 +103,7 @@ class FederatedClubViewSet(SnippetViewSet):
         MultiFieldPanel(
             [
                 FieldPanel("outbound_key"),
-                FieldPanel(
-                    "outbound_secret",
-                    widget=forms.PasswordInput(render_value=True, attrs={"autocomplete": "off"}),
-                ),
+                FieldPanel("outbound_secret"),
                 ConnectionTestPanel(),
             ],
             heading=_("Access this partner grants us"),
@@ -231,7 +236,10 @@ def register_federation_admin_urls():
 
 
 @hooks.register("after_create_snippet")
-def set_partner_club_creator(request, instance):
-    if isinstance(instance, FederatedClub) and instance.created_by_id is None:
+def after_new_partner_club(request, instance):
+    if not isinstance(instance, FederatedClub):
+        return None
+    if instance.created_by_id is None:
         instance.created_by = request.user
         instance.save(update_fields=["created_by"])
+    return views_admin.show_new_credential(request, instance)
