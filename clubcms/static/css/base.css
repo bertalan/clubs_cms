@@ -6911,6 +6911,11 @@ h4, .h4 {
   .geocoder__map {
     height: 220px;
   }
+  .geocoder__map:has(> .on-click) {
+    display: grid;
+    height: auto;
+    min-height: 220px;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -7929,6 +7934,11 @@ h4, .h4 {
   margin: 0;
 }
 
+.on-click__button {
+  max-width: 100%;
+  white-space: normal;
+}
+
 .on-click__link {
   color: inherit;
   text-decoration: underline;
@@ -7949,6 +7959,7 @@ h4, .h4 {
 }
 
 .block-video-embed__wrapper .on-click {
+  min-height: auto;
   aspect-ratio: 16 / 9;
 }
 
