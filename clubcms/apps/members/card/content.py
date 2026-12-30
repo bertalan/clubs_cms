@@ -11,7 +11,7 @@ import barcode
 from barcode.errors import BarcodeError
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_noop, pgettext
+from django.utils.translation import gettext_noop, pgettext, pgettext_lazy
 
 from apps.members.utils import card_name, card_qr
 
@@ -31,6 +31,14 @@ COUNTRIES = {
         gettext_noop("Switzerland"),
         gettext_noop("United Kingdom"),
     )
+}
+
+
+# The words of ``ClubUser.CARD_STATUS_CHOICES``, about a card: in some languages an
+# adjective follows its noun.
+NOT_ACTIVE = {
+    "suspended": pgettext_lazy("membership card", "Suspended"),
+    "terminated": pgettext_lazy("membership card", "Terminated"),
 }
 
 
@@ -63,13 +71,13 @@ def card_content(user, site_settings) -> CardContent:
     number = printable(user.card_number)
     return CardContent(
         name=printable(card_name(user)) or number,
-        validity=_validity(user),
+        validity=card_validity(user),
         club=printable(club),
         number=number,
         member_since=date_format(user.membership_date) if user.membership_date else "",
         qr=card_qr(user, club, border=0).get_matrix(),
         barcode=_bars(user.card_number),
-        address=_address(site_settings.address),
+        address=[line for line in map(printable, club_address(site_settings)) if line],
         contacts=[
             printable(contact)
             for contact in (site_settings.phone, site_settings.email)
@@ -78,13 +86,19 @@ def card_content(user, site_settings) -> CardContent:
     )
 
 
-def _validity(user) -> Validity:
-    """The same rule as ``ClubUser.is_active_member``, with the reason."""
+def card_validity(user) -> Validity:
+    """
+    The same rule as ``ClubUser.is_active_member``, with the reason.
+
+    For the PDF and for the page, so that they always say the same.
+    """
     expiry = date_format(user.membership_expiry) if user.membership_expiry else ""
     if user.is_active_member:
         return Validity("", _("Valid until"), expiry)
     if user.card_status != "active":
-        return Validity(user.get_card_status_display(), "", _("This card is not valid"))
+        return Validity(
+            str(NOT_ACTIVE[user.card_status]), "", _("This card is not valid")
+        )
     if not expiry:
         return Validity(
             pgettext("membership card", "Not valid"),
@@ -102,8 +116,10 @@ def _bars(number):
     return pattern
 
 
-def _address(address):
-    lines = [line for line in map(printable, (address or "").splitlines()) if line]
+def club_address(site_settings) -> list[str]:
+    """The lines of the address, with the country in the language of the reader."""
+    lines = (site_settings.address or "").splitlines()
+    lines = [" ".join(line.split()) for line in lines if line.strip()]
     if lines and lines[-1].casefold() in COUNTRIES:
         lines[-1] = _(COUNTRIES[lines[-1].casefold()])
     return lines
