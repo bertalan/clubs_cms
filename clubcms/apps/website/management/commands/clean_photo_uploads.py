@@ -11,9 +11,9 @@ data, before anybody approved them. This command
   that nobody has published yet: publishing the page makes it public again;
 - replaces the file of the approved photos, and of the cover images of published
   contributions, that carry a GPS position with a copy without metadata;
-- lists the other images of the library with a GPS position, for the staff to
-  replace. It does not change them. Some can be photos of members who are gone:
-  their record was deleted with the member.
+- does the same with the other images of the library that carry a GPS position:
+  those of the staff, and photos of members who are gone, because their record was
+  deleted with the member. Their position is not saved and nobody gets a notice.
 
 The position of a waiting or approved photo is saved for its author only, who has
 90 days to confirm it, and one notice tells each author. The next run asks again
@@ -95,7 +95,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Published photos with a position in the file: {published}")
         found += published
 
-        self._list_other_images()
+        found += self._clean_other_images(apply)
         if self.unreadable:
             self.stdout.write(f"Published photos that cannot be read: {self.unreadable}")
 
@@ -271,20 +271,30 @@ class Command(BaseCommand):
             approved_at=page.first_published_at,
         )
 
-    def _list_other_images(self):
+    def _clean_other_images(self, apply):
         """
-        List, without changing them, the images without the record of an upload.
+        Clean the images without the record of an upload; return how many had a position.
 
-        Without titles, which can hold a name.
+        Without their titles in the output, because a title can hold a name.
         """
         others = get_image_model().objects.filter(photo_uploads=None)
-        count = 0
-        for image in others.exclude(pk__in=self.covers).order_by("pk").iterator():
-            if self._has_position(image):
-                count += 1
-                self.stdout.write(
-                    f"Image {image.pk}: position in the public file, replace it by hand"
-                )
-        self.stdout.write(
-            f"Other public images with a position in the file: {count} (not changed)"
-        )
+        ids = others.exclude(pk__in=self.covers).order_by("pk")
+        found = 0
+        for pk in list(ids.values_list("pk", flat=True)):
+            with transaction.atomic():
+                image = others.select_for_update(of=("self",)).filter(pk=pk).first()
+                if image is None or not self._has_position(image):
+                    continue
+                found += 1
+                line = f"Image {pk}: position in the public file, "
+                try:
+                    if apply:
+                        clean_public_image(image)
+                    else:
+                        self._clean_copy(image)
+                    line += "clean the file"
+                except (OSError, ValidationError):
+                    line += "cannot be cleaned, replace it by hand"
+                self.stdout.write(line)
+        self.stdout.write(f"Other public images with a position in the file: {found}")
+        return found

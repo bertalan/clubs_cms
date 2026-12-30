@@ -270,17 +270,75 @@ def test_position_of_a_waiting_photo_is_kept_for_its_author_too(clean):
     assert upload.is_pending and upload.file
 
 
-def test_photo_of_a_deleted_member_is_named_for_the_staff(clean):
-    upload = _older_upload(is_approved=True, title="Mario Rossi")
+def _staff_image(content=None, name="IMG_0001.jpg", **kwargs):
+    return ImageFactory(file=ContentFile(content or tagged_photo(), name), **kwargs)
+
+
+def _file_of(image):
+    image.refresh_from_db()
+    return image.file.path
+
+
+def test_dry_run_only_lists_the_images_of_the_staff(clean):
+    image = _staff_image(title="Mario Rossi")
+    before = Path(image.file.path).read_bytes()
+
+    output = clean()
+
+    (line,) = [text for text in output.splitlines() if text.startswith("Image ")]
+    assert line == f"Image {image.pk}: position in the public file, clean the file"
+    assert "Other public images with a position in the file: 1" in output
+    assert "Nothing was changed. Run with --apply to do it." in output
+    assert not [text for text in ("Mario Rossi", "45.5", "9.25") if text in output]
+    assert Path(image.file.path).read_bytes() == before
+
+
+def test_image_of_the_staff_is_cleaned_and_nobody_is_asked(clean):
+    image = _staff_image(uploaded_by_user=ClubUserFactory(is_staff=True))
+    old, untouched = Path(image.file.path), ImageFactory()
+    rendition = Path(image.get_rendition("max-10x10").file.path)
+
+    output = clean("--apply")
+
+    assert "Other public images with a position in the file: 1" in output
+    assert "Authors to ask: 0" in output
+    image.refresh_from_db()
+    with image.file.open("rb") as photo:
+        assert not has_gps(photo)
+    assert not old.exists() and not rendition.exists()
+    assert (image.width, image.height) == (20, 40)
+    assert Path(untouched.file.path).exists()
+    assert not PhotoUpload.objects.exists() and not mail.outbox
+    assert not NotificationQueue.objects.exists()
+
+    assert "Nothing to clean" in clean("--apply")
+
+
+def test_photo_of_a_deleted_member_is_cleaned(clean):
+    upload = _older_upload(is_approved=True)
     image = upload.image
     upload.uploaded_by.delete()  # and the record with it, not the public image
-    ImageFactory()  # without a position
+
+    clean("--apply")
+
+    image.refresh_from_db()
+    with image.file.open("rb") as photo:
+        assert not has_gps(photo)
+
+
+def test_image_of_the_staff_that_cannot_be_cleaned_is_reported(clean, settings):
+    image = _staff_image()
+    other = _staff_image(tagged_photo("PNG"), "small.png")
+    settings.PHOTO_MAX_PIXELS = 1000  # 800 pixels are too many for a PNG only
 
     for output in (clean(), clean("--apply")):
-        (line,) = [text for text in output.splitlines() if text.startswith("Image ")]
-        assert line.startswith(f"Image {image.pk}: ") and "Mario Rossi" not in output
-        assert "Other public images with a position in the file: 1" in output
-        assert "45.5" not in output and "9.25" not in output
+        assert f"Image {image.pk}: position in the public file, clean the file" in output
+        assert (
+            f"Image {other.pk}: position in the public file, cannot be cleaned, "
+            "replace it by hand"
+        ) in output
+    assert not has_gps(io.BytesIO(Path(_file_of(image)).read_bytes()))
+    assert has_gps(io.BytesIO(Path(_file_of(other)).read_bytes()))
 
 
 # ---------------------------------------------------------------------------
@@ -558,19 +616,19 @@ def test_published_cover_without_a_position_is_not_touched(clean):
 
 
 @pytest.mark.parametrize("live", [True, False], ids=["published", "draft"])
-def test_images_of_the_staff_are_only_counted(clean, live):
+def test_cover_chosen_by_the_staff_is_cleaned_and_not_asked_about(clean, live):
     page = _older_draft(
         live=live, first_published_at=timezone.now() if live else None
     )
     page.save_revision(user=page.owner)
-    content = Path(page.cover_image.file.path).read_bytes()
 
     output = clean("--apply")
 
-    assert "Nothing to clean" in output and "Authors to ask: 0" in output
+    assert "Authors to ask: 0" in output
     assert "Other public images with a position in the file: 1" in output
     page.refresh_from_db()
-    assert Path(page.cover_image.file.path).read_bytes() == content
+    with page.cover_image.file.open("rb") as photo:
+        assert not has_gps(photo)
     assert not PhotoUpload.objects.exists()
 
 
