@@ -13,7 +13,7 @@ The apps live in [`clubcms/apps/`](../clubcms/apps/).
 
 | App | What it owns |
 |---|---|
-| `core` | Search page, member contributions, demo content, SEO tags, sitemap, feeds, `robots.txt`, PWA files, health check, spam checks for public forms, image helpers, private file storage, themes |
+| `core` | Search page, member contributions, demo content, SEO tags, sitemap, feeds, `robots.txt`, PWA files, health check, spam checks for public forms, image helpers, private file storage, themes, [backups](backups.md) |
 | `website` | Most page types, StreamField blocks, snippets, site settings, partners and card verification, gallery and photo uploads, newsletter |
 | `members` | The user model, membership requests, the members area, the membership card, sign-in forms |
 | `events` | Registrations, price tiers, favourites, payments, calendar files, the Stripe webhook |
@@ -68,7 +68,7 @@ it as a text, the database holds it encrypted, and a plain `FieldPanel` gives a 
 never sends it back:
 
 ```python
-api_token = SecretField(context="apps.website.backups", blank=True)
+s3_secret = SecretField(context="apps.core.backups", blank=True)
 ```
 
 - `context` gives each use an encryption key of its own. Do not change it later, or what is
@@ -172,6 +172,7 @@ change together.
 |---|---|---|
 | SMTP server | All email | Production |
 | Stripe, PayPal | Event payments | If enabled in the payment settings |
+| Amazon S3 or a compatible service | [Backups](backups.md). It receives encrypted files, and sees their sizes and dates | If a superuser chooses it, off by default |
 | Browser push services | Push notifications | If the VAPID keys are set |
 | Partner clubs | Events and interest totals | If federation is enabled |
 | OpenStreetMap | Maps | After "Show the map" |

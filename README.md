@@ -36,6 +36,7 @@ The site is at <http://localhost:8888/en/> and the admin at <http://localhost:88
 | Page | Content |
 |---|---|
 | [INSTALL.md](INSTALL.md) | Installation for development and production |
+| [docs/backups.md](docs/backups.md) | Copies of the site in the cloud, and how to restore them |
 | [docs/operations.md](docs/operations.md) | Settings, updates, worker, backups, commands, tests |
 | [docs/architecture.md](docs/architecture.md) | How the project is organised |
 | [docs/content-model.md](docs/content-model.md) | Pages, blocks and snippets |
