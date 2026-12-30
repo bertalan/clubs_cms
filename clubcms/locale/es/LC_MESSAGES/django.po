@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClubCMS 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:52+0100\n"
+"POT-Creation-Date: 2026-12-30 15:11+0100\n"
 "PO-Revision-Date: 2024-01-01 00:00+0000\n"
 "Last-Translator: ClubCMS Team\n"
 "Language-Team: Spanish\n"
@@ -138,7 +138,7 @@ msgstr "Un título breve y descriptivo."
 #: apps/core/forms.py:79 apps/core/models.py:198 apps/core/models.py:303
 #: apps/core/models.py:890 apps/website/blocks/layout.py:38
 #: apps/website/blocks/layout.py:87 apps/website/blocks/layout.py:170
-#: apps/website/models/pages.py:1040 apps/website/models/pages.py:2497
+#: apps/website/models/pages.py:1040 apps/website/models/pages.py:2513
 #: apps/website/models/partners.py:372 templates/core/admin/reload_demo.html:61
 msgid "Content"
 msgstr "Contenido"
@@ -240,7 +240,7 @@ msgid "Venue name"
 msgstr "Nombre del lugar"
 
 #: apps/core/forms.py:182 apps/federation/models.py:236
-#: apps/members/admin.py:133 apps/members/models.py:149
+#: apps/members/admin.py:137 apps/members/models.py:149
 #: apps/places/templates/places/place_page.html:93
 #: apps/website/blocks/media.py:251 apps/website/blocks/route.py:47
 #: apps/website/models/pages.py:783 apps/website/models/partners.py:185
@@ -521,8 +521,8 @@ msgstr "contribuciones"
 #: apps/website/models/pages.py:318 apps/website/models/pages.py:374
 #: apps/website/models/pages.py:417 apps/website/models/pages.py:636
 #: apps/website/models/pages.py:1454 apps/website/models/pages.py:1956
-#: apps/website/models/pages.py:2407 apps/website/models/pages.py:2622
-#: apps/website/models/pages.py:2668 apps/website/models/pages.py:2756
+#: apps/website/models/pages.py:2423 apps/website/models/pages.py:2638
+#: apps/website/models/pages.py:2684 apps/website/models/pages.py:2772
 #: apps/website/models/partners.py:42 apps/website/models/partners.py:156
 #: templates/website/pages/about_page.html:29
 msgid "Introduction"
@@ -793,7 +793,7 @@ msgstr "Invitados adicionales"
 msgid "Guest names"
 msgstr "Nombres de los invitados"
 
-#: apps/events/forms.py:72 apps/events/models.py:170 apps/members/admin.py:189
+#: apps/events/forms.py:72 apps/events/models.py:170 apps/members/admin.py:193
 #: apps/members/forms.py:357 apps/members/models.py:593
 #: apps/mutual_aid/models.py:1052 apps/website/blocks/route.py:73
 #: templates/mutual_aid/helper_card.html:127
@@ -1885,7 +1885,7 @@ msgstr "Primera importación"
 
 #: apps/federation/models.py:269 apps/federation/models.py:321
 #: apps/federation/models.py:362 apps/mutual_aid/models.py:805
-#: apps/mutual_aid/models.py:1057 apps/website/models/pages.py:2586
+#: apps/mutual_aid/models.py:1057 apps/website/models/pages.py:2602
 msgid "Last updated"
 msgstr "Última actualización"
 
@@ -2151,33 +2151,65 @@ msgstr "Lo decide nuestro club"
 msgid "Imported from the partner"
 msgstr "Importado del club asociado"
 
-#: apps/members/admin.py:27 apps/members/apps.py:8
+#: apps/members/adapter.py:30
+msgid ""
+"An authenticator app was set up: its codes are now a second step at login."
+msgstr "Se ha configurado una aplicación de autenticación: sus códigos son ahora un segundo paso al iniciar sesión."
+
+#: apps/members/adapter.py:32
+msgid "The authenticator app was removed."
+msgstr "Se ha eliminado la aplicación de autenticación."
+
+#: apps/members/adapter.py:34
+msgid "A passkey was added: it is now a second step at login."
+msgstr "Se ha añadido una passkey: ahora es un segundo paso al iniciar sesión."
+
+#: apps/members/adapter.py:36
+msgid "A passkey was removed."
+msgstr "Se ha eliminado una passkey."
+
+#: apps/members/adapter.py:38
+msgid "New recovery codes were made. The earlier ones do not work any more."
+msgstr "Se han creado nuevos códigos de recuperación. Los anteriores ya no funcionan."
+
+#: apps/members/adapter.py:120
+#, python-format
+msgid "Passkey %(number)s"
+msgstr "Passkey %(number)s"
+
+#: apps/members/admin.py:30 apps/members/apps.py:8
 #: templates/website/pages/event_detail_page.html:110
 msgid "Members"
 msgstr "Socios"
 
-#: apps/members/admin.py:131
+#: apps/members/admin.py:78 templates/account/privacy.html:49
+#: templates/admin/members/panels/two_step.html:12 templates/mfa/index.html:4
+#: templates/mfa/index.html:8 templates/mfa/webauthn/authenticator_list.html:10
+msgid "Two-step verification"
+msgstr "Verificación en dos pasos"
+
+#: apps/members/admin.py:135
 msgid "Personal"
 msgstr "Personal"
 
-#: apps/members/admin.py:132
+#: apps/members/admin.py:136
 msgid "Identity"
 msgstr "Identidad"
 
-#: apps/members/admin.py:134
+#: apps/members/admin.py:138
 msgid "Membership"
 msgstr "Membresía"
 
-#: apps/members/admin.py:135
+#: apps/members/admin.py:139
 msgid "Privacy"
 msgstr "Privacidad"
 
-#: apps/members/admin.py:136 apps/notifications/apps.py:8
+#: apps/members/admin.py:140 apps/notifications/apps.py:8
 #: apps/notifications/wagtail_hooks.py:22 templates/includes/footer.html:106
 msgid "Notifications"
 msgstr "Notificaciones"
 
-#: apps/members/admin.py:137 apps/mutual_aid/apps.py:8
+#: apps/members/admin.py:141 apps/mutual_aid/apps.py:8
 #: apps/mutual_aid/wagtail_hooks.py:83
 #: templates/mutual_aid/access_request.html:6
 #: templates/mutual_aid/contact_form.html:6
@@ -2190,11 +2222,11 @@ msgstr "Notificaciones"
 msgid "Mutual Aid"
 msgstr "Ayuda Mutua"
 
-#: apps/members/admin.py:155 apps/members/models.py:620
+#: apps/members/admin.py:159 apps/members/models.py:620
 msgid "Membership Requests"
 msgstr "Solicitudes de membresía"
 
-#: apps/members/admin.py:197
+#: apps/members/admin.py:201
 msgid "Processing info"
 msgstr "Datos de tramitación"
 
@@ -2446,6 +2478,12 @@ msgstr "Radio (km)"
 #: apps/members/forms.py:356
 msgid "Coordinates (lat,lon)"
 msgstr "Coordenadas (lat,lon)"
+
+#: apps/members/login_views.py:64 templates/account/login.html:4
+#: templates/account/login.html:32 templates/account/signup.html:37
+#: templates/includes/navbar.html:186 templates/mfa/authenticate.html:29
+msgid "Log in"
+msgstr "Iniciar sesión"
 
 #: apps/members/models.py:75 apps/mutual_aid/models.py:1047
 #: apps/website/forms.py:31 apps/website/models/verification.py:13
@@ -2927,6 +2965,39 @@ msgstr "En revisión"
 msgid "Your membership request has been cancelled."
 msgstr "Tu solicitud de membresía se ha cancelado."
 
+#: apps/members/two_step.py:88
+msgid ""
+"This is a demonstration account that several people use, so it has no two-"
+"step verification."
+msgstr "Esta es una cuenta de demostración que usan varias personas, por eso no tiene verificación en dos pasos."
+
+#: apps/members/two_step.py:95
+msgid "First confirm your email address, with the link that we sent you."
+msgstr "Primero confirma tu dirección de correo con el enlace que te hemos enviado."
+
+#: apps/members/two_step.py:180
+#, python-format
+msgid "Two-step verification was reset on %(site)s"
+msgstr "Verificación en dos pasos restablecida en %(site)s"
+
+#: apps/members/two_step.py:183
+#, python-format
+msgid ""
+"An administrator of %(site)s has removed the second step at login from your "
+"account, %(username)s: app, passkeys and recovery codes."
+msgstr "Un administrador de %(site)s ha eliminado el segundo paso del inicio de sesión de tu cuenta, %(username)s: aplicación, passkeys y códigos de recuperación."
+
+#: apps/members/two_step.py:184
+msgid ""
+"From now on the password is enough to log in, until you set up the second "
+"step again. If you work in the admin area, the site asks you to do it at the "
+"next login."
+msgstr "A partir de ahora basta la contraseña para iniciar sesión, hasta que vuelvas a configurar el segundo paso. Si trabajas en el panel de administración, el sitio te lo pide la próxima vez que inicies sesión."
+
+#: apps/members/two_step.py:185
+msgid "If you did not ask for this, change your password and tell the club."
+msgstr "Si no lo has pedido, cambia tu contraseña y avisa al club."
+
 #: apps/members/urls.py:17
 msgid "card/pdf/"
 msgstr ""
@@ -2985,91 +3056,113 @@ msgstr "Vence:"
 msgid "Barcode generation not available."
 msgstr "Generación de código de barras no disponible."
 
-#: apps/members/wagtail_hooks.py:57
+#: apps/members/views_admin.py:17 apps/members/wagtail_hooks.py:289
+#: templates/admin/members/panels/two_step.html:8
+#: templates/admin/members/two_step_reset.html:17
+msgid "Reset two-step verification"
+msgstr "Restablecer la verificación en dos pasos"
+
+#: apps/members/views_admin.py:40
+#, python-format
+msgid "Two-step verification of %(name)s was reset. The person gets an email."
+msgstr "Se ha restablecido la verificación en dos pasos de %(name)s. La persona recibe un correo."
+
+#: apps/members/views_admin.py:45
+#, python-format
+msgid ""
+"Two-step verification of %(name)s was reset, but the email could not be "
+"sent: tell the person yourself."
+msgstr "Se ha restablecido la verificación en dos pasos de %(name)s, pero no se ha podido enviar el correo: avisa tú a la persona."
+
+#: apps/members/wagtail_hooks.py:61
 #, python-format
 msgid "Card issued successfully: %(card)s"
 msgstr "Tarjeta emitida correctamente: %(card)s"
 
-#: apps/members/wagtail_hooks.py:62
+#: apps/members/wagtail_hooks.py:66
 #, python-format
 msgid "User already has an active card: %(card)s"
 msgstr "El usuario ya tiene una tarjeta activa: %(card)s"
 
-#: apps/members/wagtail_hooks.py:77
+#: apps/members/wagtail_hooks.py:81
 #, python-format
 msgid "Card renewed until %(expiry)s"
 msgstr "Tarjeta renovada hasta %(expiry)s"
 
-#: apps/members/wagtail_hooks.py:82
+#: apps/members/wagtail_hooks.py:86
 msgid "Cannot renew: user has no card number."
 msgstr "No se puede renovar: el usuario no tiene número de tarjeta."
 
-#: apps/members/wagtail_hooks.py:96
+#: apps/members/wagtail_hooks.py:100
 msgid "This user does not have a card to suspend."
 msgstr "Este usuario no tiene una tarjeta para suspender."
 
-#: apps/members/wagtail_hooks.py:98
+#: apps/members/wagtail_hooks.py:102
 msgid "This card is already suspended."
 msgstr "Esta tarjeta ya está suspendida."
 
-#: apps/members/wagtail_hooks.py:100
+#: apps/members/wagtail_hooks.py:104
 msgid "Cannot suspend a terminated card."
 msgstr "No se puede suspender una tarjeta dada de baja."
 
-#: apps/members/wagtail_hooks.py:108
+#: apps/members/wagtail_hooks.py:112
 #, python-format
 msgid "Card %(card)s has been suspended."
 msgstr "La tarjeta %(card)s ha sido suspendida."
 
-#: apps/members/wagtail_hooks.py:121
+#: apps/members/wagtail_hooks.py:125
 msgid "This user does not have a card."
 msgstr "Este usuario no tiene tarjeta."
 
-#: apps/members/wagtail_hooks.py:123
+#: apps/members/wagtail_hooks.py:127
 msgid "This card is already active."
 msgstr "Esta tarjeta ya está activa."
 
-#: apps/members/wagtail_hooks.py:125
+#: apps/members/wagtail_hooks.py:129
 msgid "Cannot reactivate a terminated card. Issue a new card instead."
 msgstr ""
 "No se puede reactivar una tarjeta dada de baja. Emite una nueva tarjeta."
 
-#: apps/members/wagtail_hooks.py:133
+#: apps/members/wagtail_hooks.py:137
 #, python-format
 msgid "Card %(card)s has been reactivated."
 msgstr "La tarjeta %(card)s ha sido reactivada."
 
-#: apps/members/wagtail_hooks.py:147
+#: apps/members/wagtail_hooks.py:151
 msgid "This user does not have a card to terminate."
 msgstr "Este usuario no tiene una tarjeta para dar de baja."
 
-#: apps/members/wagtail_hooks.py:149
+#: apps/members/wagtail_hooks.py:153
 msgid "This card is already terminated."
 msgstr "Esta tarjeta ya está dada de baja."
 
-#: apps/members/wagtail_hooks.py:157
+#: apps/members/wagtail_hooks.py:161
 #, python-format
 msgid "Card %(card)s has been terminated."
 msgstr "La tarjeta %(card)s ha sido dada de baja."
 
-#: apps/members/wagtail_hooks.py:172
+#: apps/members/wagtail_hooks.py:176
 #, python-format
 msgid "Request approved. Card: %(card)s"
 msgstr "Solicitud aprobada. Tarjeta: %(card)s"
 
-#: apps/members/wagtail_hooks.py:177
+#: apps/members/wagtail_hooks.py:181
 #, python-format
 msgid "Request could not be approved (status: %(status)s)"
 msgstr "La solicitud no pudo ser aprobada (estado: %(status)s)"
 
-#: apps/members/wagtail_hooks.py:195
+#: apps/members/wagtail_hooks.py:199
 msgid "Request rejected."
 msgstr "Solicitud rechazada."
 
-#: apps/members/wagtail_hooks.py:199
+#: apps/members/wagtail_hooks.py:203
 #, python-format
 msgid "Request could not be rejected (status: %(status)s)"
 msgstr "La solicitud no pudo ser rechazada (estado: %(status)s)"
+
+#: apps/members/wagtail_hooks.py:292
+msgid "Two-step verification reset"
+msgstr "Verificación en dos pasos restablecida"
 
 #: apps/mutual_aid/forms.py:33
 msgid "Your name"
@@ -3257,7 +3350,7 @@ msgstr ""
 "activos aparecen en esta página junto a los nuestros."
 
 #: apps/mutual_aid/models.py:108 apps/website/models/pages.py:1044
-#: apps/website/models/pages.py:2499 apps/website/models/partners.py:378
+#: apps/website/models/pages.py:2515 apps/website/models/partners.py:378
 #: templates/includes/navbar.html:169
 msgid "Settings"
 msgstr "Configuración"
@@ -5984,9 +6077,9 @@ msgstr "Detenido, demasiado antiguo"
 #: apps/website/models/pages.py:336 apps/website/models/pages.py:380
 #: apps/website/models/pages.py:424 apps/website/models/pages.py:519
 #: apps/website/models/pages.py:643 apps/website/models/pages.py:759
-#: apps/website/models/pages.py:1976 apps/website/models/pages.py:2428
-#: apps/website/models/pages.py:2581 apps/website/models/pages.py:2628
-#: apps/website/models/pages.py:2693 apps/website/models/partners.py:49
+#: apps/website/models/pages.py:1976 apps/website/models/pages.py:2444
+#: apps/website/models/pages.py:2597 apps/website/models/pages.py:2644
+#: apps/website/models/pages.py:2709 apps/website/models/partners.py:49
 #: apps/website/models/partners.py:166 apps/website/models/snippets.py:643
 msgid "Body"
 msgstr "Cuerpo"
@@ -6082,7 +6175,7 @@ msgstr "Si esta dirección estaba suscrita, ya no recibirá nuestro boletín."
 msgid "News page"
 msgstr "Página de noticias"
 
-#: apps/website/models/pages.py:87 apps/website/models/pages.py:2402
+#: apps/website/models/pages.py:87 apps/website/models/pages.py:2418
 msgid "Hero badge"
 msgstr "Insignia hero"
 
@@ -6160,7 +6253,7 @@ msgstr ""
 msgid "Featured event"
 msgstr "Evento destacado"
 
-#: apps/website/models/pages.py:187 apps/website/models/pages.py:2475
+#: apps/website/models/pages.py:187 apps/website/models/pages.py:2491
 msgid "Hero section"
 msgstr "Sección Hero"
 
@@ -6552,7 +6645,7 @@ msgstr "Precio pasajero"
 msgid "Pricing tiers"
 msgstr "Niveles de precio"
 
-#: apps/website/models/pages.py:1043 apps/website/models/pages.py:2498
+#: apps/website/models/pages.py:1043 apps/website/models/pages.py:2514
 #: apps/website/models/partners.py:377
 msgid "Promote"
 msgstr "Promocionar"
@@ -6696,21 +6789,21 @@ msgstr "El lugar de la foto ya se había eliminado."
 msgid "The place of the photo was deleted."
 msgstr "El lugar de la foto se ha eliminado."
 
-#: apps/website/models/pages.py:2250
+#: apps/website/models/pages.py:2251
 msgid "Access denied. Staff only."
 msgstr "Acceso denegado. Solo para el personal."
 
-#: apps/website/models/pages.py:2289 apps/website/models/pages.py:2348
+#: apps/website/models/pages.py:2294 apps/website/models/pages.py:2359
 #: apps/website/views_admin.py:34
 msgid "Access denied."
 msgstr "Acceso denegado."
 
-#: apps/website/models/pages.py:2319
+#: apps/website/models/pages.py:2329
 #, python-format
 msgid "The photo is in the gallery, in the album '%(album)s'."
 msgstr "La foto está en la galería, en el álbum '%(album)s'."
 
-#: apps/website/models/pages.py:2326
+#: apps/website/models/pages.py:2336
 msgid ""
 "The photo is approved, but the gallery does not show it: choose a root "
 "collection for the albums in the gallery page."
@@ -6718,15 +6811,15 @@ msgstr ""
 "La foto está aprobada, pero la galería no la muestra: elige una colección "
 "raíz para los álbumes en la página de la galería."
 
-#: apps/website/models/pages.py:2356 apps/website/signals.py:53
+#: apps/website/models/pages.py:2372 apps/website/signals.py:53
 msgid "Rejected by moderator."
 msgstr "Rechazado por el moderador."
 
-#: apps/website/models/pages.py:2393
+#: apps/website/models/pages.py:2409
 msgid "Hero image"
 msgstr "Imagen hero"
 
-#: apps/website/models/pages.py:2395
+#: apps/website/models/pages.py:2411
 msgid ""
 "Not shown on the contact page. Used only as the preview image when the page "
 "is shared on social media."
@@ -6734,25 +6827,25 @@ msgstr ""
 "No se muestra en la página de contacto. Solo se usa como imagen de vista "
 "previa cuando la página se comparte en redes sociales."
 
-#: apps/website/models/pages.py:2412
+#: apps/website/models/pages.py:2428
 msgid "Contact us"
 msgstr "Contáctanos"
 
-#: apps/website/models/pages.py:2413
+#: apps/website/models/pages.py:2429
 msgid "Form title"
 msgstr "Título del formulario"
 
-#: apps/website/models/pages.py:2414
+#: apps/website/models/pages.py:2430
 msgid "Heading above the contact form. Leave empty to show no heading."
 msgstr ""
 "Encabezado encima del formulario de contacto. Déjalo vacío para no mostrar "
 "encabezado."
 
-#: apps/website/models/pages.py:2418
+#: apps/website/models/pages.py:2434
 msgid "Success message"
 msgstr "Mensaje de éxito"
 
-#: apps/website/models/pages.py:2420
+#: apps/website/models/pages.py:2436
 msgid ""
 "Shown in place of the form after a message is sent. If empty, a standard "
 "thank-you text is used."
@@ -6760,15 +6853,15 @@ msgstr ""
 "Se muestra en lugar del formulario después de enviar un mensaje. Si está "
 "vacío, se usa un texto de agradecimiento estándar."
 
-#: apps/website/models/pages.py:2429
+#: apps/website/models/pages.py:2445
 msgid "Shown in the side column, below the membership box."
 msgstr "Se muestra en la columna lateral, debajo del recuadro de membresía."
 
-#: apps/website/models/pages.py:2436
+#: apps/website/models/pages.py:2452
 msgid "Membership box title"
 msgstr "Título del recuadro de membresía"
 
-#: apps/website/models/pages.py:2438
+#: apps/website/models/pages.py:2454
 msgid ""
 "Heading of the membership box in the side column, e.g. Become a member. If "
 "empty, the box is hidden."
@@ -6776,44 +6869,44 @@ msgstr ""
 "Encabezado del recuadro de membresía en la columna lateral, p. ej. Hazte "
 "socio. Si está vacío, el recuadro se oculta."
 
-#: apps/website/models/pages.py:2444
+#: apps/website/models/pages.py:2460
 msgid "Membership box text"
 msgstr "Texto del recuadro de membresía"
 
-#: apps/website/models/pages.py:2449
+#: apps/website/models/pages.py:2465
 msgid "Membership price"
 msgstr "Precio de la membresía"
 
-#: apps/website/models/pages.py:2450
+#: apps/website/models/pages.py:2466
 msgid "Shown as written, e.g. Annual fee 80 euros."
 msgstr "Se muestra tal como está escrito, p. ej. Cuota anual 80 euros."
 
-#: apps/website/models/pages.py:2455
+#: apps/website/models/pages.py:2471
 msgid "Membership button text"
 msgstr "Texto del botón de membresía"
 
-#: apps/website/models/pages.py:2456
+#: apps/website/models/pages.py:2472
 msgid "If empty, the button says Learn more."
 msgstr "Si está vacío, el botón dice Más información."
 
-#: apps/website/models/pages.py:2460
+#: apps/website/models/pages.py:2476
 msgid "Membership button link"
 msgstr "Enlace del botón de membresía"
 
-#: apps/website/models/pages.py:2461
+#: apps/website/models/pages.py:2477
 msgid "Without a link, the box shows no button."
 msgstr "Sin enlace, el recuadro no muestra ningún botón."
 
-#: apps/website/models/pages.py:2489
+#: apps/website/models/pages.py:2505
 msgid "Membership box"
 msgstr "Recuadro de membresía"
 
-#: apps/website/models/pages.py:2545
+#: apps/website/models/pages.py:2561
 msgid "You have sent too many messages. Please try again in an hour."
 msgstr ""
 "Has enviado demasiados mensajes. Inténtalo de nuevo dentro de una hora."
 
-#: apps/website/models/pages.py:2553
+#: apps/website/models/pages.py:2569
 msgid ""
 "Your message was not sent because of a problem on our side. Please try again "
 "later or contact us in another way."
@@ -6821,29 +6914,29 @@ msgstr ""
 "Tu mensaje no se ha enviado por un problema nuestro. Inténtalo de nuevo más "
 "tarde o ponte en contacto con nosotros de otra forma."
 
-#: apps/website/models/pages.py:2564
+#: apps/website/models/pages.py:2580
 msgid "Contact page"
 msgstr "Página de contacto"
 
-#: apps/website/models/pages.py:2565
+#: apps/website/models/pages.py:2581
 msgid "Contact pages"
 msgstr "Páginas de contacto"
 
-#: apps/website/models/pages.py:2587
+#: apps/website/models/pages.py:2603
 msgid "Shown under the page title. Change it every time the policy is revised."
 msgstr ""
 "Se muestra bajo el título de la página. Cámbialo cada vez que se revise la "
 "política."
 
-#: apps/website/models/pages.py:2607
+#: apps/website/models/pages.py:2623
 msgid "Privacy page"
 msgstr "Página de privacidad"
 
-#: apps/website/models/pages.py:2608
+#: apps/website/models/pages.py:2624
 msgid "Privacy pages"
 msgstr "Páginas de privacidad"
 
-#: apps/website/models/pages.py:2630
+#: apps/website/models/pages.py:2646
 msgid ""
 "Use Document list and Accordion blocks to publish statutes, budgets and "
 "annual reports."
@@ -6851,27 +6944,27 @@ msgstr ""
 "Usa los bloques Lista de documentos y Acordeón para publicar estatutos, "
 "presupuestos y memorias anuales."
 
-#: apps/website/models/pages.py:2653
+#: apps/website/models/pages.py:2669
 msgid "Transparency page"
 msgstr "Página de transparencia"
 
-#: apps/website/models/pages.py:2654
+#: apps/website/models/pages.py:2670
 msgid "Transparency pages"
 msgstr "Páginas de transparencia"
 
-#: apps/website/models/pages.py:2672
+#: apps/website/models/pages.py:2688
 msgid "Press email"
 msgstr "Correo de prensa"
 
-#: apps/website/models/pages.py:2673
+#: apps/website/models/pages.py:2689
 msgid "Shown publicly on the press page as a clickable link."
 msgstr "Se muestra públicamente en la página de prensa como enlace."
 
-#: apps/website/models/pages.py:2678
+#: apps/website/models/pages.py:2694
 msgid "Press phone"
 msgstr "Teléfono de prensa"
 
-#: apps/website/models/pages.py:2680
+#: apps/website/models/pages.py:2696
 msgid ""
 "Shown publicly on the press page. Include the country code, e.g. +39 02 "
 "1234567."
@@ -6879,16 +6972,16 @@ msgstr ""
 "Se muestra públicamente en la página de prensa. Incluye el prefijo del país, "
 "p. ej. +39 02 1234567."
 
-#: apps/website/models/pages.py:2686
+#: apps/website/models/pages.py:2702
 msgid "Press contact person"
 msgstr "Persona de contacto de prensa"
 
-#: apps/website/models/pages.py:2687
+#: apps/website/models/pages.py:2703
 msgid "Name shown publicly in the press contact box."
 msgstr ""
 "Nombre que se muestra públicamente en el recuadro de contacto de prensa."
 
-#: apps/website/models/pages.py:2695
+#: apps/website/models/pages.py:2711
 msgid ""
 "Shown at the bottom, after the press releases and brand assets, which are "
 "managed under Snippets."
@@ -6896,19 +6989,19 @@ msgstr ""
 "Se muestra al final, después de los comunicados de prensa y los recursos de "
 "marca, que se gestionan en Fragmentos."
 
-#: apps/website/models/pages.py:2713 templates/website/pages/press_page.html:23
+#: apps/website/models/pages.py:2729 templates/website/pages/press_page.html:23
 msgid "Press contact"
 msgstr "Contacto de prensa"
 
-#: apps/website/models/pages.py:2726
+#: apps/website/models/pages.py:2742
 msgid "Press page"
 msgstr "Página de prensa"
 
-#: apps/website/models/pages.py:2727
+#: apps/website/models/pages.py:2743
 msgid "Press pages"
 msgstr "Páginas de prensa"
 
-#: apps/website/models/pages.py:2758
+#: apps/website/models/pages.py:2774
 msgid ""
 "Shown above the plans. The plans listed are the active Products under "
 "Snippets in this page's language."
@@ -6916,11 +7009,11 @@ msgstr ""
 "Se muestra encima de los planes. Los planes que aparecen son los Productos "
 "activos de Fragmentos en el idioma de esta página."
 
-#: apps/website/models/pages.py:2779
+#: apps/website/models/pages.py:2795
 msgid "Membership plans page"
 msgstr "Página de planes de membresía"
 
-#: apps/website/models/pages.py:2780
+#: apps/website/models/pages.py:2796
 msgid "Membership plans pages"
 msgstr "Páginas de planes de membresía"
 
@@ -8657,18 +8750,18 @@ msgstr "Leer el artículo completo"
 msgid "partners/verify-member/"
 msgstr ""
 
-#: apps/website/views.py:72
+#: apps/website/views.py:73
 msgid "Access denied. Only partner owners and staff can verify members."
 msgstr ""
 "Acceso denegado. Solo los responsables de los colaboradores y el personal "
 "pueden verificar socios."
 
-#: apps/website/views.py:96
+#: apps/website/views.py:101
 msgid "Rate limit exceeded. Maximum 20 verification attempts per hour."
 msgstr ""
 "Límite de solicitudes superado. Máximo 20 intentos de verificación por hora."
 
-#: apps/website/views.py:112
+#: apps/website/views.py:117
 msgid ""
 "Account temporarily locked. Too many failed verification attempts. Please "
 "try again in 15 minutes."
@@ -8676,19 +8769,19 @@ msgstr ""
 "Cuenta temporalmente bloqueada. Demasiados intentos de verificación "
 "fallidos. Inténtalo de nuevo en 15 minutos."
 
-#: apps/website/views.py:164
+#: apps/website/views.py:169
 msgid "Member verified successfully."
 msgstr "Socio verificado con éxito."
 
-#: apps/website/views.py:165
+#: apps/website/views.py:170
 msgid "N/A"
 msgstr "N/D"
 
-#: apps/website/views.py:171
+#: apps/website/views.py:176
 msgid "This member's membership has expired."
 msgstr "La membresía de este socio ha vencido."
 
-#: apps/website/views.py:178
+#: apps/website/views.py:183
 msgid ""
 "Verification failed. The provided information does not match our records."
 msgstr ""
@@ -8767,15 +8860,15 @@ msgstr ""
 "La página se ha publicado sin la imagen de portada que envió su autor: el "
 "archivo falta, está dañado o es demasiado grande."
 
-#: clubcms/urls.py:70
+#: clubcms/urls.py:74
 msgid "account/"
 msgstr ""
 
-#: clubcms/urls.py:72
+#: clubcms/urls.py:76
 msgid "events/"
 msgstr ""
 
-#: clubcms/urls.py:76
+#: clubcms/urls.py:80
 msgid "notifications/"
 msgstr ""
 
@@ -9051,11 +9144,6 @@ msgstr ""
 msgid "Become a Member"
 msgstr "Hazte socio"
 
-#: templates/account/login.html:4 templates/account/login.html:32
-#: templates/account/signup.html:37 templates/includes/navbar.html:186
-msgid "Log in"
-msgstr "Iniciar sesión"
-
 #: templates/account/login.html:9
 msgid "Welcome back"
 msgstr "Bienvenido de nuevo"
@@ -9126,7 +9214,8 @@ msgstr "Enviar Solicitud"
 #: templates/account/submit_select_type.html:46
 #: templates/admin/members/panels/card_actions.html:190
 #: templates/admin/members/panels/card_actions.html:207
-#: templates/events/my_registrations.html:62
+#: templates/admin/members/two_step_reset.html:18
+#: templates/events/my_registrations.html:62 templates/mfa/authenticate.html:39
 #: templates/mutual_aid/access_request.html:37
 #: templates/mutual_aid/contact_form.html:87
 #: templates/website/admin/send_newsletter.html:79
@@ -9317,6 +9406,16 @@ msgstr "Guardar configuración"
 msgid "Back to Profile"
 msgstr "Volver al perfil"
 
+#: templates/account/privacy.html:50
+msgid ""
+"Protect your account: at login the site also asks for a code from an app, or "
+"for a passkey."
+msgstr "Protege tu cuenta: al iniciar sesión, el sitio también pide el código de una aplicación o una passkey."
+
+#: templates/account/privacy.html:51
+msgid "Open two-step verification"
+msgstr "Abrir la verificación en dos pasos"
+
 #: templates/account/profile.html:6 templates/account/profile.html:13
 msgid "My Profile"
 msgstr "Mi Perfil"
@@ -9344,6 +9443,29 @@ msgstr "Sobre mí"
 #: templates/account/public_profile.html:72
 msgid "Back to Directory"
 msgstr "Volver al Directorio"
+
+#: templates/account/reauthenticate.html:4
+#: templates/account/reauthenticate.html:7 templates/mfa/reauthenticate.html:4
+#: templates/mfa/reauthenticate.html:8
+#: templates/mfa/webauthn/reauthenticate.html:4
+#: templates/mfa/webauthn/reauthenticate.html:7
+msgid "Confirm that it is you"
+msgstr "Confirma que eres tú"
+
+#: templates/account/reauthenticate.html:8
+msgid ""
+"Before a change to how you log in, the site asks for your password again."
+msgstr "Antes de cambiar la forma en que inicias sesión, el sitio vuelve a pedirte la contraseña."
+
+#: templates/account/reauthenticate.html:14
+msgid "Password"
+msgstr "Contraseña"
+
+#: templates/account/reauthenticate.html:23
+#: templates/admin/core/held_image_form.html:10
+#: templates/mfa/reauthenticate.html:22
+msgid "Confirm"
+msgstr "Confirmar"
 
 #: templates/account/request_detail.html:6
 #: templates/account/request_detail.html:13
@@ -9408,6 +9530,13 @@ msgstr "Enviar"
 #: templates/account/submit_contribution.html:30
 #: templates/account/submit_event.html:30 templates/account/submit_news.html:30
 #: templates/account/submit_story.html:30
+#: templates/mfa/recovery_codes/generate.html:14
+#: templates/mfa/recovery_codes/index.html:32
+#: templates/mfa/totp/activate_form.html:30
+#: templates/mfa/totp/deactivate_form.html:15
+#: templates/mfa/webauthn/add_form.html:27
+#: templates/mfa/webauthn/authenticator_confirm_delete.html:16
+#: templates/mfa/webauthn/edit_form.html:21
 msgid "Back"
 msgstr "Volver"
 
@@ -9435,10 +9564,6 @@ msgstr ""
 "para terminar el registro. Si no ves el correo en tu bandeja de entrada "
 "principal, revisa la carpeta de spam. Si no lo recibes en unos minutos, "
 "ponte en contacto con nosotros."
-
-#: templates/admin/core/held_image_form.html:10
-msgid "Confirm"
-msgstr "Confirmar"
 
 #: templates/admin/federation/connection_test_panel.html:5
 msgid "Test connection"
@@ -9755,6 +9880,52 @@ msgstr "Ver los detalles de la membresía →"
 #: templates/admin/members/panels/request_actions.html:177
 msgid "Save the request first to enable actions."
 msgstr "Guarda la solicitud primero para habilitar las acciones."
+
+#: templates/admin/members/panels/two_step.html:3
+msgid "This account asks for a second step at login."
+msgstr "Esta cuenta pide un segundo paso al iniciar sesión."
+
+#: templates/admin/members/panels/two_step.html:4
+msgid "This account asks only for the password at login."
+msgstr "Esta cuenta solo pide la contraseña al iniciar sesión."
+
+#: templates/admin/members/panels/two_step.html:10
+msgid "For people who have lost both the phone and the recovery codes."
+msgstr "Para quien ha perdido tanto el teléfono como los códigos de recuperación."
+
+#: templates/admin/members/two_step_reset.html:6
+#, python-format
+msgid ""
+"You are about to remove the second step at login from the account %(name)s: "
+"app, passkeys and recovery codes."
+msgstr "Vas a eliminar el segundo paso del inicio de sesión de la cuenta %(name)s: aplicación, passkeys y códigos de recuperación."
+
+#: templates/admin/members/two_step_reset.html:11
+msgid ""
+"Until the person sets it up again, the password is enough to log in. Whoever "
+"works in the admin area has to set it up at the next login."
+msgstr "Hasta que la persona lo configure de nuevo, basta la contraseña para iniciar sesión. Quien trabaja en el panel de administración tiene que configurarlo la próxima vez que inicie sesión."
+
+#: templates/admin/members/two_step_reset.html:12
+msgid "The person gets an email about it."
+msgstr "La persona recibe un correo que se lo comunica."
+
+#: templates/admin/members/two_step_reset.html:14
+msgid ""
+"First make sure that the request really comes from that person: call them, "
+"or meet them. An email is not enough."
+msgstr "Antes comprueba que la petición viene de verdad de esa persona: llámala o habla con ella en persona. Un correo no basta."
+
+#: templates/admin/members/two_step_soon.html:6
+#, python-format
+msgid ""
+"From %(day)s the admin area asks for a second step after the password: a "
+"code from an app, or a passkey."
+msgstr "A partir del %(day)s, el panel de administración pide un segundo paso después de la contraseña: el código de una aplicación o una passkey."
+
+#: templates/admin/members/two_step_soon.html:7
+msgid "Set it up now"
+msgstr "Configurar ahora"
 
 #: templates/admin/website/panels/original_event.html:3
 msgid ""
@@ -10108,6 +10279,8 @@ msgstr "Eliminar de favoritos"
 #: templates/events/my_events.html:73
 #: templates/events/my_events_archive.html:72
 #: templates/federation/includes/interest_buttons.html:37
+#: templates/mfa/includes/passkeys.html:13
+#: templates/mfa/webauthn/authenticator_confirm_delete.html:14
 msgid "Remove"
 msgstr "Eliminar"
 
@@ -10615,6 +10788,358 @@ msgstr "Seleccionar tema"
 #: templates/members/pages/members_area_page.html:24
 msgid "Sign In"
 msgstr "Iniciar sesión"
+
+#: templates/mfa/authenticate.html:4 templates/mfa/authenticate.html:9
+msgid "Second step"
+msgstr "Segundo paso"
+
+#: templates/mfa/authenticate.html:10
+msgid "The password is right. To log in, confirm that it is you."
+msgstr "La contraseña es correcta. Para iniciar sesión, confirma que eres tú."
+
+#: templates/mfa/authenticate.html:13
+#: templates/mfa/includes/alternatives.html:9
+#: templates/mfa/webauthn/reauthenticate.html:9
+msgid "Use a passkey"
+msgstr "Usar una passkey"
+
+#: templates/mfa/authenticate.html:15
+msgid "Or enter a code"
+msgstr "O escribe un código"
+
+#: templates/mfa/authenticate.html:21 templates/mfa/reauthenticate.html:15
+#: templates/mfa/totp/activate_form.html:23
+msgid "Code"
+msgstr "Código"
+
+#: templates/mfa/authenticate.html:22 templates/mfa/reauthenticate.html:16
+msgid "The code that your app shows now, or one of your recovery codes."
+msgstr "El código que tu aplicación muestra ahora, o uno de tus códigos de recuperación."
+
+#: templates/mfa/authenticate.html:24 templates/mfa/reauthenticate.html:18
+msgid "Recovery code"
+msgstr "Código de recuperación"
+
+#: templates/mfa/authenticate.html:25 templates/mfa/reauthenticate.html:19
+msgid ""
+"One of the codes that you printed or saved when you set up the second step."
+msgstr "Uno de los códigos que imprimiste o guardaste al configurar el segundo paso."
+
+#: templates/mfa/authenticate.html:34
+msgid ""
+"Have you lost both the phone and the codes? Ask an administrator of the site "
+"to reset the second step of your account."
+msgstr "¿Has perdido tanto el teléfono como los códigos? Pide a un administrador del sitio que restablezca el segundo paso de tu cuenta."
+
+#: templates/mfa/email/change_message.txt:1
+#, python-format
+msgid "The login of your account %(username)s on %(club)s has changed:"
+msgstr "El inicio de sesión de tu cuenta %(username)s en %(club)s ha cambiado:"
+
+#: templates/mfa/email/change_message.txt:5
+msgid "If it was not you, change your password now and tell the club."
+msgstr "Si no has sido tú, cambia ahora mismo tu contraseña y avisa al club."
+
+#: templates/mfa/email/change_message.txt:7
+#, python-format
+msgid "When: %(when)s"
+msgstr "Cuándo: %(when)s"
+
+#: templates/mfa/email/change_message.txt:8
+#, python-format
+msgid "IP address: %(ip)s"
+msgstr "Dirección IP: %(ip)s"
+
+#: templates/mfa/email/change_message.txt:9
+#, python-format
+msgid "Browser: %(user_agent)s"
+msgstr "Navegador: %(user_agent)s"
+
+#: templates/mfa/email/change_subject.txt:1
+msgid "Two-step verification has changed"
+msgstr "La verificación en dos pasos ha cambiado"
+
+#: templates/mfa/includes/alternatives.html:3
+msgid "Another method"
+msgstr "Otro método"
+
+#: templates/mfa/includes/alternatives.html:8
+msgid "Use your password"
+msgstr "Usar tu contraseña"
+
+#: templates/mfa/includes/alternatives.html:10
+msgid "Use a code from the app or a recovery code"
+msgstr "Usar un código de la aplicación o un código de recuperación"
+
+#: templates/mfa/includes/code_field.html:11
+msgid ""
+"If the code comes from the app, wait for the next one and check that the "
+"clock of the phone is right."
+msgstr "Si el código viene de la aplicación, espera al siguiente y comprueba que la hora del teléfono sea correcta."
+
+#: templates/mfa/includes/last_method.html:3
+msgid ""
+"It is your only second step: the recovery codes will not work any more "
+"either, and the password will be enough to log in."
+msgstr "Es tu único segundo paso: los códigos de recuperación también dejarán de funcionar, y bastará la contraseña para iniciar sesión."
+
+#: templates/mfa/includes/last_method.html:4
+msgid "The admin area will ask you to set up another one."
+msgstr "El panel de administración te pedirá que configures otro."
+
+#: templates/mfa/includes/passkey_button.html:5
+msgid ""
+"The passkey did not work, or the request was cancelled. Try again, or use "
+"another method."
+msgstr "La passkey no ha funcionado, o se ha cancelado la petición. Inténtalo de nuevo o usa otro método."
+
+#: templates/mfa/includes/passkey_button.html:6
+msgid "This browser cannot use passkeys at this address."
+msgstr "Este navegador no puede usar passkeys en esta dirección."
+
+#: templates/mfa/includes/passkey_form.html:8
+#: templates/mfa/webauthn/add_form.html:17
+msgid "The site did not accept this passkey. Try again, or use another method."
+msgstr "El sitio no ha aceptado esta passkey. Inténtalo de nuevo o usa otro método."
+
+#: templates/mfa/includes/passkeys.html:9
+#, python-format
+msgid "Added on %(day)s."
+msgstr "Añadida el %(day)s."
+
+#: templates/mfa/includes/passkeys.html:10
+#, python-format
+msgid "Last used on %(day)s."
+msgstr "Usada por última vez el %(day)s."
+
+#: templates/mfa/includes/passkeys.html:12
+msgid "Rename"
+msgstr "Cambiar el nombre"
+
+#: templates/mfa/index.html:10
+msgid ""
+"At login the site asks for the password and then for a second step: a code "
+"from an app, or a passkey. Whoever finds out your password cannot get in "
+"with that alone."
+msgstr "Al iniciar sesión, el sitio pide la contraseña y después un segundo paso: el código de una aplicación o una passkey. A quien descubra tu contraseña no le basta con ella para entrar."
+
+#: templates/mfa/index.html:17
+msgid ""
+"Your account can enter the admin area, so it needs the second step. Choose "
+"an app or a passkey, then you continue to the page that you asked for."
+msgstr "Tu cuenta puede entrar en el panel de administración, así que necesita el segundo paso. Elige una aplicación o una passkey y después sigues a la página que habías pedido."
+
+#: templates/mfa/index.html:22
+msgid "Code from an app"
+msgstr "Código de una aplicación"
+
+#: templates/mfa/index.html:23
+msgid ""
+"An authenticator app on your phone, or a password manager, shows a code that "
+"changes every 30 seconds."
+msgstr "Una aplicación de autenticación en tu teléfono, o un gestor de contraseñas, muestra un código que cambia cada 30 segundos."
+
+#: templates/mfa/index.html:25
+msgid "It is on."
+msgstr "Activado."
+
+#: templates/mfa/index.html:26 templates/mfa/totp/deactivate_form.html:4
+#: templates/mfa/totp/deactivate_form.html:8
+#: templates/mfa/totp/deactivate_form.html:13
+msgid "Remove the app"
+msgstr "Eliminar la aplicación"
+
+#: templates/mfa/index.html:28 templates/mfa/totp/activate_form.html:4
+#: templates/mfa/totp/activate_form.html:7
+msgid "Set up an app"
+msgstr "Configurar una aplicación"
+
+#: templates/mfa/index.html:33 templates/mfa/webauthn/authenticator_list.html:4
+#: templates/mfa/webauthn/authenticator_list.html:7
+msgid "Passkeys"
+msgstr "Passkeys"
+
+#: templates/mfa/index.html:34
+msgid ""
+"You confirm with the fingerprint, the face or the PIN of your phone or "
+"computer, or with a security key. There is nothing to copy."
+msgstr "Confirmas con la huella, la cara o el PIN de tu teléfono u ordenador, o con una llave de seguridad. No hay nada que copiar."
+
+#: templates/mfa/index.html:37 templates/mfa/webauthn/add_form.html:4
+#: templates/mfa/webauthn/add_form.html:7
+#: templates/mfa/webauthn/add_form.html:24
+msgid "Add a passkey"
+msgstr "Añadir una passkey"
+
+#: templates/mfa/index.html:43 templates/mfa/recovery_codes/index.html:4
+#: templates/mfa/recovery_codes/index.html:8
+msgid "Recovery codes"
+msgstr "Códigos de recuperación"
+
+#: templates/mfa/index.html:45
+msgid "They let you in when you do not have the phone. Each one works once."
+msgstr "Te dejan entrar cuando no tienes el teléfono. Cada uno funciona una sola vez."
+
+#: templates/mfa/index.html:46
+#, python-format
+msgid "Codes left: %(left)s."
+msgstr "Códigos restantes: %(left)s."
+
+#: templates/mfa/index.html:50 templates/mfa/recovery_codes/generate.html:4
+#: templates/mfa/recovery_codes/generate.html:7
+#: templates/mfa/recovery_codes/generate.html:12
+#: templates/mfa/recovery_codes/index.html:31
+msgid "Make new codes"
+msgstr "Crear códigos nuevos"
+
+#: templates/mfa/index.html:55
+msgid "Continue"
+msgstr "Continuar"
+
+#: templates/mfa/messages/totp_activated.txt:1
+msgid "The app is set up."
+msgstr "La aplicación está configurada."
+
+#: templates/mfa/messages/totp_deactivated.txt:1
+msgid "The app was removed."
+msgstr "Se ha eliminado la aplicación."
+
+#: templates/mfa/messages/webauthn_added.txt:1
+msgid "Passkey added."
+msgstr "Passkey añadida."
+
+#: templates/mfa/messages/webauthn_removed.txt:1
+msgid "Passkey removed."
+msgstr "Passkey eliminada."
+
+#: templates/mfa/reauthenticate.html:9
+#: templates/mfa/webauthn/reauthenticate.html:8
+msgid "The page that you asked for needs the second step."
+msgstr "La página que has pedido necesita el segundo paso."
+
+#: templates/mfa/recovery_codes/generate.html:8
+msgid ""
+"The codes that you have now will not work any more. You will get an email "
+"about it."
+msgstr "Los códigos que tienes ahora dejarán de funcionar. Recibirás un correo de confirmación."
+
+#: templates/mfa/recovery_codes/index.html:10
+msgid ""
+"You see these codes only now. Print them, or save them in a password manager."
+msgstr "Solo ves estos códigos ahora. Imprímelos o guárdalos en un gestor de contraseñas."
+
+#: templates/mfa/recovery_codes/index.html:11
+msgid ""
+"If you do not have the phone, one of these codes takes the place of the "
+"second step. Each one works once. Do not keep them together with the "
+"password."
+msgstr "Si no tienes el teléfono, uno de estos códigos sustituye al segundo paso. Cada uno funciona una sola vez. No los guardes junto con la contraseña."
+
+#: templates/mfa/recovery_codes/index.html:12
+#, python-format
+msgid "Account %(username)s on %(address)s"
+msgstr "Cuenta %(username)s en %(address)s"
+
+#: templates/mfa/recovery_codes/index.html:18
+msgid "Print"
+msgstr "Imprimir"
+
+#: templates/mfa/recovery_codes/index.html:19
+#: templates/mfa/totp/activate_form.html:17
+msgid "Copied"
+msgstr "Copiado"
+
+#: templates/mfa/recovery_codes/index.html:19
+msgid "Copy the codes"
+msgstr "Copiar los códigos"
+
+#: templates/mfa/recovery_codes/index.html:23
+msgid "I have saved them, continue"
+msgstr "Los he guardado, continuar"
+
+#: templates/mfa/recovery_codes/index.html:27
+#, python-format
+msgid ""
+"The site has already shown your codes and cannot show them again. Codes "
+"left: %(left)s."
+msgstr "El sitio ya te ha mostrado los códigos y no puede volver a mostrarlos. Códigos restantes: %(left)s."
+
+#: templates/mfa/totp/activate_form.html:10
+msgid ""
+"Install an authenticator app on your phone, if you have none. Many password "
+"managers do the same."
+msgstr "Instala una aplicación de autenticación en tu teléfono, si no tienes ninguna. Muchos gestores de contraseñas hacen lo mismo."
+
+#: templates/mfa/totp/activate_form.html:13
+msgid "In the app, add an account and scan this QR code."
+msgstr "En la aplicación, añade una cuenta y escanea este código QR."
+
+#: templates/mfa/totp/activate_form.html:14
+msgid "QR code with the key of your account. The same key is written below."
+msgstr "Código QR con la clave de tu cuenta. La misma clave está escrita debajo."
+
+#: templates/mfa/totp/activate_form.html:15
+msgid "You cannot scan it? Copy this key into the app:"
+msgstr "¿No puedes escanearlo? Copia esta clave en la aplicación:"
+
+#: templates/mfa/totp/activate_form.html:17
+msgid "Copy the key"
+msgstr "Copiar la clave"
+
+#: templates/mfa/totp/activate_form.html:18
+msgid "Is the app on this device? Open it from here"
+msgstr "¿La aplicación está en este dispositivo? Ábrela desde aquí"
+
+#: templates/mfa/totp/activate_form.html:24
+msgid "Type or paste the six-digit code that the app shows now."
+msgstr "Escribe o pega el código de seis cifras que la aplicación muestra ahora."
+
+#: templates/mfa/totp/activate_form.html:26
+msgid "Turn on"
+msgstr "Activar"
+
+#: templates/mfa/totp/deactivate_form.html:9
+msgid ""
+"The codes of the app will not work any more. You will get an email about it."
+msgstr "Los códigos de la aplicación dejarán de funcionar. Recibirás un correo de confirmación."
+
+#: templates/mfa/webauthn/add_form.html:9
+#, python-format
+msgid ""
+"When you press the button, the browser asks where to keep it: this device, "
+"your phone or a security key. The passkey works only at this address, "
+"%(address)s."
+msgstr "Al pulsar el botón, el navegador pregunta dónde guardarla: este dispositivo, tu teléfono o una llave de seguridad. La passkey solo funciona en esta dirección, %(address)s."
+
+#: templates/mfa/webauthn/add_form.html:20
+#: templates/mfa/webauthn/edit_form.html:12
+msgid "Name of the passkey"
+msgstr "Nombre de la passkey"
+
+#: templates/mfa/webauthn/add_form.html:22
+msgid "To recognize it in the list, for example “Phone”."
+msgstr "Para reconocerla en la lista, por ejemplo «Teléfono»."
+
+#: templates/mfa/webauthn/authenticator_confirm_delete.html:4
+#: templates/mfa/webauthn/authenticator_confirm_delete.html:8
+msgid "Remove a passkey"
+msgstr "Eliminar una passkey"
+
+#: templates/mfa/webauthn/authenticator_confirm_delete.html:9
+#, python-format
+msgid ""
+"The passkey “%(name)s” will not work any more. You will get an email about "
+"it."
+msgstr "La passkey «%(name)s» dejará de funcionar. Recibirás un correo de confirmación."
+
+#: templates/mfa/webauthn/edit_form.html:4
+#: templates/mfa/webauthn/edit_form.html:7
+msgid "Rename the passkey"
+msgstr "Cambiar el nombre de la passkey"
+
+#: templates/mfa/webauthn/edit_form.html:19
+msgid "Save"
+msgstr "Guardar"
 
 #: templates/mutual_aid/access_request.html:6
 msgid "Request Access"
@@ -11910,9 +12435,6 @@ msgstr "Verificar otro socio"
 
 #~ msgid "Captcha provider"
 #~ msgstr "Proveedor de captcha"
-
-#~ msgid "Captcha site key"
-#~ msgstr "Clave de sitio captcha"
 
 #~ msgid "Captcha secret key"
 #~ msgstr "Clave secreta captcha"
