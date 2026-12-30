@@ -36,7 +36,7 @@
             {% trans "Where the copies go" %}: {{ backup_settings.get_destination_display }}.</li>
         {% endif %}
         {% if made_here %}
-        <li>{% trans "The copies that this server made before the restore go on as before: when there are new ones, the site deletes the oldest." %}</li>
+        <li>{% trans "Nothing changes for the copies that this server made before the restore: when there are new ones, the site deletes the oldest." %}</li>
         {% endif %}
         {% if made_elsewhere or not made_here %}
         <li>{% trans "The copies that the site made on another server stay where they are. This server never deletes them, also when they are old. They hold personal data, so delete them yourself when there are enough new ones." %}

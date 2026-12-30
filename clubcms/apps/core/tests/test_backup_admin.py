@@ -380,6 +380,7 @@ def test_a_restored_site_makes_no_copy_until_somebody_answers(paused):
     html = page(paused)
     assert "This site comes from a copy" in html
     assert reverse("backups_end_pause") in html and reverse("backups_start") not in html
+    assert "Another server" in html
 
     response = paused.post(reverse("backups_start"), follow=True)
 
@@ -397,12 +398,12 @@ def test_the_question_says_who_should_answer_yes(paused):
     text = words(paused.get(reverse("backups_end_pause")).content.decode())
     assert "Only the real site should make copies" in text
     assert "This server never deletes them" in text and "Every week" in text
-    assert "go on as before" not in text
+    assert "Nothing changes for the copies" not in text
 
     # A restore on the same server.
     BackupRun.objects.create(**made, destination="local", installation=here)
     text = words(paused.get(reverse("backups_end_pause")).content.decode())
-    assert "go on as before" in text and "never deletes them" not in text
+    assert "Nothing changes for the copies" in text and "never deletes them" not in text
 
     # After a move the person finds here what to delete.
     BackupRun.objects.create(
