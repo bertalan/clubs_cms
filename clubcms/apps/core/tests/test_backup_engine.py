@@ -181,7 +181,7 @@ def test_a_copy_that_comes_back_different_is_thrown_away(cloud, service, part): 
         """A service that says yes and saves something else."""
 
         def __setitem__(self, name, data):
-            super().__setitem__(name, data[:-1] + b"x" if part in name else data)
+            super().__setitem__(name, data[:-1] + bytes([data[-1] ^ 1]) if part in name else data)
 
     service.files = Forgetful(service.files)
     if part == "files/":
@@ -477,6 +477,20 @@ def test_nothing_goes_away_without_the_new_copy(store, five):  # noqa: F811
         Problem.MISSING
     )
     assert store.copies() == five
+
+
+def test_a_protected_copy_stays_with_its_files(store, five):  # noqa: F811
+    before = store.sizes()
+
+    old = cleaning.delete_old(store, five[0], keep=2, protected={five[4], "", "20270101T000000Z-abcdef"})
+
+    assert old == [five[2], five[3]]
+    assert store.copies() == [five[0], five[1], five[4]]
+    assert engine.wrong_sizes(store, store.manifest(five[4])) == set()
+    # A name that is not there does not keep the files of the others.
+    assert len([n for n in store.sizes() if n.startswith("files/")]) < len(
+        [n for n in before if n.startswith("files/")]
+    )
 
 
 def test_the_new_copy_stays_also_when_the_clock_goes_back(store, five):  # noqa: F811

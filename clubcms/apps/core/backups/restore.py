@@ -73,7 +73,7 @@ def prepare(store, copy_id):
 def apply(store, plan, using="default", on_step=lambda step: None, before=lambda: None):
     """
     ``before`` runs when everything is on this server, because the download can take hours.
-    Return what it returns.
+    It makes the copy of the site as it is, and its name is what both return.
 
     The copies are paused just before the database changes. So a site that is half restored,
     for whatever reason, makes none.
@@ -93,7 +93,7 @@ def apply(store, plan, using="default", on_step=lambda step: None, before=lambda
         on_step("database")
 
         def last_thing():
-            installation.pause()
+            installation.pause(result or "")
             on_step("commit")
 
         database.load(dump, using, last_thing)

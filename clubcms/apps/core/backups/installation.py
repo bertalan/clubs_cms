@@ -19,7 +19,7 @@ from django.conf import settings
 from django.db import ProgrammingError, connection, transaction
 
 from apps.core.backups.destinations.local import disk_errors
-from apps.core.backups.store import backups_folder
+from apps.core.backups.store import COPY_ID, backups_folder
 from apps.core.locks import BACKUP_START, one_at_a_time
 
 
@@ -27,12 +27,13 @@ def name():
     """
     The name of the folder of this installation.
 
-    A server cloned with all its files has the same number, so the server of the database
-    and the address of the site count too. When one of them changes, the only cost is space:
-    the old copies stay until somebody deletes them.
+    A test made with all the files of the site has the same number, so the database and the
+    address of the site count too. When one of them changes, the only cost is space: the old
+    copies stay until somebody deletes them.
     """
-    parts = [_number(), _database_server(), urlsplit(settings.WAGTAILADMIN_BASE_URL).netloc.lower()]
-    return f"site-{hashlib.sha256('/'.join(parts).encode()).hexdigest()[:12]}"
+    address = urlsplit(settings.WAGTAILADMIN_BASE_URL).netloc.lower()
+    parts = "\n".join([_number(), *_database(), address])
+    return f"site-{hashlib.sha256(parts.encode()).hexdigest()[:12]}"
 
 
 def _number():
@@ -51,6 +52,15 @@ def _read(path):
     return text if re.fullmatch(r"[0-9a-f]{32}", text) else ""
 
 
+def _database():
+    """Where it is, and its name there: a test can be in another one of the same server."""
+    values = connection.settings_dict
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT current_database()")
+        name_ = cursor.fetchone()[0]
+    return [_database_server(), str(values["HOST"]), str(values["PORT"]), name_]
+
+
 def _database_server():
     """The number that PostgreSQL gives to a server when it is installed."""
     try:
@@ -64,8 +74,22 @@ def _database_server():
 # ── The pause after a restore ──────────────────────────────────────────────
 
 
-def pause():
-    _write(_pause_file(), "This site comes from a copy: see docs/backups.md.\n")
+def pause(safety=""):
+    """
+    ``safety`` is the copy of the site as it was before this restore. The first one since the
+    pause began stays in the file: the others can be of a restore that stopped in the middle.
+    """
+    if not way_back():
+        text = "This site comes from a copy: see docs/backups.md.\n"
+        _write(_pause_file(), text + (f"Before that it was as in the copy {safety}.\n" if safety else ""))
+
+
+def way_back():
+    """The copy of the site before the first restore, or nothing. No rotation deletes it."""
+    with disk_errors():
+        path = _pause_file()
+        found = re.search(COPY_ID, path.read_text()) if path.exists() else None
+    return found[0] if found else ""
 
 
 def is_paused():

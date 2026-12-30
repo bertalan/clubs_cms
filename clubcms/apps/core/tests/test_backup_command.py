@@ -254,6 +254,7 @@ def test_the_state_before_a_restore_is_kept_twice(old, site):  # noqa: F811
     engine.make_copy(places.local_store(), using=old)
     for _time in range(3):
         run("restore", "latest", "--apply", "--database", old)
+        installation.end_pause()
     assert len(places.safety_store().copies()) == 2
 
     run("restore", "latest", "--apply", "--no-safety-copy", "--database", old)
@@ -261,6 +262,42 @@ def test_the_state_before_a_restore_is_kept_twice(old, site):  # noqa: F811
 
 
 # ── Copies of more than one installation ───────────────────────────────────
+
+
+def test_the_site_before_the_first_restore_stays_while_the_copies_are_paused(
+    old, site, monkeypatch  # noqa: F811
+):
+    """The command says to try again, and each attempt saves the state that the last one left."""
+    engine.make_copy(places.local_store(), using=old)
+    ClubUser(username="later", email="later@example.com").save(using=old)
+    (site / "media/documents/statute.pdf").write_bytes(b"changed")
+    again = ["restore", "latest", "--from", "server", "--apply", "--database", old]
+
+    def broken(*args, **options):
+        raise RuntimeError("broken")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(restore, "call_command", broken)
+        breaks(RuntimeError, *again)
+        (first,) = places.safety_store().copies()
+        breaks(RuntimeError, *again)
+    texts = [run(*again), run(*again), run(*again, "--no-safety-copy")]
+
+    copies = places.safety_store().copies()
+    assert len(copies) == 3 and copies[-1] == first
+    for text in texts:
+        assert "Before the first restore" in text
+        assert way_back(first, old) in text
+    run("restore", first, "--from", "before-restore", "--apply", "--database", old)
+    assert "later" in names(old)
+    assert (site / "media/documents/statute.pdf").read_bytes() == b"changed"
+
+    # Somebody has decided: from now on it is a copy like the others.
+    installation.end_pause()
+    text = run(*again)
+    assert "Before the first restore" not in text
+    copies = places.safety_store().copies()
+    assert len(copies) == 2 and first not in copies
 
 
 @pytest.fixture()

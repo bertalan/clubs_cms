@@ -317,7 +317,7 @@ def test_the_pause_begins_before_the_database_changes(old, local, site, monkeypa
     plan = restore.prepare(local, copy_id)
     before = rows(old)
 
-    def full():
+    def full(safety):
         raise BackupError(Problem.DISK)
 
     with monkeypatch.context() as patch:

@@ -8,12 +8,13 @@ from apps.core.backups.store import OURS, folder_name
 logger = logging.getLogger(__name__)
 
 
-def delete_old(store, current, keep, damaged=()):
+def delete_old(store, current, keep, damaged=(), protected=()):
     """
     Keep the newest ``keep`` good copies, ``current`` among them. Return the others.
 
     ``current`` has just been checked. A copy known as damaged does not count, so it never
-    takes the place of a good one. A file goes away only when no copy needs it.
+    takes the place of a good one. The ``protected`` ones stay too. A file goes away only
+    when no copy needs it.
     """
     sizes = store.sizes()
     copies = store.copies(sizes)
@@ -25,6 +26,7 @@ def delete_old(store, current, keep, damaged=()):
     # when there are enough good ones and all of them are newer.
     limit = min(kept) if len(kept) >= keep else ""
     kept |= {copy_id for copy_id in copies if copy_id in damaged and copy_id > limit}
+    kept |= set(protected) & set(copies)
     old = [copy_id for copy_id in copies if copy_id not in kept]
     for copy_id in old:
         store.delete(store.manifest_name(copy_id))

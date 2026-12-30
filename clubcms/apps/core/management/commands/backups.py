@@ -219,7 +219,10 @@ class Command(BaseCommand):
             raise
         if safety:
             try:
-                cleaning.delete_old(places.safety_store(), safety, KEPT_BEFORE_RESTORE)
+                cleaning.delete_old(
+                    places.safety_store(), safety, KEPT_BEFORE_RESTORE,
+                    protected={installation.way_back()},
+                )
             except BackupError as error:
                 self.stderr.write(f"The older copies made before a restore are still there: {error}")
 
@@ -263,19 +266,35 @@ class Command(BaseCommand):
 
     def _safety_copy(self, using, options):
         """The way back, if the copy turns out to be the wrong one."""
-        if options["no_safety_copy"] or not database.table_count(using):
-            return None
-        self.stdout.write("Saving the site as it is now...")
-        # Without its images too: they can be the reason for the restore.
-        made = engine.make_copy(places.safety_store(), using=using, allow_no_media=True)
-        safety = made.manifest.copy_id
-        alias = "" if using == "default" else f" --database {using}"
-        self.way_back = (
-            f"The site as it was before is in the copy {safety}. To go back:\n"
-            f"  python manage.py backups restore {safety} --from before-restore --apply{alias}"
-        )
-        self.stdout.write(self.way_back)
+        safety = None
+        if not options["no_safety_copy"] and database.table_count(using):
+            self.stdout.write("Saving the site as it is now...")
+            # Without its images too: they can be the reason for the restore.
+            made = engine.make_copy(places.safety_store(), using=using, allow_no_media=True)
+            safety = made.manifest.copy_id
+        self.way_back = self._ways_back(safety, using)
+        if self.way_back:
+            self.stdout.write(self.way_back)
         return safety
+
+    def _ways_back(self, safety, using):
+        def command(copy_id):
+            alias = "" if using == "default" else f" --database {using}"
+            return (
+                f"  python manage.py backups restore {copy_id} --from before-restore --apply{alias}"
+            )
+
+        lines = []
+        if safety:
+            lines += [f"The site as it was before is in the copy {safety}. To go back:", command(safety)]
+        first = installation.way_back()
+        if first and any(copy.copy_id == first for copy in sources.before_restore().copies()):
+            lines += [
+                f"Before the first restore it was as in the copy {first}, which stays while the "
+                "copies are paused. To go back to that:",
+                command(first),
+            ]
+        return "\n".join(lines)
 
     def _say(self, step):
         if step == "commit":

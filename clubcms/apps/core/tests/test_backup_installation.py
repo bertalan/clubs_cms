@@ -4,11 +4,12 @@ import shutil
 import stat
 
 import pytest
-from django.db import ProgrammingError, connection
+from django.db import ProgrammingError, connection, connections
 
 from apps.core.backups import cleaning, installation
 from apps.core.backups.store import Store, backups_folder, folder_name
 from apps.core.tests.backup_fixtures import local, site  # noqa: F401
+from apps.core.tests.test_backup_restore import another_database
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("site")]
 
@@ -29,7 +30,21 @@ def test_another_folder_of_the_copies_is_another_installation(settings, tmp_path
     assert installation.name() != name
 
 
-@pytest.mark.parametrize("what", ["address", "database"])
+def test_a_test_in_another_database_of_the_same_server_is_another_installation(
+    settings, tmp_path, monkeypatch
+):
+    """Made with ``createdb --template`` and ``cp -a``, and the address is still the real one."""
+    name = installation.name()
+    shutil.copytree(settings.PRIVATE_MEDIA_ROOT, tmp_path / "test")
+    settings.PRIVATE_MEDIA_ROOT = tmp_path / "test"
+
+    with another_database("test_site") as alias:
+        monkeypatch.setattr(installation, "connection", connections[alias])
+
+        assert installation.name() != name
+
+
+@pytest.mark.parametrize("what", ["address", "database", "host of the database"])
 def test_a_server_cloned_with_its_files_is_another_installation(settings, tmp_path, monkeypatch, what):
     settings.WAGTAILADMIN_BASE_URL = "https://www.example.com"
     name = installation.name()
@@ -39,6 +54,9 @@ def test_a_server_cloned_with_its_files_is_another_installation(settings, tmp_pa
 
     if what == "address":
         settings.WAGTAILADMIN_BASE_URL = "https://test.example.com"
+    elif what == "host of the database":
+        # A snapshot of a managed database has the same number inside.
+        monkeypatch.setitem(connection.settings_dict, "HOST", "db2.example.com")
     else:
         monkeypatch.setattr(installation, "_database_server", lambda: "1")
 
@@ -85,3 +103,20 @@ def test_the_pause_lasts_until_somebody_ends_it():
 
     installation.end_pause()
     assert not installation.is_paused()
+
+
+def test_the_pause_remembers_the_site_before_the_first_restore():
+    first, second = "20261230T010000Z-00000a", "20261230T020000Z-00000b"
+    assert installation.way_back() == ""
+
+    installation.pause()  # a restore on an empty server has nothing to save
+    assert installation.way_back() == ""
+    installation.pause(first)
+    installation.pause(second)
+    installation.pause()
+    assert installation.way_back() == first
+
+    installation.end_pause()
+    assert installation.way_back() == ""
+    installation.pause(second)
+    assert installation.way_back() == second
