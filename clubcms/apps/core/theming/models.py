@@ -55,7 +55,7 @@ class Theme(models.Model):
         max_length=10, choices=Origin, default=Origin.FOLDER, editable=False
     )
     # Off: nobody can choose it. A site that already uses it keeps its look.
-    is_enabled = models.BooleanField(default=False)
+    is_enabled = models.BooleanField(default=False, editable=False)
     # The last theme.toml that could be read.
     manifest = models.JSONField(default=dict, editable=False)
     # What is wrong with the theme.toml of now, one line for each problem.

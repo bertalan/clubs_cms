@@ -16,7 +16,7 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('slug', models.CharField(max_length=20, unique=True)),
                 ('origin', models.CharField(choices=[('folder', 'Folder'), ('uploaded', 'Uploaded')], default='folder', editable=False, max_length=10)),
-                ('is_enabled', models.BooleanField(default=False)),
+                ('is_enabled', models.BooleanField(default=False, editable=False)),
                 ('manifest', models.JSONField(default=dict, editable=False)),
                 ('errors', models.JSONField(default=list, editable=False)),
                 ('is_missing', models.BooleanField(default=False, editable=False)),
