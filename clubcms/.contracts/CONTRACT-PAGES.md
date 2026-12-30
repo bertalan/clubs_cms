@@ -258,16 +258,16 @@ from apps.website.blocks import BODY_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS, EVENT_BLO
 | form_title | CharField(255) |
 | success_message | RichTextField |
 | body | StreamField (BODY_BLOCKS) |
-| captcha_enabled | BooleanField (default True) |
-| captcha_provider | CharField choices: honeypot, turnstile, hcaptcha |
-| captcha_site_key | CharField(255) |
-| captcha_secret_key | CharField(255) |
 
 ### TabbedInterface Tabs
 1. Content
-2. Anti-spam (captcha settings)
-3. Promote
-4. Settings
+2. Promote
+3. Settings
+
+### Custom Methods
+| Method | Description |
+|--------|-------------|
+| `serve()` | On POST validates `ContactForm`, emails the message to `SiteSettings.email` and redirects to `?sent=1`. |
 
 ---
 

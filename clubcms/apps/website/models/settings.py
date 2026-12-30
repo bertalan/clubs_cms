@@ -452,7 +452,13 @@ class SiteSettings(BaseSiteSetting):
             MultiFieldPanel(
                 [
                     FieldPanel("phone"),
-                    FieldPanel("email"),
+                    FieldPanel(
+                        "email",
+                        help_text=_(
+                            "Receives the messages sent from the contact page. "
+                            "If empty, the contact form is not shown."
+                        ),
+                    ),
                     FieldPanel("address"),
                     FieldPanel("hours"),
                 ],

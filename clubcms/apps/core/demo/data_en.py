@@ -580,8 +580,6 @@ DATA = {
                 "intro": "<p>Have questions? Want to know more about the club? Get in touch!</p>",
                 "form_title": "Send Us a Message",
                 "success_message": "<p>Thank you for your message! We will reply within 48 hours.</p>",
-                "captcha_enabled": True,
-                "captcha_provider": "honeypot",
                 "membership_title": "Become a Member",
                 "membership_description": "Join our community of over 250 motorcyclists. Access to all events, partner discounts, insurance and roadside assistance included.",
                 "membership_price": "Annual fee \u20ac80",

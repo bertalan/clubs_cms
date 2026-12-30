@@ -7,10 +7,12 @@ Template convention: website/pages/{model_name_snake_case}.html
 
 from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import models, transaction
 from django.http import Http404
+from django.shortcuts import redirect
+from django.template.response import TemplateResponse
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.text import slugify
@@ -2362,34 +2364,6 @@ class ContactPage(Page):
         help_text=_("Shown in the side column, below the membership box."),
     )
 
-    # Captcha / anti-spam settings (stored per page for flexibility)
-    captcha_enabled = models.BooleanField(
-        default=True,
-        verbose_name=_("Enable captcha"),
-        help_text=_("If off, the contact form has no spam protection."),
-    )
-    captcha_provider = models.CharField(
-        max_length=30,
-        blank=True,
-        default="honeypot",
-        choices=[
-            ("honeypot", _("Honeypot + Time check")),
-            ("turnstile", _("Cloudflare Turnstile")),
-            ("hcaptcha", _("hCaptcha")),
-        ],
-        verbose_name=_("Captcha provider"),
-    )
-    captcha_site_key = models.CharField(
-        max_length=255,
-        blank=True,
-        verbose_name=_("Captcha site key"),
-    )
-    captcha_secret_key = models.CharField(
-        max_length=255,
-        blank=True,
-        verbose_name=_("Captcha secret key"),
-    )
-
     # Membership CTA (translatable - shown in sidebar)
     membership_title = models.CharField(
         max_length=100,
@@ -2451,28 +2425,11 @@ class ContactPage(Page):
         ),
     ]
 
-    captcha_panels = [
-        MultiFieldPanel(
-            [
-                FieldPanel("captcha_enabled"),
-                FieldPanel("captcha_provider"),
-                FieldPanel("captcha_site_key"),
-                FieldPanel("captcha_secret_key"),
-            ],
-            heading=_("Anti-spam settings"),
-            help_text=_(
-                "Honeypot works without an account. Turnstile and hCaptcha need a "
-                "site key and a secret key from your account with that service."
-            ),
-        ),
-    ]
-
     promote_panels = Page.promote_panels
 
     edit_handler = TabbedInterface(
         [
             ObjectList(content_panels, heading=_("Content")),
-            ObjectList(captcha_panels, heading=_("Anti-spam")),
             ObjectList(promote_panels, heading=_("Promote")),
             ObjectList(Page.settings_panels, heading=_("Settings")),
         ]
@@ -2482,6 +2439,58 @@ class ContactPage(Page):
         index.SearchField("intro"),
         index.SearchField("body"),
     ]
+
+    def get_context(self, request, *args, **kwargs):
+        from apps.website.forms import ContactForm
+        from apps.website.services_contact import get_recipient
+
+        context = super().get_context(request, *args, **kwargs)
+        initial = {"subject": request.GET.get("subject", "")}
+        if request.user.is_authenticated:
+            initial["name"] = request.user.get_full_name()
+            initial["email"] = request.user.email
+        context["form"] = ContactForm(initial=initial)
+        context["form_success"] = "sent" in request.GET
+        # After an error the form stays, so that nobody loses what they wrote.
+        context["form_available"] = request.method == "POST" or bool(
+            get_recipient(request)
+        )
+        privacy_pages = visible_pages(PrivacyPage.objects.all(), request)
+        context["privacy_page"] = (
+            privacy_pages.filter(locale=self.locale).first() or privacy_pages.first()
+        )
+        return context
+
+    def serve(self, request, *args, **kwargs):
+        if request.method != "POST":
+            return super().serve(request, *args, **kwargs)
+
+        from apps.website.forms import ContactForm
+        from apps.website.services_contact import send_contact_message, within_limit
+
+        form = ContactForm(request.POST)
+        # A bot must not learn that it was recognised.
+        sent = form.has_error(NON_FIELD_ERRORS, "spam_honeypot")
+        if not sent and form.is_valid():
+            if not within_limit(request):
+                form.add_error(
+                    None, _("You have sent too many messages. Please try again in an hour.")
+                )
+            elif send_contact_message(request, self, form.cleaned_data):
+                sent = True
+            else:
+                form.add_error(
+                    None,
+                    _(
+                        "Your message was not sent because of a problem on our side. "
+                        "Please try again later or contact us in another way."
+                    ),
+                )
+        if sent:
+            return redirect(f"{self.get_url(request)}?sent=1")
+
+        context = self.get_context(request, *args, **kwargs) | {"form": form}
+        return TemplateResponse(request, self.get_template(request), context)
 
     class Meta:
         verbose_name = _("Contact page")

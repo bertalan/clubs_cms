@@ -98,3 +98,8 @@ def test_the_sender_belongs_to_the_site(env, sender):
 )
 def test_the_language_of_the_member_emails(env, language):
     assert _prod("MEMBER_EMAIL_LANGUAGE", **env) == language
+
+
+def test_a_mail_server_that_does_not_answer_stops_no_page():
+    """Gunicorn kills a request after 30 seconds."""
+    assert 0 < _prod("EMAIL_TIMEOUT") < 30
