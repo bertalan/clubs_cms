@@ -26,6 +26,7 @@ STATES = (None, "hover", "focus")
 # of a text, ``data-fill`` the one of a background.
 SAMPLE = """
 <html><body data-fill="bg">
+<aside class="demo-bar"><p><strong>Demo site.</strong> Text. <a href="#">Note</a></p></aside>
 <nav class="site-nav"><div class="container">
   <a class="site-nav__logo" href="#"><span class="site-nav__logo-text">Club</span></a>
   <div class="site-nav__links">

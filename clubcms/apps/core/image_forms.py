@@ -12,6 +12,7 @@ from django.utils.translation import gettext_lazy as _
 from wagtail.images.fields import WagtailImageField
 from wagtail.images.forms import BaseImageForm
 
+from apps.core.demo import uploads
 from apps.core.held_photos import (
     HeldPhotosInput,
     HoldPhotoMixin,
@@ -37,7 +38,9 @@ class CleanImageField(HoldPhotoMixin, WagtailImageField):
         self.help_text = format_lazy(
             "{} {}",
             self.help_text,
-            _("The place where a photo was taken is removed from the file."),
+            uploads.help_for_photos(
+                _("The place where a photo was taken is removed from the file.")
+            ),
         )
 
     def to_python(self, data):

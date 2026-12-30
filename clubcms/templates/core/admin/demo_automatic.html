@@ -1,0 +1,32 @@
+{% load i18n static wagtailadmin_tags %}
+{# How the automatic reload of a demo site goes. For the superusers. #}
+{% if not automatic.minutes %}
+<p>{% trans "The automatic reload is off. To turn it on, set DEMO_RESET_MINUTES in the environment of the site, then update the site." %}</p>
+{% elif automatic.live_payments %}
+<div class="help-block help-critical">
+    {% icon name="warning" %}
+    <p><strong>{% trans "The automatic reload does not run while live payments are switched on." %}</strong>
+    {% trans "This lock protects the site of a real club from a mistake. On a demo, switch them off in the Payment settings." %}</p>
+</div>
+{% elif not automatic.is_armed %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% trans "The automatic reload waits for a first reload by hand." %}</strong>
+    {% blocktrans trimmed count minutes=automatic.minutes %}
+        After it, the site deletes everything and loads the demo again every {{ minutes }} minute.
+    {% plural %}
+        After it, the site deletes everything and loads the demo again every {{ minutes }} minutes.
+    {% endblocktrans %}</p>
+</div>
+{% elif not automatic.next_run %}
+<div class="help-block help-critical">
+    {% icon name="warning" %}
+    <p><strong>{% trans "The automatic reload does not work." %}</strong>
+    {% blocktrans trimmed with date=automatic.last_complete|date:"SHORT_DATETIME_FORMAT" %}
+        The last complete one was on {{ date }}: what visitors wrote since then is still on the site. Check that the background worker is running.
+    {% endblocktrans %}</p>
+</div>
+{% else %}
+<p>{% include "includes/demo_countdown.html" with demo_next_run=automatic.next_run demo_minutes=automatic.minutes %}</p>
+<script src="{% static 'js/demo-countdown.js' %}" defer></script>
+{% endif %}

@@ -18,13 +18,12 @@ from urllib.parse import urlsplit
 
 import httpx
 from django.conf import settings
-from django.contrib.auth import get_user_model
-from django.core.mail import send_mail
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
-from django.utils.translation import override
+
+from apps.core.mail import email_superusers
 
 logger = logging.getLogger(__name__)
 
@@ -180,31 +179,7 @@ def _store(findings, complete):
 def _tell_the_administrators():
     """One email to each administrator with what nobody has been told yet."""
     new = list(LibraryVulnerability.objects.filter(emailed_at=None))
-    people = [
-        user
-        for user in get_user_model().objects.filter(is_active=True, is_superuser=True)
-        if user.email
-    ]
-    if not new or not people:
-        return
-    sent = False
-    for user in people:
-        # Imported here: that module imports the pages, which import this one.
-        from apps.notifications.services import get_email_language
-
-        with override(get_email_language(user)):
-            subject, text = _email(new)
-        try:
-            send_mail(subject, text, settings.DEFAULT_FROM_EMAIL, [user.email])
-            sent = True
-        except Exception as error:
-            # Without the text: a mail server can repeat the address in it.
-            logger.error(
-                "An email about the libraries was not sent to user %s: %s",
-                user.pk,
-                type(error).__name__,
-            )
-    if sent:
+    if new and email_superusers(lambda: _email(new)):
         LibraryVulnerability.objects.filter(pk__in=[item.pk for item in new]).update(
             emailed_at=timezone.now()
         )

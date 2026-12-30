@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Not on the demo site" %} | {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <h1>{% trans "Not on the demo site" %}</h1>
+        <p>{% trans "Here nobody can create an account, or change the email address and the password of one." %}</p>
+        {% if not request.user.is_authenticated %}{% include "includes/demo_enter.html" %}{% endif %}
+    </div>
+</div>
+{% endblock %}

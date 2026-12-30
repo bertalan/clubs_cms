@@ -5,9 +5,11 @@ Forms for partner verification, gallery photo upload, and press.
 import re
 
 from django import forms
+from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.antispam import AntispamMixin
+from apps.core.demo import uploads
 from apps.core.held_photos import (
     STOP,
     HeldPhoto,
@@ -144,6 +146,10 @@ class PhotoUploadForm(forms.Form):
 
     def __init__(self, *args, request=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if settings.DEMO_SITE:  # with lower limits, see uploads.py
+            text = _("At most %(max)d photos at a time (JPG, PNG, WebP, AVIF or GIF).")
+            text %= {"max": settings.DEMO_UPLOAD_MAX_FILES}
+            self.fields["photos"].help_text = uploads.help_for_photos(text)
         if request is not None:
             hold_for(self, request.user)
             self.fields["event"].queryset = visible_pages(

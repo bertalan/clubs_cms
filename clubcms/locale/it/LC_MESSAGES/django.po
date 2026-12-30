@@ -9840,26 +9840,6 @@ msgstr "Avvia un ricaricamento"
 msgid "This replaces the whole site."
 msgstr "Questa operazione sostituisce tutto il sito."
 
-#: templates/core/admin/reload_demo.html:53
-msgid ""
-"Everything in the list below is deleted, also what you wrote yourself. Then "
-"the demo is loaded again, in English and Italian. Superusers keep their "
-"access."
-msgstr ""
-"Tutto quello che è nell'elenco qui sotto viene eliminato, anche ciò che hai "
-"scritto tu. Poi la demo viene caricata di nuovo, in inglese e in italiano. I"
-" superutenti conservano l'accesso."
-
-#: templates/core/admin/reload_demo.html:55
-msgid ""
-"A copy of the database is saved first. If that fails, nothing is deleted. "
-"The copy does not contain the image files, so deleted images cannot be "
-"recovered."
-msgstr ""
-"Prima viene salvata una copia del database. Se il salvataggio non riesce, "
-"non viene eliminato nulla. La copia non contiene i file delle immagini, "
-"quindi le immagini eliminate non si possono recuperare."
-
 #: templates/core/admin/reload_demo.html:59
 msgid "What will be deleted"
 msgstr "Che cosa verrà eliminato"
@@ -11846,16 +11826,6 @@ msgstr "Limite di richieste raggiunto"
 msgid "Verify Another Member"
 msgstr "Verifica un altro socio"
 
-#: templates/core/admin/reload_demo.html:54
-msgid ""
-"The demo photos stay, or are replaced if the software has newer ones. Old "
-"images of membership cards, made by earlier versions of the software, are "
-"deleted."
-msgstr ""
-"Le foto della demo restano, o vengono sostituite se il programma ne ha di "
-"più recenti. Le vecchie immagini delle tessere, create da versioni "
-"precedenti del programma, vengono eliminate."
-
 #: apps/website/models/pages.py:2395
 msgid ""
 "Shown at the top of the page, cropped to 1200 x 500 pixels. Also used as the"
@@ -11863,6 +11833,455 @@ msgid ""
 msgstr ""
 "Compare in cima alla pagina, ritagliata a 1200 x 500 pixel. È anche "
 "l'immagine di anteprima quando la pagina viene condivisa sui social."
+
+#: apps/core/demo/middleware.py:57
+#, python-format
+msgid "This text is too long. The limit is %(limit)s characters."
+msgstr "Questo testo è troppo lungo. Il limite è di %(limit)s caratteri."
+
+#: apps/core/demo/middleware.py:62
+msgid "You sent many forms in a short time. Wait ten minutes."
+msgstr "Hai inviato molti moduli in poco tempo. Aspetta dieci minuti."
+
+#: apps/core/demo/reload.py:76
+msgid ""
+"Live payments are switched on, so nothing was changed. A demo takes only "
+"test payments: switch them off in the Payment settings, then try again."
+msgstr ""
+"I pagamenti live sono attivi, quindi non è cambiato nulla. Una demo accetta "
+"solo pagamenti di prova: disattiva quelli live nelle impostazioni pagamento,"
+" poi riprova."
+
+#: apps/core/demo/reload.py:361
+msgid ""
+"The demo site has new data, but some files that visitors sent are still on "
+"the disk of the server: the site could not delete them."
+msgstr ""
+"Il sito demo ha nuovi dati, ma alcuni file inviati da chi lo visita sono "
+"ancora sul disco del server: il sito non è riuscito a eliminarli."
+
+#: apps/core/demo/reload.py:365
+msgid ""
+"Every reload tries again. If this goes on, look at the log of the background"
+" worker and at the permissions of the media folders. You will not get this "
+"email again while the problem stays: see the home page of the admin."
+msgstr ""
+"Ogni ricaricamento ci riprova. Se il problema continua, guarda il log del "
+"worker in background e i permessi delle cartelle dei media. Finché il "
+"problema resta non riceverai di nuovo questa email: guarda la pagina "
+"iniziale del pannello di amministrazione."
+
+#: apps/core/demo/reload.py:371
+msgid "The demo site could not delete some files"
+msgstr "Il sito demo non è riuscito a eliminare alcuni file"
+
+#: apps/core/demo/uploads.py:59
+#, python-format
+msgid ""
+"This demo site made your photo smaller: it keeps at most %(size)s pixels."
+msgstr ""
+"Questo sito demo ha rimpicciolito la tua foto: conserva al massimo %(size)s "
+"pixel."
+
+#: apps/core/demo/uploads.py:115
+msgid "Try again after the next reload of the demo."
+msgstr "Riprova dopo il prossimo ricaricamento della demo."
+
+#: apps/core/demo/uploads.py:118
+#, python-format
+msgid "Everything is deleted in %(minutes)d minute: try again then."
+msgid_plural "Everything is deleted in %(minutes)d minutes: try again then."
+msgstr[0] "Tra %(minutes)d minuto viene eliminato tutto: riprova allora."
+msgstr[1] "Tra %(minutes)d minuti viene eliminato tutto: riprova allora."
+
+#: apps/core/demo/uploads.py:126
+#, python-format
+msgid ""
+"'%(name)s' is too large: on this demo site a photo can be up to %(max)d MB."
+msgstr ""
+"'%(name)s' è troppo grande: su questo sito demo una foto può arrivare a "
+"%(max)d MB."
+
+#: apps/core/demo/uploads.py:130
+#, python-format
+msgid ""
+"'%(name)s' is too large: on this demo site a file that is not a photo can be"
+" up to %(max)d MB."
+msgstr ""
+"'%(name)s' è troppo grande: su questo sito demo un file che non è una foto "
+"può arrivare a %(max)d MB."
+
+#: apps/core/demo/uploads.py:139
+#, python-format
+msgid ""
+"'%(name)s' is too large, also after this site made it smaller. Choose "
+"another photo."
+msgstr ""
+"'%(name)s' è troppo grande, anche dopo che il sito l'ha rimpicciolita. "
+"Scegli un'altra foto."
+
+#: apps/core/demo/uploads.py:148
+#, python-format
+msgid ""
+"The animation '%(name)s' is too large: on this demo site it can be up to "
+"%(max)d MB and %(size)s pixels."
+msgstr ""
+"L'animazione '%(name)s' è troppo grande: su questo sito demo può arrivare a "
+"%(max)d MB e a %(size)s pixel."
+
+#: apps/core/demo/uploads.py:164
+#, python-format
+msgid ""
+"On this demo site photos can be up to %(max)d MB. For safety we keep only a "
+"smaller copy, at most %(size)s pixels."
+msgstr ""
+"Su questo sito demo le foto possono arrivare a %(max)d MB. Per sicurezza "
+"conserviamo solo una copia più piccola, al massimo di %(size)s pixel."
+
+#: apps/core/demo/uploads.py:174
+#, python-format
+msgid "On this demo site a file can be up to %(max)d MB."
+msgstr "Su questo sito demo un file può arrivare a %(max)d MB."
+
+#: apps/core/demo/uploads.py:214
+msgid "The disk of this demo site is almost full, so it takes no files now."
+msgstr ""
+"Il disco di questo sito demo è quasi pieno, quindi per ora non accetta file."
+
+#: apps/core/demo/uploads.py:217
+#, python-format
+msgid ""
+"The visitors of this demo site can keep %(max)d MB of files in all, and "
+"there is no more room for this one."
+msgstr ""
+"Chi visita questo sito demo può lasciare in tutto %(max)d MB di file, e per "
+"questo non c'è più posto."
+
+#: apps/core/demo/uploads.py:310
+#, python-format
+msgid "On this demo site you can send %(max)d file at a time."
+msgid_plural "On this demo site you can send %(max)d files at a time."
+msgstr[0] "Su questo sito demo puoi inviare %(max)d file alla volta."
+msgstr[1] "Su questo sito demo puoi inviare %(max)d file alla volta."
+
+#: apps/core/demo/views.py:66
+msgid "The demo members are not there now. Try again in some minutes."
+msgstr ""
+"In questo momento i soci della demo non ci sono. Riprova tra qualche minuto."
+
+#: apps/core/mail.py:66
+msgid "(This is a demo: it sends no emails.)"
+msgstr "(Questa è una demo: non invia email.)"
+
+#: apps/website/forms.py:150
+#, python-format
+msgid "At most %(max)d photos at a time (JPG, PNG, WebP, AVIF or GIF)."
+msgstr "Al massimo %(max)d foto alla volta (JPG, PNG, WebP, AVIF o GIF)."
+
+#: templates/core/admin/demo_automatic.html:4
+msgid ""
+"The automatic reload is off. To turn it on, set DEMO_RESET_MINUTES in the "
+"environment of the site, then update the site."
+msgstr ""
+"Il ricaricamento automatico è spento. Per attivarlo imposta "
+"DEMO_RESET_MINUTES nell'ambiente del sito, poi aggiorna il sito."
+
+#: templates/core/admin/demo_automatic.html:8
+msgid "The automatic reload does not run while live payments are switched on."
+msgstr ""
+"Il ricaricamento automatico non parte finché i pagamenti live sono attivi."
+
+#: templates/core/admin/demo_automatic.html:9
+msgid ""
+"This lock protects the site of a real club from a mistake. On a demo, switch"
+" them off in the Payment settings."
+msgstr ""
+"Questo blocco protegge da un errore il sito di un club vero. Su una demo, "
+"disattivali nelle impostazioni pagamento."
+
+#: templates/core/admin/demo_automatic.html:14
+msgid "The automatic reload waits for a first reload by hand."
+msgstr "Il ricaricamento automatico aspetta che tu ne faccia uno a mano."
+
+#: templates/core/admin/demo_automatic.html:15
+#, python-format
+msgid ""
+"After it, the site deletes everything and loads the demo again every "
+"%(minutes)s minute."
+msgid_plural ""
+"After it, the site deletes everything and loads the demo again every "
+"%(minutes)s minutes."
+msgstr[0] ""
+"Dopo il primo, il sito elimina tutto e ricarica la demo ogni %(minutes)s "
+"minuto."
+msgstr[1] ""
+"Dopo il primo, il sito elimina tutto e ricarica la demo ogni %(minutes)s "
+"minuti."
+
+#: templates/core/admin/demo_automatic.html:24
+msgid "The automatic reload does not work."
+msgstr "Il ricaricamento automatico non funziona."
+
+#: templates/core/admin/demo_automatic.html:25
+#, python-format
+msgid ""
+"The last complete one was on %(date)s: what visitors wrote since then is "
+"still on the site. Check that the background worker is running."
+msgstr ""
+"L'ultimo completato è del %(date)s: quello che è stato scritto da allora è "
+"ancora sul sito. Controlla che il worker in background sia in funzione."
+
+#: templates/core/admin/demo_panel.html:4 templates/includes/demo_bar.html:3
+msgid "Demo site"
+msgstr "Sito demo"
+
+#: templates/core/admin/demo_panel.html:5
+#, python-format
+msgid "The files of the visitors take %(used)s of %(total)s MB."
+msgstr "I file di chi visita il sito occupano %(used)s MB su %(total)s."
+
+#: templates/core/admin/demo_panel.html:16
+msgid "The last reload was not completed."
+msgstr "L'ultimo ricaricamento non è stato completato."
+
+#: templates/core/admin/demo_panel.html:22
+#: templates/core/admin/reload_demo.html:35
+msgid ""
+"Some files that visitors sent are still on the disk: the site could not "
+"delete them. The next reload tries again."
+msgstr ""
+"Alcuni file inviati da chi visita il sito sono ancora sul disco: il sito non"
+" è riuscito a eliminarli. Il prossimo ricaricamento ci riprova."
+
+#: templates/core/admin/demo_panel.html:28
+msgid ""
+"The visitors do not know whom to ask about their data. Set DEMO_CONTACT in "
+"the environment of the site, then update the site."
+msgstr ""
+"Chi visita il sito non sa a chi chiedere dei propri dati. Imposta "
+"DEMO_CONTACT nell'ambiente del sito, poi aggiorna il sito."
+
+#: templates/core/admin/demo_panel.html:29 templates/includes/demo_bar.html:4
+msgid "What this site records"
+msgstr "Che cosa registra questo sito"
+
+#: templates/core/admin/reload_demo.html:44
+msgid "Automatic reload"
+msgstr "Ricaricamento automatico"
+
+#: templates/core/admin/reload_demo.html:54
+msgid ""
+"Pages, members, messages, photos, documents and settings are deleted, also "
+"what you wrote yourself. Then the demo is loaded again, in English and "
+"Italian."
+msgstr ""
+"Pagine, soci, messaggi, foto, documenti e impostazioni vengono eliminati, "
+"anche quello che hai scritto tu. Poi la demo viene ricaricata, in inglese e "
+"in italiano."
+
+#: templates/core/admin/reload_demo.html:55
+msgid ""
+"Only the superusers with their login stay, and the test keys of Stripe and "
+"PayPal."
+msgstr ""
+"Restano solo i superuser con il loro accesso e le chiavi di test di Stripe e"
+" PayPal."
+
+#: templates/core/admin/reload_demo.html:57
+msgid ""
+"No copy of the database is saved, because it would hold what visitors wrote."
+" What is deleted cannot be recovered."
+msgstr ""
+"Non viene salvata nessuna copia del database, perché conterrebbe quello che "
+"ha scritto chi visita il sito. Ciò che viene eliminato non si può "
+"recuperare."
+
+#: templates/core/admin/reload_demo.html:59
+msgid ""
+"A copy of the database is saved first. If that fails, nothing is deleted. "
+"The copy does not contain the uploaded files, so they cannot be recovered."
+msgstr ""
+"Prima viene salvata una copia del database. Se il salvataggio non riesce, "
+"non viene eliminato nulla. La copia non contiene i file caricati, che quindi"
+" non si possono recuperare."
+
+#: templates/core/admin/reload_demo.html:60
+msgid "The first automatic reload deletes this copy."
+msgstr "Il primo ricaricamento automatico elimina questa copia."
+
+#: templates/core/demo_busy.html:4 templates/core/demo_busy.html:9
+msgid "The demo is reloading"
+msgstr "La demo si sta ricaricando"
+
+#: templates/core/demo_busy.html:10
+msgid ""
+"What you sent was not saved. Wait a minute, go back in your browser and send"
+" it again."
+msgstr ""
+"Quello che hai inviato non è stato salvato. Aspetta un minuto, torna "
+"indietro nel browser e invialo di nuovo."
+
+#: templates/core/demo_closed.html:4 templates/core/demo_closed.html:9
+msgid "Not on the demo site"
+msgstr "Non sul sito demo"
+
+#: templates/core/demo_closed.html:10
+msgid ""
+"Here nobody can create an account, or change the email address and the "
+"password of one."
+msgstr ""
+"Qui nessuno può creare un account, né cambiare l'indirizzo email e la "
+"password di un account."
+
+#: templates/core/demo_privacy.html:4 templates/core/demo_privacy.html:8
+msgid "What this demo site records"
+msgstr "Che cosa registra questo sito demo"
+
+#: templates/core/demo_privacy.html:9
+msgid ""
+"This site shows a program for motorcycle clubs. The club, its members and "
+"its events are invented."
+msgstr ""
+"Questo sito mostra un programma per i motoclub. Il club, i soci e gli eventi"
+" sono inventati."
+
+#: templates/core/demo_privacy.html:11
+msgid "What you write"
+msgstr "Quello che scrivi"
+
+#: templates/core/demo_privacy.html:12
+msgid ""
+"The site keeps what you write and the files you send, like the site of a "
+"real club. The other visitors can read some of it, because all of you use "
+"the same demo member. Do not write real names, addresses or passwords."
+msgstr ""
+"Il sito conserva quello che scrivi e i file che invii, come il sito di un "
+"club vero. Una parte la possono leggere anche gli altri, perché chi prova la"
+" demo usa sempre lo stesso socio. Non scrivere nomi veri, indirizzi o "
+"password."
+
+#: templates/core/demo_privacy.html:14
+#, python-format
+msgid ""
+"Every %(minutes)s minute the site deletes everything and loads the demo "
+"again. The program makes no copy before that."
+msgid_plural ""
+"Every %(minutes)s minutes the site deletes everything and loads the demo "
+"again. The program makes no copy before that."
+msgstr[0] ""
+"Ogni %(minutes)s minuto il sito elimina tutto e ricarica la demo. Prima di "
+"farlo, il programma non salva nessuna copia."
+msgstr[1] ""
+"Ogni %(minutes)s minuti il sito elimina tutto e ricarica la demo. Prima di "
+"farlo, il programma non salva nessuna copia."
+
+#: templates/core/demo_privacy.html:20
+msgid ""
+"It stays until the person who runs this site loads the demo again, and "
+"nobody can say now when that is."
+msgstr ""
+"Resta finché chi gestisce il sito non ricarica la demo, e ora nessuno può "
+"dire quando succederà."
+
+#: templates/core/demo_privacy.html:23
+msgid "Cookies and addresses"
+msgstr "Cookie e indirizzi"
+
+#: templates/core/demo_privacy.html:24
+msgid ""
+"The site sets cookies for your login, for the safety of the forms and for "
+"the language. Your browser also remembers the theme that you choose."
+msgstr ""
+"Il sito usa cookie per il tuo accesso, per la sicurezza dei moduli e per la "
+"lingua. Il tuo browser ricorda anche il tema che scegli."
+
+#: templates/core/demo_privacy.html:25
+msgid ""
+"When you send a form the site notes your IP address, to stop people who send"
+" too many. These notes are deleted together with what you write."
+msgstr ""
+"Quando invii un modulo il sito annota il tuo indirizzo IP, per fermare chi "
+"ne invia troppi. Queste note vengono eliminate insieme a quello che scrivi."
+
+#: templates/core/demo_privacy.html:26
+msgid ""
+"The pages load some files, such as icons and maps, from the servers of "
+"others, which see your IP address."
+msgstr ""
+"Le pagine caricano alcuni file, come le icone e le mappe, da server di "
+"altri, che vedono il tuo indirizzo IP."
+
+#: templates/core/demo_privacy.html:28
+msgid "What this program cannot delete"
+msgstr "Che cosa questo programma non può eliminare"
+
+#: templates/core/demo_privacy.html:29
+msgid ""
+"The server that hosts the site can keep logs with your IP address and the "
+"pages that you open, and backup copies. They are outside this program, so a "
+"reload does not delete them. Ask the person who runs the site how long they "
+"stay."
+msgstr ""
+"Il server che ospita il sito può conservare dei log con il tuo indirizzo IP "
+"e le pagine che apri, e copie di backup. Sono fuori da questo programma, "
+"quindi un ricaricamento non li elimina. Chiedi a chi gestisce il sito per "
+"quanto tempo restano."
+
+#: templates/core/demo_privacy.html:31
+msgid "Whom to ask"
+msgstr "A chi chiedere"
+
+#: templates/core/demo_privacy.html:33
+msgid "This site is run by:"
+msgstr "Questo sito è gestito da:"
+
+#: templates/core/demo_privacy.html:35
+msgid "The person who runs this site has not given a contact yet."
+msgstr "Chi gestisce questo sito non ha ancora indicato un contatto."
+
+#: templates/core/demo_refused.html:4 templates/core/demo_refused.html:9
+msgid "Nothing was saved"
+msgstr "Non è stato salvato nulla"
+
+#: templates/core/demo_refused.html:11
+msgid "Go back in your browser to find the form again."
+msgstr "Torna indietro nel browser per ritrovare il modulo."
+
+#: templates/includes/demo_bar.html:4
+msgid "Demo site."
+msgstr "Sito demo."
+
+#: templates/includes/demo_countdown.html:3
+msgid "Everything you write is deleted in 1 minute."
+msgstr "Tutto quello che scrivi viene eliminato tra 1 minuto."
+
+#: templates/includes/demo_countdown.html:3
+#, python-brace-format
+msgid "Everything you write is deleted in {minutes} minutes."
+msgstr "Tutto quello che scrivi viene eliminato tra {minutes} minuti."
+
+#: templates/includes/demo_countdown.html:3
+#, python-format
+msgid "Everything you write is deleted at %(time)s."
+msgstr "Tutto quello che scrivi viene eliminato alle %(time)s."
+
+#: templates/includes/demo_countdown.html:3
+msgid "Everything you write can be deleted at any time."
+msgstr "Tutto quello che scrivi può essere eliminato in qualsiasi momento."
+
+#: templates/includes/demo_enter.html:4
+msgid ""
+"This is a demo site: look around as a member, without an account and without"
+" a password. You share the member with the other visitors, who can read what"
+" you write."
+msgstr ""
+"Questo è un sito demo: guardati intorno come socio, senza account e senza "
+"password. Lo stesso socio lo usano anche gli altri, che possono leggere "
+"quello che scrivi."
+
+#: templates/includes/demo_enter.html:8
+msgid "Try as a member"
+msgstr "Prova come socio"
 
 #~ msgid ""
 #~ "Used on the newsletter subscribe and unsubscribe forms. Honeypot needs no "

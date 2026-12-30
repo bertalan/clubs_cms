@@ -1,0 +1,10 @@
+{% load i18n %}
+{# The way into a demo site. With "next", the page that asked for a login. #}
+<div class="demo-enter">
+    <p>{% trans "This is a demo site: look around as a member, without an account and without a password. You share the member with the other visitors, who can read what you write." %}</p>
+    <form method="post" action="{% url 'demo_enter' %}">
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button type="submit" class="btn btn-primary btn-block">{% trans "Try as a member" %}</button>
+    </form>
+</div>

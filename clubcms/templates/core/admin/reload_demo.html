@@ -32,6 +32,7 @@
                 <p>{% blocktrans trimmed with pages=status.data.pages members=status.data.members photos=status.data.photos %}
                     Loaded: {{ pages }} pages, {{ members }} members, {{ photos }} photos.
                 {% endblocktrans %}</p>
+                {% if status.data.files_left %}<p>{% trans "Some files that visitors sent are still on the disk: the site could not delete them. The next reload tries again." %}</p>{% endif %}
                 {% endif %}
                 {% if status.data.backup %}<p>{% trans "Copy of the database:" %} <code>{{ status.data.backup }}</code></p>{% endif %}
             </div>
@@ -39,15 +40,25 @@
     </section>
     {% endif %}
 
+    <section aria-labelledby="automatic-reload">
+        <h2 id="automatic-reload">{% trans "Automatic reload" %}</h2>
+        {% include "core/admin/demo_automatic.html" %}
+    </section>
+
     {% if not status.is_active %}
     <section aria-labelledby="new-reload">
         <h2 id="new-reload">{% trans "Start a reload" %}</h2>
         <div class="help-block help-warning">
             {% icon name="warning" %}
             <p><strong>{% trans "This replaces the whole site." %}</strong>
-            {% trans "Everything in the list below is deleted, also what you wrote yourself. Then the demo is loaded again, in English and Italian. Superusers keep their access." %}</p>
-            <p>{% trans "The demo photos stay, or are replaced if the software has newer ones. Old images of membership cards, made by earlier versions of the software, are deleted." %}</p>
-            <p>{% trans "A copy of the database is saved first. If that fails, nothing is deleted. The copy does not contain the image files, so deleted images cannot be recovered." %}</p>
+            {% trans "Pages, members, messages, photos, documents and settings are deleted, also what you wrote yourself. Then the demo is loaded again, in English and Italian." %}</p>
+            <p>{% trans "Only the superusers with their login stay, and the test keys of Stripe and PayPal." %}</p>
+            {% if automatic.is_armed %}
+            <p>{% trans "No copy of the database is saved, because it would hold what visitors wrote. What is deleted cannot be recovered." %}</p>
+            {% else %}
+            <p>{% trans "A copy of the database is saved first. If that fails, nothing is deleted. The copy does not contain the uploaded files, so they cannot be recovered." %}
+            {% if automatic.minutes %}{% trans "The first automatic reload deletes this copy." %}{% endif %}</p>
+            {% endif %}
         </div>
 
         <table class="listing">

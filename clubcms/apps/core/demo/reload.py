@@ -16,6 +16,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -28,19 +29,23 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.color import no_style
 from django.db import DatabaseError, connection, models, transaction
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django_q.models import OrmQ
 from django_q.tasks import async_task
 from wagtail.log_actions import log
 from wagtail.models import ModelLogEntry, Page, Site
 
+from apps.core.demo import automatic, wipe
 from apps.core.demo.loader import DemoLoader
+from apps.core.mail import email_superusers
 from apps.members.models import ClubUser
 
 logger = logging.getLogger(__name__)
 
-ACTION = "demo.reload"
+ACTION = wipe.NOTES
 LANGUAGES = ("en", "it")  # the first one is the main language of the site
 
 # A request that waited longer is dropped: the site may have changed in the meantime.
@@ -66,6 +71,10 @@ class Problem(models.TextChoices):
     LATE = "late", _(
         "The background worker did not start within an hour, so nothing was "
         "changed. Check that it is running, then try again."
+    )
+    PAYMENTS = "payments", _(
+        "Live payments are switched on, so nothing was changed. A demo takes only test "
+        "payments: switch them off in the Payment settings, then try again."
     )
     BACKUP = "backup", _("The copy of the database failed, so nothing was changed.")
     LOAD = "load", _("The load failed. The site is the same as before.")
@@ -134,6 +143,16 @@ def _is_alive(note):
     )
 
 
+def last_complete():
+    """When the last reload that worked ended, or None."""
+    notes = ModelLogEntry.objects.filter(action=ACTION, data__state=State.DONE.value)
+    return notes.order_by("-timestamp").values_list("timestamp", flat=True).first()
+
+
+def is_running():
+    return _is_locked(RUN_LOCK)
+
+
 def last_reload():
     """The last reload, or None. One whose worker died counts as failed."""
     note = _last_note()
@@ -181,7 +200,11 @@ def _running():
 
 
 def start(user):
-    """Queue a reload for the worker. Raises ``AlreadyRunning``."""
+    """
+    Queue a reload for the worker. Raises ``AlreadyRunning``.
+
+    With a user, who typed the name of the site, it also turns on the automatic reload.
+    """
     with _starting():
         last = last_reload()
         if _is_locked(RUN_LOCK) or (last and last.is_active):
@@ -206,26 +229,37 @@ def run(run_id):
     that it began is written before the backup.
     """
     with _running() as mine:
-        if not mine or not _claim(run_id):
+        request = _claim(run_id) if mine else None
+        if not request:
             return "nothing to do"
-        return _reload(run_id, StringIO(), no_style())
+        return _reload(run_id, StringIO(), no_style(), by_hand=request.user_id is not None)
 
 
 def _claim(run_id):
+    """The note of the request, or None if there is nothing to do."""
     with _starting():
         note = _last_note()
         if note is None or str(note.uuid) != run_id or note.data["state"] != State.QUEUED:
-            return False
-        problem = None
-        if not settings.DEMO_SITE:
-            problem = Problem.OFF
-        elif note.timestamp < timezone.now() - MAX_WAIT:
+            return None
+        problem = _refusal()
+        if not problem and note.timestamp < timezone.now() - MAX_WAIT:
             problem = Problem.LATE
         if problem:
             _note(run_id, State.FAILED, problem=problem.value)
-            return False
-        _note(run_id, State.BACKUP)
-        return True
+            return None
+        _note(run_id, _first_step())
+        return note
+
+
+def _refusal():
+    if not settings.DEMO_SITE:
+        return Problem.OFF
+    return Problem.PAYMENTS if automatic.live_payments() else None
+
+
+def _first_step():
+    """No copy once the site reloads itself: it would keep what the visitors wrote."""
+    return State.LOADING if automatic.is_armed() else State.BACKUP
 
 
 def run_now(stdout, style):
@@ -236,34 +270,49 @@ def run_now(stdout, style):
             last = last_reload()
             if not mine or (last and last.is_active):
                 raise AlreadyRunning
-            _note(run_id, State.BACKUP)
+            if problem := _refusal():
+                _note(run_id, State.FAILED, problem=problem.value)
+                return State.FAILED
+            _note(run_id, _first_step())
         return _reload(run_id, stdout, style)
 
 
 # ── The work ───────────────────────────────────────────────────────────────
 
 
-def _reload(run_id, stdout, style):
-    problem, details, new_files = Problem.BACKUP, {}, []
+def _reload(run_id, stdout, style, by_hand=False):
+    problem, details, new_files = Problem.LOAD, {}, []
     try:
-        details["backup"] = backup_database().name
-        problem = Problem.LOAD
-        _note(run_id, State.LOADING, **details)
+        if _last_note().data["state"] == State.BACKUP:
+            problem = Problem.BACKUP
+            details["backup"] = backup_database().name
+            problem = Problem.LOAD
+            _note(run_id, State.LOADING, **details)
         with tempfile.TemporaryDirectory() as folder:
             call_command("build_demo_db", output_dir=folder, stdout=stdout)
             files = [Path(folder) / f"demo_{language}.sqlite3" for language in LANGUAGES]
             with transaction.atomic():
+                wipe.wipe_database()
+                wiped_at = time.time()
                 for file in files:
                     loader = DemoLoader(file, stdout, style)
                     loader.new_files = new_files
-                    main = file == files[0]
-                    if not loader.load(primary=main, flush=main):
+                    if not loader.load(primary=file == files[0]):
                         raise RuntimeError(f"No home page in {file.name}")
                 call_after_the_load(stdout)
-                _note(run_id, State.DONE, **details, **_result(loader))
-        # They delete or read files, which do not come back with a rollback.
-        call_command("clean_photo_uploads", stdout=stdout)
-        call_command("remove_card_files", "--apply", stdout=stdout)
+                done = {**details, **_result(loader)}
+                _note(run_id, State.DONE, **done)
+                if by_hand:
+                    automatic.arm()
+        # After the commit, because a file does not come back with a rollback.
+        if left := _delete_files(wiped_at):
+            is_new = not _files_left_before(run_id)
+            _note(run_id, State.DONE, **done, files_left=left)
+            if is_new:
+                email_superusers(_email_about_files)
+        if "backup" not in details:
+            for copy in (Path(settings.PRIVATE_MEDIA_ROOT) / wipe.BACKUPS).glob("demo_reload_*"):
+                copy.unlink()
     except BaseException as error:
         logger.exception("Reload of the demo data: %s", problem.name)
         # After the commit only the work on the files can fail.
@@ -286,8 +335,45 @@ def _reload(run_id, stdout, style):
     return state
 
 
+def _delete_files(wiped_at):
+    """Return how many files of the visitors are still there, or True if nobody knows."""
+    try:
+        left = wipe.wipe_files(before=wiped_at)
+    except Exception:
+        logger.exception("Reload of the demo data: the files were not deleted")
+        return True
+    if left:
+        logger.error("Reload of the demo data: %s files not deleted", left)
+    return left
+
+
+def _files_left_before(run_id):
+    """Whether the previous reload has already told about its files."""
+    notes = ModelLogEntry.objects.filter(action=ACTION, data__state=State.DONE.value)
+    last = notes.exclude(uuid=run_id).order_by("-timestamp", "-pk").first()
+    return bool(last and last.data.get("files_left"))
+
+
+def _email_about_files():
+    site = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
+    text = [
+        gettext(
+            "The demo site has new data, but some files that visitors sent are still on "
+            "the disk of the server: the site could not delete them."
+        ),
+        gettext(
+            "Every reload tries again. If this goes on, look at the log of the background "
+            "worker and at the permissions of the media folders. You will not get this "
+            "email again while the problem stays: see the home page of the admin."
+        ),
+        f"{site}{reverse('reload_demo')}",
+    ]
+    subject = gettext("The demo site could not delete some files")
+    return f"[{site.split('://')[-1]}] {subject}", "\n\n".join(text)
+
+
 def call_after_the_load(stdout):
-    """What a new site needs. The flush made the site again, with the address of a new one."""
+    """What a new site needs."""
     for command in (
         "configure_sites",
         "restrict_translations",  # only a check: it lists nothing
@@ -295,14 +381,6 @@ def call_after_the_load(stdout):
         "update_index",
     ):
         call_command(command, stdout=stdout, stderr=stdout)
-
-
-def rows_to_delete():
-    """How many rows of each model a reload deletes, as in the dry run of ``load_demo``."""
-    with tempfile.TemporaryDirectory() as folder:
-        call_command("build_demo_db", lang=LANGUAGES[0], output_dir=folder, stdout=StringIO())
-        file = Path(folder) / f"demo_{LANGUAGES[0]}.sqlite3"
-        return DemoLoader(file, StringIO(), no_style()).rows_to_delete()
 
 
 def _result(loader):
@@ -323,7 +401,7 @@ def backup_database():
     web server never serves it. Only the last copies made here stay.
     """
     database = connection.settings_dict
-    folder = Path(settings.PRIVATE_MEDIA_ROOT) / "backups"
+    folder = Path(settings.PRIVATE_MEDIA_ROOT) / wipe.BACKUPS
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     for unfinished in folder.glob("demo_reload_*.partial"):  # of a killed worker
         unfinished.unlink()

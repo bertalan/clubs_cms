@@ -65,6 +65,26 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 # and visitors can try the themes from a menu in the footer.
 # Never on a site with real members.
 DEMO_SITE = os.environ.get("DEMO_SITE", "False").lower() in ("true", "1", "yes")
+# Every so many minutes a demo site deletes everything and loads the demo again. 0 is
+# never. It starts only after a superuser did it once by hand: see apps/core/demo/.
+DEMO_RESET_MINUTES = int(os.environ.get("DEMO_RESET_MINUTES") or 0)
+# Whom a visitor can ask about the data: an email address, a web address or a name.
+# The page about them shows it.
+DEMO_CONTACT = os.environ.get("DEMO_CONTACT", "").strip()
+# What a visitor of a demo site can upload. A photo can be larger than the other
+# files, because the site keeps only a copy within this width and height, or this
+# height and width. The total is for all the visitors between two reloads.
+DEMO_PHOTO_MAX_MB = int(os.environ.get("DEMO_PHOTO_MAX_MB") or 8)
+DEMO_PHOTO_WIDTH = int(os.environ.get("DEMO_PHOTO_WIDTH") or 1920)
+DEMO_PHOTO_HEIGHT = int(os.environ.get("DEMO_PHOTO_HEIGHT") or 1080)
+DEMO_UPLOAD_MAX_MB = int(os.environ.get("DEMO_UPLOAD_MAX_MB") or 2)
+DEMO_UPLOAD_MAX_FILES = int(os.environ.get("DEMO_UPLOAD_MAX_FILES") or 2)
+DEMO_UPLOAD_TOTAL_MB = int(os.environ.get("DEMO_UPLOAD_TOTAL_MB") or 50)
+if DEMO_SITE:
+    FILE_UPLOAD_HANDLERS = ["apps.core.demo.uploads.DemoUploadHandler"]
+    WAGTAILIMAGES_MAX_UPLOAD_SIZE = DEMO_PHOTO_MAX_MB * 1024 * 1024
+    WAGTAILDOCS_DOCUMENT_FORM_BASE = "apps.core.demo.forms.DocumentForm"
+    WAGTAIL_PASSWORD_RESET_ENABLED = False  # the email would never arrive
 
 # Once a week the worker asks a public database, OSV, if the installed libraries have
 # known vulnerabilities. Only the names and the versions of the libraries leave the site.
@@ -130,6 +150,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "wagtail.contrib.redirects.middleware.RedirectMiddleware",
+    # Only on a demo site: elsewhere it removes itself at the start.
+    "apps.core.demo.middleware.DemoSiteMiddleware",
 ]
 
 ROOT_URLCONF = "clubcms.urls"
@@ -279,6 +301,13 @@ MEDIA_ROOT = BASE_DIR / "media"
 PRIVATE_MEDIA_ROOT = Path(
     os.environ.get("PRIVATE_MEDIA_ROOT") or BASE_DIR / "private_media"
 )
+
+STORAGES = {
+    "default": {"BACKEND": "apps.core.storage.MediaStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
 
 # --------------------------------------------------------------------------
 # Default primary key field type

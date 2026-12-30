@@ -39,6 +39,8 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 # ---------------------------------------------------------------------------
 # StreamField block imports from apps.website.blocks (created by AG-3)
 # ---------------------------------------------------------------------------
+from apps.core.demo import automatic
+from apps.core.mail import with_email_note
 from apps.core.page_access import visible_pages
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
 from apps.website.panels import OriginalEventPanel, PendingCoverPanel
@@ -1396,10 +1398,10 @@ class EventDetailPage(RoutablePageMixin, Page):
         if registration.status == "waitlist":
             messages.info(
                 request,
-                _(
+                with_email_note(_(
                     "There are not enough places left: you are on the waiting list. "
                     "We will write to you if a place becomes free."
-                ),
+                )),
             )
 
         # Redirect to payment choice for paid events
@@ -2521,7 +2523,8 @@ class ContactPage(Page):
         context["form_available"] = request.method == "POST" or bool(
             get_recipient(request)
         )
-        context["keep_days"] = KEEP_DAYS
+        if not automatic.minutes():  # a demo site deletes the messages much earlier
+            context["keep_days"] = KEEP_DAYS
         privacy_pages = visible_pages(PrivacyPage.objects.all(), request)
         context["privacy_page"] = (
             privacy_pages.filter(locale=self.locale).first() or privacy_pages.first()

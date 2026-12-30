@@ -333,11 +333,12 @@ class DemoLoader:
             content_type__model="homepage"
         )
 
-    def rows_to_delete(self) -> dict[type, int]:
-        """How many rows of each model a new main site would delete. It only reads."""
+    def show_content(self):
+        """List what a load would create. It only reads."""
         self._connect()
         try:
-            return self._rows_to_delete(primary=True)
+            self.lang = self._meta("language")
+            self._show_content()
         finally:
             self.conn.close()
 
@@ -375,7 +376,9 @@ class DemoLoader:
                 self.stdout.write(f"  {deleted[label]:>6}  {label}")
             if not deleted:
                 self.stdout.write("  nothing, the site is empty")
+        self._show_content()
 
+    def _show_content(self):
         self.stdout.write(
             f"\nIt would load for '{self.lang}':"
         )
@@ -961,7 +964,7 @@ class DemoLoader:
     # ---- images ----------------------------------------------------------
 
     @staticmethod
-    def _loaded_photos():
+    def loaded_photos():
         """
         The images made by a load, of this version or of an older one.
 
@@ -971,7 +974,7 @@ class DemoLoader:
 
     def _unused_photos(self):
         """Loaded photos that are not in the data any more."""
-        return self._loaded_photos().exclude(
+        return self.loaded_photos().exclude(
             title__in=[f"Demo: {row['key']}" for row in self._rows("images")]
         )
 
@@ -982,11 +985,11 @@ class DemoLoader:
     def _photos_on_site(self):
         """For each row of the data: the image on the site, or None, and whether it is right."""
         for row in self._rows("images"):
-            image = self._loaded_photos().filter(title=f"Demo: {row['key']}").first()
-            yield row, image, bool(image) and self._is_right(image, row["key"])
+            image = self.loaded_photos().filter(title=f"Demo: {row['key']}").first()
+            yield row, image, bool(image) and self.is_right(image, row["key"])
 
     @staticmethod
-    def _is_right(image: Image, key: str) -> bool:
+    def is_right(image: Image, key: str) -> bool:
         try:
             with image.file.open("rb") as file:
                 return file.read() == photo_path(key).read_bytes()
