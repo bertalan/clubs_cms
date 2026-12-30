@@ -296,6 +296,8 @@ The Gallery page displays images organized by **Wagtail Collections** (albums).
 3. Upload images to the desired album via **Images → Add images**
 4. Edit the Gallery page and choose the gallery collection as **Root collection**: without it the page shows no albums
 
+An approved photo of a member goes by itself into the album of its event. The site makes that album if it is missing. Photos without an event go into the "Member photos" album.
+
 ### Image Upload from Admin
 
 1. Go to **Images** in the admin sidebar
