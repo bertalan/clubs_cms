@@ -45,6 +45,9 @@
             <ul>{% for folder in folders %}<li><code>{{ folder }}</code></li>{% endfor %}</ul>
             {% endif %}</li>
         {% endif %}
+        {% if has_formers %}
+        <li>{% trans "On this server there are also old copies, made with another address or another database. They stay too: the page of the backups lists them, and you can delete them there." %}</li>
+        {% endif %}
         <li>{% trans "If the earlier server still works, turn it off: only one can be the real site." %}</li>
     </ul>
 

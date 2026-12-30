@@ -218,6 +218,10 @@ def register_backups_urls():
         path("backups/", views.BackupsView.as_view(), name="backups"),
         path("backups/start/", views.StartBackupView.as_view(), name="backups_start"),
         path("backups/real-site/", views.EndPauseView.as_view(), name="backups_end_pause"),
+        path(
+            "backups/old/<str:name>/delete/", views.DeleteFormerView.as_view(),
+            name="backups_delete_former",
+        ),
         path("backups/key/", views.NewKeyView.as_view(), name="backups_new_key"),
         path("backups/key/confirm/", views.ConfirmKeyView.as_view(), name="backups_confirm_key"),
     ]
@@ -238,6 +242,10 @@ def register_backups_log(actions):
     actions.register_action(
         "backups.end_pause", _("Start the backups again after a restore"),
         _("The backups can start again after a restore"),
+    )
+    actions.register_action(
+        "backups.delete_former", _("Delete old backups on the server"),
+        _("Old backups on the server deleted"),
     )
 
 

@@ -15,7 +15,7 @@ from wagtail.admin import messages
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.log_actions import log
 
-from apps.core.backups import alerts, installation, jobs, places, recovery_key
+from apps.core.backups import alerts, engine, former, installation, jobs, places, recovery_key
 from apps.core.backups.forms import BackupSettingsForm, ConfirmKeyForm, EndPauseForm
 from apps.core.backups.models import BackupRun, BackupSettings, Destination
 from apps.core.backups.problems import BackupError, Problem
@@ -24,6 +24,7 @@ from apps.core.secret_field import Secret, is_unreadable
 INDEX = "backups"
 KEY_ACTION = "backups.recovery_key"
 END_PAUSE_ACTION = "backups.end_pause"
+DELETE_FORMER_ACTION = "backups.delete_former"
 ROWS = 15
 
 
@@ -115,6 +116,7 @@ class BackupsView(ForSuperusers, WagtailAdminTemplateMixin, FormView):
             this_installation=places.place_of(settings)["installation"],
             worker_is_silent=alerts.worker_is_silent(),
             other_places=_other_places(settings).count(),
+            formers=former.listed(),
             unreadable=is_unreadable(settings.s3_secret) or is_unreadable(settings.recovery_key),
             key_name=places.place_of(settings)["key_name"] or _name_of(settings),
             free_space=places.folders_of_this_server()[0].free_space(),
@@ -132,9 +134,15 @@ def _name_of(settings):
 
 
 def _other_places(settings):
-    return BackupRun.objects.filter(state=BackupRun.State.DONE, deleted_at=None).exclude(
-        **places.place_of(settings)
-    )
+    """Without the old ones on this server, which have a list of their own."""
+    return _not_former(
+        BackupRun.objects.filter(state=BackupRun.State.DONE, deleted_at=None)
+    ).exclude(**places.place_of(settings))
+
+
+def _not_former(runs):
+    names = [found.installation for found in former.listed()]
+    return runs.exclude(destination=Destination.LOCAL, installation__in=names)
 
 
 class StartBackupView(ForSuperusers, View):
@@ -197,15 +205,56 @@ class EndPauseView(ForSuperusers, WagtailAdminTemplateMixin, FormView):
         settings = BackupSettings.load()
         copies = BackupRun.objects.filter(state=BackupRun.State.DONE, deleted_at=None)
         mine = places.place_of(settings)["installation"]
-        elsewhere = copies.exclude(installation=mine)
+        elsewhere = _not_former(copies).exclude(installation=mine)
         return super().get_context_data(
             backup_settings=settings,
             is_off=settings.frequency == BackupSettings.Frequency.OFF,
             made_here=copies.filter(installation=mine).exists(),
             made_elsewhere=elsewhere.exists(),
+            has_formers=bool(former.listed()),
             folders=sorted({run.folder for run in elsewhere.filter(destination=Destination.S3)}),
             **kwargs,
         )
+
+
+class DeleteFormerView(ForSuperusers, WagtailAdminTemplateMixin, TemplateView):
+    """Copies on this server that the site made with an earlier name: see ``former.py``."""
+
+    template_name = "core/admin/backup_delete_former.html"
+    page_title = gettext_lazy("Delete old copies")
+    header_icon = "bin"
+
+    def get_breadcrumbs_items(self):
+        return _below_the_index(self)
+
+    def get(self, request, name):
+        try:
+            found = former.find(name)
+        except former.NotThere:
+            return redirect(INDEX)
+        has_good_copy = alerts.last_good_copy(BackupSettings.load()) is not None
+        return self.render_to_response(
+            self.get_context_data(former=found, has_good_copy=has_good_copy)
+        )
+
+    def post(self, request, name):
+        try:
+            with engine.alone() as mine:
+                if not mine:
+                    messages.error(request, _("A copy is already waiting or at work."))
+                    return redirect(INDEX)
+                former.delete(name)
+        except former.NotThere:
+            return redirect(INDEX)
+        except BackupError as error:
+            messages.error(request, error.problem.label)
+            return redirect(INDEX)
+        log(
+            instance=BackupSettings.load(), action=DELETE_FORMER_ACTION, user=request.user,
+            data={"installation": name},
+        )
+        messages.success(request, _("The old copies are deleted."))
+        return redirect(INDEX)
 
 
 @method_decorator(never_cache, name="dispatch")

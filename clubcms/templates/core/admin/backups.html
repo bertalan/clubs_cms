@@ -83,6 +83,25 @@
 
     {% include "core/admin/backups_history.html" %}
 
+    {% if formers %}
+    <section aria-labelledby="backups-former">
+        <h2 id="backups-former">{% trans "Old copies on this server" %}</h2>
+        <p>{% trans "The site made them when it had another address or another database, so it does not delete them by itself. They hold personal data and are not encrypted. Delete them when there are enough new ones." %}</p>
+        <ul class="backups__former">
+            {% for former in formers %}
+            <li>
+                <p>{% include "core/admin/backup_former_item.html" %}</p>
+                {% if former.has_way_back %}
+                <p>{% trans "One of them is the site as it was before the restore, so they stay until the copies start again." %}</p>
+                {% else %}
+                <a href="{% url 'backups_delete_former' former.installation %}" class="button button-small button-secondary">{% trans "Delete these copies" %}</a>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
     <section aria-labelledby="backups-restore">
         <h2 id="backups-restore">{% trans "To bring the site back" %}</h2>
         <p>{% trans "A restore replaces the whole site, so it is not on this page: the person who runs the server does it with a command, also on a new and empty server. The guide is docs/backups.md, in the code of the site." %}</p>

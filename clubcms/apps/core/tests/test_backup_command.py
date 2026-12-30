@@ -328,7 +328,7 @@ def two_sites(old, site, settings):  # noqa: F811
 
 
 def test_the_list_says_which_installation_made_each_copy(two_sites):
-    *lines, explanation = run("list").splitlines()
+    *lines, explanation = run("list").partition("Old copies")[0].splitlines()
 
     assert [line.split()[0] for line in lines] == [two_sites[1], two_sites[0]]
     assert "More than one installation" in explanation

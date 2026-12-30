@@ -80,12 +80,12 @@
 <div class="help-block help-info">
     {% icon name="help" %}
     <p>{% blocktrans trimmed count number=other_places %}
-        {{ number }} copy is in another place, or was made with an earlier key or by another server.
+        {{ number }} copy is in another place, or was made with an earlier key, with an earlier address or by another server.
     {% plural %}
-        {{ number }} copies are in another place, or were made with an earlier key or by another server.
+        {{ number }} copies are in another place, or were made with an earlier key, with an earlier address or by another server.
     {% endblocktrans %}
     {% blocktrans trimmed with keep=backup_settings.keep %}
-        When there are {{ keep }} good copies in the cloud, the site deletes the ones on the server and the ones of an earlier key. It never touches the ones in another bucket or the ones that another server made: delete those yourself at the service.
+        When there are {{ keep }} good copies in the cloud, the site deletes the ones on the server and the ones of an earlier key. It never touches the ones in another bucket, with an earlier address or of another server: delete those yourself at the service.
     {% endblocktrans %}</p>
 </div>
 {% endif %}

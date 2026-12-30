@@ -24,7 +24,7 @@ from django.db import connections
 from django.template.defaultfilters import filesizeformat, pluralize
 
 from apps.core.backups import (
-    cleaning, database, engine, installation, places, recovery_key, restore, sources,
+    cleaning, database, engine, former, installation, places, recovery_key, restore, sources,
 )
 from apps.core.backups.problems import BackupError
 from apps.core.backups.store import backups_folder
@@ -164,7 +164,23 @@ class Command(BaseCommand):
     # ── list ───────────────────────────────────────────────────────────────
 
     def _list(self, source, options):
-        copies = source.copies()
+        self._list_copies(source.copies())
+        if formers := former.listed():
+            self.stdout.write(
+                "Old copies on this server, from when the site had another address or another "
+                "database. The site never deletes them. A superuser can, in the admin, under "
+                "Settings > Backups:"
+            )
+        for found in formers:
+            self.stdout.write(
+                f"  {found.installation}: {found.copies} cop{pluralize(found.copies, 'y,ies')}, "
+                f"the last of {found.last:%Y-%m-%d %H:%M} UTC, {filesizeformat(found.size)}"
+                if found.copies else
+                f"  {found.installation}: parts of a copy that did not finish, "
+                f"{filesizeformat(found.size)}"
+            )
+
+    def _list_copies(self, copies):
         if not copies:
             self.stdout.write("No copies here.")
             return

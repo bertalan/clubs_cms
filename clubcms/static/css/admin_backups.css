@@ -56,6 +56,16 @@
   min-width: 40rem;
 }
 
+.backups__former {
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.backups__former li {
+  margin-block-end: 1rem;
+}
+
 .backups__place {
   overflow-wrap: anywhere;
 }
