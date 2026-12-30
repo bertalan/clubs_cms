@@ -22,6 +22,25 @@ a price tier is marked as the deadline, it wins over the date written on the eve
 
 Users can cancel until the event starts.
 
+## Places
+
+The limit of an event counts people. The registrant, each guest and the passenger take one
+place each, in the statuses Registered and Confirmed. The code is
+`EventRegistration.seats` and the query set in
+[`models.py`](../../clubcms/apps/events/models.py): use it everywhere places are counted.
+
+- A registration larger than the places left goes on the waiting list. It pays nothing until
+  it gets a place.
+- A registration larger than the whole event is refused.
+- When a registration is cancelled, its places go to the waiting list in order of
+  registration. A group that does not fit yet keeps its turn, and the places go to those
+  after it.
+- An event can be over its limit, for example with registrations made before the guests
+  counted. Everyone keeps the place, and nobody is added until enough places are free.
+- Staff can go over the limit in the admin. The site checks it only on the public form.
+
+A full event is closed, so nobody can join its waiting list.
+
 ## Price
 
 The final price starts from the base fee of the event:
@@ -43,7 +62,10 @@ register the webhook.
 - A card or PayPal payment counts as paid only after the provider confirms it to the server.
   The page the browser returns to is never the proof.
 - For a bank transfer, the site shows the account details and a reference. Staff check the
-  bank account and set the payment status in the admin.
+  bank account and mark the transfer as received in the admin.
+- A transfer that does not arrive in time cancels nothing. Staff get one notice and decide.
+  The people keep their places until then, because the transfer may be on its way. The code
+  is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
   registration.
 
@@ -53,5 +75,3 @@ register the webhook.
 - The personal calendar contains the favourite events of one user and has a private address.
 - The passenger's name is typed by hand. Staff can link a passenger to a member in the
   admin.
-
-Not complete: the waiting list.

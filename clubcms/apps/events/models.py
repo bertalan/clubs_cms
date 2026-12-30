@@ -10,6 +10,8 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import Case, F, Sum, When
+from django.db.models.functions import Greatest
 from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
@@ -26,6 +28,9 @@ REGISTRATION_STATUS_CHOICES = [
     ("cancelled", _("Cancelled")),
     ("waitlist", _("Waitlist")),
 ]
+
+# The statuses that take places away from the limit of the event.
+SEAT_STATUSES = ("registered", "confirmed")
 
 PAYMENT_STATUS_CHOICES = [
     ("pending", _("Pending")),
@@ -45,6 +50,25 @@ PAYMENT_PROVIDER_CHOICES = [
 # ---------------------------------------------------------------------------
 # 1. EventRegistration
 # ---------------------------------------------------------------------------
+
+
+class EventRegistrationQuerySet(models.QuerySet):
+    def holding_seats(self):
+        """The registrations whose people have a place at the event."""
+        return self.filter(status__in=SEAT_STATUSES)
+
+    def overdue(self):
+        """The same as ``EventRegistration.is_overdue``."""
+        return self.holding_seats().filter(payment_status="expired")
+
+    def seats(self):
+        """Count the people of these registrations, as ``EventRegistration.seats``."""
+        people = (
+            1
+            + Greatest(F("guests"), 0)
+            + Case(When(has_passenger=True, then=1), default=0)
+        )
+        return self.aggregate(total=Sum(people, default=0))["total"]
 
 
 class EventRegistration(models.Model):
@@ -227,6 +251,8 @@ class EventRegistration(models.Model):
         ),
     )
 
+    objects = EventRegistrationQuerySet.as_manager()
+
     class Meta:
         verbose_name = _("Event Registration")
         verbose_name_plural = _("Event Registrations")
@@ -235,6 +261,41 @@ class EventRegistration(models.Model):
     def __str__(self):
         user_display = self.user or self.email or _("Guest")
         return f"{user_display} - {self.event} ({self.status})"
+
+    @property
+    def seats(self):
+        """The people of this registration: the registrant, the guests, the passenger."""
+        return 1 + max(self.guests, 0) + bool(self.has_passenger)
+
+    @property
+    def holds_seats(self):
+        return self.status in SEAT_STATUSES
+
+    @property
+    def awaits_payment(self):
+        """Who waits for a place, or has cancelled, has nothing to pay."""
+        return (
+            self.holds_seats
+            and self.payment_amount > 0
+            and self.payment_status in ("pending", "expired")
+        )
+
+    @property
+    def awaits_transfer(self):
+        return (
+            self.holds_seats
+            and self.payment_provider == "bank_transfer"
+            and self.payment_status in ("pending", "expired")
+        )
+
+    @property
+    def is_overdue(self):
+        """
+        The bank transfer did not arrive in time and staff have not decided yet.
+
+        Also when the person then tried to pay in another way and did not finish.
+        """
+        return self.holds_seats and self.payment_status == "expired"
 
 
 # ---------------------------------------------------------------------------

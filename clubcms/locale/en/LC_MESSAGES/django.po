@@ -713,10 +713,6 @@ msgstr "Example: Marco"
 msgid "Example: Verdi"
 msgstr "Example: Verdi"
 
-#: apps/events/forms.py:101
-msgid "Example: marco.verdi@email.com"
-msgstr "Example: marco.verdi@email.com"
-
 #: apps/events/forms.py:103
 msgid "Include country prefix. Example: +39 333 1234567"
 msgstr "Include country prefix. Example: +1 555 0123456"
@@ -2210,12 +2206,6 @@ msgstr ""
 
 #: apps/members/models.py:221
 msgid "Show in member directory"
-msgstr ""
-
-#: apps/members/models.py:223
-msgid ""
-"If on, the member appears in the member directory, which only logged-in "
-"users can see."
 msgstr ""
 
 #: apps/members/models.py:229
@@ -10604,6 +10594,185 @@ msgstr ""
 
 #: templates/website/verification/verify_result.html:54
 msgid "Verify Another Member"
+msgstr ""
+
+#: apps/events/admin.py:25
+msgid "Overdue bank transfer"
+msgstr ""
+
+#: apps/events/admin.py:45 apps/events/views_admin.py:22
+msgid "Check the bank transfer"
+msgstr ""
+
+#: apps/events/admin.py:89 templates/events/admin/transfer_decision.html:10
+msgid "People"
+msgstr ""
+
+#: apps/events/forms.py:101
+msgid "Example: marco.verdi@example.com"
+msgstr ""
+
+#: apps/events/signals.py:46
+#, python-brace-format
+msgid ""
+"There are not enough places left for {event} on {date}: you are on the "
+"waiting list. We will write to you if a place becomes free."
+msgstr ""
+
+#: apps/events/signals.py:69
+#, python-brace-format
+msgid "Waiting list: {event}"
+msgstr ""
+
+#: apps/events/transfers.py:84
+#, python-brace-format
+msgid "Overdue bank transfer: {event}"
+msgstr ""
+
+#: apps/events/transfers.py:86
+#, python-brace-format
+msgid ""
+"The bank transfer with reference {ref} for {event} did not arrive by {date}."
+" The registration keeps its places until you decide: mark the transfer as "
+"received or cancel the registration."
+msgstr ""
+
+#: apps/events/utils.py:453
+#, python-brace-format
+msgid ""
+"A spot has opened up! You have been promoted from the waitlist for {event}. "
+"You can now choose how to pay."
+msgstr ""
+
+#: apps/events/views_admin.py:47
+msgid "The registration is now paid."
+msgstr ""
+
+#: apps/events/views_admin.py:49
+msgid "The registration is cancelled."
+msgstr ""
+
+#: apps/events/views_admin.py:52
+msgid "Nothing changed: check the registration again."
+msgstr ""
+
+#: apps/members/models.py:223
+msgid ""
+"If on, the member appears in the member directory, which only active members"
+" and staff can see."
+msgstr ""
+
+#: apps/website/models/pages.py:980
+msgid ""
+"Places for people: the registrant, each guest and the passenger take one "
+"each. Leave 0 for no limit. When no place is left, registration shows as "
+"closed."
+msgstr ""
+
+#: apps/website/models/pages.py:1278
+msgid "This event is full."
+msgstr ""
+
+#: apps/website/models/pages.py:1346
+#, python-brace-format
+msgid ""
+"This event has {places} places in all, fewer than the people you want to "
+"register."
+msgstr ""
+
+#: apps/website/models/pages.py:1363
+msgid ""
+"There are not enough places left: you are on the waiting list. We will write"
+" to you if a place becomes free."
+msgstr ""
+
+#: apps/website/models/settings.py:950
+msgid ""
+"Days the member has to pay, but never later than the day before the event. "
+"After that staff get a notice and decide: the site cancels nothing by "
+"itself."
+msgstr ""
+
+#: templates/account/directory_closed.html:18
+msgid ""
+"The directory shows details of the members, so only active members can see "
+"it. Your card shows when your membership expires. If that date has not "
+"passed, contact the club."
+msgstr ""
+
+#: templates/events/admin/transfer_decision.html:8
+msgid "Registered by"
+msgstr ""
+
+#: templates/events/admin/transfer_decision.html:28
+msgid ""
+"The transfer did not arrive in time. The people keep their places until you "
+"decide. If you cancel, the person gets a message and the places go to the "
+"waiting list."
+msgstr ""
+
+#: templates/events/admin/transfer_decision.html:30
+msgid ""
+"The person still has time to pay. If the transfer is already in the account "
+"of the club, mark it as received."
+msgstr ""
+
+#: templates/events/admin/transfer_decision.html:37
+msgid "Transfer received"
+msgstr ""
+
+#: templates/events/admin/transfer_decision.html:40
+msgid "Cancel the registration"
+msgstr ""
+
+#: templates/events/admin/transfer_decision.html:42
+msgid "Decide later"
+msgstr ""
+
+#: templates/events/admin/transfer_decision.html:45
+msgid "There is nothing to decide about this registration."
+msgstr ""
+
+#: templates/events/admin/transfer_decision.html:46
+msgid "Overdue bank transfers"
+msgstr ""
+
+#: templates/events/emails/registration_confirmation.html:6
+#: templates/events/emails/registration_confirmation.html:11
+msgid "Waiting list"
+msgstr ""
+
+#: templates/events/emails/registration_confirmation.html:18
+#, python-format
+msgid ""
+"There are not enough places left for <strong>%(event_title)s</strong>: you "
+"are on the waiting list. We will write to you if a place becomes free."
+msgstr ""
+
+#: templates/events/emails/registration_confirmation.html:20
+#, python-format
+msgid ""
+"Your bank transfer for <strong>%(event_title)s</strong> was not received in "
+"time. Your registration has been cancelled."
+msgstr ""
+
+#: templates/events/my_registrations.html:55
+msgid "Pay"
+msgstr ""
+
+#: templates/events/register.html:33
+#, python-format
+msgid "Places left: %(places)s."
+msgstr ""
+
+#: templates/events/register.html:34
+msgid ""
+"You, each guest and your passenger take one place each. A group larger than "
+"the places left goes on the waiting list and pays nothing for now."
+msgstr ""
+
+#: templates/website/pages/event_detail_page.html:159
+msgid "You are on the waiting list"
 msgstr ""
 
 #~ msgid "Enable captcha"

@@ -5,12 +5,17 @@ Provides pricing calculations, ICS calendar generation,
 waitlist promotion logic, and EventsAreaPage URL resolution.
 """
 
+import logging
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.db import transaction
 from django.utils import timezone
 from django.utils.formats import number_format
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import override
+
+logger = logging.getLogger(__name__)
 
 # Extra people one registration can bring, not counting the passenger.
 MAX_GUESTS = 20
@@ -379,63 +384,89 @@ def generate_ics(events, cal_name=None):
 # ---------------------------------------------------------------------------
 
 
+def lock_event(event_page):
+    """
+    Lock the event until the transaction ends and return it as it is stored now.
+
+    Who gives seats takes this lock before counting them: otherwise two requests
+    at the same time could give the same seat.
+    """
+    from apps.website.models.pages import EventDetailPage
+
+    return EventDetailPage.objects.select_for_update(of=("self",), no_key=True).get(
+        pk=event_page.pk
+    )
+
+
 def promote_from_waitlist(event_page):
     """
-    Promote the oldest waitlisted registration to 'registered' status.
+    Give the free seats to the waiting list, after a cancellation.
 
-    Called after a cancellation frees up a spot.  Respects the
-    max_attendees limit (0 = unlimited).
+    In order of registration. A group larger than the seats left keeps its turn,
+    and the seats go to those after it: a new registration could take them anyway.
+    An event without a limit has no waiting list.
 
-    Returns the promoted EventRegistration or None.
+    Returns the promoted registrations.
     """
     from apps.events.models import EventRegistration
 
-    # If event has unlimited capacity, there should be no waitlist
-    max_attendees = event_page.max_attendees or 0
-    if max_attendees == 0:
-        return None
+    promoted = []
+    with transaction.atomic():
+        limit = lock_event(event_page).max_attendees
+        if not limit:
+            return promoted
 
-    confirmed_count = EventRegistration.objects.filter(
-        event=event_page,
-        status__in=["registered", "confirmed"],
-    ).count()
+        registrations = EventRegistration.objects.filter(event=event_page)
+        free = limit - registrations.holding_seats().seats()
+        waiting = registrations.filter(status="waitlist").order_by("registered_at", "pk")
+        for registration in waiting.select_for_update():
+            if registration.seats <= free:
+                registration.status = "registered"
+                registration.save(update_fields=["status"])
+                free -= registration.seats
+                promoted.append(registration)
 
-    if confirmed_count >= max_attendees:
-        return None
+    for registration in promoted:
+        try:
+            _announce_promotion(registration)
+        except Exception:
+            logger.exception(
+                "Failed to announce the promotion of registration %s", registration.pk
+            )
+    return promoted
 
-    # Promote the earliest waitlisted registration
-    waitlisted = (
-        EventRegistration.objects.filter(
-            event=event_page,
-            status="waitlist",
+
+def _announce_promotion(registration):
+    """Tell the person about the place, and how to pay if there is something to pay."""
+    from apps.events.signals import send_guest_email
+    from apps.notifications.services import create_notification
+
+    event = registration.event
+    if not registration.user:
+        # The active language is the one of who freed the place.
+        with override(event.locale.language_code):
+            send_guest_email(registration)
+        return
+
+    if registration.awaits_payment:
+        text = _(
+            "A spot has opened up! You have been promoted from the waitlist for "
+            "{event}. You can now choose how to pay."
         )
-        .order_by("registered_at")
-        .first()
+        url = events_area_url("payment_choice", args=[registration.pk])
+    else:
+        text = _(
+            "A spot has opened up! You have been promoted "
+            "from the waitlist for {event}."
+        )
+        url = events_area_url("my_registrations")
+
+    create_notification(
+        notification_type="waitlist_promoted",
+        title=lambda: _("Spot available: {event}").format(event=event.title),
+        body=lambda: text.format(event=event.title),
+        url=url,
+        recipients=[registration.user],
+        channels=["email", "push"],
+        content_object=registration,
     )
-
-    if waitlisted:
-        waitlisted.status = "registered"
-        waitlisted.save(update_fields=["status"])
-
-        # Send promotion notification
-        if waitlisted.user:
-            try:
-                from apps.notifications.services import create_notification
-
-                create_notification(
-                    notification_type="waitlist_promoted",
-                    title=lambda: _("Spot available: {event}").format(
-                        event=event_page.title,
-                    ),
-                    body=lambda: _(
-                        "A spot has opened up! You have been promoted "
-                        "from the waitlist for {event}."
-                    ).format(event=event_page.title),
-                    recipients=[waitlisted.user],
-                    channels=["email", "push"],
-                    content_object=waitlisted,
-                )
-            except Exception:
-                pass
-
-    return waitlisted

@@ -223,6 +223,7 @@ class PayPalReturnView(LoginRequiredMixin, View):
         if (
             registration.payment_provider != "paypal"
             or not registration.payment_session_id
+            or not registration.holds_seats
         ):
             return redirect(events_area_url("payment_cancel", args=[pk]))
 

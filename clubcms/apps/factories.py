@@ -20,10 +20,11 @@ from PIL import ExifTags, Image, ImageCms, PngImagePlugin
 from wagtail.images import get_image_model
 from wagtail.models import Page
 
+from apps.events.models import EventRegistration
 from apps.federation.models import ExternalEvent, FederatedClub
 from apps.website.models.contact import ContactMessage
 from apps.website.models.newsletter import NewsletterSubscription, SentNewsletter
-from apps.website.models.pages import ContactPage, PrivacyPage
+from apps.website.models.pages import ContactPage, EventDetailPage, PrivacyPage
 from apps.website.models.snippets import (
     ColorScheme,
     Footer,
@@ -199,6 +200,29 @@ class PrivacyPageFactory(PageFactory):
         model = PrivacyPage
 
     title = "Privacy"
+
+
+# ---------------------------------------------------------------------------
+# Events
+# ---------------------------------------------------------------------------
+
+
+class EventPageFactory(PageFactory):
+    class Meta:
+        model = EventDetailPage
+
+    title = factory.Sequence(lambda n: f"Ride {n}")
+    slug = factory.Sequence(lambda n: f"ride-{n}")
+    start_date = factory.LazyFunction(lambda: timezone.now() + timedelta(days=30))
+    registration_open = True
+
+
+class EventRegistrationFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = EventRegistration
+
+    event = factory.SubFactory(EventPageFactory)
+    user = factory.SubFactory(ClubUserFactory)
 
 
 # ---------------------------------------------------------------------------

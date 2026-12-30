@@ -985,7 +985,15 @@ class EventDetailPage(RoutablePageMixin, Page):
             [
                 FieldPanel("registration_open"),
                 FieldPanel("registration_deadline"),
-                FieldPanel("max_attendees"),
+                # Here and not on the field: the text changes without a migration.
+                FieldPanel(
+                    "max_attendees",
+                    help_text=_(
+                        "Places for people: the registrant, each guest and the "
+                        "passenger take one each. Leave 0 for no limit. When no place "
+                        "is left, registration shows as closed."
+                    ),
+                ),
                 FieldPanel("allow_guests"),
             ],
             heading=_("Registration settings"),
@@ -1113,26 +1121,22 @@ class EventDetailPage(RoutablePageMixin, Page):
         deadline = self.computed_deadline
         if deadline and timezone.now() > deadline:
             return False
-        if self.max_attendees and self.confirmed_count >= self.max_attendees:
-            return False
-        return True
+        return not self.is_full
+
+    @property
+    def is_full(self) -> bool:
+        return bool(self.max_attendees) and self.confirmed_count >= self.max_attendees
 
     @cached_property
     def confirmed_count(self) -> int:
-        """Number of confirmed registrations.
-
-        Returns 0 if the registration model has not been created yet.
-        """
-        try:
-            return self.registrations.filter(
-                status__in=["registered", "confirmed"]
-            ).count()
-        except Exception:
+        """People with a place: who registered, their guests and passengers."""
+        if not self.pk:  # the preview of a new event
             return 0
+        return self.registrations.holding_seats().seats()
 
     @property
     def spots_remaining(self) -> int | None:
-        """Return remaining spots, or None if unlimited."""
+        """Return the places left for people, or None if unlimited."""
         if not self.max_attendees:
             return None
         remaining = self.max_attendees - self.confirmed_count
@@ -1141,13 +1145,17 @@ class EventDetailPage(RoutablePageMixin, Page):
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
         if request.user.is_authenticated:
-            from apps.events.models import EventFavorite, EventRegistration
+            from apps.events.models import (
+                SEAT_STATUSES,
+                EventFavorite,
+                EventRegistration,
+            )
 
             context["user_registration"] = (
                 EventRegistration.objects.filter(
                     event=self,
                     user=request.user,
-                    status__in=["registered", "confirmed"],
+                    status__in=[*SEAT_STATUSES, "waitlist"],
                 ).first()
             )
             context["is_favorited"] = EventFavorite.objects.filter(
@@ -1261,6 +1269,7 @@ class EventDetailPage(RoutablePageMixin, Page):
 
     def _process_registration(self, request, form, user):
         """Validate business rules and create the EventRegistration."""
+        from django.contrib import messages
         from django.db import transaction
         from django.shortcuts import redirect
         from django.utils import timezone as tz
@@ -1269,13 +1278,19 @@ class EventDetailPage(RoutablePageMixin, Page):
         from apps.events.utils import (
             calculate_price,
             events_area_url,
+            lock_event,
             price_key,
             registration_total,
         )
 
         # Validate registration is open
         if not self.is_registration_open:
-            form.add_error(None, _("Registration is not open for this event."))
+            form.add_error(
+                None,
+                _("This event is full.")
+                if self.is_full
+                else _("Registration is not open for this event."),
+            )
             return self._render_register_form(request, form, user)
 
         # Check deadline
@@ -1293,20 +1308,6 @@ class EventDetailPage(RoutablePageMixin, Page):
                         "Your membership does not include event registration. "
                         "Please upgrade your membership."
                     ),
-                )
-                return self._render_register_form(request, form, user)
-
-        # Check for duplicate registration
-        if user:
-            existing = EventRegistration.objects.filter(
-                event=self,
-                user=user,
-                status__in=["registered", "confirmed", "waitlist"],
-            ).exists()
-            if existing:
-                form.add_error(
-                    None,
-                    _("You are already registered for this event."),
                 )
                 return self._render_register_form(request, form, user)
 
@@ -1328,7 +1329,6 @@ class EventDetailPage(RoutablePageMixin, Page):
         )
 
         # Build registration
-        max_attendees = self.max_attendees or 0
         registration = form.save(commit=False)
         registration.event = self
         registration.payment_amount = payment_amount
@@ -1341,26 +1341,44 @@ class EventDetailPage(RoutablePageMixin, Page):
             registration.payment_provider = "free"
 
         with transaction.atomic():
-            if max_attendees > 0:
-                confirmed_count = (
-                    EventRegistration.objects.select_for_update()
-                    .filter(
-                        event=self,
-                        status__in=["registered", "confirmed"],
-                    )
-                    .count()
+            # One registration at a time from here: the seats, and a double click.
+            limit = lock_event(self).max_attendees
+            registrations = EventRegistration.objects.filter(event=self)
+
+            if user and registrations.filter(
+                user=user, status__in=["registered", "confirmed", "waitlist"]
+            ).exists():
+                form.add_error(None, _("You are already registered for this event."))
+                return self._render_register_form(request, form, user)
+
+            if limit and registration.seats > limit:
+                form.add_error(
+                    None,
+                    _(
+                        "This event has {places} places in all, fewer than the people "
+                        "you want to register."
+                    ).format(places=limit),
                 )
-                if confirmed_count >= max_attendees:
-                    registration.status = "waitlist"
-                else:
-                    registration.status = "registered"
+                return self._render_register_form(request, form, user)
+
+            taken = registrations.holding_seats().seats()
+            if limit and taken + registration.seats > limit:
+                registration.status = "waitlist"
             else:
                 registration.status = "registered"
-
             registration.save()
 
+        if registration.status == "waitlist":
+            messages.info(
+                request,
+                _(
+                    "There are not enough places left: you are on the waiting list. "
+                    "We will write to you if a place becomes free."
+                ),
+            )
+
         # Redirect to payment choice for paid events
-        if payment_amount > 0 and user:
+        if registration.awaits_payment and user:
             return redirect(events_area_url("payment_choice", args=[registration.pk]))
 
         if user:
@@ -1598,29 +1616,34 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
             return HttpResponseNotAllowed(["POST"])
 
+        from django.db import transaction
         from django.shortcuts import get_object_or_404, redirect
 
         from apps.events.models import EventRegistration
         from apps.events.utils import promote_from_waitlist
 
-        registration = get_object_or_404(
-            EventRegistration, pk=pk, user=request.user,
-        )
+        with transaction.atomic():
+            # Locked: a promotion at the same moment must not bring it back.
+            registration = get_object_or_404(
+                EventRegistration.objects.select_for_update(),
+                pk=pk,
+                user=request.user,
+            )
 
-        if registration.status == "cancelled":
-            return redirect(self.url + self.reverse_subpage("my_registrations"))
+            if registration.status == "cancelled":
+                return redirect(self.url + self.reverse_subpage("my_registrations"))
 
-        if (
-            registration.event.start_date
-            and registration.event.start_date < timezone.now()
-        ):
-            return redirect(self.url + self.reverse_subpage("my_registrations"))
+            if (
+                registration.event.start_date
+                and registration.event.start_date < timezone.now()
+            ):
+                return redirect(self.url + self.reverse_subpage("my_registrations"))
 
-        was_active = registration.status in ("registered", "confirmed")
-        registration.status = "cancelled"
-        registration.save(update_fields=["status"])
+            freed_seats = registration.holds_seats
+            registration.status = "cancelled"
+            registration.save(update_fields=["status"])
 
-        if was_active:
+        if freed_seats:
             promote_from_waitlist(registration.event)
 
         return redirect(self.url + self.reverse_subpage("my_registrations"))
@@ -1643,7 +1666,7 @@ class EventsAreaPage(RoutablePageMixin, Page):
         registration = get_object_or_404(
             EventRegistration, pk=pk, user=request.user,
         )
-        if registration.payment_status == "paid":
+        if not registration.awaits_payment:
             return redirect(self.url + self.reverse_subpage("my_registrations"))
 
         payment_settings = PaymentSettings.for_request(request)
@@ -1685,6 +1708,15 @@ class EventsAreaPage(RoutablePageMixin, Page):
         from django.shortcuts import redirect
 
         from apps.events.payment import generate_payment_reference
+
+        if registration.is_overdue and registration.payment_provider == "bank_transfer":
+            # The deadline has passed: staff decide, a new choice does not move it.
+            return redirect(
+                self.url
+                + self.reverse_subpage(
+                    "bank_transfer_instructions", args=[str(registration.pk)]
+                )
+            )
 
         now = timezone.now()
         expiry_days = payment_settings.bank_transfer_expiry_days or 5
@@ -1799,7 +1831,7 @@ class EventsAreaPage(RoutablePageMixin, Page):
         registration = get_object_or_404(
             EventRegistration, pk=pk, user=request.user,
         )
-        if registration.payment_provider != "bank_transfer":
+        if registration.payment_provider != "bank_transfer" or not registration.holds_seats:
             return redirect(self.url + self.reverse_subpage("my_registrations"))
 
         payment_settings = PaymentSettings.for_request(request)

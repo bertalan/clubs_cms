@@ -723,10 +723,6 @@ msgstr "Esempio: Marco"
 msgid "Example: Verdi"
 msgstr "Esempio: Verdi"
 
-#: apps/events/forms.py:101
-msgid "Example: marco.verdi@email.com"
-msgstr "Esempio: marco.verdi@email.com"
-
 #: apps/events/forms.py:103
 msgid "Include country prefix. Example: +39 333 1234567"
 msgstr "Includi il prefisso internazionale. Esempio: +39 333 1234567"
@@ -2381,14 +2377,6 @@ msgstr ""
 #: apps/members/models.py:221
 msgid "Show in member directory"
 msgstr "Mostra nell'elenco soci"
-
-#: apps/members/models.py:223
-msgid ""
-"If on, the member appears in the member directory, which only logged-in "
-"users can see."
-msgstr ""
-"Se attivo, il socio compare nell'elenco soci, visibile solo agli utenti che "
-"hanno fatto l'accesso."
 
 #: apps/members/models.py:229
 msgid "Public profile"
@@ -11322,6 +11310,218 @@ msgstr "Limite di richieste raggiunto"
 #: templates/website/verification/verify_result.html:54
 msgid "Verify Another Member"
 msgstr "Verifica un altro socio"
+
+#: apps/events/admin.py:25
+msgid "Overdue bank transfer"
+msgstr "Bonifico scaduto"
+
+#: apps/events/admin.py:45 apps/events/views_admin.py:22
+msgid "Check the bank transfer"
+msgstr "Controlla il bonifico"
+
+#: apps/events/admin.py:89 templates/events/admin/transfer_decision.html:10
+msgid "People"
+msgstr "Persone"
+
+#: apps/events/forms.py:101
+msgid "Example: marco.verdi@example.com"
+msgstr "Esempio: marco.verdi@example.com"
+
+#: apps/events/signals.py:46
+#, python-brace-format
+msgid ""
+"There are not enough places left for {event} on {date}: you are on the "
+"waiting list. We will write to you if a place becomes free."
+msgstr ""
+"Per {event} del {date} non ci sono abbastanza posti liberi: sei in lista "
+"d'attesa. Ti scriveremo se si libera un posto."
+
+#: apps/events/signals.py:69
+#, python-brace-format
+msgid "Waiting list: {event}"
+msgstr "Lista d'attesa: {event}"
+
+#: apps/events/transfers.py:84
+#, python-brace-format
+msgid "Overdue bank transfer: {event}"
+msgstr "Bonifico scaduto: {event}"
+
+#: apps/events/transfers.py:86
+#, python-brace-format
+msgid ""
+"The bank transfer with reference {ref} for {event} did not arrive by {date}."
+" The registration keeps its places until you decide: mark the transfer as "
+"received or cancel the registration."
+msgstr ""
+"Il bonifico con causale {ref} per {event} non è arrivato entro il {date}. "
+"L'iscrizione mantiene i suoi posti finché non decidi: segna il bonifico come"
+" ricevuto o annulla l'iscrizione."
+
+#: apps/events/utils.py:453
+#, python-brace-format
+msgid ""
+"A spot has opened up! You have been promoted from the waitlist for {event}. "
+"You can now choose how to pay."
+msgstr ""
+"Si è liberato un posto! Sei stato promosso dalla lista d'attesa per {event}."
+" Ora puoi scegliere come pagare."
+
+#: apps/events/views_admin.py:47
+msgid "The registration is now paid."
+msgstr "Ora l'iscrizione risulta pagata."
+
+#: apps/events/views_admin.py:49
+msgid "The registration is cancelled."
+msgstr "L'iscrizione è annullata."
+
+#: apps/events/views_admin.py:52
+msgid "Nothing changed: check the registration again."
+msgstr "Non è cambiato niente: ricontrolla l'iscrizione."
+
+#: apps/members/models.py:223
+msgid ""
+"If on, the member appears in the member directory, which only active members"
+" and staff can see."
+msgstr ""
+"Se attivo, il socio compare nell'elenco soci, visibile solo ai soci attivi e"
+" allo staff."
+
+#: apps/website/models/pages.py:980
+msgid ""
+"Places for people: the registrant, each guest and the passenger take one "
+"each. Leave 0 for no limit. When no place is left, registration shows as "
+"closed."
+msgstr ""
+"Posti per le persone: chi si iscrive, ogni ospite e il passeggero ne "
+"occupano uno a testa. Lascia 0 per non avere limiti. Quando non restano "
+"posti, le iscrizioni risultano chiuse."
+
+#: apps/website/models/pages.py:1278
+msgid "This event is full."
+msgstr "L'evento è al completo."
+
+#: apps/website/models/pages.py:1346
+#, python-brace-format
+msgid ""
+"This event has {places} places in all, fewer than the people you want to "
+"register."
+msgstr ""
+"Questo evento ha {places} posti in tutto, meno delle persone che vuoi "
+"iscrivere."
+
+#: apps/website/models/pages.py:1363
+msgid ""
+"There are not enough places left: you are on the waiting list. We will write"
+" to you if a place becomes free."
+msgstr ""
+"Non ci sono abbastanza posti liberi: sei in lista d'attesa. Ti scriveremo se"
+" si libera un posto."
+
+#: apps/website/models/settings.py:950
+msgid ""
+"Days the member has to pay, but never later than the day before the event. "
+"After that staff get a notice and decide: the site cancels nothing by "
+"itself."
+msgstr ""
+"Giorni che il socio ha per pagare, ma mai oltre il giorno prima dell'evento."
+" Dopo, lo staff riceve un avviso e decide: il sito non annulla niente da "
+"solo."
+
+#: templates/account/directory_closed.html:18
+msgid ""
+"The directory shows details of the members, so only active members can see "
+"it. Your card shows when your membership expires. If that date has not "
+"passed, contact the club."
+msgstr ""
+"L'elenco mostra dati dei soci, quindi lo vedono solo i soci attivi. Sulla "
+"tua tessera trovi la data di scadenza. Se non è ancora passata, contatta il "
+"club."
+
+#: templates/events/admin/transfer_decision.html:8
+msgid "Registered by"
+msgstr "Iscrizione di"
+
+#: templates/events/admin/transfer_decision.html:28
+msgid ""
+"The transfer did not arrive in time. The people keep their places until you "
+"decide. If you cancel, the person gets a message and the places go to the "
+"waiting list."
+msgstr ""
+"Il bonifico non è arrivato in tempo. Le persone mantengono i loro posti "
+"finché non decidi. Se annulli, chi si è iscritto riceve un messaggio e i "
+"posti passano alla lista d'attesa."
+
+#: templates/events/admin/transfer_decision.html:30
+msgid ""
+"The person still has time to pay. If the transfer is already in the account "
+"of the club, mark it as received."
+msgstr ""
+"C'è ancora tempo per pagare. Se il bonifico è già sul conto del club, "
+"segnalo come ricevuto."
+
+#: templates/events/admin/transfer_decision.html:37
+msgid "Transfer received"
+msgstr "Bonifico ricevuto"
+
+#: templates/events/admin/transfer_decision.html:40
+msgid "Cancel the registration"
+msgstr "Annulla l'iscrizione"
+
+#: templates/events/admin/transfer_decision.html:42
+msgid "Decide later"
+msgstr "Decidi più tardi"
+
+#: templates/events/admin/transfer_decision.html:45
+msgid "There is nothing to decide about this registration."
+msgstr "Per questa iscrizione non c'è niente da decidere."
+
+#: templates/events/admin/transfer_decision.html:46
+msgid "Overdue bank transfers"
+msgstr "Bonifici scaduti"
+
+#: templates/events/emails/registration_confirmation.html:6
+#: templates/events/emails/registration_confirmation.html:11
+msgid "Waiting list"
+msgstr "Lista d'attesa"
+
+#: templates/events/emails/registration_confirmation.html:18
+#, python-format
+msgid ""
+"There are not enough places left for <strong>%(event_title)s</strong>: you "
+"are on the waiting list. We will write to you if a place becomes free."
+msgstr ""
+"Per <strong>%(event_title)s</strong> non ci sono abbastanza posti liberi: "
+"sei in lista d'attesa. Ti scriveremo se si libera un posto."
+
+#: templates/events/emails/registration_confirmation.html:20
+#, python-format
+msgid ""
+"Your bank transfer for <strong>%(event_title)s</strong> was not received in "
+"time. Your registration has been cancelled."
+msgstr ""
+"Il bonifico per <strong>%(event_title)s</strong> non è arrivato in tempo. La"
+" tua iscrizione è stata annullata."
+
+#: templates/events/my_registrations.html:55
+msgid "Pay"
+msgstr "Paga"
+
+#: templates/events/register.html:33
+#, python-format
+msgid "Places left: %(places)s."
+msgstr "Posti liberi: %(places)s."
+
+#: templates/events/register.html:34
+msgid ""
+"You, each guest and your passenger take one place each. A group larger than "
+"the places left goes on the waiting list and pays nothing for now."
+msgstr ""
+"Tu, ogni ospite e il tuo passeggero occupate un posto a testa. Un gruppo più"
+" grande dei posti liberi va in lista d'attesa e per ora non paga niente."
+
+#: templates/website/pages/event_detail_page.html:159
+msgid "You are on the waiting list"
+msgstr "Sei in lista d'attesa"
 
 #~ msgid ""
 #~ "Used on the newsletter subscribe and unsubscribe forms. Honeypot needs no "

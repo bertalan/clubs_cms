@@ -5,14 +5,27 @@ Registers the EventRegistration ModelViewSet with the Wagtail admin
 and adds PricingTier as an InlinePanel on EventDetailPage.
 """
 
+from django.urls import path
 from wagtail import hooks
 
 from apps.events.admin import event_registration_viewset
+from apps.events.views_admin import TransferDecisionView
 
 
 @hooks.register("register_admin_viewset")
 def register_event_registration_viewset():
     return event_registration_viewset
+
+
+@hooks.register("register_admin_urls")
+def register_transfer_decision_url():
+    return [
+        path(
+            "events/registrations/<int:pk>/transfer/",
+            TransferDecisionView.as_view(),
+            name="events_transfer_decision",
+        ),
+    ]
 
 
 @hooks.register("construct_page_action_menu")
