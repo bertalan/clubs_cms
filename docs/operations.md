@@ -119,7 +119,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Notifications waiting to be sent | every 5 minutes |
 | Pages with a publication or expiry date | every 5 minutes |
 | Newsletters with a date, and the rest of those being sent | every 5 minutes |
-| Notice to staff about the bank transfers that did not arrive in time | every hour |
+| Notice to staff about the bank transfers that did not arrive in time, and about payments that nobody could be told about before | every hour |
 | Reminders of memberships that expire in 30 or 7 days | every day at 06:00 |
 | Daily digest of the notifications | every day at 07:00 |
 | Weekly digest of the notifications | Monday at 07:00 |
@@ -136,7 +136,9 @@ The times follow `TIME_ZONE`. The list is in [`schedules.py`](../clubcms/apps/co
 
 A notification that has waited longer than `NOTIFICATION_MAX_AGE_HOURS` is not sent: it gets the status Skipped and the reason. For a digest the age counts from the day of the digest. `migrate` does the same before it creates the schedules, so the first start of the worker, or a start after a long stop, does not send old messages. A newsletter that waited longer gets the status "Stopped, too old", and an editor can send it again. The job for bank transfers marks as overdue also the unpaid registrations of past events, without a notice.
 
-The site never cancels a registration by itself. When a bank transfer is overdue, the payment status becomes Expired and the people keep their places. The notice goes once to everyone who can change registrations and receives notifications about events. It opens a page with two choices: Transfer received, or Cancel the registration. The second one writes to the person and gives the places to the waiting list. The overdue registrations are in the admin, under Registrations, with the filter Overdue bank transfer. A cancellation in the form of the registration, or its deletion, does the same.
+The site never cancels a registration by itself. When a bank transfer is overdue, the payment status becomes Expired and the people keep their places. The notice goes once to everyone who can enter the admin, can change registrations and has an email address. It is part of the work, so it leaves at once and does not depend on the notification settings of the person. If it reaches nobody, the job tries again every hour and writes it in the log. The home page of the admin shows how many decisions wait. It opens a page with two choices: Transfer received, or Cancel the registration. The second one writes to the person and gives the places to the waiting list. The overdue registrations are in the admin, under Registrations, with the filter Overdue bank transfer. A cancellation in the form of the registration, or its deletion, does the same.
+
+A card or PayPal payment can arrive when the registration is already cancelled or deleted. The site keeps the payment, brings nothing back and sends staff a notice in the same way. The list of these payments opens from the notice and from the home page of the admin: refund the money on the site of the provider, then press I have refunded it, or No refund needed.
 
 The contact page tells visitors that their message is kept for 90 days, so the worker must run. A message stays longer in the backups made while it was on the site. The site has no search by email address across its data: to delete the messages of one person, search the address under Contact messages in the admin.
 

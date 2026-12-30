@@ -343,6 +343,62 @@ class EventRegistration(models.Model):
         return self.holds_seats and self.payment_status == "expired"
 
 
+class LatePaymentQuerySet(models.QuerySet):
+    def waiting(self):
+        """The payments that staff still have to decide about."""
+        return self.filter(decision="")
+
+
+class LatePayment(models.Model):
+    """
+    Money that arrived when no registration was waiting for it. Staff decide.
+
+    It stays when the registration or the event is deleted, so it has the title of the
+    event. The payer is not here: the provider shows who it is, by the payment ID.
+    """
+
+    REASON_CHOICES = [
+        ("no_place", _("The registration is cancelled or on the waiting list.")),
+        ("paid", _("The registration was already paid.")),
+        ("offline", _("The event is no longer online.")),
+        ("unknown", _("The registration no longer exists.")),
+    ]
+    DECISION_CHOICES = [
+        ("refunded", _("Refunded")),
+        ("kept", _("No refund")),
+    ]
+
+    provider = models.CharField(max_length=20, choices=PAYMENT_PROVIDER_CHOICES)
+    session_id = models.CharField(max_length=255)
+    payment_id = models.CharField(max_length=255, blank=True)
+    amount = models.DecimalField(max_digits=8, decimal_places=2, null=True)
+    registration = models.ForeignKey(
+        EventRegistration,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="late_payments",
+    )
+    event_title = models.CharField(max_length=255, blank=True)
+    reason = models.CharField(max_length=20, choices=REASON_CHOICES)
+    received_at = models.DateTimeField(auto_now_add=True)
+    decision = models.CharField(max_length=20, choices=DECISION_CHOICES, blank=True)
+    decided_at = models.DateTimeField(null=True)
+
+    objects = LatePaymentQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["received_at", "pk"]
+        constraints = [
+            # A provider can report the same payment more than once.
+            models.UniqueConstraint(
+                fields=["provider", "session_id"], name="one_late_payment_per_session"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.provider} {self.payment_id or self.session_id}"
+
+
 # ---------------------------------------------------------------------------
 # 2. PricingTier (Orderable, linked to EventDetailPage)
 # ---------------------------------------------------------------------------

@@ -134,8 +134,8 @@ class StripeWebhookView(View):
     """
     Handle Stripe webhook events.
 
-    Verifies the webhook signature and processes checkout.session.completed
-    events to mark registrations as paid.
+    Verifies the webhook signature and writes down the payment of each
+    checkout.session.completed event.
     """
 
     def post(self, request):
@@ -162,26 +162,9 @@ class StripeWebhookView(View):
             return HttpResponse(status=400)
 
         if event["type"] == "checkout.session.completed":
-            session = event["data"]["object"]
-            session_id = session["id"]
+            from apps.events.payment import record_stripe_payment
 
-            try:
-                registration = EventRegistration.objects.get(
-                    payment_session_id=session_id,
-                    payment_provider="stripe",
-                )
-                if registration.payment_status != "paid":
-                    registration.payment_status = "paid"
-                    # StripeObject has no .get() since stripe 15
-                    registration.payment_id = getattr(session, "payment_intent", None) or ""
-                    registration.save(
-                        update_fields=["payment_status", "payment_id"]
-                    )
-            except EventRegistration.DoesNotExist:
-                logger.warning(
-                    "Stripe webhook: no registration found for session %s",
-                    session_id,
-                )
+            record_stripe_payment(event["data"]["object"])
 
         return HttpResponse(status=200)
 
@@ -204,6 +187,11 @@ class PayPalReturnView(LoginRequiredMixin, View):
             EventRegistration, pk=pk, user=request.user,
         )
 
+        from apps.events.payment import (
+            capture_paypal_order,
+            is_online,
+            record_payment,
+        )
         from apps.events.utils import events_area_url
 
         if registration.payment_status == "paid":
@@ -213,10 +201,11 @@ class PayPalReturnView(LoginRequiredMixin, View):
             registration.payment_provider != "paypal"
             or not registration.payment_session_id
             or not registration.holds_seats
+            or not is_online(registration.event)
         ):
+            # The money moves only with the capture: nothing to give back.
             return redirect(events_area_url("payment_cancel", args=[pk]))
 
-        from apps.events.payment import capture_paypal_order
         from apps.website.models.settings import PaymentSettings
 
         payment_settings = PaymentSettings.for_request(request)
@@ -226,10 +215,13 @@ class PayPalReturnView(LoginRequiredMixin, View):
                 registration.payment_session_id, payment_settings
             )
             if capture_result["status"] == "COMPLETED":
-                registration.payment_status = "paid"
-                registration.payment_id = capture_result["id"]
-                registration.save(
-                    update_fields=["payment_status", "payment_id"]
+                record_payment(
+                    "paypal",
+                    registration.payment_session_id,
+                    capture_result["id"],
+                    registration_pk=registration.pk,
+                    amount=registration.payment_amount,
+                    event_title=registration.event.title,
                 )
                 return redirect(
                     events_area_url("payment_success", args=[pk])

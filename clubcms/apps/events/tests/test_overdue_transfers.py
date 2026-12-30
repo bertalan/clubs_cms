@@ -11,11 +11,17 @@ import pytest
 from django.contrib.auth.models import Permission
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 
 from apps.events.models import EventRegistration
 from apps.events.tasks import expire_pending_bank_transfers
 from apps.events.utils import events_area_url
-from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
+from apps.factories import (
+    ClubUserFactory,
+    EventPageFactory,
+    EventRegistrationFactory,
+    translate,
+)
 from apps.notifications.models import NotificationQueue
 from apps.notifications.services import build_email_html
 
@@ -24,14 +30,14 @@ pytestmark = pytest.mark.django_db
 HOUR = timedelta(hours=1)
 
 
+def allow(user, *codenames):
+    user.user_permissions.add(*Permission.objects.filter(codename__in=codenames))
+
+
 @pytest.fixture()
 def treasurer():
     user = ClubUserFactory(username="treasurer", is_staff=True)
-    user.user_permissions.add(
-        *Permission.objects.filter(
-            codename__in=["access_admin", "change_eventregistration"]
-        )
-    )
+    allow(user, "access_admin", "change_eventregistration")
     return user
 
 
@@ -122,11 +128,62 @@ def test_a_notice_that_fails_is_tried_again(event, treasurer):
     with patch(
         "apps.notifications.services.create_notification", side_effect=RuntimeError
     ):
-        assert expire_pending_bank_transfers() == 0
-    assert state(registration) == ("registered", "pending")
+        assert expire_pending_bank_transfers() == 1
+    assert state(registration) == ("registered", "expired")
+    assert not notices(treasurer).exists()
 
-    assert expire_pending_bank_transfers() == 1
+    for _hour in range(2):
+        assert expire_pending_bank_transfers() == 0
     assert notices(treasurer).count() == 1
+
+
+@pytest.mark.parametrize("outcome, count", [("sent", 1), ("failed", 2), ("skipped", 2)])
+def test_a_notice_that_did_not_leave_is_tried_again(event, treasurer, outcome, count):
+    unpaid(event)
+    expire_pending_bank_transfers()
+    notices(treasurer).update(status=outcome)
+
+    expire_pending_bank_transfers()
+
+    assert notices(treasurer).count() == count
+
+
+def test_the_notice_does_not_depend_on_personal_choices(event, treasurer):
+    """It is part of the work, and in a weekly digest it could arrive after the event."""
+    treasurer.email_notifications = treasurer.event_updates = False
+    treasurer.digest_frequency = "weekly"
+    treasurer.save()
+    unpaid(event)
+
+    expire_pending_bank_transfers()
+
+    assert notices(treasurer).get().scheduled_for is None
+
+
+@pytest.mark.parametrize("missing", ["person", "email address", "access to the admin"])
+def test_the_site_tries_again_until_somebody_can_be_told(event, missing, caplog):
+    person = ClubUserFactory(is_staff=True)
+    allow(person, "access_admin", "change_eventregistration")
+    if missing == "person":
+        person.is_active = False
+    elif missing == "email address":
+        person.email = ""
+    else:
+        person.user_permissions.remove(Permission.objects.get(codename="access_admin"))
+    person.save()
+    registration = unpaid(event)
+
+    expire_pending_bank_transfers()
+
+    assert state(registration) == ("registered", "expired")
+    assert not NotificationQueue.objects.exists()
+    assert "Nobody can be told" in caplog.text
+
+    new = ClubUserFactory(is_staff=True)
+    allow(new, "access_admin", "change_eventregistration")
+    expire_pending_bank_transfers()
+
+    assert notices(new).count() == 1
 
 
 def test_an_event_that_is_over_needs_no_notice(treasurer):
@@ -184,6 +241,32 @@ def test_the_transfer_arrived(client, event, treasurer, payment_status):
     assert state(registration) == ("registered", "paid")
     assert state(waiting)[0] == "waitlist"
     assert expire_pending_bank_transfers() == 0
+
+
+def test_the_transfer_arrived_after_an_attempt_with_a_card(client, event, treasurer):
+    registration = unpaid(event, payment_status="expired", payment_provider="stripe")
+    client.force_login(treasurer)
+
+    assert 'value="received"' in client.get(decision_url(registration)).text
+    client.post(decision_url(registration), {"decision": "received"})
+
+    registration.refresh_from_db()
+    assert registration.payment_status == "paid"
+    assert registration.payment_provider == "bank_transfer"
+
+
+def test_the_page_shows_the_date_of_the_original(client, event, treasurer):
+    """The translation can keep an old date until staff update it."""
+    translation = translate(event, "it")
+    type(event).objects.filter(pk=translation.pk).update(
+        start_date=event.start_date + 24 * 90 * HOUR
+    )
+    registration = unpaid(type(event).objects.get(pk=translation.pk), payment_status="expired")
+    client.force_login(treasurer)
+
+    html = client.get(decision_url(registration)).text
+
+    assert date_format(timezone.localtime(event.start_date)) in html
 
 
 def test_staff_cancel_the_registration(client, event, treasurer):
@@ -290,10 +373,11 @@ def test_the_decision_needs_the_permission(client, event):
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("provider", ["bank_transfer", "stripe"])
 def test_the_person_cannot_move_the_deadline_that_passed(
-    client, event, events_area_page, payment_settings
+    client, event, events_area_page, payment_settings, provider
 ):
-    registration = unpaid(event, payment_status="expired")
+    registration = unpaid(event, payment_status="expired", payment_provider=provider)
     client.force_login(registration.user)
     payment = events_area_url("payment_choice", args=[registration.pk])
 

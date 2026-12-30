@@ -102,8 +102,14 @@ register the webhook.
 - A transfer that does not arrive in time cancels nothing. Staff get one notice and decide.
   The people keep their places until then, because the transfer may be on its way. The code
   is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
+- A payment never gives or gives back a place. If it arrives for a registration that is
+  cancelled, deleted, already paid or for an event that is offline, the site writes it down
+  as a `LatePayment`, and staff get a notice and decide. Every payment goes through
+  `record_payment()` in [`payment.py`](../../clubcms/apps/events/payment.py), which accepts
+  the same payment more than once.
+- When a registration is cancelled, the site closes the Stripe page that is still open for it.
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
-  registration.
+  registration, or press the button in the list of the payments to check.
 
 ## Privacy
 

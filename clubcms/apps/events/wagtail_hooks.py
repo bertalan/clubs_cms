@@ -7,9 +7,12 @@ and adds PricingTier as an InlinePanel on EventDetailPage.
 
 from django.urls import path
 from wagtail import hooks
+from wagtail.admin.ui.components import Component
 
 from apps.events.admin import event_registration_viewset
-from apps.events.views_admin import TransferDecisionView
+from apps.events.models import EventRegistration, LatePayment
+from apps.events.staff import PERMISSION
+from apps.events.views_admin import LatePaymentsView, TransferDecisionView
 
 
 @hooks.register("register_admin_viewset")
@@ -25,7 +28,32 @@ def register_transfer_decision_url():
             TransferDecisionView.as_view(),
             name="events_transfer_decision",
         ),
+        path(
+            "events/late-payments/",
+            LatePaymentsView.as_view(),
+            name="events_late_payments",
+        ),
     ]
+
+
+class DecisionsPanel(Component):
+    """How many decisions wait, for those who can take them."""
+
+    template_name = "events/admin/decisions_panel.html"
+    order = 30
+
+    def get_context_data(self, parent_context):
+        if not parent_context["request"].user.has_perm(PERMISSION):
+            return {}
+        return {
+            "transfers": EventRegistration.objects.overdue().count(),
+            "payments": LatePayment.objects.waiting().count(),
+        }
+
+
+@hooks.register("construct_homepage_panels")
+def add_decisions(request, panels):
+    panels.append(DecisionsPanel())
 
 
 @hooks.register("construct_page_action_menu")

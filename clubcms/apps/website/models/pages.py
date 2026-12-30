@@ -1705,8 +1705,10 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
         from apps.events.payment import generate_payment_reference
 
-        if registration.is_overdue and registration.payment_provider == "bank_transfer":
+        if registration.is_overdue and registration.payment_expires_at:
             # The deadline has passed: staff decide, a new choice does not move it.
+            registration.payment_provider = "bank_transfer"
+            registration.save(update_fields=["payment_provider"])
             return redirect(
                 self.url
                 + self.reverse_subpage(
@@ -1879,7 +1881,10 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
                 site = Site.objects.get(is_default_site=True)
                 payment_settings = PaymentSettings.for_site(site)
-                from apps.events.payment import configure_stripe
+                from apps.events.payment import (
+                    configure_stripe,
+                    record_stripe_payment,
+                )
 
                 configure_stripe(payment_settings.stripe_secret_key)
 
@@ -1887,11 +1892,8 @@ class EventsAreaPage(RoutablePageMixin, Page):
                     registration.payment_session_id
                 )
                 if session.payment_status == "paid":
-                    registration.payment_status = "paid"
-                    registration.payment_id = session.payment_intent or ""
-                    registration.save(
-                        update_fields=["payment_status", "payment_id"]
-                    )
+                    record_stripe_payment(session)
+                    registration.refresh_from_db()
             except Exception:
                 logger.exception(
                     "Stripe payment verification failed for registration %s",
