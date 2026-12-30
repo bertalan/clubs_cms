@@ -39,6 +39,10 @@ class ActiveTheme:
     is_trial: bool = False
 
     @property
+    def label(self) -> str:
+        return models.in_language(self.theme.label)
+
+    @property
     def mode(self) -> str:
         """Always one that the theme declares."""
         wanted = "dark" if self.is_dark else "light"

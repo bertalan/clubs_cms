@@ -5,7 +5,7 @@ from django.conf import settings
 from django.templatetags.static import static
 
 from apps.core.theming import resolver
-from apps.core.theming.models import Theme, in_language
+from apps.core.theming.models import Theme
 
 register = template.Library()
 
@@ -70,7 +70,7 @@ def theme_trial_bar(context):
     active = resolver.for_request(request)
     if not active.is_trial:
         return {}
-    return {"label": in_language(active.theme.label), "path": request.get_full_path()}
+    return {"label": active.label, "path": request.get_full_path()}
 
 
 @register.filter

@@ -49,7 +49,7 @@ def page_of(browser):
 
 
 def card(html, slug):
-    return re.search(rf'<li [^>]*id="theme-{slug}".*?</li>', html, re.S).group()
+    return html.partition(f'id="theme-{slug}"')[2].partition('<li class="theme-card"')[0]
 
 
 def post(browser, name, *args, **data):

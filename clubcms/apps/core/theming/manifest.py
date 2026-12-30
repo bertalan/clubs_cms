@@ -116,6 +116,18 @@ class Theme:
             return tokens.with_scheme(self.tokens[mode], self.scheme, scheme)
         return tokens.resolve(self.tokens[mode])[0]
 
+    def shown(self, mode: str, scheme: dict[str, str]):
+        """
+        The values that the pages show now, to warn about them.
+
+        The old stylesheets take the colours of the club as they are, so what is
+        hard to read in the scheme is hard to read on the page.
+        """
+        if self.stack != "legacy":
+            return self.values(mode, scheme)
+        club = tokens.scheme_tokens(self.scheme, scheme)
+        return tokens.resolve(self.tokens[mode] | club)[0]
+
 
 def load(folder: Path) -> Theme:
     """The theme in a folder. Raises ``ManifestError``, and nothing else."""

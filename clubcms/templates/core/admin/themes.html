@@ -30,6 +30,15 @@
             {% endblocktrans %}</p>
         </div>
         {% endif %}
+        {% if item.weak %}
+        <div class="help-block help-warning">
+            {% icon name="warning" %}
+            <p>{% blocktrans trimmed with colours=item.scheme theme=item.shown %}
+                The colours “{{ colours }}” make some texts hard to read with the theme “{{ theme }}”:
+            {% endblocktrans %}</p>
+            <ul>{% for spot in item.weak %}<li>{{ spot }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
         {% endfor %}
     </section>
 
@@ -61,6 +70,12 @@
                     <div><dt>{% trans "Colours" %}</dt><dd>{% if "light" in theme.modes %}{% trans "Light" context "theme" %}{% endif %}{% if theme.modes|length > 1 %}, {% endif %}{% if "dark" in theme.modes %}{% trans "Dark" context "theme" %}{% endif %}</dd></div>
                 </dl>
                 {% endif %}{% endwith %}
+                {% if card.weak %}
+                <details>
+                    <summary>{% trans "Some texts of this theme are hard to read" %}</summary>
+                    <ul>{% for spot in card.weak %}<li>{{ spot }}</li>{% endfor %}</ul>
+                </details>
+                {% endif %}
                 <div class="theme-card__actions">
                     {% if card.theme.is_usable %}
                     <form action="{% url 'themes_try' card.theme.slug %}" method="post">

@@ -16,7 +16,8 @@ from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.log_actions import log
 from wagtail.models import Site
 
-from apps.core.theming.models import PERMISSION, Theme, in_language, theme_choices
+from apps.core.theming import readability
+from apps.core.theming.models import PERMISSION, Theme, theme_choices
 from apps.core.theming.resolver import TRIAL_KEY, for_settings
 from apps.website.models import SiteSettings
 
@@ -49,7 +50,9 @@ class ThemesView(WagtailAdminTemplateMixin, TemplateView):
                     "theme": settings.theme,
                     "choices": theme_choices(settings.theme),
                     "problem": active.problem,
-                    "shown": in_language(active.theme.label),
+                    "shown": active.label,
+                    "scheme": settings.color_scheme,
+                    "weak": readability.of_club(active),
                 }
             )
         cards = [
@@ -60,6 +63,7 @@ class ThemesView(WagtailAdminTemplateMixin, TemplateView):
             theme = card["theme"].definition
             if theme:
                 card["pictures"] = [theme.values(mode) for mode in theme.modes]
+                card["weak"] = readability.of_theme(theme)
         return super().get_context_data(sites=sites, cards=cards, **kwargs)
 
 
