@@ -1,6 +1,17 @@
 #!/bin/bash
 set -e
 
+# Only the production image has the user "app". The container starts as root,
+# because the volumes of earlier versions belong to root, then the site runs
+# without its rights.
+if [ "$(id -u)" = 0 ] && id app >/dev/null 2>&1; then
+    private="${PRIVATE_MEDIA_ROOT:-private_media}"
+    mkdir -p "$private"
+    find staticfiles media "$private" ! -user app -exec chown -h app:app {} +
+    export HOME=/home/app
+    exec setpriv --reuid=app --regid=app --init-groups --no-new-privs "$0" "$@"
+fi
+
 echo "Waiting for database..."
 while ! python -c "
 import os, psycopg

@@ -80,7 +80,15 @@ git -C "$REPO_ROOT" ls-files -z \
     | "${EXEC_STDIN[@]}" python scripts/check_links.py
 echo "ok"
 
-step 7 "Test"
+step 7 "Known vulnerabilities of the packages"
+# Both files by name: pip-audit skips without a word the one that a lock includes.
+# Ignore a finding only while it has no fixed version and cannot reach the site.
+# CVE-2026-137940: ImageMath of pillow 13.0.0, which the site never uses.
+"${EXEC[@]}" pip-audit -r requirements.lock -r requirements-dev.lock \
+    --no-deps --disable-pip --progress-spinner off \
+    --ignore-vuln CVE-2026-137940
+
+step 8 "Test"
 "${EXEC[@]}" pytest apps/ -q -p no:cacheprovider --tb=short
 
 printf '\nCI OK\n'

@@ -41,6 +41,12 @@ def test_development_adds_to_production_and_repeats_nothing():
     )
 
 
+def test_the_ci_looks_for_vulnerabilities_in_both_locks():
+    """pip-audit does not open the file that requirements-dev.lock includes."""
+    script = (BASE / "scripts/ci.sh").read_text()
+    assert " pip-audit -r requirements.lock -r requirements-dev.lock " in script
+
+
 def test_the_site_imports_only_production_packages():
     production = set(locked("requirements.lock"))
     distributions = packages_distributions()
