@@ -2,15 +2,17 @@
 
 from collections import Counter
 from datetime import timedelta
+from importlib import import_module
 from itertools import chain, repeat
 from unittest.mock import patch
 
 import pytest
+from django.apps import apps
 from django.core.mail.backends.locmem import EmailBackend
 from django.urls import reverse
 from django.utils import timezone
 from django_q.models import OrmQ
-from wagtail.models import Page
+from wagtail.models import Locale, Page
 
 from apps.factories import (
     ClubUserFactory,
@@ -279,3 +281,63 @@ def test_a_news_page_online_too_late_is_not_announced(news_index, settings):
     assert page.live
     assert not SentNewsletter.objects.exists()
     assert not NotificationQueue.objects.exists()
+
+
+def _publish_with_title(page, title):
+    page.title = title
+    page.save_revision().publish()
+
+
+def test_an_announced_news_page_is_never_announced_again(news_index):
+    member = ClubUserFactory()
+    page = _news(news_index)
+
+    page.save_revision().publish()
+    _publish_with_title(page, "Winter ride, new date")
+    page.unpublish()
+    _publish_with_title(page, "Winter ride, last places")
+
+    assert SentNewsletter.objects.get().subject == "Winter ride"
+    assert OrmQ.objects.count() == 1
+    assert set(member.notifications.values_list("title", flat=True)) == {"Winter ride"}
+
+
+def test_a_translation_is_the_same_news(news_index):
+    ClubUserFactory()
+    page = _news(news_index)
+    italian = Locale.objects.get_or_create(language_code="it")[0]
+    news_index.copy_for_translation(italian, copy_parents=True)
+    translation = page.copy_for_translation(italian)
+
+    _publish_with_title(translation, "Giro d'inverno")
+
+    translation.refresh_from_db()
+    assert translation.live
+    assert SentNewsletter.objects.get().subject == "Winter ride"
+
+
+def test_a_copy_is_another_news(news_index):
+    page = _news(news_index)
+    copy = page.copy(update_attrs={"slug": "summer-ride"}, keep_live=False)
+
+    _publish_with_title(copy, "Summer ride")
+
+    assert set(SentNewsletter.objects.values_list("subject", flat=True)) == {
+        "Winter ride",
+        "Summer ride",
+    }
+
+
+def test_news_announced_before_the_update_are_recognised(news_index):
+    page = _news(news_index)
+    SentNewsletter.objects.update(news_key=None)
+    other = NewsletterFactory(subject="Written by hand")
+    migration = import_module("apps.website.migrations.0036_sentnewsletter_news_key")
+
+    migration.link_newsletters_to_news(apps, None)
+    _publish_with_title(page, "Winter ride, new date")
+
+    other.refresh_from_db()
+    assert other.news_key is None
+    assert SentNewsletter.objects.count() == 2
+

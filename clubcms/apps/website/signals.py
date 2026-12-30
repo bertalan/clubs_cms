@@ -15,6 +15,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
@@ -92,9 +93,11 @@ def on_news_page_published(sender, instance, **kwargs):
 
     from apps.website.models.newsletter import NewsletterCategory, SentNewsletter
 
-    # Avoid duplicate: check if a newsletter for this page already exists
+    # Announced already, perhaps with another title or in another language
     subject = instance.title
-    if SentNewsletter.objects.filter(subject=subject).exists():
+    if SentNewsletter.objects.filter(
+        Q(news_key=instance.translation_key) | Q(subject=subject)
+    ).exists():
         return
 
     # Build intro text for plain-text fallback and notification
@@ -130,6 +133,7 @@ def on_news_page_published(sender, instance, **kwargs):
 
     newsletter = SentNewsletter.objects.create(
         subject=subject,
+        news_key=instance.translation_key,
         body=json.dumps(body_data),
         category=default_category,
         is_public=True,

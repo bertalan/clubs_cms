@@ -65,6 +65,8 @@ newsletter with the title and introduction of the article and hands it to the wo
 sends it. It also creates a notification for the users who want news. With a publication date
 in the future, all this happens when the page goes online. Nothing is sent if:
 
+- the article was announced before, also with another title or in another language. The
+  site knows it from the newsletter, so do not delete that newsletter in the admin
 - a newsletter with the same subject already exists
 - the article or a page above it is restricted in the privacy settings of Wagtail
 - the page goes online more than `NOTIFICATION_MAX_AGE_HOURS` after its date, for example

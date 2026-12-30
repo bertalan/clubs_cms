@@ -209,6 +209,9 @@ class SentNewsletter(models.Model):
         default=0,
         verbose_name=_("Recipients"),
     )
+    # translation_key of the news page that this newsletter announces: the same for
+    # all its translations, and it does not change with the title.
+    news_key = models.UUIDField(null=True, blank=True, editable=False, db_index=True)
 
     class Meta:
         verbose_name = _("Newsletter")
