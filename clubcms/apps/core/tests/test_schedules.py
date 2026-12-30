@@ -52,7 +52,8 @@ def test_no_other_module_creates_schedules():
         and path != Path(schedules.__file__)
         and creates.search(path.read_text())
     ]
-    assert others == []
+    # Never in the list, or every migrate would turn it on.
+    assert others == ["core/demo/automatic.py"]
 
 
 @pytest.mark.parametrize("name", JOBS)

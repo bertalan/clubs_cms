@@ -65,6 +65,9 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 # and visitors can try the themes from a menu in the footer.
 # Never on a site with real members.
 DEMO_SITE = os.environ.get("DEMO_SITE", "False").lower() in ("true", "1", "yes")
+# Every so many minutes a demo site deletes everything and loads the demo again. 0 is
+# never. It starts only after a superuser did it once by hand: see apps/core/demo/.
+DEMO_RESET_MINUTES = int(os.environ.get("DEMO_RESET_MINUTES") or 0)
 
 # Once a week the worker asks a public database, OSV, if the installed libraries have
 # known vulnerabilities. Only the names and the versions of the libraries leave the site.
@@ -130,6 +133,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "wagtail.contrib.redirects.middleware.RedirectMiddleware",
+    # Only on a demo site: elsewhere it removes itself at the start.
+    "apps.core.demo.middleware.DemoSiteMiddleware",
 ]
 
 ROOT_URLCONF = "clubcms.urls"

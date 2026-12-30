@@ -4,7 +4,9 @@ Replace the whole site with new demo data, like the button in the admin.
     python manage.py reload_demo            # lists what it would delete and load
     python manage.py reload_demo --apply    # does it, only with DEMO_SITE=True
 
-It makes a backup of the database first. If the load fails, the site stays as it was.
+It makes a backup of the database first, unless the site already reloads itself. If the
+load fails, the site stays as it was. Only the button in the admin, which asks for the
+name of the site, turns on the automatic reload.
 """
 
 import tempfile
@@ -14,7 +16,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.core.demo import reload, wipe
+from apps.core.demo import automatic, reload, wipe
 from apps.core.demo.loader import DemoLoader
 
 
@@ -47,14 +49,20 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 "The site has new demo data: {pages} pages, {members} members, "
-                "{photos} photos. "
-                "Copy of the database before the reload: {backup}".format(**status.data)
+                "{photos} photos.".format(**status.data)
             )
         )
+        if "backup" in status.data:
+            self.stdout.write(
+                f"Copy of the database before the reload: {status.data['backup']}"
+            )
 
     def _show_plan(self):
         folder = Path(settings.PRIVATE_MEDIA_ROOT) / wipe.BACKUPS
-        self.stdout.write(f"First it would save a copy of the database in {folder}.")
+        if automatic.is_armed():
+            self.stdout.write(f"It would delete the copies of the database in {folder}.")
+        else:
+            self.stdout.write(f"First it would save a copy of the database in {folder}.")
         self.stdout.write(
             "\nThen it would delete the uploaded files, except the photos of the demo, "
             "and these rows:"

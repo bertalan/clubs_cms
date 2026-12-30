@@ -144,6 +144,7 @@ def sync_schedules(**kwargs):
     """
     from django_q.models import Schedule
 
+    from apps.core.demo import automatic
     from apps.notifications.models import NotificationQueue
     from apps.notifications.services import skip_old_notifications
 
@@ -156,7 +157,10 @@ def sync_schedules(**kwargs):
     skip_old_notifications()
 
     active = {name: job for name, job in JOBS.items() if job.is_active}
-    Schedule.objects.filter(func__startswith="apps.").exclude(name__in=active).delete()
+    ours = Schedule.objects.filter(func__startswith="apps.").exclude(name=automatic.NAME)
+    ours.exclude(name__in=active).delete()
+    # The reload of a demo site is not in the list: only a superuser can start it.
+    automatic.sync()
     now = timezone.now()
     for name, job in active.items():
         existing = list(Schedule.objects.filter(name=name))

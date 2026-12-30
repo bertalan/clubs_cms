@@ -114,6 +114,30 @@ def register_add_images_url():
     return [path("images/multiple/add/", AddImagesView.as_view(), name="add_images")]
 
 
+class DemoPanel(Component):
+    """How the reloads of a demo site go. On the site of a club it is empty."""
+
+    template_name = "core/admin/demo_panel.html"
+    order = 30
+
+    def get_context_data(self, parent_context):
+        from apps.core.demo import automatic, reload
+
+        if not settings.DEMO_SITE:
+            return {}
+        last = reload.last_reload()
+        return {
+            "automatic": automatic.overview(),
+            "problem": last and last.problem,
+            "is_superuser": parent_context["request"].user.is_superuser,
+        }
+
+
+@hooks.register("construct_homepage_panels")
+def add_demo_panel(request, panels):
+    panels.append(DemoPanel())
+
+
 class ReloadDemoMenuItem(AdminOnlyMenuItem):
     def is_shown(self, request):
         return settings.DEMO_SITE and super().is_shown(request)

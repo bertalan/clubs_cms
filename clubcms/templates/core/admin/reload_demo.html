@@ -44,6 +44,11 @@
     </section>
     {% endif %}
 
+    <section aria-labelledby="automatic-reload">
+        <h2 id="automatic-reload">{% trans "Automatic reload" %}</h2>
+        {% include "core/admin/demo_automatic.html" %}
+    </section>
+
     {% if not status.is_active %}
     <section aria-labelledby="new-reload">
         <h2 id="new-reload">{% trans "Start a reload" %}</h2>
@@ -52,7 +57,12 @@
             <p><strong>{% trans "This replaces the whole site." %}</strong>
             {% trans "Pages, members, messages, photos, documents and settings are deleted, also what you wrote yourself. Then the demo is loaded again, in English and Italian." %}</p>
             <p>{% trans "Only the superusers with their login stay, and the test keys of Stripe and PayPal." %}</p>
-            <p>{% trans "A copy of the database is saved first. If that fails, nothing is deleted. The copy does not contain the uploaded files, so they cannot be recovered." %}</p>
+            {% if automatic.is_armed %}
+            <p>{% trans "No copy of the database is saved, because it would hold what visitors wrote. What is deleted cannot be recovered." %}</p>
+            {% else %}
+            <p>{% trans "A copy of the database is saved first. If that fails, nothing is deleted. The copy does not contain the uploaded files, so they cannot be recovered." %}
+            {% if automatic.minutes %}{% trans "The first automatic reload deletes this copy." %}{% endif %}</p>
+            {% endif %}
         </div>
 
         <table class="listing">

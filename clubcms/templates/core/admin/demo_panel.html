@@ -1,0 +1,16 @@
+{% load i18n wagtailadmin_tags %}
+{% if automatic %}
+<section class="w-mb-8" aria-labelledby="demo-panel-title">
+    <h2 id="demo-panel-title">{% trans "Demo site" %}</h2>
+    {% if is_superuser %}
+        {% include "core/admin/demo_automatic.html" %}
+        {% if problem %}
+        <div class="help-block help-critical">
+            {% icon name="warning" %}
+            <p><strong>{% trans "The last reload was not completed." %}</strong> {{ problem.label }}</p>
+        </div>
+        {% endif %}
+        <p><a href="{% url 'reload_demo' %}">{% trans "Reload the demo data" %}</a></p>
+    {% endif %}
+</section>
+{% endif %}

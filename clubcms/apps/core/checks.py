@@ -87,6 +87,27 @@ def notification_age_limit_is_positive(app_configs, **kwargs):
 
 
 @register()
+def demo_reset_is_usable(app_configs, **kwargs):
+    if settings.DEMO_RESET_MINUTES < 0:
+        return [
+            Error(
+                "DEMO_RESET_MINUTES must be 0 or more.",
+                hint="Remove it to turn off the automatic reload of the demo.",
+                id="core.E005",
+            )
+        ]
+    if settings.DEMO_RESET_MINUTES and not settings.DEMO_SITE:
+        return [
+            Warning(
+                "DEMO_RESET_MINUTES has no effect without DEMO_SITE.",
+                hint="Remove it, unless this is a demo site with nothing to lose.",
+                id="core.W004",
+            )
+        ]
+    return []
+
+
+@register()
 def themes_are_valid(app_configs, **kwargs):
     """
     A theme with errors is left out, and a site that uses it changes its look.

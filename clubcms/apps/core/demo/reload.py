@@ -36,7 +36,7 @@ from django_q.tasks import async_task
 from wagtail.log_actions import log
 from wagtail.models import ModelLogEntry, Page, Site
 
-from apps.core.demo import wipe
+from apps.core.demo import automatic, wipe
 from apps.core.demo.loader import DemoLoader
 from apps.members.models import ClubUser
 
@@ -68,6 +68,10 @@ class Problem(models.TextChoices):
     LATE = "late", _(
         "The background worker did not start within an hour, so nothing was "
         "changed. Check that it is running, then try again."
+    )
+    PAYMENTS = "payments", _(
+        "Live payments are switched on, so nothing was changed. A demo takes only test "
+        "payments: switch them off in the Payment settings, then try again."
     )
     BACKUP = "backup", _("The copy of the database failed, so nothing was changed.")
     LOAD = "load", _("The load failed. The site is the same as before.")
@@ -136,6 +140,16 @@ def _is_alive(note):
     )
 
 
+def last_complete():
+    """When the last reload that worked ended, or None."""
+    notes = ModelLogEntry.objects.filter(action=ACTION, data__state=State.DONE.value)
+    return notes.order_by("-timestamp").values_list("timestamp", flat=True).first()
+
+
+def is_running():
+    return _is_locked(RUN_LOCK)
+
+
 def last_reload():
     """The last reload, or None. One whose worker died counts as failed."""
     note = _last_note()
@@ -183,7 +197,11 @@ def _running():
 
 
 def start(user):
-    """Queue a reload for the worker. Raises ``AlreadyRunning``."""
+    """
+    Queue a reload for the worker. Raises ``AlreadyRunning``.
+
+    With a user, who typed the name of the site, it also turns on the automatic reload.
+    """
     with _starting():
         last = last_reload()
         if _is_locked(RUN_LOCK) or (last and last.is_active):
@@ -208,26 +226,37 @@ def run(run_id):
     that it began is written before the backup.
     """
     with _running() as mine:
-        if not mine or not _claim(run_id):
+        request = _claim(run_id) if mine else None
+        if not request:
             return "nothing to do"
-        return _reload(run_id, StringIO(), no_style())
+        return _reload(run_id, StringIO(), no_style(), by_hand=request.user_id is not None)
 
 
 def _claim(run_id):
+    """The note of the request, or None if there is nothing to do."""
     with _starting():
         note = _last_note()
         if note is None or str(note.uuid) != run_id or note.data["state"] != State.QUEUED:
-            return False
-        problem = None
-        if not settings.DEMO_SITE:
-            problem = Problem.OFF
-        elif note.timestamp < timezone.now() - MAX_WAIT:
+            return None
+        problem = _refusal()
+        if not problem and note.timestamp < timezone.now() - MAX_WAIT:
             problem = Problem.LATE
         if problem:
             _note(run_id, State.FAILED, problem=problem.value)
-            return False
-        _note(run_id, State.BACKUP)
-        return True
+            return None
+        _note(run_id, _first_step())
+        return note
+
+
+def _refusal():
+    if not settings.DEMO_SITE:
+        return Problem.OFF
+    return Problem.PAYMENTS if automatic.live_payments() else None
+
+
+def _first_step():
+    """No copy once the site reloads itself: it would keep what the visitors wrote."""
+    return State.LOADING if automatic.is_armed() else State.BACKUP
 
 
 def run_now(stdout, style):
@@ -238,19 +267,24 @@ def run_now(stdout, style):
             last = last_reload()
             if not mine or (last and last.is_active):
                 raise AlreadyRunning
-            _note(run_id, State.BACKUP)
+            if problem := _refusal():
+                _note(run_id, State.FAILED, problem=problem.value)
+                return State.FAILED
+            _note(run_id, _first_step())
         return _reload(run_id, stdout, style)
 
 
 # ── The work ───────────────────────────────────────────────────────────────
 
 
-def _reload(run_id, stdout, style):
-    problem, details, new_files = Problem.BACKUP, {}, []
+def _reload(run_id, stdout, style, by_hand=False):
+    problem, details, new_files = Problem.LOAD, {}, []
     try:
-        details["backup"] = backup_database().name
-        problem = Problem.LOAD
-        _note(run_id, State.LOADING, **details)
+        if _last_note().data["state"] == State.BACKUP:
+            problem = Problem.BACKUP
+            details["backup"] = backup_database().name
+            problem = Problem.LOAD
+            _note(run_id, State.LOADING, **details)
         with tempfile.TemporaryDirectory() as folder:
             call_command("build_demo_db", output_dir=folder, stdout=stdout)
             files = [Path(folder) / f"demo_{language}.sqlite3" for language in LANGUAGES]
@@ -265,10 +299,15 @@ def _reload(run_id, stdout, style):
                 call_after_the_load(stdout)
                 done = {**details, **_result(loader)}
                 _note(run_id, State.DONE, **done)
+                if by_hand:
+                    automatic.arm()
         # After the commit, because a file does not come back with a rollback.
         if left := wipe.wipe_files(before=wiped_at):
             logger.error("Reload of the demo data: %s files not deleted", left)
             _note(run_id, State.DONE, **done, files_left=left)
+        if "backup" not in details:
+            for copy in (Path(settings.PRIVATE_MEDIA_ROOT) / wipe.BACKUPS).glob("demo_reload_*"):
+                copy.unlink()
     except BaseException as error:
         logger.exception("Reload of the demo data: %s", problem.name)
         # After the commit only the work on the files can fail.
