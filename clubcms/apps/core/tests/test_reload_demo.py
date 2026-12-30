@@ -20,6 +20,7 @@ from django_q.models import OrmQ
 from wagtail.models import ModelLogEntry, Page, ReferenceIndex, Site
 from wagtail.search.models import IndexEntry
 
+from apps.core import locks
 from apps.core.demo import loader, reload
 from apps.core.demo.reload import Problem, State
 from apps.core.tests.test_demo_loader import answers, photo  # noqa: F401 (fixture)
@@ -252,7 +253,7 @@ def test_two_starts_at_the_same_time_queue_one_job(in_threads):
 
 def test_nothing_starts_while_another_process_works(superuser, demo_site, other_connection):
     run = queue(superuser)
-    other_connection.execute("SELECT pg_advisory_lock(%s)", [reload.RUN_LOCK])
+    other_connection.execute("SELECT pg_advisory_lock(%s)", [locks.RELOAD_RUN])
 
     with pytest.raises(reload.AlreadyRunning):
         reload.start(superuser)
