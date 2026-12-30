@@ -8,6 +8,7 @@ import pytest
 from django.conf import settings
 from django.core import mail
 from django.core.management import call_command
+from django.db import connection
 from django_q.models import OrmQ
 from django_q.tasks import async_task
 from PIL import Image as PILImage
@@ -15,6 +16,7 @@ from wagtail.images.models import Image
 
 from apps.core.demo import data_en, data_it, loader
 from apps.core.demo.loader import DemoLoader
+from apps.core.secret_field import MARK
 from apps.factories import (
     ClubUserFactory,
     ImageFactory,
@@ -144,6 +146,22 @@ def test_a_superuser_with_a_demo_name_stays(load_demo):
 
     assert ClubUser.objects.filter(pk=admin.pk, is_superuser=True).exists()
     assert not ClubUser.objects.filter(username="demo_somebody").exists()
+
+
+def test_the_demo_writes_no_key_in_clear(load_demo):
+    call_command("load_demo", "--lang=en", "--primary", "--flush", "--apply")
+    SiteSettings.objects.update(captcha_secret_key="the-key-of-the-captcha")
+
+    call_command("load_demo", "--lang=it", "--apply")  # it saves the settings again
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT inbound_secret FROM federation_federatedclub")
+        secrets = [secret for (secret,) in cursor.fetchall()]
+        cursor.execute("SELECT captcha_secret_key FROM website_sitesettings")
+        secrets += [secret for (secret,) in cursor.fetchall()]
+    assert len(secrets) > 1
+    assert all(secret.startswith(MARK) for secret in secrets)
+    assert SiteSettings.objects.get().captcha_secret_key == "the-key-of-the-captcha"
 
 
 def test_only_the_photos_that_are_not_there_are_downloaded(answers):

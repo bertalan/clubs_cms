@@ -22,6 +22,7 @@ from wagtail.admin.panels import (
 from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from wagtail.fields import RichTextField
 
+from apps.core.secret_field import SecretField, is_unreadable
 from apps.core.theming.colour import check_typed_colours
 from apps.core.theming.models import theme_choices
 
@@ -283,7 +284,8 @@ class SiteSettings(BaseSiteSetting):
             "after adding this site there."
         ),
     )
-    captcha_secret_key = models.CharField(
+    captcha_secret_key = SecretField(
+        context="apps.website.captcha",
         max_length=255, blank=True, verbose_name=_("CAPTCHA secret key"),
         help_text=_(
             "Found in the same Turnstile or hCaptcha dashboard as the site "
@@ -348,7 +350,8 @@ class SiteSettings(BaseSiteSetting):
         default="openstreetmap",
         verbose_name=_("Map routing service"),
     )
-    map_api_key = models.CharField(
+    map_api_key = SecretField(
+        context="apps.website.map",
         max_length=255, blank=True, verbose_name=_("Map API key"),
     )
     map_default_center = models.CharField(
@@ -707,14 +710,16 @@ class PaymentSettings(BaseSiteSetting):
             "API keys. Copy the publishable key (pk_test_...)."
         ),
     )
-    stripe_test_secret_key = models.CharField(
+    stripe_test_secret_key = SecretField(
+        context="apps.website.payments",
         max_length=255, blank=True, verbose_name=_("Stripe secret key (test)"),
         help_text=_(
             "In the Stripe Dashboard, turn on test mode and open Developers > "
             "API keys. Copy the secret key (sk_test_...) and never share it."
         ),
     )
-    stripe_test_webhook_secret = models.CharField(
+    stripe_test_webhook_secret = SecretField(
+        context="apps.website.payments",
         max_length=255, blank=True, verbose_name=_("Stripe webhook secret (test)"),
         help_text=_(
             "In test mode, open Developers > Webhooks and add the endpoint "
@@ -737,7 +742,8 @@ class PaymentSettings(BaseSiteSetting):
             "Sandbox and copy the Client ID of your app."
         ),
     )
-    paypal_test_secret = models.CharField(
+    paypal_test_secret = SecretField(
+        context="apps.website.payments",
         max_length=255, blank=True, verbose_name=_("PayPal secret (test)"),
         help_text=_(
             "Shown next to the Client ID of the same Sandbox app in PayPal "
@@ -757,14 +763,16 @@ class PaymentSettings(BaseSiteSetting):
             "API keys. Copy the publishable key (pk_live_...)."
         ),
     )
-    stripe_live_secret_key = models.CharField(
+    stripe_live_secret_key = SecretField(
+        context="apps.website.payments",
         max_length=255, blank=True, verbose_name=_("Stripe secret key (live)"),
         help_text=_(
             "In the Stripe Dashboard, turn off test mode and open Developers > "
             "API keys. Copy the secret key (sk_live_...) and never share it."
         ),
     )
-    stripe_live_webhook_secret = models.CharField(
+    stripe_live_webhook_secret = SecretField(
+        context="apps.website.payments",
         max_length=255, blank=True, verbose_name=_("Stripe webhook secret (live)"),
         help_text=_(
             "With test mode off, open Developers > Webhooks and add the endpoint "
@@ -787,7 +795,8 @@ class PaymentSettings(BaseSiteSetting):
             "Live and copy the Client ID of your app."
         ),
     )
-    paypal_live_secret = models.CharField(
+    paypal_live_secret = SecretField(
+        context="apps.website.payments",
         max_length=255, blank=True, verbose_name=_("PayPal secret (live)"),
         help_text=_(
             "Shown next to the Client ID of the same Live app in PayPal "
@@ -848,15 +857,13 @@ class PaymentSettings(BaseSiteSetting):
 
     @property
     def stripe_enabled(self):
-        if self.is_test_mode:
-            return self.stripe_test_enabled
-        return self.stripe_live_enabled
+        enabled = self.stripe_test_enabled if self.is_test_mode else self.stripe_live_enabled
+        return enabled and not is_unreadable(self.stripe_secret_key)
 
     @property
     def paypal_enabled(self):
-        if self.is_test_mode:
-            return self.paypal_test_enabled
-        return self.paypal_live_enabled
+        enabled = self.paypal_test_enabled if self.is_test_mode else self.paypal_live_enabled
+        return enabled and not is_unreadable(self.paypal_secret)
 
     @property
     def stripe_public_key(self):
