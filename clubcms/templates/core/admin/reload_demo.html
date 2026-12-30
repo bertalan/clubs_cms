@@ -1,0 +1,85 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n static wagtailadmin_tags %}
+
+{% block main_content %}
+<div class="w-mt-8 w-max-w-3xl">
+
+    {% if form.errors %}
+    <div class="help-block help-critical" role="alert">
+        {% icon name="warning" %}
+        <p><strong>{% trans "The reload did not start." %}</strong></p>
+        <ul>
+            {% for error in form.site_name.errors %}<li><a href="#{{ form.site_name.id_for_label }}">{{ error }}</a></li>{% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if status %}
+    <section aria-labelledby="last-reload">
+        <h2 id="last-reload">{% trans "Last reload" %}</h2>
+        {# reload_demo.js replaces the content while the work goes on. #}
+        <div id="reload-demo-status" role="status"{% if status.is_active %} data-active{% endif %}>
+            <div class="help-block {% if status.is_active %}help-info{% elif status.problem %}help-critical{% else %}help-success{% endif %}">
+                {% if status.is_active %}{% icon name="history" %}{% elif status.problem %}{% icon name="warning" %}{% else %}{% icon name="success" %}{% endif %}
+                <p><strong>{{ status.state.label }}</strong> ({{ status.since|date:"SHORT_DATETIME_FORMAT" }})</p>
+                {% if status.problem %}
+                <p>{{ status.problem.label }}{% if status.data.error %} (<code>{{ status.data.error }}</code>){% endif %}</p>
+                {% if status.data.error %}<p>{% trans "The details are in the log of the worker." %}</p>{% endif %}
+                {% elif status.is_active %}
+                <p>{% trans "It takes a few minutes. Until the end, visitors see the site as it was. If this message does not change for a long time, check that the worker is running." %}</p>
+                <p><a href="{% url 'reload_demo' %}">{% trans "Check again now" %}</a></p>
+                {% else %}
+                <p>{% blocktrans trimmed with pages=status.data.pages members=status.data.members photos=status.data.photos %}
+                    Loaded: {{ pages }} pages, {{ members }} members, {{ photos }} photos.
+                {% endblocktrans %}
+                {% if status.data.photos_missing %}{% blocktrans trimmed count missing=status.data.photos_missing %}
+                    {{ missing }} photo could not be downloaded.
+                {% plural %}
+                    {{ missing }} photos could not be downloaded.
+                {% endblocktrans %}{% endif %}</p>
+                {% endif %}
+                {% if status.data.backup %}<p>{% trans "Copy of the database:" %} <code>{{ status.data.backup }}</code></p>{% endif %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if not status.is_active %}
+    <section aria-labelledby="new-reload">
+        <h2 id="new-reload">{% trans "Start a reload" %}</h2>
+        <div class="help-block help-warning">
+            {% icon name="warning" %}
+            <p><strong>{% trans "This replaces the whole site." %}</strong>
+            {% trans "Everything in the list below is deleted, also what you wrote yourself. Then the demo is loaded again, in English and Italian. Superusers keep their access." %}</p>
+            <p>{% trans "A copy of the database is saved first. If that fails, nothing is deleted. The copy does not contain the image files." %}</p>
+        </div>
+
+        <table class="listing">
+            <caption class="w-text-left w-font-bold w-mb-2">{% trans "What will be deleted" %}</caption>
+            <thead>
+                <tr><th scope="col">{% trans "Content" %}</th><th scope="col">{% trans "Number" %}</th></tr>
+            </thead>
+            <tbody>
+                {% for name, count in rows %}
+                <tr><th scope="row" class="w-font-normal">{{ name }}</th><td>{{ count }}</td></tr>
+                {% empty %}
+                <tr><td colspan="2">{% trans "Nothing: the site is empty." %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <form method="post" novalidate class="w-mt-8">
+            {% csrf_token %}
+            {% formattedfield form.site_name %}
+            <button type="submit" class="button serious">{% trans "Delete everything and reload the demo" %}</button>
+        </form>
+    </section>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    {{ block.super }}
+    {% if status.is_active %}<script src="{% static 'js/admin_reload_demo.js' %}"></script>{% endif %}
+{% endblock %}

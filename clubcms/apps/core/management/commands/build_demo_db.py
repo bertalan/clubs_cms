@@ -27,14 +27,20 @@ class Command(BaseCommand):
             default=None,
             help="Build only this language (default: both).",
         )
+        parser.add_argument(
+            "--output-dir",
+            type=Path,
+            default=Path(settings.BASE_DIR) / "fixtures" / "demo",
+            help="Folder for the files (default: fixtures/demo, where load_demo reads them).",
+        )
 
     def handle(self, *args, **options):
         langs = [options["lang"]] if options["lang"] else ["en", "it"]
 
         for lang in langs:
-            self._build(lang)
+            self._build(lang, Path(options["output_dir"]))
 
-    def _build(self, lang: str):
+    def _build(self, lang: str, out_dir: Path):
         # Import the data module dynamically
         if lang == "en":
             from apps.core.demo.data_en import DATA
@@ -44,7 +50,6 @@ class Command(BaseCommand):
             self.stdout.write(self.style.ERROR(f"No data module for '{lang}'"))
             return
 
-        out_dir = Path(settings.BASE_DIR) / "fixtures" / "demo"
         out_dir.mkdir(parents=True, exist_ok=True)
         db_path = out_dir / f"demo_{lang}.sqlite3"
 
