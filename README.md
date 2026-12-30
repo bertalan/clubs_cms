@@ -41,6 +41,7 @@ The site is at <http://localhost:8888/en/> and the admin at <http://localhost:88
 | [docs/architecture.md](docs/architecture.md) | How the project is organised |
 | [docs/content-model.md](docs/content-model.md) | Pages, blocks and snippets |
 | [docs/i18n-seo.md](docs/i18n-seo.md) | Languages, translated URLs, search engines |
+| [docs/themes.md](docs/themes.md) | How a theme is made, and how to check it |
 | [docs/features/](docs/features/README.md) | One page for each feature |
 | [docs/decisions/](docs/decisions/README.md) | Technical decisions and their reasons |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | Planned work |

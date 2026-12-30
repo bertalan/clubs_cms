@@ -8,5 +8,5 @@ Themes as folders with a manifest.
 - ``resolver``: the theme of a site, and its colours for pages, app and emails
 - ``contract``: the checks of ``manage.py check_theme``
 
-See docs/themes.md.
+See docs/themes.md, and themes/README.md for the names in a manifest.
 """

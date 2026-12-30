@@ -45,7 +45,7 @@ class ActiveTheme:
         Every token with its final value, for example ``colours["nav-bg"]``.
 
         For what cannot use the CSS variables of the page: the app on the phone,
-        emails, images. The keys are the names of the tokens in docs/themes.md.
+        emails, images. The keys are the names of the tokens in themes/README.md.
         """
         return self.theme.values(self.mode, self.scheme)
 

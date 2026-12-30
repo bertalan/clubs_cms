@@ -13,7 +13,7 @@ The apps live in [`clubcms/apps/`](../clubcms/apps/).
 
 | App | What it owns |
 |---|---|
-| `core` | Search page, member contributions, demo content, SEO tags, sitemap, feeds, `robots.txt`, PWA files, health check, spam checks for public forms, image helpers, private file storage |
+| `core` | Search page, member contributions, demo content, SEO tags, sitemap, feeds, `robots.txt`, PWA files, health check, spam checks for public forms, image helpers, private file storage, theme manifests |
 | `website` | Most page types, StreamField blocks, snippets, site settings, partners and card verification, gallery and photo uploads, newsletter |
 | `members` | The user model, membership requests, the members area, the membership card, sign-in forms |
 | `events` | Registrations, price tiers, favourites, payments, calendar files, the Stripe webhook |
@@ -127,7 +127,8 @@ The CSS has three levels, loaded in this order by
 3. `:root` variables written by the server from the `ColorScheme` snippet
 
 A structural change goes in `base.css`. A change of look goes in all six themes and in
-dark mode. A new theme contract is planned: see the
+dark mode. Each theme also has a manifest, which will replace level 2 when the
+themes share one stylesheet: see [themes](themes.md) and the
 [decision record](decisions/independent-themes.md).
 
 ## External services
