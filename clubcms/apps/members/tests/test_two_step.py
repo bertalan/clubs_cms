@@ -858,7 +858,9 @@ def test_a_superuser_resets_another_person(client, boss, ada, mailoutbox):
     enter(client, boss)
     address = reverse("members_reset_two_step", args=[ada.pk])
     assert address in client.get(reverse("clubusers:edit", args=[ada.pk])).text
-    client.get(address)
+    page = client.get(address).text
+    assert ada.username in page[page.index('class="nice-padding"') :]
+    assert '<button type="submit" class="button no">' in page
     assert two_step.is_on(ada)
 
     client.post(address)
