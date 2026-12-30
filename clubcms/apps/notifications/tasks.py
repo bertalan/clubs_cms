@@ -13,7 +13,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.mail import EmailMultiAlternatives, get_connection
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext, gettext_noop, override
@@ -39,16 +39,48 @@ User = get_user_model()
 # ---------------------------------------------------------------------------
 
 
+# A row that was being sent when its run was killed is sent again, but only once:
+# the email could be what stops the worker, or it could have left already.
+MAX_ATTEMPTS = 2
+
+
+def _claim(notification):
+    """Take a waiting row before sending it. False if another run has it."""
+    return NotificationQueue.objects.filter(
+        pk=notification.pk, status="pending"
+    ).update(status="sending", claimed_at=timezone.now(), attempts=F("attempts") + 1)
+
+
+def _release_abandoned():
+    """Free the rows of runs that were killed: no run lasts longer than the timeout."""
+    cutoff = timezone.now() - timedelta(seconds=2 * settings.Q_CLUSTER["timeout"])
+    abandoned = NotificationQueue.objects.filter(
+        status="sending", claimed_at__lt=cutoff
+    )
+    given_up = abandoned.filter(attempts__gte=MAX_ATTEMPTS).update(
+        status="failed", error_message="The worker stopped twice while sending"
+    )
+    again = abandoned.update(status="pending")
+    if given_up or again:
+        logger.warning(
+            "Notifications left by a run that was killed: %d wait again, %d given up",
+            again,
+            given_up,
+        )
+
+
 def process_notification_queue():
     """
     Process pending immediate notifications.
 
     Picks up ``NotificationQueue`` entries with ``status='pending'`` that
     either have no ``scheduled_for`` or whose ``scheduled_for`` is in the
-    past.  Dispatches each to the appropriate channel handler.
+    past.  Dispatches each to the appropriate channel handler. Two runs can
+    overlap: each row is taken with ``_claim`` just before it is sent.
 
     Runs every 5 minutes, see apps/core/schedules.py.
     """
+    _release_abandoned()
     skip_old_notifications()
 
     now = timezone.now()
@@ -62,8 +94,7 @@ def process_notification_queue():
         recipient__digest_frequency__in=["daily", "weekly"],
     ).select_related("recipient").order_by("created_at")[:200]
 
-    # The worker kills a job that is too slow, and the email of that moment would be
-    # sent again. The rest goes with the next run.
+    # The worker kills a job that is too slow. The rest goes with the next run.
     deadline = monotonic() + settings.Q_CLUSTER["timeout"] / 2
 
     sent_count = 0
@@ -72,6 +103,8 @@ def process_notification_queue():
     for notification in pending:
         if monotonic() > deadline:
             break
+        if not _claim(notification):
+            continue
         try:
             if notification.channel == "email":
                 ok = send_email_notification(notification)

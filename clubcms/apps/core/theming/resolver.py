@@ -114,8 +114,7 @@ def fallback() -> Theme:
     theme = registry.get(slug)
     if theme and theme.stack == "legacy":
         return theme
-    css = f"css/themes/{slug}/main.css"
-    return replace(_starter(), legacy_css=css if finders.find(css) else "")
+    return replace(_starter(), legacy_css=_stylesheet(slug))
 
 
 def _settings_of(request):
@@ -126,6 +125,12 @@ def _settings_of(request):
     if Site.find_for_request(request) is None:
         return None
     return SiteSettings.for_request(request)
+
+
+@lru_cache(maxsize=8)
+def _stylesheet(slug):
+    css = f"css/themes/{slug}/main.css"
+    return css if finders.find(css) else ""
 
 
 @lru_cache(maxsize=1)

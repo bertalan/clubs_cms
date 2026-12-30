@@ -21,6 +21,12 @@ A digest leaves at most once. Its notifications become Sent just before the emai
 so if the worker stops at that moment the email can be lost, but it is not repeated. The
 history on the site still shows them.
 
+A notification that does not go into a digest becomes Sending just before it leaves, so two
+runs of the queue never send the same one. If the worker is killed at that moment, a run some
+minutes later sends the notification again, only once. After a second stop it becomes Failed.
+In the rare case that the first message had already left, the member gets it twice: for a
+payment or a registration this is better than no message.
+
 Every notification email has an unsubscribe link that works without signing in. Users see
 only their own history. Push needs the VAPID keys in the environment and the consent of the
 browser.
@@ -56,6 +62,13 @@ twice:
 - If the mail server does not answer, the addresses keep waiting for the next run.
 - If an editor sets a sent newsletter back to draft and sends it again, only the new
   subscribers get it.
+
+A newsletter that waits longer than `NOTIFICATION_MAX_AGE_HOURS` stops with the status
+"Stopped, too old" and a line in the log. The age counts from the moment somebody asked to
+send it, or from its date if it is scheduled. Once the sending has started it counts from the
+last address with an outcome, so a long list can take days, but an interruption of more than
+two days ends it. The addresses that are left keep waiting: if an editor sends the newsletter
+again, only they and the new subscribers get it.
 
 Each email has a link that unsubscribes its address, without an account. The page asks for
 a confirmation, and mail programs that offer an unsubscribe button use the same address.

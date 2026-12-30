@@ -8,6 +8,7 @@ and EventFavorite for user bookmarks.
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
@@ -275,6 +276,7 @@ class PricingTier(ClusterableModel):
     )
     discount_percent = models.IntegerField(
         default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
         verbose_name=_("Discount percent"),
         help_text=_(
             "Discount on the base fee while this tier is active, added to any "

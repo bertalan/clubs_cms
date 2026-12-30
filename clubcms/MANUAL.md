@@ -637,6 +637,7 @@ These commands are for the development site. For a site in production see [Opera
 | `load_demo --lang it --primary --flush --apply` | Load Italian demo as primary (clean start) |
 | `load_demo --lang it` | Add Italian pages to existing site |
 | `load_demo --lang en` | Add English pages to existing site |
+| `reload_demo` | List what a [reload of a demo site](../docs/operations.md#demo-site) deletes; `--apply` does it, with a backup first |
 | `createsuperuser` | Create admin user |
 | `migrate` | Apply database migrations |
 | `collectstatic` | Collect static files for production |

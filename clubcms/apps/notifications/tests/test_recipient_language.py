@@ -59,12 +59,13 @@ def test_each_recipient_gets_the_text_in_their_language(add_translations):
     add_translations("it", {"Hello": "Ciao"})
     add_translations("de", {"Hello": "Hallo"})
     users = {language: reader(language) for language in ("it", "de", "en")}
+    word = "Hello"  # makemessages must not add it to the catalogs
 
     with translation.override("fr"):
         create_notification(
             notification_type="news_published",
-            title=translation.gettext_lazy("Hello"),
-            body=lambda: translation.gettext("Hello") + "!",
+            title=translation.gettext_lazy(word),
+            body=lambda: translation.gettext(word) + "!",
             recipients=users.values(),
             channels=["email"],
         )

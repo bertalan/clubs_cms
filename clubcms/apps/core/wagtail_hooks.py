@@ -7,11 +7,16 @@ Inject global admin CSS/JS for field help tooltips.
 
 import os
 
+from django.conf import settings
 from django.templatetags.static import static
+from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from wagtail import hooks
+from wagtail.admin.menu import AdminOnlyMenuItem
+from wagtail.log_actions import LogFormatter
 
 from apps.core.admin import activity_viewset, comment_viewset, reaction_viewset
 
@@ -67,6 +72,45 @@ def admin_colorpicker_js():
         '<script src="{}"></script>',
         static("js/admin_colorpicker.js"),
     )
+
+
+# ── Reload of the demo data ───────────────────────────────────────────────
+
+
+@hooks.register("register_admin_urls")
+def register_reload_demo_url():
+    from apps.core.views_admin import ReloadDemoView
+
+    # Always there: the view reads DEMO_SITE at each request.
+    return [path("reload-demo/", ReloadDemoView.as_view(), name="reload_demo")]
+
+
+class ReloadDemoMenuItem(AdminOnlyMenuItem):
+    def is_shown(self, request):
+        return settings.DEMO_SITE and super().is_shown(request)
+
+
+@hooks.register("register_settings_menu_item")
+def register_reload_demo_menu_item():
+    return ReloadDemoMenuItem(
+        _("Reload the demo data"),
+        reverse("reload_demo"),
+        name="reload-demo",
+        icon_name="rotate",
+        order=9010,
+    )
+
+
+@hooks.register("register_log_actions")
+def register_reload_demo_log(actions):
+    from apps.core.demo import reload
+
+    @actions.register_action(reload.ACTION)
+    class ReloadDemoFormatter(LogFormatter):
+        label = _("Reload the demo data")
+
+        def format_message(self, log_entry):
+            return reload.State(log_entry.data["state"]).label
 
 
 # ── Icon picker (Font Awesome 6) ──────────────────────────────────────────

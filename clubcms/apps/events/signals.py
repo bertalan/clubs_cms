@@ -26,15 +26,18 @@ logger = logging.getLogger(__name__)
 @receiver(post_save, sender=EventRegistration)
 def on_registration_created(sender, instance, created, **kwargs):
     """Send a confirmation notification when a new registration is created."""
-    if not created:
+    from apps.notifications.services import (
+        create_notification,
+        notifications_are_paused,
+    )
+
+    if not created or notifications_are_paused():
         return
 
     user = instance.user
     if not user:
         _send_guest_confirmation_email(instance)
         return
-
-    from apps.notifications.services import create_notification
 
     create_notification(
         notification_type="event_registered",

@@ -14,6 +14,9 @@ from wagtail.models import Page
 
 from apps.core.models import SearchPage
 from apps.core.wagtail_hooks import admin_iconpicker_js
+from apps.federation.models import ExternalEvent, FederationInfoPage
+from apps.members.models import ClubUser
+from apps.website import views_admin
 
 BASE_DIR = Path(settings.BASE_DIR)
 TRANS_WITH_ESCAPES = re.compile(r"\{%\s*trans(late)?\s[^%]*\\")
@@ -83,3 +86,38 @@ def test_icon_picker_receives_translated_texts(add_translations):
         attribute = re.search(rf'data-msg-(\w+)="{re.escape(text)}"', tag).group(1)
         assert f"messages.msg{attribute.title()}" in script
         assert source not in script
+
+
+@pytest.mark.parametrize(
+    "view, source",
+    [
+        (views_admin.MaintenanceView, "Maintenance"),
+        (views_admin.SendNewsletterView, "Send Newsletter"),
+        (views_admin.PreviewNewsletterView, "Preview Newsletter"),
+    ],
+)
+def test_title_of_an_admin_page_follows_the_language(view, source, add_translations):
+    add_translations("it", {source: "Titolo"})
+
+    with translation.override("it"):
+        assert str(view.page_title) == "Titolo"
+
+
+def test_status_of_a_partner_event_follows_the_language(add_translations):
+    add_translations("it", {"Postponed": "Rinviato"})
+    event = ExternalEvent(event_status="EventPostponed")
+
+    with translation.override("it"):
+        assert event.get_event_status_display() == "Rinviato"
+
+
+def test_refusal_of_an_expired_member_follows_the_language(rf, add_translations):
+    source = "Access denied. Active membership is required."
+    add_translations("it", {source: "Accesso negato"})
+    request = rf.post("/")
+    request.user = ClubUser(username="expired")
+
+    with translation.override("it"):
+        response = FederationInfoPage().set_interest_view(request, "club", "event")
+
+    assert (response.status_code, response.content.decode()) == (403, "Accesso negato")

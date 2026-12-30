@@ -131,14 +131,22 @@ def on_news_page_published(sender, instance, **kwargs):
     # Pick the first default category (or None)
     default_category = NewsletterCategory.objects.filter(is_default=True).first()
 
+    from apps.notifications.services import notifications_are_paused
+
+    # Closed without recipients: it stays in the archive, and publishing the page
+    # again does not announce it.
+    paused = notifications_are_paused()
     newsletter = SentNewsletter.objects.create(
         subject=subject,
         news_key=instance.translation_key,
         body=json.dumps(body_data),
         category=default_category,
         is_public=True,
-        status="draft",
+        status="sent" if paused else "draft",
+        sent_at=timezone.now() if paused else None,
     )
+    if paused:
+        return
 
     # Queue async send via Django-Q2
     try:
@@ -147,6 +155,7 @@ def on_news_page_published(sender, instance, **kwargs):
         async_task(
             "apps.website.services_newsletter.send_newsletter",
             newsletter.pk,
+            requested_at=timezone.now(),
             task_name=f"auto-newsletter-{newsletter.pk}",
         )
     except Exception:

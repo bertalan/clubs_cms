@@ -11,8 +11,10 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
 from django.shortcuts import redirect
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views import View
 
 from wagtail.admin.auth import any_permission_required, permission_required
@@ -25,7 +27,7 @@ class MaintenanceView(WagtailAdminTemplateMixin, View):
     """Dashboard showing cache stats and action buttons."""
 
     template_name = "website/admin/maintenance.html"
-    page_title = "Maintenance"
+    page_title = gettext_lazy("Maintenance")
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_superuser:
@@ -133,7 +135,7 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
     """Confirm and trigger async sending of a newsletter campaign."""
 
     template_name = "website/admin/send_newsletter.html"
-    page_title = _("Send Newsletter")
+    page_title = gettext_lazy("Send Newsletter")
 
     def get(self, request, pk):
         from apps.website.models.newsletter import (
@@ -192,6 +194,7 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
             "apps.website.services_newsletter.send_newsletter",
             newsletter.pk,
             request.user.pk,
+            requested_at=timezone.now(),
             task_name=f"newsletter-{newsletter.pk}",
         )
 
@@ -213,7 +216,7 @@ class PreviewNewsletterView(WagtailAdminTemplateMixin, View):
     """Render a full email preview of a newsletter campaign in admin."""
 
     template_name = "website/admin/preview_newsletter.html"
-    page_title = _("Preview Newsletter")
+    page_title = gettext_lazy("Preview Newsletter")
 
     def get(self, request, pk):
         from apps.website.models.newsletter import SentNewsletter

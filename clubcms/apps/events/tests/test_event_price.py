@@ -7,14 +7,15 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.utils.translation import override
 from wagtail.models import Page
 
 from apps.events.models import EventRegistration, PricingTier
-from apps.events.utils import registration_totals
+from apps.events.utils import calculate_price, registration_totals
 from apps.factories import ClubUserFactory
-from apps.website.models import EventDetailPage
+from apps.website.models import EventDetailPage, Product
 
 pytestmark = pytest.mark.django_db
 
@@ -161,6 +162,64 @@ def test_best_time_discount_is_added_to_the_member_discount(
     html = client.get(event.url).content.decode()
 
     assert page_price(html) == 100 - discount - member_discount
+
+
+@pytest.mark.parametrize(
+    "model, name",
+    [
+        (PricingTier, "discount_percent"),
+        (Product, "discount_percent"),
+        (EventDetailPage, "early_bird_discount"),
+        (EventDetailPage, "member_discount_percent"),
+        (EventDetailPage, "passenger_member_discount_percent"),
+    ],
+)
+def test_a_discount_goes_from_0_to_100(model, name):
+    field = model._meta.get_field(name)
+
+    assert [field.clean(percent, None) for percent in (0, 100)] == [0, 100]
+    for percent in (-1, 101):
+        with pytest.raises(ValidationError):
+            field.clean(percent, None)
+
+
+@pytest.mark.parametrize(
+    "tier, early_bird, member, plan, expected",
+    [
+        (-50, 0, 0, 0, 100),
+        (150, 0, 0, 0, 0),
+        (0, 150, 0, 0, 0),
+        (0, 0, 150, 0, 0),
+        (0, 0, 0, -50, 100),
+        (0, 0, 0, 150, 0),
+        (-50, 20, 0, 30, 50),
+    ],
+)
+def test_a_wrong_discount_already_stored_cannot_change_the_price_beyond_its_limits(
+    active_member, tier, early_bird, member, plan, expected
+):
+    """Before the limits the admin accepted any number."""
+    active_member.products.update(discount_percent=plan)
+    event = make_event(
+        [(tier, 10)],
+        (0, NOW + HOUR),
+        base_fee=Decimal("100.00"),
+        passenger_fee=Decimal("40.00"),
+    )
+    EventDetailPage.objects.filter(pk=event.pk).update(
+        early_bird_discount=early_bird,
+        member_discount_percent=member,
+        passenger_member_discount_percent=member,
+    )
+    event = EventDetailPage.objects.get(pk=event.pk)
+
+    pricing = calculate_price(event, active_member)
+
+    assert pricing["final_price"] == expected
+    assert 0 <= pricing["member_price"] <= 100
+    assert pricing["passenger_price"] == (0 if member else 40)
+    shown = [value for name, value in pricing.items() if name.endswith("_percent")]
+    assert all(0 <= percent <= 100 for percent in shown), pricing
 
 
 def test_early_bird_label_ends_with_the_discount(client):

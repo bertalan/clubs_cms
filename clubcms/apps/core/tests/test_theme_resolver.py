@@ -2,6 +2,7 @@
 
 import json
 import re
+from types import SimpleNamespace
 
 import pytest
 from django.contrib.auth.models import Permission
@@ -193,6 +194,18 @@ def test_a_theme_with_errors_becomes_the_fallback(client, site_settings, make_th
     save(site_settings, theme="bad")
 
     assert theme_links(head_of(client)) == ["/static/css/themes/good/main.css"]
+
+
+def test_a_broken_fallback_is_looked_up_once(settings, monkeypatch):
+    settings.FALLBACK_THEME = "looked-up-once"
+    lookups = []
+    monkeypatch.setattr(resolver, "finders", SimpleNamespace(find=lookups.append))
+
+    themes = [resolver.for_settings(None).theme for _ in range(3)]
+
+    assert themes[0].legacy_css == ""
+    assert themes[0] == themes[1] == themes[2]
+    assert lookups == ["css/themes/looked-up-once/main.css"]
 
 
 def test_a_theme_of_values_only_waits_for_the_common_stylesheet(

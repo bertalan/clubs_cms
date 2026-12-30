@@ -9,6 +9,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.http import Http404
 from django.shortcuts import redirect
@@ -827,6 +828,7 @@ class EventDetailPage(RoutablePageMixin, Page):
     )
     early_bird_discount = models.PositiveIntegerField(
         default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
         verbose_name=_("Early-bird discount (%)"),
         help_text=_(
             "Applied until the early-bird deadline. If the active pricing tier "
@@ -842,6 +844,7 @@ class EventDetailPage(RoutablePageMixin, Page):
     )
     member_discount_percent = models.PositiveIntegerField(
         default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
         verbose_name=_("Member discount (%)"),
         help_text=_(
             "Applies to active members. If a member's plan gives a higher "
@@ -863,6 +866,7 @@ class EventDetailPage(RoutablePageMixin, Page):
     )
     passenger_member_discount_percent = models.PositiveIntegerField(
         default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
         verbose_name=_("Passenger member discount (%)"),
         help_text=_("Applies when the person registering is an active member."),
     )
