@@ -80,6 +80,13 @@ What the commands are for:
 - `compilemessages` builds the `.mo` files from the translations.
 - `configure_sites` writes the main domain in the database. Pass `--domain=` to choose another one.
 
+### Once, before the update to Django 6.1.4
+
+Earlier versions did not run all the [periodic jobs](#background-worker). After the update they start within an hour, so on a site with real members check two things first, on the version that is still online. A new site or a demo does not need this.
+
+1. In the admin, under Registrations, filter by payment provider (bank transfer) and payment status (pending). Set to paid the registrations whose transfer has arrived. The first run cancels the others that are past their payment deadline, gives the free places to the waiting list and, if the event is still to come, writes to those people.
+2. Run `python manage.py publish_scheduled --dryrun`. It lists the pages that go online or expire as soon as the job starts. Change or remove the date of the pages that must stay as they are.
+
 ### Once, after the update to Django 6.1.4
 
 A site that was already online needs these steps once, in this order. A new site does not.
