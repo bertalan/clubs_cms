@@ -208,6 +208,19 @@ msgstr "Adresse"
 msgid "An image for the event (optional)."
 msgstr "Ein Bild für die Veranstaltung (optional)."
 
+#: apps/core/image_forms.py:23
+msgid ""
+"This file was not uploaded: the place where the photo was taken cannot be "
+"removed from it. Save it again as JPG, PNG or WebP and upload the new file."
+msgstr ""
+"Diese Datei wurde nicht hochgeladen, weil sich der Aufnahmeort des Fotos "
+"nicht daraus entfernen lässt. Speichern Sie sie erneut als JPG, PNG oder "
+"WebP und laden Sie die neue Datei hoch."
+
+#: apps/core/image_forms.py:34
+msgid "The place where a photo was taken is removed from the file."
+msgstr "Der Aufnahmeort eines Fotos wird aus der Datei entfernt."
+
 #: apps/core/images.py:63
 #, python-format
 msgid ""
