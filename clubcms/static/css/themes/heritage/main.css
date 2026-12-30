@@ -351,14 +351,7 @@ a:hover {
 }
 
 .block-hero-slider__slide {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
   transition: opacity 1s ease;
-}
-
-.block-hero-slider__slide.active {
-  opacity: 1;
 }
 
 .block-hero-slider__slide img,
@@ -749,19 +742,7 @@ a:hover {
   border-color: rgba(255, 255, 255, 0.08);
 }
 
-.block-hero-slider__arrows {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-inline: 1rem;
-  pointer-events: none;
-}
-
 .block-hero-slider__arrow {
-  pointer-events: all;
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -779,8 +760,11 @@ a:hover {
   color: var(--color-on-secondary);
 }
 
+.block-hero-slider__pause {
+  border-radius: 50%;
+}
+
 .block-hero-slider__dots {
-  bottom: 2rem;
   gap: 0.875rem;
 }
 

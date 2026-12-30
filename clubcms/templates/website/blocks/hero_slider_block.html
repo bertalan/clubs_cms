@@ -1,56 +1,69 @@
-{% load i18n wagtailcore_tags wagtailimages_tags %}
+{% load i18n static wagtailcore_tags wagtailimages_tags %}
 
-<section class="block-hero-slider" aria-label="{% trans 'Hero slider' %}"
-    data-autoplay="{{ self.autoplay|default:'True' }}"
-    data-interval="{{ self.interval|default:'5000' }}">
+{% with total=self.slides|length %}
+<section class="block-hero-slider" aria-label="{% trans 'Hero slider' %}"{% if total > 1 %}
+    data-autoplay="{{ self.autoplay|yesno:'true,false' }}"
+    data-interval="{{ self.interval|default:5000|stringformat:'d' }}"{% endif %}>
 
-    {% for slide in self.slides %}
-    <div class="block-hero-slider__slide{% if forloop.first %} active{% endif %}" role="group" aria-roledescription="slide" aria-label="{% blocktrans with num=forloop.counter total=self.slides|length %}Slide {{ num }} of {{ total }}{% endblocktrans %}">
-        {% if slide.image %}
-            {% image slide.image fill-1920x900 as slide_img %}
-            <img src="{{ slide_img.url }}" alt="{{ slide.title|default:'' }}" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}" width="{{ slide_img.width }}" height="{{ slide_img.height }}">
+    {# js/hero-slider.js shows these: without it they would do nothing #}
+    {% if total > 1 %}
+    <div class="block-hero-slider__controls" hidden>
+        {% if self.autoplay %}
+        <button class="block-hero-slider__pause" type="button" aria-label="{% trans 'Pause the slides' %}" data-pause="{% trans 'Pause the slides' %}" data-play="{% trans 'Play the slides' %}">
+            <svg class="block-hero-slider__pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+            <svg class="block-hero-slider__play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>
+        </button>
         {% endif %}
-        <div class="block-hero-slider__overlay">
-            <div class="container">
-                <div class="block-hero-slider__content">
-                    {% if slide.badge %}
-                    <span class="block-hero-slider__badge">{{ slide.badge }}</span>
-                    {% endif %}
-                    {% if slide.title %}
-                    <h2 class="block-hero-slider__title">{{ slide.title }}</h2>
-                    {% endif %}
-                    {% if slide.subtitle %}
-                    <p class="block-hero-slider__subtitle">{{ slide.subtitle }}</p>
-                    {% endif %}
-                    {% if slide.cta_text %}
-                    <div class="block-hero-slider__actions">
-                        {% if slide.cta_link %}
-                        <a href="{% pageurl slide.cta_link %}" class="btn btn-primary">{{ slide.cta_text }}</a>
-                        {% elif slide.cta_url %}
-                        <a href="{{ slide.cta_url }}" class="btn btn-primary" target="_blank" rel="noopener noreferrer">{{ slide.cta_text }}</a>
-                        {% endif %}
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
+        {% if self.show_dots %}
+        <div class="block-hero-slider__dots" role="group" aria-label="{% trans 'Slide navigation' %}">
+            {% for slide in self.slides %}
+            <button class="block-hero-slider__dot{% if forloop.first %} active{% endif %}" type="button" aria-label="{% trans 'Go to slide' %} {{ forloop.counter }}"{% if forloop.first %} aria-current="true"{% endif %}></button>
+            {% endfor %}
         </div>
+        {% endif %}
     </div>
-    {% endfor %}
-
-    {# Navigation arrows #}
     {% if self.show_arrows %}
-    <div class="block-hero-slider__arrows">
+    <div class="block-hero-slider__arrows" hidden>
         <button class="block-hero-slider__arrow" data-direction="prev" type="button" aria-label="{% trans 'Previous slide' %}">&lsaquo;</button>
         <button class="block-hero-slider__arrow" data-direction="next" type="button" aria-label="{% trans 'Next slide' %}">&rsaquo;</button>
     </div>
     {% endif %}
+    {% endif %}
 
-    {# Dots navigation #}
-    {% if self.show_dots %}
-    <div class="block-hero-slider__dots" role="tablist" aria-label="{% trans 'Slide navigation' %}">
+    <div class="block-hero-slider__slides">
         {% for slide in self.slides %}
-        <button class="block-hero-slider__dot{% if forloop.first %} active{% endif %}" type="button" role="tab" aria-label="{% trans 'Go to slide' %} {{ forloop.counter }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"></button>
+        <div class="block-hero-slider__slide{% if forloop.first %} active{% endif %}" role="group" aria-label="{% blocktrans with num=forloop.counter total=self.slides|length %}Slide {{ num }} of {{ total }}{% endblocktrans %}"{% if not forloop.first %} inert{% endif %}>
+            {% if slide.image %}
+                {% image slide.image fill-1920x900 as slide_img %}
+                <img src="{{ slide_img.url }}" alt="{{ slide.title|default:'' }}" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}" width="{{ slide_img.width }}" height="{{ slide_img.height }}">
+            {% endif %}
+            <div class="block-hero-slider__overlay">
+                <div class="container">
+                    <div class="block-hero-slider__content">
+                        {% if slide.badge %}
+                        <span class="block-hero-slider__badge">{{ slide.badge }}</span>
+                        {% endif %}
+                        {% if slide.title %}
+                        <h2 class="block-hero-slider__title">{{ slide.title }}</h2>
+                        {% endif %}
+                        {% if slide.subtitle %}
+                        <p class="block-hero-slider__subtitle">{{ slide.subtitle }}</p>
+                        {% endif %}
+                        {% if slide.cta_text %}
+                        <div class="block-hero-slider__actions">
+                            {% if slide.cta_link %}
+                            <a href="{% pageurl slide.cta_link %}" class="btn btn-primary">{{ slide.cta_text }}</a>
+                            {% elif slide.cta_url %}
+                            <a href="{{ slide.cta_url }}" class="btn btn-primary" target="_blank" rel="noopener noreferrer">{{ slide.cta_text }}</a>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
         {% endfor %}
     </div>
-    {% endif %}
 </section>
+{% if total > 1 %}<script type="module" src="{% static 'js/hero-slider.js' %}"></script>{% endif %}
+{% endwith %}

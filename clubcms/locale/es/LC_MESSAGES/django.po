@@ -11271,6 +11271,14 @@ msgstr "Navegación de diapositivas"
 msgid "Go to slide"
 msgstr "Ir a la diapositiva"
 
+#: templates/website/blocks/hero_slider_block.html
+msgid "Pause the slides"
+msgstr "Pausar las diapositivas"
+
+#: templates/website/blocks/hero_slider_block.html
+msgid "Play the slides"
+msgstr "Reproducir las diapositivas"
+
 #: templates/website/blocks/social_feed_block.html:10
 msgid "View on"
 msgstr "Ver en"

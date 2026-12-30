@@ -10469,6 +10469,14 @@ msgstr ""
 msgid "Go to slide"
 msgstr ""
 
+#: templates/website/blocks/hero_slider_block.html
+msgid "Pause the slides"
+msgstr ""
+
+#: templates/website/blocks/hero_slider_block.html
+msgid "Play the slides"
+msgstr ""
+
 #: templates/website/blocks/social_feed_block.html:10
 msgid "View on"
 msgstr ""

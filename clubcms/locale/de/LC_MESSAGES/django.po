@@ -11340,6 +11340,14 @@ msgstr "Slide-Navigation"
 msgid "Go to slide"
 msgstr "Zur Slide"
 
+#: templates/website/blocks/hero_slider_block.html
+msgid "Pause the slides"
+msgstr "Slides anhalten"
+
+#: templates/website/blocks/hero_slider_block.html
+msgid "Play the slides"
+msgstr "Slides abspielen"
+
 #: templates/website/blocks/social_feed_block.html:10
 msgid "View on"
 msgstr "Ansehen auf"

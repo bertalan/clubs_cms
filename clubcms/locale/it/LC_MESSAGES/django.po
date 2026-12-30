@@ -11221,6 +11221,14 @@ msgstr "Navigazione tra le slide"
 msgid "Go to slide"
 msgstr "Vai alla slide"
 
+#: templates/website/blocks/hero_slider_block.html
+msgid "Pause the slides"
+msgstr "Metti in pausa le slide"
+
+#: templates/website/blocks/hero_slider_block.html
+msgid "Play the slides"
+msgstr "Fai scorrere le slide"
+
 #: templates/website/blocks/social_feed_block.html:10
 msgid "View on"
 msgstr "Vedi su"

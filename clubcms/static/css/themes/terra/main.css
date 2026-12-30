@@ -334,15 +334,19 @@ a:hover {
   background: var(--color-photo-veil);
 }
 
-.block-hero-slider__slide {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0.8s ease;
+.block-hero-slider {
+  --slider-bottom: 3.75rem; /* above the slanted band */
 }
 
-.block-hero-slider__slide.active {
-  opacity: 1;
+/* The arrow on the right is where the band is highest */
+@media (max-width: 767px) {
+  .block-hero-slider {
+    --slider-bottom: 5.25rem;
+  }
+}
+
+.block-hero-slider__slide {
+  transition: opacity 0.8s ease;
 }
 
 .block-hero-slider__slide img,
@@ -722,19 +726,7 @@ a:hover {
   border-top-color: rgba(255, 255, 255, 0.1);
 }
 
-.block-hero-slider__arrows {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-inline: 1rem;
-  pointer-events: none;
-}
-
 .block-hero-slider__arrow {
-  pointer-events: all;
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -750,8 +742,11 @@ a:hover {
   color: var(--color-on-secondary);
 }
 
+.block-hero-slider__pause {
+  border-radius: 50%;
+}
+
 .block-hero-slider__dots {
-  bottom: 3.75rem; /* above the slanted band */
   gap: 0.875rem;
 }
 

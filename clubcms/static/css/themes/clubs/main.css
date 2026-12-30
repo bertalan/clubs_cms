@@ -456,15 +456,12 @@ body {
   color: #fff;
 }
 
-.block-hero-slider__slide {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0.8s ease;
+.block-hero-slider {
+  --slider-bottom: 2.5rem;
 }
 
-.block-hero-slider__slide.active {
-  opacity: 1;
+.block-hero-slider__slide {
+  transition: opacity 0.8s ease;
 }
 
 .block-hero-slider__slide img,
@@ -572,19 +569,7 @@ body {
   justify-content: flex-start;
 }
 
-.block-hero-slider__arrows {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-inline: 1.5rem;
-  pointer-events: none;
-}
-
 .block-hero-slider__arrow {
-  pointer-events: all;
   width: 48px;
   height: 48px;
   background: rgba(255, 255, 255, 0.1);
@@ -602,7 +587,6 @@ body {
 }
 
 .block-hero-slider__dots {
-  bottom: 2.5rem;
   gap: 1.3125rem;
 }
 

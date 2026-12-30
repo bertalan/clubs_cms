@@ -335,14 +335,88 @@ section.block-cta .block-cta__text p {
   --color-focus-ring: var(--color-on-primary);
 }
 
-/* The dots of the slider. They are small, so an empty box of 24px takes the click
-   around each of them: a theme sets the `gap` that leaves 24px from the centre of a
-   dot to the next. Many dots go on more lines, and the row itself takes no click. */
-.block-hero-slider__dots {
+/* Slider. The slides lie on one another in one cell, so the slider is as tall as the
+   tallest. The controls are hidden until js/hero-slider.js runs, and the text of a
+   slide leaves them their room. A theme moves them with --slider-bottom. */
+.block-hero-slider {
+  --slider-bottom: 2rem;
+}
+
+.block-hero-slider [hidden] {
+  display: none;
+}
+
+.block-hero-slider__slides {
+  flex: 1;
+  align-self: stretch;
+  display: grid;
+  min-width: 0;
+}
+
+.block-hero-slider__slide {
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  min-width: 0;
+  opacity: 0;
+}
+
+.block-hero-slider__slide.active {
+  opacity: 1;
+}
+
+.block-hero-slider .block-hero-slider__overlay {
+  position: relative;
+  min-width: 0;
+}
+
+.block-hero-slider:has(.block-hero-slider__controls:not([hidden])) .block-hero-slider__overlay {
+  padding-bottom: calc(var(--slider-bottom) + max(3rem, var(--slider-controls, 0px)) + 1rem);
+}
+
+.block-hero-slider__controls {
   position: absolute;
   left: 1.5rem;
   right: 1.5rem;
+  bottom: var(--slider-bottom);
   z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  pointer-events: none;
+}
+
+.block-hero-slider__pause {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  border: 2px solid #fff;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.block-hero-slider__pause svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: currentColor;
+}
+
+.block-hero-slider__pause--paused .block-hero-slider__pause-icon,
+.block-hero-slider__pause:not(.block-hero-slider__pause--paused) .block-hero-slider__play-icon {
+  display: none;
+}
+
+/* The dots are small, so an empty box of 24px takes the click around each of them: a
+   theme sets the `gap` that leaves 24px from the centre of a dot to the next. Many
+   dots go on more lines, and the row itself takes no click. */
+.block-hero-slider__dots {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -364,6 +438,42 @@ section.block-cta .block-cta__text p {
   min-width: 24px;
   min-height: 24px;
   transform: translate(-50%, -50%);
+}
+
+.block-hero-slider__arrows {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-inline: 1rem;
+  pointer-events: none;
+}
+
+.block-hero-slider__arrow {
+  flex: none;
+  pointer-events: auto;
+}
+
+/* The arrows stand beside the text on a wide screen, and beside the dots on a phone */
+@media (min-width: 768px) {
+  .block-hero-slider:has(.block-hero-slider__arrows:not([hidden])) .block-hero-slider__overlay {
+    padding-inline: 3.5rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .block-hero-slider__arrows {
+    align-items: flex-end;
+    padding-bottom: var(--slider-bottom);
+  }
+
+  .block-hero-slider:has(.block-hero-slider__arrows) .block-hero-slider__controls {
+    left: 4.5rem;
+    right: 4.5rem;
+    min-height: 3rem;
+  }
 }
 
 /* A call to action with a photo, in any style: the photo fills it, with a dark layer
