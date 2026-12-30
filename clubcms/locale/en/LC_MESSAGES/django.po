@@ -9119,13 +9119,6 @@ msgstr ""
 msgid "Loaded: %(pages)s pages, %(members)s members, %(photos)s photos."
 msgstr ""
 
-#: templates/core/admin/reload_demo.html:35
-#, python-format
-msgid "%(missing)s photo could not be downloaded."
-msgid_plural "%(missing)s photos could not be downloaded."
-msgstr[0] ""
-msgstr[1] ""
-
 #: templates/core/admin/reload_demo.html:41
 msgid "Copy of the database:"
 msgstr ""
@@ -9143,12 +9136,6 @@ msgid ""
 "Everything in the list below is deleted, also what you wrote yourself. Then "
 "the demo is loaded again, in English and Italian. Superusers keep their "
 "access."
-msgstr ""
-
-#: templates/core/admin/reload_demo.html:54
-msgid ""
-"The demo photos already on the site stay. Old images of membership cards, "
-"made by earlier versions of the software, are deleted."
 msgstr ""
 
 #: templates/core/admin/reload_demo.html:55
@@ -11082,6 +11069,13 @@ msgstr ""
 
 #: templates/website/verification/verify_result.html:54
 msgid "Verify Another Member"
+msgstr ""
+
+#: templates/core/admin/reload_demo.html:54
+msgid ""
+"The demo photos stay, or are replaced if the software has newer ones. Old "
+"images of membership cards, made by earlier versions of the software, are "
+"deleted."
 msgstr ""
 
 #~ msgid "Enable captcha"

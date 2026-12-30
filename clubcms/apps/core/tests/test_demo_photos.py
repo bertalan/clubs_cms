@@ -1,42 +1,356 @@
-"""A new load of the demo uses again the photos it already has: the service that gave them may refuse."""
+"""The photos of the demo come with the code, replace the older ones and name their authors."""
 
+import html
+import re
+import socket
 from io import StringIO
-from unittest.mock import patch
+from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.core.management import call_command
-from wagtail.images import get_image_model
+from PIL import Image as PILImage
+from wagtail.images.models import Image
 from wagtail.images.tests.utils import get_test_image_file_jpeg
+from wagtail.models import Page
 
-from apps.website.models import HomePage
+from apps.core.demo import data_en, data_it, photos
+from apps.core.models import ContributionPage
+from apps.members.models import ClubUser
+from apps.places.models import RoutePage
+from apps.website.models import (
+    AboutPage,
+    ContactPage,
+    EventDetailPage,
+    Footer,
+    HomePage,
+    NewsPage,
+    PartnerPage,
+    TransparencyPage,
+)
 
-Image = get_image_model()
+LANGUAGES = {"en": data_en.DATA, "it": data_it.DATA}
+CREDITS_PAGES = ["/en/photo-credits/", "/it/crediti-fotografici/"]
 
 
-def demo_photo(title, filename):
-    return Image.objects.create(title=title, file=get_test_image_file_jpeg(filename=filename))
+def load_demo(*options, lang="en"):
+    out = StringIO()
+    call_command("load_demo", f"--lang={lang}", *options, stdout=out)
+    return out.getvalue()
+
+
+def load_both(*options):
+    load_demo("--primary", "--apply", *options)
+    load_demo("--apply", lang="it")
+
+
+def files():
+    """Every file of the images on the disk, with its content."""
+    return {
+        str(path.relative_to(settings.MEDIA_ROOT)): path.read_bytes()
+        for path in Path(settings.MEDIA_ROOT).rglob("*")
+        if path.is_file()
+    }
 
 
 @pytest.fixture()
-def refused():
-    """The photo service answers every request with an error."""
-    with patch("apps.core.demo.loader.http_requests.get", side_effect=OSError("401")) as get:
-        yield get
+def fixtures(db, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path / "media"
+    settings.MEDIA_ROOT.mkdir()
+    call_command("build_demo_db", verbosity=0)
 
 
-@pytest.mark.django_db
-def test_a_new_load_keeps_the_demo_photos_it_needs(refused):
-    call_command("build_demo_db", lang="en", verbosity=0)
-    hero = demo_photo("Demo: hero_homepage", "demo_1.jpg")
-    unused = demo_photo("Demo: gone_from_the_data", "demo_2.jpg")
-    own = demo_photo("Our bikes", "bikes.jpg")
+@pytest.fixture()
+def no_network(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise AssertionError("The demo must not open a connection")
 
-    call_command(
-        "load_demo", "--lang", "en", "--primary", "--flush", "--apply", stdout=StringIO()
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+
+
+@pytest.fixture()
+def old_site(fixtures, django_capture_on_commit_callbacks):
+    """A demo site with photos of an earlier version, and with images that a person uploaded."""
+    with django_capture_on_commit_callbacks(execute=True):
+        load_both()
+        image("Demo: hero_contact", "demo_0a1b2c3d.jpg")
+        ContactPage.objects.update(hero_image=Image.objects.get(title="Demo: hero_contact"))
+        for key in ("hero_homepage", "event_pisa"):
+            old = Image.objects.get(title=f"Demo: {key}")
+            Path(old.file.path).unlink()
+            old.file = get_test_image_file_jpeg(filename="demo_4e5f6a7b_Ab12Cd3.jpg")
+            old.set_focal_point(None)
+            old.save()
+            old.get_rendition("width-100")
+        # The file of one photo is lost, for example after a restore of the database only.
+        Path(Image.objects.get(title="Demo: news_pisa").file.path).unlink()
+    image("Demo: event_garda", "garda.jpg")
+    image("Our bikes", "demo_ride.jpg")
+
+
+def image(title, filename):
+    return Image.objects.create(title=title, file=get_test_image_file_jpeg(filename=filename))
+
+
+# ── The files and their credits ────────────────────────────────────────────
+
+
+def test_every_photo_has_its_credits_and_every_credit_its_photo():
+    assert {path.stem for path in photos.FOLDER.glob("*.jpg")} == set(photos.read_credits())
+    assert {path.suffix for path in photos.FOLDER.iterdir()} == {".jpg", ".csv"}
+
+
+@pytest.mark.parametrize("key, credit", photos.read_credits().items())
+def test_the_credits_are_complete(key, credit):
+    assert all(credit[name] for name in ("title", "author", "licence", "changes"))
+    assert credit["licence_url"].startswith("https://")
+    # Only what was made for this project has no source
+    assert credit["source"].startswith("https://") or "drawing" in credit["title"]
+    # No licence that says how others may share the site, such as CC BY-SA
+    assert re.fullmatch(
+        r"CC0 1\.0|CC BY \d\.\d|MIT|Public domain, released by the author", credit["licence"]
     )
+    assert "-sa" not in credit["licence_url"]
 
-    assert set(Image.objects.values_list("pk", flat=True)) == {hero.pk, own.pk}
-    assert not Image.objects.filter(pk=unused.pk).exists()
-    assert HomePage.objects.get().hero_image == hero
-    asked = [call.args[0] for call in refused.call_args_list]
-    assert asked and len(asked) == 20
+
+def test_the_photos_have_no_metadata():
+    for path in photos.FOLDER.glob("*.jpg"):
+        with PILImage.open(path) as photo:
+            assert photo.format == "JPEG"
+            assert not photo.getexif()
+
+
+@pytest.mark.parametrize("data", LANGUAGES.values(), ids=LANGUAGES)
+def test_each_language_describes_every_photo(data):
+    descriptions = {row["key"]: row["description"] for row in data["images"]}
+
+    assert set(descriptions) == set(photos.read_credits())
+    assert len(set(descriptions.values())) == len(descriptions)
+    assert all(0 < len(text) <= 255 for text in descriptions.values())
+
+
+# ── The load ───────────────────────────────────────────────────────────────
+
+
+def test_a_load_from_scratch_needs_no_network(fixtures, no_network):
+    load_both("--flush")
+
+    images = Image.objects.all()
+    assert {image.title for image in images} == {f"Demo: {key}" for key in photos.read_credits()}
+    assert images.count() == 20
+    described = {row["key"]: row["description"] for row in data_en.DATA["images"]}
+    for photo in images:
+        key = photo.title.removeprefix("Demo: ")
+        assert photo.description == described[key]
+        assert photo.file.open().read() == photos.photo_path(key).read_bytes()
+        assert photo.file_hash and photo.file_size
+    # Every page is public with its photo, and an editor who opens it finds the photo
+    for model in (HomePage, AboutPage, NewsPage, EventDetailPage, PartnerPage, RoutePage):
+        pages = model.objects.all()
+        assert {page.locale.language_code for page in pages} == {"en", "it"}
+        for page in pages:
+            assert page.live and not page.has_unpublished_changes, page
+            for version in (page, page.get_latest_revision_as_object()):
+                assert getattr(version, "hero_image" if model is HomePage else "cover_image"), page
+    assert ClubUser.objects.exclude(photo=None).count() == 5
+
+
+def test_a_new_load_keeps_the_same_photos(fixtures, django_capture_on_commit_callbacks):
+    load_both()
+    images, before = list(Image.objects.values()), files()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        load_both("--flush")
+
+    assert list(Image.objects.values()) == images
+    assert files() == before
+
+
+@pytest.mark.parametrize("options", [[], ["--flush"]], ids=["load", "new load"])
+def test_old_photos_are_replaced_and_uploads_are_not(
+    old_site, options, django_capture_on_commit_callbacks
+):
+    ids = {image.title: image.pk for image in Image.objects.exclude(file__contains="garda")}
+    uploads = [
+        list(Image.objects.filter(file__endswith=name).values())
+        for name in ("garda.jpg", "demo_ride.jpg")
+    ]
+    before = files()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        load_both(*options)
+
+    for key in photos.read_credits():
+        photo = Image.objects.get(title=f"Demo: {key}", file__contains="/demo_")
+        assert photo.file.open().read() == photos.photo_path(key).read_bytes()
+        assert (photo.width, photo.height) == PILImage.open(photo.file).size
+        # The same image: also the pages of the club that use it show the new photo
+        assert photo.pk == ids[photo.title]
+        assert not photo.renditions.exists()
+    assert HomePage.objects.first().hero_image.title == "Demo: hero_homepage"
+    # The photo that the demo no longer has
+    assert not Image.objects.filter(title="Demo: hero_contact").exists()
+    assert not ContactPage.objects.exclude(hero_image=None).exists()
+    # What people uploaded, also with a name like ours
+    for upload in uploads:
+        assert list(Image.objects.filter(pk=upload[0]["id"]).values()) == upload
+        assert files()[upload[0]["file"]] == before[upload[0]["file"]]
+    # Nothing is left of the old photos
+    assert not [name for name in files() if "4e5f6a7b" in name or "0a1b2c3d" in name]
+    assert len(files()) == 20 + 2
+
+
+@pytest.mark.parametrize("options", [[], ["--primary", "--flush"]], ids=["load", "new load"])
+def test_the_dry_run_says_which_photos_it_would_replace(old_site, options):
+    images, before = list(Image.objects.values()), files()
+
+    output = load_demo(*options)
+
+    _, plan = output.split("Photos: ")
+    assert plan.startswith("0 to add, 3 to replace, 17 already there")
+    listed = set(re.findall(r"^ +replace  (\w+)$", plan, re.M))
+    assert listed == {"hero_homepage", "event_pisa", "news_pisa"}
+    assert re.search(r"^ +1  wagtailimages\.Image$", output, re.M)  # hero_contact
+    assert list(Image.objects.values()) == images
+    assert files() == before
+
+
+def test_the_dry_run_of_an_empty_site_adds_all_the_photos(fixtures):
+    assert "Photos: 20 to add, 0 to replace, 0 already there" in load_demo("--primary", "--flush")
+    assert not Image.objects.exists()
+
+
+# ── The page with the credits ──────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("data, url", zip(LANGUAGES.values(), CREDITS_PAGES), ids=LANGUAGES)
+def test_the_credits_page_names_the_authors(fixtures, client, data, url):
+    load_both("--flush")
+
+    response = client.get(url)
+
+    assert response.status_code == 200
+    page = html.unescape(response.content.decode())
+    descriptions = {row["key"]: row["description"] for row in data["images"]}
+    asked = 0
+    for key, credit in photos.read_credits().items():
+        assert f'href="{credit["licence_url"]}"' in page
+        if credit["source"]:
+            assert credit["title"] in page
+            assert credit["author"] in page
+            assert f'href="{credit["source"]}"' in page
+        if credit["licence"].startswith("CC BY"):
+            asked += 1
+        assert re.search(rf'<img src="/media/[^>]+ alt="{re.escape(descriptions[key])}"', page)
+    assert asked == 5
+    changed, blurred = {
+        "en": ("Changes: cropped and resized", "number plates blurred"),
+        "it": ("Modifiche: ritagliata e ridimensionata", "targhe sfocate"),
+    }[data["meta"]["language"]]
+    assert page.count(changed) == 5
+    assert page.count(blurred) == 1
+
+
+def test_the_footer_leads_to_the_credits(fixtures, client):
+    load_both("--flush")
+
+    for home, url in zip(("/en/", "/it/"), CREDITS_PAGES):
+        footer = client.get(home).content.decode().split('<footer class="site-footer">')[1]
+        assert f'href="{url}"' in footer
+
+
+def test_a_load_without_flush_brings_the_credits_to_an_older_site(fixtures, client):
+    load_both()
+    TransparencyPage.objects.get(slug="photo-credits").delete()
+    TransparencyPage.objects.get(slug="crediti-fotografici").delete()
+    footer = Footer.objects.get()
+    links = footer.menu_items.exclude(link_page=None).count()
+
+    load_both()
+
+    assert footer.menu_items.exclude(link_page=None).count() == links + 1
+    for home, url in zip(("/en/", "/it/"), CREDITS_PAGES):
+        assert client.get(url).status_code == 200
+        assert f'href="{url}"' in client.get(home).content.decode()
+
+
+def test_a_load_corrects_the_credits_of_an_older_version(fixtures):
+    load_both()
+    page = TransparencyPage.objects.get(slug="crediti-fotografici")
+    right = page.body[0].value.source
+    page.body = [("rich_text", "<p>The author of an older photo</p>")]
+    page.save_revision().publish()
+
+    load_both()
+
+    page = TransparencyPage.objects.get(pk=page.pk)
+    for version in (page, page.get_latest_revision_as_object()):
+        authors, gallery = version.body
+        assert authors.value.source == right
+        assert [item["image"] for item in gallery.value["images"]] == [
+            Image.objects.get(title=f"Demo: {row['key']}") for row in data_it.IMAGES
+        ]
+
+
+# ── The pages with a photo ─────────────────────────────────────────────────
+
+
+def test_the_pages_with_a_photo_are_online_in_both_languages(fixtures, client):
+    load_both("--flush")
+
+    # The contributions are the exception: one of them waits for the staff
+    assert not Page.objects.filter(live=False).not_type(ContributionPage).exists()
+    for url in ("/en/about-us/", "/it/chi-siamo/"):
+        assert client.get(url).status_code == 200
+    for model in (AboutPage, EventDetailPage, NewsPage, RoutePage):
+        pages = model.objects.all()
+        assert {page.locale.language_code for page in pages} == {"en", "it"}
+        for page in pages:
+            assert page.cover_image
+            # An editor opens the revision: without the photo there, publishing would remove it
+            assert page.get_latest_revision_as_object().cover_image == page.cover_image
+
+
+def test_a_load_does_not_put_back_online_a_page_without_photo(fixtures):
+    load_both()
+    page = AboutPage.objects.get(slug="chi-siamo")
+    page.cover_image = None
+    page.save_revision().publish()
+    page.unpublish()
+
+    load_both()
+
+    page.refresh_from_db()
+    assert not page.live
+    assert page.get_latest_revision_as_object().cover_image
+
+
+# ── The contact page, which has no photo ───────────────────────────────────
+
+
+@pytest.mark.parametrize("url", ["/en/contact/", "/it/contatti/"])
+def test_the_contact_page_needs_no_photo(fixtures, client, url):
+    load_both("--flush")
+
+    response = client.get(url)
+
+    assert response.status_code == 200
+    page = response.content.decode()
+    assert 'class="page-contact__form"' in page
+    main = page[page.index("<main") : page.index("</main>")]
+    assert "<img" not in main
+    assert 'src=""' not in page
+    assert "og:image" not in page
+
+
+# ── What screen readers say ────────────────────────────────────────────────
+
+
+def test_no_page_reads_out_the_technical_title(fixtures, client):
+    load_both("--flush")
+
+    for page in RoutePage.objects.live():
+        for url in (page.url, page.get_parent().url):
+            assert "Demo: " not in client.get(url).content.decode()

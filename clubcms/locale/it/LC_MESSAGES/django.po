@@ -9836,13 +9836,6 @@ msgstr "Controlla di nuovo ora"
 msgid "Loaded: %(pages)s pages, %(members)s members, %(photos)s photos."
 msgstr "Caricati: %(pages)s pagine, %(members)s soci, %(photos)s foto."
 
-#: templates/core/admin/reload_demo.html:35
-#, python-format
-msgid "%(missing)s photo could not be downloaded."
-msgid_plural "%(missing)s photos could not be downloaded."
-msgstr[0] "Non è stato possibile scaricare %(missing)s foto."
-msgstr[1] "Non è stato possibile scaricare %(missing)s foto."
-
 #: templates/core/admin/reload_demo.html:41
 msgid "Copy of the database:"
 msgstr "Copia del database:"
@@ -9864,14 +9857,6 @@ msgstr ""
 "Tutto quello che è nell'elenco qui sotto viene eliminato, anche ciò che hai "
 "scritto tu. Poi la demo viene caricata di nuovo, in inglese e in italiano. I"
 " superutenti conservano l'accesso."
-
-#: templates/core/admin/reload_demo.html:54
-msgid ""
-"The demo photos already on the site stay. Old images of membership cards, "
-"made by earlier versions of the software, are deleted."
-msgstr ""
-"Le foto della demo già presenti nel sito restano. Le vecchie immagini delle "
-"tessere, create da versioni precedenti del programma, vengono eliminate."
 
 #: templates/core/admin/reload_demo.html:55
 msgid ""
@@ -11868,6 +11853,16 @@ msgstr "Limite di richieste raggiunto"
 #: templates/website/verification/verify_result.html:54
 msgid "Verify Another Member"
 msgstr "Verifica un altro socio"
+
+#: templates/core/admin/reload_demo.html:54
+msgid ""
+"The demo photos stay, or are replaced if the software has newer ones. Old "
+"images of membership cards, made by earlier versions of the software, are "
+"deleted."
+msgstr ""
+"Le foto della demo restano, o vengono sostituite se il programma ne ha di "
+"più recenti. Le vecchie immagini delle tessere, create da versioni "
+"precedenti del programma, vengono eliminate."
 
 #~ msgid ""
 #~ "Used on the newsletter subscribe and unsubscribe forms. Honeypot needs no "

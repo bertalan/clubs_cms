@@ -76,7 +76,7 @@ Apple container needs several commands to start the site, so there it is a scrip
 
 ## Demo content
 
-A new site is empty. The demo has pages, events, members and photos in English and Italian. The first load downloads the photos.
+A new site is empty. The demo has pages, events, members and photos in English and Italian. Everything is in the repository: the load needs no other site.
 
 ```bash
 bash scripts/dev.sh manage build_demo_db

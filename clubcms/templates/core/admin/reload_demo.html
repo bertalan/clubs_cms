@@ -31,12 +31,7 @@
                 {% else %}
                 <p>{% blocktrans trimmed with pages=status.data.pages members=status.data.members photos=status.data.photos %}
                     Loaded: {{ pages }} pages, {{ members }} members, {{ photos }} photos.
-                {% endblocktrans %}
-                {% if status.data.photos_missing %}{% blocktrans trimmed count missing=status.data.photos_missing %}
-                    {{ missing }} photo could not be downloaded.
-                {% plural %}
-                    {{ missing }} photos could not be downloaded.
-                {% endblocktrans %}{% endif %}</p>
+                {% endblocktrans %}</p>
                 {% endif %}
                 {% if status.data.backup %}<p>{% trans "Copy of the database:" %} <code>{{ status.data.backup }}</code></p>{% endif %}
             </div>
@@ -51,7 +46,7 @@
             {% icon name="warning" %}
             <p><strong>{% trans "This replaces the whole site." %}</strong>
             {% trans "Everything in the list below is deleted, also what you wrote yourself. Then the demo is loaded again, in English and Italian. Superusers keep their access." %}</p>
-            <p>{% trans "The demo photos already on the site stay. Old images of membership cards, made by earlier versions of the software, are deleted." %}</p>
+            <p>{% trans "The demo photos stay, or are replaced if the software has newer ones. Old images of membership cards, made by earlier versions of the software, are deleted." %}</p>
             <p>{% trans "A copy of the database is saved first. If that fails, nothing is deleted. The copy does not contain the image files, so deleted images cannot be recovered." %}</p>
         </div>
 

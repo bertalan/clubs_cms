@@ -145,7 +145,6 @@ themes share one stylesheet: see [themes](themes.md) and the
 | Cloudflare Turnstile, hCaptcha | Extra check on the contact form and the newsletter subscription. The service receives the IP address of whoever opens one of these pages | If chosen in the site settings, off by default |
 | OSV | Known vulnerabilities of the installed libraries. It receives their names and versions, and nothing about the site | Every week, on by default |
 | Video sites | Embedded videos | Pages with a video block |
-| LoremFlickr | Demo images | Only while loading the demo content |
 
 ## Tests
 

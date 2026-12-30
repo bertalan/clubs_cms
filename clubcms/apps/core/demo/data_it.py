@@ -8,6 +8,7 @@ read by ``load_demo --lang it``.
 """
 import json
 
+from apps.core.demo.photos import credits_body
 from apps.core.demo.schema import TRANSLATION_KEYS as TK
 
 # ---------------------------------------------------------------------------
@@ -58,6 +59,53 @@ def _faq_block(title, items):
 
 
 # ---------------------------------------------------------------------------
+# Photos: what each one shows, for who cannot see it. The files are in photos/
+# ---------------------------------------------------------------------------
+
+IMAGES = [
+    {"key": "hero_homepage", "description": "Strada di montagna con tanti tornanti su un versante verde, sotto le nuvole basse"},
+    {"key": "hero_about", "description": "Moto da turismo parcheggiate a un belvedere, con i motociclisti che guardano le montagne"},
+    {"key": "event_mandello", "description": "Un paese con il campanile sulla riva del lago di Como, visto dall\u2019acqua"},
+    {"key": "event_pisa", "description": "Moto parcheggiate ai due lati di una strada di paese, sotto gli alberi"},
+    {"key": "event_orobie", "description": "Un motociclista in curva su una strada di montagna, tra abeti e boschi d\u2019autunno"},
+    {"key": "event_franciacorta", "description": "Pilota con casco verde, bianco e rosso, in piega su una moto sportiva rossa"},
+    {"key": "event_children", "description": "Motociclisti in una via di città, alcuni vestiti da Natale e altri con la maglia gialla, su moto addobbate"},
+    {"key": "event_garda", "description": "Tetti di tegole di un paese sul lago di Garda, sotto una montagna rocciosa"},
+    {"key": "news_mandello", "description": "Moto Guzzi V50 rossa con carenatura, borse rigide e un casco sul portapacchi, vicino ad altre moto"},
+    {"key": "news_pisa", "description": "Vecchio scooter rosso su un marciapiede di pietra, accanto a una ringhiera verde"},
+    {"key": "news_bayern", "description": "Due file di moto in autostrada tra scarpate verdi"},
+    {"key": "news_officina", "description": "Chiavi fisse di tante misure appese ai ganci di una parete di metallo"},
+    {"key": "news_manutenzione", "description": "Due mani al lavoro su una moto con un cacciavite"},
+    {"key": "news_assemblea", "description": "Sala riunioni vuota, con file di tavoli di legno e sedie marroni"},
+    {"key": "partner_bgmoto", "description": "Fotografo con un teleobiettivo, visto dall\u2019alto su una strada di pietra"},
+    {"key": "member_marco", "description": "Disegno di una persona con un casco integrale rosso a striscia bianca"},
+    {"key": "member_giulia", "description": "Disegno di una persona con un casco integrale bianco e verde"},
+    {"key": "member_alessandro", "description": "Disegno di una persona con un casco arancione, occhiali da moto e una sciarpa scura sul viso"},
+    {"key": "member_chiara", "description": "Disegno di una persona con un casco integrale blu a striscia gialla"},
+    {"key": "member_roberto", "description": "Disegno di una persona con un casco verde scuro, occhiali da moto e una sciarpa chiara sul viso"},
+]
+
+# The words of the page with the credits. Authors and licences are in photos/credits.csv
+CREDITS_WORDS = {
+    "asked": "Foto con licenza Creative Commons",
+    "author": "Autore",
+    "licence": "Licenza",
+    "source": "Originale",
+    "changes": "Modifiche: ritagliata e ridimensionata",
+    "blurred": "targhe sfocate",
+    "free": "Foto di pubblico dominio",
+    "by": "di",
+    "Public domain, released by the author": "ceduta dall\u2019autore al pubblico dominio",
+    "drawings": "Ritratti dei soci",
+    "drawings_text": (
+        "I ritratti sono disegni che Claude ha fatto per questo sito, con {licence}. "
+        "Non ritraggono nessuno: i soci di questa demo sono inventati."
+    ),
+    "MIT": "licenza MIT",
+}
+
+
+# ---------------------------------------------------------------------------
 # DATA
 # ---------------------------------------------------------------------------
 
@@ -71,6 +119,7 @@ DATA = {
         # Slug references used by the loader for image assignment
         "slug_about": "chi-siamo",
         "slug_contact": "contatti",
+        "slug_photo_credits": "crediti-fotografici",
         "slug_event_mandello": "avviamento-motori-mandello",
         "slug_event_pisa": "raduno-moto-lands-pisa",
         "slug_event_orobie": "tour-orobie",
@@ -227,29 +276,7 @@ DATA = {
     # ==================================================================
     # IMAGES
     # ==================================================================
-    "images": [
-        {"key": "hero_homepage",      "width": 1920, "height": 1080, "keywords": "motorcycle,road",            "description": "Hero homepage"},
-        {"key": "hero_about",         "width": 1920, "height": 800,  "keywords": "motorcycle,group,riders",    "description": "About page cover"},
-        {"key": "hero_contact",       "width": 1920, "height": 600,  "keywords": "motorcycle,garage,workshop", "description": "Contact page hero"},
-        {"key": "event_mandello",     "width": 800,  "height": 600,  "keywords": "motorcycle,lake",            "description": "Event Mandello"},
-        {"key": "event_pisa",         "width": 800,  "height": 600,  "keywords": "motorcycle,tuscany",         "description": "Event Pisa"},
-        {"key": "event_orobie",       "width": 800,  "height": 600,  "keywords": "motorcycle,mountains",       "description": "Event Orobie"},
-        {"key": "event_franciacorta", "width": 800,  "height": 600,  "keywords": "motorcycle,racetrack",       "description": "Event Franciacorta"},
-        {"key": "event_children",     "width": 800,  "height": 600,  "keywords": "motorcycle,charity",         "description": "Event Ride for Children"},
-        {"key": "event_garda",        "width": 800,  "height": 600,  "keywords": "motorcycle,lake,garda",      "description": "Event Moto Rally Garda"},
-        {"key": "news_mandello",      "width": 800,  "height": 600,  "keywords": "motorcycle,rally",           "description": "News Avviamento Motori"},
-        {"key": "news_pisa",          "width": 800,  "height": 600,  "keywords": "motorcycle,italy",           "description": "News MotoLands Pisa"},
-        {"key": "news_bayern",        "width": 800,  "height": 600,  "keywords": "motorcycle,germany",         "description": "News Bayern Treffen"},
-        {"key": "news_officina",      "width": 800,  "height": 600,  "keywords": "motorcycle,workshop",        "description": "News Officina"},
-        {"key": "news_manutenzione",  "width": 800,  "height": 600,  "keywords": "motorcycle,engine,repair",   "description": "News Manutenzione"},
-        {"key": "news_assemblea",     "width": 800,  "height": 600,  "keywords": "meeting,people",             "description": "News Assemblea"},
-        {"key": "partner_bgmoto",     "width": 1200, "height": 500,  "keywords": "motorcycle,magazine",        "description": "Bergamo Moto Magazine"},
-        {"key": "member_marco",       "width": 400,  "height": 400,  "keywords": "biker,man,portrait",         "description": "Marco Bianchi"},
-        {"key": "member_giulia",      "width": 400,  "height": 400,  "keywords": "biker,woman,portrait",       "description": "Giulia Ferrara"},
-        {"key": "member_alessandro",  "width": 400,  "height": 400,  "keywords": "motorcyclist,man",           "description": "Alessandro Rossi"},
-        {"key": "member_chiara",      "width": 400,  "height": 400,  "keywords": "motorcyclist,woman",         "description": "Chiara Fontana"},
-        {"key": "member_roberto",     "width": 400,  "height": 400,  "keywords": "biker,man,helmet",           "description": "Roberto Colombo"},
-    ],
+    "images": IMAGES,
 
     # ==================================================================
     # PLACE TAGS
@@ -920,6 +947,22 @@ DATA = {
             },
         },
 
+        # ---- Photo credits ----
+        {
+            "slug": "crediti-fotografici",
+            "page_type": "transparency",
+            "parent_slug": "home",
+            "translation_key": TK["photo_credits"],
+            "title": "Crediti Fotografici",
+            "fields": {
+                "intro": (
+                    "<p>Le foto di questo sito sono di autori che lasciano usarle a tutti. "
+                    "Le abbiamo ritagliate e ridimensionate per adattarle alle pagine.</p>"
+                ),
+                "body": credits_body(IMAGES, CREDITS_WORDS),
+            },
+        },
+
         # ---- Press ----
         {
             "slug": "stampa",
@@ -1341,6 +1384,7 @@ DATA = {
         {"label": "Eventi",       "link_page_slug": "eventi",       "link_url": "", "sort_order": 2},
         {"label": "Privacy",      "link_page_slug": "privacy",      "link_url": "", "sort_order": 3},
         {"label": "Trasparenza",  "link_page_slug": "trasparenza",  "link_url": "", "sort_order": 4},
+        {"label": "Crediti Fotografici", "link_page_slug": "crediti-fotografici", "link_url": "", "sort_order": 5},
     ],
 
     "footer_social_links": [

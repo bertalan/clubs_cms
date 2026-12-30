@@ -570,7 +570,7 @@ Each fixture contains:
 - 5 demo members with mutual-aid profiles
 - Federation: 3 partner clubs, external events, interests, comments
 - Notifications, contributions, comments, reactions
-- 21 demo images (downloaded from LoremFlickr on the first load; later loads use them again, and if the service refuses the pages have no photos)
+- 20 photos from `apps/core/demo/photos/`, and a "Photo Credits" page, linked in the footer, that names their authors
 
 All slugs and URLs are native to the fixture language
 (e.g. `/en/news/` vs `/it/notizie/`).
@@ -582,6 +582,8 @@ apps/core/demo/
 ├── schema.py        # SQLite table definitions + deterministic UUIDs
 ├── data_en.py       # Complete English data dictionary
 ├── data_it.py       # Complete Italian data dictionary
+├── photos/          # The photos and credits.csv: author, licence, source, changes
+├── photos.py        # Reads the credits and writes the page that shows them
 └── loader.py        # DemoLoader: reads .sqlite3 → populates Django/Wagtail
 
 apps/core/management/commands/

@@ -22,7 +22,7 @@ from wagtail.search.models import IndexEntry
 
 from apps.core.demo import loader, reload
 from apps.core.demo.reload import Problem, State
-from apps.core.tests.test_demo_loader import answers, photo  # noqa: F401 (fixture)
+from apps.core.tests.test_demo_photos import image as demo_photo
 from apps.factories import ClubUserFactory
 from apps.website.models import FAQ, HomePage, SiteSettings
 
@@ -379,9 +379,8 @@ def test_nothing_starts_without_a_backup(
 
 
 def test_the_site_is_replaced(
-    admin, superuser, demo_site, url, answers, no_backup, django_capture_on_commit_callbacks  # noqa: F811
+    admin, superuser, demo_site, url, no_backup, django_capture_on_commit_callbacks
 ):
-    answers["motorcycle,racetrack"] = ConnectionError("no network")
     run = queue(superuser)
     cache.set("old", "value")
 
@@ -410,7 +409,7 @@ def test_the_site_is_replaced(
     assert OrmQ.objects.count() == 1
     html = admin.get(url).content.decode()
     assert "copy.sql.gz" in html
-    assert status.data["photos_missing"] == 1
+    assert status.data["photos"] == 20
     assert superuser.email not in html
 
 
@@ -426,7 +425,6 @@ def test_card_images_of_earlier_versions_go_away(superuser, demo_site, no_backup
         return True
 
     monkeypatch.setattr(loader.DemoLoader, "load", load)
-    monkeypatch.setattr(loader.DemoLoader, "fetch_photos", lambda self, seconds: {})
     monkeypatch.setattr(reload, "call_after_the_load", lambda stdout: None)
 
     assert reload.run(*queue(superuser)) == State.DONE
@@ -436,11 +434,13 @@ def test_card_images_of_earlier_versions_go_away(superuser, demo_site, no_backup
 
 @pytest.mark.parametrize("step", ["flush", "language", "command"])
 def test_after_a_failed_load_the_site_is_the_same(
-    admin, superuser, demo_site, url, answers, no_backup, monkeypatch, step  # noqa: F811
+    admin, superuser, demo_site, url, no_backup, monkeypatch, step
 ):
     def fail(*args, **kwargs):
         raise ValueError("Key (email)=(member@example.com) already exists")
 
+    # The load replaces it, but only the end of the transaction may delete the old file
+    demo_photo("Demo: hero_homepage", "demo_4e5f6a7b.jpg")
     target = {
         "flush": (loader.DemoLoader, "_load_categories"),
         "language": (loader.DemoLoader, "_load_route_stops"),
@@ -467,7 +467,7 @@ def test_after_a_failed_load_the_site_is_the_same(
     assert 'id="id_site_name"' in html
 
 
-def test_the_timeout_of_the_worker_is_a_failed_load(superuser, demo_site, answers, no_backup, monkeypatch):  # noqa: F811
+def test_the_timeout_of_the_worker_is_a_failed_load(superuser, demo_site, no_backup, monkeypatch):
     from django_q.exceptions import TimeoutException
 
     def slow(*args, **kwargs):
@@ -506,7 +506,7 @@ def test_the_command_needs_the_setting(demo_site, settings):
     assert FAQ.objects.filter(question="Old question").exists()
 
 
-def test_the_command_reloads_at_once(superuser, demo_site, answers, no_backup):  # noqa: F811
+def test_the_command_reloads_at_once(superuser, demo_site, no_backup):
     call_command("reload_demo", "--apply", stdout=StringIO())
 
     assert states() == [State.BACKUP, State.LOADING, State.DONE]
