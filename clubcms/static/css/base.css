@@ -7923,6 +7923,7 @@ h4, .h4 {
 .on-click__text {
   max-width: 45ch;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .on-click__actions {
@@ -7941,6 +7942,7 @@ h4, .h4 {
 
 .on-click__link {
   color: inherit;
+  overflow-wrap: anywhere;
   text-decoration: underline;
 }
 
@@ -7961,6 +7963,11 @@ h4, .h4 {
 .block-video-embed__wrapper .on-click {
   min-height: auto;
   aspect-ratio: 16 / 9;
+}
+
+.on-click + .page-events__grid,
+.on-click + .page-federation__grid {
+  margin-top: 1.5rem;
 }
 
 /* The initial of a club leaves its place to the logo. */
