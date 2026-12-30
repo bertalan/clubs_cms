@@ -92,6 +92,22 @@ def test_a_new_server_key_is_explained_and_breaks_nothing(admin_client, club, se
     assert not FederatedClub.objects.get().has_outbound_credential
 
 
+def test_a_save_as_it_is_moves_both_secrets_to_the_new_server_key(admin_client, club, settings):
+    settings.SECRET_KEY_FALLBACKS = [settings.SECRET_KEY]
+    settings.SECRET_KEY = "a-new-secret-key"
+
+    response = admin_client.post(reverse(EDIT_URL_NAME, args=[club.pk]), {
+        "name": club.name, "short_code": club.short_code, "base_url": club.base_url,
+        "outbound_key": club.outbound_key, "outbound_secret": "",
+    })
+    assert response.status_code == 302
+    settings.SECRET_KEY_FALLBACKS = []
+
+    saved = FederatedClub.objects.get()
+    assert saved.outbound_secret == "sk_partner"
+    assert saved.inbound_secret == club.inbound_secret
+
+
 def test_add_page_does_not_show_a_credential_that_will_change(admin_client):
     html = admin_client.get(reverse(ADD_URL_NAME)).content.decode()
     assert "federation-inbound-key" not in html
