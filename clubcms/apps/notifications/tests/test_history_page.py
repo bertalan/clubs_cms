@@ -10,8 +10,18 @@ from apps.notifications.models import NotificationQueue, NotificationsPage
 pytestmark = pytest.mark.django_db
 
 
-def test_elapsed_time_is_one_translatable_sentence(rf, add_translations):
-    add_translations("fr", {"%(time)s ago": "il y a %(time)s"})
+@pytest.mark.parametrize(
+    "language, three_days",
+    [
+        ("en", "3 days ago"),
+        ("it", "3 giorni fa"),
+        # "vor" needs the dative ("vor 3 Tagen"), which timesince does not give.
+        ("de", "3 Tage her"),
+        ("fr", "il y a 3 jours"),
+        ("es", "hace 3 días"),
+    ],
+)
+def test_elapsed_time_is_a_correct_sentence_in_every_language(rf, language, three_days):
     page = Page.objects.get(depth=2).add_child(
         instance=NotificationsPage(title="Notifications", slug="notifications-x")
     )
@@ -21,18 +31,18 @@ def test_elapsed_time_is_one_translatable_sentence(rf, add_translations):
         recipient=user,
         channel="in_app",
         status="sent",
-        sent_at=timezone.now() - timedelta(hours=3, minutes=1),
+        sent_at=timezone.now() - timedelta(days=3, seconds=30),
         title="Winter ride",
         body="See you on Sunday.",
     )
     request = rf.get("/")
     request.user = user
 
-    with translation.override("fr"):
+    with translation.override(language):
         content = page.serve(request).render().content.decode()
 
     text = " ".join(content.replace("\xa0", " ").split())
-    assert "> il y a 3 heures, 1 minute </time>" in text
+    assert f"> {three_days} </time>" in text
 
 
 def test_a_long_text_is_shown_to_its_end(rf):
