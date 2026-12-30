@@ -596,6 +596,15 @@ SLIDER_SAMPLE = """
   </section>
 </main></body></html>
 """
+HERO_BUTTONS = "".join(
+    f"""
+  <section class="block-hero-{hero}"><div class="block-hero-{hero}__content">
+    <a href="#" class="btn btn-primary">Join</a>
+    <a href="#" class="btn btn-secondary">Events</a>
+    <a href="#" class="btn btn-outline-light">Photos</a>
+  </div></section>"""
+    for hero in ("slider", "banner", "video", "countdown")
+)
 LINKS = """
 <html><body><main>
   <p><a href="#">Read more</a></p>
@@ -797,6 +806,33 @@ def test_the_dots_of_the_slider_are_visible_on_any_photo(slug, scheme):
         for photo in photos:
             best = max(ratio(over(line, photo), photo) for line in lines or page.fills(dot))
             assert best >= UI_MINIMUM, name_of(dot)
+
+
+@every_theme
+@every_mode
+def test_the_focus_in_a_hero_is_visible_on_any_photo(slug, mode):
+    """
+    The line of the focus has a dark one on each side, whatever the photo is.
+
+    The dark one is a shadow, which starts at the edge of the button and goes past the
+    line of the focus.
+    """
+    page = Page(slug, mode, SLIDER_SAMPLE.replace("</main>", f"{HERO_BUTTONS}</main>"), "focus")
+    buttons = page.soup.select("a, button")
+
+    assert len(buttons) == 16
+    for button in buttons:
+        [line] = colours(page.property(button, "outline-color"))
+        shadow = page.property(button, "box-shadow")
+        spread = float(re.fullmatch(r"0 0 0 ([\d.]+)px .+", shadow)[1])
+        offset, width = (
+            float(re.search(r"([\d.]+)px", page.property(button, name))[1])
+            for name in ("outline-offset", "outline")
+        )
+        assert spread > offset + width, name_of(button)
+        for photo in ("#FFFFFF", "#000000"):
+            around = over(colours(shadow)[0], (*parse(photo)[:3], 1))
+            assert ratio(line, around) >= UI_MINIMUM, name_of(button)
 
 
 @every_theme

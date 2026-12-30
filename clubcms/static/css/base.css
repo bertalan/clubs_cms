@@ -335,6 +335,23 @@ section.block-cta .block-cta__text p {
   --color-focus-ring: var(--color-on-primary);
 }
 
+/* Focus on a photo: a white line between two dark ones shows on any colour */
+.block-hero-slider,
+.block-hero-banner,
+.block-hero-video,
+.block-hero-countdown {
+  --color-focus-ring: #fff;
+  --focus-halo: 0 0 0 7px rgba(0, 0, 0, 0.75);
+}
+
+.block-hero-slider :is(a, button):focus-visible,
+.block-hero-banner :is(a, button):focus-visible,
+.block-hero-video :is(a, button):focus-visible,
+.block-hero-countdown :is(a, button):focus-visible {
+  outline-color: var(--color-focus-ring);
+  box-shadow: var(--focus-halo);
+}
+
 /* Slider. The slides lie on one another in one cell, so the slider is as tall as the
    tallest. The controls are hidden until js/hero-slider.js runs, and the text of a
    slide leaves them their room. A theme moves them with --slider-bottom. */

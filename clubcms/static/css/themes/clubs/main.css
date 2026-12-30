@@ -2234,13 +2234,7 @@ body {
   --clubs-border: 1px solid rgba(0, 0, 0, 0.1);
 }
 
-/* The outline of what is on a coloured band or on a photo */
-.block-hero-slider,
-.block-hero-banner,
-.block-hero-video {
-  --color-focus-ring: #FFFFFF;
-}
-
+/* The outline of what is on a coloured band */
 .page-home__spotlight-cta,
 .page-contact__cta-card,
 .block-cta[data-style="primary"],

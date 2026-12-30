@@ -1977,12 +1977,6 @@ body {
 }
 
 /* The outline of what is on a coloured band */
-.block-hero-slider,
-.block-hero-banner,
-.block-hero-video {
-  --color-focus-ring: #FFFFFF;
-}
-
 .page-home__spotlight-cta,
 .block-cta[data-style="primary"],
 .block-cta[data-style="gradient"],
