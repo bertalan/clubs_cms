@@ -1,4 +1,4 @@
-{% load i18n static wagtailcore_tags wagtailimages_tags %}
+{% load i18n static wagtailcore_tags wagtailimages_tags website_tags %}
 
 {% with total=self.slides|length %}
 <section class="block-hero-slider" aria-label="{% trans 'Hero slider' %}"{% if total > 1 %}
@@ -54,7 +54,7 @@
                             {% if slide.cta_link %}
                             <a href="{% pageurl slide.cta_link %}" class="btn btn-primary">{{ slide.cta_text }}</a>
                             {% elif slide.cta_url %}
-                            <a href="{{ slide.cta_url }}" class="btn btn-primary" target="_blank" rel="noopener noreferrer">{{ slide.cta_text }}</a>
+                            <a {% link_attrs slide.cta_url %} class="btn btn-primary">{{ slide.cta_text }}</a>
                             {% endif %}
                         </div>
                         {% endif %}

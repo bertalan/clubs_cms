@@ -25,6 +25,7 @@ from wagtail.models import Orderable, TranslatableMixin, Locale
 from wagtail.snippets.models import register_snippet
 
 from apps.core.theming.colour import check_typed_colours, typed_colour
+from apps.website.links import LINK_HELP, LinkField
 
 
 # ---------------------------------------------------------------------------
@@ -217,10 +218,13 @@ class NavbarItem(Orderable):
         related_name="+",
         verbose_name=_("Link page"),
     )
-    link_url = models.URLField(
+    link_url = LinkField(
         blank=True, verbose_name=_("External URL"),
         help_text=_(
-            "Full address starting with https://. Used only when no page is chosen."
+            "Used only when no page is chosen. For a page of this site, choose the page "
+            "instead: the link follows it if its address changes. The address of another "
+            "site starts with https://. An address of this site starts with /, for "
+            "example /events/."
         ),
     )
     open_new_tab = models.BooleanField(
@@ -340,12 +344,8 @@ class FooterMenuItem(Orderable):
         related_name="+",
         verbose_name=_("Link page"),
     )
-    link_url = models.URLField(
-        blank=True, verbose_name=_("External URL"),
-        help_text=_(
-            "Full address starting with https://. Used only when no page is "
-            "chosen, and it opens in a new tab."
-        ),
+    link_url = LinkField(
+        blank=True, verbose_name=_("External URL"), help_text=LINK_HELP,
     )
 
     panels = [

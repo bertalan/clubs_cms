@@ -368,7 +368,7 @@ Create and manage navigation menus:
 2. Add/edit a navbar
 3. Add **Menu items** with:
    - Label (display text)
-   - Link page (internal) or External URL
+   - Link page (internal) or External URL: the address of another site, or one of this site that starts with `/`. Prefer the page, because the link follows it if its address changes
    - Is CTA (render as a button)
 4. Assign the navbar in **Settings → Site Settings → Navigation**
 

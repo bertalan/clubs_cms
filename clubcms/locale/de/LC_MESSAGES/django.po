@@ -4558,13 +4558,28 @@ msgstr "Hat Vorrang vor dem externen Link."
 msgid "External link"
 msgstr "Externer Link"
 
-#: apps/website/blocks/content.py:72 apps/website/blocks/content.py:167
-#: apps/website/blocks/hero.py:71 apps/website/blocks/hero.py:176
-#: apps/website/blocks/hero.py:195 apps/website/blocks/hero.py:341
-msgid "Used only when no page is selected. Opens in a new tab."
+#: apps/website/links.py:18
+msgid ""
+"Used only when no page is chosen. For a page of this site, choose the page "
+"instead: the link follows it if its address changes. The address of another "
+"site starts with https:// and opens in a new tab. An address of this site "
+"starts with /, for example /events/."
 msgstr ""
-"Wird nur verwendet, wenn keine Seite ausgewählt ist. Öffnet sich in einem "
-"neuen Tab."
+"Wird nur verwendet, wenn keine Seite ausgewählt ist. Wählen Sie für eine "
+"Seite dieser Website lieber die Seite aus: Der Link stimmt dann auch, wenn "
+"sich ihre Adresse ändert. Die Adresse einer anderen Website beginnt mit "
+"https:// und öffnet sich in einem neuen Tab. Eine Adresse dieser Website "
+"beginnt mit /, zum Beispiel /veranstaltungen/."
+
+#: apps/website/links.py:24
+msgid ""
+"This address does not work here. Write https://example.com for another "
+"site, /events/ for a page of this site or #contacts for a point of the same "
+"page, without spaces."
+msgstr ""
+"Diese Adresse funktioniert hier nicht. Schreiben Sie https://example.com "
+"für eine andere Website, /veranstaltungen/ für eine Seite dieser Website "
+"oder #kontakt für eine Stelle auf derselben Seite, ohne Leerzeichen."
 
 #: apps/website/blocks/content.py:77
 msgid "Read more"
@@ -5101,10 +5116,6 @@ msgstr "Erscheint als Aufzählung, ein Punkt pro Leistung."
 #: apps/website/blocks/content.py:887
 msgid "Choose plan"
 msgstr "Tarif wählen"
-
-#: apps/website/blocks/content.py:902
-msgid "Used only when no page is selected."
-msgstr "Wird nur verwendet, wenn keine Seite ausgewählt ist."
 
 #: apps/website/blocks/content.py:907
 msgid "Recommended plan"
@@ -6240,14 +6251,13 @@ msgstr "Hero-Bereich"
 msgid "Call-to-action buttons"
 msgstr "Handlungsaufforderungs-Schaltflächen"
 
-#: apps/website/models/pages.py:200
+#: apps/website/models/pages.py:204
 msgid ""
 "A button appears only when its text is filled in. It opens the chosen page "
-"or, if no page is chosen, the external URL in a new tab."
+"or, if no page is chosen, the external URL."
 msgstr ""
 "Eine Schaltfläche erscheint nur, wenn ihr Text ausgefüllt ist. Sie öffnet "
-"die gewählte Seite oder, wenn keine Seite gewählt ist, die externe URL in "
-"einem neuen Tab."
+"die gewählte Seite oder, wenn keine Seite gewählt ist, die externe URL."
 
 #: apps/website/models/pages.py:209
 msgid "Featured content"
@@ -6866,9 +6876,15 @@ msgstr "Wenn leer, lautet die Schaltfläche „Mehr erfahren“."
 msgid "Membership button link"
 msgstr "Link der Mitgliedschafts-Schaltfläche"
 
-#: apps/website/models/pages.py:2461
-msgid "Without a link, the box shows no button."
-msgstr "Ohne Link zeigt der Kasten keine Schaltfläche."
+#: apps/website/models/pages.py:2467
+msgid ""
+"An address of this site starts with /, for example /become-a-member/. The "
+"address of another site starts with https://. Without a link, the box shows "
+"no button."
+msgstr ""
+"Eine Adresse dieser Website beginnt mit /, zum Beispiel /mitglied-werden/. "
+"Die Adresse einer anderen Website beginnt mit https://. Ohne Link zeigt der "
+"Kasten keine Schaltfläche."
 
 #: apps/website/models/pages.py:2489
 msgid "Membership box"
@@ -8113,11 +8129,18 @@ msgstr "Verlinkte Seite"
 msgid "External URL"
 msgstr "Externe URL"
 
-#: apps/website/models/snippets.py:223
-msgid "Full address starting with https://. Used only when no page is chosen."
+#: apps/website/models/snippets.py:224
+msgid ""
+"Used only when no page is chosen. For a page of this site, choose the page "
+"instead: the link follows it if its address changes. The address of another "
+"site starts with https://. An address of this site starts with /, for "
+"example /events/."
 msgstr ""
-"Vollständige Adresse, beginnend mit https://. Wird nur verwendet, wenn keine"
-" Seite gewählt ist."
+"Wird nur verwendet, wenn keine Seite ausgewählt ist. Wählen Sie für eine "
+"Seite dieser Website lieber die Seite aus: Der Link stimmt dann auch, wenn "
+"sich ihre Adresse ändert. Die Adresse einer anderen Website beginnt mit "
+"https://. Eine Adresse dieser Website beginnt mit /, zum Beispiel "
+"/veranstaltungen/."
 
 #: apps/website/models/snippets.py:227
 msgid "Open in new tab"
@@ -8196,14 +8219,6 @@ msgstr "Fußzeile"
 #: apps/website/models/snippets.py:315
 msgid "footers"
 msgstr "Fußzeilen"
-
-#: apps/website/models/snippets.py:346
-msgid ""
-"Full address starting with https://. Used only when no page is chosen, and "
-"it opens in a new tab."
-msgstr ""
-"Vollständige Adresse, beginnend mit https://. Wird nur verwendet, wenn keine"
-" Seite gewählt ist, und öffnet sich in einem neuen Tab."
 
 #: apps/website/models/snippets.py:376
 msgid "Full profile address, for example https://www.instagram.com/yourclub."
