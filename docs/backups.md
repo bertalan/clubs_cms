@@ -88,7 +88,7 @@ docker compose -f docker-compose.prod.yml up -d
 
 In place of `latest` you can write a name of the list. `latest` is the last copy of this installation, if there is one.
 
-The command first downloads everything and checks it. Then it saves the site as it is, prints how to go back, and replaces the database, all at once or not at all. If something fails later, it prints again how to go back, and you can also run the same command once more. The last two copies made before a restore stay: `--from before-restore` shows them.
+The command first downloads everything and checks it. Then it saves the site as it is, prints how to go back, and replaces the database, all at once or not at all. If something fails later, it prints again how to go back, and you can also run the same command once more. With Docker, write `docker compose -f docker-compose.prod.yml run --rm web` before the command that it prints. The last two copies made before a restore stay: `--from before-restore` shows them.
 
 ### On a new server
 
