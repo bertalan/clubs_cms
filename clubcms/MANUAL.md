@@ -148,7 +148,8 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 - **CAPTCHA provider**: `Honeypot` (default, no external service), `Cloudflare Turnstile` or
   `hCaptcha`. It works on the contact form and on the newsletter subscription.
 - **Site key** and **secret key**: copy both from the dashboard of the service, after you add
-  the domain of the site there. When you save, the site asks the service about the secret key.
+  the domain of the site there. The site does not show a saved secret key again: leave the
+  field empty to keep it. When you save, the site asks the service about the secret key.
   hCaptcha does not report a wrong one at this point, so send yourself a message from the
   contact page after every change of the keys.
 
@@ -520,7 +521,8 @@ Federation allows multiple clubs to share events and coordinate activities throu
 
 1. Go to the federation admin section
 2. Register partner clubs with their API endpoint URLs
-3. Exchange API keys (public key `pk_` and secret key `sk_`)
+3. Exchange API keys (public key `pk_` and secret key `sk_`). The site shows the secret it
+   creates only once: copy it from that page
 4. API calls are signed with HMAC-SHA256 for security
 
 ### Security

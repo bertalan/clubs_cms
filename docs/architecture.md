@@ -62,6 +62,25 @@ Secrets and addresses come from environment variables. The names are in
 Options that an editor may change, such as the theme, the logo or the payment
 providers, are in the Wagtail admin. See [site settings](content-model.md#site-settings).
 
+The key of an outside service that staff type there is a `SecretField`, from
+[`core/secret_field.py`](../clubcms/apps/core/secret_field.py). The code reads and writes
+it as a text, the database holds it encrypted, and a plain `FieldPanel` gives a form that
+never sends it back:
+
+```python
+api_token = SecretField(context="apps.website.backups", blank=True)
+```
+
+- `context` gives each use an encryption key of its own. Do not change it later, or what is
+  saved cannot be read any more.
+- An unreadable key is an empty text, so check that a key is there before you use it.
+  `is_unreadable()` tells the two cases apart.
+- A query cannot search the field. Only the filter for an empty value works.
+- Do not put the value in a message, in a log or in the arguments of a background job.
+
+What the owner of a site needs to know is in
+[operations](operations.md#keys-of-outside-services).
+
 ## Users and permissions
 
 The user model is `members.ClubUser`. Always refer to it with `get_user_model()` or

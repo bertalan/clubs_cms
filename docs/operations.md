@@ -11,7 +11,7 @@ The site reads its settings from environment variables. [`.env.prod.example`](..
 | Variable | Meaning |
 |---|---|
 | `DJANGO_SETTINGS_MODULE` | `clubcms.settings.prod` in production |
-| `SECRET_KEY` | Long random text that signs sessions and links and encrypts the secrets of [two-step verification](#two-step-verification). A new value logs everybody out and makes those secrets unreadable: see `SECRET_KEY_FALLBACKS` |
+| `SECRET_KEY` | Long random text that signs sessions and links and encrypts the secrets of [two-step verification](#two-step-verification) and the [keys of outside services](#keys-of-outside-services). A new value logs everybody out and makes both unreadable: see `SECRET_KEY_FALLBACKS` |
 | `ALLOWED_HOSTS` | Domains of the site, separated by commas. The first one is the main domain |
 | `CSRF_TRUSTED_ORIGINS` | The same domains with `https://` |
 | `DATABASE_URL` | `postgres://user:password@host:port/name`, or the same with `postgresql://`. Any other address stops the site. Percent-encode special characters in the user and the password: `@` is `%40`, `:` is `%3A`, `/` is `%2F` and `%` is `%25` |
@@ -29,7 +29,7 @@ These are optional:
 | `MEMBER_EMAIL_LANGUAGE` | Language of the notification emails for members who have not chosen one: `en`, `it`, `de`, `fr` or `es`. Default: `en`. `check` gives an error for any other value |
 | `NOTIFICATION_MAX_AGE_HOURS` | Age in hours after which a waiting notification or newsletter is no longer sent. Default: `48`. `check` gives an error for 0 or less |
 | `STAFF_TWO_STEP` | Whether who can enter the admin needs [two-step verification](#two-step-verification): `required`, `optional`, or the day from which it is required, such as `2027-02-28`. Default: `required`. `check` gives an error for any other value, and until you correct it the site requires it |
-| `SECRET_KEY_FALLBACKS` | Earlier values of `SECRET_KEY`, separated by commas. Sessions, links and two-step secrets made with them stay valid |
+| `SECRET_KEY_FALLBACKS` | Earlier values of `SECRET_KEY`, separated by commas. Sessions, links, two-step secrets and saved keys made with them stay valid |
 | `DEMO_SITE` | `true` lets superusers [replace the whole site with demo data](#demo-site) and shows visitors the theme menu. Default: off. Never on a site with real members |
 | `VULNERABILITY_CHECK` | `false` turns off the [weekly check of the installed libraries](#known-vulnerabilities). Default: on |
 | `FEDERATION_ENABLED` | `true` turns on the exchange of events with other clubs |
@@ -214,6 +214,41 @@ If you change `SECRET_KEY`, put the old value in `SECRET_KEY_FALLBACKS`. Without
 
 The accounts of the demo members (`demo_…`) cannot turn it on, because many visitors may know their password and the first one with a phone would lock out the others. They are not asked for it either, even if you give one of them access to the admin. Your own accounts follow `STAFF_TWO_STEP` as on any other site.
 
+## Keys of outside services
+
+Staff type these keys in the admin, and the database holds them encrypted:
+
+- the secret keys and the webhook secrets of Stripe, and the secrets of PayPal;
+- the secret key of the CAPTCHA and the key of the maps;
+- the access secrets of the [partner clubs](features/federation.md), in both directions.
+
+They open only with the `SECRET_KEY` in `.env`. Somebody who has a copy of the database and also `.env` can read them, so keep the two copies in different places.
+
+The other values are not encrypted, because they are not secret: the publishable key of Stripe, the client ID of PayPal, the site key of the CAPTCHA, the access keys of the partners (`pk_`). The password of the mail server and the private key of the push notifications are not in the database at all: they are in `.env`.
+
+The admin does not show a saved key again. It says that one is there and, if it is long enough, how it ends. An empty field keeps it, a new key replaces it, and the box under the field removes it. The access secret for a partner club is on the page that opens when the site creates it, and nowhere else.
+
+### When `SECRET_KEY` changes
+
+1. In `.env`, write the new value in `SECRET_KEY` and the earlier one in `SECRET_KEY_FALLBACKS`. Restart the site and the worker.
+2. In the admin, open the payment settings, the site settings and every partner club, and save each page as it is. A save encrypts the keys with the new value.
+3. The secrets of [two-step verification](#secrets) are not written again. Before you remove the earlier value, ask who uses an app to set it up again.
+
+Without the earlier value the site cannot read the keys. It works as if nobody had typed them: Stripe and PayPal are not offered, the public forms use only the protections of the site, and the exchange with the partner clubs stops. The page of each key says that you have to type it again, and the log names the field. If the CAPTCHA is on, the site settings cannot be saved until you type its key or choose `Honeypot`. The unreadable keys stay in the database, and they work again if you put the earlier value in `SECRET_KEY_FALLBACKS`.
+
+### Once, after the update that encrypts the keys
+
+The update encrypts the keys that are already saved. The copies of the database made before it still hold them as they were typed: when the site works, make a new copy and delete those. If somebody else may have read one, create new keys in Stripe, PayPal and the CAPTCHA service, and a new key and secret for every partner club.
+
+An earlier version of the code cannot read the encrypted keys. Before you go back to one, put them in clear with the present version:
+
+```bash
+python manage.py migrate website 0043
+python manage.py migrate federation 0011
+```
+
+If a key cannot be read with the present `SECRET_KEY`, the command stops, changes nothing and says which one.
+
 ## Demo site
 
 On a site where people try ClubCMS, set `DEMO_SITE=true` and restart the application and the worker. Superusers then find **Settings > Reload the demo data**, which puts the demo back as new. Visitors find a menu in the footer to try the themes: the choice stays in their browser and does not change the site. Without `DEMO_SITE` there is no menu, and an old choice has no effect.
@@ -263,6 +298,8 @@ A database copy holds personal data and the site settings: protect it like a pas
 - private files (`PRIVATE_MEDIA_ROOT`);
 - the `.env` file;
 - the TLS certificates and the web server configuration.
+
+Save `.env` too, apart from the database copy. Without its `SECRET_KEY` a restored database works, but the [keys of outside services](#keys-of-outside-services) have to be typed again, and who uses an app for two-step verification needs a reset.
 
 Save the files of the Docker installation with:
 
