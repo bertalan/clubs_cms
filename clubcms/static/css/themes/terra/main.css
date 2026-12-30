@@ -1103,7 +1103,7 @@ a:hover {
 .block-team-grid__grid {
   display: grid;
   gap: 1.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
 }
 
 .block-team-member {
@@ -1170,7 +1170,7 @@ a:hover {
 
 .block-newsletter-signup__input {
   flex: 1;
-  min-width: 180px;
+  min-width: min(100%, 180px);
   padding: 0.675rem 0.875rem;
   border: 2px solid color-mix(in srgb, currentColor 80%, transparent);
   border-radius: var(--terra-radius-sm);

@@ -561,6 +561,11 @@ h4, .h4 {
 /* --------------------------------------------------------------------------
    10. Button Base
    -------------------------------------------------------------------------- */
+/* The name of the chosen file is as long as it likes */
+input[type="file"] {
+  max-width: 100%;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -1894,6 +1899,8 @@ h4, .h4 {
 
 .page-about__main {
   display: grid;
+  /* Not wider than the page, or tabs and tables that scroll make the whole page scroll */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
 }
 
@@ -2666,7 +2673,7 @@ h4, .h4 {
 .page-board__body,
 .page-privacy__body,
 .page-transparency__body {
-  max-width: 800px;
+  max-width: min(100%, 800px);
   margin: 0 auto;
   line-height: 1.7;
 }
@@ -4434,6 +4441,12 @@ h4, .h4 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+.block-cta .btn,
+.block-pricing__cta.btn,
+.pricing-card .btn {
+  white-space: normal;
+  text-align: center;
 }
 .pricing-card__features li::before {
   content: "\2713";
@@ -7282,6 +7295,11 @@ h4, .h4 {
   display: flex;
   gap: 0.5rem;
   margin-top: auto;
+}
+@media (max-width: 767px) {
+  .aid-card__actions {
+    flex-wrap: wrap;
+  }
 }
 .aid-card__detail-label {
   pointer-events: none;
