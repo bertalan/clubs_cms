@@ -27,6 +27,7 @@ These are optional:
 | `PRIVATE_MEDIA_ROOT` | Folder for the files without a public address. Default: `private_media/` next to `manage.py`. `check` gives an error if it is inside `media/` or `staticfiles/` |
 | `MEMBER_EMAIL_LANGUAGE` | Language of the notification emails for members who have not chosen one: `en`, `it`, `de`, `fr` or `es`. Default: `en`. `check` gives an error for any other value |
 | `NOTIFICATION_MAX_AGE_HOURS` | Age in hours after which a waiting notification is no longer sent. Default: `48`. `check` gives an error for 0 or less |
+| `DEMO_SITE` | `true` lets superusers [replace the whole site with demo data](#demo-site). Default: off. Never on a site with real members |
 | `FEDERATION_ENABLED` | `true` turns on the exchange of events with other clubs |
 | `FEDERATION_OUR_CLUB_CODE`, `FEDERATION_OUR_CLUB_NAME` | Code and name that identify this club to its partners |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_ADMIN_EMAIL` | Keys and contact for browser push messages |
@@ -133,6 +134,35 @@ Superusers see the queue and the failed jobs in the admin, under Settings > Main
 
 Earlier versions needed `publish_scheduled` in cron. The worker runs it now, so remove that line from cron.
 
+## Demo site
+
+On a site where people try ClubCMS, set `DEMO_SITE=true` and restart the application and the worker. Superusers then find **Settings > Reload the demo data**, which puts the demo back as new. The page lists what will be deleted and asks for the name of the site. The same from the command line:
+
+```bash
+python manage.py reload_demo            # lists what it would delete and load
+python manage.py reload_demo --apply    # does it at once, without the worker
+```
+
+What happens, one reload at a time:
+
+1. A copy of the database goes to `backups/` inside `PRIVATE_MEDIA_ROOT`. If it fails, nothing is deleted. The copy needs `pg_dump`, which is in the Docker image; without Docker it must be in the `PATH` of the worker, in the version of the server or a newer one. Only the last three copies stay.
+2. The photos that are not on the site yet are downloaded, for at most 5 minutes. The service often refuses: the demo then has fewer photos, and the page says how many are missing.
+3. The content is deleted and loaded again in English and Italian, in one database transaction. Visitors see the old site until the end. If anything fails, the database goes back to the old site by itself, without the copy.
+4. The domain is written again as `configure_sites` does, and the indexes are rebuilt. Old images of membership cards are deleted and the cache is cleared.
+
+Superusers keep their access. The accounts of the demo members are made again, with the password in `DEMO_MEMBER_PASSWORD` if the worker has it. Nobody receives newsletters or notifications about the demo content.
+
+The page shows the progress and the result, and each step is in Reports > Site history. The details of an error are in the log of the worker. A request that the worker did not take within an hour is dropped.
+
+To undo a reload, use the copy with the steps in [Backup and restore](#backup-and-restore). With Docker, take it out of the volume first:
+
+```bash
+docker compose -f docker-compose.prod.yml cp \
+    web:/app/private_media/backups/demo_reload_DATE.sql.gz backups/
+```
+
+The copy does not have the image files. The demo photos stay on the site during a reload, so they are still there after a restore.
+
 ## Backup and restore
 
 [`deploy/backup.sh`](../clubcms/deploy/backup.sh) saves the database of the Docker installation in `backups/`, checks that the copy is complete and deletes copies older than 30 days. The deploy script calls it too. For a copy every night, add this line to cron:
@@ -200,6 +230,7 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 | `restrict_translations`, `clean_photo_uploads`, `remove_card_files` | [Once, after the update to Django 6.1.4](#once-after-the-update-to-django-614) |
 | `fixtree` | Repair the page tree |
 | `build_demo_db`, `load_demo` | Demo content, never on a real site: see [INSTALL.md](../INSTALL.md#demo-content) |
+| `reload_demo` | Put a [demo site](#demo-site) back as new |
 
 ## Tests
 

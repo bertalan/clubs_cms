@@ -21,7 +21,7 @@ class ReloadDemoForm(forms.Form):
     """The name of the site, typed by hand: nobody deletes a site with one click."""
 
     site_name = forms.CharField(
-        label=_("Name of the site"),
+        label=_("Site name"),
         widget=forms.TextInput(attrs={"autocomplete": "off"}),
     )
 

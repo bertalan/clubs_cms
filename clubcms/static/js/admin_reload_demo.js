@@ -18,7 +18,11 @@
                 var page = new DOMParser().parseFromString(html, "text/html");
                 var fresh = page.getElementById("reload-demo-status");
                 if (fresh && fresh.innerHTML !== status.innerHTML) {
+                    var hadFocus = status.contains(document.activeElement);
                     status.innerHTML = fresh.innerHTML;
+                    if (hadFocus) {
+                        status.focus();
+                    }
                 }
                 if (!fresh || fresh.hasAttribute("data-active")) {
                     window.setTimeout(check, SECONDS * 1000);

@@ -1,6 +1,7 @@
 """The button that replaces the demo site with new demo data, and its command."""
 
 import gzip
+import re
 import stat
 from datetime import timedelta
 from io import StringIO
@@ -194,6 +195,9 @@ def test_a_wrong_site_name_starts_nothing(admin, demo_site, url, name):
     field = html[html.index('id="id_site_name"') - 400 : html.index('id="id_site_name"') + 200]
     assert "autofocus" in field
     assert 'aria-invalid="true"' in field
+    (described_by,) = re.findall(r'aria-describedby="([^"]+)"', field)
+    for name in described_by.split():
+        assert f'id="{name}"' in html
 
 
 def test_the_right_name_queues_one_job(admin, superuser, demo_site, url):
