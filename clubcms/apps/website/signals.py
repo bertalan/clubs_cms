@@ -155,6 +155,7 @@ def on_news_page_published(sender, instance, **kwargs):
         async_task(
             "apps.website.services_newsletter.send_newsletter",
             newsletter.pk,
+            requested_at=timezone.now(),
             task_name=f"auto-newsletter-{newsletter.pk}",
         )
     except Exception:

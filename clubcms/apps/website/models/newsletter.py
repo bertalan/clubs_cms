@@ -157,6 +157,7 @@ class SentNewsletter(models.Model):
         ("scheduled", _("Scheduled")),
         ("sending", _("Sending")),
         ("sent", _("Sent")),
+        ("expired", _("Stopped, too old")),
     ]
 
     subject = models.CharField(
@@ -196,7 +197,9 @@ class SentNewsletter(models.Model):
         verbose_name=_("Status"),
         help_text=_(
             "Choose Scheduled to send it automatically at the date and time "
-            "below. After sending, the system sets it to Sent."
+            "below. After sending, the system sets it to Sent. If it waited too "
+            "long, for example because the server was off, the system stops it: "
+            "nobody else receives it until you send it again."
         ),
     )
     scheduled_at = models.DateTimeField(
@@ -216,6 +219,9 @@ class SentNewsletter(models.Model):
         blank=True,
         verbose_name=_("Sent at"),
     )
+    # The start, then the last address with an outcome: the age limit of a
+    # newsletter that is being sent counts from here.
+    progress_at = models.DateTimeField(null=True, blank=True, editable=False)
     sent_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,

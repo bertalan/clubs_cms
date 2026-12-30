@@ -229,6 +229,176 @@ def test_the_admin_does_not_queue_a_newsletter_that_is_being_sent(client):
 
 
 # ---------------------------------------------------------------------------
+# Age limit, for example after a stop of the worker
+# ---------------------------------------------------------------------------
+
+
+def _ago(hours):
+    return timezone.now() - timedelta(hours=hours)
+
+
+def _newsletter(created=0, **fields):
+    newsletter = NewsletterFactory(**fields)
+    # auto_now_add ignores a value given to create()
+    SentNewsletter.objects.filter(pk=newsletter.pk).update(created_at=_ago(created))
+    return newsletter
+
+
+def _status(newsletter):
+    newsletter.refresh_from_db()
+    return newsletter.status
+
+
+def _run_the_queue():
+    for job in OrmQ.objects.all():
+        send_newsletter(*job.task["args"], **job.task["kwargs"])
+        job.delete()
+
+
+def test_an_old_request_is_closed_without_sending(subscribers, mailoutbox, caplog):
+    # A job of an earlier version does not say when it was queued.
+    from_news = _newsletter(created=49)
+    from_staff = _newsletter(created=24 * 30)
+
+    send_newsletter(from_news.pk)
+    send_newsletter(from_staff.pk, requested_at=_ago(49))
+
+    assert mailoutbox == []
+    for newsletter in (from_news, from_staff):
+        assert _status(newsletter) == "expired"
+        assert not newsletter.deliveries.exists()
+        assert f"Newsletter {newsletter.pk} stopped" in caplog.text
+
+
+def test_an_old_date_is_closed_without_sending(subscribers, mailoutbox):
+    late = _newsletter(24 * 90, status="scheduled", scheduled_at=_ago(49))
+    due = _newsletter(24 * 90, status="scheduled", scheduled_at=_ago(47))
+
+    send_scheduled_newsletters()
+
+    assert (_status(late), _status(due)) == ("expired", "sent")
+    assert _addresses(mailoutbox) == _once(subscribers)
+
+
+def test_the_club_chooses_the_limit(subscribers, settings, mailoutbox):
+    settings.NOTIFICATION_MAX_AGE_HOURS = 6
+    newsletter = _newsletter(created=7)
+
+    send_newsletter(newsletter.pk)
+
+    assert _status(newsletter) == "expired"
+    assert mailoutbox == []
+
+
+def test_staff_can_send_an_old_draft_and_a_stopped_newsletter(
+    client, subscribers, mailoutbox
+):
+    client.force_login(ClubUserFactory(is_staff=True, is_superuser=True))
+    newsletters = [_newsletter(24 * 30), _newsletter(24 * 30, status="expired")]
+    listing = client.get(reverse("sentnewsletter:index")).content.decode()
+    assert "Stopped, too old" in listing
+
+    for newsletter in newsletters:
+        url = reverse("newsletter_send", args=[newsletter.pk])
+        assert url in listing
+        client.post(url)
+    _run_the_queue()
+
+    assert [_status(newsletter) for newsletter in newsletters] == ["sent", "sent"]
+    assert len(mailoutbox) == 2 * len(subscribers)
+
+
+def test_an_old_job_leaves_alone_a_newsletter_with_a_new_date(subscribers, mailoutbox):
+    newsletter = _newsletter(
+        24 * 30, status="scheduled", scheduled_at=timezone.now() + timedelta(days=7)
+    )
+
+    send_newsletter(newsletter.pk, requested_at=_ago(49))
+
+    assert _status(newsletter) == "scheduled"
+    assert mailoutbox == []
+
+
+def _send_two(newsletter):
+    """Interrupted after two addresses: the mail server does not answer any more."""
+    open_connection = EmailBackend.open
+    answers = chain([None, None], repeat(ConnectionRefusedError()))
+
+    def open_or_fail(self):
+        error = next(answers)
+        if error:
+            raise error
+        return open_connection(self)
+
+    with patch.object(EmailBackend, "open", open_or_fail):
+        send_newsletter(newsletter.pk, requested_at=timezone.now())
+
+
+def _later(hours):
+    return patch("django.utils.timezone.now", return_value=_ago(-hours))
+
+
+def test_a_short_interruption_does_not_stop_a_newsletter(subscribers, mailoutbox):
+    newsletter = _newsletter()
+    _send_two(newsletter)
+    assert len(mailoutbox) == 2
+
+    with _later(47):
+        send_scheduled_newsletters()
+
+    assert _status(newsletter) == "sent"
+    assert _addresses(mailoutbox) == _once(subscribers)
+
+
+def test_a_long_interruption_stops_a_newsletter(subscribers, mailoutbox):
+    newsletter = _newsletter()
+    _send_two(newsletter)
+
+    with _later(49):
+        send_scheduled_newsletters()
+        send_scheduled_newsletters()
+
+    assert _status(newsletter) == "expired"
+    assert newsletter.recipient_count == len(mailoutbox) == 2
+
+    # Staff decide to go on: only those who are left get it.
+    with _later(50):
+        send_newsletter(newsletter.pk, requested_at=timezone.now())
+
+    assert _status(newsletter) == "sent"
+    assert newsletter.recipient_count == len(subscribers)
+    assert _addresses(mailoutbox) == _once(subscribers)
+
+
+def test_a_mail_server_that_never_answered_stops_the_newsletter(subscribers, mailoutbox):
+    newsletter = _newsletter()
+    with patch.object(EmailBackend, "open", side_effect=ConnectionRefusedError):
+        send_newsletter(newsletter.pk)
+        with _later(30):
+            send_scheduled_newsletters()
+    assert _status(newsletter) == "sending"
+
+    with _later(49):
+        send_scheduled_newsletters()
+
+    assert _status(newsletter) == "expired"
+    assert mailoutbox == []
+
+
+def test_a_long_list_can_take_longer_than_the_limit(subscribers, settings, mailoutbox):
+    """The age counts from the last address, not from the start."""
+    newsletter = _newsletter()
+    limit = settings.Q_CLUSTER["timeout"] / 2
+    clock = "apps.website.services_newsletter.monotonic"
+
+    for hours in (0, 40, 80, 120, 160, 200):
+        with _later(hours), patch(clock, side_effect=[0, 0, limit]):
+            send_newsletter(newsletter.pk)
+
+    assert _addresses(mailoutbox) == _once(subscribers)
+
+
+# ---------------------------------------------------------------------------
 # Automatic newsletter of a news page
 # ---------------------------------------------------------------------------
 
@@ -281,6 +451,19 @@ def test_a_news_page_online_too_late_is_not_announced(news_index, settings):
     assert page.live
     assert not SentNewsletter.objects.exists()
     assert not NotificationQueue.objects.exists()
+
+
+@pytest.mark.parametrize("hours, status", [(47, "sent"), (49, "expired")])
+def test_the_newsletter_of_a_news_page_can_wait_two_days(
+    news_index, subscribers, mailoutbox, hours, status
+):
+    _news(news_index)
+
+    with _later(hours):
+        _run_the_queue()
+
+    assert SentNewsletter.objects.get().status == status
+    assert len(mailoutbox) == (len(subscribers) if status == "sent" else 0)
 
 
 def _publish_with_title(page, title):

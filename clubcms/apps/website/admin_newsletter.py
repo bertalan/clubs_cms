@@ -142,7 +142,7 @@ class SentNewsletterViewSet(ModelViewSet):
     search_fields = ["subject"]
     ordering = ["-created_at"]
     inspect_view_enabled = True
-    inspect_view_fields_exclude = ["news_key"]
+    inspect_view_fields_exclude = ["news_key", "progress_at"]
     panels = [
         FieldPanel("subject"),
         FieldPanel("category"),

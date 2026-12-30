@@ -57,6 +57,13 @@ twice:
 - If an editor sets a sent newsletter back to draft and sends it again, only the new
   subscribers get it.
 
+A newsletter that waits longer than `NOTIFICATION_MAX_AGE_HOURS` stops with the status
+"Stopped, too old" and a line in the log. The age counts from the moment somebody asked to
+send it, or from its date if it is scheduled. Once the sending has started it counts from the
+last address with an outcome, so a long list can take days, but an interruption of more than
+two days ends it. The addresses that are left keep waiting: if an editor sends the newsletter
+again, only they and the new subscribers get it.
+
 Each email has a link that unsubscribes its address, without an account. The page asks for
 a confirmation, and mail programs that offer an unsubscribe button use the same address.
 Whoever comes from the site writes the email address in a form. The answer is the same for

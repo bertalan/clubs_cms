@@ -11,6 +11,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
 from django.shortcuts import redirect
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -193,6 +194,7 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
             "apps.website.services_newsletter.send_newsletter",
             newsletter.pk,
             request.user.pk,
+            requested_at=timezone.now(),
             task_name=f"newsletter-{newsletter.pk}",
         )
 

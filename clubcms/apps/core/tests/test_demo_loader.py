@@ -68,7 +68,7 @@ def run_the_worker():
     """Everything that sends, also the jobs in the queue."""
     for job in OrmQ.objects.all():
         assert job.task["func"] == "apps.website.services_newsletter.send_newsletter"
-        send_newsletter(*job.task["args"])
+        send_newsletter(*job.task["args"], **job.task["kwargs"])
     process_notification_queue()
     send_daily_digest()
     send_scheduled_newsletters()

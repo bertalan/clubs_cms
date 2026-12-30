@@ -7,6 +7,7 @@ notes the outcome of each address; the periodic job goes on with the next batch.
 """
 
 import logging
+from datetime import timedelta
 from time import monotonic
 
 from django.conf import settings
@@ -33,20 +34,21 @@ def _deadline():
     return monotonic() + settings.Q_CLUSTER["timeout"] / 2
 
 
-def send_newsletter(newsletter_id, sent_by_id=None, deadline=None):
+def send_newsletter(newsletter_id, sent_by_id=None, deadline=None, requested_at=None):
     """
     Send the next batch of a newsletter, and start it if it is not started.
 
     Nobody gets the same newsletter twice, whether a run is interrupted, two runs
     overlap or the newsletter is sent again. Designed for
-    ``django_q.tasks.async_task``; ``sent_by_id`` is the user who asked to send.
+    ``django_q.tasks.async_task``; ``sent_by_id`` is the user who asked to send and
+    ``requested_at`` the moment, because a job can wait for days in the queue.
 
     Returns
     -------
     dict
         Addresses ``sent`` and ``failed`` in this run.
     """
-    newsletter = _start(newsletter_id, sent_by_id)
+    newsletter = _start(newsletter_id, sent_by_id, requested_at)
     if newsletter is None:
         return {"sent": 0, "failed": 0}
 
@@ -71,13 +73,16 @@ def send_newsletter(newsletter_id, sent_by_id=None, deadline=None):
             break
         if outcome:
             outcomes[outcome] += 1
+            SentNewsletter.objects.filter(pk=newsletter.pk).update(
+                progress_at=timezone.now()
+            )
 
     logger.info("Newsletter %s, this run: %s", newsletter.pk, outcomes)
     return {"sent": outcomes["sent"], "failed": outcomes["failed"]}
 
 
 @transaction.atomic
-def _start(newsletter_id, sent_by_id):
+def _start(newsletter_id, sent_by_id, requested_at):
     """Note the recipients. Returns the newsletter, or None if there is nothing to send."""
     newsletter = (
         SentNewsletter.objects.select_for_update().filter(pk=newsletter_id).first()
@@ -87,6 +92,8 @@ def _start(newsletter_id, sent_by_id):
         return None
     if newsletter.status == "sent":
         logger.warning("Newsletter %s already sent, skipping", newsletter_id)
+        return None
+    if _stopped_by_age(newsletter, requested_at):
         return None
     if newsletter.status == "sending" and newsletter.deliveries.exists():
         return newsletter
@@ -104,10 +111,53 @@ def _start(newsletter_id, sent_by_id):
         ignore_conflicts=True,
     )
     newsletter.status = "sending"
+    newsletter.progress_at = timezone.now()
     if sent_by_id:
         newsletter.sent_by_id = sent_by_id
-    newsletter.save(update_fields=["status", "sent_by_id"])
+    newsletter.save(update_fields=["status", "progress_at", "sent_by_id"])
     return newsletter
+
+
+def _stopped_by_age(newsletter, requested_at):
+    """
+    Stop a newsletter that waited longer than NOTIFICATION_MAX_AGE_HOURS.
+
+    One that is being sent ages from the last address with an outcome. So a long list
+    can take days, and an interruption counts the same before and after the start. The
+    addresses that are left keep waiting: if staff send it again, only they get it.
+    """
+    cutoff = timezone.now() - timedelta(hours=settings.NOTIFICATION_MAX_AGE_HOURS)
+    if newsletter.status == "sending":
+        waiting_since = newsletter.progress_at
+    elif newsletter.status == "scheduled":
+        waiting_since = requested_at or newsletter.scheduled_at
+    else:
+        waiting_since = requested_at
+    # A job queued by an earlier version does not have the moment of the request.
+    if (waiting_since or newsletter.created_at) >= cutoff:
+        return False
+
+    if (
+        newsletter.status == "scheduled"
+        and newsletter.scheduled_at
+        and newsletter.scheduled_at >= cutoff
+    ):
+        logger.warning(
+            "Newsletter %s: an old job was dropped, the date chosen later stays",
+            newsletter.pk,
+        )
+        return True
+
+    newsletter.status = "expired"
+    newsletter.recipient_count = newsletter.deliveries.filter(status="sent").count()
+    newsletter.save(update_fields=["status", "recipient_count"])
+    logger.warning(
+        "Newsletter %s stopped, it waited longer than %s hours: %s addresses have it",
+        newsletter.pk,
+        settings.NOTIFICATION_MAX_AGE_HOURS,
+        newsletter.recipient_count,
+    )
+    return True
 
 
 def _finish(newsletter):
