@@ -48,8 +48,10 @@ The question works without JavaScript, and the other photos sent together do not
 chosen again.
 
 Until the answer nothing is public and nothing reaches the staff. The smaller version waits,
-already without metadata, in the `held_photos` folder of the private storage. A daily job deletes
-it after one day. The metadata never stay in the file: that is not one of the choices.
+already without metadata, in the `held_photos` folder of the private storage, and only the person
+who sent the photo can use it. It is deleted as soon as that person refuses it, sends another
+photo or saves the form with it; without an answer, a daily job deletes it after one day. The
+metadata never stay in the file: that is not one of the choices.
 
 A photo that waits for approval has no public address. Only the person who sent it and the
 staff can see the preview, and for a cover image also whoever may edit its page in the admin.
