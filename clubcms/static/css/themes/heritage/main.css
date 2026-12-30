@@ -21,6 +21,7 @@
   --color-text-primary: #1a1a1a;
   --color-text-muted: #555555;
   --color-border: rgba(30, 58, 95, 0.35);
+  --color-border-control: var(--club-border-control, rgba(30, 58, 95, 0.55));
   --color-surface-muted: #FAF8F5;
 
   /* What is written on each colour, and the colour as it writes on the page */
@@ -34,8 +35,8 @@
   --color-link-hover: var(--color-secondary-ink);
 
   --footer-bg: var(--color-primary);
-  --footer-fg: color-mix(in srgb, var(--color-on-primary) 85%, transparent);
-  --footer-link: color-mix(in srgb, var(--color-on-primary) 75%, transparent);
+  --footer-fg: var(--club-on-primary, color-mix(in srgb, var(--color-on-primary) 85%, transparent));
+  --footer-link: var(--club-on-primary, color-mix(in srgb, var(--color-on-primary) 75%, transparent));
   --footer-muted: var(--club-on-primary, #96A4B7);
 
   /* ── Font stacks ── */
@@ -177,21 +178,21 @@ a:hover {
   font-family: 'Playfair Display', serif;
   font-size: 1.375rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .site-nav__logo span {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 
 .site-nav__links {
   display: none;
   gap: 2rem;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
 }
 
 .site-nav__links a {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
   font-size: 0.9rem;
   font-weight: 600;
   transition: color var(--heritage-transition);
@@ -199,7 +200,7 @@ a:hover {
 
 .site-nav__links a:hover,
 .site-nav__links a.active {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 
 .site-nav .site-nav__cta {
@@ -218,7 +219,7 @@ a:hover {
 }
 
 .site-nav__toggle {
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 @media (min-width: 768px) {
@@ -288,11 +289,11 @@ a:hover {
 
 .site-footer__list a:hover,
 .site-footer__address a:hover {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 
 .site-footer__label {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
   font-size: 0.8rem;
   font-variant: small-caps;
   letter-spacing: 0.03em;
@@ -321,7 +322,7 @@ a:hover {
 
 .site-footer__social a:hover {
   border-color: var(--color-secondary);
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
   background: rgba(255, 255, 255, 0.05);
 }
 
@@ -331,7 +332,7 @@ a:hover {
   transition: all var(--heritage-transition);
 }
 .site-footer__feeds a:hover {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 
 /* --------------------------------------------------------------------------
@@ -377,7 +378,7 @@ a:hover {
 .block-hero-video__overlay {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--color-primary) 70%, transparent);
+  background: color-mix(in srgb, var(--color-photo-veil) 70%, transparent);
   z-index: 1;
 }
 
@@ -463,7 +464,7 @@ a:hover {
 .block-hero-banner .btn-secondary:hover,
 .block-hero-video .btn-secondary:hover {
   background: #fff;
-  color: var(--color-primary);
+  color: var(--color-primary-on-white);
 }
 
 /* --------------------------------------------------------------------------
@@ -589,14 +590,14 @@ a:hover {
 
 .home-partners__card {
   background: var(--color-surface-alt);
-  border: 1px solid rgba(212, 175, 55, 0.45);
+  border: 1px solid var(--color-secondary-ink);
   box-shadow: var(--heritage-shadow);
   transition: transform var(--heritage-transition), box-shadow var(--heritage-transition), border-color var(--heritage-transition);
 }
 
 .home-partners__card:hover {
   transform: translateY(-4px);
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-ink);
   box-shadow: var(--heritage-shadow-lg);
 }
 
@@ -630,6 +631,12 @@ a:hover {
   letter-spacing: 0.08em;
 }
 
+/* The focus mark on the main colour of a club has the colour of the text there */
+.site-nav :focus-visible,
+.site-footer :focus-visible {
+  outline-color: var(--club-on-primary, var(--color-focus-ring));
+}
+
 /* Partner-card visual — heritage */
 .partner-card__visual {
   background:
@@ -638,9 +645,9 @@ a:hover {
   background-color: var(--color-primary);
 }
 
-.partner-card:nth-child(4n+2) .partner-card__visual { background-color: #2c1810; }
-.partner-card:nth-child(4n+3) .partner-card__visual { background-color: #4a1a2a; }
-.partner-card:nth-child(4n+4) .partner-card__visual { background-color: #2a3a2a; }
+.partner-card:nth-child(4n+2) .partner-card__visual { background-color: #2c1810; --partner-ink: #fff; }
+.partner-card:nth-child(4n+3) .partner-card__visual { background-color: #4a1a2a; --partner-ink: #fff; }
+.partner-card:nth-child(4n+4) .partner-card__visual { background-color: #2a3a2a; --partner-ink: #fff; }
 
 .partner-card__logo-img {
   filter: drop-shadow(0 4px 12px rgba(0,0,0,0.3));
@@ -924,7 +931,7 @@ a:hover {
 
 .block-cta[data-style="primary"] h2,
 .block-cta[data-style="primary"] h3 {
-  color: #fff;
+  color: inherit;
 }
 
 .block-cta__title {
@@ -1184,12 +1191,13 @@ a:hover {
   border-radius: var(--heritage-radius);
   text-align: center;
   background: var(--color-primary);
+  --color-focus-ring: var(--color-on-primary);
   color: var(--color-on-primary);
 }
 
 .block-newsletter-signup h2,
 .block-newsletter-signup h3 {
-  color: #fff;
+  color: inherit;
 }
 
 .block-newsletter-signup__form {
@@ -1205,10 +1213,10 @@ a:hover {
   flex: 1;
   min-width: 200px;
   padding: 0.75rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid color-mix(in srgb, currentColor 80%, transparent);
   border-radius: var(--heritage-radius);
   background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  color: inherit;
   font-size: 1rem;
 }
 
@@ -1229,7 +1237,8 @@ a:hover {
 }
 
 .block-newsletter-signup__btn:hover {
-  background: #E5C44A;
+  background: var(--club-secondary, #E5C44A);
+  color: var(--color-on-secondary);
 }
 
 /* --------------------------------------------------------------------------
@@ -1589,7 +1598,7 @@ a:hover {
 .block-section[data-bg="alt"]         { background: var(--color-surface-alt); }
 .block-section[data-bg="primary"]     { background: var(--color-primary); color: var(--color-on-primary); }
 .block-section[data-bg="primary"] h2,
-.block-section[data-bg="primary"] h3  { color: #fff; }
+.block-section[data-bg="primary"] h3  { color: inherit; }
 
 .block-section[data-padding="sm"]     { padding: 2rem 0; }
 .block-section[data-padding="md"]     { padding: 3.5rem 0; }
@@ -1748,7 +1757,7 @@ a:hover {
    Places pages – Heritage overrides
    -------------------------------------------------------------------------- */
 .place-card {
-  border: var(--heritage-gold-border);
+  border: 1px solid var(--color-secondary-ink);
   border-radius: var(--heritage-radius);
   box-shadow: var(--heritage-shadow);
 }
@@ -1847,6 +1856,7 @@ a:hover {
   --color-text-primary: #F0E6D3;
   --color-text-muted: #B8AB93;
   --color-border: rgba(240, 230, 211, 0.25);
+  --color-border-control: var(--club-border-control, rgba(240, 230, 211, 0.46));
   --color-focus-ring: #E5C44A;
 
   --color-primary-ink: var(--club-primary-ink, #F0E6D3);
@@ -1900,7 +1910,7 @@ a:hover {
 .block-card__badge { display: inline-block; background: var(--color-primary); color: var(--color-on-primary); padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; position: absolute; top: 0.75rem; left: 0.75rem; border-radius: var(--radius, 4px); z-index: 1; }
 .block-card { position: relative; }
 
-.block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark, var(--color-accent, #333))); color: var(--color-on-primary); }
+.block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-accent-band)); color: var(--color-on-primary); }
 .block-cta[data-style="gradient"] .btn { background: #fff; color: var(--color-primary-on-white); }
 
 /* ==========================================================================
@@ -2046,7 +2056,7 @@ a:hover {
   width: 100%;
   padding: 0.875rem 1rem;
   background: var(--color-surface-alt);
-  border: 1px solid rgba(128, 128, 128, 0.25);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--heritage-radius);
   color: var(--color-text-primary);
   font-size: 1rem;
@@ -2095,7 +2105,7 @@ a:hover {
   border: 1px solid rgba(34, 197, 94, 0.2);
   border-radius: var(--heritage-radius);
   text-align: center;
-  color: #16A34A;
+  color: var(--color-success-ink);
 }
 
 .page-contact__submit {
@@ -2401,11 +2411,11 @@ a:hover {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 .site-nav__dropdown-menu a {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
 }
 .site-nav__dropdown-menu a:hover {
   background: rgba(200, 169, 110, 0.08);
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 .site-nav__dropdown-divider {
   border-top: 1px solid var(--heritage-border, #c8a96e);
@@ -2413,13 +2423,13 @@ a:hover {
 }
 /* Language switcher */
 .site-nav__lang-toggle {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
   border-color: var(--heritage-border, #c8a96e);
   border-radius: 0;
 }
 .site-nav__lang-toggle:hover,
 .site-nav__lang-toggle:focus-visible {
-  color: #fff;
+  color: var(--color-on-primary);
   background: rgba(200, 169, 110, 0.12);
   border-color: var(--heritage-border, #c8a96e);
 }
@@ -2430,15 +2440,15 @@ a:hover {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 .site-nav__lang-menu .site-nav__lang-link {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
 }
 .site-nav__lang-menu .site-nav__lang-link:hover,
 .site-nav__lang-menu .site-nav__lang-link:focus-visible {
   background: rgba(200, 169, 110, 0.12);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 .site-nav__lang-menu .site-nav__lang-link.active {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 .auth-card {
   border-width: 2px;
@@ -2931,7 +2941,7 @@ a:hover {
 .register-form select,
 .register-form textarea {
   border-radius: var(--heritage-radius-sm);
-  border-color: rgba(212, 175, 55, 0.4);
+  border-color: var(--color-border-control);
 }
 
 .register-form input:focus,
@@ -3187,14 +3197,14 @@ a:hover {
 .page-profile__info {
   flex: 1;
   min-width: 0;
-  color: #FFFFFF;
+  color: var(--color-on-primary);
 }
 
 .page-profile__name {
   font-family: 'Playfair Display', Georgia, serif;
   font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 700;
-  color: #FFFFFF;
+  color: var(--color-on-primary);
   margin: 0 0 0.75rem 0;
 }
 
@@ -3218,7 +3228,7 @@ a:hover {
   font-family: 'Lora', Georgia, serif;
   font-size: 0.875rem;
   font-style: italic;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.8));
   margin: 0;
 }
 
@@ -4026,7 +4036,7 @@ a:hover {
 }
 .contribution-card {
   background: var(--color-surface-alt);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--color-border-control);
   border-radius: 4px;
   transition: all 0.3s ease;
 }
@@ -4051,7 +4061,7 @@ a:hover {
 }
 .dark-mode .contribution-card {
   background: var(--color-surface);
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: var(--color-border-control);
 }
 .dark-mode .contribution-card__note {
   background: rgba(255, 255, 255, 0.05);
