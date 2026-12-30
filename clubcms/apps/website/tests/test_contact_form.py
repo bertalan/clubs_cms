@@ -450,22 +450,16 @@ def photo_of(html):
     return re.search(r"<img[^>]*>", between)[0]
 
 
-def test_the_photo_is_shown_under_the_title_with_its_description(show):
-    photo = ImageFactory(title="IMG_2041.jpg", description='Bikes at the "Garda" lake')
-
-    tag = photo_of(show(photo))
+@pytest.mark.parametrize("description", ['Bikes at the "Garda" lake', ""])
+def test_the_photo_is_shown_under_the_title_as_decoration(show, description):
+    """One description serves every language, so the page never reads it out."""
+    html = show(ImageFactory(title="IMG_2041.jpg", description=description))
+    tag = photo_of(html)
 
     assert 'class="page-contact__cover-image"' in tag
-    assert 'alt="Bikes at the &quot;Garda&quot; lake"' in tag
+    assert 'alt=""' in tag
     assert re.search(r'src="[^"]*fill-1200x500[^"]*"', tag)
     assert re.search(r'width="\d+"', tag) and re.search(r'height="\d+"', tag)
-
-
-def test_a_photo_without_a_description_has_an_empty_alt(show):
-    html = show(ImageFactory(title="IMG_2041.jpg", description=""))
-
-    assert 'alt=""' in photo_of(html)
-    assert 'alt="IMG_2041.jpg"' not in html
 
 
 def test_without_a_photo_there_is_no_box_for_it(show):
