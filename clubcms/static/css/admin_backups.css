@@ -8,7 +8,24 @@
   margin-block-end: 2.5rem;
 }
 
+/* The names of the places are longer than the screen of a phone. */
+.backups .w-field,
+.backups select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+/* In the notices Wagtail sets the size of the icons. */
+.backups p > .icon,
+.backups__table .icon {
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.25rem;
+  vertical-align: -0.125em;
+}
+
 .backups__cloud {
+  min-width: 0;
   margin-block: 1.5rem;
   padding: 1rem;
   border: 1px solid var(--w-color-border-field-default);
@@ -49,6 +66,10 @@
   font-size: 1.5rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
+}
+
+.backups__sheet dl {
+  margin-block-end: 1rem;
 }
 
 .backups__sheet dl > div {

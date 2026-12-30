@@ -36,12 +36,13 @@
                     later();
                     return;
                 }
-                // The new row. What somebody is typing in the form stays.
-                var table = document.getElementById("backups-history");
-                var newTable = page.getElementById("backups-history");
-                if (table && newTable) {
-                    table.parentNode.replaceWith(newTable.parentNode);
-                }
+                status.removeAttribute("data-active");
+                // The new row, and the button for one more copy. What somebody is typing in
+                // the form of the settings stays.
+                document.getElementById("backups-start").replaceWith(page.getElementById("backups-start"));
+                document.getElementById("backups-history").parentNode.replaceWith(
+                    page.getElementById("backups-history").parentNode
+                );
             })
             .catch(later);
     }

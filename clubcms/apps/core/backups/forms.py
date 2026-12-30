@@ -14,7 +14,24 @@ THIS_COMPUTER = ("localhost", "127.0.0.1", "::1")
 CONFIRMED_BY = 8  # characters at the end of the recovery key
 
 
+class LinkedField(forms.BoundField):
+    """Wagtail links a field to its help only. This one is linked to its error too."""
+
+    @property
+    def error_id(self):
+        return f"{self.id_for_label}-errors"
+
+    def as_widget(self, widget=None, attrs=None, only_initial=False):
+        attrs = dict(attrs or {})
+        if self.errors:
+            ids = [attrs.get("aria-describedby"), self.error_id]
+            attrs["aria-describedby"] = " ".join(filter(None, ids))
+        return super().as_widget(widget, attrs, only_initial)
+
+
 class BackupSettingsForm(forms.ModelForm):
+    bound_field_class = LinkedField
+
     class Meta:
         model = BackupSettings
         fields = [
@@ -122,6 +139,8 @@ class BackupSettingsForm(forms.ModelForm):
 
 
 class ConfirmKeyForm(forms.Form):
+    bound_field_class = LinkedField
+
     """Who has not written the key down cannot type how it ends."""
 
     ending = forms.CharField(

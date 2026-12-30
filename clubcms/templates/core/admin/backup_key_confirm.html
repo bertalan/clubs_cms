@@ -22,7 +22,7 @@
     <p>{% trans "The site does not show the key again. If you do not have it, go back to the page of the backups and create another one." %}</p>
     <form method="post" novalidate>
         {% csrf_token %}
-        {% formattedfield form.ending %}
+        {% formattedfield form.ending error_message_id=form.ending.error_id %}
         <div class="backups__buttons">
             <button type="submit" class="button">{% trans "I have the key in a safe place" %}</button>
             <a href="{% url 'backups' %}" class="button button-secondary">{% trans "Back to the backups" %}</a>

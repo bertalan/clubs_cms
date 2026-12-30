@@ -104,6 +104,13 @@ def test_opening_the_page_starts_nothing(admin):
     assert admin.get(reverse("backups_start")).status_code == 405
 
 
+def test_the_script_waits_for_the_page(admin):
+    """Wagtail puts it before the content, so without ``defer`` it finds nothing."""
+    for html in (page(admin), admin.post(reverse("backups_new_key")).content.decode()):
+        (tag,) = re.findall(r"<script[^>]*admin_backups[^>]*>", html)
+        assert " defer" in tag
+
+
 # ── The settings ───────────────────────────────────────────────────────────
 
 
@@ -148,7 +155,9 @@ def test_a_wrong_value_is_explained_next_to_its_field(admin, field, value):
     tag = re.search(rf'<(?:input|select)[^>]*id="id_{field}"[^>]*>', html)[0]
     assert f'href="#id_{field}"' in html
     assert 'aria-invalid="true"' in tag and "autofocus" in tag
-    for name in re.search(r'aria-describedby="([^"]+)"', tag)[1].split():
+    described_by = re.search(r'aria-describedby="([^"]+)"', tag)[1].split()
+    assert f"id_{field}-errors" in described_by
+    for name in described_by:
         assert f'id="{name}"' in html
     assert BackupSettings.load().keep == 4
 

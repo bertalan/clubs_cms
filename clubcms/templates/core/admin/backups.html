@@ -26,26 +26,28 @@
         <div id="backups-status" role="status" tabindex="-1"{% if active %} data-active{% endif %}>
             {% include "core/admin/backups_status.html" %}
         </div>
-        {% if not active %}
-        <form action="{% url 'backups_start' %}" method="post">
-            {% csrf_token %}
-            <button type="submit" class="button">{% trans "Make a copy now" %}</button>
-        </form>
-        {% endif %}
+        <div id="backups-start">
+            {% if not active %}
+            <form action="{% url 'backups_start' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="button">{% trans "Make a copy now" %}</button>
+            </form>
+            {% endif %}
+        </div>
     </section>
 
     <section aria-labelledby="backups-settings">
         <h2 id="backups-settings">{% trans "Where and when" %}</h2>
         <form method="post" novalidate>
             {% csrf_token %}
-            {% for field in form.general_fields %}{% formattedfield field %}{% endfor %}
+            {% for field in form.general_fields %}{% formattedfield field error_message_id=field.error_id %}{% endfor %}
             <fieldset class="backups__cloud">
                 <legend>{% trans "Cloud storage (S3)" %}</legend>
                 <p>{% trans "Many services work like Amazon S3, for example Backblaze B2, Cloudflare R2, Wasabi, Scaleway and Hetzner. Fill in this part only if you use one of them. Everything is encrypted before it leaves the server." %}</p>
                 {% if not backup_settings.recovery_key %}
                 <p>{% blocktrans trimmed %}Before you choose the cloud storage above, <a href="#backups-key">create the recovery key</a>.{% endblocktrans %}</p>
                 {% endif %}
-                {% for field in form.cloud_fields %}{% formattedfield field %}{% endfor %}
+                {% for field in form.cloud_fields %}{% formattedfield field error_message_id=field.error_id %}{% endfor %}
             </fieldset>
             <div class="backups__buttons">
                 <button type="submit" class="button">{% trans "Save" %}</button>
@@ -92,5 +94,5 @@
 
 {% block extra_js %}
     {{ block.super }}
-    <script src="{% static 'js/admin_backups.js' %}"></script>
+    <script src="{% static 'js/admin_backups.js' %}" defer></script>
 {% endblock %}
