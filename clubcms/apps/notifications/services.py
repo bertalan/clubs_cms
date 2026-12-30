@@ -26,6 +26,7 @@ from django.utils.translation import override
 
 from .models import (
     NOTIFICATION_PREFERENCE_MAP,
+    STAFF_TASK,
     NotificationQueue,
     PushSubscription,
     UnsubscribeToken,
@@ -49,7 +50,12 @@ def check_user_preference(user, notification_type, channel):
     1. Master channel switch (``email_notifications`` / ``push_notifications``).
     2. Per-type preference field from ``NOTIFICATION_PREFERENCE_MAP``. For a type
        without a field, whether the person used the unsubscribe link.
+
+    A task for staff does not depend on preferences.
     """
+    if notification_type == STAFF_TASK:
+        return True
+
     # Master switch
     if channel == "email" and not getattr(user, "email_notifications", True):
         return False
@@ -71,14 +77,14 @@ def check_user_preference(user, notification_type, channel):
 
 
 def _email_count_today(user):
-    """Number of email notifications sent to *user* in the current day."""
+    """Emails sent to *user* in the current day, without the tasks for staff."""
     today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
     return NotificationQueue.objects.filter(
         recipient=user,
         channel="email",
         status="sent",
         sent_at__gte=today_start,
-    ).count()
+    ).exclude(notification_type=STAFF_TASK).count()
 
 
 def _push_count_last_hour(user):
@@ -182,7 +188,7 @@ def create_notification(
     for user in recipients:
         # Determine effective scheduling based on digest preference
         effective_scheduled = scheduled_for
-        if effective_scheduled is None and hasattr(user, "digest_frequency"):
+        if effective_scheduled is None and notification_type != STAFF_TASK:
             digest = getattr(user, "digest_frequency", "immediate")
             if digest == "daily":
                 # Schedule for next digest window (processed by daily digest task)
@@ -288,13 +294,17 @@ def build_email_html(notification):
     """
     context = {
         "notification": notification,
-        "unsubscribe_url": get_unsubscribe_url(
-            notification.recipient, notification.notification_type
-        ),
+        "unsubscribe_url": _unsubscribe_url_of(notification),
         "site_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
         "base_url": getattr(settings, "WAGTAILADMIN_BASE_URL", ""),
     }
     return render_to_string("notifications/emails/single.html", context)
+
+
+def _unsubscribe_url_of(notification):
+    if notification.notification_type == STAFF_TASK:
+        return ""
+    return get_unsubscribe_url(notification.recipient, notification.notification_type)
 
 
 def build_digest_html(user, notifications):
@@ -327,13 +337,14 @@ def send_email_notification(notification):
     """
     Send a single email notification.
 
-    Respects the rate limit of 5 emails per user per day.
+    Respects the rate limit of 5 emails per user per day, except for the tasks of staff.
     On success sets ``status='sent'``; on failure sets ``status='failed'``.
     """
     user = notification.recipient
 
     # Rate limit: max 5 emails/day
-    if _email_count_today(user) >= 5:
+    is_task = notification.notification_type == STAFF_TASK
+    if not is_task and _email_count_today(user) >= 5:
         notification.status = "skipped"
         notification.error_message = "Rate limit: max 5 emails/day exceeded"
         notification.save(update_fields=["status", "error_message"])
@@ -348,7 +359,7 @@ def send_email_notification(notification):
     try:
         with override(get_email_language(user)):
             html_body = build_email_html(notification)
-            unsubscribe_url = get_unsubscribe_url(user, notification.notification_type)
+            unsubscribe_url = _unsubscribe_url_of(notification)
         text_body = strip_tags(notification.body)
 
         msg = EmailMultiAlternatives(
@@ -359,7 +370,9 @@ def send_email_notification(notification):
             headers={
                 "List-Unsubscribe": f"<{unsubscribe_url}>",
                 "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-            },
+            }
+            if unsubscribe_url
+            else None,
         )
         msg.attach_alternative(html_body, "text/html")
         msg.send(fail_silently=False)

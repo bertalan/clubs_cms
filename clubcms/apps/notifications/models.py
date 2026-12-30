@@ -27,6 +27,10 @@ from wagtail.models import Page
 # Notification type choices
 # ---------------------------------------------------------------------------
 
+# A decision that waits for the staff. It is work, not news: it leaves at once, whatever
+# the person chose for the notifications, and has no unsubscribe link.
+STAFF_TASK = "staff_task"
+
 NOTIFICATION_TYPE_CHOICES = [
     # Content notifications
     ("news_published", _("News published")),
@@ -54,6 +58,7 @@ NOTIFICATION_TYPE_CHOICES = [
     ("payment_expired", _("Payment expired")),
     ("registration_cancelled", _("Registration cancelled")),
     ("waitlist_promoted", _("Promoted from waitlist")),
+    (STAFF_TASK, _("Task for staff")),
 ]
 
 CHANNEL_CHOICES = [

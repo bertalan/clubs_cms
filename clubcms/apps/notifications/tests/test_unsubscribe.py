@@ -9,6 +9,7 @@ from apps.factories import ClubUserFactory
 from apps.notifications.models import (
     NOTIFICATION_PREFERENCE_MAP,
     NOTIFICATION_TYPE_CHOICES,
+    STAFF_TASK,
     UnsubscribeToken,
 )
 from apps.notifications.services import (
@@ -21,7 +22,7 @@ from apps.notifications.services import (
 pytestmark = pytest.mark.django_db
 
 
-@pytest.mark.parametrize("kind", dict(NOTIFICATION_TYPE_CHOICES))
+@pytest.mark.parametrize("kind", set(dict(NOTIFICATION_TYPE_CHOICES)) - {STAFF_TASK})
 def test_the_link_turns_off_every_type(client, kind):
     member = ClubUserFactory(partner_updates=True)
     assert check_user_preference(member, kind, "email")
