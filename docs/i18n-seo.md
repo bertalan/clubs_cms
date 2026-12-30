@@ -84,8 +84,14 @@ code repeats it on the translations:
   next save the privacy of the original.
 
 `python manage.py restrict_translations` lists the translations more public than their
-original page, and the originals more public than a translation. With `--apply` it
-restricts the translations.
+original page. With `--apply` it restricts them.
+
+It never changes the pages on these lines. Check them by hand, and restrict them in the
+admin if they must not be public:
+
+- `original more public, not changed`: a translation is restricted and its original is not.
+- `to check by hand, original not known`: a version of a restricted page is more public, and
+  nothing in the database says which of the two is the original.
 
 ## Addresses
 

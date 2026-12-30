@@ -283,5 +283,31 @@ def test_command_lists_then_fixes_and_runs_twice(tree, board):
 
 def test_command_reports_an_original_more_public_than_its_translation(tree):
     restrict(tree["section_it"])
-    assert tree["section"].url in run("--apply")
+    output = run("--apply")
+    assert f"original more public, not changed: {tree['section'].url}" in output
+    assert tree["child"].url not in output  # below its section
+    assert "Pages to check by hand: 1" in output
     assert rules(tree["section"]) == []
+
+
+@pytest.mark.parametrize("restricted", ["page", "section"])
+def test_command_reports_a_copy_without_a_record_of_its_original(tree, restricted):
+    """Nobody can tell which one was translated: maybe the restricted one was."""
+    page = tree["home"].add_child(instance=AboutPage(title="Coded", slug="tp-coded"))
+    page_it = page.copy_for_translation(Locale.objects.get(language_code="it"))
+    page_it, section_it = Page.objects.filter(
+        pk__in=(page_it.pk, tree["section_it"].pk)
+    ).order_by("-pk")
+    page_it.move(section_it, pos="last-child")
+    page_it = Page.objects.get(pk=page_it.pk)
+    restrict(page_it if restricted == "page" else tree["section_it"])
+
+    for output in (run(), run("--apply")):
+        assert f"to check by hand, original not known: {page.url}" in output
+    assert rules(page) == []
+
+
+def test_command_says_nothing_about_pages_equally_restricted(tree):
+    restrict(tree["section_it"])
+    restrict(tree["section"])
+    assert "by hand" not in run()

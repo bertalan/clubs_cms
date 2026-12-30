@@ -65,6 +65,8 @@ TRANSLATION_KEYS = {
     "event_franciacorta": _tk("event_franciacorta"),
     "event_children": _tk("event_children"),
     "event_garda": _tk("event_garda"),
+    "event_taleggio": _tk("event_taleggio"),
+    "event_safety": _tk("event_safety"),
     # Places
     "place_hq": _tk("place_hq"),
     "place_colosseum": _tk("place_colosseum"),

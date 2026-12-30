@@ -9,6 +9,7 @@ of the author until ``PhotoUpload.position_confirm_by``.
 import logging
 
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.db.models import Min, Q
 from django.utils import timezone
 from django.utils.formats import date_format
@@ -39,27 +40,43 @@ def authors_to_ask(author_ids=()):
     """
     Active authors with a position to confirm who have not received the notice.
 
+    An email that failed or was skipped told nobody. Who turned emails off has
+    the notice on the site.
+
     ``author_ids`` adds authors of positions that are not in the database yet.
     """
     waiting = PhotoUpload.objects.filter(position_confirm_by__gte=timezone.localdate())
-    told = NotificationQueue.objects.filter(notification_type=NOTICE)
+    notices = NotificationQueue.objects.filter(notification_type=NOTICE)
+    emails = notices.filter(channel="email", status__in=("pending", "sent"))
     return (
         get_user_model()
         .objects.filter(
             Q(pk__in=waiting.values("uploaded_by")) | Q(pk__in=author_ids),
             is_active=True,
         )
-        .exclude(pk__in=told.values("recipient"))
+        .exclude(pk__in=emails.values("recipient"))
+        .exclude(
+            email_notifications=False,
+            pk__in=notices.filter(channel="in_app").values("recipient"),
+        )
         .order_by("pk")
     )
 
 
+@transaction.atomic
 def ask_author(author):
     """
     Send one notice, whatever the number of photos, without any position.
 
     In the language of the author's emails, not of the command that calls it.
+    Return the status of the email, or None if the author turned emails off.
+
+    In one transaction: a run stopped while it sends leaves no email that looks
+    as if it still waits, and the next run asks this author again.
     """
+    channels = ["email"]
+    if not author.notifications.filter(notification_type=NOTICE, channel="in_app").exists():
+        channels.append("in_app")
     deadline = PhotoUpload.objects.filter(
         uploaded_by=author, position_confirm_by__gte=timezone.localdate()
     ).aggregate(first=Min("position_confirm_by"))["first"]
@@ -83,13 +100,16 @@ def ask_author(author):
                 else ""
             ),
             recipients=[author],
-            channels=["email", "in_app"],
+            channels=channels,
             scheduled_for=timezone.now(),  # not in a digest: there is a deadline
         )
     # Delivered here, because no schedule processes the notification queue.
+    result = None
     for notice in notices:
         if notice.channel == "email":
             send_email_notification(notice)
+            result = notice.status
         else:
             notice.status, notice.sent_at = "sent", timezone.now()
             notice.save(update_fields=["status", "sent_at"])
+    return result

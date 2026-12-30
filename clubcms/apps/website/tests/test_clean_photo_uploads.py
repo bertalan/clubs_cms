@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from django.core import mail
 from django.core.files.base import ContentFile
+from django.core.mail import EmailMultiAlternatives
 from django.core.management import CommandError, call_command
 from django.utils import timezone, translation
 from django.utils.formats import date_format
@@ -269,6 +270,77 @@ def test_position_of_a_waiting_photo_is_kept_for_its_author_too(clean):
     assert upload.is_pending and upload.file
 
 
+def _staff_image(content=None, name="IMG_0001.jpg", **kwargs):
+    return ImageFactory(file=ContentFile(content or tagged_photo(), name), **kwargs)
+
+
+def _file_of(image):
+    image.refresh_from_db()
+    return image.file.path
+
+
+def test_dry_run_only_lists_the_images_of_the_staff(clean):
+    image = _staff_image(title="Mario Rossi")
+    before = Path(image.file.path).read_bytes()
+
+    output = clean()
+
+    (line,) = [text for text in output.splitlines() if text.startswith("Image ")]
+    assert line == f"Image {image.pk}: position in the public file, clean the file"
+    assert "Other public images with a position in the file: 1" in output
+    assert "Nothing was changed. Run with --apply to do it." in output
+    assert not [text for text in ("Mario Rossi", "45.5", "9.25") if text in output]
+    assert Path(image.file.path).read_bytes() == before
+
+
+def test_image_of_the_staff_is_cleaned_and_nobody_is_asked(clean):
+    image = _staff_image(uploaded_by_user=ClubUserFactory(is_staff=True))
+    old, untouched = Path(image.file.path), ImageFactory()
+    rendition = Path(image.get_rendition("max-10x10").file.path)
+
+    output = clean("--apply")
+
+    assert "Other public images with a position in the file: 1" in output
+    assert "Authors to ask: 0" in output
+    image.refresh_from_db()
+    with image.file.open("rb") as photo:
+        assert not has_gps(photo)
+    assert not old.exists() and not rendition.exists()
+    assert (image.width, image.height) == (20, 40)
+    assert Path(untouched.file.path).exists()
+    assert not PhotoUpload.objects.exists() and not mail.outbox
+    assert not NotificationQueue.objects.exists()
+
+    assert "Nothing to clean" in clean("--apply")
+
+
+def test_photo_of_a_deleted_member_is_cleaned(clean):
+    upload = _older_upload(is_approved=True)
+    image = upload.image
+    upload.uploaded_by.delete()  # and the record with it, not the public image
+
+    clean("--apply")
+
+    image.refresh_from_db()
+    with image.file.open("rb") as photo:
+        assert not has_gps(photo)
+
+
+def test_image_of_the_staff_that_cannot_be_cleaned_is_reported(clean, settings):
+    image = _staff_image()
+    other = _staff_image(tagged_photo("PNG"), "small.png")
+    settings.PHOTO_MAX_PIXELS = 1000  # 800 pixels are too many for a PNG only
+
+    for output in (clean(), clean("--apply")):
+        assert f"Image {image.pk}: position in the public file, clean the file" in output
+        assert (
+            f"Image {other.pk}: position in the public file, cannot be cleaned, "
+            "replace it by hand"
+        ) in output
+    assert not has_gps(io.BytesIO(Path(_file_of(image)).read_bytes()))
+    assert has_gps(io.BytesIO(Path(_file_of(other)).read_bytes()))
+
+
 # ---------------------------------------------------------------------------
 # The notice to the authors
 # ---------------------------------------------------------------------------
@@ -319,6 +391,96 @@ def test_the_notice_has_the_language_of_the_member_emails(clean, settings):
     in_app = NotificationQueue.objects.get(channel="in_app")
     assert deadline in in_app.body
     assert "/it/" in in_app.url and in_app.url.endswith("/my-uploads/")
+
+
+def _email_fails(author, monkeypatch):
+    def refuse(*args, **kwargs):
+        raise OSError("the mail server is down")
+
+    monkeypatch.setattr(EmailMultiAlternatives, "send", refuse)
+
+
+def _five_emails_today(author, monkeypatch):
+    for _ in range(5):
+        NotificationQueue.objects.create(
+            recipient=author, channel="email", status="sent", sent_at=timezone.now()
+        )
+
+
+def _no_address(author, monkeypatch):
+    type(author).objects.filter(pk=author.pk).update(email="")
+
+
+@pytest.mark.parametrize(
+    "problem, result",
+    [(_email_fails, "failed"), (_five_emails_today, "skipped"), (_no_address, "skipped")],
+)
+def test_an_author_without_the_email_is_asked_again(clean, monkeypatch, problem, result):
+    author, told = ClubUserFactory(), ClubUserFactory()
+    _older_upload(is_approved=True, uploaded_by=told)
+    clean("--apply")
+    _older_upload(is_approved=True, uploaded_by=author)
+    address = author.email
+
+    with monkeypatch.context() as patch:
+        problem(author, patch)
+        output = clean("--apply")
+    assert f"1 {result}" in output and "0 sent" in output
+    assert len(mail.outbox) == 1
+    assert "Authors to ask: 1" in clean()
+
+    type(author).objects.filter(pk=author.pk).update(email=address)
+    NotificationQueue.objects.exclude(notification_type="photo_position").delete()
+    assert "1 sent, 0 failed, 0 skipped" in clean("--apply")
+    assert "Authors to ask: 0" in clean("--apply")
+
+    assert [message.to for message in mail.outbox] == [[told.email], [address]]
+    # The site shows the notice once.
+    assert author.notifications.filter(channel="in_app").count() == 1
+
+
+def test_an_email_that_still_waits_is_not_written_twice(clean):
+    upload = _older_upload(is_approved=True)
+    NotificationQueue.objects.create(
+        notification_type="photo_position",
+        recipient=upload.uploaded_by,
+        channel="email",
+        status="pending",
+    )
+
+    assert "Authors to ask: 0" in clean("--apply")
+    assert not mail.outbox
+
+
+def test_a_run_stopped_during_an_email_asks_that_author_again(clean, monkeypatch):
+    upload = _older_upload(is_approved=True)
+
+    def stop(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(EmailMultiAlternatives, "send", stop)
+        with pytest.raises(KeyboardInterrupt):
+            clean("--apply")
+
+    clean("--apply")
+    (message,) = mail.outbox
+    assert message.to == [upload.uploaded_by.email]
+
+
+def test_an_author_who_turned_emails_off_is_told_on_the_site(clean):
+    author = ClubUserFactory(email_notifications=False)
+    _older_upload(is_approved=True, uploaded_by=author)
+
+    assert "told only on the site: 1" in clean("--apply")
+    assert "Authors to ask: 0" in clean("--apply")
+
+    # With the emails on again there is one to send, and no second notice.
+    author.email_notifications = True
+    author.save()
+    assert "1 sent" in clean("--apply")
+    assert len(mail.outbox) == 1
+    assert author.notifications.filter(channel="in_app").count() == 1
 
 
 # ---------------------------------------------------------------------------
@@ -454,19 +616,19 @@ def test_published_cover_without_a_position_is_not_touched(clean):
 
 
 @pytest.mark.parametrize("live", [True, False], ids=["published", "draft"])
-def test_images_of_the_staff_are_only_counted(clean, live):
+def test_cover_chosen_by_the_staff_is_cleaned_and_not_asked_about(clean, live):
     page = _older_draft(
         live=live, first_published_at=timezone.now() if live else None
     )
     page.save_revision(user=page.owner)
-    content = Path(page.cover_image.file.path).read_bytes()
 
     output = clean("--apply")
 
-    assert "Nothing to clean" in output and "Authors to ask: 0" in output
+    assert "Authors to ask: 0" in output
     assert "Other public images with a position in the file: 1" in output
     page.refresh_from_db()
-    assert Path(page.cover_image.file.path).read_bytes() == content
+    with page.cover_image.file.open("rb") as photo:
+        assert not has_gps(photo)
     assert not PhotoUpload.objects.exists()
 
 
@@ -482,6 +644,23 @@ def test_cover_used_elsewhere_is_kept_and_reported(clean):
     page.refresh_from_db()
     assert page.cover_image and not PhotoUpload.objects.exists()
     assert "kept" in output and f"partnerpage {other.pk}" in output
+
+
+def test_cover_shared_by_two_drafts_is_kept_and_reported(clean):
+    page = _older_draft()
+    italian, _ = Locale.objects.get_or_create(language_code="it")
+    translated = page.copy_for_translation(italian, copy_parents=True)
+    # Nobody ran rebuild_references_index: the index does not know the pages.
+    ReferenceIndex.objects.all().delete()
+
+    output = clean("--apply")
+
+    for draft, other in ((page, translated), (translated, page)):
+        draft.refresh_from_db()
+        assert draft.cover_image and Path(draft.cover_image.file.path).exists()
+        line = f"Page {draft.pk}, image {draft.cover_image_id}: kept, used by"
+        assert f"{line} newspage {other.pk}\n" in output
+    assert not PhotoUpload.objects.exists()
 
 
 def test_a_second_run_finds_nothing(clean):

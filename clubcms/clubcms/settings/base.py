@@ -132,6 +132,7 @@ TEMPLATES = [
             "context_processors": [
                 "django.template.context_processors.debug",
                 "django.template.context_processors.request",
+                "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "wagtail.contrib.settings.context_processors.settings",
@@ -275,9 +276,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # this one: see apps/core/images.py. Measured at the limits, one photo needs 100 MB
 # as a camera JPEG and at most 330 MB in any other format.
 PHOTO_MAX_PIXELS = 52_000_000
-# For the images of the staff. Wagtail does not scale them down before it uses them:
-# up to 390 MB as JPEG or PNG and 770 MB as WebP. Its own default is 128 million.
+# The images of the staff have the same limits and lose their metadata in the same
+# way. Before that, Wagtail checks this limit and decodes them at full size: up to
+# 390 MB as JPEG or PNG and 770 MB as WebP. Its own default is 128 million.
 WAGTAILIMAGES_MAX_IMAGE_PIXELS = PHOTO_MAX_PIXELS
+WAGTAILIMAGES_IMAGE_FORM_BASE = "apps.core.image_forms.CleanImageForm"
+# The formats that this form can clean, and GIF. Not AVIF, which Wagtail takes too.
+WAGTAILIMAGES_EXTENSIONS = ["gif", "jpg", "jpeg", "png", "webp"]
 
 WAGTAIL_SITE_NAME = "Club CMS"
 WAGTAILADMIN_USER_LOGIN_FORM = "apps.members.login_forms.WagtailAdminLoginForm"

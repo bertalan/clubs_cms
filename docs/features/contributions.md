@@ -34,9 +34,10 @@ copy without metadata, at most 4096 pixels wide or high; if a JPEG holds several
 the first one. The same rules apply to the cover images of articles and events.
 
 A photo that waits for approval has no public address. Only the person who sent it and the
-staff can see the preview. A rejection can carry a reason, which the member reads next to
-the photo. The file of a rejected photo is deleted; an older photo that the staff already use
-on a page or in an album stays there.
+staff can see the preview, and for a cover image also whoever may edit its page in the admin.
+A rejection can carry a reason, which the member reads next to the photo. The file of a
+rejected photo is deleted; an older photo that the staff already use on a page or in an album
+stays there.
 
 If the file of a photo is missing or damaged, approval shows a message and the photo stays in
 the queue. A page is published without its cover image in the same case.
@@ -58,9 +59,19 @@ who sees it. A position without an answer is deleted by a daily job, and is no l
 after the deadline even if the job does not run. Run the command without `--apply` first: it
 lists what it would do.
 
-These rules are for the photos of members. An image that the staff add in the admin keeps the
-data of its file, position included. `clean_photo_uploads` counts these images and does not
-change them.
+### Images of the staff
+
+An image that the staff add in the admin loses its metadata as well: in the images section, in
+the chooser of a page, and when a new file replaces the old one. The site does not save its
+position and asks nobody about it. The limits on pixels and size are the ones above.
+
+- A GIF is stored as it is, to keep the animation. If it holds a position, it is refused.
+- An animated PNG or WebP keeps only its first picture.
+- AVIF files, and files that the site cannot read, are refused with a message.
+
+`clean_photo_uploads --apply` also cleans the images added before this rule, if their file holds
+a position. Nobody gets a notice about them. It lists by number the images that it cannot
+clean: the staff must replace those by hand.
 
 ### After the approval
 

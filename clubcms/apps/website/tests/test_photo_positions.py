@@ -16,8 +16,10 @@ from wagtail.models import Collection, Page
 
 from apps.core.images import has_gps
 from apps.factories import ClubUserFactory, PhotoUploadFactory, tagged_photo
+from apps.notifications.tasks import send_daily_digest
 from apps.website.models import GalleryPage
 from apps.website.models.uploads import PhotoUpload
+from apps.website.services_photos import ask_author
 
 pytestmark = pytest.mark.django_db
 
@@ -253,6 +255,26 @@ def test_an_expired_place_is_gone_even_before_the_daily_job(
     upload.refresh_from_db()
     assert (SHOWN in html) is (late == 0)
     assert (upload.position_confirm_by is None) is (late == 0)
+
+
+def test_the_emails_link_to_the_uploads_of_the_author(
+    gallery, active_member, settings, mailoutbox
+):
+    settings.WAGTAILADMIN_BASE_URL = "https://club.example"
+    _asked(active_member, days=90)
+
+    ask_author(active_member)
+    # The same notice in a digest
+    active_member.notifications.update(status="pending")
+    active_member.digest_frequency = "daily"
+    active_member.save()
+    send_daily_digest()
+
+    assert len(mailoutbox) == 2
+    for message in mailoutbox:
+        html = message.alternatives[0].content
+        assert f'href="{gallery.full_url}my-uploads/"' in html
+        assert "club.examplehttp" not in html + message.body
 
 
 def test_the_daily_job_deletes_only_what_expired(active_member):

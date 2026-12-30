@@ -498,7 +498,7 @@ class DemoLoader:
             _, created = PressRelease.objects.get_or_create(
                 title=row["title"],
                 defaults={
-                    "date": date.fromisoformat(row["pub_date"]),
+                    "date": self._parse_date(row["pub_date"]),
                     "body": row["body"],
                     "is_archived": bool(row["is_archived"]),
                 },
@@ -968,7 +968,12 @@ class DemoLoader:
             "event_children": self._meta("slug_event_children"),
             "event_garda": self._meta("slug_event_garda"),
         }
-        for img_key, slug in event_map.items():
+        # The past events reuse the image of a similar one
+        past_event_map = {
+            "event_orobie": self._meta("slug_event_taleggio"),
+            "event_franciacorta": self._meta("slug_event_safety"),
+        }
+        for img_key, slug in [*event_map.items(), *past_event_map.items()]:
             if img_key in self.images and slug in self.created_pages:
                 page = self.created_pages[slug]
                 if hasattr(page, "cover_image") and not page.cover_image:
@@ -1026,7 +1031,7 @@ class DemoLoader:
             # Convert dates
             for df in ("birth_date", "membership_date", "membership_expiry"):
                 if data[df]:
-                    data[df] = date.fromisoformat(data[df])
+                    data[df] = self._parse_date(data[df])
             # Convert booleans
             for bf in (
                 "aid_available", "show_in_directory",

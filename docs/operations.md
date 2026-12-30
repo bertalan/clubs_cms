@@ -91,13 +91,14 @@ Earlier versions did not run all the [periodic jobs](#background-worker). After 
 
 A site that was already online needs these steps once, in this order. A new site does not.
 
-1. Run `restrict_translations` and read the list of translations more public than their original page. Then run it with `--apply` to restrict them. It comes first because visitors can read those pages until then. See [Privacy of the translations](i18n-seo.md#privacy-of-the-translations).
-2. Save the media folder. Steps 4 and 5 delete files, and a database backup does not contain them.
+1. Run `restrict_translations` and read the list of translations more public than their original page. Then run it with `--apply` to restrict them. It comes first because visitors can read those pages until then. The command does not change the pages that it lists as `original more public, not changed` or `to check by hand, original not known`: decide about each of them. See [Privacy of the translations](i18n-seo.md#privacy-of-the-translations).
+2. Save the media folder, in a place that only you can read. Steps 4 and 5 delete files, and a database backup does not contain them. Step 4 also saves photos again, at quality 90 and at most 4096 pixels wide or high: this copy is the only way back to the original files.
 3. Run `rebuild_references_index`, then `update_index`.
-4. Run `clean_photo_uploads` and read the list. Then run it with `--apply`: photos and cover images waiting for approval move to the private folder, the images of rejected photos are deleted, and the published photos of members lose the GPS position in their file. Images used elsewhere on the site stay. The authors of photos with a position receive one email, and have 90 days to [keep or delete it](features/contributions.md#where-a-photo-was-taken).
+4. Run `clean_photo_uploads` and read the list. Then run it with `--apply`: photos and cover images waiting for approval move to the private folder, the images of rejected photos are deleted, and all the other images with a GPS position in their file lose it. A photo to hide or delete that is used elsewhere on the site stays, and the list says where. The authors of photos with a position receive one email, and have 90 days to [keep or delete it](features/contributions.md#where-a-photo-was-taken).
 5. Run `remove_card_files` and read the list of old membership card images. Then run it with `--apply`. The site now draws the cards at each request.
 6. Clear the cache: `python manage.py shell -c "from django.core.cache import cache; cache.clear()"`.
 7. In the admin, edit every Gallery page, translations included, and choose the Root collection. Without it the page shows no albums.
+8. Check the photos on the site, then delete the copy of step 2. It still holds the photos that wait for approval and the files with a GPS position.
 
 Run the commands as the user of the application, because new files belong to the user who runs them. The Docker command at the top of this page already does. Without Docker, use the user, the group and the `.env` file of the gunicorn service, never root:
 
@@ -144,7 +145,7 @@ If you changed `POSTGRES_USER` or `POSTGRES_DB` in `.env`, export them before yo
 
 For installations without Docker, `clubcms/deploy/` also has a monthly backup script with a systemd service and timer. It keeps the last three copies, apart from the ones made at each update.
 
-A database copy holds personal data and the site settings: protect it like a password and keep one outside the server. It does not contain:
+A database copy holds personal data and the site settings: protect it like a password and keep one outside the server. Data deleted on the site stays in the older copies: the position of a photo, for example, up to three more months in the monthly ones. It does not contain:
 
 - uploaded images and documents (`media/`);
 - private files (`PRIVATE_MEDIA_ROOT`);

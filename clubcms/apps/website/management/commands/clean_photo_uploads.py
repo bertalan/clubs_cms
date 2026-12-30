@@ -11,12 +11,13 @@ data, before anybody approved them. This command
   that nobody has published yet: publishing the page makes it public again;
 - replaces the file of the approved photos, and of the cover images of published
   contributions, that carry a GPS position with a copy without metadata;
-- counts the other images of the library with a GPS position, for the staff to
-  decide. It does not change them.
+- does the same with the other images of the library that carry a GPS position:
+  those of the staff, and photos of members who are gone, because their record was
+  deleted with the member. Their position is not saved and nobody gets a notice.
 
 The position of a waiting or approved photo is saved for its author only, who has
-90 days to confirm it, and one notice tells each author. The output never shows
-a position.
+90 days to confirm it, and one notice tells each author. The next run asks again
+the authors whose email failed or was skipped. The output never shows a position.
 
 An image to delete that is used elsewhere is kept and reported. The check relies
 on the reference index of Wagtail: run rebuild_references_index first. The index
@@ -27,6 +28,7 @@ does not know images used only in the unpublished changes of a page.
 """
 
 import os
+from collections import Counter
 from pathlib import Path
 
 from django.conf import settings
@@ -93,7 +95,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Published photos with a position in the file: {published}")
         found += published
 
-        self._count_other_images()
+        found += self._clean_other_images(apply)
         if self.unreadable:
             self.stdout.write(f"Published photos that cannot be read: {self.unreadable}")
 
@@ -102,13 +104,28 @@ class Command(BaseCommand):
         authors = list(authors_to_ask(self.to_ask))
         self.stdout.write(f"Authors to ask: {len(authors)}")
         if apply:
-            for author in authors:
-                ask_author(author)
+            self._ask(authors)
 
-        if not found:
+        if not found and not authors:
             self.stdout.write("Nothing to clean.")
         elif not apply:
             self.stdout.write("Nothing was changed. Run with --apply to do it.")
+
+    def _ask(self, authors):
+        results = Counter(ask_author(author) for author in authors)
+        self.stdout.write(
+            "Emails: "
+            + ", ".join(f"{results[name]} {name}" for name in ("sent", "failed", "skipped"))
+        )
+        if results[None]:
+            self.stdout.write(
+                f"Authors with emails turned off, told only on the site: {results[None]}"
+            )
+        if results["failed"] or results["skipped"]:
+            self.stdout.write(
+                "The reasons are in the notifications of the admin. "
+                "Run again with --apply to ask these authors again."
+            )
 
     def _refuse_root(self):
         """Private files are readable by their owner only: root must not own them."""
@@ -132,9 +149,11 @@ class Command(BaseCommand):
                 image = getattr(row, field)
                 name = "Upload" if isinstance(row, PhotoUpload) else "Page"
                 line = f"{name} {pk}, image {image.pk}: "
-                uses = other_uses(image, row)
+                uses = set(other_uses(image, row))
+                if field == "cover_image":
+                    uses |= self._pages_with_cover(row, image)
                 if uses:
-                    line += f"kept, used by {', '.join(uses)}"
+                    line += f"kept, used by {', '.join(sorted(uses))}"
                 else:
                     try:
                         line += hide(row, image, apply)
@@ -142,6 +161,15 @@ class Command(BaseCommand):
                         line += "kept, the file cannot be read"
                 self.stdout.write(line)
         return len(ids)
+
+    def _pages_with_cover(self, page, image):
+        """
+        The other pages, as a draft translation, that would lose this cover.
+
+        From the table and not from the reference index, which can be old.
+        """
+        others = type(page).objects.filter(cover_image=image).exclude(pk=page.pk)
+        return {f"{page._meta.model_name} {pk}" for pk in others.values_list("pk", flat=True)}
 
     def _hide_photo(self, upload, image, apply):
         photo = ""
@@ -243,13 +271,30 @@ class Command(BaseCommand):
             approved_at=page.first_published_at,
         )
 
-    def _count_other_images(self):
-        """Count, without changing them, the images that no member sent for approval."""
+    def _clean_other_images(self, apply):
+        """
+        Clean the images without the record of an upload; return how many had a position.
+
+        Without their titles in the output, because a title can hold a name.
+        """
         others = get_image_model().objects.filter(photo_uploads=None)
-        count = sum(
-            self._has_position(image)
-            for image in others.exclude(pk__in=self.covers).iterator()
-        )
-        self.stdout.write(
-            f"Other public images with a position in the file: {count} (not changed)"
-        )
+        ids = others.exclude(pk__in=self.covers).order_by("pk")
+        found = 0
+        for pk in list(ids.values_list("pk", flat=True)):
+            with transaction.atomic():
+                image = others.select_for_update(of=("self",)).filter(pk=pk).first()
+                if image is None or not self._has_position(image):
+                    continue
+                found += 1
+                line = f"Image {pk}: position in the public file, "
+                try:
+                    if apply:
+                        clean_public_image(image)
+                    else:
+                        self._clean_copy(image)
+                    line += "clean the file"
+                except (OSError, ValidationError):
+                    line += "cannot be cleaned, replace it by hand"
+                self.stdout.write(line)
+        self.stdout.write(f"Other public images with a position in the file: {found}")
+        return found
