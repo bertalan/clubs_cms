@@ -6800,14 +6800,6 @@ msgstr "Vom Moderator abgelehnt."
 msgid "Hero image"
 msgstr "Hero-Bild"
 
-#: apps/website/models/pages.py:2395
-msgid ""
-"Not shown on the contact page. Used only as the preview image when the page "
-"is shared on social media."
-msgstr ""
-"Erscheint nicht auf der Kontaktseite. Dient nur als Vorschaubild, wenn die "
-"Seite in sozialen Medien geteilt wird."
-
 #: apps/website/models/pages.py:2412
 msgid "Contact us"
 msgstr "Kontaktieren Sie uns"
@@ -11990,6 +11982,14 @@ msgstr ""
 "Die Demofotos bleiben erhalten oder werden ersetzt, wenn die Software neuere"
 " mitbringt. Alte Bilder von Mitgliedskarten, die frühere Versionen der "
 "Software erstellt haben, werden gelöscht."
+
+#: apps/website/models/pages.py:2395
+msgid ""
+"Shown at the top of the page, cropped to 1200 x 500 pixels. Also used as the"
+" preview image when the page is shared on social media."
+msgstr ""
+"Erscheint oben auf der Seite, zugeschnitten auf 1200 x 500 Pixel. Dient auch"
+" als Vorschaubild, wenn die Seite in sozialen Medien geteilt wird."
 
 #~ msgid ""
 #~ "Used on the newsletter subscribe and unsubscribe forms. Honeypot needs no "

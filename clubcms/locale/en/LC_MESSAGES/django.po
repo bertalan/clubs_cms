@@ -6272,12 +6272,6 @@ msgstr "Rejected by moderator."
 msgid "Hero image"
 msgstr ""
 
-#: apps/website/models/pages.py:2395
-msgid ""
-"Not shown on the contact page. Used only as the preview image when the page "
-"is shared on social media."
-msgstr ""
-
 #: apps/website/models/pages.py:2412
 msgid "Contact us"
 msgstr "Contact us"
@@ -11076,6 +11070,12 @@ msgid ""
 "The demo photos stay, or are replaced if the software has newer ones. Old "
 "images of membership cards, made by earlier versions of the software, are "
 "deleted."
+msgstr ""
+
+#: apps/website/models/pages.py:2395
+msgid ""
+"Shown at the top of the page, cropped to 1200 x 500 pixels. Also used as the"
+" preview image when the page is shared on social media."
 msgstr ""
 
 #~ msgid "Enable captcha"

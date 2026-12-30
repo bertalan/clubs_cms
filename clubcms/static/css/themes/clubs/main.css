@@ -180,6 +180,7 @@ a:hover {
 .event-card__category-pill,
 .event-card__badge,
 .page-about__cover,
+.page-contact__cover,
 .page-press__contact-card,
 .press-release-card,
 .brand-asset-card,
@@ -2391,13 +2392,15 @@ html.dark-mode {
   letter-spacing: -0.02em;
 }
 
-.page-about__cover {
+.page-about__cover,
+.page-contact__cover {
   position: relative;
   margin-bottom: 3rem;
   overflow: hidden;
 }
 
-.page-about__cover-image {
+.page-about__cover-image,
+.page-contact__cover-image {
   width: 100%;
   height: auto;
   display: block;

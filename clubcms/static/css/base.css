@@ -2708,13 +2708,15 @@ h4, .h4 {
   margin-bottom: 0;
 }
 
-.page-about__cover {
+.page-about__cover,
+.page-contact__cover {
   margin-bottom: 3rem;
   overflow: hidden;
   border-radius: 8px;
 }
 
-.page-about__cover-image {
+.page-about__cover-image,
+.page-contact__cover-image {
   width: 100%;
   height: auto;
   display: block;
