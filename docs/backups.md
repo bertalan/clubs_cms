@@ -46,17 +46,20 @@ If you replace the key, the next copy sends everything again, in a folder of its
 
 A test server made from a copy has the keys of the real site. So each installation writes in a folder of its own, for example `site-1a2b3c4d5e6f`, and never deletes anything outside it.
 
-The name of the folder comes from a number in `backups/installation` inside `PRIVATE_MEDIA_ROOT`, from the PostgreSQL server and from the address of the site (`WAGTAILADMIN_BASE_URL`). If one of them changes, for example with a new domain or a new major version of PostgreSQL, the site starts a new folder and sends everything again. It does not touch the earlier copies any more, so delete them yourself at the service when there are enough new ones. They hold personal data. The page of the backups counts them and `backups list` shows them.
+The name of the folder comes from a number in `backups/installation` inside `PRIVATE_MEDIA_ROOT`, from the database (the PostgreSQL server, its address and the name of the database) and from the address of the site (`WAGTAILADMIN_BASE_URL`). If one of them changes, for example with a new domain or a new major version of PostgreSQL, the site starts a new folder and sends everything again. It does not touch the earlier copies any more. They hold personal data, so delete them when there are enough new ones:
 
-The site cannot recognise a server cloned whole, if it also keeps the same address. Before you start such a clone, change its address or turn its copies off.
+- In the cloud, delete them yourself at the service. The page of the backups counts them and `backups list` shows them.
+- On this server, use the list "Old copies on this server" on the page of the backups. `backups list` shows it too. These copies are not encrypted.
+
+Two sites have the same folder only if all of this is equal. That is the case for a server cloned whole, or for a snapshot of the database that runs at the same address with a copy of the private folder. The site cannot recognise such a clone: before you start it, change its `WAGTAILADMIN_BASE_URL` or turn its copies off.
 
 ## What the site checks
 
-- Before a copy, that a tenth of the disk of the server stays free, up to 10 GB. The database is often on the same disk.
+- Before a copy, that the disk of the server has room, because the database is often there too. Copies that stay on the server leave a tenth of the disk free, up to 10 GB. A copy for the cloud only needs room for the database while it works, and leaves 500 MB.
 - After a copy, the size and the checksum of what it sent, and that PostgreSQL can read the database. A copy counts only after this check.
 - Every week, one copy again. On the disk it reads all the files. From the cloud it reads the database and a thirteenth of the files, so that everything is read in about three months. If the copy of that night took long, the check waits for the next night.
 
-The oldest copies are deleted only after a new one has passed the check. If a copy fails, the home page of the admin says so and the superusers get one email, then one more when the copies work again. The page also warns when no copy has arrived in time and when the worker is not running.
+The oldest copies are deleted only after a new one has passed the check. If an automatic copy fails, the site tries again every night. The home page of the admin says so and the superusers get one email, then one more when the copies work again. The page also warns when no copy has arrived in time and when the worker is not running.
 
 ## Restore
 
@@ -68,7 +71,7 @@ Stop the site and the worker first. The command refuses to start while something
 
 ### On the same server
 
-Without Docker, stop gunicorn and the worker, then run the commands [as the user of the site](operations.md#once-after-the-update-to-django-614):
+Without Docker, stop gunicorn and the worker, then run the commands [as the user of the site](operations.md#once-after-the-update-to-django-614). The command refuses root, also for `list`: the site could not open the files that root makes.
 
 ```bash
 python manage.py backups list
@@ -89,6 +92,8 @@ docker compose -f docker-compose.prod.yml up -d
 In place of `latest` you can write a name of the list. `latest` is the last copy of this installation, if there is one.
 
 The command first downloads everything and checks it. Then it saves the site as it is, prints how to go back, and replaces the database, all at once or not at all. If something fails later, it prints again how to go back, and you can also run the same command once more. With Docker, write `docker compose -f docker-compose.prod.yml run --rm web` before the command that it prints. The last two copies made before a restore stay: `--from before-restore` shows them.
+
+If you try more than once, each attempt also saves what the last one left. So the copy made before the first restore stays too, until a superuser starts the copies again. The command prints its name every time.
 
 ### On a new server
 
@@ -116,7 +121,7 @@ If more than one installation made copies there, `latest` is not enough: take th
 - Some files of the copy are missing or damaged. The command lists them. Choose another copy, or add `--skip-damaged-files` to restore the database and all the other files.
 - The copy has migrations that the code does not know. Usually a newer version made it: install that one. If your code is the newer one and has lost an app since then, add `--accept-unknown-migrations`.
 - PostgreSQL has too few locks, because a restore is one long transaction. The command says which value `max_locks_per_transaction` needs. A server with the default settings has enough. If the same PostgreSQL server also has the databases of other sites, restore at a quiet hour: they all share the room for the locks, and while it is full they get errors too.
-- The disk is too full. `--no-safety-copy` needs less space, but then there is no way back.
+- The disk is too full. A restore needs room for the database of the copy, for the files that change and for the copy of the site as it is now, and leaves 500 MB free. `--no-safety-copy` needs less space, but then there is no way back. PostgreSQL also needs room for the new database, which the command cannot check. If it runs out, the database stays as it was.
 
 ### After a restore
 
@@ -129,6 +134,16 @@ If more than one installation made copies there, `latest` is not enough: take th
 
 Try a restore on another machine from time to time.
 
+## When the folder belongs to root
+
+If something made `backups/` inside `PRIVATE_MEDIA_ROOT` as root, the site cannot open it. It makes no copies, and says so on the page of the backups, on the home page of the admin and in an email. Give the folder back to the user of the site, for example `www-data`:
+
+```bash
+sudo chown -R www-data: private_media/backups
+```
+
+With Docker, `docker compose -f docker-compose.prod.yml restart web` is enough, because the container takes its folders back when it starts. The next night the site makes a copy.
+
 ## The format
 
 A copy can be read without this project, by anyone who has the recovery key.
@@ -139,7 +154,7 @@ site-<installation>/copies/<date>-<number>/manifest.json    written last: withou
 site-<installation>/files/<2 characters>/<64 characters>    one for each different content
 ```
 
-On the server the name of a file in `files/` is its SHA-256 checksum. In the cloud everything is inside a folder with the name of the recovery key, and the name of a file is the HMAC-SHA256 of the checksum. So the names say nothing to the service, which still sees how many files there are and how large each one is.
+On the server the name of a file in `files/` is its SHA-256 checksum. In the cloud everything is inside a folder with the name of the recovery key, and the name of a file is the HMAC-SHA256 of the checksum. So the names say nothing to the service. It still sees how many files there are and the exact size of each one, because the encryption adds a known number of bytes. Somebody at the service who already has a photo can guess from its size that the site has it too.
 
 An encrypted file, version 1:
 
