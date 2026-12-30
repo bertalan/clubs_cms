@@ -1,0 +1,37 @@
+# The smallest complete theme: copy it to start a new one.
+# The site takes its colours from here when no installed theme can be used.
+contract = 1
+slug     = "starter"
+version  = "1.0.0"
+author   = "ClubCMS"
+license  = "MIT"
+modes    = ["light"]
+
+[label]
+en = "Starter"
+
+[description]
+en = "Plain and neutral, a base for new themes"
+
+[tokens]
+font-body    = "system-ui, sans-serif"
+font-heading = "{font-body}"
+
+[tokens.light]
+bg            = "#F7F7F5"
+surface       = "#FFFFFF"
+surface-muted = "#ECECE8"
+text          = "#1A1A1A"
+text-muted    = "#555555"
+heading       = "{text}"
+border        = "#C9C9C2"
+brand         = "#1F3A5F"
+on-brand      = "#FFFFFF"
+action        = "{brand}"
+on-action     = "{on-brand}"
+action-hover  = "#162B47"
+link          = "#1D4E89"
+link-hover    = "{brand}"
+accent        = "#C46A1B"
+accent-text   = "#8A4510"
+focus         = "#1D4E89"

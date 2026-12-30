@@ -1,0 +1,94 @@
+# The values that the stylesheet of this theme uses today.
+contract = 1
+slug    = "heritage"
+version = "1.0.0"
+author  = "ClubCMS"
+license = "MIT"
+modes = ["light"]
+
+[label]
+en = "Heritage"
+
+[description]
+en = "Classic, with serif headings, navy blue and gold lines"
+it = "Classico, con titoli graziati, blu navy e fili d'oro"
+
+[tokens]
+font-body      = "'Lato', system-ui, -apple-system, sans-serif"
+font-heading   = "'Playfair Display', Georgia, 'Times New Roman', serif"
+heading-weight = "700"
+heading-case   = "none"
+label-case     = "none"
+radius-s       = "4px"
+radius-m       = "4px"
+radius-control = "4px"
+radius-round   = "50%"
+border-width   = "1px"
+shadow-1       = "0 2px 8px #0000000F"
+shadow-2       = "0 6px 24px #0000001A"
+motion         = "300ms"
+hover-lift     = "0"
+section-pad    = "3.5rem"
+content-max    = "1200px"
+hero-height    = "70vh"
+
+[tokens.light]
+bg             = "#FDFCF7"
+surface        = "#FFFFFF"
+surface-muted  = "#FAF8F5"
+text           = "#1A1A1A"
+text-muted     = "#555555"
+heading        = "{brand}"
+border         = "#1E3A5F59"
+brand          = "#1E3A5F"
+on-brand       = "#FFFFFF"
+action         = "#D4AF37"
+on-action      = "{brand}"
+action-hover   = "#E5C44A"
+link           = "#8B1538"
+link-hover     = "#D4AF37"
+accent         = "#D4AF37"
+accent-text    = "#D4AF37"
+focus          = "#5E1028"
+success-bg     = "#F0F8F0"
+success-fg     = "#1A4A1A"
+success-border = "#B8D8B8"
+warning-bg     = "#FFF8E8"
+warning-fg     = "#6B4400"
+warning-border = "#E8D5A0"
+error-bg       = "#FDF0F0"
+error-fg       = "#8B1538"
+error-border   = "#E0B0B8"
+info-bg        = "#F0F4F8"
+info-fg        = "#1E3A5F"
+info-border    = "#BFCFE0"
+nav-fg         = "#DDE1E7"
+nav-fg-active  = "{accent}"
+footer-fg      = "#DDE1E7"
+footer-muted   = "#8E9CAF"
+footer-link    = "#C7CED7"
+hero-overlay   = "#1E3A5FB3"
+
+[scheme]
+brand  = "primary"
+action = "secondary"
+accent = "accent"
+
+[variants]
+nav  = "sticky"
+hero = "band"
+
+# Until the theme moves to the common stylesheet.
+[migration]
+stack      = "legacy"
+legacy_css = "css/themes/heritage/main.css"
+# Contrast below the minimum today. The list can only get shorter.
+known_contrast = [
+  "light: link-hover on bg",
+  "light: link-hover on surface",
+  "light: link-hover on surface-muted",
+  "light: accent-text on bg",
+  "light: accent-text on surface",
+  "light: accent-text on surface-muted",
+  "light: footer-muted on footer-bg",
+]
