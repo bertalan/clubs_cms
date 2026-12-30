@@ -321,8 +321,11 @@ Save the files of the Docker installation with:
 ```bash
 mkdir -p backups
 (umask 077; docker compose -f docker-compose.prod.yml exec -T web \
-    tar czf - media private_media > backups/files_$(date +%Y%m%d).tar.gz)
+    tar czf - --exclude=private_media/backups media private_media \
+    > backups/files_$(date +%Y%m%d).tar.gz)
 ```
+
+The folder left out holds the [backups of the site](backups.md) on this server and the copies made before a demo reload, each one a whole database.
 
 `backup.sh` does not delete these archives. To restore, use the same version of the code as the backup or a newer one. This replaces the current database, so make a copy of it first:
 
@@ -336,7 +339,7 @@ docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml exec -T -u app web tar xzf - < backups/files_DATE.tar.gz
 ```
 
-Try a restore on another machine from time to time.
+Try a restore on another machine from time to time. A test restored with these commands also has the settings of the [backups](backups.md) of the real site, and starts to make copies by itself, in a [folder of its own](backups.md#more-than-one-server). Start only `web` at first, set the copies to "Never" under Settings > Backups, then start the worker.
 
 ## Web server
 

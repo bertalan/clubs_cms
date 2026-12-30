@@ -42,11 +42,19 @@ Everything is encrypted on the server before it leaves. The recovery key opens i
 
 If you replace the key, the next copy sends everything again, in a folder of its own. The earlier copies still need the earlier key. The site deletes them when there are enough good copies with the new one. Until then keep both papers. The name of the key, on the page and on the paper, says which is which.
 
+### More than one server
+
+A test server made from a copy has the keys of the real site. So each installation writes in a folder of its own, for example `site-1a2b3c4d5e6f`, and never deletes anything outside it.
+
+The name of the folder comes from a number in `backups/installation` inside `PRIVATE_MEDIA_ROOT`, from the PostgreSQL server and from the address of the site (`WAGTAILADMIN_BASE_URL`). If one of them changes, for example with a new domain or a new major version of PostgreSQL, the site starts a new folder and sends everything again. It does not touch the earlier copies any more, so delete them yourself at the service when there are enough new ones. They hold personal data. The page of the backups counts them and `backups list` shows them.
+
+The site cannot recognise a server cloned whole, if it also keeps the same address. Before you start such a clone, change its address or turn its copies off.
+
 ## What the site checks
 
-- Before a copy, that the disk has enough space.
+- Before a copy, that a tenth of the disk of the server stays free, up to 10 GB. The database is often on the same disk.
 - After a copy, the size and the checksum of what it sent, and that PostgreSQL can read the database. A copy counts only after this check.
-- Every week, one copy again. On the disk it reads all the files. From the cloud it reads the database and a thirteenth of the files, so that everything is read in about three months.
+- Every week, one copy again. On the disk it reads all the files. From the cloud it reads the database and a thirteenth of the files, so that everything is read in about three months. If the copy of that night took long, the check waits for the next night.
 
 The oldest copies are deleted only after a new one has passed the check. If a copy fails, the home page of the admin says so and the superusers get one email, then one more when the copies work again. The page also warns when no copy has arrived in time and when the worker is not running.
 
@@ -55,6 +63,8 @@ The oldest copies are deleted only after a new one has passed the check. If a co
 A restore replaces the whole database and the files that differ. Files that only this server has stay where they are. The command shows what it would do, and acts only with `--apply`.
 
 You need the code of the site, of the same version as the copy or a newer one. For a copy in the cloud you also need the recovery key and the key of the service. The command asks for the two secrets. A script can put them in `BACKUP_RECOVERY_KEY` and `BACKUP_S3_SECRET`.
+
+Stop the site and the worker first. The command refuses to start while something is connected to the database, but it cannot always see the site: between two visits it may have no connection.
 
 ### On the same server
 
@@ -76,7 +86,9 @@ docker compose -f docker-compose.prod.yml run --rm web python manage.py backups 
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-In place of `latest` you can write a name of the list. The database changes all at once or not at all. Before that, the command saves the site as it is, and at the end it prints how to go back. The last two of these copies stay, and `--from before-restore` shows them.
+In place of `latest` you can write a name of the list. `latest` is the last copy of this installation, if there is one.
+
+The command first downloads everything and checks it. Then it saves the site as it is, prints how to go back, and replaces the database, all at once or not at all. If something fails later, it prints again how to go back, and you can also run the same command once more. The last two copies made before a restore stay: `--from before-restore` shows them.
 
 ### On a new server
 
@@ -95,12 +107,22 @@ In place of `latest` you can write a name of the list. The database changes all 
 4. Run `backups check latest`, then `backups restore latest`, then the same with `--apply`, each with the options of step 3.
 5. Run `createcachetable`, `collectstatic --noinput` and `configure_sites`, then start the site and the worker.
 
-For a copy that you have in a folder, use `--from folder --path /path/to/site`. It is the folder that holds `copies/` and `files/`: on the old server, `backups/site` inside `PRIVATE_MEDIA_ROOT`.
+For a copy that you have in a folder, use `--from folder --path /path/to/copies`. On the old server that is `backups/site` inside `PRIVATE_MEDIA_ROOT`. For a bucket that you downloaded, it is the folder that has the one of the recovery key inside.
+
+If more than one installation made copies there, `latest` is not enough: take the name from the list. The last column says which installation made each copy, and `backups restore` without `--apply` shows the address of its site.
+
+### When the command refuses
+
+- Some files of the copy are missing or damaged. The command lists them. Choose another copy, or add `--skip-damaged-files` to restore the database and all the other files.
+- The copy has migrations that the code does not know. Usually a newer version made it: install that one. If your code is the newer one and has lost an app since then, add `--accept-unknown-migrations`.
+- PostgreSQL has too few locks, because a restore is one long transaction. The command says which value `max_locks_per_transaction` needs. A server with the default settings has enough.
+- The disk is too full. `--no-safety-copy` needs less space, but then there is no way back.
 
 ### After a restore
 
 - Everybody has to log in again.
-- The automatic copies are off, so that a test on another computer does not write among the copies of the real site. On the real one, turn them on in the admin.
+- The site makes no copies, neither at night nor with the button, because it may be a test. On the real one, a superuser opens Settings > Backups and answers the question there. On a test, leave it without an answer.
+- After that answer, a site restored on the same server goes on with its copies as before. On a new server it starts a [folder of its own](#more-than-one-server), and the copies of the old server stay until you delete them.
 - The admin lists the copies made until that day. `backups list` shows the later ones too.
 - Notifications that were waiting on that day, and are not older than [`NOTIFICATION_MAX_AGE_HOURS`](operations.md#settings), leave when the worker starts.
 - With another `SECRET_KEY`, type the [keys of outside services](operations.md#keys-of-outside-services) again. Who uses an app for two-step verification needs a [reset](operations.md#when-somebody-cannot-get-in).
@@ -112,12 +134,12 @@ Try a restore on another machine from time to time.
 A copy can be read without this project, by anyone who has the recovery key.
 
 ```text
-copies/<date>-<number>/database.dump    pg_dump --format=custom
-copies/<date>-<number>/manifest.json    written last: without it there is no copy
-files/<2 characters>/<64 characters>    one for each different content
+site-<installation>/copies/<date>-<number>/database.dump    pg_dump --format=custom
+site-<installation>/copies/<date>-<number>/manifest.json    written last: without it there is no copy
+site-<installation>/files/<2 characters>/<64 characters>    one for each different content
 ```
 
-On the server the name of a file in `files/` is its SHA-256 checksum. In the cloud everything is inside a folder with the name of the recovery key, and the name of a file is the HMAC-SHA256 of the checksum, so that the service cannot recognise a known photo.
+On the server the name of a file in `files/` is its SHA-256 checksum. In the cloud everything is inside a folder with the name of the recovery key, and the name of a file is the HMAC-SHA256 of the checksum. So the names say nothing to the service, which still sees how many files there are and how large each one is.
 
 An encrypted file, version 1:
 
