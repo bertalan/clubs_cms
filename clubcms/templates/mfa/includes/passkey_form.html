@@ -1,0 +1,21 @@
+{% load i18n %}
+<form method="post" action="{{ action }}">
+    {% csrf_token %}
+    {{ redirect_field }}
+    {{ passkey_form.credential }}
+    {% for error in passkey_form.credential.errors %}
+    <p class="alert alert-error" role="alert">
+        {% trans "The site did not accept this passkey. Try again, or use another method." %}
+    </p>
+    {% endfor %}
+    {% include "mfa/includes/passkey_button.html" with label=label %}
+</form>
+{{ js_data|json_script:"js_data" }}
+{% include "mfa/webauthn/snippets/scripts.html" %}
+<script data-allauth-onload="allauth.webauthn.forms.authenticateForm" type="application/json">{
+    "ids": {
+        "authenticate": "two-step-passkey",
+        "credential": "{{ passkey_form.credential.auto_id|escapejs }}",
+        "data": "js_data"
+    }
+}</script>

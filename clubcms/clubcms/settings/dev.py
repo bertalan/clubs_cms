@@ -21,6 +21,9 @@ if not os.environ.get("DATABASE_URL", "").startswith("postgres"):
         }
     }
 
+# On your own computer nobody has to set up a phone. To try it: STAFF_TWO_STEP=required
+STAFF_TWO_STEP = os.environ.get("STAFF_TWO_STEP") or "optional"
+
 # Console email in development
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 

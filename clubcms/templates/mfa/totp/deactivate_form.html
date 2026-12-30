@@ -1,0 +1,16 @@
+{% extends "mfa/base.html" %}
+{% load i18n two_step_tags %}
+
+{% block head_title %}{% trans "Remove the app" %}{% endblock %}
+
+{% block two_step %}
+{% two_step as two_step %}
+<h1>{% trans "Remove the app" %}</h1>
+<p>{% trans "The codes of the app will not work any more. You will get an email about it." %}</p>
+{% if not two_step.has_passkey %}{% include "mfa/includes/last_method.html" %}{% endif %}
+<form method="post" action="{% url "mfa_deactivate_totp" %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary btn-block">{% trans "Remove the app" %}</button>
+</form>
+<p class="auth-switch"><a href="{% url "mfa_index" %}">{% trans "Back" %}</a></p>
+{% endblock %}

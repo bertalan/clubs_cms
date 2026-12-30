@@ -8,6 +8,8 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.panels import Panel
 
+from apps.members import two_step
+
 
 class CardActionsPanel(Panel):
     """
@@ -124,3 +126,25 @@ class RequestActionsPanel(Panel):
                 context["is_pending"] = False
 
             return context
+
+
+class TwoStepPanel(Panel):
+    """Whether the login has a second step, and the way to reset it. For superusers."""
+
+    class BoundPanel(Panel.BoundPanel):
+        template_name = "admin/members/panels/two_step.html"
+
+        def is_shown(self):
+            return (
+                super().is_shown()
+                and bool(self.instance.pk)
+                and self.request.user.is_superuser
+            )
+
+        def get_context_data(self, parent_context=None):
+            return {
+                **super().get_context_data(parent_context),
+                "instance": self.instance,
+                "is_on": two_step.is_on(self.instance),
+                "is_own": self.instance == self.request.user,
+            }

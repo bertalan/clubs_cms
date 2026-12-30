@@ -1,0 +1,41 @@
+{% extends "mfa/base.html" %}
+{% load i18n two_step_tags %}
+
+{% block head_title %}{% trans "Second step" %}{% endblock %}
+
+{% block two_step %}
+{% two_step form.user as two_step %}
+{% url "mfa_authenticate" as action %}
+<h1>{% trans "Second step" %}</h1>
+<p class="auth-subtitle">{% trans "The password is right. To log in, confirm that it is you." %}</p>
+
+{% if two_step.has_passkey %}
+{% trans "Use a passkey" as label %}
+{% include "mfa/includes/passkey_form.html" with passkey_form=webauthn_form %}
+<h2 class="two-step__heading">{% trans "Or enter a code" %}</h2>
+{% endif %}
+
+<form method="post" action="{{ action }}">
+    {% csrf_token %}
+    {% if two_step.has_app %}
+    {% trans "Code" as label %}
+    {% trans "The code that your app shows now, or one of your recovery codes." as help %}
+    {% else %}
+    {% trans "Recovery code" as label %}
+    {% trans "One of the codes that you printed or saved when you set up the second step." as help %}
+    {% endif %}
+    {% include "mfa/includes/code_field.html" %}
+    <button type="submit" class="btn {% if two_step.has_passkey %}btn-secondary{% else %}btn-primary{% endif %} btn-block">
+        {% trans "Log in" %}
+    </button>
+</form>
+
+<p class="two-step__note">
+    {% trans "Have you lost both the phone and the codes? Ask an administrator of the site to reset the second step of your account." %}
+</p>
+<form method="post" action="{% url "account_logout" %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url "account_login" %}">
+    <button type="submit" class="btn btn-secondary btn-block">{% trans "Cancel" %}</button>
+</form>
+{% endblock %}

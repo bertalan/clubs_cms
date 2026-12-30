@@ -13,10 +13,14 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 from wagtail import hooks
 from wagtail.admin.auth import permission_required
+from wagtail.admin.ui.components import Component
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
+from wagtail.log_actions import LogFormatter
 
+from apps.members import two_step
 from apps.members.admin import clubuser_viewset, membership_request_viewset
 from apps.members.models import ClubUser, MembershipRequest
+from apps.members.views_admin import ResetTwoStepView
 
 
 @hooks.register("register_admin_viewset")
@@ -244,4 +248,45 @@ def register_card_action_urls():
             reject_request_view,
             name="members_reject_request"
         ),
+        path(
+            "members/reset-two-step/<int:user_id>/",
+            ResetTwoStepView.as_view(),
+            name="members_reset_two_step"
+        ),
     ]
+
+
+# ---------------------------------------------------------------------------
+# Two-step verification
+# ---------------------------------------------------------------------------
+
+
+class TwoStepSoonPanel(Component):
+    """Before the day in STAFF_TWO_STEP, for who still has to set it up."""
+
+    template_name = "admin/members/two_step_soon.html"
+    order = 30
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        missing = (
+            two_step.may_be_required(user)
+            and not two_step.is_required(user)
+            and not two_step.is_on(user)
+        )
+        return {"day": two_step.required_from() if missing else None}
+
+
+@hooks.register("construct_homepage_panels")
+def add_two_step_soon(request, panels):
+    panels.append(TwoStepSoonPanel())
+
+
+@hooks.register("register_log_actions")
+def register_two_step_log(actions):
+    @actions.register_action(two_step.RESET_ACTION)
+    class ResetTwoStepFormatter(LogFormatter):
+        label = _("Reset two-step verification")
+
+        def format_message(self, log_entry):
+            return _("Two-step verification reset")

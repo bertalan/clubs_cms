@@ -1,0 +1,22 @@
+{% extends "mfa/base.html" %}
+{% load i18n %}
+
+{% block head_title %}{% trans "Rename the passkey" %}{% endblock %}
+
+{% block two_step %}
+<h1>{% trans "Rename the passkey" %}</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ redirect_field }}
+    <div class="form-group{% if form.name.errors %} has-error{% endif %}">
+        <label for="{{ form.name.auto_id }}">{% trans "Name of the passkey" %}</label>
+        <input type="text" name="name" id="{{ form.name.auto_id }}" value="{{ form.name.value|default:"" }}" maxlength="100" autocomplete="off" required
+               {% if form.name.errors %}aria-invalid="true" aria-describedby="passkey-name-error"{% endif %}>
+        {% if form.name.errors %}
+        <span class="form-error" id="passkey-name-error" role="alert">{% for error in form.name.errors %}{{ error }} {% endfor %}</span>
+        {% endif %}
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">{% trans "Save" %}</button>
+</form>
+<p class="auth-switch"><a href="{% url "mfa_index" %}">{% trans "Back" %}</a></p>
+{% endblock %}

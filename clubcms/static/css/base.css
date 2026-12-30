@@ -7975,3 +7975,100 @@ h4, .h4 {
   border: none;
   cursor: pointer;
 }
+
+/* --------------------------------------------------------------------------
+   Two-step verification (templates/mfa/)
+   Text and lines take the colors of the card around them, in every theme.
+   -------------------------------------------------------------------------- */
+.two-step a:not(.btn) {
+  color: inherit;
+  text-decoration: underline;
+}
+.two-step p + .btn,
+.two-step .btn + .alert {
+  margin-top: 0.75rem;
+}
+.two-step .btn {
+  max-width: 100%;
+  white-space: normal;
+}
+/* .btn sets its own display */
+.two-step [hidden] {
+  display: none;
+}
+.two-step__heading {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.125rem;
+}
+.two-step__notice {
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm, 4px);
+  font-weight: 600;
+}
+.two-step__note {
+  margin: 1.5rem 0;
+  font-size: 0.875rem;
+}
+.two-step__next {
+  margin-top: 2rem;
+}
+.two-step__steps {
+  margin-top: 1rem;
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+.two-step__steps > li {
+  margin-bottom: 1.5rem;
+}
+/* Cameras need dark squares on white, also in dark mode. */
+.two-step__qr {
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+  margin: 1rem 0;
+  padding: 0.5rem;
+  background: #fff;
+}
+.two-step__secret code,
+.two-step__codes code {
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+.two-step__codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 1.5rem 0;
+  padding-left: 1.75rem;
+}
+.two-step__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.two-step__list {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.two-step__list > li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--color-border, rgba(0, 0, 0, 0.35));
+}
+/* Room for a finger */
+.two-step__list a {
+  display: inline-block;
+  margin-right: 1rem;
+  padding: 0.5rem 0;
+}
+.page-privacy__login {
+  margin-top: 3rem;
+}
+@media print {
+  .two-step__codes code {
+    color: #000;
+  }
+}

@@ -9,7 +9,6 @@ from django.conf import settings
 from django.conf.urls.i18n import i18n_patterns
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.contrib.auth.views import LoginView
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
@@ -21,14 +20,16 @@ from wagtail.documents import urls as wagtaildocs_urls
 
 from apps.core.sitemaps import MultilingualSitemap
 from apps.core.views import HealthCheckView, PWAManifestView, PWAOfflineView, PWAServiceWorkerView, RobotsTxtView
-from apps.members.login_forms import DjangoAdminLoginForm, PrivatePageLoginForm
+from apps.members.login_views import (
+    AdminLoginView,
+    DjangoAdminLoginView,
+    PrivatePageLoginView,
+)
 from apps.members.password_views import (
     AdminPasswordResetView,
     document_password,
     page_password,
 )
-
-admin.site.login_form = DjangoAdminLoginForm
 
 # Non-i18n URLs (admin, API, documents - no language prefix)
 urlpatterns = [
@@ -45,7 +46,10 @@ urlpatterns = [
         {"sitemaps": {"pages": MultilingualSitemap}},
         name="sitemap-xml",
     ),
+    # Before the original views, which have no limits and no second step
+    path("django-admin/login/", never_cache(DjangoAdminLoginView.as_view())),
     path("django-admin/", admin.site.urls),
+    path("admin/login/", AdminLoginView.as_view()),
     path("admin/password_reset/", never_cache(AdminPasswordResetView.as_view())),
     path("admin/", include(wagtailadmin_urls)),
     path(
@@ -88,15 +92,10 @@ try:
 except ImportError:
     pass
 
-# Same URLs as in wagtail_urls, where wrong passwords have no limit.
+# Same URLs as in wagtail_urls, where wrong passwords have no limit and the login
+# has no second step.
 _i18n_urls += [
-    path(
-        "_util/login/",
-        LoginView.as_view(
-            template_name="wagtailcore/login.html",
-            authentication_form=PrivatePageLoginForm,
-        ),
-    ),
+    path("_util/login/", PrivatePageLoginView.as_view()),
     path(
         "_util/authenticate_with_password/<int:restriction_id>/<int:page_id>/",
         page_password,

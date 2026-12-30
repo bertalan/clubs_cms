@@ -1,0 +1,6 @@
+{% load i18n %}
+<button type="button" id="two-step-passkey" class="btn btn-primary btn-block" data-needs-passkeys hidden>
+    {{ label }}
+</button>
+<p class="alert alert-error" id="two-step-error" role="alert" hidden data-message="{% trans "The passkey did not work, or the request was cancelled. Try again, or use another method." %}"></p>
+<p class="form-help" id="two-step-unsupported" role="status" hidden data-message="{% trans "This browser cannot use passkeys at this address." %}"></p>

@@ -1,0 +1,25 @@
+{% extends "mfa/base.html" %}
+{% load i18n two_step_tags %}
+
+{% block head_title %}{% trans "Confirm that it is you" %}{% endblock %}
+
+{% block two_step %}
+{% two_step as two_step %}
+<h1>{% trans "Confirm that it is you" %}</h1>
+<p class="auth-subtitle">{% trans "The page that you asked for needs the second step." %}</p>
+
+<form method="post">
+    {% csrf_token %}
+    {{ redirect_field }}
+    {% if two_step.has_app %}
+    {% trans "Code" as label %}
+    {% trans "The code that your app shows now, or one of your recovery codes." as help %}
+    {% else %}
+    {% trans "Recovery code" as label %}
+    {% trans "One of the codes that you printed or saved when you set up the second step." as help %}
+    {% endif %}
+    {% include "mfa/includes/code_field.html" %}
+    <button type="submit" class="btn btn-primary btn-block">{% trans "Confirm" %}</button>
+</form>
+{% include "mfa/includes/alternatives.html" %}
+{% endblock %}
