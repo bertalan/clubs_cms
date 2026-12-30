@@ -21,10 +21,12 @@
   --color-text-primary: #1a1a1a;
   --color-text-muted: #666666;
   --color-border: rgba(0, 0, 0, 0.3);
+  --color-border-control: var(--club-border-control, rgba(0, 0, 0, 0.5));
   --color-surface-muted: #FAFAFA;
 
   /* What is written on each colour, and the colour as it writes on the page */
   --color-on-primary: var(--club-on-primary, #FFFFFF);
+  --color-accent-band: var(--club-accent-band, #917308);
   --color-on-secondary: var(--club-on-secondary, #FFFFFF);
   --color-on-accent: var(--club-on-accent, #1A1A1A);
   --color-primary-ink: var(--club-primary-ink, #08813E);
@@ -49,6 +51,9 @@
   --tricolore-on-rosso: #FFFFFF;
   --tricolore-on-oro: #1A1A1A;
   --tricolore-oro-dark: #8B7517;
+  /* Green and red as text on a light tint of themselves */
+  --tricolore-verde-ink: #027B3A;
+  --tricolore-rosso-ink: #C0172B;
   --tricolore-radius: 12px;
   --tricolore-radius-sm: 4px;
   --tricolore-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
@@ -657,6 +662,7 @@ a:hover {
 
 .home-partners__card {
   background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-control);
   border-radius: 16px;
   box-shadow: var(--tricolore-shadow);
   position: relative;
@@ -688,6 +694,7 @@ a:hover {
 
 .home-partners__card-initial {
   background: var(--tricolore-verde);
+  color: var(--tricolore-on-verde);
   font-family: 'Montserrat', sans-serif;
 }
 
@@ -708,9 +715,9 @@ a:hover {
   border-image: linear-gradient(90deg, var(--tricolore-flag-green), #fff, var(--tricolore-rosso)) 1;
 }
 
-.partner-card:nth-child(4n+2) .partner-card__visual { background-color: #a0222d; }
-.partner-card:nth-child(4n+3) .partner-card__visual { background-color: #1a3a5f; }
-.partner-card:nth-child(4n+4) .partner-card__visual { background-color: #006d34; }
+.partner-card:nth-child(4n+2) .partner-card__visual { background-color: #a0222d; --partner-ink: #fff; }
+.partner-card:nth-child(4n+3) .partner-card__visual { background-color: #1a3a5f; --partner-ink: #fff; }
+.partner-card:nth-child(4n+4) .partner-card__visual { background-color: #006d34; --partner-ink: #fff; }
 
 .partner-card__logo-img {
   filter: drop-shadow(0 4px 12px rgba(0,0,0,0.3));
@@ -1038,7 +1045,7 @@ a:hover {
 
 .block-cta[data-style="primary"] h2,
 .block-cta[data-style="primary"] h3 {
-  color: #fff;
+  color: inherit;
 }
 
 .block-cta__title {
@@ -1357,7 +1364,7 @@ a:hover {
   flex: 1;
   min-width: 200px;
   padding: 0.75rem 1rem;
-  border: none;
+  border: 1px solid color-mix(in srgb, var(--tricolore-on-verde) 80%, transparent);
   border-radius: var(--tricolore-radius-sm);
   font-size: 1rem;
   background: var(--color-surface-alt);
@@ -1382,6 +1389,7 @@ a:hover {
 
 .block-newsletter-signup__btn:hover {
   background: #D4A82A;
+  color: var(--tricolore-on-oro);
   transform: translateY(-2px);
 }
 
@@ -1754,7 +1762,7 @@ a:hover {
 .block-section[data-bg="alt"]         { background: var(--color-surface-alt); }
 .block-section[data-bg="primary"]     { background: var(--color-primary); color: var(--color-on-primary); }
 .block-section[data-bg="primary"] h2,
-.block-section[data-bg="primary"] h3  { color: #fff; }
+.block-section[data-bg="primary"] h3  { color: inherit; }
 
 .block-section[data-padding="sm"]     { padding: 2rem 0; }
 .block-section[data-padding="md"]     { padding: 4rem 0; }
@@ -1926,7 +1934,7 @@ a:hover {
    Places pages – Tricolore overrides
    -------------------------------------------------------------------------- */
 .place-card {
-  border: none;
+  border: 1px solid var(--color-border-control);
   border-left: 4px solid var(--tricolore-verde);
   border-radius: var(--tricolore-radius);
   box-shadow: var(--tricolore-shadow);
@@ -2036,7 +2044,10 @@ a:hover {
   --color-text-primary: #F0F0E8;
   --color-text-muted: #A6A69C;
   --color-border: rgba(255, 255, 255, 0.15);
+  --color-border-control: var(--club-border-control, rgba(255, 255, 255, 0.37));
   --color-focus-ring: #E3BC45;
+  --tricolore-verde-ink: #4CC07D;
+  --tricolore-rosso-ink: #F27C86;
 
   --color-primary-ink: var(--club-primary-ink, #4CC07D);
   --color-secondary-ink: var(--club-secondary-ink, #F27C86);
@@ -2094,7 +2105,7 @@ a:hover {
 .block-card__badge { display: inline-block; background: var(--color-primary); color: var(--color-on-primary); padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; position: absolute; top: 0.75rem; left: 0.75rem; border-radius: var(--radius, 4px); z-index: 1; }
 .block-card { position: relative; }
 
-.block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark, var(--color-accent, #333))); color: var(--color-on-primary); }
+.block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-accent-band)); color: var(--color-on-primary); }
 .block-cta[data-style="gradient"] .btn { background: #fff; color: var(--color-primary-on-white); }
 
 /* ==========================================================================
@@ -2302,7 +2313,7 @@ a:hover {
   width: 100%;
   padding: 0.875rem 1rem;
   background: var(--color-surface-alt);
-  border: 1px solid rgba(128, 128, 128, 0.2);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--tricolore-radius-sm);
   color: var(--color-text-primary);
   font-size: 1rem;
@@ -2342,7 +2353,7 @@ a:hover {
   background: rgba(206, 43, 55, 0.06);
   border-left: 4px solid var(--tricolore-rosso);
   border-radius: 0 var(--tricolore-radius-sm) var(--tricolore-radius-sm) 0;
-  color: var(--color-secondary-ink);
+  color: var(--tricolore-rosso-ink);
 }
 
 .page-contact__success {
@@ -2351,7 +2362,7 @@ a:hover {
   border: 1px solid rgba(8, 129, 62, 0.2);
   border-radius: var(--tricolore-radius);
   text-align: center;
-  color: var(--color-primary-ink);
+  color: var(--tricolore-verde-ink);
 }
 
 .page-contact__submit {
@@ -2779,7 +2790,7 @@ a:hover {
 }
 
 .page-directory__stat strong {
-  color: var(--color-primary-ink);
+  color: var(--club-primary-ink, var(--tricolore-verde-ink));
   font-weight: 600;
 }
 
@@ -3040,7 +3051,7 @@ a:hover {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-primary-ink);
+  color: var(--club-primary-ink, var(--tricolore-verde-ink));
   text-align: left;
 }
 
@@ -3084,7 +3095,7 @@ a:hover {
 
 .page-registrations .badge--cancelled {
   background: rgba(206, 43, 55, 0.15);
-  color: var(--color-secondary-ink);
+  color: var(--tricolore-rosso-ink);
 }
 
 .page-registrations .badge--waitlist {
@@ -3187,7 +3198,7 @@ a:hover {
 .register-form select,
 .register-form textarea {
   border-radius: var(--tricolore-radius-sm);
-  border: 2px solid rgba(0, 0, 0, 0.12);
+  border: 2px solid var(--color-border-control);
 }
 
 .register-form input:focus,
@@ -3325,6 +3336,10 @@ a:hover {
   flex-shrink: 0;
 }
 
+.dark-mode .page-privacy__alert p {
+  color: var(--tricolore-rosso-ink);
+}
+
 .page-privacy__alert p {
   margin: 0;
   color: #991B1B;
@@ -3418,7 +3433,10 @@ a:hover {
   display: flex;
   gap: 1.5rem;
   padding: 2rem;
-  background: linear-gradient(135deg, #009246 0%, #F4F5F0 50%, #CE2B37 100%);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, #009246 20%, var(--color-surface-alt)) 0%,
+    var(--color-surface-alt) 50%,
+    color-mix(in srgb, #CE2B37 20%, var(--color-surface-alt)) 100%);
 }
 
 .page-profile__avatar-container {
@@ -3452,15 +3470,14 @@ a:hover {
 .page-profile__name {
   font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 700;
-  color: var(--color-primary-ink);
+  color: var(--color-text-primary);
   margin: 0 0 0.75rem 0;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
 }
 
 .page-profile__badge {
   display: inline-flex;
-  background: #009246;
-  color: #FFFFFF;
+  background: var(--tricolore-verde);
+  color: var(--tricolore-on-verde);
   padding: 0.25rem 0.75rem;
   font-size: 0.75rem;
   font-weight: 700;
@@ -3477,7 +3494,6 @@ a:hover {
   font-size: 0.875rem;
   color: var(--color-text-primary, #1A1A1A);
   margin: 0;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
 }
 
 .page-profile__icon {
@@ -3606,7 +3622,7 @@ a:hover {
     inset 0 1px 0 rgba(255, 255, 255, 0.8);
   --color-text-primary: #1A1A1A;
   --color-text-muted: #555555;
-  --color-primary-ink: var(--color-primary-on-white);
+  --color-primary-ink: var(--club-primary-on-white, #027B3A);
 }
 
 .membership-card::before {
@@ -4332,7 +4348,7 @@ a:hover {
 }
 .contribution-card {
   background: var(--color-surface-alt);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--color-border-control);
   border-radius: 12px;
   transition: all 0.3s ease;
   overflow: hidden;
@@ -4372,7 +4388,7 @@ a:hover {
 }
 .dark-mode .contribution-card {
   background: var(--color-surface);
-  border-color: rgba(255, 255, 255, 0.1);
+  border-color: var(--color-border-control);
 }
 .dark-mode .contribution-card__note {
   background: rgba(255, 255, 255, 0.05);
