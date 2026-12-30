@@ -41,7 +41,7 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 # ---------------------------------------------------------------------------
 from apps.core.page_access import visible_pages
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
-from apps.website.panels import PendingCoverPanel
+from apps.website.panels import OriginalEventPanel, PendingCoverPanel
 
 
 # ---------------------------------------------------------------------------
@@ -952,6 +952,7 @@ class EventDetailPage(RoutablePageMixin, Page):
         PendingCoverPanel(),
         FieldPanel("cover_image"),
         FieldPanel("intro"),
+        OriginalEventPanel(),
         MultiFieldPanel(
             [
                 FieldRowPanel(
@@ -981,6 +982,7 @@ class EventDetailPage(RoutablePageMixin, Page):
     ]
 
     registration_panels = [
+        OriginalEventPanel(),
         MultiFieldPanel(
             [
                 FieldPanel("registration_open"),

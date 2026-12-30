@@ -33,3 +33,21 @@ class PendingCoverPanel(Panel):
                         "moderation_queue"
                     )
             return context
+
+
+class OriginalEventPanel(Panel):
+    """On a translated event: the original page decides dates, places and prices."""
+
+    class BoundPanel(Panel.BoundPanel):
+        template_name = "admin/website/panels/original_event.html"
+
+        def is_shown(self):
+            return self.instance.original != self.instance
+
+        def get_context_data(self, parent_context=None):
+            context = super().get_context_data(parent_context)
+            original = self.instance.original
+            context["original"] = original
+            context["language"] = original.locale.get_display_name()
+            context["can_edit"] = original.permissions_for_user(self.request.user).can_edit()
+            return context

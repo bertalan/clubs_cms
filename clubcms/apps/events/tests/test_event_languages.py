@@ -322,6 +322,21 @@ def test_the_preview_of_the_original_uses_what_is_being_written():
     assert english.spots_remaining == 9
 
 
+def test_staff_read_where_to_change_the_rules(client):
+    english, italian = in_languages("it")
+    client.force_login(ClubUserFactory(is_staff=True, is_superuser=True))
+
+    def note_about(page):
+        html = client.get(reverse("wagtailadmin_pages:edit", args=[page.pk])).text
+        return "the same in every language" in html
+
+    assert note_about(italian)
+    assert not note_about(english)
+    link = reverse("wagtailadmin_pages:edit", args=[english.pk])
+    html = client.get(reverse("wagtailadmin_pages:edit", args=[italian.pk])).text
+    assert f'<a href="{link}">Original page: {english.title} (English)</a>' in html
+
+
 # ---------------------------------------------------------------------------
 # Removing a language
 # ---------------------------------------------------------------------------
