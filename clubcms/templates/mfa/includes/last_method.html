@@ -1,0 +1,5 @@
+{% load i18n %}
+<p class="two-step__notice">
+    {% trans "It is your only second step: the recovery codes will not work any more either, and the password will be enough to log in." %}
+    {% if two_step.is_required %}{% trans "The admin area will ask you to set up another one." %}{% endif %}
+</p>

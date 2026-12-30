@@ -1,0 +1,34 @@
+{% extends "mfa/base.html" %}
+{% load i18n two_step_tags %}
+
+{% block head_title %}{% trans "Recovery codes" %}{% endblock %}
+
+{% block two_step %}
+{% two_step as two_step %}
+<h1>{% trans "Recovery codes" %}</h1>
+{% if can_view_codes %}
+<p class="two-step__notice">{% trans "You see these codes only now. Print them, or save them in a password manager." %}</p>
+<p>{% trans "If you do not have the phone, one of these codes takes the place of the second step. Each one works once. Do not keep them together with the password." %}</p>
+<p class="two-step__owner">{% blocktrans trimmed with username=request.user.username address=request.get_host %}Account {{ username }} on {{ address }}{% endblocktrans %}</p>
+<ol class="two-step__codes" id="two-step-codes">
+    {% for code in unused_codes %}<li><code>{{ code|in_groups }}</code></li>
+    {% endfor %}
+</ol>
+<div class="two-step__buttons">
+    <button type="button" class="btn btn-secondary" data-print hidden>{% trans "Print" %}</button>
+    <button type="button" class="btn btn-secondary" data-copy="{{ unused_codes|join:" " }}" data-done="{% trans "Copied" %}" hidden>{% trans "Copy the codes" %}</button>
+</div>
+{% url "mfa_index" as two_step_index %}
+<p class="two-step__next">
+    <a href="{{ two_step.next|default:two_step_index }}" class="btn btn-primary btn-block">{% trans "I have saved them, go on" %}</a>
+</p>
+{% else %}
+<p>
+    {% blocktrans trimmed with left=unused_codes|length %}
+    The site has already shown your codes and cannot show them again. Codes left: {{ left }}.
+    {% endblocktrans %}
+</p>
+<p><a href="{% url "mfa_generate_recovery_codes" %}" class="btn btn-primary btn-block">{% trans "Make new codes" %}</a></p>
+<p class="auth-switch"><a href="{% url "mfa_index" %}">{% trans "Back" %}</a></p>
+{% endif %}
+{% endblock %}

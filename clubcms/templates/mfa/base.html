@@ -1,0 +1,9 @@
+{% extends "allauth/layouts/base.html" %}
+{% load i18n static %}
+
+{% block allauth_content %}
+<div class="two-step">
+{% block two_step %}{% endblock %}
+</div>
+<script src="{% static 'js/two_step.js' %}" defer></script>
+{% endblock %}

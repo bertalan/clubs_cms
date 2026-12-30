@@ -13,8 +13,10 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 from wagtail import hooks
 from wagtail.admin.auth import permission_required
+from wagtail.admin.ui.components import Component
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
+from apps.members import two_step
 from apps.members.admin import clubuser_viewset, membership_request_viewset
 from apps.members.models import ClubUser, MembershipRequest
 
@@ -245,3 +247,29 @@ def register_card_action_urls():
             name="members_reject_request"
         ),
     ]
+
+
+# ---------------------------------------------------------------------------
+# Two-step verification
+# ---------------------------------------------------------------------------
+
+
+class TwoStepSoonPanel(Component):
+    """Before the day in STAFF_TWO_STEP, for who still has to set it up."""
+
+    template_name = "admin/members/two_step_soon.html"
+    order = 30
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        missing = (
+            two_step.may_be_required(user)
+            and not two_step.is_required(user)
+            and not two_step.is_on(user)
+        )
+        return {"day": two_step.required_from() if missing else None}
+
+
+@hooks.register("construct_homepage_panels")
+def add_two_step_soon(request, panels):
+    panels.append(TwoStepSoonPanel())

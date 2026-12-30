@@ -1,0 +1,57 @@
+{% extends "mfa/base.html" %}
+{% load i18n two_step_tags %}
+
+{% block head_title %}{% trans "Two-step verification" %}{% endblock %}
+
+{% block two_step %}
+{% two_step as two_step %}
+<h1>{% trans "Two-step verification" %}</h1>
+<p class="auth-subtitle">
+    {% trans "At login the site asks for the password and then for a second step: a code from an app, or a passkey. Whoever finds out your password cannot get in with that alone." %}
+</p>
+
+{% if two_step.against %}
+<p class="two-step__notice">{{ two_step.against }}</p>
+{% elif two_step.is_required and not two_step.is_on %}
+<p class="two-step__notice">
+    {% trans "Your account can enter the admin area, so it needs the second step. Choose an app or a passkey, then you go on to the page that you asked for." %}
+</p>
+{% endif %}
+
+<section aria-labelledby="two-step-app">
+    <h2 class="two-step__heading" id="two-step-app">{% trans "Code from an app" %}</h2>
+    <p>{% trans "An authenticator app on your phone, or a password manager, shows a code that changes every 30 seconds." %}</p>
+    {% if two_step.has_app %}
+    <p><strong>{% trans "It is on." %}</strong></p>
+    <a href="{% url "mfa_deactivate_totp" %}" class="btn btn-secondary">{% trans "Remove the app" %}</a>
+    {% elif not two_step.against %}
+    <a href="{% url "mfa_activate_totp" %}" class="btn btn-primary">{% trans "Set up an app" %}</a>
+    {% endif %}
+</section>
+
+<section aria-labelledby="two-step-passkeys">
+    <h2 class="two-step__heading" id="two-step-passkeys">{% trans "Passkeys" %}</h2>
+    <p>{% trans "You confirm with the fingerprint, the face or the PIN of your phone or computer, or with a security key. There is nothing to copy." %}</p>
+    {% include "mfa/includes/passkeys.html" with passkeys=authenticators.webauthn %}
+    {% if not two_step.against %}
+    <a href="{% url "mfa_add_webauthn" %}" class="btn {% if two_step.is_on %}btn-secondary{% else %}btn-primary{% endif %}">{% trans "Add a passkey" %}</a>
+    {% endif %}
+</section>
+
+{% if authenticators.recovery_codes %}
+<section aria-labelledby="two-step-codes">
+    <h2 class="two-step__heading" id="two-step-codes">{% trans "Recovery codes" %}</h2>
+    <p>
+        {% trans "They let you in when you do not have the phone. Each one works once." %}
+        {% blocktrans trimmed with left=authenticators.recovery_codes.get_unused_codes|length %}
+        Codes left: {{ left }}.
+        {% endblocktrans %}
+    </p>
+    <a href="{% url "mfa_generate_recovery_codes" %}" class="btn btn-secondary">{% trans "Make new codes" %}</a>
+</section>
+{% endif %}
+
+{% if two_step.is_on and two_step.next %}
+<p class="two-step__next"><a href="{{ two_step.next }}" class="btn btn-primary btn-block">{% trans "Go on" %}</a></p>
+{% endif %}
+{% endblock %}

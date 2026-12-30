@@ -1,0 +1,17 @@
+{% extends "mfa/base.html" %}
+{% load i18n two_step_tags %}
+
+{% block head_title %}{% trans "Remove a passkey" %}{% endblock %}
+
+{% block two_step %}
+{% two_step as two_step %}
+<h1>{% trans "Remove a passkey" %}</h1>
+<p>{% blocktrans trimmed with name=object.wrap.name %}The passkey “{{ name }}” will not work any more. You will get an email about it.{% endblocktrans %}</p>
+{% if two_step.is_last_passkey and not two_step.has_app %}{% include "mfa/includes/last_method.html" %}{% endif %}
+<form method="post">
+    {% csrf_token %}
+    {{ redirect_field }}
+    <button type="submit" class="btn btn-primary btn-block">{% trans "Remove" %}</button>
+</form>
+<p class="auth-switch"><a href="{% url "mfa_index" %}">{% trans "Back" %}</a></p>
+{% endblock %}

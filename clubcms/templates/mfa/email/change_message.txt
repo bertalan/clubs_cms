@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}{% blocktrans trimmed %}The login of your account {{ username }} on {{ club }} has changed:{% endblocktrans %}
+
+{{ change }}
+
+{% trans "If it was not you, change your password now and tell the club." %}
+
+{% blocktrans trimmed with when=timestamp|date:"DATETIME_FORMAT" %}When: {{ when }}{% endblocktrans %}
+{% blocktrans %}IP address: {{ ip }}{% endblocktrans %}
+{% blocktrans %}Browser: {{ user_agent }}{% endblocktrans %}
+{% endautoescape %}

@@ -1,0 +1,31 @@
+{% extends "mfa/base.html" %}
+{% load i18n two_step_tags %}
+
+{% block head_title %}{% trans "Set up an app" %}{% endblock %}
+
+{% block two_step %}
+<h1>{% trans "Set up an app" %}</h1>
+<ol class="two-step__steps">
+    <li>
+        <p>{% trans "Install an authenticator app on your phone, if you have none. Many password managers do the same." %}</p>
+    </li>
+    <li>
+        <p>{% trans "In the app choose to add an account and scan this drawing." %}</p>
+        <img class="two-step__qr" src="{{ totp_svg_data_uri }}" width="200" height="200" alt="{% trans "QR code with the key of your account. The same key is written below." %}">
+        <p>{% trans "Can you not scan it? Copy this key into the app:" %}</p>
+        <p class="two-step__secret"><code id="two-step-secret">{{ form.secret|in_groups }}</code></p>
+        <button type="button" class="btn btn-secondary" data-copy="{{ form.secret }}" data-done="{% trans "Copied" %}" hidden>{% trans "Copy the key" %}</button>
+        <p><a href="{{ totp_url }}">{% trans "Is the app on this device? Open it from here" %}</a></p>
+    </li>
+    <li>
+        <form method="post" action="{% url "mfa_activate_totp" %}">
+            {% csrf_token %}
+            {% trans "Code" as label %}
+            {% trans "Write or paste the code of six digits that the app shows now." as help %}
+            {% include "mfa/includes/code_field.html" %}
+            <button type="submit" class="btn btn-primary btn-block">{% trans "Turn on" %}</button>
+        </form>
+    </li>
+</ol>
+<p class="auth-switch"><a href="{% url "mfa_index" %}">{% trans "Back" %}</a></p>
+{% endblock %}

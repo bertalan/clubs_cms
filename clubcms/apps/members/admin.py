@@ -5,6 +5,9 @@ Registers ClubUser via a Wagtail ModelViewSet with full list/filter/search
 capabilities, accessible from the Wagtail admin sidebar through wagtail_hooks.
 """
 
+import allauth.mfa.admin  # noqa: F401  (registers Authenticator, removed below)
+from allauth.mfa.models import Authenticator
+from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel, TabbedInterface, ObjectList
 from wagtail.admin.viewsets.model import ModelViewSet
@@ -200,3 +203,7 @@ class MembershipRequestViewSet(ModelViewSet):
 
 
 membership_request_viewset = MembershipRequestViewSet("membership_requests")
+
+
+# allauth lists there the secrets of the accounts.
+admin.site.unregister(Authenticator)

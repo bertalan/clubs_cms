@@ -1,0 +1,11 @@
+{% extends "mfa/base.html" %}
+{% load i18n two_step_tags %}
+
+{% block head_title %}{% trans "Passkeys" %}{% endblock %}
+
+{% block two_step %}
+<h1>{% trans "Passkeys" %}</h1>
+{% passkeys_of authenticators as passkeys %}
+{% include "mfa/includes/passkeys.html" %}
+<p class="auth-switch"><a href="{% url "mfa_index" %}">{% trans "Two-step verification" %}</a></p>
+{% endblock %}
