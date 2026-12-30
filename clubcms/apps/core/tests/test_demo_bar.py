@@ -51,9 +51,9 @@ def test_the_bar_says_when_without_javascript(client, next_run):
 
     assert "Everything you write is deleted at 14:30 CET." in html
     assert reverse("demo_privacy") in html
-    # For demo-countdown.js, which finds the later times by itself
+    # For demo-countdown.js, which says the last text when the time is over
     assert 'data-demo-next="2027-01-20T14:30:00+01:00"' in html
-    assert 'data-demo-every="30"' in html
+    assert f'data-late="{UNKNOWN}"' in html
 
 
 def test_a_screen_reader_does_not_speak_every_minute(client, next_run):
