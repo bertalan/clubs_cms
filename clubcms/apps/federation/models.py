@@ -216,7 +216,7 @@ class ExternalEvent(models.Model):
 
     EVENT_STATUS_CHOICES = [
         ("EventScheduled", pgettext_lazy("event", "Scheduled")),
-        ("EventCancelled", _("Cancelled")),
+        ("EventCancelled", pgettext_lazy("event", "Cancelled")),
         ("EventPostponed", _("Postponed")),
         ("EventMovedOnline", _("Moved Online")),
     ]
