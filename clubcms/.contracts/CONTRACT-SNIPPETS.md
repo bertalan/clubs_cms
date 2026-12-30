@@ -25,7 +25,7 @@
 | `is_dark_mode` | BooleanField | `False` |
 
 **Methods:**
-- `get_css_variables()` -> `dict[str, str]` mapping `--color-*` to hex values.
+- `colours()` -> `dict[str, str]`, field: hex value. Leaves out what is not a colour.
 
 ---
 
@@ -234,7 +234,7 @@
 | Map | `map_routing_service` (choices: openstreetmap, google, mapbox), `map_api_key`, `map_default_center`, `map_default_zoom` |
 
 ### Methods
-- `get_colors()` -> `dict[str, str]` -- delegates to `ColorScheme.get_css_variables()` or returns `{}`.
+- None for the theme: `apps.core.theming.resolver` gives the theme and its colours.
 
 ---
 
@@ -242,14 +242,14 @@
 
 ### For AG-3 (Blocks Agent)
 - Blocks can reference snippets via `SnippetChooserBlock("website.FAQ")`, etc.
-- `ColorScheme.get_css_variables()` provides the CSS var dict for style injection.
+- `ColorScheme.colours()` gives the colours by field, without what is not a colour.
 
 ### For AG-4 (Templates Agent)
 - Access site settings in templates: `{{ settings.website.SiteSettings.theme }}`
 - Navbar items: `{% for item in settings.website.SiteSettings.navbar.items.all %}`
 - Footer items: `{% for item in settings.website.SiteSettings.footer.menu_items.all %}`
 - Footer social: `{% for link in settings.website.SiteSettings.footer.social_links.all %}`
-- CSS vars: inject via `SiteSettings.get_colors()` in context processor.
+- CSS vars: `{% theme_head %}` in `base.html` writes them.
 
 ### For AG-1 (Pages Agent)
 - `NewsPage.category` -> FK to `website.NewsCategory`

@@ -1,0 +1,97 @@
+# The values that the stylesheet of this theme uses today.
+contract = 1
+slug    = "zen"
+version = "1.0.0"
+author  = "ClubCMS"
+license = "MIT"
+modes = ["light"]
+
+[label]
+en = "Zen"
+
+[description]
+en = "Comic panels with thick black borders and solid shadows"
+it = "Vignette a fumetto con bordi neri spessi e ombre piene"
+
+[tokens]
+font-body        = "'Segoe UI', system-ui, sans-serif"
+font-heading     = "{font-body}"
+heading-weight   = "900"
+heading-case     = "uppercase"
+heading-tracking = "-0.02em"
+label-case       = "uppercase"
+radius-s         = "0"
+radius-m         = "0"
+radius-control   = "0"
+radius-round     = "0"
+border-width     = "3px"
+shadow-1         = "6px 6px 0 {border}"
+shadow-2         = "9px 9px 0 {border}"
+motion           = "200ms"
+hover-lift       = "-3px"
+section-pad      = "3.5rem"
+content-max      = "1200px"
+hero-height      = "70vh"
+
+[tokens.light]
+bg             = "#F5F5F5"
+surface        = "#FFFFFF"
+surface-muted  = "{bg}"
+text           = "#0A0A0A"
+text-muted     = "#666666"
+heading        = "{text}"
+border         = "#0A0A0A"
+brand          = "#0A0A0A"
+on-brand       = "#FFFFFF"
+action         = "{brand}"
+on-action      = "{on-brand}"
+action-hover   = "#FF3366"
+link           = "{brand}"
+link-hover     = "#FF3366"
+accent         = "#FF3366"
+accent-text    = "#FF3366"
+focus          = "#FF3366"
+success-bg     = "{bg}"
+success-fg     = "{text}"
+success-border = "#22C55E"
+warning-bg     = "{bg}"
+warning-fg     = "{text}"
+warning-border = "#F59E0B"
+error-bg       = "{bg}"
+error-fg       = "{text}"
+error-border   = "#EF4444"
+info-bg        = "{bg}"
+info-fg        = "{text}"
+info-border    = "#FF3366"
+nav-fg-active  = "{accent}"
+nav-border     = "{accent}"
+footer-bg      = "{bg}"
+footer-fg      = "{text-muted}"
+footer-muted   = "{text-muted}"
+footer-link    = "{text-muted}"
+
+[scheme]
+brand  = "primary"
+action = "primary"
+accent = "accent"
+
+[variants]
+nav          = "sticky"
+hero         = "band"
+section-head = "line"
+gallery      = "mosaic"
+
+# Until the theme moves to the common stylesheet.
+[migration]
+stack      = "legacy"
+legacy_css = "css/themes/zen/main.css"
+# Contrast below the minimum today. The list can only get shorter.
+known_contrast = [
+  "light: link-hover on bg",
+  "light: link-hover on surface",
+  "light: link-hover on surface-muted",
+  "light: accent-text on bg",
+  "light: accent-text on surface",
+  "light: accent-text on surface-muted",
+  "light: on-action-hover on action-hover",
+]

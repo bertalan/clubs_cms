@@ -1,0 +1,9 @@
+{% load i18n wagtailadmin_tags %}
+{% for problem in problems %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p>{% blocktrans trimmed with theme=problem.theme site=problem.site shown=problem.shown url=problem.url %}
+        The theme “{{ theme }}” of {{ site }} cannot be used now: the site shows “{{ shown }}”. You can <a href="{{ url }}">choose another theme</a>.
+    {% endblocktrans %}</p>
+</div>
+{% endfor %}

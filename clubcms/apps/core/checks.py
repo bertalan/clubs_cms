@@ -7,6 +7,8 @@ from pathlib import Path
 from django.conf import settings
 from django.core.checks import Error, Warning, register
 
+from apps.core.theming import registry
+
 
 @register()
 def private_media_is_not_public(app_configs, **kwargs):
@@ -81,4 +83,22 @@ def notification_age_limit_is_positive(app_configs, **kwargs):
             hint="Remove it to use the default of 48 hours.",
             id="core.E004",
         )
+    ]
+
+
+@register()
+def themes_are_valid(app_configs, **kwargs):
+    """
+    A theme with errors is left out, and a site that uses it changes its look.
+
+    Not an error: it must not stop the commands of a site that still works.
+    """
+    return [
+        Warning(
+            f"{path}: {problem}",
+            hint="Run manage.py check_theme. The site works without this theme.",
+            id="core.W003",
+        )
+        for path, problems in registry.installed().broken.items()
+        for problem in problems
     ]
