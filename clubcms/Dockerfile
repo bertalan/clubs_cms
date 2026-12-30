@@ -7,9 +7,14 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# gettext: compilemessages. The Python packages bring their own libraries.
-RUN apt-get update && apt-get install -y --no-install-recommends gettext \
+# gettext: compilemessages. libpq5: pg_dump. The Python packages bring their own
+# libraries.
+RUN apt-get update && apt-get install -y --no-install-recommends gettext libpq5 \
     && rm -rf /var/lib/apt/lists/*
+
+# For the backup before the demo data are loaded again. Same version as the server in
+# the compose files: PostgreSQL 16 cannot load the copies of a newer pg_dump.
+COPY --from=postgres:16-trixie /usr/lib/postgresql/16/bin/pg_dump /usr/local/bin/pg_dump
 
 COPY requirements.txt requirements.lock ./
 RUN pip install --no-cache-dir -r requirements.lock
