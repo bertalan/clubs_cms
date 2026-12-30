@@ -45,7 +45,6 @@ LANGUAGES = ("en", "it")  # the first one is the main language of the site
 
 # A request that waited longer is dropped: the site may have changed in the meantime.
 MAX_WAIT = timedelta(hours=1)
-PHOTO_SECONDS = 5 * 60
 JOB_SECONDS = 30 * 60
 KEPT_BACKUPS = 3
 
@@ -253,12 +252,9 @@ def _reload(run_id, stdout, style):
         with tempfile.TemporaryDirectory() as folder:
             call_command("build_demo_db", output_dir=folder, stdout=stdout)
             files = [Path(folder) / f"demo_{language}.sqlite3" for language in LANGUAGES]
-            # Before the transaction, which locks the rows that it deletes.
-            # The service often refuses programs: a missing photo is no error.
-            photos = DemoLoader(files[0], stdout, style).fetch_photos(PHOTO_SECONDS)
             with transaction.atomic():
                 for file in files:
-                    loader = DemoLoader(file, stdout, style, photos)
+                    loader = DemoLoader(file, stdout, style)
                     loader.new_files = new_files
                     main = file == files[0]
                     if not loader.load(primary=main, flush=main):
@@ -316,7 +312,6 @@ def _result(loader):
             username__startswith="demo_", is_superuser=False
         ).count(),
         "photos": len(loader.images),
-        "photos_missing": loader.missing_photos,
     }
 
 

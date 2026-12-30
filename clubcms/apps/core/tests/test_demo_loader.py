@@ -1,23 +1,16 @@
-"""Loading the demo writes to nobody, keeps the superusers and survives a lost photo."""
+"""Loading the demo writes to nobody and keeps the superusers."""
 
-import io
 import re
-from types import SimpleNamespace
 
 import pytest
-from django.conf import settings
 from django.core import mail
 from django.core.management import call_command
 from django_q.models import OrmQ
 from django_q.tasks import async_task
-from PIL import Image as PILImage
-from wagtail.images.models import Image
 
-from apps.core.demo import data_en, data_it, loader
-from apps.core.demo.loader import DemoLoader
+from apps.core.demo import data_en, data_it
 from apps.factories import (
     ClubUserFactory,
-    ImageFactory,
     NewsletterFactory,
     NewsletterSubscriptionFactory,
 )
@@ -25,36 +18,15 @@ from apps.members.models import ClubUser
 from apps.notifications.models import NotificationQueue
 from apps.notifications.services import create_notification
 from apps.notifications.tasks import process_notification_queue, send_daily_digest
-from apps.website.models import Footer, HomePage, NewsPage, SiteSettings
+from apps.website.models import Footer, NewsPage, SiteSettings
 from apps.website.models.newsletter import SentNewsletter
 from apps.website.services_newsletter import send_newsletter, send_scheduled_newsletters
 
 pytestmark = pytest.mark.django_db
 
 
-def photo():
-    content = io.BytesIO()
-    PILImage.new("RGB", (40, 30), "red").save(content, "JPEG")
-    return content.getvalue()
-
-
 @pytest.fixture()
-def answers(monkeypatch):
-    """What loremflickr.com answers, by a word of the address. Default: a photo."""
-    special = {}
-
-    def get(url, **kwargs):
-        content = next((special[word] for word in special if word in url), photo())
-        if isinstance(content, Exception):
-            raise content
-        return SimpleNamespace(content=content, raise_for_status=lambda: None)
-
-    monkeypatch.setattr(loader.http_requests, "get", get)
-    return special
-
-
-@pytest.fixture()
-def load_demo(answers):
+def load_demo():
     call_command("build_demo_db", verbosity=0)
 
     def load():
@@ -144,33 +116,3 @@ def test_a_superuser_with_a_demo_name_stays(load_demo):
 
     assert ClubUser.objects.filter(pk=admin.pk, is_superuser=True).exists()
     assert not ClubUser.objects.filter(username="demo_somebody").exists()
-
-
-def test_only_the_photos_that_are_not_there_are_downloaded(answers):
-    call_command("build_demo_db", lang="en", verbosity=0)
-    ImageFactory(title="Demo: event_garda")
-    answers["motorcycle,racetrack"] = ConnectionError("401: bot check")
-
-    photos = DemoLoader(
-        settings.BASE_DIR / "fixtures/demo/demo_en.sqlite3", io.StringIO(), None
-    ).fetch_photos(seconds=60)
-
-    assert "event_garda" not in photos
-    assert photos["event_franciacorta"] is None
-    assert photos["event_pisa"] == photo()
-
-
-@pytest.mark.parametrize(
-    "answer",
-    [ConnectionError("no network"), b"<html>Too many requests</html>"],
-    ids=["no answer", "not an image"],
-)
-def test_a_lost_photo_does_not_stop_the_load(load_demo, answers, answer):
-    answers["motorcycle,racetrack"] = answer
-
-    load_demo()
-
-    titles = set(Image.objects.values_list("title", flat=True))
-    assert "Demo: event_franciacorta" not in titles
-    assert "Demo: event_garda" in titles
-    assert HomePage.objects.count() == 2

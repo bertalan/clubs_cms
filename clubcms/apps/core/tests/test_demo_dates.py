@@ -34,10 +34,7 @@ def load(fixtures):
             def today(cls):
                 return today
 
-        with (
-            patch.object(loader, "date", LoadDate),
-            patch.object(loader.DemoLoader, "_download_images", lambda self: {}),
-        ):
+        with patch.object(loader, "date", LoadDate):
             call_command("load_demo", "--lang=en", "--primary", "--flush", "--apply")
             call_command("load_demo", "--lang=it", "--apply")
 

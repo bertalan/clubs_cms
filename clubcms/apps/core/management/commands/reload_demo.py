@@ -47,7 +47,7 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 "The site has new demo data: {pages} pages, {members} members, "
-                "{photos} photos, {photos_missing} photos not downloaded. "
+                "{photos} photos. "
                 "Copy of the database before the reload: {backup}".format(**status.data)
             )
         )

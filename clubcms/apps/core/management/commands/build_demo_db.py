@@ -164,9 +164,7 @@ class Command(BaseCommand):
 
         for row in data.get("images", []):
             conn.execute(
-                "INSERT INTO images VALUES (?,?,?,?,?)",
-                (row["key"], row["width"], row["height"],
-                 row["keywords"], row.get("description", "")),
+                "INSERT INTO images VALUES (?,?)", (row["key"], row["description"])
             )
 
         # pages
