@@ -370,7 +370,7 @@ def test_what_finds_no_room_at_the_end_is_not_half_saved(
     response = send(member, gallery, picture(40, 30), picture(50, 30))
 
     assert response.status_code == 413
-    assert "No room" in response.text and "The file was not saved" in response.text
+    assert "No room" in response.text and "Nothing was saved" in response.text
     assert not PhotoUpload.objects.exists() and not on_disk(folders)
 
 
