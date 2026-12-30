@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ClubCMS — controlli CI. Stessi controlli in locale (make ci, hook pre-push)
-# e su GitHub Actions. Tutto gira nel container `web` di sviluppo: quello di
-# Apple `container` se è attivo (scripts/apple-container.sh), altrimenti compose.
+# e su GitHub Actions. Tutto gira nel container `web` di sviluppo, con Docker o
+# con Apple `container`: il motore lo sceglie scripts/dev.sh.
 #
 #   bash clubcms/scripts/ci.sh
 #
@@ -9,10 +9,8 @@
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-COMPOSE=(docker compose -f "$APP_DIR/docker-compose.yml")
-EXEC=("${COMPOSE[@]}" exec -T web)
-EXEC_STDIN=("${EXEC[@]}")
-APPLE_WEB=clubcms-web
+DEV=(bash "$APP_DIR/scripts/dev.sh")
+EXEC=("${DEV[@]}" exec)
 LOCALES=(it en de fr es)
 
 # Regole ruff bloccanti: errori di sintassi e Pyflakes, tranne quelle
@@ -20,10 +18,14 @@ LOCALES=(it en de fr es)
 RUFF_SELECT="E9,F"
 RUFF_IGNORE="F401,F841,F541"
 
+# No terminal for the commands, so the output is the same here, in the hook and
+# on GitHub.
+exec </dev/null
+
 STARTED_HERE=0
 cleanup() {
     if [[ "$STARTED_HERE" == "1" ]]; then
-        "${COMPOSE[@]}" stop >/dev/null 2>&1 || true
+        "${DEV[@]}" stop >/dev/null 2>&1 || true
     fi
 }
 trap cleanup EXIT
@@ -31,13 +33,9 @@ trap cleanup EXIT
 step() { printf '\n== [%s] %s\n' "$1" "$2"; }
 
 step 0 "Stack di sviluppo"
-if command -v container >/dev/null 2>&1 && container exec "$APPLE_WEB" true 2>/dev/null; then
-    EXEC=(container exec "$APPLE_WEB")
-    EXEC_STDIN=(container exec -i "$APPLE_WEB")
-    echo "Apple container: $APPLE_WEB"
-elif [[ -z "$("${COMPOSE[@]}" ps -q --status running web 2>/dev/null)" ]]; then
-    "${COMPOSE[@]}" up -d --build --quiet-pull
+if ! "${EXEC[@]}" true 2>/dev/null; then
     STARTED_HERE=1
+    "${DEV[@]}" up
 fi
 "${EXEC[@]}" python --version
 
@@ -72,12 +70,14 @@ for l in "${LOCALES[@]}"; do
 done
 echo "ok"
 
-step 6 "Documentation links"
+step 6 "Documentation: links and commands"
 # The container mounts only clubcms/, so it gets the whole repository as a tar.
 REPO_ROOT="$(git -C "$APP_DIR" rev-parse --show-toplevel)"
-git -C "$REPO_ROOT" ls-files -z \
-    | COPYFILE_DISABLE=1 tar -C "$REPO_ROOT" --null -T - -cf - \
-    | "${EXEC_STDIN[@]}" python scripts/check_links.py
+for check in check_links check_commands; do
+    git -C "$REPO_ROOT" ls-files -z \
+        | COPYFILE_DISABLE=1 tar -C "$REPO_ROOT" --null -T - -cf - \
+        | "${EXEC[@]}" python "scripts/$check.py"
+done
 echo "ok"
 
 step 7 "Known vulnerabilities of the packages"

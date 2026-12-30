@@ -497,11 +497,11 @@ members, navigation, images, federation data and more.
 
 ```bash
 # Build one language
-docker compose exec web python manage.py build_demo_db --lang en
-docker compose exec web python manage.py build_demo_db --lang it
+bash scripts/dev.sh manage build_demo_db --lang en
+bash scripts/dev.sh manage build_demo_db --lang it
 
 # Build all available languages at once
-docker compose exec web python manage.py build_demo_db
+bash scripts/dev.sh manage build_demo_db
 ```
 
 Fixtures are written to `fixtures/demo/demo_<lang>.sqlite3`.
@@ -510,14 +510,14 @@ Fixtures are written to `fixtures/demo/demo_<lang>.sqlite3`.
 
 ```bash
 # English-primary site (clean start)
-docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
+bash scripts/dev.sh manage load_demo --lang en --primary --flush --apply
 
 # Italian-primary site (clean start)
-docker compose exec web python manage.py load_demo --lang it --primary --flush --apply
+bash scripts/dev.sh manage load_demo --lang it --primary --flush --apply
 
 # Add a second language to an existing site (does NOT overwrite)
-docker compose exec web python manage.py load_demo --lang it
-docker compose exec web python manage.py load_demo --lang en
+bash scripts/dev.sh manage load_demo --lang it
+bash scripts/dev.sh manage load_demo --lang en
 ```
 
 | Flag | Effect |
@@ -580,47 +580,46 @@ Event data is inspired by real motorcycle club events from Northern Italy:
 
 **Site shows "Welcome to Wagtail" instead of demo content:**
 ```bash
-docker compose exec web python manage.py build_demo_db --lang en
-docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
+bash scripts/dev.sh manage build_demo_db --lang en
+bash scripts/dev.sh manage load_demo --lang en --primary --flush --apply
 ```
 
 **Database migrations out of sync:**
 ```bash
-docker compose exec web python manage.py migrate
+bash scripts/dev.sh manage migrate
 ```
 
 **Static files not loading:**
 ```bash
-docker compose exec web python manage.py collectstatic --noinput
+bash scripts/dev.sh manage collectstatic --noinput
 ```
 
 **Page tree corruption:**
 ```bash
-docker compose exec web python manage.py fixtree
+bash scripts/dev.sh manage fixtree
 ```
 
-**Reset everything:**
+**Reset everything:** delete the containers and all data with the last row of
+[this table](../INSTALL.md#native-commands), then:
 ```bash
-docker compose down -v  # WARNING: deletes all data
-docker compose up -d
-docker compose exec web python manage.py migrate
-docker compose exec web python manage.py createsuperuser
-docker compose exec web python manage.py build_demo_db --lang en
-docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
+bash scripts/dev.sh up
+bash scripts/dev.sh manage migrate
+bash scripts/dev.sh manage createsuperuser
+bash scripts/dev.sh manage build_demo_db --lang en
+bash scripts/dev.sh manage load_demo --lang en --primary --flush --apply
 ```
 
 ### Checking System Health
 
 ```bash
 # Django system check
-docker compose exec web python manage.py check
+bash scripts/dev.sh manage check
 
 # Check with deployment warnings
-docker compose exec web python manage.py check --deploy
+bash scripts/dev.sh manage check --deploy
 
-# View container logs
-docker compose logs -f web
-docker compose logs -f db
+# Follow the log of the site
+bash scripts/dev.sh logs
 ```
 
 These commands are for the development site. For a site in production see [Operations](../docs/operations.md): settings, updates, backups and the steps to run once after an update.

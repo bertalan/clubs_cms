@@ -31,9 +31,9 @@ empty in the English catalogue: Django then shows the source string.
    not show them: correct each one and remove the `fuzzy` mark.
 
    ```bash
-   docker compose exec web msgfmt --statistics -o /dev/null locale/de/LC_MESSAGES/django.po
-   docker compose exec web msgattrib --untranslated --no-obsolete locale/de/LC_MESSAGES/django.po
-   docker compose exec web msgattrib --only-fuzzy --no-obsolete locale/de/LC_MESSAGES/django.po
+   bash scripts/dev.sh exec msgfmt --statistics -o /dev/null locale/de/LC_MESSAGES/django.po
+   bash scripts/dev.sh exec msgattrib --untranslated --no-obsolete locale/de/LC_MESSAGES/django.po
+   bash scripts/dev.sh exec msgattrib --only-fuzzy --no-obsolete locale/de/LC_MESSAGES/django.po
    ```
 
 3. Edit the Italian, German, French and Spanish catalogues. Keep the placeholders, such
@@ -47,7 +47,7 @@ empty in the English catalogue: Django then shows the source string.
 5. Run the catalogue tests.
 
    ```bash
-   docker compose exec web pytest apps/core/tests/test_catalog_integrity.py apps/core/tests/test_translated_catalogs.py apps/core/tests/test_i18n_coverage.py -q
+   bash scripts/dev.sh test apps/core/tests/test_catalog_integrity.py apps/core/tests/test_translated_catalogs.py apps/core/tests/test_i18n_coverage.py -q
    ```
 
 The tests find broken entries, `fuzzy` marks, wrong labels on the most important buttons

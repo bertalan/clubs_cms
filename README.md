@@ -16,18 +16,17 @@ ClubCMS is a website and member area for clubs and associations. It was written 
 
 ## Quick start
 
-You need Git and Docker with Docker Compose 2. On a Mac, [Apple container](INSTALL.md#development-with-apple-container) works too.
+You need Git and Docker with Docker Compose 2. On a Mac, [Apple container](https://github.com/apple/container) with `jq` works too: the commands are the same.
 
 ```bash
 git clone https://github.com/bertalan/clubs_cms.git
 cd clubs_cms/clubcms
-docker compose up -d
-docker compose logs -f web     # wait for "Starting development server", then Ctrl+C
-docker compose exec web python manage.py createsuperuser
+bash scripts/dev.sh up        # the first time it builds the image
+bash scripts/dev.sh manage createsuperuser
 
 # Demo content, only on an empty site
-docker compose exec web python manage.py build_demo_db
-docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
+bash scripts/dev.sh manage build_demo_db
+bash scripts/dev.sh manage load_demo --lang en --primary --flush --apply
 ```
 
 The site is at <http://localhost:8888/en/> and the admin at <http://localhost:8888/admin/>.
@@ -59,7 +58,7 @@ bash clubcms/scripts/ci.sh
 The script runs every check of GitHub Actions in the development container. For one app, run this from `clubcms/`:
 
 ```bash
-docker compose exec web pytest apps/events/ -q --tb=short
+bash scripts/dev.sh test apps/events/ -q --tb=short
 ```
 
 ## Contributing

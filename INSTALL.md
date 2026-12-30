@@ -5,7 +5,7 @@ This is the only installation guide of ClubCMS. Settings, updates and backups ar
 ## Requirements
 
 - Git.
-- Docker with Docker Compose 2, or [Apple container](https://github.com/apple/container) on a Mac.
+- Docker with Docker Compose 2. On a Mac, [Apple container](https://github.com/apple/container) with `jq` works too, for development only.
 
 The containers provide Python 3.12, PostgreSQL 16 and every library.
 
@@ -16,15 +16,14 @@ cd clubs_cms/clubcms
 
 Every command below starts from the `clubcms/` folder.
 
-## Development with Docker Compose
+## Development
 
 ```bash
-docker compose up -d
-docker compose logs -f web     # wait for "Starting development server", then Ctrl+C
-docker compose exec web python manage.py createsuperuser
+bash scripts/dev.sh up
+bash scripts/dev.sh manage createsuperuser
 ```
 
-`docker-compose.yml` sets all the variables, so development needs no `.env` file. It starts two services:
+`up` builds the image, starts two services and waits until the site answers. Development needs no `.env` file.
 
 | Service | Content |
 |---|---|
@@ -40,29 +39,49 @@ At each start the web container applies the migrations and creates the cache tab
 | <http://localhost:8888/django-admin/> | Django admin |
 | <http://localhost:8888/en/account/login/> | Login for members |
 
-Emails are not sent: they appear in `docker compose logs web`, with the confirmation links for new accounts.
+Emails are not sent: they appear in the log, with the confirmation links for new accounts.
 
-After a change to a lock file or to the `Dockerfile`, rebuild with `docker compose up -d --build`. `docker compose down` stops the containers and keeps the data; `docker compose down -v` deletes the database and the uploaded files too. The `Makefile` has short names for the common commands.
+[`scripts/dev.sh`](clubcms/scripts/dev.sh) has these commands:
 
-## Development with Apple container
+| Command | Action |
+|---|---|
+| `up` | Start the site. Run it again after a change to a lock file or to the `Dockerfile`: it builds the new image |
+| `stop` | Stop the site and keep the data |
+| `status` | Show the containers |
+| `logs` | Follow the log of the site. Ctrl+C leaves it |
+| `manage <args>` | Run `manage.py` |
+| `exec <args>` | Run another command in the container of the site |
+| `test [args]` | Run pytest in a temporary container with its own database |
 
-[`scripts/apple-container.sh`](clubcms/scripts/apple-container.sh) starts the same two services without Docker. It needs `container` and `jq`.
+The script works with Docker and with Apple container, and uses the one that is running. If both are running, it takes the one that already has the ClubCMS containers. If that does not decide, it takes Docker on Linux and Apple container on macOS. To choose yourself, set `DEV_ENGINE=docker` or `DEV_ENGINE=container`.
 
-```bash
-bash scripts/apple-container.sh up
-bash scripts/apple-container.sh manage createsuperuser
-```
+`up` reads `CLUBCMS_PORT`, for a port other than 8888. The `Makefile` has short names for the common commands.
 
-The other commands are `stop`, `status` and `logs`. `manage` runs any `manage.py` command: where this guide says `docker compose exec web python manage.py <command>`, use `bash scripts/apple-container.sh manage <command>`. Set `CLUBCMS_PORT` for a port other than 8888.
+### Native commands
+
+You can also call the engine directly:
+
+| Action | Docker | Apple container |
+|---|---|---|
+| Start | `docker compose up -d --build` | `bash scripts/apple-container.sh up` |
+| Stop, keep the data | `docker compose stop` | `container stop clubcms-web clubcms-db` |
+| Show the containers | `docker compose ps -a` | `container ls -a` |
+| Log of the site | `docker compose logs -f web` | `container logs -f clubcms-web` |
+| Log of the database | `docker compose logs -f db` | `container logs -f clubcms-db` |
+| Run `manage.py` | `docker compose exec web python manage.py <args>` | `container exec -it clubcms-web python manage.py <args>` |
+| Open a shell | `docker compose exec web bash` | `container exec -it clubcms-web bash` |
+| Delete the containers, the database and the uploaded files | `docker compose down -v` | `container stop clubcms-web clubcms-db`<br>`container rm clubcms-web clubcms-db`<br>`container volume rm clubcms-pg16data clubcms-static clubcms-media` |
+
+Apple container needs several commands to start the site, so there it is a script. `dev.sh` has no command that deletes data.
 
 ## Demo content
 
 A new site is empty. The demo has pages, events, members and photos in English and Italian. The first load downloads the photos.
 
 ```bash
-docker compose exec web python manage.py build_demo_db
-docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
-docker compose exec web python manage.py load_demo --lang it
+bash scripts/dev.sh manage build_demo_db
+bash scripts/dev.sh manage load_demo --lang en --primary --flush --apply
+bash scripts/dev.sh manage load_demo --lang it
 ```
 
 `--primary` makes the language the main one of the site. `--flush` deletes pages, site settings, event registrations and other content before loading: never use it on a site with real data. Without `--apply` it only lists what it would delete and load.
@@ -70,13 +89,15 @@ docker compose exec web python manage.py load_demo --lang it
 Demo members have no password, so nobody can log in as them. To give them one, set `DEMO_MEMBER_PASSWORD` for the first load:
 
 ```bash
-docker compose exec -e DEMO_MEMBER_PASSWORD=<password> web \
+bash scripts/dev.sh exec env DEMO_MEMBER_PASSWORD=<password> \
     python manage.py load_demo --lang en --primary --flush --apply
 ```
 
 The [manual](clubcms/MANUAL.md#14-demo-data) lists what the demo creates.
 
 ## Production with Docker
+
+Production needs Docker Compose: Apple `container` cannot read compose files.
 
 [`docker-compose.prod.yml`](clubcms/docker-compose.prod.yml) starts gunicorn, the background worker, PostgreSQL and nginx with HTTPS. No automated test starts these four services together: try them on a test machine before you use them for a real site.
 
