@@ -135,7 +135,6 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "wagtail.contrib.settings.context_processors.settings",
-                "apps.core.context_processors.theme_context",
             ],
         },
     },

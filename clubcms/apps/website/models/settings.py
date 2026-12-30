@@ -19,6 +19,8 @@ from wagtail.admin.panels import (
 from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from wagtail.fields import RichTextField
 
+from apps.core.theming.colour import check_typed_colours
+
 
 THEME_CHOICES = [
     ("velocity", _("Velocity")),
@@ -618,16 +620,9 @@ class SiteSettings(BaseSiteSetting):
     def __str__(self) -> str:
         return f"Settings for {self.site}"
 
-    # -- Helpers ------------------------------------------------------------
-
-    def get_colors(self) -> dict[str, str]:
-        """
-        Return CSS custom-property dict from the related ColourScheme,
-        or an empty dict when no scheme is assigned.
-        """
-        if self.color_scheme_id:
-            return self.color_scheme.get_css_variables()
-        return {}
+    def clean(self):
+        super().clean()
+        check_typed_colours(self, ("pwa_theme_color", "pwa_background_color"))
 
 
 # ═══════════════════════════════════════════════════════════════════════════

@@ -1,0 +1,10 @@
+{% if stylesheet %}<link rel="stylesheet" href="{{ stylesheet }}">{% endif %}
+    {% if colours %}
+        <style>
+            :root {
+                {% for name, value in colours.items %}
+                {{ name }}: {{ value }};
+                {% endfor %}
+            }
+        </style>
+    {% endif %}
