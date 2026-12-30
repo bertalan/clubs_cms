@@ -14,7 +14,7 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 
 from . import registry
-from .colour import WHITE, readable, text_on, typed_colour
+from .colour import BLACK, UI_MINIMUM, WHITE, mix, readable, text_on, typed_colour
 from .manifest import Theme, load
 from .tokens import PAGE_BACKGROUNDS, checked_css
 
@@ -24,6 +24,13 @@ STARTER = Path(__file__).parent / "starter"
 
 # The fields of ColorScheme that fill buttons and bands, and that also write.
 SCHEME_FILLS = ("primary", "secondary", "accent")
+# What stays light in dark mode: the white buttons and the membership card.
+PAPER = (WHITE, "#F5EFE6")
+# Of white text on the veil of a photo. More than for a text on the page, because the
+# veil lets some of the photo through.
+VEIL_MINIMUM = 9
+# The header of the theme clubs and the rows of its menus: the club cannot change them.
+BLACK_HEADER = ("#0A0A0A", "#1A1A1A", "#252525")
 
 
 @dataclass(frozen=True)
@@ -74,21 +81,42 @@ class ActiveTheme:
         The stylesheets have their own text for each colour that fills something,
         and a darker or lighter version for when that colour writes on the page. For
         the colours of a club they are computed here: ``--club-on-primary`` and
-        ``--club-primary-ink``. ``--club-primary-on-white`` is for the buttons that
-        are white in light and in dark mode.
+        ``--club-primary-ink``. ``--club-primary-on-white`` is for what is white
+        or cream in light and in dark mode, ``--club-photo-veil`` for the veil of a
+        photo under white text, ``--club-secondary-on-primary`` and
+        ``--club-accent-on-primary`` for the header and the footer,
+        ``--club-accent-band`` for the end of a gradient under the same text,
+        ``--club-secondary-on-black`` for a header that is always black, and
+        ``--club-border-control`` for the borders of the fields.
         """
         variables = {
             f"--color-{field.replace('_', '-')}": colour
             for field, colour in self.scheme.items()
         }
         page = [self.colours[name] for name in PAGE_BACKGROUNDS] if self.scheme else []
+        # The row of a list under the pointer has a light tint.
+        rows = [mix(one, text_on(one), 0.05) for one in page]
         for field in SCHEME_FILLS:
             if colour := self.scheme.get(field):
                 variables[f"--club-{field}"] = colour
                 variables[f"--club-on-{field}"] = text_on(colour)
-                variables[f"--club-{field}-ink"] = readable(colour, page)
+                variables[f"--club-{field}-ink"] = readable(colour, page + rows)
         if primary := self.scheme.get("primary"):
-            variables["--club-primary-on-white"] = readable(primary, [WHITE])
+            variables["--club-primary-on-white"] = readable(primary, PAPER)
+            variables["--club-photo-veil"] = readable(primary, [WHITE], VEIL_MINIMUM)
+            # The rows of a menu and the round links are a little lighter or darker.
+            band = [primary, mix(primary, WHITE, 0.15), mix(primary, BLACK, 0.05)]
+            for field in ("secondary", "accent"):
+                if colour := self.scheme.get(field):
+                    variables[f"--club-{field}-on-primary"] = readable(colour, band)
+            if accent := self.scheme.get("accent"):
+                variables["--club-accent-band"] = readable(accent, [text_on(primary)])
+        if secondary := self.scheme.get("secondary"):
+            variables["--club-secondary-on-black"] = readable(secondary, BLACK_HEADER)
+        if text := self.scheme.get("text_primary"):
+            variables["--club-border-control"] = readable(
+                mix(page[0], text, 0.45), page, UI_MINIMUM
+            )
         return checked_css(variables)
 
 

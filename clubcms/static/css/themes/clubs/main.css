@@ -20,7 +20,11 @@
   --color-text-primary: #FFFFFF;
   --color-text-muted: #A0A0A0;
   --color-border: rgba(255, 255, 255, 0.1);
+  --color-border-control: var(--club-border-control, rgba(255, 255, 255, 0.38));
   --color-focus-ring: #E84656;
+  --color-success-ink: #22C55E;
+  --color-danger-ink: #F87171;
+  --color-federated-ink: #FFB74D;
 
   /* What is written on each colour, and the colour as it writes on the page */
   --color-on-primary: var(--club-on-primary, #FFFFFF);
@@ -29,6 +33,8 @@
   --color-primary-ink: var(--club-primary-ink, #FFFFFF);
   --color-secondary-ink: var(--club-secondary-ink, #E84656);
   --color-accent-ink: var(--club-accent-ink, #FF6F7F);
+  --color-secondary-on-primary: var(--club-secondary-on-primary, #E84656);
+  --color-secondary-on-black: var(--club-secondary-on-black, var(--color-secondary-ink));
   --color-link: var(--color-secondary-ink);
   --color-link-hover: var(--color-accent-ink);
 
@@ -133,7 +139,7 @@ a:hover {
 
 .btn-secondary:hover {
   background: #fff;
-  color: var(--color-primary);
+  color: var(--color-primary-on-white);
 }
 
 .btn--secondary {
@@ -231,7 +237,7 @@ a:hover {
 }
 
 .site-nav__logo span {
-  color: var(--color-secondary-ink);
+  color: var(--color-secondary-on-black);
 }
 
 .site-nav__links {
@@ -332,12 +338,12 @@ a:hover {
 .site-footer {
   background: var(--color-primary);
   border-top: var(--clubs-border);
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.6));
   padding: 4rem 0 1.5rem;
 }
 
 .site-footer__heading {
-  color: #fff;
+  color: var(--color-on-primary);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -346,38 +352,38 @@ a:hover {
 }
 
 .site-footer__about {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.55));
   font-size: 0.9rem;
   line-height: 1.5;
 }
 
 .site-footer__list a,
 .site-footer__address a {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.6));
   text-decoration: none;
   transition: color var(--clubs-transition);
 }
 
 .site-footer__list a:hover,
 .site-footer__address a:hover {
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .site-footer__label {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.6));
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
 .site-footer__address {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.6));
 }
 
 .site-footer__brand {
   font-size: 2rem;
   font-weight: 900;
-  color: #fff;
+  color: var(--color-on-primary);
   text-transform: uppercase;
   margin-bottom: 1rem;
 }
@@ -398,7 +404,7 @@ a:hover {
   border-radius: 0;
   background: transparent;
   border: 2px solid rgba(255, 255, 255, 0.2);
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.6));
   font-size: 1.1rem;
   transition: all var(--clubs-transition);
 }
@@ -410,12 +416,12 @@ a:hover {
 }
 
 .site-footer__feeds a {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--club-on-primary, rgba(255, 255, 255, 0.5));
   font-size: 0.8rem;
   transition: color var(--clubs-transition);
 }
 .site-footer__feeds a:hover {
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 /* --------------------------------------------------------------------------
@@ -484,7 +490,7 @@ a:hover {
   display: inline-block;
   padding: 0.35rem 0.85rem;
   background: rgba(10, 10, 10, 0.8);
-  color: var(--color-secondary-ink);
+  color: var(--color-secondary-on-black);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.3em;
@@ -852,12 +858,12 @@ a:hover {
 
 .home-partners__card {
   background: var(--color-primary);
-  border: var(--clubs-border);
+  border: 1px solid var(--color-border-control);
   transition: all var(--clubs-transition);
 }
 
 .home-partners__card:hover {
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-ink);
 }
 
 .home-partners__card-visual {
@@ -868,25 +874,32 @@ a:hover {
 .home-partners__card-initial {
   background: transparent;
   border: 2px solid var(--color-secondary);
-  color: var(--color-secondary-ink);
+  color: var(--color-secondary-on-primary);
 }
 
 .home-partners__card-name {
-  color: #fff;
+  color: var(--partner-ink, var(--color-on-primary));
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
 
 .home-partners__card-category {
-  color: var(--color-text-muted);
+  color: var(--partner-muted, var(--club-on-primary, var(--color-text-muted)));
 }
 
 /* Home-partners color cycling — clubs */
+.home-partners__card:nth-child(n+2) { --partner-ink: #fff; --partner-muted: #A0A0A0; }
+.home-partners__card:nth-child(6n+1) { --partner-ink: initial; --partner-muted: initial; }
 .home-partners__card:nth-child(6n+2) { background: #1a1a1a; }
 .home-partners__card:nth-child(6n+3) { background: #2a1a1a; }
 .home-partners__card:nth-child(6n+4) { background: #1a1a2a; }
 .home-partners__card:nth-child(6n+5) { background: #1a2a1a; }
 .home-partners__card:nth-child(6n+6) { background: #2a2a1a; }
+
+/* The focus mark on the main colour of a club has the colour of the text there */
+.site-footer :focus-visible {
+  outline-color: var(--club-on-primary, var(--color-focus-ring));
+}
 
 /* Partner-card visual — clubs */
 .partner-card__visual {
@@ -896,9 +909,9 @@ a:hover {
   background-color: var(--color-primary);
 }
 
-.partner-card:nth-child(4n+2) .partner-card__visual { background-color: #1a1a1a; }
-.partner-card:nth-child(4n+3) .partner-card__visual { background-color: #2a1a1a; }
-.partner-card:nth-child(4n+4) .partner-card__visual { background-color: #1a1a2a; }
+.partner-card:nth-child(4n+2) .partner-card__visual { background-color: #1a1a1a; --partner-ink: #fff; }
+.partner-card:nth-child(4n+3) .partner-card__visual { background-color: #2a1a1a; --partner-ink: #fff; }
+.partner-card:nth-child(4n+4) .partner-card__visual { background-color: #1a1a2a; --partner-ink: #fff; }
 
 .partner-card__logo-img {
   filter: drop-shadow(0 4px 12px rgba(0,0,0,0.4));
@@ -1036,7 +1049,7 @@ a:hover {
 
 .block-cta[data-style="primary"] h2,
 .block-cta[data-style="primary"] h3 {
-  color: #fff;
+  color: inherit;
 }
 
 .block-cta__title {
@@ -1346,10 +1359,12 @@ a:hover {
 
 .block-newsletter-signup[data-bg="primary"] {
   background: var(--color-secondary);
+  color: var(--color-on-secondary);
 }
 
 .block-newsletter-signup h2,
 .block-newsletter-signup h3 {
+  color: inherit;
   text-transform: uppercase;
 }
 
@@ -1366,9 +1381,9 @@ a:hover {
   flex: 1;
   min-width: 200px;
   padding: 0.875rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid color-mix(in srgb, currentColor 80%, transparent);
   background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  color: inherit;
   font-size: 0.95rem;
 }
 
@@ -1891,7 +1906,7 @@ a:hover {
 .block-section[data-bg="alt"]         { background: var(--color-surface-alt); }
 .block-section[data-bg="primary"]     { background: var(--color-secondary); color: var(--color-on-secondary); }
 .block-section[data-bg="primary"] h2,
-.block-section[data-bg="primary"] h3  { color: #fff; }
+.block-section[data-bg="primary"] h3  { color: inherit; }
 
 .block-section[data-padding="sm"]     { padding: 3rem 0; }
 .block-section[data-padding="md"]     { padding: 6rem 0; }
@@ -2063,13 +2078,13 @@ a:hover {
    -------------------------------------------------------------------------- */
 .place-card {
   background: var(--color-surface-alt);
-  border: var(--clubs-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 0;
   box-shadow: var(--clubs-shadow);
 }
 
 .place-card:hover {
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--color-text-muted);
   transform: scale(1.02);
 }
 
@@ -2145,7 +2160,7 @@ a:hover {
 .form-select,
 .form-textarea {
   background: var(--color-surface-alt);
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--color-border-control);
   color: var(--color-text-primary);
 }
 
@@ -2170,7 +2185,7 @@ a:hover {
 .auth-card select,
 .auth-card textarea {
   background: var(--color-surface);
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--color-border-control);
   color: var(--color-text-primary);
 }
 .auth-card input:focus,
@@ -2226,13 +2241,16 @@ a:hover {
 /* The outline of what is on a coloured band or on a photo */
 .block-hero-slider,
 .block-hero-banner,
-.block-hero-video,
+.block-hero-video {
+  --color-focus-ring: #FFFFFF;
+}
+
 .page-home__spotlight-cta,
 .page-contact__cta-card,
 .block-cta[data-style="primary"],
 .block-newsletter-signup[data-bg="primary"],
 .block-section[data-bg="primary"] {
-  --color-focus-ring: #FFFFFF;
+  --color-focus-ring: var(--color-on-secondary);
 }
 
 /* ===========================================================================
@@ -2261,7 +2279,7 @@ html.dark-mode {
 .block-card__badge { display: inline-block; background: var(--color-primary); color: var(--color-on-primary); padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; position: absolute; top: 0.75rem; left: 0.75rem; border-radius: var(--clubs-radius, 0); z-index: 1; }
 .block-card { position: relative; }
 
-.block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark, var(--color-accent, #333))); color: var(--color-on-primary); }
+.block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-accent-band)); color: var(--color-on-primary); }
 .block-cta[data-style="gradient"] .btn { background: #fff; color: var(--color-primary-on-white); }
 
 /* ==========================================================================
@@ -3183,7 +3201,7 @@ html.dark-mode {
   width: 100%;
   padding: 0.875rem 1rem;
   background: var(--color-surface-alt);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--color-border-control);
   color: var(--color-text-primary);
   font-size: 1rem;
   transition: border-color var(--clubs-transition);
@@ -3301,18 +3319,18 @@ html.dark-mode {
 }
 
 .page-contact__cta-card .page-contact__info-card-title {
-  color: #fff;
+  color: var(--color-on-secondary);
 }
 
 .page-contact__cta-card p {
-  color: rgba(255, 255, 255, 0.95);
+  color: var(--color-on-secondary);
   margin-bottom: 1rem;
   line-height: 1.6;
 }
 
 .page-contact__cta-price {
   font-weight: 700;
-  color: #fff;
+  color: var(--color-on-secondary);
   margin-bottom: 1rem;
 }
 
@@ -3561,6 +3579,7 @@ html.dark-mode {
 /* Membership Card - Dark Premium Style */
 .membership-card {
   background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 50%, #1a1a1a 100%);
+  color: #fff;
   border: 1px solid rgba(196, 30, 58, 0.3);
   box-shadow: 
     0 20px 60px rgba(0, 0, 0, 0.5),
@@ -3573,7 +3592,7 @@ html.dark-mode {
 }
 
 .membership-card__logo {
-  color: var(--color-secondary-ink);
+  color: color-mix(in srgb, var(--color-secondary-on-black) 75%, #fff);
 }
 
 .membership-card__type {
@@ -3650,7 +3669,7 @@ html.dark-mode {
 
 .page-news-index__filter-link:hover,
 .page-news-index__filter-link[data-active] {
-  color: #fff;
+  color: var(--color-on-secondary);
 }
 
 .page-news-index__grid {
@@ -3784,7 +3803,7 @@ html.dark-mode {
 }
 .site-nav__dropdown-menu a:hover {
   background: rgba(255, 255, 255, 0.05);
-  color: var(--color-link-hover);
+  color: var(--club-secondary-on-black, var(--color-link-hover));
 }
 .site-nav__dropdown-divider {
   border-top: 1px solid rgba(255, 255, 255, 0.06);
@@ -3821,7 +3840,11 @@ html.dark-mode {
   color: #fff;
 }
 .site-nav__lang-menu .site-nav__lang-link.active {
-  color: var(--color-secondary-ink);
+  color: var(--color-secondary-on-black);
+}
+.site-nav__lang-menu .site-nav__lang-link:hover,
+.site-nav__lang-menu .site-nav__lang-link:focus-visible {
+  color: #fff;
 }
 .site-nav__login {
   color: rgba(255, 255, 255, 0.8);
@@ -3837,7 +3860,7 @@ html.dark-mode {
 }
 .site-nav__search-toggle:hover,
 .site-nav__search-toggle:focus-visible {
-  color: var(--color-secondary-ink);
+  color: var(--color-secondary-on-black);
 }
 .auth-card {
   border-radius: 0;
@@ -4147,7 +4170,7 @@ html.dark-mode {
 .site-nav__search-input {
   background: #fff !important;
   color: #1A1A1A !important;
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--color-border-control);
 }
 
 .site-nav__search-input::placeholder {
@@ -4184,7 +4207,7 @@ html.dark-mode {
 /* Search form input - white background */
 .search-form__input-wrap {
   background: #fff;
-  border: 2px solid rgba(255, 255, 255, 0.2);
+  border: 2px solid var(--color-border-control);
   border-radius: 0;
 }
 
@@ -4386,7 +4409,7 @@ html.dark-mode {
   padding: 0.35rem 0.6rem;
   background: var(--color-surface-alt);
   color: var(--color-text-primary);
-  border: var(--clubs-border);
+  border: 1px solid var(--color-border-control);
   cursor: pointer;
 }
 
@@ -5128,7 +5151,7 @@ html.dark-mode {
 .register-form textarea {
   border-radius: 0;
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid var(--color-border-control);
   color: var(--color-text-primary);
 }
 
@@ -6145,12 +6168,12 @@ html.dark-mode {
 .page-contributions__title { color: var(--color-text-primary); }
 .contribution-card {
   background: var(--color-surface);
-  border: 1px solid var(--clubs-border, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--color-border-control);
   border-radius: 0;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .contribution-card:hover {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-ink);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
   transform: scale(1.02);
 }

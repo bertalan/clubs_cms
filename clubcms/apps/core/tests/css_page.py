@@ -25,7 +25,12 @@ PIECE = re.compile(r""""[^"]*"|'[^']*'|[{};]|[^{};"']+""")
 VARIABLE = re.compile(
     r"var\((--[\w-]+)\s*(?:,((?:[^()]|\((?:[^()]|\([^()]*\))*\))*))?\)"
 )
-NAMES = {"white": "#FFFFFF", "black": "#000000", "transparent": "#00000000"}
+NAMES = {
+    "white": "#FFFFFF",
+    "black": "#000000",
+    "blue": "#0000FF",
+    "transparent": "#00000000",
+}
 WHITE = (255, 255, 255, 1)
 
 
@@ -195,7 +200,7 @@ class Page:
     def styles(self):
         """The declarations of each element that win."""
         found = {}
-        sheets = rules("base.css", f"themes/{self.theme}/main.css")
+        sheets = rules("base.css", f"themes/{self.theme}/main.css", "search.css")
         for important in (False, True):
             for _, selector, declarations in sheets:
                 chosen = {
@@ -219,7 +224,8 @@ class Page:
     def variable(self, element, name):
         for place in (element, *element.parents):
             if name in self.style(place):
-                return self.filled(place, self.style(place)[name])
+                value = self.filled(place, self.style(place)[name])
+                return None if value == "initial" else value
         return None
 
     def filled(self, element, value):
@@ -281,15 +287,42 @@ class Page:
             for one in self.backgrounds(element)
         )
 
+    def with_own_colour(self, element, *names):
+        """The value with the colour of the text in place of ``currentColor``."""
+        own = to_hex(self.texts(element)[0])
+        return (self.property(element, *names) or "").replace("currentColor", own)
+
+    def border_contrast(self, element):
+        """Of the border on both its sides, or of the fill if that is easier to see."""
+        border = colours(self.with_own_colour(element, "border", "border-color"))
+        return min(
+            max(
+                ratio(inside, outside),
+                *(
+                    min(ratio(line, inside), ratio(line, outside))
+                    for colour in border
+                    for line in [over(colour, inside)]
+                ),
+                1,
+            )
+            for inside in self.backgrounds(element)
+            for outside in self.backgrounds(element.parent)
+        )
+
     def focus_contrast(self, element):
         """Of the most visible part of the focus mark, on what is around it."""
+        inside = (self.property(element, "outline-offset") or "").startswith("-")
         values = [
             self.property(element, name)
             for name in ("outline", "outline-color", "box-shadow")
         ]
         # A field without an outline changes the colour of its border.
         border = self.property(element, "border-color")
-        if values[0] == "none" and border != self.variable(element, "--color-border"):
+        at_rest = [
+            self.variable(element, name)
+            for name in ("--color-border", "--color-border-control")
+        ]
+        if values[0] == "none" and border not in at_rest:
             values.append(border)
         own = to_hex(self.texts(element)[0])
         parts = [
@@ -301,5 +334,5 @@ class Page:
         ]
         return min(
             max((ratio(over(part, one), one) for part in parts), default=1)
-            for one in self.backgrounds(element.parent)
+            for one in self.backgrounds(element if inside else element.parent)
         )

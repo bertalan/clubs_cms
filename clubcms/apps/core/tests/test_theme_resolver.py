@@ -14,7 +14,12 @@ from wagtail.models import Site
 
 from apps.core import checks
 from apps.core.theming import registry, resolver
-from apps.core.theming.colour import TEXT_MINIMUM, contrast, lowest_contrast
+from apps.core.theming.colour import (
+    TEXT_MINIMUM,
+    UI_MINIMUM,
+    contrast,
+    lowest_contrast,
+)
 from apps.core.theming.contract import SAMPLE_SCHEMES
 from apps.factories import ClubUserFactory, ColorSchemeFactory
 from apps.website.models import SiteSettings
@@ -185,6 +190,15 @@ def test_the_club_colours_bring_a_readable_text(site_settings, slug, scheme):
         assert css[f"--club-{field}"] == colours[field]
         assert contrast(css[f"--club-on-{field}"], colours[field]) >= TEXT_MINIMUM
         assert lowest_contrast(css[f"--club-{field}-ink"], pages) >= TEXT_MINIMUM
+    # In the header and the footer, and on the header that is always black.
+    for name in ("secondary-on-primary", "accent-on-primary"):
+        assert contrast(css[f"--club-{name}"], colours["primary"]) >= TEXT_MINIMUM
+    assert contrast(css["--club-secondary-on-black"], "#0A0A0A") >= TEXT_MINIMUM
+    # White text on a photo that the main colour veils, but does not hide.
+    assert contrast(css["--club-photo-veil"], "#FFFFFF") >= 9
+    # A gradient has the same text from the main colour to the accent.
+    assert contrast(css["--club-on-primary"], css["--club-accent-band"]) >= TEXT_MINIMUM
+    assert lowest_contrast(css["--club-border-control"], pages) >= UI_MINIMUM
 
 
 def test_a_new_theme_with_its_own_stylesheet_works(client, site_settings, make_theme):

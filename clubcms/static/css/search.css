@@ -33,7 +33,7 @@
 .search-form__input-wrap {
   display: flex;
   flex: 1;
-  border: 2px solid var(--color-border, #ccc);
+  border: 2px solid var(--color-border-control);
   border-radius: var(--radius, 0.5rem);
   overflow: hidden;
   transition: border-color 0.2s;
@@ -231,7 +231,7 @@
 
 .search-results__per-page select {
   padding: 0.35rem 0.5rem;
-  border: 1px solid var(--color-border, #ccc);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-sm, 4px);
   background: var(--color-surface, #fff);
   color: var(--color-text-primary, #111);

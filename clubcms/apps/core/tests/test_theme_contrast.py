@@ -9,10 +9,10 @@ a sample page is easy to see, in light and in dark mode.
 import pytest
 
 from apps.core.theming import registry, resolver
-from apps.core.theming.colour import TEXT_MINIMUM, UI_MINIMUM
+from apps.core.theming.colour import TEXT_MINIMUM, UI_MINIMUM, contrast
 from apps.core.theming.contract import SAMPLE_SCHEMES
 
-from .css_page import Page, colours, to_hex
+from .css_page import Page, colours, over, parse, to_hex
 
 LEGACY = [
     theme.slug
@@ -207,8 +207,232 @@ SAMPLE = """
 </body></html>
 """
 
+FIELDS_SAMPLE = """
+<html><body><main>
+  <form class="register-form"><input type="text"><select></select></form>
+  <form class="page-contact__form"><div class="page-contact__field">
+    <input type="email" class="page-contact__input">
+    <textarea class="page-contact__textarea"></textarea>
+  </div></form>
+  <form class="page-newsletter__form"><div class="page-newsletter__field">
+    <input type="email" class="page-newsletter__input">
+  </div></form>
+  <div class="auth-card"><div class="form-group"><input type="password"></div></div>
+  <form class="block-card"><div class="form-group">
+    <input type="text" class="form-input">
+    <select class="form-select"></select>
+    <textarea class="form-textarea"></textarea>
+  </div></form>
+  <section class="block-newsletter-signup" data-bg="primary">
+    <form class="block-newsletter-signup__form">
+      <input type="email" class="block-newsletter-signup__input">
+    </form>
+  </section>
+  <form class="search-form"><div class="search-form__row">
+    <div class="search-form__input-wrap"><input type="search" class="search-form__input"></div>
+  </div></form>
+  <div class="search-results__per-page"><select></select></div>
+
+  <a href="#" class="home-partners__card"><p>Garage one</p></a>
+  <article class="place-card">
+    <h3 class="place-card__title"><a href="#" class="place-card__link">Old bridge</a></h3>
+  </article>
+  <a href="#" class="submit-type-card"><h2>News article</h2></a>
+  <article class="contribution-card contribution-card--approved">
+    <a href="#" class="contribution-card__link"><h2>My first ride</h2></a>
+  </article>
+</main></body></html>
+"""
+# Fields have their border on themselves, but the search has it around field and button.
+CONTROLS = "input:not(.search-form__input), select, textarea, .search-form__input-wrap"
+# Cards that are one link, and nothing but the border says so.
+CARDS = ".home-partners__card, .place-card, .submit-type-card, .contribution-card"
+
+# Colours that say how something is. They do not follow the scheme of a club.
+STATES_SAMPLE = """
+<html><body><main>
+  <div class="message message--success">Saved.</div>
+  <div class="message message--info">You already have a request.</div>
+  <div class="message message--warning">Your card is about to expire.</div>
+  <div class="message message--error">The card was refused.</div>
+  <div class="request-banner request-banner--approved">
+    <p class="request-banner__text">Approved.</p>
+    <a href="#" class="request-banner__link">Details</a>
+  </div>
+
+  <article class="page-event-detail"><div class="page-event-detail__sidebar">
+    <span class="page-event-detail__status" data-status="open">Open</span>
+    <span class="page-event-detail__status" data-status="closed">Closed</span>
+  </div></article>
+  <form class="interest-section__form">
+    <button class="interest-section__btn interest-section__btn--remove">Remove</button>
+  </form>
+  <form class="comments-section__delete-form">
+    <button class="comments-section__delete-btn">Delete</button>
+  </form>
+  <article class="aid-card aid-card--federated">
+    <div class="aid-card__source-badge">Another club</div>
+  </article>
+  <div class="page-route-detail__info">
+    <span class="page-route-detail__difficulty" data-level="easy">Easy</span>
+    <span class="page-route-detail__difficulty" data-level="hard">Hard</span>
+  </div>
+
+  <div class="page-registrations">
+    <span class="badge badge--confirmed">Confirmed</span>
+    <span class="badge badge--cancelled">Cancelled</span>
+    <span class="badge badge--pending">Pending</span>
+    <button class="btn btn--danger">Cancel</button>
+  </div>
+  <form class="register-form">
+    <label class="form-label">Name <span class="form-required">*</span></label>
+    <ul class="form-errors"><li>Write your name.</li></ul>
+    <div class="register-pricing__row register-pricing__row--discount">- 5 euro</div>
+  </form>
+  <div class="form-group">
+    <label>Name <span class="required">*</span></label>
+    <span class="form-error">Write your name.</span>
+  </div>
+  <div class="page-contact__success"><h2>Thank you</h2><p>We have your message.</p></div>
+  <div class="page-contact__form-errors"><p>Something is missing.</p></div>
+  <div class="page-contact__field"><span class="page-contact__error">Write it.</span></div>
+  <div class="page-newsletter__form-errors"><p>Something is missing.</p></div>
+  <div class="page-privacy__alert"><p>This cannot be undone.</p></div>
+</main></body></html>
+"""
+
+# The pictures of the partners change colour from one to the next.
+HOME_PARTNER = """
+  <a href="#" class="home-partners__card">
+    <div class="home-partners__card-visual"><span class="home-partners__card-initial">G</span></div>
+    <p class="home-partners__card-name">Garage</p>
+    <p class="home-partners__card-category">Garages</p>
+  </a>
+"""
+PARTNER = """
+  <article class="partner-card"><div class="partner-card__visual">
+    <a href="#" class="partner-card__visual-link" tabindex="-1"><span class="partner-card__initial">G</span></a>
+    <span class="partner-card__ribbon">Garages</span>
+  </div></article>
+"""
 # The parts whose colours follow the scheme of a club in every theme.
 CLUB_SAMPLE = """
+<html><body>
+<nav class="site-nav"><div class="container">
+  <a class="site-nav__logo" href="#"><span class="site-nav__logo-text">Club</span></a>
+  <button class="site-nav__toggle">Menu</button>
+  <div class="site-nav__links">
+    <a href="#">News</a>
+    <a href="#" class="active">Events</a>
+    <div class="site-nav__dropdown">
+      <button class="site-nav__dropdown-toggle">About us</button>
+      <ul class="site-nav__dropdown-menu"><li><a href="#">Board</a></li></ul>
+    </div>
+    <button class="site-nav__search-toggle">Search</button>
+    <div class="site-nav__lang">
+      <button class="site-nav__lang-toggle">EN</button>
+      <ul class="site-nav__lang-menu"><li>
+        <a href="#" class="site-nav__lang-link">Italiano</a>
+        <a href="#" class="site-nav__lang-link active">English</a>
+      </li></ul>
+    </div>
+    <div class="site-nav__user">
+      <button class="site-nav__dropdown-toggle site-nav__user-toggle">Marta</button>
+      <a href="#" class="site-nav__login">Log in</a>
+      <a href="#" class="site-nav__cta">Join</a>
+    </div>
+  </div>
+</div></nav>
+<main>
+  <p><a href="#">Read more</a></p>
+  <a href="#" class="btn btn-primary">Join</a>
+  <a href="#" class="btn btn--primary">Send</a>
+  <a href="#" class="btn btn-outline">Details</a>
+  <div class="home-partners__grid">{home_partners}</div>
+  <div class="partners">{partners}</div>
+  <section class="block-cta" data-style="primary"><h2 class="block-cta__title">Join</h2></section>
+  <section class="block-cta" data-style="gradient"><h2 class="block-cta__title">Join</h2></section>
+  <section class="block-newsletter-signup" data-bg="primary"><h3>Our letter</h3>
+    <form class="block-newsletter-signup__form">
+      <input type="email" class="block-newsletter-signup__input">
+      <button class="block-newsletter-signup__btn btn btn-primary">Subscribe</button>
+    </form>
+  </section>
+  <div class="page-registrations"><table class="page-registrations__table data-table">
+    <thead><tr><th>Event</th></tr></thead>
+  </table></div>
+  <div class="page-profile__header"><div class="page-profile__info">
+    <h1 class="page-profile__name">Marta</h1>
+    <p class="page-profile__member-since">Member since 2019</p>
+  </div></div>
+  <nav class="breadcrumbs"><a href="#" class="breadcrumbs__link"><span>Home</span></a></nav>
+  <section class="page-home__spotlight-cta"><div class="page-home__spotlight-cta-inner">
+    <h2 class="page-home__spotlight-cta-title">Join us</h2>
+    <div class="page-home__spotlight-cta-text"><p>Ride with us.</p></div>
+    <a href="#" class="btn btn-primary page-home__spotlight-cta-button">Memberships</a>
+  </div></section>
+  <section class="block-section" data-bg="primary">
+    <h2 class="block-section__title">Where we ride</h2><p>In the <a href="#">hills</a>.</p>
+  </section>
+  <section class="block-stats"><h2 class="block-stats__title">In numbers</h2>
+    <div class="block-stats__item">
+      <span class="block-stats__value">42</span><span class="block-stats__label">Members</span>
+    </div>
+  </section>
+  <div class="page-contact__cta-card">
+    <h3 class="page-contact__info-card-title">Become a member</h3>
+    <p>Join our community.</p>
+    <p class="page-contact__cta-price">50 euro</p>
+  </div>
+  <ul class="page-news-index__filter"><li>
+    <a href="#" class="page-news-index__filter-link" data-active>All</a>
+  </li></ul>
+  <article class="membership-card">
+    <div class="membership-card__header">
+      <span class="membership-card__logo">Club</span>
+      <span class="membership-card__type">Member</span>
+    </div>
+    <div class="membership-card__body">
+      <p class="membership-card__member-name">Marta</p>
+      <p class="membership-card__number">2024-001</p>
+    </div>
+  </article>
+</main>
+<footer class="site-footer"><div class="container">
+  <div class="site-footer__col">
+    <h3 class="site-footer__heading">Club</h3>
+    <p class="site-footer__about">Since 1987.</p>
+    <div class="site-footer__social"><a href="#">Photos</a></div>
+    <div class="site-footer__feeds"><a href="#"><span>News</span></a></div>
+  </div>
+  <ul class="site-footer__list"><li><a href="#">News</a></li></ul>
+  <address class="site-footer__address"><p><a href="#">+39 000</a></p><p>Main road</p></address>
+  <div class="site-footer__bottom"><p>2027 Club</p></div>
+</div></footer>
+</body></html>
+""".format(home_partners=6 * HOME_PARTNER, partners=4 * PARTNER)
+# The photo is written in the page. The text is over a dark layer, whatever the style.
+PHOTO_SAMPLE = """
+<html><body><main class="page-about"><div class="page-about__main">
+  <section class="block-cta" data-style="{style}" style="background-image: url('photo.jpg');">
+    <h2 class="block-cta__title">Come along</h2>
+    <div class="block-cta__text"><p>Every <a href="#">Sunday</a>.</p></div>
+  </section>
+</div></main></body></html>
+"""
+HERO_SAMPLE = """
+<html><body><main>
+  <section class="block-hero-banner">
+    <img src="photo.jpg">
+    <div class="block-hero-banner__overlay"><div class="block-hero-banner__content">
+      <span class="block-hero-banner__badge">New</span>
+      <h1 class="block-hero-banner__title">Come along</h1>
+      <p class="block-hero-banner__subtitle">Every Sunday</p>
+    </div></div>
+  </section>
+</main></body></html>
+"""
+LINKS = """
 <html><body><main>
   <p><a href="#">Read more</a></p>
   <a href="#" class="btn btn-primary">Join</a>
@@ -254,18 +478,32 @@ def unreadable(page):
 
 def faint_outlines(page):
     found = []
-    for element in page.soup.select("a, button, input"):
+    for element in page.soup.select("a:not([tabindex='-1']), button, input"):
         ratio = page.focus_contrast(element)
         if ratio < UI_MINIMUM:
             found.append(f"{name_of(element)}: {ratio:.2f}")
     return "\n".join(found)
 
 
-def club(scheme):
-    """What a page gets from the colour scheme of a club."""
-    active = resolver.ActiveTheme(
-        registry.installed().themes["zen"], None, scheme, is_dark=False
-    )
+def faint_borders(page, selector):
+    found = []
+    for element in page.soup.select(selector):
+        ratio = page.border_contrast(element)
+        if ratio < UI_MINIMUM:
+            found.append(f"{name_of(element)}: {ratio:.2f}")
+    return "\n".join(found)
+
+
+def club(slug, mode, scheme):
+    """
+    What a page gets from the colour scheme of a club.
+
+    The grey text is left out: the pages use it as the club writes it.
+    """
+    theme = registry.installed().themes[slug]
+    if "text_primary" in scheme:
+        scheme = scheme | {"text_muted": scheme["text_primary"]}
+    active = resolver.ActiveTheme(theme, None, scheme, is_dark=mode == "dark")
     return active.scheme_css
 
 
@@ -274,29 +512,104 @@ def club(scheme):
 @every_state
 def test_every_text_is_readable(slug, mode, state):
     assert unreadable(Page(slug, mode, SAMPLE, state)) == ""
+    assert unreadable(Page(slug, mode, CLUB_SAMPLE, state)) == ""
 
 
 @every_theme
 @every_mode
 def test_the_focus_outline_is_visible_everywhere(slug, mode):
     assert faint_outlines(Page(slug, mode, SAMPLE, "focus")) == ""
+    assert faint_outlines(Page(slug, mode, CLUB_SAMPLE, "focus")) == ""
+
+
+@every_theme
+@every_mode
+@pytest.mark.parametrize("state", (None, "hover"), ids=str)
+def test_the_colours_of_a_state_are_readable(slug, mode, state):
+    assert unreadable(Page(slug, mode, STATES_SAMPLE, state)) == ""
+
+
+@every_theme
+@every_mode
+def test_the_border_of_a_field_is_visible(slug, mode):
+    assert faint_borders(Page(slug, mode, FIELDS_SAMPLE), CONTROLS) == ""
+
+
+@every_theme
+@every_mode
+@pytest.mark.parametrize("state", (None, "hover"), ids=str)
+def test_the_border_of_a_card_that_is_a_link_is_visible(slug, mode, state):
+    assert faint_borders(Page(slug, mode, FIELDS_SAMPLE, state), CARDS) == ""
+
+
+every_scheme = pytest.mark.parametrize("scheme", SAMPLE_SCHEMES.values(), ids=SAMPLE_SCHEMES)
 
 
 @every_theme
 @every_state
-@pytest.mark.parametrize("scheme", SAMPLE_SCHEMES.values(), ids=SAMPLE_SCHEMES)
-def test_buttons_and_links_are_readable_with_the_club_colours(slug, state, scheme):
+@every_scheme
+def test_a_page_is_readable_with_the_club_colours(slug, state, scheme):
     mode, colours = scheme
-    page = Page(slug, mode, CLUB_SAMPLE, state, club=club(colours))
+    page = Page(slug, mode, CLUB_SAMPLE, state, club=club(slug, mode, colours))
 
     assert unreadable(page) == ""
+
+
+@every_theme
+@every_scheme
+def test_the_borders_and_the_focus_are_visible_with_the_club_colours(slug, scheme):
+    mode, colours = scheme
+    variables = club(slug, mode, colours)
+
+    fields = Page(slug, mode, FIELDS_SAMPLE, club=variables)
+    focus = Page(slug, mode, CLUB_SAMPLE, "focus", club=variables)
+
+    assert faint_borders(fields, f"{CONTROLS}, {CARDS}") == ""
+    assert faint_outlines(focus) == ""
+
+
+@every_theme
+@every_mode
+@pytest.mark.parametrize("style", ("default", "primary", "dark", "light", "gradient", "image"))
+def test_a_call_to_action_is_readable_on_any_photo(slug, mode, style):
+    page = Page(slug, mode, PHOTO_SAMPLE.format(style=style))
+    section = page.soup.section
+    veil = colours(page.property(section, "box-shadow"))[0]
+
+    for element in section.select("h2, p, a"):
+        for photo in ("#FFFFFF", "#000000"):
+            behind = over(veil, parse(photo))
+            text = to_hex(over(page.texts(element)[0], behind))
+            assert contrast(text, to_hex(behind)) >= TEXT_MINIMUM, name_of(element)
+
+
+@every_theme
+@every_scheme
+def test_the_veil_of_a_hero_suits_its_text_with_the_club_colours(slug, scheme):
+    """How much of the photo is left is up to the theme, but not on which side the text is."""
+    mode, own = scheme
+    page = Page(slug, mode, HERO_SAMPLE, club=club(slug, mode, own))
+    veil = page.property(page.soup.select_one(".block-hero-banner__overlay"), "background")
+
+    for element in page.soup.select("h1, p"):
+        for colour in colours(veil):
+            text = to_hex(over(page.texts(element)[0], colour))
+            assert contrast(text, to_hex(colour)) >= TEXT_MINIMUM, name_of(element)
+
+
+@every_theme
+def test_a_photo_in_a_text_keeps_its_proportions(slug):
+    """The page writes the real size of a photo, and a phone makes it narrower."""
+    page = Page(slug, "light", '<p><img class="richtext-image" width="800" height="534"></p>')
+
+    assert page.property(page.soup.img, "height") == "auto"
 
 
 @every_theme
 def test_the_club_colours_replace_those_of_the_theme(slug):
     """A club that chooses its colours must not find those of the theme left."""
     own, other = (
-        Page(slug, "light", CLUB_SAMPLE, club=club(dict.fromkeys(FIELDS, colour) | PAPER))
+        Page(slug, "light", LINKS, club=club(slug, "light", dict.fromkeys(FIELDS, colour) | PAPER))
         for colour in ("#1E40AF", "#9D174D")
     )
     for first, second in zip(own.soup.find_all("a"), other.soup.find_all("a")):
