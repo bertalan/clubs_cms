@@ -13,12 +13,11 @@ from allauth.mfa.adapter import DefaultMFAAdapter
 from allauth.mfa.adapter import get_adapter as get_mfa_adapter
 from allauth.mfa.models import Authenticator
 from allauth.mfa.utils import is_mfa_enabled
-from cryptography.fernet import Fernet, InvalidToken, MultiFernet
-from django.conf import settings
-from django.utils.crypto import salted_hmac
+from cryptography.fernet import InvalidToken
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from apps.core.encryption import decrypt, encrypt
 from apps.core.http import get_client_ip
 from apps.members import two_step
 
@@ -38,6 +37,10 @@ CHANGES = {
         "New recovery codes were made. The earlier ones do not work any more."
     ),
 }
+
+
+# The use of the encryption. Another name would lock out who has a second step.
+TWO_STEP = "apps.members.two_step"
 
 
 class AccountAdapter(DefaultAccountAdapter):
@@ -128,11 +131,11 @@ class MFAAdapter(DefaultMFAAdapter):
     # they are. Passkeys have no secret here: the site only knows their public key.
 
     def encrypt(self, text):
-        return _cipher().encrypt(text.encode()).decode()
+        return encrypt(text, TWO_STEP)
 
     def decrypt(self, encrypted_text):
         try:
-            return _cipher().decrypt(encrypted_text.encode()).decode()
+            return decrypt(encrypted_text, TWO_STEP)
         except InvalidToken:
             logger.error(
                 "A secret of two-step verification cannot be read: has SECRET_KEY changed? "
@@ -140,17 +143,3 @@ class MFAAdapter(DefaultMFAAdapter):
             )
             # In place of an error page. No code matches a secret that nobody knows.
             return base64.b32encode(secrets.token_bytes(20)).decode()
-
-
-def _cipher():
-    keys = [settings.SECRET_KEY, *settings.SECRET_KEY_FALLBACKS]
-    return MultiFernet(
-        Fernet(
-            base64.urlsafe_b64encode(
-                salted_hmac(
-                    "apps.members.two_step", "", secret=key, algorithm="sha256"
-                ).digest()
-            )
-        )
-        for key in keys
-    )
