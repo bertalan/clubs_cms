@@ -11,7 +11,7 @@ from django_q.models import OrmQ, Schedule
 from wagtail.models import ModelLogEntry
 
 from apps.core import locks
-from apps.core.backups import alerts, engine, jobs, places, recovery_key
+from apps.core.backups import alerts, engine, installation, jobs, places, recovery_key
 from apps.core.backups.destinations import s3
 from apps.core.backups.models import BackupRun, BackupSettings, Destination
 from apps.core.backups.problems import BackupError, Problem
@@ -20,6 +20,7 @@ from apps.core.tests.backup_fixtures import (  # noqa: F401
     FILES, RECOVERY_KEY, quick_dump, service, site,
 )
 from apps.core.tests.fake_s3 import BUCKET, KEY_ID, REGION, SECRET
+from apps.core.tests.test_backup_restore import another_server
 from apps.factories import ClubUserFactory
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("site", "quick_dump")]
@@ -182,7 +183,7 @@ def test_a_copy_is_due_once_in_each_period(monkeypatch, frequency, last, due):
     if last:
         BackupRun.objects.create(
             state=State.DONE, destination="local", created_at=datetime(*last, 12, tzinfo=zone),
-            checked_at=timezone.now(),
+            checked_at=timezone.now(), installation=installation.name(),
         )
 
     assert jobs.copy_is_due(BackupSettings.load()) is due
@@ -320,7 +321,7 @@ def test_a_service_that_does_not_delete_is_only_a_warning(in_the_cloud, service,
 def test_the_copies_of_an_earlier_key_go_when_there_are_enough_new_ones(in_the_cloud, service):  # noqa: F811
     change(keep=2)
     old = copy()
-    folder = f"club/{old.key_name}/"
+    folder = f"club/{old.key_name}/{old.installation}/"
     settings = BackupSettings.load()
     settings.recovery_key = recovery_key.show(NEW_KEY)
     settings.save()
@@ -355,6 +356,47 @@ def test_the_copies_in_the_cloud_stay_when_the_new_ones_are_on_the_server(in_the
     assert set(service.files) == before
 
 
+# ── Two sites with the same keys ───────────────────────────────────────────
+
+
+@pytest.fixture()
+def test_server(in_the_cloud, service, settings, tmp_path):  # noqa: F811
+    """
+    A server made from a copy of the real site: the same database, so the same keys and the
+    same bucket. Return what the real site has at the service.
+    """
+    change(keep=2)
+    copy(), copy()
+    server = another_server(settings, tmp_path)
+    (server / "media").mkdir(parents=True)
+    (server / "media/test.jpg").write_bytes(b"test")
+    return dict(service.files)
+
+
+@pytest.mark.parametrize("key", [RECOVERY_KEY, NEW_KEY], ids=["same key", "new key"])
+def test_a_test_server_never_deletes_the_copies_of_the_real_site(test_server, service, key):  # noqa: F811
+    real = list(BackupRun.objects.all())
+    settings = BackupSettings.load()
+    settings.recovery_key = recovery_key.show(key)
+    settings.save()
+
+    runs = [copy() for _number in range(4)]
+
+    assert test_server.items() <= service.files.items()
+    for run in real:
+        run.refresh_from_db()
+        assert run.deleted_at is None
+    # Its own ones go away as always.
+    left = places.current_store(BackupSettings.load()).copies()
+    assert left == [runs[3].copy_id, runs[2].copy_id]
+
+
+def test_a_test_server_does_not_check_the_copies_of_the_real_site(test_server):
+    change(last_check=None)
+
+    assert jobs.check() == "nothing to do"
+
+
 # ── The weekly check ───────────────────────────────────────────────────────
 
 
@@ -378,7 +420,7 @@ def test_a_damaged_file_is_told_and_sent_again(admins, mailoutbox):
     change(last_check=None)
     store = places.local_store()
     name = max(store.sizes("files/"), key=lambda name: store.sizes()[name])
-    path = store.destination.folder / name
+    path = store.destination.folder / store.folder / name
     path.write_bytes(path.read_bytes()[:-1] + b"?")
 
     assert jobs.check() == Problem.DAMAGED

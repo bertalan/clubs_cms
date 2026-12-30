@@ -10,12 +10,12 @@ from collections import namedtuple
 
 import pytest
 
-from apps.core.backups import cleaning, database, engine, files
+from apps.core.backups import cleaning, database, engine, files, recovery_key
 from apps.core.backups.deadline import Deadline
 from apps.core.backups.problems import BackupError, Problem
 from apps.core.backups.store import Store, backups_folder
 from apps.core.tests.backup_fixtures import (  # noqa: F401
-    FILES, RECOVERY_KEY, cloud, local, quick_dump, s3_place, service, site, store,
+    FILES, INSTALLATION, RECOVERY_KEY, cloud, local, quick_dump, s3_place, service, site, store,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("site", "quick_dump")]
@@ -121,12 +121,12 @@ def test_the_service_sees_no_name_and_no_content(cloud, service):  # noqa: F811
 
 
 def test_nothing_leaves_the_server_without_a_key(service):  # noqa: F811
-    assert problem_of(Store, s3_place(service)) == Problem.KEYS
+    assert problem_of(Store, s3_place(service), INSTALLATION) == Problem.KEYS
 
 
 def test_another_key_does_not_see_the_copies(cloud, service):  # noqa: F811
     copy_id = make(cloud).manifest.copy_id
-    other = Store(s3_place(service), RECOVERY_KEY[::-1])
+    other = Store(s3_place(service), INSTALLATION, RECOVERY_KEY[::-1])
 
     assert other.copies() == []
     other.folder = cloud.folder
@@ -296,7 +296,7 @@ def stored(store, name):  # noqa: F811
     if store.destination.leaves_the_server:
         kept, key = store.destination, f"club/{store.folder}{name}"
         return kept, key
-    return store.destination.folder / name, None
+    return store.destination.folder / store.folder / name, None
 
 
 @pytest.fixture()
@@ -310,7 +310,7 @@ def damage(store, request):  # noqa: F811
             else:
                 kept[key] = data
         else:
-            path = store.destination.folder / name
+            path = store.destination.folder / store.folder / name
             if (data := change(path.read_bytes())) is None:
                 path.unlink()
             else:
@@ -383,7 +383,7 @@ def test_a_network_error_is_not_a_damaged_file(cloud, service):  # noqa: F811
 )
 def test_a_list_with_a_strange_file_is_refused(local, change):  # noqa: F811
     copy_id = make(local).manifest.copy_id
-    path = local.destination.folder / local.manifest_name(copy_id)
+    path = local.destination.folder / local.folder / local.manifest_name(copy_id)
     values = json.loads(path.read_text())
     values["files"][0].update(change)
     path.write_text(json.dumps(values))
@@ -393,7 +393,7 @@ def test_a_list_with_a_strange_file_is_refused(local, change):  # noqa: F811
 
 def test_a_list_of_a_newer_format_says_so(local):  # noqa: F811
     copy_id = make(local).manifest.copy_id
-    path = local.destination.folder / local.manifest_name(copy_id)
+    path = local.destination.folder / local.folder / local.manifest_name(copy_id)
     path.write_text(path.read_text().replace('"format": 1', '"format": 2'))
 
     assert problem_of(local.manifest, copy_id) == Problem.NEWER
@@ -457,12 +457,13 @@ def test_what_is_not_of_this_engine_stays(store, five, service):  # noqa: F811
         others = [f"club/{store.folder}files/notes.txt", "club/copies/mine", "photo.jpg"]
         service.files.update(dict.fromkeys(others, b"mine"))
     else:
-        others = ["files/notes.txt", "copies/mine", "photo.jpg"]
+        others = [f"{store.folder}files/notes.txt", f"{store.folder}copies/mine", "photo.jpg"]
         for name in others:
             (store.destination.folder / name).write_bytes(b"mine")
 
     cleaning.delete_old(store, five[0], keep=1)
-    cleaning.delete_all(store.destination, store.folder)
+    key_name = recovery_key.name_of(store.key) if store.key else ""
+    cleaning.delete_all(store.destination, INSTALLATION, key_name)
 
     assert store.sizes() == {}
     if store.destination.leaves_the_server:

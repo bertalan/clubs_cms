@@ -229,20 +229,22 @@ def _delete_former(settings, store, here):
     """
     There are enough copies outside the server with the key in use. The ones on the server
     and the ones of an earlier key in the same place have the data of people who may have
-    left, so they go. Copies in another place are for a person to delete.
+    left, so they go. Copies in another place, or of another installation, are for a person
+    to delete.
     """
     if not store.destination.leaves_the_server:
         return
-    copies = BackupRun.objects.filter(state=State.DONE, deleted_at=None)
+    mine = here["installation"]
+    copies = BackupRun.objects.filter(state=State.DONE, deleted_at=None, installation=mine)
     former_keys = copies.filter(destination=here["destination"], place=here["place"]).exclude(
         key_name__in=["", here["key_name"]]
     )
     for name in set(former_keys.values_list("key_name", flat=True)):
-        cleaning.delete_all(store.destination, f"{name}/")
+        cleaning.delete_all(store.destination, mine, name)
         copies.filter(place=here["place"], key_name=name).update(deleted_at=timezone.now())
     local = copies.filter(destination=Destination.LOCAL)
     if local.exists():
-        cleaning.delete_all(places.local_store().destination)
+        cleaning.delete_all(places.local_store().destination, mine)
         local.update(deleted_at=timezone.now())
 
 

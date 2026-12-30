@@ -125,11 +125,12 @@ class BackupRun(models.Model):
     )
     job = models.CharField(max_length=40, blank=True, editable=False)
 
-    # Where: the public name of the recovery key is part of it, because each key has its
-    # own copies.
+    # Where. Each recovery key has its own copies, and each installation too: after a restore
+    # on another server the copies made before are not the ones of this site.
     destination = models.CharField(max_length=10, choices=Destination, editable=False)
     place = models.CharField(max_length=400, blank=True, editable=False)
     key_name = models.CharField(max_length=20, blank=True, editable=False)
+    installation = models.CharField(max_length=20, blank=True, editable=False)
 
     created_at = models.DateTimeField(default=timezone.now, db_index=True, editable=False)
     finished_at = models.DateTimeField(null=True, blank=True, editable=False)

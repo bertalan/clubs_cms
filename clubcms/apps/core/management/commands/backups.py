@@ -23,7 +23,9 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connections
 from django.template.defaultfilters import filesizeformat
 
-from apps.core.backups import cleaning, database, engine, places, recovery_key, restore, sources
+from apps.core.backups import (
+    cleaning, database, engine, installation, places, recovery_key, restore, sources,
+)
 from apps.core.backups.problems import BackupError
 from apps.core.locks import BACKUP_RUN, if_free
 
@@ -85,6 +87,11 @@ class Command(BaseCommand):
             getattr(self, f"_{action}")(source, options)
         except sources.NoSuchCopy:
             raise CommandError("There is no copy with this name: see the list.") from None
+        except sources.ManyInstallations:
+            raise CommandError(
+                "More than one installation made copies here, so choose one by its name: see "
+                "the list."
+            ) from None
         except recovery_key.NotAKey:
             raise CommandError(
                 "This is not a recovery key: a character is wrong or missing."
@@ -124,9 +131,18 @@ class Command(BaseCommand):
         if not copies:
             self.stdout.write("No copies here.")
             return
+        here = installation.name()
         for copy in copies:
             key = f"  key {copy.key_name}" if copy.key_name else "  not encrypted"
-            self.stdout.write(f"{copy.copy_id}  {copy.moment:%Y-%m-%d %H:%M} UTC{key}")
+            self.stdout.write(
+                f"{copy.copy_id}  {copy.moment:%Y-%m-%d %H:%M} UTC{key}  {copy.installation}"
+                + (" (this site)" if copy.installation == here else "")
+            )
+        if len({copy.installation for copy in copies}) > 1:
+            self.stdout.write(
+                "More than one installation made these copies. The last column says which: a "
+                "test server, or the site before it moved, has another name."
+            )
 
     # ── check ──────────────────────────────────────────────────────────────
 

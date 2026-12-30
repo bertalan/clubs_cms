@@ -9,6 +9,7 @@ from apps.core.backups.store import Store, backups_folder
 from apps.core.tests.fake_s3 import BUCKET, KEY_ID, REGION, SECRET, FakeS3
 
 RECOVERY_KEY = bytes(range(20))
+INSTALLATION = "site-00112233aabb"
 FILES = {
     "media/original_images/ride.jpg": b"a photo of the ride" * 1000,
     "media/original_images/same.jpg": b"a photo of the ride" * 1000,
@@ -61,12 +62,12 @@ def s3_place(service, **changes):
 
 @pytest.fixture()
 def cloud(service):
-    return Store(s3_place(service), RECOVERY_KEY)
+    return Store(s3_place(service), INSTALLATION, RECOVERY_KEY)
 
 
 @pytest.fixture()
 def local(tmp_path):
-    return Store(LocalFolder(tmp_path / "copies"))
+    return Store(LocalFolder(tmp_path / "copies"), INSTALLATION)
 
 
 @pytest.fixture(params=["local", "cloud"])

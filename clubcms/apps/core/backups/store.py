@@ -9,8 +9,9 @@ The files of the site are kept once, under a name made from their content, and e
 has the list of all its files. So a copy sends only what is new, and each one can be
 restored without the others.
 
-Outside the server everything is encrypted, and all the names above are in a folder with
-the public name of the recovery key.
+All of it is in a folder of the installation that makes the copies: two sites with the same
+keys never touch each other's files. Outside the server everything is encrypted, and that
+folder is in another one, with the public name of the recovery key.
 """
 
 import hashlib
@@ -29,6 +30,7 @@ from apps.core.backups.problems import BackupError, Problem
 
 FORMAT = 1
 COPY_ID = r"\d{8}T\d{6}Z-[0-9a-f]{6}"
+INSTALLATION = r"site-[0-9a-f]{12}"
 # Only these are ever deleted.
 OURS = re.compile(
     rf"copies/{COPY_ID}/(manifest\.json|database\.dump)|files/[0-9a-f]{{2}}/[0-9a-f]{{64}}"
@@ -43,6 +45,13 @@ def folder_of(root):
 def backups_folder():
     """In the private folder, which the web server never reads. Not part of the copies."""
     return folder_of(PRIVATE) / "backups"
+
+
+def folder_name(installation, key_name=""):
+    """Where an installation keeps the copies of one recovery key, or those without a key."""
+    if not re.fullmatch(INSTALLATION, installation):
+        raise ValueError(f"Not an installation: {installation!r}")
+    return f"{key_name}/{installation}/" if key_name else f"{installation}/"
 
 
 def new_copy_id():
@@ -110,17 +119,17 @@ class Manifest:
 
 class Store:
     """
-    The copies in one destination, made with one recovery key.
+    The copies of one installation in one destination, made with one recovery key.
 
     ``key`` is None only for copies that stay on the server.
     """
 
-    def __init__(self, destination, key=None):
+    def __init__(self, destination, installation, key=None):
         if destination.leaves_the_server and not key:
             raise BackupError(Problem.KEYS, "recovery key")
         self.destination = destination
         self.key = key
-        self.folder = f"{recovery_key.name_of(key)}/" if key else ""
+        self.folder = folder_name(installation, recovery_key.name_of(key) if key else "")
         self.name_key = recovery_key.derive(key, b"file names") if key else None
 
     # ── Names ──────────────────────────────────────────────────────────────

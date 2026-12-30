@@ -13,7 +13,7 @@ from apps.core.backups import database, engine, restore
 from apps.core.backups.problems import BackupError, Problem
 from apps.core.backups.store import Store
 from apps.core.tests.backup_fixtures import (  # noqa: F401
-    FILES, RECOVERY_KEY, cloud, local, s3_place, service, site, store,
+    FILES, INSTALLATION, RECOVERY_KEY, cloud, local, s3_place, service, site, store,
 )
 from apps.members.models import ClubUser
 
@@ -243,7 +243,7 @@ def test_a_damaged_copy_changes_nothing(old, store, site, service, part):  # noq
         kept, key = service.files, f"club/{store.folder}{name}"
         kept[key] = kept[key][:-1]
     else:
-        path = store.destination.folder / name
+        path = store.destination.folder / store.folder / name
         path.write_bytes(path.read_bytes()[:-1])
 
     assert problem_of(restore.apply, store, plan, using=old) == Problem.DAMAGED
@@ -268,7 +268,7 @@ def test_a_copy_of_a_newer_version_is_refused(old, local):  # noqa: F811
 def test_another_recovery_key_finds_no_copy(old, cloud, service):  # noqa: F811
     copy_id = engine.make_copy(cloud, using=old).manifest.copy_id
 
-    other = Store(s3_place(service), RECOVERY_KEY[::-1])
+    other = Store(s3_place(service), INSTALLATION, RECOVERY_KEY[::-1])
 
     assert other.copies() == []
     assert problem_of(restore.prepare, other, copy_id) == Problem.MISSING
@@ -295,6 +295,6 @@ def test_a_copy_taken_from_the_cloud_with_another_program(old, cloud, service, t
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
 
-    downloaded = Store(LocalFolder(tmp_path / "download/club"), RECOVERY_KEY)
+    downloaded = Store(LocalFolder(tmp_path / "download/club"), INSTALLATION, RECOVERY_KEY)
 
     assert engine.check_copy(downloaded, copy_id) == set()

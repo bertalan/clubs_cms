@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from apps.core.backups.problems import BackupError, Problem
 
 # What this engine writes: small ASCII names, good for every service and file system.
-NAME = re.compile(r"[a-z0-9]+(/[A-Za-z0-9][A-Za-z0-9.-]*)*")
+NAME = re.compile(r"[a-z0-9][a-z0-9-]*(/[A-Za-z0-9][A-Za-z0-9.-]*)*")
 
 
 @dataclass(frozen=True)

@@ -6,7 +6,7 @@ from io import StringIO
 import pytest
 from django.core.management import CommandError, call_command
 
-from apps.core.backups import database, engine, places, recovery_key
+from apps.core.backups import database, engine, installation, places, recovery_key
 from apps.core.backups.models import BackupRun, BackupSettings
 from apps.core.management.commands import backups
 from apps.core.tests.backup_fixtures import (  # noqa: F401
@@ -70,7 +70,7 @@ def test_the_copies_of_the_server(old):  # noqa: F811
 
     store = places.local_store()
     photo = max(store.sizes("files/"), key=store.sizes().get)
-    (store.destination.folder / photo).write_bytes(b"?")
+    (store.destination.folder / store.folder / photo).write_bytes(b"?")
     assert "1 files are missing or damaged" in fails("check", first)
 
 
@@ -116,6 +116,39 @@ def test_the_state_before_a_restore_is_kept_twice(old, site):  # noqa: F811
 
     run("restore", "latest", "--apply", "--no-safety-copy", "--database", old)
     assert len(places.safety_store().copies()) == 2
+
+
+# ── Copies of more than one installation ───────────────────────────────────
+
+
+@pytest.fixture()
+def two_sites(old, site, settings):  # noqa: F811
+    """A folder with the copies of two sites, seen from the second one. (first, second)"""
+    settings.WAGTAILADMIN_BASE_URL = "https://www.example.com"
+    first = engine.make_copy(places.local_store(), using=old).manifest.copy_id
+    settings.WAGTAILADMIN_BASE_URL = "https://test.example.com"
+    return first, engine.make_copy(places.local_store(), using=old).manifest.copy_id
+
+
+def test_the_list_says_which_installation_made_each_copy(two_sites):
+    *lines, explanation = run("list").splitlines()
+
+    assert [line.split()[0] for line in lines] == [two_sites[1], two_sites[0]]
+    assert "More than one installation" in explanation
+    assert installation.name() in lines[0] and "this site" in lines[0]
+    assert "site-" in lines[1] and "this site" not in lines[1]
+
+
+def test_the_latest_copy_is_the_one_of_this_site(two_sites, settings):
+    first, second = two_sites
+    assert f"{second} is whole" in run("check", "latest")
+    settings.WAGTAILADMIN_BASE_URL = "https://www.example.com"
+    assert f"{first} is whole" in run("check", "latest")
+
+    # On a new server nobody can tell which one is the real site.
+    settings.WAGTAILADMIN_BASE_URL = "https://new.example.com"
+    assert "More than one installation" in fails("check", "latest")
+    assert f"{first} is whole" in run("check", first)
 
 
 # ── A new server ───────────────────────────────────────────────────────────

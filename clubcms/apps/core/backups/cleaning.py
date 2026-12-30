@@ -3,7 +3,7 @@
 import logging
 
 from apps.core.backups.problems import BackupError, Problem
-from apps.core.backups.store import OURS
+from apps.core.backups.store import OURS, folder_name
 
 logger = logging.getLogger(__name__)
 
@@ -46,8 +46,9 @@ def delete_old(store, current, keep, damaged=()):
     return old
 
 
-def delete_all(destination, folder=""):
-    """Delete the copies of an earlier key, or those of the server. First the lists."""
+def delete_all(destination, installation, key_name=""):
+    """Delete what an installation made with an earlier key, or without one. First the lists."""
+    folder = folder_name(installation, key_name)
     names = [item.name.removeprefix(folder) for item in destination.list(folder)]
     ours = [name for name in names if OURS.fullmatch(name)]
     for name in sorted(ours, key=lambda name: not name.endswith("/manifest.json")):
