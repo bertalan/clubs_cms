@@ -3,28 +3,23 @@
     "use strict";
 
     var MINUTE = 60000;
+    // The worker can start half a minute late. After this time nobody knows when the next
+    // reload is: the page is old, or the worker does not run.
+    var LATE = 2 * MINUTE;
     var texts = document.querySelectorAll("[data-demo-next]");
 
-    function minutesLeft(next, every) {
-        var left = next - Date.now();
-        // A page that stayed open, or in a cache, knows an old time: the later ones follow.
-        if (left <= 0) {
-            var passed = -left % every;
-            // The worker can start up to half a minute late.
-            left = passed < MINUTE ? MINUTE : every - passed;
+    function sentenceOf(data) {
+        var left = Date.parse(data.demoNext) - Date.now();
+        if (left < -LATE) {
+            return data.late;
         }
-        return Math.ceil(left / MINUTE);
+        var minutes = Math.max(1, Math.ceil(left / MINUTE));
+        return minutes === 1 ? data.one : data.many.replace("{minutes}", minutes);
     }
 
     function update() {
         texts.forEach(function (text) {
-            var minutes = minutesLeft(
-                Date.parse(text.dataset.demoNext),
-                Number(text.dataset.demoEvery) * MINUTE
-            );
-            var sentence = minutes === 1
-                ? text.dataset.one
-                : text.dataset.many.replace("{minutes}", minutes);
+            var sentence = sentenceOf(text.dataset);
             if (text.textContent !== sentence) {
                 text.textContent = sentence;
             }

@@ -178,6 +178,7 @@ On a demo site:
 
 - The button **Try as a member**, on the login page, lets a visitor in without an account. All the visitors use the same demo member, who cannot enter the admin.
 - Nobody can sign up, or change the email address and the password of an account. Superusers can. One who forgot the password needs `python manage.py changepassword USERNAME` on the server, because the link to reset it would arrive by email.
+- The site sends no push messages, also with the `VAPID_` keys, and members cannot turn them on.
 - The site sends no emails, and its pages say so. Only superusers get some: about [known vulnerabilities](#known-vulnerabilities), and about files that a reload could not delete. `deploy/site-monitor.py` is a separate program and still writes to `MONITOR_EMAIL`.
 - A bar at the top of every page leads to a note about what the site records. Set `DEMO_CONTACT` to an email address, a web address or a name: the note tells visitors to ask there. While it is empty the admin reminds superusers.
 
@@ -197,7 +198,7 @@ What happens, one reload at a time:
 3. The domain is written again as `configure_sites` does, and the indexes are rebuilt.
 4. Every file in `MEDIA_ROOT` and `PRIVATE_MEDIA_ROOT` that is not of the new demo is deleted, with the folders that remain empty, and the cache is cleared.
 
-These stay: the superusers with their access, the groups and what they can do, the test keys of the payment services, the background jobs, the warnings about the libraries, the notes about the last 20 reloads, and the demo photos, unless the software has newer ones. A site that can take real payments refuses the reload.
+These stay: the superusers with their access, the groups and what they can do, the test keys of the payment services, the background jobs, the warnings about the libraries, the notes about the last 20 reloads, and the demo photos, unless the software has newer ones. A site with live payments switched on, or with live keys in the Payment settings, refuses the reload.
 
 The accounts of the demo members are made again, with the password in `DEMO_MEMBER_PASSWORD` if the worker has it. Nobody receives newsletters or notifications about the demo content.
 
@@ -221,11 +222,15 @@ With `DEMO_RESET_MINUTES=30` the site does the same reload every 30 minutes, so 
 1. Set the variable, run `migrate` and restart the application and the worker.
 2. Reload the demo data once from the admin, with the name of the site. Until then nothing starts: the variable alone, copied by mistake to the site of a club, deletes nothing. The command `reload_demo` does not turn it on.
 
-The bar and the home page of the admin say how many minutes are left. If two turns go by without a complete reload, both stop promising a time and the admin shows a warning: check that the worker is running. The worker can start a reload up to half a minute late.
+The reload by hand turns it on for this site only, with its exact list of `ALLOWED_HOSTS`. If the list changes, or the database goes to a site with another one, nothing starts, and the admin says so until a superuser reloads by hand there. A copy with the same list looks like the same site. Before a club starts from a copy of a demo, remove `DEMO_SITE` and `DEMO_RESET_MINUTES` from its `.env`.
+
+The bar and the home page of the admin say how many minutes are left. When a reload is more than two minutes late, or two turns go by without a complete one, both stop promising a time and the admin shows a warning: check that the worker is running. The worker can start a reload up to half a minute late.
 
 These reloads make no copy of the database, and they delete the copies of earlier reloads, because those have what visitors wrote. Superusers stay logged in, members do not.
 
-After you change the variable, run `migrate` again and restart the worker. To stop, remove it and do the same. To start again, a superuser must reload by hand another time.
+After you change the variable, run `migrate` and restart the application and the worker.
+
+To stop, remove the variable and do the same. A restart of the application, or `migrate`, is enough to stop the reloads: it cancels them in the database, where the worker looks before each one. Until you do one of the two, the site goes on deleting everything, so put no real data on it before that. A reload that is already running ends its work. The worker needs its restart too, because until then it sends no emails. To start again, a superuser must reload by hand another time.
 
 A reload does not touch what is outside the program: the logs of the web server, and the copies made by `deploy/backup.sh` or by the monthly script. Those copies have what visitors wrote, so on a demo turn them off, and keep the logs for a few days only. The note for visitors says that they exist, and tells them to ask the contact how long they stay.
 

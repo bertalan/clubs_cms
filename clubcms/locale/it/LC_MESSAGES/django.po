@@ -11843,15 +11843,6 @@ msgstr "Questo testo è troppo lungo. Il limite è di %(limit)s caratteri."
 msgid "You sent many forms in a short time. Wait ten minutes."
 msgstr "Hai inviato molti moduli in poco tempo. Aspetta dieci minuti."
 
-#: apps/core/demo/reload.py:76
-msgid ""
-"Live payments are switched on, so nothing was changed. A demo takes only "
-"test payments: switch them off in the Payment settings, then try again."
-msgstr ""
-"I pagamenti live sono attivi, quindi non è cambiato nulla. Una demo accetta "
-"solo pagamenti di prova: disattiva quelli live nelle impostazioni pagamento,"
-" poi riprova."
-
 #: apps/core/demo/reload.py:361
 msgid ""
 "The demo site has new data, but some files that visitors sent are still on "
@@ -11986,19 +11977,6 @@ msgstr ""
 "Il ricaricamento automatico è spento. Per attivarlo imposta "
 "DEMO_RESET_MINUTES nell'ambiente del sito, poi aggiorna il sito."
 
-#: templates/core/admin/demo_automatic.html:8
-msgid "The automatic reload does not run while live payments are switched on."
-msgstr ""
-"Il ricaricamento automatico non parte finché i pagamenti live sono attivi."
-
-#: templates/core/admin/demo_automatic.html:9
-msgid ""
-"This lock protects the site of a real club from a mistake. On a demo, switch"
-" them off in the Payment settings."
-msgstr ""
-"Questo blocco protegge da un errore il sito di un club vero. Su una demo, "
-"disattivali nelle impostazioni pagamento."
-
 #: templates/core/admin/demo_automatic.html:14
 msgid "The automatic reload waits for a first reload by hand."
 msgstr "Il ricaricamento automatico aspetta che tu ne faccia uno a mano."
@@ -12112,14 +12090,6 @@ msgstr "Il primo ricaricamento automatico elimina questa copia."
 #: templates/core/demo_busy.html:4 templates/core/demo_busy.html:9
 msgid "The demo is reloading"
 msgstr "La demo si sta ricaricando"
-
-#: templates/core/demo_busy.html:10
-msgid ""
-"What you sent was not saved. Wait a minute, go back in your browser and send"
-" it again."
-msgstr ""
-"Quello che hai inviato non è stato salvato. Aspetta un minuto, torna "
-"indietro nel browser e invialo di nuovo."
 
 #: templates/core/demo_closed.html:4 templates/core/demo_closed.html:9
 msgid "Not on the demo site"
@@ -12290,6 +12260,70 @@ msgstr "Metti in pausa le slide"
 #: templates/website/blocks/hero_slider_block.html
 msgid "Play the slides"
 msgstr "Fai scorrere le slide"
+
+#: apps/core/demo/reload.py:77
+msgid ""
+"The site has live payments switched on, or their keys, so nothing was "
+"changed. A demo takes only test payments: switch the live ones off and "
+"delete their keys in the Payment settings, then try again."
+msgstr ""
+"Il sito ha i pagamenti live attivi, o le loro chiavi, quindi non è cambiato "
+"nulla. Una demo accetta solo pagamenti di prova: disattiva quelli live ed "
+"elimina le loro chiavi nelle impostazioni pagamento, poi riprova."
+
+#: apps/core/demo/reload.py:82
+msgid ""
+"Nobody asked for this reload on the site with its present address and "
+"settings, so nothing was changed."
+msgstr ""
+"Nessuno ha chiesto questo ricaricamento sul sito con l'indirizzo e le "
+"impostazioni che ha ora, quindi non è cambiato nulla."
+
+#: apps/notifications/views.py:130
+msgid "A demo site sends no push notifications."
+msgstr "Un sito demo non invia notifiche push."
+
+#: templates/core/admin/demo_automatic.html:8
+msgid ""
+"The automatic reload does not run while the site has live payments switched "
+"on, or their keys."
+msgstr ""
+"Il ricaricamento automatico non parte finché il sito ha i pagamenti live "
+"attivi, o le loro chiavi."
+
+#: templates/core/admin/demo_automatic.html:9
+msgid ""
+"This lock protects the site of a real club from a mistake. On a demo, switch"
+" them off and delete the keys in the Payment settings."
+msgstr ""
+"Questo blocco protegge da un errore il sito di un club vero. Su una demo, "
+"disattivali ed elimina le chiavi nelle impostazioni pagamento."
+
+#: templates/core/admin/demo_automatic.html:14
+msgid "The automatic reload is off."
+msgstr "Il ricaricamento automatico è spento."
+
+#: templates/core/admin/demo_automatic.html:15
+msgid ""
+"The last reload was for another address, or came from an earlier version of "
+"the program. If this is the site of a club, remove DEMO_SITE and "
+"DEMO_RESET_MINUTES from its environment, then update the site. If it is a "
+"demo, reload the data once by hand."
+msgstr ""
+"L'ultimo ricaricamento era per un altro indirizzo, o veniva da una versione "
+"precedente del programma. Se questo è il sito di un club, togli DEMO_SITE e "
+"DEMO_RESET_MINUTES dal suo ambiente, poi aggiorna il sito. Se è una demo, "
+"ricarica i dati una volta a mano."
+
+#: templates/core/demo_busy.html:10
+msgid ""
+"What you sent was not saved. Go back in your browser and copy your text. The"
+" reload ends your visit as a member: wait a minute, enter again and paste "
+"the text."
+msgstr ""
+"Quello che hai inviato non è stato salvato. Torna indietro nel browser e "
+"copia il tuo testo. Il ricaricamento chiude la tua visita come socio: "
+"aspetta un minuto, entra di nuovo e incolla il testo."
 
 #~ msgid ""
 #~ "Used on the newsletter subscribe and unsubscribe forms. Honeypot needs no "
