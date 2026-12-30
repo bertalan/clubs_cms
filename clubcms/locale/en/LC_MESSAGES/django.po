@@ -132,7 +132,8 @@ msgstr ""
 #: apps/core/models.py:890 apps/website/blocks/layout.py:38
 #: apps/website/blocks/layout.py:87 apps/website/blocks/layout.py:170
 #: apps/website/models/pages.py:1040 apps/website/models/pages.py:2497
-#: apps/website/models/partners.py:372 templates/core/admin/reload_demo.html:61
+#: apps/website/models/partners.py:372
+#: templates/core/admin/reload_demo.html:61
 msgid "Content"
 msgstr "Content"
 
@@ -267,8 +268,8 @@ msgstr ""
 #, python-format
 msgid ""
 "The animation '%(name)s' is too large for the site: it has too many "
-"pictures, or they are too big. If you go on, only its first picture is used, "
-"without movement."
+"pictures, or they are too big. If you go on, only its first picture is used,"
+" without movement."
 msgstr ""
 
 #: apps/core/images.py:76
@@ -283,8 +284,8 @@ msgstr ""
 #, python-format
 msgid ""
 "The hidden data of '%(name)s', such as the place where it was made, cannot "
-"be removed without saving the picture again. If you go on, the picture loses "
-"a little quality, and it may become smaller."
+"be removed without saving the picture again. If you go on, the picture loses"
+" a little quality, and it may become smaller."
 msgstr ""
 
 #: apps/core/images.py:127
@@ -362,7 +363,8 @@ msgstr "Target URL"
 
 #: apps/core/models.py:95 apps/core/models.py:154 apps/core/models.py:240
 #: apps/core/models.py:327 apps/website/models/newsletter.py:222
-#: apps/website/models/newsletter.py:265 apps/website/models/verification.py:59
+#: apps/website/models/newsletter.py:265
+#: apps/website/models/verification.py:59
 msgid "Created at"
 msgstr "Created at"
 
@@ -948,7 +950,8 @@ msgstr "Paid"
 msgid "Refunded"
 msgstr "Refunded"
 
-#: apps/events/models.py:42 templates/admin/members/panels/card_actions.html:66
+#: apps/events/models.py:42
+#: templates/admin/members/panels/card_actions.html:66
 #: templates/admin/members/panels/request_actions.html:62
 #: templates/website/admin/maintenance.html:91
 msgid "Expired"
@@ -977,8 +980,8 @@ msgstr "Free"
 #: templates/events/admin/late_payments.html:15
 #: templates/events/admin/transfer_decision.html:6
 #: templates/events/emails/registration_confirmation.html:27
-#: templates/events/my_registrations.html:23 templates/events/register.html:172
-#: templates/search/search_results.html:143
+#: templates/events/my_registrations.html:23
+#: templates/events/register.html:172 templates/search/search_results.html:143
 msgid "Event"
 msgstr "Event"
 
@@ -1229,8 +1232,8 @@ msgstr ""
 #: apps/events/payment.py:109
 #, python-brace-format
 msgid ""
-"A payment has arrived through {provider} with ID {id}. {reason} No place was "
-"given for it: refund it, or decide what to do with it."
+"A payment has arrived through {provider} with ID {id}. {reason} No place was"
+" given for it: refund it, or decide what to do with it."
 msgstr ""
 
 #: apps/events/signals.py:47
@@ -1263,8 +1266,8 @@ msgstr ""
 #: apps/events/transfers.py:45
 #, python-brace-format
 msgid ""
-"The bank transfer with reference {ref} for {event} did not arrive by {date}. "
-"The registration keeps its places until you decide: mark the transfer as "
+"The bank transfer with reference {ref} for {event} did not arrive by {date}."
+" The registration keeps its places until you decide: mark the transfer as "
 "received or cancel the registration."
 msgstr ""
 
@@ -1341,8 +1344,8 @@ msgstr ""
 msgid ""
 "A partner club is another club's ClubCMS site linked to ours: the two sites "
 "exchange events, never member data. Each club issues the access to its own "
-"site and sends it to the other, so the link needs two different credentials, "
-"one per direction."
+"site and sends it to the other, so the link needs two different credentials,"
+" one per direction."
 msgstr ""
 
 #: apps/federation/admin_guides.py:20
@@ -1363,23 +1366,23 @@ msgstr ""
 
 #: apps/federation/admin_guides.py:35
 msgid ""
-"\"Access we grant to this partner\" is created by our site when you save the "
-"club. You send it to the partner, who uses it to read our events. Only we "
+"\"Access we grant to this partner\" is created by our site when you save the"
+" club. You send it to the partner, who uses it to read our events. Only we "
 "can replace it, and replacing it locks the partner out until it pastes the "
 "new values."
 msgstr ""
 
 #: apps/federation/admin_guides.py:42
 msgid ""
-"\"Access this partner grants us\" is created by the partner on its own site, "
-"in the record for our club. They send it to you and you paste it here. We "
+"\"Access this partner grants us\" is created by the partner on its own site,"
+" in the record for our club. They send it to you and you paste it here. We "
 "use it to read their events."
 msgstr ""
 
 #: apps/federation/admin_guides.py:48
 msgid ""
-"The two credentials are different and independent: each club decides who may "
-"enter its own site."
+"The two credentials are different and independent: each club decides who may"
+" enter its own site."
 msgstr ""
 
 #: apps/federation/admin_guides.py:54
@@ -1405,8 +1408,8 @@ msgstr ""
 
 #: apps/federation/admin_guides.py:73
 msgid ""
-"After saving, \"Access we grant to this partner\" shows an access key (pk_…) "
-"and an access secret (sk_…). Send both to the partner's administrator, if "
+"After saving, \"Access we grant to this partner\" shows an access key (pk_…)"
+" and an access secret (sk_…). Send both to the partner's administrator, if "
 "you can over two channels: the key by email, the secret by phone or "
 "encrypted message."
 msgstr ""
@@ -1419,14 +1422,14 @@ msgstr ""
 
 #: apps/federation/admin_guides.py:85
 msgid ""
-"Tick \"Approved\" once you know who runs the partner site, and \"Active\" to "
-"open the link: both are needed."
+"Tick \"Approved\" once you know who runs the partner site, and \"Active\" to"
+" open the link: both are needed."
 msgstr ""
 
 #: apps/federation/admin_guides.py:89
 msgid ""
-"Choose whether to share our events and whether imported events are published "
-"immediately or wait for approval."
+"Choose whether to share our events and whether imported events are published"
+" immediately or wait for approval."
 msgstr ""
 
 #: apps/federation/admin_guides.py:93
@@ -1448,8 +1451,8 @@ msgstr ""
 
 #: apps/federation/admin_guides.py:109
 msgid ""
-"Error 403: the partner recognises us but has not ticked \"Share our events\" "
-"for our club."
+"Error 403: the partner recognises us but has not ticked \"Share our events\""
+" for our club."
 msgstr ""
 
 #: apps/federation/admin_guides.py:113
@@ -1522,8 +1525,9 @@ msgstr ""
 
 #: apps/federation/models.py:74
 msgid ""
-"Root address of the partner's ClubCMS site, without any path, e.g. https://"
-"partner.example. Events are read from <address>/api/federation/events/."
+"Root address of the partner's ClubCMS site, without any path, e.g. "
+"https://partner.example. Events are read from "
+"<address>/api/federation/events/."
 msgstr ""
 
 #: apps/federation/models.py:81 apps/federation/models.py:239
@@ -1549,8 +1553,8 @@ msgstr ""
 
 #: apps/federation/models.py:89
 msgid ""
-"Full https:// address of the partner's logo image, or a path starting with /"
-"static/. Shown on the federation page."
+"Full https:// address of the partner's logo image, or a path starting with "
+"/static/. Shown on the federation page."
 msgstr ""
 
 #: apps/federation/models.py:98
@@ -1610,8 +1614,8 @@ msgstr ""
 
 #: apps/federation/models.py:147
 msgid ""
-"Lets this partner read our published events through the federation API. Only "
-"event data is shared, never member data."
+"Lets this partner read our published events through the federation API. Only"
+" event data is shared, never member data."
 msgstr ""
 
 #: apps/federation/models.py:153
@@ -1890,15 +1894,15 @@ msgstr ""
 #: apps/federation/views_admin.py:44
 #, python-format
 msgid ""
-"New access key and secret created for %(club)s. The old ones no longer work: "
-"send the new values to the partner's administrator."
+"New access key and secret created for %(club)s. The old ones no longer work:"
+" send the new values to the partner's administrator."
 msgstr ""
 
 #: apps/federation/views_admin.py:56
 msgid ""
 "The partner answered 401 (not authenticated). Check that you pasted exactly "
-"the access key and secret the partner issued to us, and that the partner has "
-"marked our club as approved and active on its site."
+"the access key and secret the partner issued to us, and that the partner has"
+" marked our club as approved and active on its site."
 msgstr ""
 
 #: apps/federation/views_admin.py:63
@@ -2037,7 +2041,8 @@ msgstr "Display name (nickname)"
 msgid "The name shown publicly. Leave blank to use your real name."
 msgstr "The name shown publicly. Leave blank to use your real name."
 
-#: apps/members/forms.py:51 apps/members/forms.py:102 apps/members/forms.py:238
+#: apps/members/forms.py:51 apps/members/forms.py:102
+#: apps/members/forms.py:238
 msgid "Subscribe to newsletter"
 msgstr "Subscribe to newsletter"
 
@@ -2144,7 +2149,8 @@ msgid "Get notified when new articles or announcements are published."
 msgstr "Get notified when new articles or announcements are published."
 
 #: apps/members/forms.py:274
-msgid "Get notified about new events and changes to events you registered for."
+msgid ""
+"Get notified about new events and changes to events you registered for."
 msgstr ""
 "Get notified about new events and changes to events you registered for."
 
@@ -2438,8 +2444,8 @@ msgstr ""
 
 #: apps/members/models.py:223
 msgid ""
-"If on, the member appears in the member directory, which only active members "
-"and staff can see."
+"If on, the member appears in the member directory, which only active members"
+" and staff can see."
 msgstr ""
 
 #: apps/members/models.py:229
@@ -2483,8 +2489,8 @@ msgstr ""
 
 #: apps/members/models.py:261
 msgid ""
-"Shown on the helper card. Helpers without a city do not appear on the mutual "
-"aid map."
+"Shown on the helper card. Helpers without a city do not appear on the mutual"
+" aid map."
 msgstr ""
 
 #: apps/members/models.py:267
@@ -2493,8 +2499,8 @@ msgstr ""
 
 #: apps/members/models.py:269
 msgid ""
-"Latitude and longitude, filled by the location picker on the member's mutual "
-"aid page and used for distance search. Example: 45.4642,9.1900"
+"Latitude and longitude, filled by the location picker on the member's mutual"
+" aid page and used for distance search. Example: 45.4642,9.1900"
 msgstr ""
 
 #: apps/members/models.py:275
@@ -2503,8 +2509,8 @@ msgstr ""
 
 #: apps/members/models.py:277
 msgid ""
-"Tools, skills, vehicle or hours. Shown on the helper card only if the member "
-"turns on \"Show helper notes\" in their mutual aid privacy settings."
+"Tools, skills, vehicle or hours. Shown on the helper card only if the member"
+" turns on \"Show helper notes\" in their mutual aid privacy settings."
 msgstr ""
 
 #: apps/members/models.py:287
@@ -2699,7 +2705,8 @@ msgstr ""
 msgid "card/barcode/"
 msgstr ""
 
-#: apps/members/views.py:40 apps/members/views.py:225 apps/members/views.py:242
+#: apps/members/views.py:40 apps/members/views.py:225
+#: apps/members/views.py:242
 msgid "No membership card available."
 msgstr "No membership card available."
 
@@ -2984,8 +2991,8 @@ msgstr "Emergency contacts"
 
 #: apps/mutual_aid/models.py:77
 msgid ""
-"Listed at the bottom of the helpers page. Visitors can tap each phone number "
-"to call it."
+"Listed at the bottom of the helpers page. Visitors can tap each phone number"
+" to call it."
 msgstr ""
 
 #: apps/mutual_aid/models.py:83
@@ -2994,7 +3001,8 @@ msgstr "Default map radius (km)"
 
 #: apps/mutual_aid/models.py:84
 msgid ""
-"Used when a member searches helpers near a place without choosing a distance."
+"Used when a member searches helpers near a place without choosing a "
+"distance."
 msgstr ""
 
 #: apps/mutual_aid/models.py:88
@@ -3003,8 +3011,8 @@ msgstr ""
 
 #: apps/mutual_aid/models.py:90
 msgid ""
-"If on, helpers received from approved and active partner clubs are listed on "
-"this page next to ours."
+"If on, helpers received from approved and active partner clubs are listed on"
+" this page next to ours."
 msgstr ""
 
 #: apps/mutual_aid/models.py:108 apps/website/models/pages.py:1044
@@ -3281,8 +3289,8 @@ msgstr "Access level"
 
 #: apps/mutual_aid/models.py:863
 msgid ""
-"\"Can contact helpers\" lets this person unlock the contact details of up to "
-"3 helpers every 30 days."
+"\"Can contact helpers\" lets this person unlock the contact details of up to"
+" 3 helpers every 30 days."
 msgstr ""
 
 #: apps/mutual_aid/models.py:870
@@ -3702,8 +3710,8 @@ msgstr "Slug"
 
 #: apps/places/models.py:64
 msgid ""
-"Appears in the link that lists every place with this tag, e.g. ?tag=castles. "
-"Lowercase letters, numbers and hyphens only."
+"Appears in the link that lists every place with this tag, e.g. ?tag=castles."
+" Lowercase letters, numbers and hyphens only."
 msgstr ""
 
 #: apps/places/models.py:75
@@ -3728,8 +3736,8 @@ msgstr ""
 
 #: apps/places/models.py:170
 msgid ""
-"Sets the map icon and the type reported to search engines. Visitors can also "
-"filter the places list by type."
+"Sets the map icon and the type reported to search engines. Visitors can also"
+" filter the places list by type."
 msgstr ""
 
 #: apps/places/models.py:183
@@ -3798,7 +3806,8 @@ msgid ""
 msgstr ""
 
 #: apps/places/models.py:266
-msgid "Public address of the place, never a member's. Shown on the place page."
+msgid ""
+"Public address of the place, never a member's. Shown on the place page."
 msgstr ""
 
 #: apps/places/models.py:270 apps/places/templates/places/place_page.html:129
@@ -3810,7 +3819,8 @@ msgid "Website"
 msgstr "Website"
 
 #: apps/places/models.py:271
-msgid "Full address starting with https://, shown as a link on the place page."
+msgid ""
+"Full address starting with https://, shown as a link on the place page."
 msgstr ""
 
 #: apps/places/models.py:278 apps/places/templates/places/place_page.html:155
@@ -3825,8 +3835,8 @@ msgstr "Tags"
 
 #: apps/places/models.py:279
 msgid ""
-"Visitors can click a tag on the place page to list every place with the same "
-"tag."
+"Visitors can click a tag on the place page to list every place with the same"
+" tag."
 msgstr ""
 
 #: apps/places/models.py:309
@@ -3934,7 +3944,8 @@ msgid "Note"
 msgstr ""
 
 #: apps/places/models.py:547
-msgid "Shown next to the stop in the route's list of stops, e.g. Coffee break."
+msgid ""
+"Shown next to the stop in the route's list of stops, e.g. Coffee break."
 msgstr ""
 
 #: apps/places/models.py:556
@@ -4824,7 +4835,8 @@ msgstr ""
 
 #: apps/website/blocks/email.py:59
 msgid ""
-"Full address starting with https://, for example https://example.com/events/."
+"Full address starting with https://, for example "
+"https://example.com/events/."
 msgstr ""
 
 #: apps/website/blocks/email.py:65
@@ -5225,8 +5237,8 @@ msgstr ""
 
 #: apps/website/blocks/media.py:120
 msgid ""
-"Paste the address of the video page, for example https://www.youtube.com/"
-"watch?v=abc123 or a Vimeo link."
+"Paste the address of the video page, for example "
+"https://www.youtube.com/watch?v=abc123 or a Vimeo link."
 msgstr ""
 
 #: apps/website/blocks/media.py:139
@@ -5367,8 +5379,8 @@ msgstr "Waypoints"
 
 #: apps/website/blocks/route.py:110
 msgid ""
-"Add at least 2, from start to finish. The map joins them with a line in this "
-"order."
+"Add at least 2, from start to finish. The map joins them with a line in this"
+" order."
 msgstr ""
 
 #: apps/website/blocks/route.py:116
@@ -5560,7 +5572,8 @@ msgid "Sort order"
 msgstr ""
 
 #: apps/website/models/newsletter.py:62
-msgid "Lower numbers come first in the archive filters and the subscribe form."
+msgid ""
+"Lower numbers come first in the archive filters and the subscribe form."
 msgstr ""
 
 #: apps/website/models/newsletter.py:67
@@ -5615,8 +5628,8 @@ msgstr "Body"
 
 #: apps/website/models/newsletter.py:188
 msgid ""
-"If set, only subscribers of this category receive it. Leave empty to send it "
-"to all active subscribers."
+"If set, only subscribers of this category receive it. Leave empty to send it"
+" to all active subscribers."
 msgstr ""
 
 #: apps/website/models/newsletter.py:194
@@ -5980,8 +5993,8 @@ msgstr "Early-bird discount (%)"
 #: apps/website/models/pages.py:846
 msgid ""
 "Applied until the early-bird deadline. If the active pricing tier has a "
-"higher discount, that one is used instead: the two do not add up. The member "
-"discount is added."
+"higher discount, that one is used instead: the two do not add up. The member"
+" discount is added."
 msgstr ""
 
 #: apps/website/models/pages.py:854
@@ -6157,8 +6170,8 @@ msgstr ""
 
 #: apps/website/models/pages.py:1400
 msgid ""
-"There are not enough places left: you are on the waiting list. We will write "
-"to you if a place becomes free."
+"There are not enough places left: you are on the waiting list. We will write"
+" to you if a place becomes free."
 msgstr ""
 
 #: apps/website/models/pages.py:1467
@@ -6339,8 +6352,8 @@ msgstr ""
 
 #: apps/website/models/pages.py:2553
 msgid ""
-"Your message was not sent because of a problem on our side. Please try again "
-"later or contact us in another way."
+"Your message was not sent because of a problem on our side. Please try again"
+" later or contact us in another way."
 msgstr ""
 
 #: apps/website/models/pages.py:2564
@@ -6352,7 +6365,8 @@ msgid "Contact pages"
 msgstr "Contact pages"
 
 #: apps/website/models/pages.py:2587
-msgid "Shown under the page title. Change it every time the policy is revised."
+msgid ""
+"Shown under the page title. Change it every time the policy is revised."
 msgstr ""
 
 #: apps/website/models/pages.py:2607
@@ -6409,7 +6423,8 @@ msgid ""
 "managed under Snippets."
 msgstr ""
 
-#: apps/website/models/pages.py:2713 templates/website/pages/press_page.html:23
+#: apps/website/models/pages.py:2713
+#: templates/website/pages/press_page.html:23
 msgid "Press contact"
 msgstr "Press contact"
 
@@ -6726,8 +6741,8 @@ msgstr "Favicon"
 
 #: apps/website/models/settings.py:142
 msgid ""
-"Small icon shown in the browser tab. Ignored when a PWA name is set, because "
-"the app icons are used instead."
+"Small icon shown in the browser tab. Ignored when a PWA name is set, because"
+" the app icons are used instead."
 msgstr ""
 
 #: apps/website/models/settings.py:149
@@ -6840,8 +6855,8 @@ msgstr "CAPTCHA provider"
 #: apps/website/models/settings.py:263
 msgid ""
 "An extra check on the contact form and on the newsletter subscription. "
-"Turnstile and hCaptcha are external services: they receive the IP address of "
-"everyone who opens one of these two pages, so write it in your privacy "
+"Turnstile and hCaptcha are external services: they receive the IP address of"
+" everyone who opens one of these two pages, so write it in your privacy "
 "policy. If the service does not answer, the protections of the site decide "
 "alone. They are always on: a hidden field, a minimum time and, on the "
 "contact form, a limit of messages."
@@ -6893,8 +6908,8 @@ msgstr ""
 
 #: apps/website/models/settings.py:305
 msgid ""
-"Added after the standard rules. For example, Disallow: /private/ asks search "
-"engines to skip that folder."
+"Added after the standard rules. For example, Disallow: /private/ asks search"
+" engines to skip that folder."
 msgstr ""
 
 #: apps/website/models/settings.py:310
@@ -6914,8 +6929,8 @@ msgstr ""
 
 #: apps/website/models/settings.py:322
 msgid ""
-"Paste the full snippet from Matomo, Google Analytics or similar. It is added "
-"to every page just before the closing body tag."
+"Paste the full snippet from Matomo, Google Analytics or similar. It is added"
+" to every page just before the closing body tag."
 msgstr ""
 
 #: apps/website/models/settings.py:329
@@ -6960,14 +6975,14 @@ msgstr "Branding"
 
 #: apps/website/models/settings.py:465
 msgid ""
-"Receives the messages sent from the contact page. If empty, the contact form "
-"is not shown."
+"Receives the messages sent from the contact page. If empty, the contact form"
+" is not shown."
 msgstr ""
 
 #: apps/website/models/settings.py:474
 msgid ""
-"Phone, email and address appear on the contact page and the membership card, "
-"and in the footer unless the footer has its own contact details."
+"Phone, email and address appear on the contact page and the membership card,"
+" and in the footer unless the footer has its own contact details."
 msgstr ""
 
 #: apps/website/models/settings.py:496
@@ -7154,8 +7169,8 @@ msgstr "Stripe webhook secret (live)"
 
 #: apps/website/models/settings.py:760
 msgid ""
-"With test mode off, open Developers > Webhooks and add the endpoint https://"
-"your-domain/en/events/payment/webhook/stripe/ with the event "
+"With test mode off, open Developers > Webhooks and add the endpoint "
+"https://your-domain/en/events/payment/webhook/stripe/ with the event "
 "checkout.session.completed, then copy its signing secret (whsec_...). It "
 "confirms payments even when the member does not come back to the site after "
 "paying."
@@ -7286,7 +7301,8 @@ msgstr ""
 #: apps/website/models/settings.py:973
 msgid ""
 "Days the member has to pay, but never later than the day before the event. "
-"After that staff get a notice and decide: the site cancels nothing by itself."
+"After that staff get a notice and decide: the site cancels nothing by "
+"itself."
 msgstr ""
 
 #: apps/website/models/settings.py:979 apps/website/models/settings.py:986
@@ -7401,7 +7417,8 @@ msgstr ""
 
 #: apps/website/models/snippets.py:208 apps/website/models/snippets.py:331
 msgid ""
-"Used only when no page is chosen: links to a page always show the page title."
+"Used only when no page is chosen: links to a page always show the page "
+"title."
 msgstr ""
 
 #: apps/website/models/snippets.py:218 apps/website/models/snippets.py:341
@@ -7593,8 +7610,8 @@ msgstr "photo tags"
 
 #: apps/website/models/snippets.py:596
 msgid ""
-"Appears in the address of the filtered list, for example ?category=sponsors. "
-"Use lowercase letters, numbers and hyphens."
+"Appears in the address of the filtered list, for example ?category=sponsors."
+" Use lowercase letters, numbers and hyphens."
 msgstr ""
 
 #: apps/website/models/snippets.py:605
@@ -8151,7 +8168,8 @@ msgstr ""
 msgid "Details of %(product)s request"
 msgstr ""
 
-#: templates/account/card.html:63 templates/mutual_aid/mutual_aid_page.html:135
+#: templates/account/card.html:63
+#: templates/mutual_aid/mutual_aid_page.html:135
 #: templates/website/pages/events_page.html:103
 msgid "Details"
 msgstr "Details"
@@ -8217,22 +8235,26 @@ msgstr "Your plan"
 msgid "Plan features"
 msgstr "Plan features"
 
-#: templates/account/card.html:174 templates/account/membership_request.html:29
+#: templates/account/card.html:174
+#: templates/account/membership_request.html:29
 #: templates/website/pages/membership_plans_page.html:37
 msgid "Event registration"
 msgstr "Event registration"
 
-#: templates/account/card.html:177 templates/account/membership_request.html:32
+#: templates/account/card.html:177
+#: templates/account/membership_request.html:32
 #: templates/website/pages/membership_plans_page.html:40
 msgid "Voting rights"
 msgstr "Voting rights"
 
-#: templates/account/card.html:180 templates/account/membership_request.html:35
+#: templates/account/card.html:180
+#: templates/account/membership_request.html:35
 #: templates/website/pages/membership_plans_page.html:43
 msgid "Gallery upload"
 msgstr "Gallery upload"
 
-#: templates/account/card.html:183 templates/account/membership_request.html:38
+#: templates/account/card.html:183
+#: templates/account/membership_request.html:38
 #: templates/website/pages/membership_plans_page.html:46
 #, python-format
 msgid "%(percent)s%% discount on events"
@@ -8335,7 +8357,8 @@ msgid ""
 "passed, contact the club."
 msgstr ""
 
-#: templates/account/directory_closed.html:23 templates/includes/footer.html:98
+#: templates/account/directory_closed.html:23
+#: templates/includes/footer.html:98
 msgid "Become a Member"
 msgstr ""
 
@@ -8687,13 +8710,15 @@ msgid "Already have an account?"
 msgstr "Already have an account?"
 
 #: templates/account/submit_contribution.html:28
-#: templates/account/submit_event.html:28 templates/account/submit_news.html:28
+#: templates/account/submit_event.html:28
+#: templates/account/submit_news.html:28
 #: templates/account/submit_story.html:28
 msgid "Submit"
 msgstr ""
 
 #: templates/account/submit_contribution.html:30
-#: templates/account/submit_event.html:30 templates/account/submit_news.html:30
+#: templates/account/submit_event.html:30
+#: templates/account/submit_news.html:30
 #: templates/account/submit_story.html:30
 msgid "Back"
 msgstr ""
@@ -8741,14 +8766,15 @@ msgstr ""
 
 #: templates/admin/federation/inbound_credential_panel.html:5
 msgid ""
-"Could not copy: press Show secret, then select the value and copy it by hand."
+"Could not copy: press Show secret, then select the value and copy it by "
+"hand."
 msgstr ""
 
 #: templates/admin/federation/inbound_credential_panel.html:8
 msgid ""
 "Send these two values to the partner's administrator, who pastes them on "
-"their own site in the record for our club. If you can, use two channels: for "
-"example the key by email and the secret by phone or encrypted message."
+"their own site in the record for our club. If you can, use two channels: for"
+" example the key by email and the secret by phone or encrypted message."
 msgstr ""
 
 #: templates/admin/federation/inbound_credential_panel.html:11
@@ -9176,8 +9202,8 @@ msgstr ""
 msgid ""
 "These payments have arrived, but no registration was waiting for them. "
 "Refund the money on the site of the provider, where you find it by its ID, "
-"and then write here that you did. To give the person a place instead, change "
-"the status of the registration."
+"and then write here that you did. To give the person a place instead, change"
+" the status of the registration."
 msgstr ""
 
 #: templates/events/admin/late_payments.html:16
@@ -9279,8 +9305,9 @@ msgstr ""
 #: templates/events/emails/registration_confirmation.html:22
 #, python-format
 msgid ""
-"The club has cancelled your registration for <strong>%(event_title)s</"
-"strong>. If you did not expect this, please contact the club."
+"The club has cancelled your registration for "
+"<strong>%(event_title)s</strong>. If you did not expect this, please contact"
+" the club."
 msgstr ""
 
 #: templates/events/emails/registration_confirmation.html:66
@@ -9419,10 +9446,12 @@ msgstr ""
 #: templates/events/payment_bank_transfer.html:64
 msgid ""
 "Please include the payment reference in the transfer description. Your "
-"registration will be confirmed once the payment is verified by the organiser."
+"registration will be confirmed once the payment is verified by the "
+"organiser."
 msgstr ""
 "Please include the payment reference in the transfer description. Your "
-"registration will be confirmed once the payment is verified by the organiser."
+"registration will be confirmed once the payment is verified by the "
+"organiser."
 
 #: templates/events/payment_bank_transfer.html:73
 #: templates/events/payment_choice.html:74
@@ -9435,7 +9464,8 @@ msgid "Payment Cancelled"
 msgstr "Payment Cancelled"
 
 #: templates/events/payment_cancel.html:19
-msgid "Your payment was not completed. You can try again using the link below."
+msgid ""
+"Your payment was not completed. You can try again using the link below."
 msgstr ""
 "Your payment was not completed. You can try again using the link below."
 
@@ -9857,11 +9887,11 @@ msgstr ""
 
 #: templates/mutual_aid/access_request.html:17
 msgid ""
-"Your request will be reviewed by our administrators. Once approved, you will "
-"be able to view and contact available helpers."
+"Your request will be reviewed by our administrators. Once approved, you will"
+" be able to view and contact available helpers."
 msgstr ""
-"Your request will be reviewed by our administrators. Once approved, you will "
-"be able to view and contact available helpers."
+"Your request will be reviewed by our administrators. Once approved, you will"
+" be able to view and contact available helpers."
 
 #: templates/mutual_aid/contact_form.html:6
 #: templates/mutual_aid/contact_form.html:16
@@ -10159,8 +10189,7 @@ msgstr "Unsubscribe from notifications"
 #, python-format
 msgid ""
 "\n"
-"                You are about to unsubscribe <strong>%(email)s</strong> "
-"from\n"
+"                You are about to unsubscribe <strong>%(email)s</strong> from\n"
 "                <strong>%(type)s</strong> notifications.\n"
 "                "
 msgstr ""
@@ -10171,7 +10200,8 @@ msgid "Confirm unsubscribe"
 msgstr "Confirm unsubscribe"
 
 #: templates/notifications/unsubscribe.html:32
-msgid "You can re-enable notifications at any time from your account settings."
+msgid ""
+"You can re-enable notifications at any time from your account settings."
 msgstr ""
 "You can re-enable notifications at any time from your account settings."
 
@@ -10404,8 +10434,7 @@ msgstr ""
 #, python-format
 msgid ""
 "\n"
-"        This will send the newsletter to %(count)s active subscriber(s) via "
-"email.\n"
+"        This will send the newsletter to %(count)s active subscriber(s) via email.\n"
 "        The emails will be dispatched in background.\n"
 "        "
 msgstr ""
@@ -10479,8 +10508,8 @@ msgstr ""
 
 #: templates/website/emails/contact_message.txt:1
 msgid ""
-"This message comes from the contact form of the site. Reply to this email to "
-"answer the sender."
+"This message comes from the contact form of the site. Reply to this email to"
+" answer the sender."
 msgstr ""
 
 #: templates/website/includes/captcha.html:6
@@ -10524,8 +10553,8 @@ msgstr ""
 
 #: templates/website/newsletter_subscribe.html:16
 msgid ""
-"Subscribe to our newsletter to receive the latest news, upcoming events, and "
-"club updates directly in your inbox."
+"Subscribe to our newsletter to receive the latest news, upcoming events, and"
+" club updates directly in your inbox."
 msgstr ""
 
 #: templates/website/newsletter_subscribe.html:21
@@ -10611,8 +10640,7 @@ msgstr ""
 
 #: templates/website/pages/contact_page.html:75
 #, python-format
-msgid ""
-"How we handle your data: <a href=\"%(privacy_url)s\">privacy policy</a>."
+msgid "How we handle your data: <a href=\"%(privacy_url)s\">privacy policy</a>."
 msgstr ""
 
 #: templates/website/pages/contact_page.html:82
@@ -10960,8 +10988,8 @@ msgstr ""
 #: templates/website/uploads/my_uploads.html:74
 #, python-format
 msgid ""
-"The file you sent contained this place. Now only you see it. If you keep it, "
-"the photo moderators see it too. If you do not answer by %(date)s, it is "
+"The file you sent contained this place. Now only you see it. If you keep it,"
+" the photo moderators see it too. If you do not answer by %(date)s, it is "
 "deleted."
 msgstr ""
 

@@ -14,6 +14,8 @@ from wagtail.models import Site
 
 from apps.core import checks
 from apps.core.theming import registry, resolver
+from apps.core.theming.colour import TEXT_MINIMUM, contrast, lowest_contrast
+from apps.core.theming.contract import SAMPLE_SCHEMES
 from apps.factories import ClubUserFactory, ColorSchemeFactory
 from apps.website.models import SiteSettings
 from apps.website.models.settings import THEME_CHOICES
@@ -152,7 +154,8 @@ def test_the_club_colours_replace_the_same_variables_as_before(client, site_sett
 
     head = head_of(client)
 
-    assert re.findall(r"(--[\w-]+): ([^;]+);", head) == [
+    variables = re.findall(r"(--[\w-]+): ([^;]+);", head)
+    assert [pair for pair in variables if not pair[0].startswith("--club-")] == [
         ("--color-primary", "#B91C1C"),
         ("--color-secondary", "#F59E0B"),
         ("--color-accent", "#1e40af"),
@@ -163,6 +166,25 @@ def test_the_club_colours_replace_the_same_variables_as_before(client, site_sett
     ]
     # The colours of the club win because they come after the stylesheet.
     assert head.index("main.css") < head.index("<style>")
+
+
+@pytest.mark.parametrize("scheme", SAMPLE_SCHEMES.values(), ids=SAMPLE_SCHEMES)
+@pytest.mark.parametrize("slug", INSTALLED)
+def test_the_club_colours_bring_a_readable_text(site_settings, slug, scheme):
+    mode, colours = scheme
+    save(
+        site_settings,
+        theme=slug,
+        color_scheme=ColorSchemeFactory(**colours, is_dark_mode=mode == "dark"),
+    )
+
+    css = resolver.for_settings(site_settings).scheme_css
+
+    pages = (colours["surface"], colours["surface_alt"])
+    for field in ("primary", "secondary", "accent"):
+        assert css[f"--club-{field}"] == colours[field]
+        assert contrast(css[f"--club-on-{field}"], colours[field]) >= TEXT_MINIMUM
+        assert lowest_contrast(css[f"--club-{field}-ink"], pages) >= TEXT_MINIMUM
 
 
 def test_a_new_theme_with_its_own_stylesheet_works(client, site_settings, make_theme):

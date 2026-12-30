@@ -40,7 +40,7 @@
 }
 
 .search-form__input-wrap:focus-within {
-  border-color: var(--color-primary, #0066cc);
+  border-color: var(--color-focus-ring, var(--color-accent, #0066FF));
 }
 
 .search-form__input {
@@ -50,13 +50,13 @@
   border: none;
   outline: none;
   background: var(--color-surface, #fff);
-  color: var(--color-text, #333);
+  color: var(--color-text-primary, #333);
 }
 
 .search-form__btn {
   padding: 0.75rem 1.25rem;
   background: var(--color-primary, #0066cc);
-  color: #fff;
+  color: var(--color-on-primary, #fff);
   border: none;
   cursor: pointer;
   font-size: 1.1rem;
@@ -64,7 +64,7 @@
 }
 
 .search-form__btn:hover {
-  background: var(--color-primary-dark, #004c99);
+  background: color-mix(in srgb, var(--color-primary, #0066cc), black 15%);
 }
 
 /* ── Type filter tabs ─────────────────────────────────────────────────── */
@@ -87,13 +87,13 @@
 }
 
 .search-form__tab:hover {
-  background: var(--color-primary-light, #e0f0ff);
-  color: var(--color-primary, #0066cc);
+  background: var(--color-surface, #e0f0ff);
+  color: var(--color-primary-ink, #0066cc);
 }
 
 .search-form__tab--active {
   background: var(--color-primary, #0066cc);
-  color: #fff;
+  color: var(--color-on-primary, #fff);
 }
 
 /* ── Geo proximity ────────────────────────────────────────────────────── */
@@ -127,12 +127,12 @@
 
 .search-geo__btn:hover {
   border-color: var(--color-primary, #0066cc);
-  color: var(--color-primary, #0066cc);
+  color: var(--color-primary-ink, #0066cc);
 }
 
 .search-geo__btn--active {
   background: var(--color-primary, #0066cc);
-  color: #fff;
+  color: var(--color-on-primary, #fff);
   border-color: var(--color-primary, #0066cc);
 }
 
@@ -185,7 +185,7 @@
 .search-geo__chip--active,
 .search-geo__chip:has(input:checked) {
   background: var(--color-primary, #0066cc);
-  color: #fff;
+  color: var(--color-on-primary, #fff);
   border-color: var(--color-primary, #0066cc);
 }
 
@@ -241,7 +241,7 @@
 
 .search-results__per-page select:focus {
   outline: none;
-  border-color: var(--color-primary, #1d4ed8);
+  border-color: var(--color-focus-ring, var(--color-accent, #0066FF));
 }
 
 .search-results {
@@ -268,7 +268,7 @@
   top: 0.75rem;
   right: 0.75rem;
   background: var(--color-accent, #ff9900);
-  color: #fff;
+  color: var(--color-on-accent, #fff);
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0.2rem 0.6rem;
@@ -291,7 +291,7 @@
 }
 
 .search-result__title a {
-  color: var(--color-primary, #0066cc);
+  color: var(--color-primary-ink, #0066cc);
   text-decoration: none;
 }
 
