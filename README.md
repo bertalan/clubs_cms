@@ -44,6 +44,7 @@ The site is at <http://localhost:8888/en/> and the admin at <http://localhost:88
 | [docs/features/](docs/features/README.md) | One page for each feature |
 | [docs/decisions/](docs/decisions/README.md) | Technical decisions and their reasons |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | Planned work |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability in private |
 | [clubcms/MANUAL.md](clubcms/MANUAL.md) | Manual for editors and administrators |
 
 The code is in [`clubcms/`](clubcms/). [`idea/theme_examples/`](idea/theme_examples/) holds static HTML pages that show how each theme should look: clone the repository and open them in a browser.
@@ -63,6 +64,8 @@ bash scripts/dev.sh test apps/events/ -q --tb=short
 ```
 
 ## Contributing
+
+To report a vulnerability, follow [SECURITY.md](SECURITY.md) and do not open an issue.
 
 1. Work on a branch and open a pull request against `main`. Keep it to one topic.
 2. Add a test for each change in behaviour.
