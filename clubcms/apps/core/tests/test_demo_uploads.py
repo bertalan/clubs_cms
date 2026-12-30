@@ -18,14 +18,16 @@ from django.utils import timezone
 from PIL import ExifTags, Image
 from wagtail.documents.models import Document
 from wagtail.images import get_image_model
-from wagtail.models import Collection, Page
+from wagtail.models import Collection, Site
 
 from apps.core import image_metadata, images
-from apps.core.demo import automatic, uploads, wipe
+from apps.core.demo import automatic, reload, uploads, wipe
 from apps.core.storage import PrivateMediaStorage
 from apps.factories import ClubUserFactory, tagged_animation, tagged_photo
 from apps.website.models import GalleryPage
 from apps.website.models.uploads import PhotoUpload
+
+from .test_reload_demo import demo_site, no_backup, queue  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -60,7 +62,7 @@ def demo(settings, folders, monkeypatch):
 
 @pytest.fixture()
 def gallery():
-    home = Page.objects.get(depth=2)
+    home = Site.objects.get(is_default_site=True).root_page
     page = home.add_child(instance=GalleryPage(title="Gallery", slug="gallery"))
     return page.url + page.reverse_subpage("upload_photo")
 
@@ -484,3 +486,35 @@ def test_a_photo_that_waits_for_an_answer_is_small(
     assert path.parent.name == "held_photos"
     with Image.open(path) as img:
         assert img.size == (1620, 1080)
+
+
+# ── The whole way ──────────────────────────────────────────────────────────
+
+
+def test_a_reload_leaves_only_the_files_of_the_demo(
+    demo, folders, client, active_member, demo_site, gallery, no_backup
+):
+    (folders / "private" / "backups").mkdir(parents=True)
+    (folders / "media").mkdir()
+    (folders / "media" / ".gitkeep").touch()
+    client.force_login(active_member)
+    send(client, gallery, picture(2400, 1600))
+    send(client, gallery, tagged_animation("PNG", size=(1900, 1000)))
+    owner = ClubUserFactory(username="demo_owner", is_staff=True, is_superuser=True)
+    client.force_login(owner)
+    add_to_admin(client, "docs", b"a" * 1000, "rules.txt")
+    add_to_admin(client, "images", picture(300, 200), "lake.jpg")
+    WagtailImage.objects.get(title="New").get_rendition("fill-80x80")
+    assert {path.parent.name for path in on_disk(folders)} == {
+        "media", "photo_uploads", "documents", "original_images", "images"
+    }
+    assert uploads.used() > 0
+
+    assert reload.run(*queue(owner)) == reload.State.DONE
+
+    photos = {Path(path) for path in wipe.kept_files()}
+    assert len(photos) == 21
+    assert set(on_disk(folders)) == photos | {folders / "media" / ".gitkeep"}
+    assert uploads.used() == 0
+    left = {path.relative_to(folders).as_posix() for path in folders.rglob("*") if path.is_dir()}
+    assert left == {"media", "media/original_images", "private", "private/backups"}

@@ -339,3 +339,40 @@ def test_the_lock_of_a_reload_is_seen_from_outside(in_threads):
 
     assert in_threads(work) == [True]
     assert not reload.is_running()
+
+
+# ── Files that stay on the disk ────────────────────────────────────────────
+
+
+def _reload_and_read(admin, superuser, mailoutbox):
+    """What the home page of the admin says, and how many emails left."""
+    mailoutbox.clear()
+    assert reload.run(*queue(superuser)) == State.DONE
+    page = admin.get(reverse("wagtailadmin_home")).text
+    return "Some files that visitors sent are still on the disk" in page, len(mailoutbox)
+
+
+def _one_file(before):
+    return 1
+
+
+def _nothing_works(before):
+    raise OSError("/secret/path")
+
+
+@pytest.mark.parametrize("wipe_files", [_one_file, _nothing_works])
+def test_files_that_stay_are_told_once_by_email(
+    admin, superuser, quick_load, mailoutbox, monkeypatch, wipe_files
+):
+    read = lambda: _reload_and_read(admin, superuser, mailoutbox)  # noqa: E731
+
+    assert read() == (False, 0)
+    with monkeypatch.context() as patch:
+        patch.setattr(reload.wipe, "wipe_files", wipe_files)
+        assert read() == (True, 1)
+        assert mailoutbox[0].to == [superuser.email]
+        assert "could not delete" in mailoutbox[0].subject
+        assert "/secret/path" not in mailoutbox[0].body
+        assert read() == (True, 0)  # every half hour would be too often
+    # The next reload tries again, and the problem is over.
+    assert read() == (False, 0)

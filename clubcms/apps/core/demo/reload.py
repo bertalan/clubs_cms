@@ -29,7 +29,9 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.color import no_style
 from django.db import DatabaseError, connection, models, transaction
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django_q.models import OrmQ
 from django_q.tasks import async_task
@@ -38,6 +40,7 @@ from wagtail.models import ModelLogEntry, Page, Site
 
 from apps.core.demo import automatic, wipe
 from apps.core.demo.loader import DemoLoader
+from apps.core.mail import email_superusers
 from apps.members.models import ClubUser
 
 logger = logging.getLogger(__name__)
@@ -302,9 +305,11 @@ def _reload(run_id, stdout, style, by_hand=False):
                 if by_hand:
                     automatic.arm()
         # After the commit, because a file does not come back with a rollback.
-        if left := wipe.wipe_files(before=wiped_at):
-            logger.error("Reload of the demo data: %s files not deleted", left)
+        if left := _delete_files(wiped_at):
+            is_new = not _files_left_before(run_id)
             _note(run_id, State.DONE, **done, files_left=left)
+            if is_new:
+                email_superusers(_email_about_files)
         if "backup" not in details:
             for copy in (Path(settings.PRIVATE_MEDIA_ROOT) / wipe.BACKUPS).glob("demo_reload_*"):
                 copy.unlink()
@@ -328,6 +333,43 @@ def _reload(run_id, stdout, style, by_hand=False):
     if state == State.DONE:
         cache.clear()
     return state
+
+
+def _delete_files(wiped_at):
+    """Return how many files of the visitors are still there, or True if nobody knows."""
+    try:
+        left = wipe.wipe_files(before=wiped_at)
+    except Exception:
+        logger.exception("Reload of the demo data: the files were not deleted")
+        return True
+    if left:
+        logger.error("Reload of the demo data: %s files not deleted", left)
+    return left
+
+
+def _files_left_before(run_id):
+    """Whether the previous reload has already told about its files."""
+    notes = ModelLogEntry.objects.filter(action=ACTION, data__state=State.DONE.value)
+    last = notes.exclude(uuid=run_id).order_by("-timestamp", "-pk").first()
+    return bool(last and last.data.get("files_left"))
+
+
+def _email_about_files():
+    site = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
+    text = [
+        gettext(
+            "The demo site has new data, but some files that visitors sent are still on "
+            "the disk of the server: the site could not delete them."
+        ),
+        gettext(
+            "Every reload tries again. If this goes on, look at the log of the background "
+            "worker and at the permissions of the media folders. You will not get this "
+            "email again while the problem stays: see the home page of the admin."
+        ),
+        f"{site}{reverse('reload_demo')}",
+    ]
+    subject = gettext("The demo site could not delete some files")
+    return f"[{site.split('://')[-1]}] {subject}", "\n\n".join(text)
 
 
 def call_after_the_load(stdout):

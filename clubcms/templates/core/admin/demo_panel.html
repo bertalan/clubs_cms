@@ -13,6 +13,12 @@
             <p><strong>{% trans "The last reload was not completed." %}</strong> {{ problem.label }}</p>
         </div>
         {% endif %}
+        {% if files_left %}
+        <div class="help-block help-critical">
+            {% icon name="warning" %}
+            <p>{% trans "Some files that visitors sent are still on the disk: the site could not delete them. The next reload tries again." %}</p>
+        </div>
+        {% endif %}
         <p><a href="{% url 'reload_demo' %}">{% trans "Reload the demo data" %}</a></p>
     {% endif %}
 </section>

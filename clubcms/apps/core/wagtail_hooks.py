@@ -129,6 +129,7 @@ class DemoPanel(Component):
         return {
             "automatic": automatic.overview(),
             "problem": last and last.problem,
+            "files_left": last and last.data.get("files_left"),
             "used_mb": uploads.used() / uploads.MB,
             "total_mb": settings.DEMO_UPLOAD_TOTAL_MB,
             "is_superuser": parent_context["request"].user.is_superuser,
