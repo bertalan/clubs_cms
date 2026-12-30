@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('wagtailcore', '0098_apitoken'),
-        ('website', '0039_newsletter_age_and_discount_limits'),
+        ('website', '0041_newsletter_address_without_case'),
     ]
 
     operations = [
