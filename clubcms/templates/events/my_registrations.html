@@ -51,6 +51,9 @@
                                 <time datetime="{{ reg.registered_at|date:'Y-m-d' }}">{{ reg.registered_at }}</time>
                             </td>
                             <td class="page-registrations__cell page-registrations__cell--actions">
+                                {% if reg.awaits_payment %}
+                                <a href="{% routablepageurl page 'payment_choice' reg.pk %}" class="btn btn--primary btn--sm">{% trans "Pay" %}<span class="sr-only">: {{ reg.event.title }}</span></a>
+                                {% endif %}
                                 {% if reg.status != "cancelled" %}
                                 <form method="post" action="{% routablepageurl page 'cancel' reg.pk %}" class="page-registrations__cancel-form">
                                     {% csrf_token %}

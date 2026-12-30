@@ -260,10 +260,13 @@ def test_structured_data_gives_the_price_of_the_page(client):
     assert amount(html, r'"price":') == page_price(html) == Decimal("20.40")
 
 
-def test_confirmation_email_gives_the_stored_amount(client, mailoutbox):
+def test_confirmation_email_gives_the_stored_amount(
+    client, mailoutbox, django_capture_on_commit_callbacks
+):
     event = make_event(TIERS["small tier"], EARLY_BIRD["before"])
 
-    registration = register(client, event, has_passenger=True, guests=2)
+    with django_capture_on_commit_callbacks(execute=True):
+        registration = register(client, event, has_passenger=True, guests=2)
 
     html = [
         body

@@ -8,6 +8,7 @@ list/filter/search capabilities for the Wagtail admin sidebar.
 from django.utils.translation import gettext_lazy as _
 
 from wagtail.admin.panels import FieldPanel, TabbedInterface, ObjectList
+from wagtail.admin.ui.tables import Column
 from wagtail.admin.viewsets.model import ModelViewSet
 
 from apps.events.models import EventRegistration
@@ -32,6 +33,7 @@ class EventRegistrationViewSet(ModelViewSet):
     list_display = [
         "event",
         "user",
+        Column("seats", label=_("People")),
         "status",
         "payment_status",
         "payment_provider",

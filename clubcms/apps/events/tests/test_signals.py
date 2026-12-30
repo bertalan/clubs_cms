@@ -60,19 +60,22 @@ class TestRegistrationSignals:
         assert call_kwargs["notification_type"] == "event_registered"
         assert user in call_kwargs["recipients"]
 
-    @patch("apps.events.signals._send_guest_confirmation_email")
-    def test_guest_email_sent_for_guest_registration(self, mock_email):
+    @patch("apps.events.signals.send_guest_email")
+    def test_guest_email_sent_for_guest_registration(
+        self, mock_email, django_capture_on_commit_callbacks
+    ):
         """Guest confirmation email is sent for non-authenticated users."""
         event = _create_event_page(slug="signal-test-event-guest")
 
-        EventRegistration.objects.create(
-            event=event,
-            user=None,
-            email="guest@example.com",
-            first_name="Guest",
-            last_name="User",
-            payment_amount=Decimal("0.00"),
-        )
+        with django_capture_on_commit_callbacks(execute=True):
+            EventRegistration.objects.create(
+                event=event,
+                user=None,
+                email="guest@example.com",
+                first_name="Guest",
+                last_name="User",
+                payment_amount=Decimal("0.00"),
+            )
 
         mock_email.assert_called_once()
 
@@ -100,12 +103,12 @@ class TestRegistrationSignals:
 @pytest.mark.django_db
 @pytest.mark.parametrize("language, text", [("en", "Event"), ("de", "Veranstaltung")])
 def test_guest_confirmation_has_the_language_of_the_page(
-    language, text, settings, mailoutbox
+    language, text, settings, mailoutbox, django_capture_on_commit_callbacks
 ):
     settings.MEMBER_EMAIL_LANGUAGE = "it"
     event = _create_event_page(slug=f"signal-test-event-{language}")
 
-    with translation.override(language):
+    with translation.override(language), django_capture_on_commit_callbacks(execute=True):
         EventRegistration.objects.create(
             event=event, user=None, email="guest@example.com"
         )

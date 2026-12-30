@@ -156,7 +156,7 @@
                     {% if user_registration %}
                     <div class="page-event-detail__registered-badge" role="status">
                         <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                        <span>{% trans "You are registered" %}</span>
+                        <span>{% if user_registration.holds_seats %}{% trans "You are registered" %}{% else %}{% trans "You are on the waiting list" %}{% endif %}</span>
                         <a href="{% events_area_url 'my_registrations' %}" class="page-event-detail__my-regs-link">
                             {% trans "My registrations" %} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                         </a>

@@ -255,7 +255,7 @@ On the **Promote** tab of each article:
 4. Fill in the **Registration** tab:
    - **Registration open**: Toggle to enable/disable
    - **Registration deadline**: Cutoff date
-   - **Max attendees**: 0 = unlimited
+   - **Max attendees**: places for people. The registrant, each guest and the passenger take one each. 0 = unlimited
    - **Base fee**: Standard price in EUR
    - **Early bird discount**: Percentage discount
    - **Early bird deadline**: When early bird pricing ends
@@ -278,7 +278,7 @@ The event page, the registration form, the amount charged and the emails use the
 
 ### Event Features
 
-- **Waitlist**: When max attendees is reached, new registrations join a waitlist
+- **Waitlist**: A group larger than the places left joins the waitlist and pays nothing until there is a place. When someone cancels, the places go to the waitlist. A full event is closed
 - **ICS Export**: Members can download calendar files
 - **Route Maps**: Add motorcycle routes with waypoints
 - **Countdown**: Homepage hero block can show countdown to next event

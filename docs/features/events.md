@@ -22,6 +22,25 @@ a price tier is marked as the deadline, it wins over the date written on the eve
 
 Users can cancel until the event starts.
 
+## Places
+
+The limit of an event counts people. The registrant, each guest and the passenger take one
+place each, in the statuses Registered and Confirmed. The code is
+`EventRegistration.seats` and the query set in
+[`models.py`](../../clubcms/apps/events/models.py): use it everywhere places are counted.
+
+- A registration larger than the places left goes on the waiting list. It pays nothing until
+  it gets a place.
+- A registration larger than the whole event is refused.
+- When a registration is cancelled, its places go to the waiting list in order of
+  registration. A group that does not fit yet keeps its turn, and the places go to those
+  after it.
+- An event can be over its limit, for example with registrations made before the guests
+  counted. Everyone keeps the place, and nobody is added until enough places are free.
+- Staff can go over the limit in the admin. The site checks it only on the public form.
+
+A full event is closed, so nobody can join its waiting list.
+
 ## Price
 
 The final price starts from the base fee of the event:
@@ -53,5 +72,3 @@ register the webhook.
 - The personal calendar contains the favourite events of one user and has a private address.
 - The passenger's name is typed by hand. Staff can link a passenger to a member in the
   admin.
-
-Not complete: the waiting list.

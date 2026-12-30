@@ -28,6 +28,12 @@
             </div>
             {% endif %}
         </div>
+        {% if event.max_attendees %}
+        <p>
+            {% blocktrans with places=event.spots_remaining %}Places left: {{ places }}.{% endblocktrans %}
+            {% trans "You, each guest and your passenger take one place each. A group larger than the places left goes on the waiting list and pays nothing for now." %}
+        </p>
+        {% endif %}
     </div>
 
     {# ── Pricing card ── #}
