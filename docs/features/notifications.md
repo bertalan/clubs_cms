@@ -21,6 +21,12 @@ A digest leaves at most once. Its notifications become Sent just before the emai
 so if the worker stops at that moment the email can be lost, but it is not repeated. The
 history on the site still shows them.
 
+A notification that does not go into a digest becomes Sending just before it leaves, so two
+runs of the queue never send the same one. If the worker is killed at that moment, a run some
+minutes later sends the notification again, only once. After a second stop it becomes Failed.
+In the rare case that the first message had already left, the member gets it twice: for a
+payment or a registration this is better than no message.
+
 Every notification email has an unsubscribe link that works without signing in. Users see
 only their own history. Push needs the VAPID keys in the environment and the consent of the
 browser.

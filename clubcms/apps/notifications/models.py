@@ -64,6 +64,7 @@ CHANNEL_CHOICES = [
 
 STATUS_CHOICES = [
     ("pending", _("Pending")),
+    ("sending", _("Sending")),
     ("sent", _("Sent")),
     ("failed", _("Failed")),
     ("skipped", _("Skipped")),
@@ -166,6 +167,10 @@ class NotificationQueue(models.Model):
     )
     sent_at = models.DateTimeField(_("sent at"), null=True, blank=True)
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+
+    # When a run of the queue took the row, and how many runs did
+    claimed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    attempts = models.PositiveSmallIntegerField(default=0, editable=False)
 
     error_message = models.TextField(_("error message"), blank=True, default="")
 
