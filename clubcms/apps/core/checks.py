@@ -108,6 +108,23 @@ def demo_reset_is_usable(app_configs, **kwargs):
 
 
 @register()
+def demo_limits_are_usable(app_configs, **kwargs):
+    names = (
+        "DEMO_PHOTO_MAX_MB", "DEMO_PHOTO_WIDTH", "DEMO_PHOTO_HEIGHT",
+        "DEMO_UPLOAD_MAX_MB", "DEMO_UPLOAD_MAX_FILES", "DEMO_UPLOAD_TOTAL_MB",
+    )
+    problems = [f"{name} must be 1 or more." for name in names if getattr(settings, name) < 1]
+    if settings.DEMO_UPLOAD_TOTAL_MB < settings.DEMO_UPLOAD_MAX_MB:
+        problems.append("DEMO_UPLOAD_TOTAL_MB is less than DEMO_UPLOAD_MAX_MB.")
+    if settings.DEMO_PHOTO_WIDTH < settings.DEMO_PHOTO_HEIGHT:
+        problems.append("DEMO_PHOTO_WIDTH is less than DEMO_PHOTO_HEIGHT.")
+    return [
+        Error(problem, hint="Remove it to use the default value.", id="core.E006")
+        for problem in problems
+    ]
+
+
+@register()
 def themes_are_valid(app_configs, **kwargs):
     """
     A theme with errors is left out, and a site that uses it changes its look.

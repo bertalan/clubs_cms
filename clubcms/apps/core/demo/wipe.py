@@ -7,6 +7,7 @@ cascades, in the transaction of the reload: PostgreSQL checks the links at its e
 """
 
 import os
+import re
 from pathlib import Path
 
 from django.apps import apps
@@ -16,11 +17,14 @@ from django.contrib.sessions.models import Session
 from django.db import DEFAULT_DB_ALIAS, models
 from django.db.models import Q
 from django_q.models import OrmQ
-from wagtail.images.models import Image
+from wagtail.images.models import Filter, Image, Rendition
 from wagtail.models import Collection, ModelLogEntry, Page, Site
+from wagtail.users.models import UserProfile
 
+from apps.core.demo import uploads
 from apps.core.demo.data_en import DATA
 from apps.core.demo.loader import DemoLoader
+from apps.core.demo.photos import photo_path
 from apps.core.schedules import JOBS
 from apps.members.models import ClubUser
 from apps.website.models import PaymentSettings
@@ -58,14 +62,31 @@ def _last_notes():
     return Q(pk__in=list(notes.values_list("pk", flat=True)[:KEPT_NOTES]))
 
 
-def _demo_photos():
+def _demo_photos(is_right=None):
     """The photos that the load would add again, byte for byte."""
-    photos = {}
+    is_right, photos = is_right or DemoLoader.is_right, {}
     for image in DemoLoader.loaded_photos().order_by("pk"):
         key = image.title.removeprefix("Demo: ")
-        if key in DESCRIPTIONS and key not in photos and DemoLoader.is_right(image, key):
+        if key in DESCRIPTIONS and key not in photos and is_right(image, key):
             photos[key] = image.pk
     return list(photos.values())
+
+
+def _has_right_size(image, key):
+    """A quick answer, for what happens many times between two reloads."""
+    try:
+        return image.file.size == photo_path(key).stat().st_size
+    except FileNotFoundError:
+        return False
+
+
+def _key_without_focus():
+    """What Wagtail writes in the cropped copies of a photo without a focal point."""
+    return Filter("fill-1x1").get_cache_key(Image(collection_id=0))
+
+
+def _copies_of(photos):
+    return Q(image__in=photos, focal_point_key__in=["", _key_without_focus()])
 
 
 # What stays, by model, with a function that says which rows. What is not here goes.
@@ -110,7 +131,7 @@ KEPT = {
     "core.LibraryVulnerability": ALL_ROWS,
     # The photos of the demo and their smaller copies: to make them again takes time
     "wagtailimages.Image": lambda: Q(pk__in=_demo_photos()),
-    "wagtailimages.Rendition": lambda: Q(image__in=_demo_photos(), focal_point_key=""),
+    "wagtailimages.Rendition": lambda: _copies_of(_demo_photos()),
 }
 
 
@@ -189,15 +210,36 @@ def _reset(model, keep):
 # ── Files ──────────────────────────────────────────────────────────────────
 
 
-def _files_in_use():
-    """The path of every file that a row names."""
+def _named_by(rows):
+    """The path of every file that these rows name."""
     paths = set()
-    for model in tables():
-        for field in model._meta.concrete_fields:
-            if isinstance(field, models.FileField):
-                names = model._base_manager.values_list(field.name, flat=True).iterator()
-                paths.update(field.storage.path(name) for name in names if name)
+    for field in rows.model._meta.concrete_fields:
+        if isinstance(field, models.FileField):
+            names = rows.values_list(field.name, flat=True).iterator()
+            paths.update(field.storage.path(name) for name in names if name)
     return paths
+
+
+def kept_files():
+    """The files that the next reload does not delete."""
+    photos = _demo_photos(_has_right_size)
+    return set().union(
+        _named_by(Image.objects.filter(pk__in=photos)),
+        _named_by(Rendition.objects.filter(_copies_of(photos))),
+        _named_by(UserProfile.objects.filter(user__is_superuser=True)),
+    )
+
+
+def is_copy_of_demo_photo(name):
+    """
+    Whether a new rendition comes from a photo of the demo. Its name says it:
+    ``images/demo_1a2b3c4d.fill-80x80.jpg``, with a key before ``fill`` if it is cropped.
+    """
+    photo, key = [*Path(name).name.split("."), ""][:2]
+    if re.fullmatch("[0-9a-f]{8}", key) and key != _key_without_focus():
+        return False
+    photos = Image.objects.filter(pk__in=_demo_photos(_has_right_size))
+    return photo in {Path(path).stem for path in _named_by(photos)}
 
 
 def _media_folders():
@@ -212,6 +254,16 @@ def _media_folders():
             yield os.path.abspath(folder)
 
 
+def files():
+    """The path of every file that people sent, or that the site made of one."""
+    for root in _media_folders():
+        kept = {os.path.join(root, BACKUPS), os.path.join(root, ".gitkeep")}
+        for folder, subfolders, names in os.walk(root):
+            subfolders[:] = [name for name in subfolders if os.path.join(folder, name) not in kept]
+            paths = (os.path.join(folder, name) for name in names)
+            yield from (path for path in paths if path not in kept)
+
+
 def wipe_files(before):
     """
     Delete the files that no row names, and return how many could not be deleted.
@@ -219,19 +271,29 @@ def wipe_files(before):
     Newer files than ``before`` stay: a visitor may be sending one right now. The next
     reload finds them. The links to other folders are not followed.
     """
-    used, failed = _files_in_use(), 0
-    for root in _media_folders():
-        kept = {os.path.join(root, BACKUPS), os.path.join(root, ".gitkeep")}
-        for folder, subfolders, names in os.walk(root):
-            subfolders[:] = [name for name in subfolders if os.path.join(folder, name) not in kept]
-            for path in (os.path.join(folder, name) for name in names):
-                if path in used or path in kept:
-                    continue
-                try:
-                    if os.lstat(path).st_mtime <= before:
-                        os.unlink(path)
-                except FileNotFoundError:
-                    pass
-                except OSError:
-                    failed += 1
+    used = set().union(*(_named_by(model._base_manager.all()) for model in tables()))
+    failed = 0
+    for path in files():
+        if path in used:
+            continue
+        try:
+            if os.lstat(path).st_mtime <= before:
+                os.unlink(path)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            failed += 1
+    # Not while a file arrives: it finds its folder, or makes it again.
+    with uploads.one_at_a_time():
+        _remove_empty_folders()
     return failed
+
+
+def _remove_empty_folders():
+    for root in _media_folders():
+        for folder, _subfolders, _names in os.walk(root, topdown=False):
+            if folder not in (root, os.path.join(root, BACKUPS)):
+                try:
+                    os.rmdir(folder)
+                except OSError:  # there are files in it
+                    pass

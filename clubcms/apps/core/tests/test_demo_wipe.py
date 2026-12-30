@@ -274,6 +274,10 @@ def test_a_demo_photo_stays_without_the_changes_of_an_editor(monkeypatch):
     right.focal_point_width = right.focal_point_height = 2
     right.uploaded_by_user = ClubUserFactory(username=MARK)
     right.collection = Collection.objects.get(depth=1).add_child(name=MARK)
+    around_the_point = right.get_rendition("fill-30x30")
+    right.set_focal_point(None)
+    kept = right.get_rendition("fill-30x30"), right.get_rendition("width-30")
+    assert kept[0] != around_the_point
     right.save()
     right.tags.add(MARK)
 
@@ -287,6 +291,8 @@ def test_a_demo_photo_stays_without_the_changes_of_an_editor(monkeypatch):
     assert photo.collection.depth == 1
     assert not photo.tags.exists()
     assert (photo.width, photo.file.name) == (right.width, right.file.name)
+    # To make them again takes time.
+    assert set(photo.renditions.all()) == set(kept)
 
 
 # ── Files ──────────────────────────────────────────────────────────────────

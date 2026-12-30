@@ -2,6 +2,9 @@
 {% if automatic %}
 <section class="w-mb-8" aria-labelledby="demo-panel-title">
     <h2 id="demo-panel-title">{% trans "Demo site" %}</h2>
+    <p>{% blocktrans trimmed with used=used_mb|floatformat total=total_mb %}
+        The files of the visitors take {{ used }} of {{ total }} MB.
+    {% endblocktrans %}</p>
     {% if is_superuser %}
         {% include "core/admin/demo_automatic.html" %}
         {% if problem %}

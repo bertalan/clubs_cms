@@ -121,7 +121,7 @@ class DemoPanel(Component):
     order = 30
 
     def get_context_data(self, parent_context):
-        from apps.core.demo import automatic, reload
+        from apps.core.demo import automatic, reload, uploads
 
         if not settings.DEMO_SITE:
             return {}
@@ -129,6 +129,8 @@ class DemoPanel(Component):
         return {
             "automatic": automatic.overview(),
             "problem": last and last.problem,
+            "used_mb": uploads.used() / uploads.MB,
+            "total_mb": settings.DEMO_UPLOAD_TOTAL_MB,
             "is_superuser": parent_context["request"].user.is_superuser,
         }
 
