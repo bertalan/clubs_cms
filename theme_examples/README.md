@@ -10,12 +10,12 @@ If GitHub Pages is enabled, view the themes directly:
 
 | Theme | Home | About | Events | Gallery | Contact |
 |-------|------|-------|--------|---------|---------|
-| **Velocity** | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/velocity/) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/velocity/about.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/velocity/events.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/velocity/gallery.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/velocity/contact.html) |
-| **Heritage** | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/heritage/) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/heritage/about.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/heritage/events.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/heritage/gallery.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/heritage/contact.html) |
-| **Terra** | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/terra/) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/terra/about.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/terra/events.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/terra/gallery.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/terra/contact.html) |
-| **Zen** | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/zen/) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/zen/about.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/zen/events.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/zen/gallery.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/zen/contact.html) |
-| **Clubs** | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/clubs/) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/clubs/about.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/clubs/events.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/clubs/gallery.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/clubs/contact.html) |
-| **Tricolore** 🇮🇹 | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/tricolore/) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/tricolore/about.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/tricolore/events.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/tricolore/gallery.html) | [🔗](https://bertalan.github.io/motoclubsite_prj/theme_examples/tricolore/contact.html) |
+| **Velocity** | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/velocity/) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/velocity/about.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/velocity/events.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/velocity/gallery.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/velocity/contact.html) |
+| **Heritage** | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/heritage/) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/heritage/about.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/heritage/events.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/heritage/gallery.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/heritage/contact.html) |
+| **Terra** | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/terra/) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/terra/about.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/terra/events.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/terra/gallery.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/terra/contact.html) |
+| **Zen** | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/zen/) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/zen/about.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/zen/events.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/zen/gallery.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/zen/contact.html) |
+| **Clubs** | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/clubs/) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/clubs/about.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/clubs/events.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/clubs/gallery.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/clubs/contact.html) |
+| **Tricolore** 🇮🇹 | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/tricolore/) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/tricolore/about.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/tricolore/events.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/tricolore/gallery.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/tricolore/contact.html) |
 
 > **To enable GitHub Pages:** Repository Settings → Pages → Source: `main` branch, folder: `/ (root)`
 
@@ -25,12 +25,12 @@ Use [htmlpreview.github.io](https://htmlpreview.github.io/) to render any HTML f
 
 | Theme | Preview Link |
 |-------|--------------|
-| **Velocity** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/motoclubsite_prj/blob/main/theme_examples/velocity/index.html) |
-| **Heritage** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/motoclubsite_prj/blob/main/theme_examples/heritage/index.html) |
-| **Terra** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/motoclubsite_prj/blob/main/theme_examples/terra/index.html) |
-| **Zen** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/motoclubsite_prj/blob/main/theme_examples/zen/index.html) |
-| **Clubs** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/motoclubsite_prj/blob/main/theme_examples/clubs/index.html) |
-| **Tricolore** 🇮🇹 | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/motoclubsite_prj/blob/main/theme_examples/tricolore/index.html) |
+| **Velocity** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/clubs_cms/blob/main/theme_examples/velocity/index.html) |
+| **Heritage** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/clubs_cms/blob/main/theme_examples/heritage/index.html) |
+| **Terra** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/clubs_cms/blob/main/theme_examples/terra/index.html) |
+| **Zen** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/clubs_cms/blob/main/theme_examples/zen/index.html) |
+| **Clubs** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/clubs_cms/blob/main/theme_examples/clubs/index.html) |
+| **Tricolore** 🇮🇹 | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/clubs_cms/blob/main/theme_examples/tricolore/index.html) |
 
 ---
 
