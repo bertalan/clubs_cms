@@ -9834,13 +9834,6 @@ msgid "Loaded: %(pages)s pages, %(members)s members, %(photos)s photos."
 msgstr ""
 "Se han cargado: %(pages)s páginas, %(members)s socios, %(photos)s fotos."
 
-#: templates/core/admin/reload_demo.html:35
-#, python-format
-msgid "%(missing)s photo could not be downloaded."
-msgid_plural "%(missing)s photos could not be downloaded."
-msgstr[0] "No se ha podido descargar %(missing)s foto."
-msgstr[1] "No se han podido descargar %(missing)s fotos."
-
 #: templates/core/admin/reload_demo.html:41
 msgid "Copy of the database:"
 msgstr "Copia de la base de datos:"
@@ -9865,12 +9858,13 @@ msgstr ""
 
 #: templates/core/admin/reload_demo.html:54
 msgid ""
-"The demo photos already on the site stay. Old images of membership cards, "
-"made by earlier versions of the software, are deleted."
+"The demo photos stay, or are replaced if the software has newer ones. Old "
+"images of membership cards, made by earlier versions of the software, are "
+"deleted."
 msgstr ""
-"Las fotos de la demo que ya están en el sitio se conservan. Las imágenes "
-"antiguas de tarjetas de socio, creadas por versiones anteriores del "
-"programa, se eliminan."
+"Las fotos de la demo se conservan, o se sustituyen si el programa trae otras "
+"más recientes. Las imágenes antiguas de tarjetas de socio, creadas por "
+"versiones anteriores del programa, se eliminan."
 
 #: templates/core/admin/reload_demo.html:55
 msgid ""
