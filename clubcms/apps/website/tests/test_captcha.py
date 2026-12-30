@@ -1,6 +1,7 @@
 """Turnstile and hCaptcha on the contact form and on the newsletter subscription."""
 
 import re
+import threading
 import time
 
 import httpx
@@ -381,3 +382,40 @@ def test_the_settings_say_who_receives_the_address(choose):
     help_text = str(SiteSettings._meta.get_field("captcha_provider").help_text)
 
     assert "external services" in help_text and "IP address" in help_text
+
+
+# ---------------------------------------------------------------------------
+# A slow service, or a visitor who tries again and again
+# ---------------------------------------------------------------------------
+
+
+def test_a_service_that_never_ends_its_answer_does_not_hold_the_site(
+    form, provider, monkeypatch, caplog
+):
+    """httpx counts the time of each step, and a slow answer can have many steps."""
+    released = threading.Event()
+    monkeypatch.setattr(captcha, "TOTAL_SECONDS", 0.2)
+    monkeypatch.setattr(captcha.httpx, "post", lambda *args, **kwargs: released.wait(10))
+    before = time.monotonic()
+
+    form.send(**{FIELD[provider]: "good-token"})
+
+    assert time.monotonic() - before < 5
+    released.set()
+    assert form.done()
+    assert "gave no answer" in caplog.text
+
+
+def test_too_many_attempts_do_not_reach_the_service(form, provider, service, monkeypatch):
+    monkeypatch.setattr(captcha, "RATE_LIMITS", {"captcha": "2/h/ip"})
+    service.answer(failed("invalid-input-response"))
+
+    for _attempt in range(4):
+        response = form.send(**{FIELD[provider]: "bad-token"})
+
+    assert len(service.requests) == 2
+    assert "Too many attempts." in html_of(response)
+    # Also with a good answer: the limit is not a way around the check.
+    service.answer(PASSED)
+    form.send(**{FIELD[provider]: "good-token"})
+    assert not form.done()

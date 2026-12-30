@@ -240,9 +240,45 @@ def test_only_who_may_add_images_can_answer(client):
     assert not WagtailImage.objects.exists()
 
 
+@pytest.mark.parametrize("way", WAYS)
+def test_only_the_person_who_sent_the_photo_can_use_it(client, way, image):
+    html, _body = _send(client, way, image, tagged_animation("WEBP"))
+    client.force_login(ClubUserFactory(is_staff=True, is_superuser=True))
+
+    for choice in ("go", "stop"):
+        _send(client, way, image, **{"file-held": _token(html), "file-choice-0": choice})
+
+    assert WagtailImage.objects.count() == 1
+    assert len(_held_files()) == 1
+
+
 # ---------------------------------------------------------------------------
 # The private folder
 # ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("choice", ["go", "stop"])
+@pytest.mark.parametrize("way", WAYS)
+def test_the_file_is_deleted_as_soon_as_it_has_an_answer(client, way, image, choice):
+    html, _body = _send(client, way, image, tagged_animation("WEBP"))
+    answer = {"file-held": _token(html), "file-choice-0": choice}
+    assert len(_held_files()) == 1
+
+    _send(client, way, image, **answer)
+
+    assert not _held_files()
+    images = WagtailImage.objects.count()
+    _send(client, way, image, **answer)
+    assert WagtailImage.objects.count() == images
+
+
+@pytest.mark.parametrize("way", ["add", "chooser", "replace"])
+def test_a_new_file_deletes_the_one_on_hold(client, way, image):
+    html, _body = _send(client, way, image, tagged_animation("WEBP"))
+
+    _send(client, way, image, tagged_photo("PNG"), "photo.png", **{"file-held": _token(html)})
+
+    assert not _held_files()
 
 
 def test_the_daily_job_deletes_what_nobody_answered():

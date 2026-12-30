@@ -13,7 +13,9 @@ the email.
 
 One email after three failures in a row, one after three good answers in a row.
 
-Settings, from the .env of the site through the systemd service:
+Settings, from the .env of the site. The systemd service passes only these, so a new
+one goes in its list too:
+    ALLOWED_HOSTS    the first one is the domain of the site
     MONITOR_EMAIL    who gets the emails, separated by commas
     MONITOR_URL      default: https://<first of ALLOWED_HOSTS>/health/
     EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASSWORD, DEFAULT_FROM_EMAIL

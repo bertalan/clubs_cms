@@ -16,8 +16,10 @@
             <p>{% blocktrans with event_title=event.title %}Your registration for <strong>{{ event_title }}</strong> has been confirmed.{% endblocktrans %}</p>
             {% elif registration.status == "waitlist" %}
             <p>{% blocktrans with event_title=event.title %}There are not enough places left for <strong>{{ event_title }}</strong>: you are on the waiting list. We will write to you if a place becomes free.{% endblocktrans %}</p>
-            {% else %}
+            {% elif registration.payment_status == "expired" %}
             <p>{% blocktrans with event_title=event.title %}Your bank transfer for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
+            {% else %}
+            <p>{% blocktrans with event_title=event.title %}The club has cancelled your registration for <strong>{{ event_title }}</strong>. If you did not expect this, please contact the club.{% endblocktrans %}</p>
             {% endif %}
 
             <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">

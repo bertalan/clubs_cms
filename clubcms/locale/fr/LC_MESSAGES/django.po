@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClubCMS 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:44+0100\n"
+"POT-Creation-Date: 2026-12-30 13:52+0100\n"
 "PO-Revision-Date: 2024-01-01 00:00+0000\n"
 "Last-Translator: ClubCMS Team\n"
 "Language-Team: French\n"
@@ -111,15 +111,15 @@ msgstr ""
 "Vous avez trop de contributions en attente. Attendez leur modération avant "
 "d'en envoyer d'autres."
 
-#: apps/core/forms.py:67 apps/core/models.py:296 apps/core/models.py:883
+#: apps/core/forms.py:68 apps/core/models.py:296 apps/core/models.py:886
 msgid "Type"
 msgstr "Type"
 
-#: apps/core/forms.py:68
+#: apps/core/forms.py:69
 msgid "Select the type of contribution."
 msgstr "Sélectionnez le type de contribution."
 
-#: apps/core/forms.py:73 apps/core/forms.py:98 apps/core/models.py:300
+#: apps/core/forms.py:74 apps/core/forms.py:99 apps/core/models.py:300
 #: apps/website/blocks/content.py:56 apps/website/blocks/content.py:321
 #: apps/website/blocks/content.py:644 apps/website/blocks/hero.py:46
 #: apps/website/blocks/hero.py:152 apps/website/blocks/hero.py:318
@@ -130,47 +130,47 @@ msgstr "Sélectionnez le type de contribution."
 msgid "Title"
 msgstr "Titre"
 
-#: apps/core/forms.py:74
+#: apps/core/forms.py:75
 msgid "A short, descriptive title."
 msgstr "Un titre court et descriptif."
 
-#: apps/core/forms.py:78 apps/core/models.py:198 apps/core/models.py:303
-#: apps/core/models.py:887 apps/website/blocks/layout.py:38
+#: apps/core/forms.py:79 apps/core/models.py:198 apps/core/models.py:303
+#: apps/core/models.py:890 apps/website/blocks/layout.py:38
 #: apps/website/blocks/layout.py:87 apps/website/blocks/layout.py:170
-#: apps/website/models/pages.py:1040 apps/website/models/pages.py:2512
+#: apps/website/models/pages.py:1040 apps/website/models/pages.py:2497
 #: apps/website/models/partners.py:372 templates/core/admin/reload_demo.html:61
 msgid "Content"
 msgstr "Contenu"
 
-#: apps/core/forms.py:79
+#: apps/core/forms.py:80
 msgid "The full content of your contribution."
 msgstr "Le contenu complet de votre contribution."
 
-#: apps/core/forms.py:99
+#: apps/core/forms.py:100
 msgid "Headline for your article."
 msgstr "Titre de votre article."
 
-#: apps/core/forms.py:104 apps/website/models/pages.py:510
+#: apps/core/forms.py:105 apps/website/models/pages.py:510
 #: apps/website/models/pages.py:752
 msgid "Introduction / excerpt"
 msgstr "Introduction / extrait"
 
-#: apps/core/forms.py:105
+#: apps/core/forms.py:106
 msgid "A short summary shown in news listings."
 msgstr "Bref résumé affiché dans les listes d'actualités."
 
-#: apps/core/forms.py:109
+#: apps/core/forms.py:110
 msgid "Article body"
 msgstr "Corps de l'article"
 
-#: apps/core/forms.py:110
+#: apps/core/forms.py:111
 msgid ""
 "The full content of your article. Separate paragraphs with a blank line."
 msgstr ""
 "Le contenu complet de votre article. Séparez les paragraphes avec une ligne "
 "vide."
 
-#: apps/core/forms.py:116 apps/core/forms.py:187
+#: apps/core/forms.py:117 apps/core/forms.py:188
 #: apps/website/models/newsletter.py:186 apps/website/models/pages.py:552
 #: apps/website/models/pages.py:922 apps/website/models/partners.py:149
 #: apps/website/models/snippets.py:401 apps/website/models/snippets.py:697
@@ -180,11 +180,11 @@ msgstr ""
 msgid "Category"
 msgstr "Catégorie"
 
-#: apps/core/forms.py:117
+#: apps/core/forms.py:118
 msgid "Select a category for your article."
 msgstr "Sélectionnez une catégorie pour votre article."
 
-#: apps/core/forms.py:121 apps/core/forms.py:191 apps/places/models.py:243
+#: apps/core/forms.py:122 apps/core/forms.py:192 apps/places/models.py:243
 #: apps/places/models.py:436 apps/website/models/pages.py:326
 #: apps/website/models/pages.py:502 apps/website/models/pages.py:744
 #: apps/website/models/partners.py:140
@@ -192,78 +192,78 @@ msgstr "Sélectionnez une catégorie pour votre article."
 msgid "Cover image"
 msgstr "Image de couverture"
 
-#: apps/core/forms.py:122
+#: apps/core/forms.py:123
 msgid "An image to display with your article (optional)."
 msgstr "Une image à afficher avec votre article (optionnel)."
 
-#: apps/core/forms.py:143 apps/federation/models.py:232
+#: apps/core/forms.py:144 apps/federation/models.py:232
 msgid "Event name"
 msgstr "Nom de l'événement"
 
-#: apps/core/forms.py:144
+#: apps/core/forms.py:145
 msgid "Name of the event."
 msgstr "Nom de l'événement."
 
-#: apps/core/forms.py:149 apps/places/models.py:230 apps/places/models.py:423
+#: apps/core/forms.py:150 apps/places/models.py:230 apps/places/models.py:423
 msgid "Short description"
 msgstr "Description courte"
 
-#: apps/core/forms.py:150
+#: apps/core/forms.py:151
 msgid "A brief description shown in event listings."
 msgstr "Brève description affichée dans les listes d'événements."
 
-#: apps/core/forms.py:154
+#: apps/core/forms.py:155
 msgid "Full description"
 msgstr "Description complète"
 
-#: apps/core/forms.py:155
+#: apps/core/forms.py:156
 msgid "Detailed event description. Separate paragraphs with a blank line."
 msgstr ""
 "Description détaillée de l'événement. Séparez les paragraphes avec une ligne "
 "vide."
 
-#: apps/core/forms.py:161 apps/website/models/pages.py:764
+#: apps/core/forms.py:162 apps/website/models/pages.py:764
 msgid "Start date & time"
 msgstr "Date et heure de début"
 
-#: apps/core/forms.py:168 apps/website/models/pages.py:770
+#: apps/core/forms.py:169 apps/website/models/pages.py:770
 msgid "End date & time"
 msgstr "Date et heure de fin"
 
-#: apps/core/forms.py:169
+#: apps/core/forms.py:170
 msgid "Leave blank for single-day events."
 msgstr "Laisser vide pour les événements d'une journée."
 
-#: apps/core/forms.py:175 apps/website/models/pages.py:778
+#: apps/core/forms.py:176 apps/website/models/pages.py:778
 msgid "Venue name"
 msgstr "Nom du lieu"
 
-#: apps/core/forms.py:181 apps/federation/models.py:236
+#: apps/core/forms.py:182 apps/federation/models.py:236
 #: apps/members/admin.py:133 apps/members/models.py:149
 #: apps/places/templates/places/place_page.html:93
 #: apps/website/blocks/media.py:251 apps/website/blocks/route.py:47
 #: apps/website/models/pages.py:783 apps/website/models/partners.py:185
 #: apps/website/models/settings.py:158 apps/website/models/snippets.py:294
 #: templates/account/profile.html:62
-#: templates/events/emails/registration_confirmation.html:46
+#: templates/events/emails/registration_confirmation.html:48
 #: templates/website/pages/partner_page.html:104
 msgid "Address"
 msgstr "Adresse"
 
-#: apps/core/forms.py:192
+#: apps/core/forms.py:193
 msgid "An image for the event (optional)."
 msgstr "Une image pour l'événement (optionnel)."
 
-#: apps/core/held_photos.py:40
+#: apps/core/held_photos.py:42
 msgid "Nothing was uploaded yet: read the note about the file and choose."
 msgstr ""
 "Rien n'a encore été téléversé : lisez la note sur le fichier et choisissez."
 
-#: apps/core/held_photos.py:84
+#: apps/core/held_photos.py:93
 msgid "The file is no longer on hold. Choose it again."
 msgstr "Le fichier n'est plus en attente. Choisissez-le à nouveau."
 
-#: apps/core/image_forms.py:24
+#: apps/core/image_forms.py:29
 msgid ""
 "This file was not uploaded: the place where the photo was taken cannot be "
 "removed from it. Save it again as JPG, PNG or WebP and upload the new file."
@@ -272,7 +272,7 @@ msgstr ""
 "où la photo a été prise. Enregistrez-le de nouveau au format JPG, PNG ou "
 "WebP, puis téléversez le nouveau fichier."
 
-#: apps/core/image_forms.py:35
+#: apps/core/image_forms.py:40
 msgid "The place where a photo was taken is removed from the file."
 msgstr "Le lieu où une photo a été prise est supprimé du fichier."
 
@@ -336,7 +336,7 @@ msgstr "Le fichier '%(name)s' dépasse la taille maximale de 10 Mo."
 msgid "Upload"
 msgstr "Téléversement"
 
-#: apps/core/models.py:50 apps/events/admin.py:146
+#: apps/core/models.py:50 apps/events/admin.py:197 apps/events/models.py:390
 #: apps/website/models/pages.py:1042
 #: templates/website/pages/event_detail_page.html:120
 msgid "Registration"
@@ -359,7 +359,7 @@ msgid "Login"
 msgstr "Connexion"
 
 #: apps/core/models.py:61 apps/core/models.py:132 apps/core/models.py:195
-#: apps/events/models.py:139 apps/events/models.py:452
+#: apps/events/models.py:139 apps/events/models.py:530
 #: apps/members/models.py:573
 msgid "User"
 msgstr "Utilisateur"
@@ -422,9 +422,9 @@ msgstr "réaction"
 msgid "reactions"
 msgstr "réactions"
 
-#: apps/core/models.py:186 apps/core/models.py:282 apps/core/models.py:875
+#: apps/core/models.py:186 apps/core/models.py:282 apps/core/models.py:878
 #: apps/events/models.py:39 apps/members/models.py:563
-#: apps/mutual_aid/models.py:913 apps/notifications/models.py:66
+#: apps/mutual_aid/models.py:913 apps/notifications/models.py:71
 #: apps/website/models/newsletter.py:281
 #: templates/account/membership_requests.html:26
 #: templates/account/my_contributions.html:33
@@ -433,7 +433,7 @@ msgstr "réactions"
 msgid "Pending"
 msgstr "En attente"
 
-#: apps/core/models.py:187 apps/core/models.py:283 apps/core/models.py:876
+#: apps/core/models.py:187 apps/core/models.py:283 apps/core/models.py:879
 #: apps/federation/models.py:137 apps/federation/models.py:250
 #: apps/members/models.py:564 apps/members/models.py:1159
 #: apps/mutual_aid/models.py:914 apps/mutual_aid/models.py:1054
@@ -444,7 +444,7 @@ msgstr "En attente"
 msgid "Approved"
 msgstr "Approuvé"
 
-#: apps/core/models.py:188 apps/core/models.py:284 apps/core/models.py:877
+#: apps/core/models.py:188 apps/core/models.py:284 apps/core/models.py:880
 #: apps/members/models.py:565 apps/members/models.py:1167
 #: templates/account/membership_requests.html:58
 #: templates/account/request_detail.html:71
@@ -464,13 +464,13 @@ msgstr "Répondre à"
 #: templates/admin/members/panels/request_actions.html:11
 #: templates/admin/members/panels/request_actions.html:58
 #: templates/events/admin/transfer_decision.html:20
-#: templates/events/emails/registration_confirmation.html:51
+#: templates/events/emails/registration_confirmation.html:53
 #: templates/events/my_registrations.html:25
 #: templates/website/admin/preview_newsletter.html:21
 msgid "Status"
 msgstr "Statut"
 
-#: apps/core/models.py:235 apps/core/models.py:318 apps/core/models.py:910
+#: apps/core/models.py:235 apps/core/models.py:318 apps/core/models.py:913
 msgid "Moderated by"
 msgstr "Modéré par"
 
@@ -486,25 +486,25 @@ msgstr "commentaire"
 msgid "comments"
 msgstr "commentaires"
 
-#: apps/core/models.py:277 apps/core/models.py:870
+#: apps/core/models.py:277 apps/core/models.py:873
 msgid "Story"
 msgstr "Récit"
 
-#: apps/core/models.py:278 apps/core/models.py:610 apps/core/models.py:871
+#: apps/core/models.py:278 apps/core/models.py:610 apps/core/models.py:874
 msgid "Event proposal"
 msgstr "Proposition d'événement"
 
-#: apps/core/models.py:279 apps/core/models.py:872
+#: apps/core/models.py:279 apps/core/models.py:875
 msgid "Announcement"
 msgstr "Annonce"
 
-#: apps/core/models.py:291 apps/core/models.py:895
+#: apps/core/models.py:291 apps/core/models.py:898
 #: apps/federation/models.py:346 apps/website/blocks/content.py:282
 #: apps/website/models/pages.py:532 apps/website/models/snippets.py:454
 msgid "Author"
 msgstr "Auteur"
 
-#: apps/core/models.py:323 apps/core/models.py:914
+#: apps/core/models.py:323 apps/core/models.py:917
 msgid "Moderation note"
 msgstr "Note de modération"
 
@@ -521,9 +521,9 @@ msgstr "contributions"
 #: apps/mutual_aid/models.py:66 apps/places/models.py:90
 #: apps/website/models/pages.py:318 apps/website/models/pages.py:374
 #: apps/website/models/pages.py:417 apps/website/models/pages.py:636
-#: apps/website/models/pages.py:1454 apps/website/models/pages.py:1973
-#: apps/website/models/pages.py:2422 apps/website/models/pages.py:2637
-#: apps/website/models/pages.py:2683 apps/website/models/pages.py:2771
+#: apps/website/models/pages.py:1454 apps/website/models/pages.py:1956
+#: apps/website/models/pages.py:2407 apps/website/models/pages.py:2622
+#: apps/website/models/pages.py:2668 apps/website/models/pages.py:2756
 #: apps/website/models/partners.py:42 apps/website/models/partners.py:156
 #: templates/website/pages/about_page.html:29
 msgid "Introduction"
@@ -565,31 +565,31 @@ msgstr "Page des contributions"
 msgid "Contributions pages"
 msgstr "Pages des contributions"
 
-#: apps/core/models.py:796
+#: apps/core/models.py:798
 msgid "News section not configured."
 msgstr "La section actualités n'est pas configurée."
 
-#: apps/core/models.py:815
+#: apps/core/models.py:817
 msgid "Events section not configured."
 msgstr "La section événements n'est pas configurée."
 
-#: apps/core/models.py:851
+#: apps/core/models.py:854
 msgid "Your submission has been received and is awaiting moderation."
 msgstr "Votre contribution a bien été reçue et attend la modération."
 
-#: apps/core/models.py:902
+#: apps/core/models.py:905
 msgid "Moderation status"
 msgstr "Statut de modération"
 
-#: apps/core/models.py:934
+#: apps/core/models.py:937
 msgid "Moderation"
 msgstr "Modération"
 
-#: apps/core/models.py:939
+#: apps/core/models.py:942
 msgid "Contribution"
 msgstr "Contribution"
 
-#: apps/core/models.py:940 templates/includes/footer.html:102
+#: apps/core/models.py:943 templates/includes/footer.html:102
 msgid "Contributions"
 msgstr "Contributions"
 
@@ -644,35 +644,39 @@ msgstr "Un rechargement est déjà en attente ou en cours."
 msgid "The file was not uploaded."
 msgstr "Le fichier n'a pas été téléversé."
 
-#: apps/core/vulnerabilities.py:203
+#: apps/core/vulnerabilities.py:215
 msgid ""
 "The weekly check found known vulnerabilities in the libraries that the site "
 "uses."
-msgstr "La vérification hebdomadaire a trouvé des vulnérabilités connues dans les bibliothèques utilisées par le site."
+msgstr ""
+"La vérification hebdomadaire a trouvé des vulnérabilités connues dans les "
+"bibliothèques utilisées par le site."
 
-#: apps/core/vulnerabilities.py:206
+#: apps/core/vulnerabilities.py:218
 #: templates/admin/core/library_vulnerabilities.html:11
 #, python-format
 msgid "Fixed in: %(versions)s"
 msgstr "Corrigée dans : %(versions)s"
 
-#: apps/core/vulnerabilities.py:208
+#: apps/core/vulnerabilities.py:220
 #: templates/admin/core/library_vulnerabilities.html:11
 msgid "No fixed version yet."
 msgstr "Il n'y a pas encore de version corrigée."
 
-#: apps/core/vulnerabilities.py:212
+#: apps/core/vulnerabilities.py:224
 #: templates/admin/core/library_vulnerabilities.html:15
 msgid "Update the site, or ask the person who runs the server."
 msgstr "Mettez le site à jour ou demandez à la personne qui gère le serveur."
 
-#: apps/core/vulnerabilities.py:215
+#: apps/core/vulnerabilities.py:227
 msgid ""
 "You get one email for each vulnerability. The home page of the admin shows "
 "those that are still open:"
-msgstr "Vous recevez un seul e-mail par vulnérabilité. La page d'accueil de l'administration affiche celles qui restent ouvertes :"
+msgstr ""
+"Vous recevez un seul e-mail par vulnérabilité. La page d'accueil de "
+"l'administration affiche celles qui restent ouvertes :"
 
-#: apps/core/vulnerabilities.py:220
+#: apps/core/vulnerabilities.py:232
 #: templates/admin/core/library_vulnerabilities.html:5
 msgid "Known vulnerabilities in the libraries of the site"
 msgstr "Vulnérabilités connues dans les bibliothèques du site"
@@ -693,31 +697,55 @@ msgstr "Chercher des icônes…"
 msgid "No icons found"
 msgstr "Aucune icône trouvée"
 
-#: apps/events/admin.py:25
+#: apps/events/admin.py:30
 msgid "Overdue bank transfer"
 msgstr "Virement en retard"
 
-#: apps/events/admin.py:45 apps/events/views_admin.py:22
+#: apps/events/admin.py:50 apps/events/views_admin.py:32
 msgid "Check the bank transfer"
 msgstr "Vérifier le virement"
 
-#: apps/events/admin.py:79
+#: apps/events/admin.py:87
+#, python-format
+msgid ""
+"Now the event has more people than places: %(people)s people, %(places)s "
+"places."
+msgstr ""
+"L'événement compte maintenant plus de personnes que de places : %(people)s "
+"personnes, %(places)s places."
+
+#: apps/events/admin.py:102
+msgid "The person gets a message and the places go to the waiting list."
+msgstr ""
+"La personne inscrite reçoit un message et les places reviennent à la liste "
+"d'attente."
+
+#: apps/events/admin.py:124 templates/events/admin/late_payments.html:44
 msgid "Registrations"
 msgstr "Inscriptions"
 
-#: apps/events/admin.py:89 templates/events/admin/transfer_decision.html:10
+#: apps/events/admin.py:134 templates/events/admin/transfer_decision.html:10
 msgid "People"
 msgstr "Personnes"
 
-#: apps/events/admin.py:147 templates/events/my_registrations.html:26
+#: apps/events/admin.py:157
+msgid ""
+"If you cancel the registration, the person gets a message and the places go "
+"to the waiting list."
+msgstr ""
+"Si vous annulez l'inscription, la personne inscrite reçoit un message et les "
+"places reviennent à la liste d'attente."
+
+#: apps/events/admin.py:198 templates/events/admin/late_payments.html:14
+#: templates/events/my_registrations.html:26
 msgid "Payment"
 msgstr "Paiement"
 
-#: apps/events/admin.py:148
+#: apps/events/admin.py:199
 msgid "Guest info"
 msgstr "Infos invité"
 
-#: apps/events/admin.py:149 templates/events/register.html:181
+#: apps/events/admin.py:200 templates/events/register.html:181
 msgid "Passenger"
 msgstr "Passager"
 
@@ -725,6 +753,34 @@ msgstr "Passager"
 #: templates/includes/footer.html:57 templates/search/search_results.html:47
 msgid "Events"
 msgstr "Événements"
+
+#: apps/events/cancellations.py:87 apps/events/signals.py:96
+#, python-brace-format
+msgid "Payment expired: {event}"
+msgstr "Paiement expiré : {event}"
+
+#: apps/events/cancellations.py:89
+#, python-brace-format
+msgid ""
+"Your bank transfer for {event} was not received in time. Your registration "
+"has been cancelled."
+msgstr ""
+"Votre virement bancaire pour {event} n'a pas été reçu à temps. Votre "
+"inscription a été annulée."
+
+#: apps/events/cancellations.py:94 apps/events/signals.py:98
+#, python-brace-format
+msgid "Registration cancelled: {event}"
+msgstr "Inscription annulée : {event}"
+
+#: apps/events/cancellations.py:96
+#, python-brace-format
+msgid ""
+"The club has cancelled your registration for {event}. If you did not expect "
+"this, please contact the club."
+msgstr ""
+"Le club a annulé votre inscription à {event}. Si vous ne vous y attendiez "
+"pas, contactez le club."
 
 #: apps/events/forms.py:51
 msgid "You must accept the terms to register."
@@ -878,10 +934,10 @@ msgid "Your family name. Example: Rossi"
 msgstr "Votre nom de famille. Exemple : Dupont"
 
 #: apps/events/forms.py:232 apps/events/models.py:220 apps/members/forms.py:97
-#: apps/notifications/models.py:60 apps/places/models.py:265
+#: apps/notifications/models.py:65 apps/places/models.py:265
 #: apps/places/templates/places/place_page.html:117
 #: apps/website/admin_newsletter.py:67 apps/website/blocks/content.py:389
-#: apps/website/forms.py:286 apps/website/models/contact.py:19
+#: apps/website/forms.py:289 apps/website/models/contact.py:19
 #: apps/website/models/partners.py:176 apps/website/models/settings.py:157
 #: apps/website/models/snippets.py:293
 #: templates/mutual_aid/helper_card.html:151
@@ -923,7 +979,7 @@ msgstr "Liste d'attente"
 msgid "Paid"
 msgstr "Payé"
 
-#: apps/events/models.py:41
+#: apps/events/models.py:41 apps/events/models.py:367
 msgid "Refunded"
 msgstr "Remboursé"
 
@@ -949,11 +1005,13 @@ msgstr "Virement Bancaire"
 msgid "Free"
 msgstr "Gratuit"
 
-#: apps/events/models.py:131 apps/events/models.py:458
-#: apps/website/blocks/hero.py:250 apps/website/forms.py:124
-#: apps/website/models/uploads.py:67 apps/website/models/uploads.py:192
+#: apps/events/models.py:131 apps/events/models.py:393
+#: apps/events/models.py:536 apps/website/blocks/hero.py:250
+#: apps/website/forms.py:125 apps/website/models/uploads.py:67
+#: apps/website/models/uploads.py:192
+#: templates/events/admin/late_payments.html:15
 #: templates/events/admin/transfer_decision.html:6
-#: templates/events/emails/registration_confirmation.html:25
+#: templates/events/emails/registration_confirmation.html:27
 #: templates/events/my_registrations.html:23 templates/events/register.html:172
 #: templates/search/search_results.html:143
 msgid "Event"
@@ -999,15 +1057,15 @@ msgstr ""
 msgid "Payment status"
 msgstr "Statut du paiement"
 
-#: apps/events/models.py:187
+#: apps/events/models.py:187 apps/events/models.py:374
 msgid "Payment provider"
 msgstr "Fournisseur de paiement"
 
-#: apps/events/models.py:192
+#: apps/events/models.py:192 apps/events/models.py:380
 msgid "Payment ID"
 msgstr "ID de paiement"
 
-#: apps/events/models.py:197
+#: apps/events/models.py:197 apps/events/models.py:377
 msgid "Payment session ID"
 msgstr "ID de session de paiement"
 
@@ -1087,15 +1145,62 @@ msgstr "Inscriptions aux Événements"
 msgid "Guest"
 msgstr "Invité"
 
-#: apps/events/models.py:365 apps/website/models/pages.py:69
+#: apps/events/models.py:361
+msgid "The registration is cancelled or on the waiting list."
+msgstr "L'inscription est annulée ou sur liste d'attente."
+
+#: apps/events/models.py:362
+msgid "The registration was already paid."
+msgstr "L'inscription était déjà payée."
+
+#: apps/events/models.py:363
+msgid "The event is no longer online."
+msgstr "L'événement n'est plus en ligne."
+
+#: apps/events/models.py:364
+msgid "The registration no longer exists."
+msgstr "L'inscription n'existe plus."
+
+#: apps/events/models.py:368
+msgid "No refund"
+msgstr "Aucun remboursement"
+
+#: apps/events/models.py:383 templates/events/admin/late_payments.html:17
+#: templates/events/admin/transfer_decision.html:12
+#: templates/events/emails/registration_confirmation.html:58
+#: templates/events/payment_bank_transfer.html:39
+#: templates/events/payment_cancel.html:25
+#: templates/events/payment_choice.html:20
+msgid "Amount"
+msgstr "Montant"
+
+#: apps/events/models.py:396
+#: templates/admin/members/panels/card_actions.html:83
+msgid "Reason"
+msgstr "Motif"
+
+#: apps/events/models.py:399 apps/website/models/contact.py:23
+msgid "Received at"
+msgstr "Reçu le"
+
+#: apps/events/models.py:405 apps/members/models.py:1183
+#: templates/events/admin/late_payments.html:19
+msgid "Decision"
+msgstr "Décision"
+
+#: apps/events/models.py:407
+msgid "Decided at"
+msgstr "Décidé le"
+
+#: apps/events/models.py:443 apps/website/models/pages.py:69
 msgid "Event page"
 msgstr "Page d'événement"
 
-#: apps/events/models.py:369
+#: apps/events/models.py:447
 msgid "Days before event"
 msgstr "Jours avant l'événement"
 
-#: apps/events/models.py:371
+#: apps/events/models.py:449
 msgid ""
 "Days, hours and minutes together set when this tier ends, counted back from "
 "the event start. The total must be greater than zero."
@@ -1104,19 +1209,19 @@ msgstr ""
 "comptée à rebours depuis le début de l'événement. Le total doit être "
 "supérieur à zéro."
 
-#: apps/events/models.py:377
+#: apps/events/models.py:455
 msgid "Hours before event"
 msgstr "Heures avant l'événement"
 
-#: apps/events/models.py:381
+#: apps/events/models.py:459
 msgid "Minutes before event"
 msgstr "Minutes avant l'événement"
 
-#: apps/events/models.py:386 apps/website/models/snippets.py:857
+#: apps/events/models.py:464 apps/website/models/snippets.py:857
 msgid "Discount percent"
 msgstr "Pourcentage de réduction"
 
-#: apps/events/models.py:388
+#: apps/events/models.py:466
 msgid ""
 "Discount on the base fee while this tier is active, added to any member "
 "discount. Example: 20"
@@ -1124,13 +1229,13 @@ msgstr ""
 "Remise sur le tarif de base tant que ce palier tarifaire est actif. Elle "
 "s'ajoute à toute remise membre. Exemple : 20"
 
-#: apps/events/models.py:394 apps/website/blocks/content.py:214
+#: apps/events/models.py:472 apps/website/blocks/content.py:214
 #: apps/website/blocks/content.py:962 apps/website/models/snippets.py:206
 #: apps/website/models/snippets.py:329
 msgid "Label"
 msgstr "Libellé"
 
-#: apps/events/models.py:396
+#: apps/events/models.py:474
 msgid ""
 "Shown with the price on the registration form while this tier is active. "
 "Example: Early bird"
@@ -1138,39 +1243,53 @@ msgstr ""
 "Affiché avec le prix sur le formulaire d'inscription tant que ce palier "
 "tarifaire est actif. Exemple : Tarif précoce"
 
-#: apps/events/models.py:402
+#: apps/events/models.py:480
 msgid "Is registration deadline"
 msgstr "Est date limite d'inscription"
 
-#: apps/events/models.py:403
+#: apps/events/models.py:481
 msgid "If checked, registration closes when this tier expires."
 msgstr "Si coché, les inscriptions ferment à l'expiration de ce niveau."
 
-#: apps/events/models.py:416
+#: apps/events/models.py:494
 msgid "Pricing Tier"
 msgstr "Niveau de tarification"
 
-#: apps/events/models.py:417
+#: apps/events/models.py:495
 msgid "Pricing Tiers"
 msgstr "Niveaux de tarification"
 
-#: apps/events/models.py:432
+#: apps/events/models.py:510
 msgid "The time offset must be greater than zero."
 msgstr "L'intervalle de temps doit être supérieur à zéro."
 
-#: apps/events/models.py:462
+#: apps/events/models.py:540
 msgid "Added at"
 msgstr "Ajouté le"
 
-#: apps/events/models.py:468
+#: apps/events/models.py:546
 msgid "Event Favorite"
 msgstr "Événement Favori"
 
-#: apps/events/models.py:469
+#: apps/events/models.py:547
 msgid "Event Favorites"
 msgstr "Événements Favoris"
 
-#: apps/events/signals.py:46
+#: apps/events/payment.py:107
+#, python-brace-format
+msgid "Payment to check: {event}"
+msgstr "Paiement à vérifier : {event}"
+
+#: apps/events/payment.py:109
+#, python-brace-format
+msgid ""
+"A payment has arrived through {provider} with ID {id}. {reason} No place was "
+"given for it: refund it, or decide what to do with it."
+msgstr ""
+"Un paiement est arrivé par {provider} avec l'ID {id}. {reason} Aucune place "
+"n'a été attribuée : remboursez-le ou décidez quoi en faire."
+
+#: apps/events/signals.py:47
 #, python-brace-format
 msgid ""
 "There are not enough places left for {event} on {date}: you are on the "
@@ -1179,32 +1298,27 @@ msgstr ""
 "Il ne reste pas assez de places pour {event} le {date} : vous êtes sur liste "
 "d'attente. Nous vous écrirons si une place se libère."
 
-#: apps/events/signals.py:50
+#: apps/events/signals.py:51
 #, python-brace-format
 msgid "You are registered for {event} on {date}."
 msgstr "Vous êtes inscrit(e) à {event} le {date}."
 
-#: apps/events/signals.py:69
+#: apps/events/signals.py:93
 #, python-brace-format
 msgid "Waiting list: {event}"
 msgstr "Liste d'attente : {event}"
 
-#: apps/events/signals.py:71 apps/events/transfers.py:110
-#, python-brace-format
-msgid "Payment expired: {event}"
-msgstr "Paiement expiré : {event}"
-
-#: apps/events/signals.py:73
+#: apps/events/signals.py:100
 #, python-brace-format
 msgid "Registration confirmed: {event}"
 msgstr "Inscription confirmée : {event}"
 
-#: apps/events/transfers.py:84
+#: apps/events/transfers.py:43
 #, python-brace-format
 msgid "Overdue bank transfer: {event}"
 msgstr "Virement en retard : {event}"
 
-#: apps/events/transfers.py:86
+#: apps/events/transfers.py:45
 #, python-brace-format
 msgid ""
 "The bank transfer with reference {ref} for {event} did not arrive by {date}. "
@@ -1214,15 +1328,6 @@ msgstr ""
 "Le virement avec la référence {ref} pour {event} n'est pas arrivé avant la "
 "date limite du {date}. L'inscription garde ses places jusqu'à votre "
 "décision : marquez le virement comme reçu ou annulez l'inscription."
-
-#: apps/events/transfers.py:112
-#, python-brace-format
-msgid ""
-"Your bank transfer for {event} was not received in time. Your registration "
-"has been cancelled."
-msgstr ""
-"Votre virement bancaire pour {event} n'a pas été reçu à temps. Votre "
-"inscription a été annulée."
 
 #: apps/events/urls.py:25
 msgid "payment/<int:pk>/paypal-return/"
@@ -1242,7 +1347,7 @@ msgstr ""
 msgid "My Favorite Events"
 msgstr "Mes Événements Favoris"
 
-#: apps/events/utils.py:525
+#: apps/events/utils.py:534
 #, python-brace-format
 msgid ""
 "A spot has opened up! You have been promoted from the waitlist for {event}. "
@@ -1251,7 +1356,7 @@ msgstr ""
 "Une place s'est libérée ! Vous avez été promu de la liste d'attente pour "
 "{event}. Vous pouvez maintenant choisir comment payer."
 
-#: apps/events/utils.py:531
+#: apps/events/utils.py:540
 #, python-brace-format
 msgid ""
 "A spot has opened up! You have been promoted from the waitlist for {event}."
@@ -1259,7 +1364,7 @@ msgstr ""
 "Une place s'est libérée ! Vous avez été promu de la liste d'attente pour "
 "{event}."
 
-#: apps/events/utils.py:538
+#: apps/events/utils.py:547
 #, python-brace-format
 msgid "Spot available: {event}"
 msgstr "Place disponible : {event}"
@@ -1268,17 +1373,29 @@ msgstr "Place disponible : {event}"
 msgid "All Upcoming Events"
 msgstr "Tous les événements à venir"
 
-#: apps/events/views_admin.py:47
+#: apps/events/views_admin.py:52
 msgid "The registration is now paid."
 msgstr "L'inscription est maintenant payée."
 
-#: apps/events/views_admin.py:49
+#: apps/events/views_admin.py:54
 msgid "The registration is cancelled."
 msgstr "L'inscription est annulée."
 
-#: apps/events/views_admin.py:52
+#: apps/events/views_admin.py:57
 msgid "Nothing changed: check the registration again."
 msgstr "Rien n'a changé : vérifiez à nouveau l'inscription."
+
+#: apps/events/views_admin.py:72
+msgid "Payments to check"
+msgstr "Paiements à vérifier"
+
+#: apps/events/views_admin.py:85
+msgid "Your decision is saved."
+msgstr "Votre décision est enregistrée."
+
+#: apps/events/views_admin.py:87
+msgid "Nothing changed: check the payment again."
+msgstr "Rien n'a changé : vérifiez à nouveau le paiement."
 
 #: apps/federation/admin_guides.py:11
 msgid "Partner clubs: how to set up a link"
@@ -1507,7 +1624,7 @@ msgstr ""
 
 #: apps/federation/models.py:68 apps/members/forms.py:355
 #: apps/members/models.py:154 apps/mutual_aid/models.py:1048
-#: apps/places/models.py:207 apps/website/forms.py:31
+#: apps/places/models.py:207 apps/website/forms.py:32
 #: apps/website/models/partners.py:190 apps/website/models/verification.py:14
 #: templates/mutual_aid/helper_card.html:118
 msgid "City"
@@ -1713,7 +1830,7 @@ msgid "Start"
 msgstr "Début"
 
 #: apps/federation/models.py:234 apps/website/blocks/route.py:66
-#: templates/events/emails/registration_confirmation.html:34
+#: templates/events/emails/registration_confirmation.html:36
 msgid "End"
 msgstr "Fin"
 
@@ -1775,7 +1892,7 @@ msgstr "Première importation"
 
 #: apps/federation/models.py:269 apps/federation/models.py:321
 #: apps/federation/models.py:362 apps/mutual_aid/models.py:805
-#: apps/mutual_aid/models.py:1057 apps/website/models/pages.py:2601
+#: apps/mutual_aid/models.py:1057 apps/website/models/pages.py:2586
 msgid "Last updated"
 msgstr "Dernière mise à jour"
 
@@ -1922,7 +2039,7 @@ msgstr "Pages d'information sur la fédération"
 
 #: apps/federation/models.py:680 apps/federation/models.py:720
 #: apps/members/decorators.py:34 apps/mutual_aid/models.py:337
-#: apps/website/models/pages.py:2095
+#: apps/website/models/pages.py:2079
 msgid "Access denied. Active membership is required."
 msgstr "Accès refusé. Une adhésion active est requise."
 
@@ -2290,7 +2407,7 @@ msgid "Mutual aid requests"
 msgstr "Demandes d'entraide"
 
 #: apps/members/forms.py:304 apps/members/models.py:334
-#: apps/notifications/models.py:42
+#: apps/notifications/models.py:46
 msgid "Partner events"
 msgstr "Événements partenaires"
 
@@ -2342,7 +2459,7 @@ msgid "Coordinates (lat,lon)"
 msgstr "Coordonnées (lat,lon)"
 
 #: apps/members/models.py:75 apps/mutual_aid/models.py:1047
-#: apps/website/forms.py:30 apps/website/models/verification.py:13
+#: apps/website/forms.py:31 apps/website/models/verification.py:13
 msgid "Display name"
 msgstr "Nom d'affichage"
 
@@ -2368,7 +2485,7 @@ msgstr ""
 
 #: apps/members/models.py:93 apps/mutual_aid/models.py:43
 #: apps/places/models.py:260 apps/places/templates/places/place_page.html:105
-#: apps/website/blocks/content.py:395 apps/website/forms.py:32
+#: apps/website/blocks/content.py:395 apps/website/forms.py:33
 #: apps/website/models/partners.py:181 apps/website/models/settings.py:156
 #: apps/website/models/snippets.py:292 apps/website/models/verification.py:15
 #: templates/mutual_aid/helper_card.html:139
@@ -2484,7 +2601,7 @@ msgstr ""
 "Code ISO 3166-1 à deux lettres, par ex. IT pour l'Italie ou CH pour la "
 "Suisse."
 
-#: apps/members/models.py:183 apps/website/forms.py:46
+#: apps/members/models.py:183 apps/website/forms.py:47
 #: apps/website/models/verification.py:42 templates/account/card.html:79
 msgid "Card number"
 msgstr "Numéro de carte"
@@ -2820,10 +2937,6 @@ msgstr "Soumise"
 msgid "Under Review"
 msgstr "En cours d'examen"
 
-#: apps/members/models.py:1183
-msgid "Decision"
-msgstr "Décision"
-
 #: apps/members/models.py:1227
 msgid "Your membership request has been cancelled."
 msgstr "Votre demande d'adhésion a été annulée."
@@ -2980,8 +3093,8 @@ msgstr "Votre nom"
 msgid "Phone number"
 msgstr "Numéro de téléphone"
 
-#: apps/mutual_aid/forms.py:39 apps/website/forms.py:218
-#: apps/website/forms.py:244 apps/website/models/newsletter.py:80
+#: apps/mutual_aid/forms.py:39 apps/website/forms.py:221
+#: apps/website/forms.py:247 apps/website/models/newsletter.py:80
 #: templates/website/newsletter_subscribe.html:37
 #: templates/website/newsletter_unsubscribe.html:33
 msgid "Email address"
@@ -3064,7 +3177,7 @@ msgid "Why do you need access? (optional)"
 msgstr "Pourquoi avez-vous besoin d'un accès ? (facultatif)"
 
 #: apps/mutual_aid/forms.py:117 apps/mutual_aid/models.py:927
-#: apps/website/blocks/content.py:511 apps/website/forms.py:300
+#: apps/website/blocks/content.py:511 apps/website/forms.py:303
 #: apps/website/models/contact.py:21
 msgid "Message"
 msgstr "Message"
@@ -3077,8 +3190,8 @@ msgstr "Message facultatif aux administrateurs pour expliquer votre demande."
 #: apps/places/models.py:300 apps/website/models/pages.py:1032
 #: apps/website/models/pages.py:1041 templates/account/aid.html:38
 #: templates/account/public_profile.html:47
-#: templates/events/emails/registration_confirmation.html:40
-#: templates/events/payment_success.html:37
+#: templates/events/emails/registration_confirmation.html:42
+#: templates/events/payment_success.html:44
 #: templates/federation/external_event_detail.html:65
 #: templates/mutual_aid/mutual_aid_page.html:116
 #: templates/mutual_aid/mutual_aid_page.html:157
@@ -3096,7 +3209,7 @@ msgstr "Ville ou adresse…"
 #: apps/mutual_aid/models.py:41 apps/mutual_aid/models.py:851
 #: apps/places/models.py:58 apps/website/blocks/content.py:370
 #: apps/website/blocks/content.py:689 apps/website/blocks/route.py:38
-#: apps/website/forms.py:279 apps/website/models/contact.py:18
+#: apps/website/forms.py:282 apps/website/models/contact.py:18
 #: apps/website/models/newsletter.py:35 apps/website/models/snippets.py:45
 #: apps/website/models/snippets.py:147 apps/website/models/snippets.py:272
 #: apps/website/models/snippets.py:477 apps/website/models/snippets.py:524
@@ -3158,7 +3271,7 @@ msgstr ""
 "sont listés sur cette page à côté des nôtres."
 
 #: apps/mutual_aid/models.py:108 apps/website/models/pages.py:1044
-#: apps/website/models/pages.py:2514 apps/website/models/partners.py:378
+#: apps/website/models/pages.py:2499 apps/website/models/partners.py:378
 #: templates/includes/navbar.html:169
 msgid "Settings"
 msgstr "Paramètres"
@@ -3408,7 +3521,7 @@ msgid "Federation access"
 msgstr "Accès fédération"
 
 #: apps/mutual_aid/models.py:804 apps/mutual_aid/models.py:952
-#: apps/notifications/models.py:68 apps/website/admin_newsletter.py:96
+#: apps/notifications/models.py:73 apps/website/admin_newsletter.py:96
 #: apps/website/models/newsletter.py:166 apps/website/models/newsletter.py:283
 msgid "Sent"
 msgstr "Envoyé"
@@ -3553,256 +3666,260 @@ msgstr "Accès fédération"
 msgid "Access Requests"
 msgstr "Demandes d'accès"
 
-#: apps/notifications/models.py:32
+#: apps/notifications/models.py:36
 msgid "News published"
 msgstr "Actualité publiée"
 
-#: apps/notifications/models.py:33
+#: apps/notifications/models.py:37
 msgid "Event published"
 msgstr "Événement publié"
 
-#: apps/notifications/models.py:34
+#: apps/notifications/models.py:38
 msgid "Event reminder"
 msgstr "Rappel d'événement"
 
-#: apps/notifications/models.py:35
+#: apps/notifications/models.py:39
 msgid "Weekend favorites"
 msgstr "Favoris du week-end"
 
-#: apps/notifications/models.py:36
+#: apps/notifications/models.py:40
 msgid "Registration opens"
 msgstr "Ouverture des inscriptions"
 
-#: apps/notifications/models.py:37
+#: apps/notifications/models.py:41
 msgid "Photo approved"
 msgstr "Photo approuvée"
 
-#: apps/notifications/models.py:38
+#: apps/notifications/models.py:42
 msgid "Place of your photos"
 msgstr "Lieu de vos photos"
 
-#: apps/notifications/models.py:39
+#: apps/notifications/models.py:43
 msgid "Membership expiring"
 msgstr "Adhésion bientôt expirée"
 
-#: apps/notifications/models.py:41
+#: apps/notifications/models.py:45
 msgid "Partner news"
 msgstr "Actualités partenaires"
 
-#: apps/notifications/models.py:43
+#: apps/notifications/models.py:47
 msgid "Partner event interest"
 msgstr "Intérêt pour événement partenaire"
 
-#: apps/notifications/models.py:44
+#: apps/notifications/models.py:48
 msgid "Partner event comment"
 msgstr "Commentaire sur événement partenaire"
 
-#: apps/notifications/models.py:45
+#: apps/notifications/models.py:49
 msgid "Partner event cancelled"
 msgstr "Événement partenaire annulé"
 
-#: apps/notifications/models.py:47
+#: apps/notifications/models.py:51
 msgid "Aid request"
 msgstr "Demande d'aide"
 
-#: apps/notifications/models.py:48
+#: apps/notifications/models.py:52
 msgid "Mutual aid request"
 msgstr "Demande d'entraide"
 
-#: apps/notifications/models.py:49
+#: apps/notifications/models.py:53
 msgid "Mutual aid access request"
 msgstr "Demande d'accès entraide"
 
-#: apps/notifications/models.py:51
+#: apps/notifications/models.py:55
 msgid "Event registration confirmed"
 msgstr "Inscription à l'événement confirmée"
 
-#: apps/notifications/models.py:52
+#: apps/notifications/models.py:56
 msgid "Payment instructions"
 msgstr "Instructions de paiement"
 
-#: apps/notifications/models.py:53
+#: apps/notifications/models.py:57
 msgid "Payment confirmed"
 msgstr "Paiement confirmé"
 
-#: apps/notifications/models.py:54
+#: apps/notifications/models.py:58
 msgid "Payment expired"
 msgstr "Paiement expiré"
 
-#: apps/notifications/models.py:55
+#: apps/notifications/models.py:59
 #: templates/events/emails/registration_confirmation.html:6
 #: templates/events/emails/registration_confirmation.html:11
 msgid "Registration cancelled"
 msgstr "Inscription annulée"
 
-#: apps/notifications/models.py:56
+#: apps/notifications/models.py:60
 msgid "Promoted from waitlist"
 msgstr "Promu de la liste d'attente"
 
 #: apps/notifications/models.py:61
+msgid "Task for staff"
+msgstr "Tâche pour l'équipe"
+
+#: apps/notifications/models.py:66
 msgid "Push notification"
 msgstr "Notification push"
 
-#: apps/notifications/models.py:62
+#: apps/notifications/models.py:67
 msgid "In-app notification"
 msgstr "Notification dans l'application"
 
-#: apps/notifications/models.py:67 apps/website/admin_newsletter.py:99
+#: apps/notifications/models.py:72 apps/website/admin_newsletter.py:99
 #: apps/website/models/newsletter.py:165 apps/website/models/newsletter.py:282
 msgid "Sending"
 msgstr "Envoi en cours"
 
-#: apps/notifications/models.py:69 apps/website/models/newsletter.py:284
+#: apps/notifications/models.py:74 apps/website/models/newsletter.py:284
 #: templates/website/admin/maintenance.html:114
 msgid "Failed"
 msgstr "Échoué"
 
-#: apps/notifications/models.py:70 apps/website/models/newsletter.py:285
+#: apps/notifications/models.py:75 apps/website/models/newsletter.py:285
 msgid "Skipped"
 msgstr "Ignoré"
 
-#: apps/notifications/models.py:114 apps/notifications/models.py:231
+#: apps/notifications/models.py:119 apps/notifications/models.py:236
 msgid "notification type"
 msgstr "type de notification"
 
-#: apps/notifications/models.py:126
+#: apps/notifications/models.py:131
 msgid "content type"
 msgstr "type de contenu"
 
-#: apps/notifications/models.py:130
+#: apps/notifications/models.py:135
 msgid "object ID"
 msgstr "ID d'objet"
 
-#: apps/notifications/models.py:141
+#: apps/notifications/models.py:146
 msgid "recipient"
 msgstr "destinataire"
 
-#: apps/notifications/models.py:145
+#: apps/notifications/models.py:150
 msgid "channel"
 msgstr "canal"
 
-#: apps/notifications/models.py:151
+#: apps/notifications/models.py:156
 msgid "status"
 msgstr "statut"
 
-#: apps/notifications/models.py:158
+#: apps/notifications/models.py:163
 msgid "title"
 msgstr "titre"
 
-#: apps/notifications/models.py:159
+#: apps/notifications/models.py:164
 msgid "body"
 msgstr "corps"
 
-#: apps/notifications/models.py:160 apps/website/models/snippets.py:374
+#: apps/notifications/models.py:165 apps/website/models/snippets.py:374
 msgid "URL"
 msgstr "URL"
 
-#: apps/notifications/models.py:163
+#: apps/notifications/models.py:168
 msgid "scheduled for"
 msgstr "programmé pour"
 
-#: apps/notifications/models.py:168
+#: apps/notifications/models.py:173
 msgid "sent at"
 msgstr "envoyé le"
 
-#: apps/notifications/models.py:169 apps/notifications/models.py:206
-#: apps/notifications/models.py:240
+#: apps/notifications/models.py:174 apps/notifications/models.py:211
+#: apps/notifications/models.py:245
 msgid "created at"
 msgstr "créé le"
 
-#: apps/notifications/models.py:175
+#: apps/notifications/models.py:180
 msgid "error message"
 msgstr "message d'erreur"
 
-#: apps/notifications/models.py:184
+#: apps/notifications/models.py:189
 msgid "notification"
 msgstr "notification"
 
-#: apps/notifications/models.py:185
+#: apps/notifications/models.py:190
 msgid "notifications"
 msgstr "notifications"
 
-#: apps/notifications/models.py:200 apps/notifications/models.py:228
+#: apps/notifications/models.py:205 apps/notifications/models.py:233
 msgid "user"
 msgstr "utilisateur"
 
-#: apps/notifications/models.py:202
+#: apps/notifications/models.py:207
 msgid "endpoint"
 msgstr "point de terminaison"
 
-#: apps/notifications/models.py:203
+#: apps/notifications/models.py:208
 msgid "p256dh key"
 msgstr "clé p256dh"
 
-#: apps/notifications/models.py:204
+#: apps/notifications/models.py:209
 msgid "auth key"
 msgstr "clé d'authentification"
 
-#: apps/notifications/models.py:205
+#: apps/notifications/models.py:210
 msgid "active"
 msgstr "actif"
 
-#: apps/notifications/models.py:207
+#: apps/notifications/models.py:212
 msgid "last used"
 msgstr "dernière utilisation"
 
-#: apps/notifications/models.py:208
+#: apps/notifications/models.py:213
 msgid "user agent"
 msgstr "agent utilisateur"
 
-#: apps/notifications/models.py:212
+#: apps/notifications/models.py:217
 msgid "push subscription"
 msgstr "abonnement push"
 
-#: apps/notifications/models.py:213
+#: apps/notifications/models.py:218
 msgid "push subscriptions"
 msgstr "abonnements push"
 
-#: apps/notifications/models.py:236
+#: apps/notifications/models.py:241
 msgid "token"
 msgstr "jeton"
 
-#: apps/notifications/models.py:243 apps/website/admin_newsletter.py:70
+#: apps/notifications/models.py:248 apps/website/admin_newsletter.py:70
 #: apps/website/models/newsletter.py:103
 msgid "Unsubscribed at"
 msgstr "Désabonné le"
 
-#: apps/notifications/models.py:248
+#: apps/notifications/models.py:253
 msgid "unsubscribe token"
 msgstr "jeton de désabonnement"
 
-#: apps/notifications/models.py:249
+#: apps/notifications/models.py:254
 msgid "unsubscribe tokens"
 msgstr "jetons de désabonnement"
 
-#: apps/notifications/models.py:266 apps/website/models/newsletter.py:336
+#: apps/notifications/models.py:271 apps/website/models/newsletter.py:336
 msgid "Intro text"
 msgstr "Texte d'introduction"
 
-#: apps/notifications/models.py:277
+#: apps/notifications/models.py:282
 msgid "Notifications page"
 msgstr "Page des notifications"
 
-#: apps/notifications/models.py:278
+#: apps/notifications/models.py:283
 msgid "Notifications pages"
 msgstr "Pages des notifications"
 
-#: apps/notifications/tasks.py:154
+#: apps/notifications/tasks.py:155
 #, python-brace-format
 msgid "Daily digest - {date}"
 msgstr "Résumé quotidien - {date}"
 
-#: apps/notifications/tasks.py:160
+#: apps/notifications/tasks.py:161
 #, python-brace-format
 msgid "Weekly digest - {date}"
 msgstr "Résumé hebdomadaire - {date}"
 
-#: apps/notifications/tasks.py:278
+#: apps/notifications/tasks.py:282
 #, python-brace-format
 msgid "Your membership expires in {days} days"
 msgstr "Votre adhésion expire dans {days} jours"
 
-#: apps/notifications/tasks.py:281
+#: apps/notifications/tasks.py:285
 #, python-brace-format
 msgid "Your membership expires on {date}. Renew it to keep your benefits."
 msgstr ""
@@ -4004,7 +4121,7 @@ msgstr ""
 "lieu."
 
 #: apps/places/models.py:278 apps/places/templates/places/place_page.html:155
-#: apps/places/templates/places/place_page.html:156 apps/website/forms.py:131
+#: apps/places/templates/places/place_page.html:156 apps/website/forms.py:132
 #: apps/website/models/pages.py:543 apps/website/models/pages.py:913
 #: apps/website/models/uploads.py:206
 #: templates/website/pages/event_detail_page.html:204
@@ -5702,7 +5819,11 @@ msgstr "En pixels, par ex. 500."
 msgid "Route map"
 msgstr "Carte de l'itinéraire"
 
-#: apps/website/captcha.py:151
+#: apps/website/captcha.py:170
+msgid "Too many attempts. Please try again in an hour."
+msgstr "Trop de tentatives. Veuillez réessayer dans une heure."
+
+#: apps/website/captcha.py:176
 msgid ""
 "The anti-spam check was not passed or has expired. Please do it again. If "
 "you do not see it, turn on JavaScript or contact us in another way."
@@ -5710,61 +5831,61 @@ msgstr ""
 "La vérification anti-spam a échoué ou a expiré. Veuillez la refaire. Si vous "
 "ne la voyez pas, activez JavaScript ou contactez-nous autrement."
 
-#: apps/website/forms.py:48
+#: apps/website/forms.py:49
 msgid "Enter member card number"
 msgstr "Saisissez le numéro de carte de membre"
 
-#: apps/website/forms.py:54 apps/website/models/verification.py:47
+#: apps/website/forms.py:55 apps/website/models/verification.py:47
 msgid "Verification type"
 msgstr "Type de vérification"
 
-#: apps/website/forms.py:55
+#: apps/website/forms.py:56
 msgid "Select which piece of information to verify against."
 msgstr "Sélectionnez quelle information utiliser pour la vérification."
 
-#: apps/website/forms.py:59
+#: apps/website/forms.py:60
 msgid "Verification value"
 msgstr "Valeur de vérification"
 
-#: apps/website/forms.py:61
+#: apps/website/forms.py:62
 msgid "Enter the value to verify"
 msgstr "Saisissez la valeur à vérifier"
 
-#: apps/website/forms.py:106
+#: apps/website/forms.py:107
 msgid "Photos"
 msgstr "Photos"
 
-#: apps/website/forms.py:108
+#: apps/website/forms.py:109
 msgid "Select up to 20 images (JPG, PNG, WebP, AVIF or GIF, max 10 MB each)."
 msgstr ""
 "Sélectionnez jusqu'à 20 images (JPG, PNG, WebP, AVIF ou GIF, max 10 Mo "
 "chacune)."
 
-#: apps/website/forms.py:115
+#: apps/website/forms.py:116
 msgid "Title prefix"
 msgstr "Préfixe du titre"
 
-#: apps/website/forms.py:116
+#: apps/website/forms.py:117
 msgid "Optional prefix added to each photo title."
 msgstr "Préfixe facultatif ajouté à chaque titre de photo."
 
-#: apps/website/forms.py:118
+#: apps/website/forms.py:119
 msgid "e.g. Summer Rally 2025"
 msgstr "ex. Rallye d'Été 2025"
 
-#: apps/website/forms.py:125
+#: apps/website/forms.py:126
 msgid "Optionally link photos to an event."
 msgstr "Associez facultativement les photos à un événement."
 
-#: apps/website/forms.py:126
+#: apps/website/forms.py:127
 msgid "-- No event --"
 msgstr "-- Aucun événement --"
 
-#: apps/website/forms.py:136
+#: apps/website/forms.py:137
 msgid "Keep the place where these photos were taken"
 msgstr "Conserver le lieu où ces photos ont été prises"
 
-#: apps/website/forms.py:138
+#: apps/website/forms.py:139
 msgid ""
 "Only you and the photo moderators see it, and you can delete it at any time "
 "from your uploads. If you do not tick this box, the place is not stored."
@@ -5773,30 +5894,30 @@ msgstr ""
 "le supprimer à tout moment sur la page « Mes téléversements ». Si vous ne "
 "cochez pas cette case, le lieu n'est pas enregistré."
 
-#: apps/website/forms.py:156
+#: apps/website/forms.py:158
 #, python-format
 msgid "You can upload a maximum of %(max)d files at a time."
 msgstr "Vous pouvez téléverser un maximum de %(max)d fichiers à la fois."
 
-#: apps/website/forms.py:203
+#: apps/website/forms.py:206
 msgid "You left out every photo. Choose the ones to send."
 msgstr "Vous avez écarté toutes les photos. Choisissez celles à envoyer."
 
-#: apps/website/forms.py:220 apps/website/forms.py:246
+#: apps/website/forms.py:223 apps/website/forms.py:249
 #: templates/website/newsletter_subscribe.html:38
 #: templates/website/newsletter_unsubscribe.html:34
 msgid "Enter your email"
 msgstr "Saisissez votre e-mail"
 
-#: apps/website/forms.py:228 templates/website/newsletter_subscribe.html:46
+#: apps/website/forms.py:231 templates/website/newsletter_subscribe.html:46
 msgid "Topics of interest"
 msgstr "Sujets d'intérêt"
 
-#: apps/website/forms.py:230
+#: apps/website/forms.py:233
 msgid "Select the categories you are interested in."
 msgstr "Choisissez les catégories qui vous intéressent."
 
-#: apps/website/forms.py:292 apps/website/models/contact.py:20
+#: apps/website/forms.py:295 apps/website/models/contact.py:20
 #: apps/website/models/newsletter.py:172
 #: templates/website/admin/preview_newsletter.html:15
 #: templates/website/admin/send_newsletter.html:21
@@ -5805,13 +5926,9 @@ msgstr "Choisissez les catégories qui vous intéressent."
 msgid "Subject"
 msgstr "Objet"
 
-#: apps/website/forms.py:302
+#: apps/website/forms.py:305
 msgid "At most 5000 characters."
 msgstr "5000 caractères au maximum."
-
-#: apps/website/models/contact.py:23
-msgid "Received at"
-msgstr "Reçu le"
 
 #: apps/website/models/contact.py:28
 msgid "Contact message"
@@ -5888,9 +6005,9 @@ msgstr "Bloquée, trop ancienne"
 #: apps/website/models/pages.py:336 apps/website/models/pages.py:380
 #: apps/website/models/pages.py:424 apps/website/models/pages.py:519
 #: apps/website/models/pages.py:643 apps/website/models/pages.py:759
-#: apps/website/models/pages.py:1993 apps/website/models/pages.py:2443
-#: apps/website/models/pages.py:2596 apps/website/models/pages.py:2643
-#: apps/website/models/pages.py:2708 apps/website/models/partners.py:49
+#: apps/website/models/pages.py:1976 apps/website/models/pages.py:2428
+#: apps/website/models/pages.py:2581 apps/website/models/pages.py:2628
+#: apps/website/models/pages.py:2693 apps/website/models/partners.py:49
 #: apps/website/models/partners.py:166 apps/website/models/snippets.py:643
 msgid "Body"
 msgstr "Corps"
@@ -5987,7 +6104,7 @@ msgstr "Si cette adresse était abonnée, elle ne recevra plus notre newsletter.
 msgid "News page"
 msgstr "Page d'actualité"
 
-#: apps/website/models/pages.py:87 apps/website/models/pages.py:2417
+#: apps/website/models/pages.py:87 apps/website/models/pages.py:2402
 msgid "Hero badge"
 msgstr "Badge hero"
 
@@ -6064,7 +6181,7 @@ msgstr ""
 msgid "Featured event"
 msgstr "Événement en vedette"
 
-#: apps/website/models/pages.py:187 apps/website/models/pages.py:2490
+#: apps/website/models/pages.py:187 apps/website/models/pages.py:2475
 msgid "Hero section"
 msgstr "Section Hero"
 
@@ -6453,7 +6570,7 @@ msgstr "Tarification passager"
 msgid "Pricing tiers"
 msgstr "Niveaux de tarification"
 
-#: apps/website/models/pages.py:1043 apps/website/models/pages.py:2513
+#: apps/website/models/pages.py:1043 apps/website/models/pages.py:2498
 #: apps/website/models/partners.py:377
 msgid "Promote"
 msgstr "Promouvoir"
@@ -6533,12 +6650,12 @@ msgstr "Page de l'espace événements"
 msgid "Events Area Pages"
 msgstr "Pages de l'espace événements"
 
-#: apps/website/models/pages.py:1761
+#: apps/website/models/pages.py:1744
 #, python-brace-format
 msgid "Payment instructions: {event}"
 msgstr "Instructions de paiement : {event}"
 
-#: apps/website/models/pages.py:1765
+#: apps/website/models/pages.py:1748
 #, python-brace-format
 msgid ""
 "Please complete the bank transfer of €{amount} with reference {ref} by "
@@ -6547,19 +6664,19 @@ msgstr ""
 "Veuillez effectuer le virement bancaire de {amount} € avec la référence "
 "{ref} avant le {expires}."
 
-#: apps/website/models/pages.py:1806 apps/website/models/pages.py:1829
+#: apps/website/models/pages.py:1789 apps/website/models/pages.py:1812
 msgid "Payment service temporarily unavailable. Please try again."
 msgstr "Service de paiement temporairement indisponible. Veuillez réessayer."
 
-#: apps/website/models/pages.py:1974
+#: apps/website/models/pages.py:1957
 msgid "Shown at the top of the page, above the albums."
 msgstr "Affiché en haut de la page, au-dessus des albums."
 
-#: apps/website/models/pages.py:1982
+#: apps/website/models/pages.py:1965
 msgid "Root collection"
 msgstr "Collection racine"
 
-#: apps/website/models/pages.py:1984
+#: apps/website/models/pages.py:1967
 msgid ""
 "Choose a collection: each of its sub-collections with at least one image "
 "becomes a public album. If empty, the gallery has no albums."
@@ -6568,52 +6685,52 @@ msgstr ""
 "moins une image devient un album public. Si le champ est vide, la galerie "
 "n'a aucun album."
 
-#: apps/website/models/pages.py:1994
+#: apps/website/models/pages.py:1977
 msgid "Shown at the bottom of the page, below the albums."
 msgstr "Affiché en bas de la page, sous les albums."
 
-#: apps/website/models/pages.py:2015
+#: apps/website/models/pages.py:1998
 msgid "Gallery page"
 msgstr "Page galerie"
 
-#: apps/website/models/pages.py:2016
+#: apps/website/models/pages.py:1999
 msgid "Gallery pages"
 msgstr "Pages galerie"
 
-#: apps/website/models/pages.py:2100
+#: apps/website/models/pages.py:2084
 msgid ""
 "Access denied. Your membership does not include gallery upload privileges."
 msgstr ""
 "Accès refusé. Votre adhésion n'inclut pas les privilèges de téléversement "
 "galerie."
 
-#: apps/website/models/pages.py:2225
+#: apps/website/models/pages.py:2210
 msgid "The place of the photo is kept."
 msgstr "Le lieu de la photo reste enregistré."
 
-#: apps/website/models/pages.py:2227
+#: apps/website/models/pages.py:2212
 msgid "The place of the photo was already deleted."
 msgstr "Le lieu de la photo avait déjà été supprimé."
 
-#: apps/website/models/pages.py:2231
+#: apps/website/models/pages.py:2216
 msgid "The place of the photo was deleted."
 msgstr "Le lieu de la photo a été supprimé."
 
-#: apps/website/models/pages.py:2265
+#: apps/website/models/pages.py:2250
 msgid "Access denied. Staff only."
 msgstr "Accès refusé. Réservé à l'équipe."
 
-#: apps/website/models/pages.py:2304 apps/website/models/pages.py:2363
+#: apps/website/models/pages.py:2289 apps/website/models/pages.py:2348
 #: apps/website/views_admin.py:34
 msgid "Access denied."
 msgstr "Accès refusé."
 
-#: apps/website/models/pages.py:2334
+#: apps/website/models/pages.py:2319
 #, python-format
 msgid "The photo is in the gallery, in the album '%(album)s'."
 msgstr "La photo est dans la galerie, dans l'album '%(album)s'."
 
-#: apps/website/models/pages.py:2341
+#: apps/website/models/pages.py:2326
 msgid ""
 "The photo is approved, but the gallery does not show it: choose a root "
 "collection for the albums in the gallery page."
@@ -6621,15 +6738,15 @@ msgstr ""
 "La photo est approuvée, mais la galerie ne l'affiche pas : choisissez une "
 "collection racine pour les albums dans la page de la galerie."
 
-#: apps/website/models/pages.py:2371 apps/website/signals.py:53
+#: apps/website/models/pages.py:2356 apps/website/signals.py:53
 msgid "Rejected by moderator."
 msgstr "Rejeté par le modérateur."
 
-#: apps/website/models/pages.py:2408
+#: apps/website/models/pages.py:2393
 msgid "Hero image"
 msgstr "Image hero"
 
-#: apps/website/models/pages.py:2410
+#: apps/website/models/pages.py:2395
 msgid ""
 "Not shown on the contact page. Used only as the preview image when the page "
 "is shared on social media."
@@ -6637,25 +6754,25 @@ msgstr ""
 "Non affichée sur la page de contact. Sert seulement d'image d'aperçu quand "
 "la page est partagée sur les réseaux sociaux."
 
-#: apps/website/models/pages.py:2427
+#: apps/website/models/pages.py:2412
 msgid "Contact us"
 msgstr "Contactez-nous"
 
-#: apps/website/models/pages.py:2428
+#: apps/website/models/pages.py:2413
 msgid "Form title"
 msgstr "Titre du formulaire"
 
-#: apps/website/models/pages.py:2429
+#: apps/website/models/pages.py:2414
 msgid "Heading above the contact form. Leave empty to show no heading."
 msgstr ""
 "Titre au-dessus du formulaire de contact. Laissez vide pour ne pas afficher "
 "de titre."
 
-#: apps/website/models/pages.py:2433
+#: apps/website/models/pages.py:2418
 msgid "Success message"
 msgstr "Message de succès"
 
-#: apps/website/models/pages.py:2435
+#: apps/website/models/pages.py:2420
 msgid ""
 "Shown in place of the form after a message is sent. If empty, a standard "
 "thank-you text is used."
@@ -6663,15 +6780,15 @@ msgstr ""
 "Affiché à la place du formulaire après l'envoi d'un message. S'il est vide, "
 "un texte de remerciement standard est utilisé."
 
-#: apps/website/models/pages.py:2444
+#: apps/website/models/pages.py:2429
 msgid "Shown in the side column, below the membership box."
 msgstr "Affiché dans la colonne latérale, sous l'encadré adhésion."
 
-#: apps/website/models/pages.py:2451
+#: apps/website/models/pages.py:2436
 msgid "Membership box title"
 msgstr "Titre de l'encadré adhésion"
 
-#: apps/website/models/pages.py:2453
+#: apps/website/models/pages.py:2438
 msgid ""
 "Heading of the membership box in the side column, e.g. Become a member. If "
 "empty, the box is hidden."
@@ -6679,43 +6796,43 @@ msgstr ""
 "Titre de l'encadré adhésion dans la colonne latérale, par ex. Devenir "
 "membre. S'il est vide, l'encadré est masqué."
 
-#: apps/website/models/pages.py:2459
+#: apps/website/models/pages.py:2444
 msgid "Membership box text"
 msgstr "Texte de l'encadré adhésion"
 
-#: apps/website/models/pages.py:2464
+#: apps/website/models/pages.py:2449
 msgid "Membership price"
 msgstr "Prix de l'adhésion"
 
-#: apps/website/models/pages.py:2465
+#: apps/website/models/pages.py:2450
 msgid "Shown as written, e.g. Annual fee 80 euros."
 msgstr "Affiché tel quel, par ex. Cotisation annuelle 80 euros."
 
-#: apps/website/models/pages.py:2470
+#: apps/website/models/pages.py:2455
 msgid "Membership button text"
 msgstr "Texte du bouton d'adhésion"
 
-#: apps/website/models/pages.py:2471
+#: apps/website/models/pages.py:2456
 msgid "If empty, the button says Learn more."
 msgstr "S'il est vide, le bouton indique « En savoir plus »."
 
-#: apps/website/models/pages.py:2475
+#: apps/website/models/pages.py:2460
 msgid "Membership button link"
 msgstr "Lien du bouton d'adhésion"
 
-#: apps/website/models/pages.py:2476
+#: apps/website/models/pages.py:2461
 msgid "Without a link, the box shows no button."
 msgstr "Sans lien, l'encadré n'affiche pas de bouton."
 
-#: apps/website/models/pages.py:2504
+#: apps/website/models/pages.py:2489
 msgid "Membership box"
 msgstr "Encadré adhésion"
 
-#: apps/website/models/pages.py:2560
+#: apps/website/models/pages.py:2545
 msgid "You have sent too many messages. Please try again in an hour."
 msgstr "Vous avez envoyé trop de messages. Veuillez réessayer dans une heure."
 
-#: apps/website/models/pages.py:2568
+#: apps/website/models/pages.py:2553
 msgid ""
 "Your message was not sent because of a problem on our side. Please try again "
 "later or contact us in another way."
@@ -6723,29 +6840,29 @@ msgstr ""
 "Votre message n'a pas été envoyé à cause d'un problème de notre côté. "
 "Veuillez réessayer plus tard ou nous contacter autrement."
 
-#: apps/website/models/pages.py:2579
+#: apps/website/models/pages.py:2564
 msgid "Contact page"
 msgstr "Page de contact"
 
-#: apps/website/models/pages.py:2580
+#: apps/website/models/pages.py:2565
 msgid "Contact pages"
 msgstr "Pages de contact"
 
-#: apps/website/models/pages.py:2602
+#: apps/website/models/pages.py:2587
 msgid "Shown under the page title. Change it every time the policy is revised."
 msgstr ""
 "Affiché sous le titre de la page. Modifiez-le à chaque révision de la "
 "politique."
 
-#: apps/website/models/pages.py:2622
+#: apps/website/models/pages.py:2607
 msgid "Privacy page"
 msgstr "Page de confidentialité"
 
-#: apps/website/models/pages.py:2623
+#: apps/website/models/pages.py:2608
 msgid "Privacy pages"
 msgstr "Pages de confidentialité"
 
-#: apps/website/models/pages.py:2645
+#: apps/website/models/pages.py:2630
 msgid ""
 "Use Document list and Accordion blocks to publish statutes, budgets and "
 "annual reports."
@@ -6753,27 +6870,27 @@ msgstr ""
 "Utilisez les blocs Liste de documents et Accordéon pour publier les statuts, "
 "les budgets et les rapports annuels."
 
-#: apps/website/models/pages.py:2668
+#: apps/website/models/pages.py:2653
 msgid "Transparency page"
 msgstr "Page de transparence"
 
-#: apps/website/models/pages.py:2669
+#: apps/website/models/pages.py:2654
 msgid "Transparency pages"
 msgstr "Pages de transparence"
 
-#: apps/website/models/pages.py:2687
+#: apps/website/models/pages.py:2672
 msgid "Press email"
 msgstr "E-mail presse"
 
-#: apps/website/models/pages.py:2688
+#: apps/website/models/pages.py:2673
 msgid "Shown publicly on the press page as a clickable link."
 msgstr "Affiché publiquement sur la page presse sous forme de lien cliquable."
 
-#: apps/website/models/pages.py:2693
+#: apps/website/models/pages.py:2678
 msgid "Press phone"
 msgstr "Téléphone presse"
 
-#: apps/website/models/pages.py:2695
+#: apps/website/models/pages.py:2680
 msgid ""
 "Shown publicly on the press page. Include the country code, e.g. +39 02 "
 "1234567."
@@ -6781,15 +6898,15 @@ msgstr ""
 "Affiché publiquement sur la page presse. Indiquez l'indicatif du pays, par "
 "ex. +39 02 1234567."
 
-#: apps/website/models/pages.py:2701
+#: apps/website/models/pages.py:2686
 msgid "Press contact person"
 msgstr "Personne de contact presse"
 
-#: apps/website/models/pages.py:2702
+#: apps/website/models/pages.py:2687
 msgid "Name shown publicly in the press contact box."
 msgstr "Nom affiché publiquement dans l'encadré contact presse."
 
-#: apps/website/models/pages.py:2710
+#: apps/website/models/pages.py:2695
 msgid ""
 "Shown at the bottom, after the press releases and brand assets, which are "
 "managed under Snippets."
@@ -6797,19 +6914,19 @@ msgstr ""
 "Affiché en bas, après les communiqués de presse et les éléments de marque, "
 "qui se gèrent dans Fragments."
 
-#: apps/website/models/pages.py:2728 templates/website/pages/press_page.html:23
+#: apps/website/models/pages.py:2713 templates/website/pages/press_page.html:23
 msgid "Press contact"
 msgstr "Contact presse"
 
-#: apps/website/models/pages.py:2741
+#: apps/website/models/pages.py:2726
 msgid "Press page"
 msgstr "Page presse"
 
-#: apps/website/models/pages.py:2742
+#: apps/website/models/pages.py:2727
 msgid "Press pages"
 msgstr "Pages presse"
 
-#: apps/website/models/pages.py:2773
+#: apps/website/models/pages.py:2758
 msgid ""
 "Shown above the plans. The plans listed are the active Products under "
 "Snippets in this page's language."
@@ -6817,11 +6934,11 @@ msgstr ""
 "Affiché au-dessus des formules. Les formules listées sont les Produits "
 "actifs de Fragments dans la langue de cette page."
 
-#: apps/website/models/pages.py:2794
+#: apps/website/models/pages.py:2779
 msgid "Membership plans page"
 msgstr "Page des formules d'adhésion"
 
-#: apps/website/models/pages.py:2795
+#: apps/website/models/pages.py:2780
 msgid "Membership plans pages"
 msgstr "Pages des formules d'adhésion"
 
@@ -8055,10 +8172,10 @@ msgid "Author name"
 msgstr "Nom de l'auteur"
 
 #: apps/website/models/snippets.py:443 apps/website/models/snippets.py:638
-#: templates/events/emails/registration_confirmation.html:29
+#: templates/events/emails/registration_confirmation.html:31
 #: templates/events/my_registrations.html:24
 #: templates/events/payment_choice.html:18
-#: templates/events/payment_success.html:34 templates/events/register.html:174
+#: templates/events/payment_success.html:41 templates/events/register.html:174
 #: templates/federation/external_event_detail.html:38
 #: templates/website/pages/event_detail_page.html:55
 msgid "Date"
@@ -9467,10 +9584,6 @@ msgstr "jours restants"
 msgid "Card Status"
 msgstr "Statut de la carte"
 
-#: templates/admin/members/panels/card_actions.html:83
-msgid "Reason"
-msgstr "Motif"
-
 #: templates/admin/members/panels/card_actions.html:98
 msgid "Purchased Products"
 msgstr "Produits achetés"
@@ -9809,17 +9922,61 @@ msgstr "Rien : le site est vide."
 msgid "Delete everything and reload the demo"
 msgstr "Tout supprimer et recharger la démo"
 
+#: templates/events/admin/decisions_panel.html:7
+#, python-format
+msgid "%(transfers)s overdue bank transfer waits for your decision."
+msgid_plural "%(transfers)s overdue bank transfers wait for your decision."
+msgstr[0] "%(transfers)s virement en retard attend votre décision."
+msgstr[1] "%(transfers)s virements en retard attendent votre décision."
+
+#: templates/events/admin/decisions_panel.html:12
+msgid "Check the bank transfers"
+msgstr "Vérifier les virements"
+
+#: templates/events/admin/decisions_panel.html:17
+#, python-format
+msgid "%(payments)s payment has arrived without a registration to pay."
+msgid_plural ""
+"%(payments)s payments have arrived without a registration to pay."
+msgstr[0] "%(payments)s paiement est arrivé sans inscription à payer."
+msgstr[1] "%(payments)s paiements sont arrivés sans inscription à payer."
+
+#: templates/events/admin/decisions_panel.html:22
+msgid "Check the payments"
+msgstr "Vérifier les paiements"
+
+#: templates/events/admin/late_payments.html:8
+msgid ""
+"These payments have arrived, but no registration was waiting for them. "
+"Refund the money on the site of the provider, where you find it by its ID, "
+"and then write here that you did. To give the person a place instead, change "
+"the status of the registration."
+msgstr ""
+"Ces paiements sont arrivés, mais aucune inscription ne les attendait. "
+"Remboursez l'argent sur le site du fournisseur de paiement, où vous "
+"trouverez le paiement grâce à son ID, puis indiquez-le ici. Pour donner "
+"plutôt une place à la personne, modifiez le statut de l'inscription."
+
+#: templates/events/admin/late_payments.html:16
 #: templates/events/admin/transfer_decision.html:8
 msgid "Registered by"
 msgstr "Inscription de"
 
-#: templates/events/admin/transfer_decision.html:12
-#: templates/events/emails/registration_confirmation.html:56
-#: templates/events/payment_bank_transfer.html:39
-#: templates/events/payment_cancel.html:25
-#: templates/events/payment_choice.html:20
-msgid "Amount"
-msgstr "Montant"
+#: templates/events/admin/late_payments.html:18
+msgid "Why it is here"
+msgstr "Pourquoi il est ici"
+
+#: templates/events/admin/late_payments.html:34
+msgid "I have refunded it"
+msgstr "Je l'ai remboursé"
+
+#: templates/events/admin/late_payments.html:35
+msgid "No refund needed"
+msgstr "Aucun remboursement nécessaire"
+
+#: templates/events/admin/late_payments.html:43
+msgid "No payment waits for a decision."
+msgstr "Aucun paiement n'attend de décision."
 
 #: templates/events/admin/transfer_decision.html:14
 #: templates/events/payment_bank_transfer.html:42
@@ -9850,23 +10007,23 @@ msgstr ""
 "Le délai de paiement court encore. Si le virement est déjà sur le compte du "
 "club, marquez-le comme reçu."
 
-#: templates/events/admin/transfer_decision.html:37
+#: templates/events/admin/transfer_decision.html:36
 msgid "Transfer received"
 msgstr "Virement reçu"
 
-#: templates/events/admin/transfer_decision.html:40
+#: templates/events/admin/transfer_decision.html:38
 msgid "Cancel the registration"
 msgstr "Annuler l'inscription"
 
-#: templates/events/admin/transfer_decision.html:42
+#: templates/events/admin/transfer_decision.html:40
 msgid "Decide later"
 msgstr "Décider plus tard"
 
-#: templates/events/admin/transfer_decision.html:45
+#: templates/events/admin/transfer_decision.html:43
 msgid "There is nothing to decide about this registration."
 msgstr "Il n'y a rien à décider pour cette inscription."
 
-#: templates/events/admin/transfer_decision.html:46
+#: templates/events/admin/transfer_decision.html:44
 msgid "Overdue bank transfers"
 msgstr "Virements en retard"
 
@@ -9905,11 +10062,20 @@ msgstr ""
 "Votre virement bancaire pour <strong>%(event_title)s</strong> n'a pas été "
 "reçu à temps. Votre inscription a été annulée."
 
-#: templates/events/emails/registration_confirmation.html:64
+#: templates/events/emails/registration_confirmation.html:22
+#, python-format
+msgid ""
+"The club has cancelled your registration for <strong>%(event_title)s</"
+"strong>. If you did not expect this, please contact the club."
+msgstr ""
+"Le club a annulé votre inscription à <strong>%(event_title)s</strong>. Si "
+"vous ne vous y attendiez pas, contactez le club."
+
+#: templates/events/emails/registration_confirmation.html:66
 msgid "Bank Transfer Payment Required"
 msgstr "Paiement par Virement Bancaire Requis"
 
-#: templates/events/emails/registration_confirmation.html:65
+#: templates/events/emails/registration_confirmation.html:67
 #, python-format
 msgid ""
 "Please complete the bank transfer with reference <strong>%(ref)s</strong> "
@@ -9918,7 +10084,7 @@ msgstr ""
 "Veuillez effectuer le virement bancaire avec la référence <strong>%(ref)s</"
 "strong> avant le %(expires)s."
 
-#: templates/events/emails/registration_confirmation.html:69
+#: templates/events/emails/registration_confirmation.html:71
 msgid "This is an automatic confirmation email. Please do not reply."
 msgstr ""
 "Ceci est un e-mail de confirmation automatique. Veuillez ne pas répondre."
@@ -9944,7 +10110,7 @@ msgstr "Archives"
 #: templates/events/my_registrations.html:6
 #: templates/events/my_registrations.html:13
 #: templates/events/payment_cancel.html:36
-#: templates/events/payment_success.html:44
+#: templates/events/payment_success.html:51
 msgid "My Registrations"
 msgstr "Mes Inscriptions"
 
@@ -10099,10 +10265,20 @@ msgid "Payment Processing"
 msgstr "Paiement en cours"
 
 #: templates/events/payment_success.html:20
+msgid ""
+"Your payment has arrived, but your registration is cancelled or on the "
+"waiting list, so you have no place at this event. The club knows about the "
+"payment and will contact you."
+msgstr ""
+"Votre paiement est arrivé, mais votre inscription est annulée ou sur liste "
+"d'attente : vous n'avez donc pas de place à cet événement. Le club est au "
+"courant du paiement et vous contactera."
+
+#: templates/events/payment_success.html:27
 msgid "Your payment has been received. You are registered for this event."
 msgstr "Votre paiement a été reçu. Vous êtes inscrit(e) à cet événement."
 
-#: templates/events/payment_success.html:27
+#: templates/events/payment_success.html:34
 msgid ""
 "Your payment is being processed. You will receive a confirmation shortly."
 msgstr ""

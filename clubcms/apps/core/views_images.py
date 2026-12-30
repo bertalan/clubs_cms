@@ -9,7 +9,7 @@ from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from wagtail.images.views import multiple
 
-from apps.core.held_photos import STOP, HeldPhoto
+from apps.core.held_photos import STOP, HeldPhoto, delete_used
 
 
 class AddImagesView(multiple.AddView):
@@ -40,6 +40,11 @@ class AddImagesView(multiple.AddView):
             return JsonResponse({"success": False, "form": self._question(form)})
         image = self.save_object(form)
         return JsonResponse({"success": True, self.context_object_id_name: image.pk})
+
+    def save_object(self, form):
+        image = super().save_object(form)  # with form.save(commit=False)
+        delete_used(form)
+        return image
 
     def _question(self, form):
         # The answers for several files are in the same page.

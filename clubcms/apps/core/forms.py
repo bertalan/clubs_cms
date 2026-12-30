@@ -11,7 +11,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms_helpers import _apply_wcag_attrs
-from apps.core.held_photos import PhotoField
+from apps.core.held_photos import PhotoField, hold_for
 from apps.core.models import ContributionPage
 
 
@@ -52,6 +52,7 @@ class _CoverImageMixin:
         super().__init__(*args, **kwargs)
         if not (self.user and self.user.can_upload):
             del self.fields["cover_image"]
+        hold_for(self, self.user)
 
 
 # ---------------------------------------------------------------------------

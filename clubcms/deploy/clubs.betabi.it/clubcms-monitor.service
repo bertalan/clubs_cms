@@ -8,7 +8,9 @@ DynamicUser=yes
 # The count of the answers stays in memory: a full disk does not stop the emails.
 RuntimeDirectory=clubcms-monitor
 RuntimeDirectoryPreserve=yes
-EnvironmentFile=/www/wwwroot/clubs.betabi.it/.env
-UnsetEnvironment=SECRET_KEY DATABASE_URL
+# Only the settings it needs, copied by root at each start: the other secrets of the
+# site stay out of the process. systemd reads the file after the copy.
+ExecStartPre=+/bin/sh -c 'umask 077 && grep -E "^(ALLOWED_HOSTS|DEFAULT_FROM_EMAIL|EMAIL_HOST|EMAIL_PASSWORD|EMAIL_PORT|EMAIL_USER|MONITOR_EMAIL|MONITOR_URL)=" /www/wwwroot/clubs.betabi.it/.env > /run/clubcms-monitor.env'
+EnvironmentFile=-/run/clubcms-monitor.env
 ExecStart=/usr/bin/python3 -I /usr/local/sbin/clubcms-monitor --apply
 TimeoutStartSec=90

@@ -1633,33 +1633,14 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
             return HttpResponseNotAllowed(["POST"])
 
-        from django.db import transaction
         from django.shortcuts import get_object_or_404, redirect
 
+        from apps.events.cancellations import cancel_registration
         from apps.events.models import EventRegistration
-        from apps.events.utils import promote_from_waitlist
 
-        with transaction.atomic():
-            # Locked: a promotion at the same moment must not bring it back.
-            registration = get_object_or_404(
-                EventRegistration.objects.select_for_update(),
-                pk=pk,
-                user=request.user,
-            )
-
-            if registration.status == "cancelled":
-                return redirect(self.url + self.reverse_subpage("my_registrations"))
-
-            start_date = registration.event.original.start_date
-            if start_date and start_date < timezone.now():
-                return redirect(self.url + self.reverse_subpage("my_registrations"))
-
-            freed_seats = registration.holds_seats
-            registration.status = "cancelled"
-            registration.save(update_fields=["status"])
-
-        if freed_seats:
-            promote_from_waitlist(registration.event)
+        registration = get_object_or_404(EventRegistration, pk=pk, user=request.user)
+        if registration.event.original.start_date >= timezone.now():
+            cancel_registration(registration.pk, tell=False)
 
         return redirect(self.url + self.reverse_subpage("my_registrations"))
 
@@ -1724,8 +1705,10 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
         from apps.events.payment import generate_payment_reference
 
-        if registration.is_overdue and registration.payment_provider == "bank_transfer":
+        if registration.is_overdue and registration.payment_expires_at:
             # The deadline has passed: staff decide, a new choice does not move it.
+            registration.payment_provider = "bank_transfer"
+            registration.save(update_fields=["payment_provider"])
             return redirect(
                 self.url
                 + self.reverse_subpage(
@@ -1898,7 +1881,10 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
                 site = Site.objects.get(is_default_site=True)
                 payment_settings = PaymentSettings.for_site(site)
-                from apps.events.payment import configure_stripe
+                from apps.events.payment import (
+                    configure_stripe,
+                    record_stripe_payment,
+                )
 
                 configure_stripe(payment_settings.stripe_secret_key)
 
@@ -1906,11 +1892,8 @@ class EventsAreaPage(RoutablePageMixin, Page):
                     registration.payment_session_id
                 )
                 if session.payment_status == "paid":
-                    registration.payment_status = "paid"
-                    registration.payment_id = session.payment_intent or ""
-                    registration.save(
-                        update_fields=["payment_status", "payment_id"]
-                    )
+                    record_stripe_payment(session)
+                    registration.refresh_from_db()
             except Exception:
                 logger.exception(
                     "Stripe payment verification failed for registration %s",
@@ -2079,6 +2062,7 @@ class GalleryPage(RoutablePageMixin, Page):
         from django.contrib.auth.decorators import login_required
         from django.http import HttpResponseForbidden
 
+        from apps.core.held_photos import delete_used
         from apps.members.decorators import active_member_required
         from apps.website.forms import PhotoUploadForm
         from apps.website.models.uploads import PhotoUpload
@@ -2133,6 +2117,7 @@ class GalleryPage(RoutablePageMixin, Page):
                     if tags:
                         upload.tags.set(tags)
                     uploads_created += 1
+                delete_used(form)
 
                 from django.shortcuts import render
                 return render(

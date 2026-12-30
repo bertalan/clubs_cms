@@ -8,8 +8,11 @@ integration via httpx.
 
 import hashlib
 import logging
+from decimal import Decimal
 
 from django.conf import settings
+from django.db import transaction
+from django.db.models import Q
 
 import httpx
 
@@ -19,10 +22,105 @@ except ImportError:
     stripe = None
 
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 
+from apps.events.models import EventRegistration, LatePayment
 from apps.events.utils import events_area_url
 
 logger = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Money that has arrived
+# ---------------------------------------------------------------------------
+
+
+def record_payment(
+    provider, session_id, payment_id, *, registration_pk=None, amount=None, event_title=""
+):
+    """
+    Write down a payment that a provider has taken. The only way in for all of them.
+
+    The registration that waits for it becomes paid. A payment never changes who has a
+    place: if there is no place for it, staff find it in a list and get a notice. The
+    same payment can be reported more than once.
+    """
+    with transaction.atomic():
+        registration = (
+            EventRegistration.objects.select_for_update().filter(pk=registration_pk).first()
+        )
+        if registration is None:
+            reason = "unknown"
+        elif registration.payment_status in ("paid", "refunded"):
+            if payment_id:
+                known = registration.payment_id == payment_id
+            else:
+                known = registration.payment_session_id == session_id
+            if known:
+                return
+            reason = "paid"
+        else:
+            registration.payment_status = "paid"
+            registration.payment_provider = provider
+            registration.payment_session_id = session_id
+            registration.payment_id = payment_id
+            registration.save(
+                update_fields=[
+                    "payment_status",
+                    "payment_provider",
+                    "payment_session_id",
+                    "payment_id",
+                ]
+            )
+            if not registration.holds_seats:
+                reason = "no_place"
+            elif not is_online(registration.event):
+                reason = "offline"
+            else:
+                return
+
+        late, created = LatePayment.objects.get_or_create(
+            provider=provider,
+            session_id=session_id,
+            defaults={
+                "payment_id": payment_id,
+                "amount": amount or (registration and registration.payment_amount),
+                "registration": registration,
+                "event_title": (registration.event.title if registration else event_title)[:255],
+                "reason": reason,
+            },
+        )
+    if created:
+        logger.warning("Payment %s needs a decision of the staff: %s", late, reason)
+        try:
+            tell_staff_about_payment(late)
+        except Exception:
+            # The payment is safe, and the hourly job tells staff.
+            logger.exception("Failed to tell staff about payment %s", late)
+
+
+def tell_staff_about_payment(late):
+    from apps.events.staff import tell_staff
+
+    return tell_staff(
+        late,
+        title=lambda: _("Payment to check: {event}").format(event=late.event_title or "-"),
+        body=lambda: _(
+            "A payment has arrived through {provider} with ID {id}. {reason} No place "
+            "was given for it: refund it, or decide what to do with it."
+        ).format(
+            provider=late.get_provider_display(),
+            id=late.payment_id or late.session_id,
+            reason=late.get_reason_display(),
+        ),
+        url=reverse("events_late_payments"),
+    )
+
+
+def is_online(event):
+    """Whether the event can be seen in at least one language."""
+    versions = type(event).objects.filter(translation_key=event.translation_key)
+    return versions.live().exists()
 
 
 # ---------------------------------------------------------------------------
@@ -105,6 +203,9 @@ def create_stripe_checkout_session(registration, payment_settings, request):
         metadata={
             "registration_id": str(registration.pk),
             "event_id": str(registration.event_id),
+            # For staff, if the page is deleted before the payment. Stripe takes 500
+            # characters.
+            "event": registration.event.title[:255],
         },
     )
 
@@ -113,6 +214,59 @@ def create_stripe_checkout_session(registration, payment_settings, request):
     registration.save(update_fields=["payment_session_id", "payment_provider"])
 
     return session.url
+
+
+def record_stripe_payment(session):
+    """
+    Write down a paid Checkout Session, as the webhook or Stripe itself describes it.
+
+    A person can open more than one session for a registration, for example in two
+    tabs, and the registration remembers only the last one.
+    """
+    # StripeObject has no .get() since stripe 15
+    metadata = getattr(session, "metadata", None)
+    registration_id = str(getattr(metadata, "registration_id", ""))
+    event_id = str(getattr(metadata, "event_id", ""))
+    # Another shop can share the account of Stripe.
+    is_ours = registration_id.isdigit() and event_id.isdigit()
+
+    same_session = Q(payment_session_id=session.id)
+    registration = None
+    if is_ours:
+        registration = EventRegistration.objects.filter(
+            same_session | Q(event_id=event_id), pk=registration_id
+        ).first()
+    if registration is None:
+        registration = EventRegistration.objects.filter(same_session).order_by("pk").first()
+    if registration is None and not is_ours:
+        logger.warning("Stripe: no registration found for session %s", session.id)
+        return
+
+    cents = getattr(session, "amount_total", None)
+    record_payment(
+        "stripe",
+        session.id,
+        getattr(session, "payment_intent", None) or "",
+        registration_pk=registration and registration.pk,
+        amount=Decimal(cents) / 100 if cents else None,
+        event_title=str(getattr(metadata, "event", "")),
+    )
+
+
+def close_stripe_checkout(session_id):
+    """Job: nobody can pay in this session any more. It may have ended by itself."""
+    from wagtail.models import Site
+
+    from apps.website.models.settings import PaymentSettings
+
+    payment_settings = PaymentSettings.for_site(Site.objects.get(is_default_site=True))
+    if not payment_settings.stripe_secret_key:
+        return
+    try:
+        configure_stripe(payment_settings.stripe_secret_key)
+        stripe.checkout.Session.expire(session_id)
+    except Exception as error:
+        logger.info("Session %s was not closed: %s", session_id, type(error).__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -230,6 +384,9 @@ def capture_paypal_order(order_id, payment_settings):
     """
     Capture a previously approved PayPal order.
 
+    If the answer does not say what happened, or the order was already captured, the
+    order itself does: the money may have moved.
+
     Args:
         order_id: PayPal order ID string.
         payment_settings: PaymentSettings instance.
@@ -243,15 +400,22 @@ def capture_paypal_order(order_id, payment_settings):
     access_token = get_paypal_access_token(payment_settings)
 
     with httpx.Client(timeout=30) as client:
-        response = client.post(
-            f"{payment_settings.paypal_base_url}/v2/checkout/orders/{order_id}/capture",
-            headers={
-                "Authorization": f"Bearer {access_token}",
-                "Content-Type": "application/json",
-            },
-            content=b"",
-        )
-        response.raise_for_status()
+        order_url = f"{payment_settings.paypal_base_url}/v2/checkout/orders/{order_id}"
+        headers = {
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+        }
+        try:
+            response = client.post(f"{order_url}/capture", headers=headers, content=b"")
+            response.raise_for_status()
+        except (httpx.TransportError, httpx.HTTPStatusError) as error:
+            logger.warning(
+                "PayPal did not confirm the capture of order %s: %s",
+                order_id,
+                type(error).__name__,
+            )
+            response = client.get(order_url, headers=headers)
+            response.raise_for_status()
         data = response.json()
 
     capture_id = ""

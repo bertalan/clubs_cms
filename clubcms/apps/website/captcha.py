@@ -15,16 +15,23 @@ https://docs.hcaptcha.com/
 """
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import httpx
+from allauth.core.internal import ratelimit
 from django import forms
 from django.utils.translation import get_language, gettext_lazy as _
 
 logger = logging.getLogger(__name__)
 
-# Seconds for each step of the request. The visitor waits.
-TIMEOUT = 5
+# Seconds for the whole request: the visitor waits, and so does a process of the site.
+# httpx counts only the time of each step, so the request runs in a thread of its own.
+TOTAL_SECONDS = 4
+_threads = ThreadPoolExecutor(max_workers=4, thread_name_prefix="captcha")
+
+# Requests to the service for the forms sent from one address.
+RATE_LIMITS = {"captcha": "30/h/ip"}
 
 # Longer than any real answer: Turnstile stops at 2048 characters, hCaptcha has no
 # written limit.
@@ -75,11 +82,12 @@ def for_request(request):
             site_settings.site_id,
         )
         return None
-    return Captcha(site_settings)
+    return Captcha(site_settings, request)
 
 
 class Captcha:
-    def __init__(self, site_settings):
+    def __init__(self, site_settings, request=None):
+        self.request = request
         self.provider = PROVIDERS[site_settings.captcha_provider]
         self.site_key = site_settings.captcha_site_key
         self._secret_key = site_settings.captcha_secret_key
@@ -91,6 +99,12 @@ class Captcha:
     @property
     def language(self):
         return (get_language() or "en").split("-")[0]
+
+    def within_limit(self):
+        usage = ratelimit.consume(
+            self.request, app="website", action="captcha", config=RATE_LIMITS
+        )
+        return usage is not None
 
     def accepts(self, form_data):
         """False if the service says that this visitor did not pass the check."""
@@ -113,9 +127,13 @@ class Captcha:
         data = {"secret": self._secret_key, "response": token}
         if self.provider is PROVIDERS["hcaptcha"]:
             data["sitekey"] = self.site_key
+        answer = _threads.submit(
+            httpx.post, self.provider.verify_url, data=data, timeout=TOTAL_SECONDS
+        )
         try:
-            response = httpx.post(self.provider.verify_url, data=data, timeout=TIMEOUT)
-        except httpx.HTTPError as error:
+            response = answer.result(timeout=TOTAL_SECONDS)
+        except (httpx.HTTPError, TimeoutError) as error:
+            answer.cancel()  # if it is still waiting for a thread
             logger.error("%s gave no answer: %s", self.provider.name, type(error).__name__)
             return None, set()
         if not response.is_server_error:
@@ -145,7 +163,14 @@ class CaptchaMixin:
 
     def clean(self):
         cleaned = super().clean()
-        if self.captcha and not self.errors and not self.captcha.accepts(self.data):
+        if not self.captcha or self.errors:
+            return cleaned
+        if not self.captcha.within_limit():
+            raise forms.ValidationError(
+                _("Too many attempts. Please try again in an hour."),
+                code="too_many",
+            )
+        if not self.captcha.accepts(self.data):
             raise forms.ValidationError(
                 _(
                     "The anti-spam check was not passed or has expired. Please do it "

@@ -106,6 +106,8 @@ def installed_libraries() -> dict[str, str]:
 def accepted() -> dict[str, str]:
     """{name: reason} of the vulnerabilities that do not count. ci.sh reads the same file."""
     path = Path(settings.BASE_DIR) / "vulnerability-exceptions.txt"
+    if not path.exists():
+        return {}
     lines = [line.strip() for line in path.read_text().splitlines()]
     pairs = [line.partition(" ") for line in lines if line and not line.startswith("#")]
     return {name: reason.strip() for name, _space, reason in pairs}
@@ -116,7 +118,12 @@ def open_vulnerabilities() -> list[LibraryVulnerability]:
     found = list(LibraryVulnerability.objects.all())
     if not found:
         return []
-    installed, exceptions = installed_libraries(), accepted()
+    try:
+        installed = installed_libraries()
+    except FileNotFoundError:
+        # An incomplete copy of the site. Nobody knows, so the notice stays.
+        installed = {item.package: item.version for item in found}
+    exceptions = accepted()
     return [
         item
         for item in found
@@ -131,7 +138,12 @@ def check_libraries():
     if not settings.VULNERABILITY_CHECK:
         return
     try:
-        findings, complete = _ask(installed_libraries())
+        libraries = installed_libraries()
+    except FileNotFoundError as error:
+        logger.error("The libraries cannot be checked: %s is missing.", error.filename)
+        return
+    try:
+        findings, complete = _ask(libraries)
     except NoAnswer as error:
         logger.warning(
             "The check of the libraries got no answer (%s): it runs again in a week.", error

@@ -4,7 +4,7 @@
 {% block main_content %}
 <dl style="display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.5rem; margin-bottom: 1.5rem;">
     <dt>{% trans "Event" %}</dt>
-    <dd><strong>{{ registration.event.title }}</strong>, {{ registration.event.start_date }}</dd>
+    <dd><strong>{{ registration.event.title }}</strong>, {{ registration.event.original.start_date }}</dd>
     <dt>{% trans "Registered by" %}</dt>
     <dd>{{ person }}</dd>
     <dt>{% trans "People" %}</dt>
@@ -33,9 +33,7 @@
 
 <form method="post" style="display: flex; flex-wrap: wrap; gap: 1rem;">
     {% csrf_token %}
-    {% if registration.awaits_transfer %}
     <button type="submit" name="decision" value="received" class="button">{% trans "Transfer received" %}</button>
-    {% endif %}
     {% if registration.is_overdue %}
     <button type="submit" name="decision" value="cancel" class="button no">{% trans "Cancel the registration" %}</button>
     {% endif %}

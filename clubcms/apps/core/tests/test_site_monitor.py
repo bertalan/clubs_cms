@@ -8,6 +8,8 @@ import base64
 import email
 import json
 import os
+import re
+import shlex
 import socket
 import socketserver
 import ssl
@@ -409,12 +411,30 @@ def test_the_service_does_not_depend_on_the_site():
     service = (UNITS / "clubcms-monitor.service").read_text()
 
     assert "/usr/bin/python3 -I /usr/local/sbin/clubcms-monitor --apply" in service
-    assert "EnvironmentFile=/www/wwwroot/clubs.betabi.it/.env" in service
     for word in ("Requires=", "BindsTo=", "After=", "PartOf=", "venv"):
         assert word not in service
     # In memory, so that a full disk does not stop the emails.
     assert "RuntimeDirectory=clubcms-monitor" in service
     assert "RuntimeDirectoryPreserve=yes" in service
+
+
+def test_the_service_receives_only_the_settings_it_needs(tmp_path):
+    """The .env of the site also has the keys of the database and of the payments."""
+    service = (UNITS / "clubcms-monitor.service").read_text()
+    [source] = re.findall(r"^EnvironmentFile=-(.+)$", service, re.M)
+    [command] = re.findall(r"^ExecStartPre=\+(.+)$", service, re.M)
+    needed = set(re.findall(r"""environ\.get\(\s*"(\w+)\"""", SCRIPT.read_text()))
+    needed.remove("RUNTIME_DIRECTORY")  # systemd sets it
+    assert {"MONITOR_EMAIL", "EMAIL_PASSWORD"} <= needed
+    site_env, own_env = tmp_path / ".env", tmp_path / "own.env"
+    secrets = ["SECRET_KEY", "DATABASE_URL", "STRIPE_KEY", "MY_EMAIL_HOST", "EMAIL_HOST_KEY"]
+    site_env.write_text("".join(f'{name}="a b"\n' for name in [*secrets, *sorted(needed)]))
+
+    command = command.replace("/www/wwwroot/clubs.betabi.it/.env", str(site_env))
+    subprocess.run(shlex.split(command.replace(source, str(own_env))), check=True)
+
+    assert own_env.read_text() == "".join(f'{name}="a b"\n' for name in sorted(needed))
+    assert own_env.stat().st_mode & 0o777 == 0o600
 
 
 def test_the_timer_starts_the_service_often():

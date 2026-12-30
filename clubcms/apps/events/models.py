@@ -343,6 +343,84 @@ class EventRegistration(models.Model):
         return self.holds_seats and self.payment_status == "expired"
 
 
+class LatePaymentQuerySet(models.QuerySet):
+    def waiting(self):
+        """The payments that staff still have to decide about."""
+        return self.filter(decision="")
+
+
+class LatePayment(models.Model):
+    """
+    Money that arrived when no registration was waiting for it. Staff decide.
+
+    It stays when the registration or the event is deleted, so it has the title of the
+    event. The payer is not here: the provider shows who it is, by the payment ID.
+    """
+
+    REASON_CHOICES = [
+        ("no_place", _("The registration is cancelled or on the waiting list.")),
+        ("paid", _("The registration was already paid.")),
+        ("offline", _("The event is no longer online.")),
+        ("unknown", _("The registration no longer exists.")),
+    ]
+    DECISION_CHOICES = [
+        ("refunded", _("Refunded")),
+        ("kept", _("No refund")),
+    ]
+
+    provider = models.CharField(
+        max_length=20,
+        choices=PAYMENT_PROVIDER_CHOICES,
+        verbose_name=_("Payment provider"),
+    )
+    session_id = models.CharField(
+        max_length=255, verbose_name=_("Payment session ID")
+    )
+    payment_id = models.CharField(
+        max_length=255, blank=True, verbose_name=_("Payment ID")
+    )
+    amount = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, verbose_name=_("Amount")
+    )
+    registration = models.ForeignKey(
+        EventRegistration,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="late_payments",
+        verbose_name=_("Registration"),
+    )
+    event_title = models.CharField(
+        max_length=255, blank=True, verbose_name=_("Event")
+    )
+    reason = models.CharField(
+        max_length=20, choices=REASON_CHOICES, verbose_name=_("Reason")
+    )
+    received_at = models.DateTimeField(
+        auto_now_add=True, verbose_name=_("Received at")
+    )
+    decision = models.CharField(
+        max_length=20,
+        choices=DECISION_CHOICES,
+        blank=True,
+        verbose_name=_("Decision"),
+    )
+    decided_at = models.DateTimeField(null=True, verbose_name=_("Decided at"))
+
+    objects = LatePaymentQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["received_at", "pk"]
+        constraints = [
+            # A provider can report the same payment more than once.
+            models.UniqueConstraint(
+                fields=["provider", "session_id"], name="one_late_payment_per_session"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.provider} {self.payment_id or self.session_id}"
+
+
 # ---------------------------------------------------------------------------
 # 2. PricingTier (Orderable, linked to EventDetailPage)
 # ---------------------------------------------------------------------------

@@ -19,7 +19,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext, gettext_noop, override
 from django_q.tasks import async_task
 
-from .models import NotificationQueue, PushSubscription
+from .models import STAFF_TASK, NotificationQueue, PushSubscription
 from .services import (
     build_digest_html,
     create_notification,
@@ -90,6 +90,7 @@ def process_notification_queue():
         Q(scheduled_for__isnull=True) | Q(scheduled_for__lte=now),
     ).exclude(
         # The digest jobs send these
+        ~Q(notification_type=STAFF_TASK),
         channel="email",
         recipient__digest_frequency__in=["daily", "weekly"],
     ).select_related("recipient").order_by("created_at")[:200]
@@ -161,6 +162,12 @@ def send_weekly_digest(user_ids=None):
     )
 
 
+def _for_digests():
+    return NotificationQueue.objects.filter(channel="email", status="pending").exclude(
+        notification_type=STAFF_TASK
+    )
+
+
 def _send_digests(frequency, subject, limit, user_ids):
     """
     Send one digest of at most ``limit`` notifications to each member.
@@ -174,8 +181,7 @@ def _send_digests(frequency, subject, limit, user_ids):
             User.objects.filter(
                 is_active=True,
                 digest_frequency=frequency,
-                notifications__channel="email",
-                notifications__status="pending",
+                notifications__in=_for_digests(),
             )
             .exclude(email="")
             .order_by("pk")
@@ -199,9 +205,7 @@ def _send_digests(frequency, subject, limit, user_ids):
 
 def _send_digest(user, subject, limit):
     """Returns whether the email left."""
-    pending = NotificationQueue.objects.filter(
-        recipient=user, channel="email", status="pending"
-    )
+    pending = _for_digests().filter(recipient=user)
     if not pending.exists():
         return False
     # If the mail server does not answer this raises before any notification is used

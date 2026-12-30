@@ -85,10 +85,33 @@ What the commands are for:
 
 ### Once, before the update to Django 6.1.4
 
-Earlier versions did not run all the [periodic jobs](#background-worker). After the update they start within an hour, so on a site with real members check two things first, on the version that is still online. A new site or a demo does not need this.
+Earlier versions did not run all the [periodic jobs](#background-worker). After the update they start within an hour, so on a site with real members check four things first, on the version that is still online. A new site or a demo does not need this.
 
 1. In the admin, under Registrations, filter by payment provider (bank transfer) and payment status (pending). Set to paid the registrations whose transfer has arrived. The first run marks the others that are past their payment deadline as overdue and, if the event is still to come, sends staff one notice for each. It cancels nothing.
 2. Run `python manage.py publish_scheduled --dryrun`. It lists the pages that go online or expire as soon as the job starts. Change or remove the date of the pages that must stay as they are.
+3. Count the push devices that the first night deletes. They are those that received no notification for 90 days, so on a site that sends few of them they can be almost all, also of members who use the site. Those members then find the push notifications off in their settings, and can turn them on again.
+
+   ```bash
+   python manage.py shell -c "
+   from datetime import timedelta
+   from django.db.models import Q
+   from django.utils import timezone
+   from apps.notifications.models import PushSubscription as Device
+   limit = timezone.now() - timedelta(days=90)
+   idle = Q(last_used__lt=limit) | Q(last_used=None, created_at__lt=limit) | Q(is_active=False)
+   print(Device.objects.filter(idle).count(), 'of', Device.objects.count())"
+   ```
+
+4. Count the newsletter addresses written in more than one way, for example with and without a capital letter. The update keeps one subscription for each address, and going back does not bring the others back: a copy of the database does. The latest choice of the person counts. If the dates do not tell which one it is, the address stays unsubscribed.
+
+   ```bash
+   python manage.py shell -c "
+   from django.db.models import Count
+   from django.db.models.functions import Lower
+   from apps.website.models import NewsletterSubscription as Subscription
+   addresses = Subscription.objects.order_by().values(address=Lower('email'))
+   print(addresses.annotate(rows=Count('pk')).filter(rows__gt=1).count())"
+   ```
 
 ### Once, after the update to Django 6.1.4
 
@@ -119,7 +142,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Notifications waiting to be sent | every 5 minutes |
 | Pages with a publication or expiry date | every 5 minutes |
 | Newsletters with a date, and the rest of those being sent | every 5 minutes |
-| Notice to staff about the bank transfers that did not arrive in time | every hour |
+| Notice to staff about the bank transfers that did not arrive in time, and about payments that nobody could be told about before | every hour |
 | Reminders of memberships that expire in 30 or 7 days | every day at 06:00 |
 | Daily digest of the notifications | every day at 07:00 |
 | Weekly digest of the notifications | Monday at 07:00 |
@@ -136,7 +159,9 @@ The times follow `TIME_ZONE`. The list is in [`schedules.py`](../clubcms/apps/co
 
 A notification that has waited longer than `NOTIFICATION_MAX_AGE_HOURS` is not sent: it gets the status Skipped and the reason. For a digest the age counts from the day of the digest. `migrate` does the same before it creates the schedules, so the first start of the worker, or a start after a long stop, does not send old messages. A newsletter that waited longer gets the status "Stopped, too old", and an editor can send it again. The job for bank transfers marks as overdue also the unpaid registrations of past events, without a notice.
 
-The site never cancels a registration by itself. When a bank transfer is overdue, the payment status becomes Expired and the people keep their places. The notice goes once to everyone who can change registrations and receives notifications about events. It opens a page with two choices: Transfer received, or Cancel the registration. The second one writes to the person and gives the places to the waiting list. The overdue registrations are in the admin, under Registrations, with the filter Overdue bank transfer. To cancel one, use that page: a status changed by hand in the form of the registration informs nobody.
+The site never cancels a registration by itself. When a bank transfer is overdue, the payment status becomes Expired and the people keep their places. The notice goes once to everyone who can enter the admin, can change registrations and has an email address. It is part of the work, so it leaves at once and does not depend on the notification settings of the person. If it reaches nobody, the job tries again every hour and writes it in the log. The home page of the admin shows how many decisions wait. It opens a page with two choices: Transfer received, or Cancel the registration. The second one writes to the person and gives the places to the waiting list. The overdue registrations are in the admin, under Registrations, with the filter Overdue bank transfer. A cancellation in the form of the registration, or its deletion, does the same.
+
+A card or PayPal payment can arrive when the registration is already cancelled or deleted. The site keeps the payment, brings nothing back and sends staff a notice in the same way. The list of these payments opens from the notice and from the home page of the admin: refund the money on the site of the provider, then press I have refunded it, or No refund needed.
 
 The contact page tells visitors that their message is kept for 90 days, so the worker must run. A message stays longer in the backups made while it was on the site. The site has no search by email address across its data: to delete the messages of one person, search the address under Contact messages in the admin.
 
@@ -257,10 +282,11 @@ systemctl daemon-reload
 systemctl enable --now clubcms-monitor.timer
 ```
 
-Then send yourself a test email, with the settings of the service:
+The service copies from `.env` only the settings it needs, at each start, to `/run/clubcms-monitor.env`. Start it once, then send yourself a test email with the same settings:
 
 ```bash
-systemd-run --quiet --wait --pipe -p DynamicUser=yes -p EnvironmentFile=/path/to/.env \
+systemctl start clubcms-monitor
+systemd-run --quiet --wait --pipe -p DynamicUser=yes -p EnvironmentFile=/run/clubcms-monitor.env \
     /usr/bin/python3 -I /usr/local/sbin/clubcms-monitor --test-email
 journalctl -u clubcms-monitor -n 20    # the last answers
 ```

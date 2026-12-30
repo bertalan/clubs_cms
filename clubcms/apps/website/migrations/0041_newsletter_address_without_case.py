@@ -10,9 +10,10 @@ OUTCOMES = ["sent", "sending", "failed", "skipped", "pending"]
 
 def merge_spellings(apps, schema_editor):
     """
-    Keep one subscription for each address, the oldest.
+    Keep one subscription for each address. The latest choice of the person counts.
 
-    Whoever unsubscribed with one spelling stays unsubscribed.
+    Whoever left with one spelling is subscribed only if another one was subscribed
+    after that date. If the dates do not say it, the person stays unsubscribed.
     """
     NewsletterSubscription = apps.get_model("website", "NewsletterSubscription")
     subscriptions = NewsletterSubscription.objects.annotate(address=Lower("email"))
@@ -27,22 +28,35 @@ def merge_spellings(apps, schema_editor):
         rows = list(
             subscriptions.filter(address=address).order_by("subscribed_at", "pk")
         )
-        kept, *others = rows
-        inactive = [row for row in rows if not row.is_active]
-        if inactive:
+        valid = still_subscribed(rows)
+        kept = (valid or rows)[0]
+        if not valid:
             kept.is_active = False
-            kept.unsubscribed_at = min(
-                (row.unsubscribed_at for row in inactive if row.unsubscribed_at),
+            # The latest: until then the person received the newsletters.
+            kept.unsubscribed_at = max(
+                (row.unsubscribed_at for row in rows if row.unsubscribed_at),
                 default=None,
             )
             kept.save(update_fields=["is_active", "unsubscribed_at"])
-        for other in others:
-            kept.categories.add(*other.categories.all())
+        for other in rows:
+            if other == kept:
+                continue
+            if other in valid or not valid:
+                kept.categories.add(*other.categories.all())
             merge_deliveries(kept, other)
             other.delete()
     # The foreign keys are checked at the end of the transaction, and until then
     # PostgreSQL refuses to change the table.
     schema_editor.connection.check_constraints()
+
+
+def still_subscribed(rows):
+    """The active rows that are newer than every unsubscription."""
+    active = [row for row in rows if row.is_active]
+    left = [row.unsubscribed_at for row in rows if not row.is_active]
+    if None in left:
+        return []
+    return [row for row in active if not left or row.subscribed_at > max(left)]
 
 
 def merge_deliveries(kept, other):
