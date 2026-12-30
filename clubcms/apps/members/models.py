@@ -13,7 +13,7 @@ import secrets
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AbstractUser
-from django.db import models
+from django.db import models, transaction
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 
@@ -386,23 +386,27 @@ class ClubUser(AbstractUser):
     def get_visible_name(self, viewer=None):
         """
         Return the appropriate display name based on who is viewing.
+
+        Never empty: without any name it is a neutral label, not the username.
         """
-        if viewer and getattr(viewer, "is_staff", False):
-            dn = self.display_name or ""
-            return f"{self.first_name} {self.last_name} ({dn})" if dn else self.get_full_name()
+        full_name = self.get_full_name()
+
+        if full_name and viewer and getattr(viewer, "is_staff", False):
+            return f"{full_name} ({self.display_name})" if self.display_name else full_name
 
         if (
-            viewer
+            full_name
+            and viewer
             and getattr(viewer, "is_active_member", False)
             and self.show_real_name_to_members
         ):
-            return self.get_full_name()
+            return full_name
 
         if self.display_name:
             return self.display_name
 
         last_initial = f"{self.last_name[0]}." if self.last_name else ""
-        return f"{self.first_name} {last_initial}".strip()
+        return f"{self.first_name} {last_initial}".strip() or str(_("Member"))
 
     @property
     def is_active_member(self):
@@ -467,7 +471,8 @@ class ClubUser(AbstractUser):
         Returns True if card was issued, False if user already has an active card.
         """
         from django.utils import timezone
-        import random
+
+        from apps.members.utils import generate_card_number
 
         # Don't re-issue if already has active card (unless forcing)
         if self.card_number and self.card_status == "active" and self.is_active_member and not force_new:
@@ -475,13 +480,7 @@ class ClubUser(AbstractUser):
 
         # Generate new card number if needed or forcing new card
         if not self.card_number or force_new:
-            year = timezone.now().year
-            # Generate unique sequence
-            existing = ClubUser.objects.filter(
-                card_number__startswith=f"AQR-{year}-"
-            ).count()
-            seq = existing + 1001
-            self.card_number = f"AQR-{year}-{seq:04d}"
+            self.card_number = generate_card_number()
 
         # Set membership dates
         today = timezone.localdate()
@@ -521,6 +520,24 @@ class ClubUser(AbstractUser):
         self.membership_expiry = base_date + timezone.timedelta(days=validity_days)
         self.save()
         return True
+
+
+class CardNumberSequence(models.Model):
+    """The last card number given for a prefix and a year."""
+
+    prefix = models.CharField(max_length=10, blank=True, editable=False)
+    year = models.PositiveIntegerField(editable=False)
+    last_number = models.PositiveIntegerField(default=0, editable=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["prefix", "year"], name="unique_card_number_sequence"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.prefix} {self.year}: {self.last_number}"
 
 
 # ---------------------------------------------------------------------------
@@ -602,6 +619,19 @@ class MembershipRequest(models.Model):
     def __str__(self):
         return f"{self.user.username} - {self.product.name} ({self.get_status_display()})"
 
+    def _lock_if_pending(self):
+        """
+        Lock the row until the end of the transaction and read it again.
+
+        Two people can decide at the same moment: the second one waits here,
+        then finds the request already decided.
+        """
+        self.refresh_from_db(
+            from_queryset=type(self).objects.select_for_update()
+        )
+        return self.status == "pending"
+
+    @transaction.atomic
     def approve(self, admin_user=None):
         """
         Approve the request and assign the product to the user.
@@ -610,18 +640,20 @@ class MembershipRequest(models.Model):
         from django.utils import timezone
         from datetime import timedelta
 
-        if self.status != "pending":
+        from apps.members.utils import generate_card_number
+
+        if not self._lock_if_pending():
             return False
+
+        # Another request of the same member may be changing the expiry
+        self.user = ClubUser.objects.select_for_update().get(pk=self.user_id)
 
         # Assign product to user
         self.user.products.add(self.product)
 
         # Generate card number if needed
         if not self.user.card_number:
-            import random
-            year = timezone.now().year
-            seq = random.randint(1000, 9999)
-            self.user.card_number = f"AQR-{year}-{seq}"
+            self.user.card_number = generate_card_number()
 
         # Set membership dates if not set
         if not self.user.membership_date:
@@ -645,11 +677,12 @@ class MembershipRequest(models.Model):
 
         return True
 
+    @transaction.atomic
     def reject(self, admin_user=None, reason=""):
         """Reject the membership request."""
         from django.utils import timezone
 
-        if self.status != "pending":
+        if not self._lock_if_pending():
             return False
 
         self.status = "rejected"

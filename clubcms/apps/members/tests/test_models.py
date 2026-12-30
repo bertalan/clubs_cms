@@ -177,7 +177,7 @@ class TestDisplayName:
 
         assert user_first_only.get_visible_name() == "Bob"
 
-        # User with no names set should return an empty string or just whitespace
+        # User with no names set
         user_no_names = User.objects.create_user(
             username="no_names_user",
             password="testpass123!",
@@ -186,5 +186,5 @@ class TestDisplayName:
             display_name="",
         )
 
-        # When no display_name, first_name, or last_name, result is empty/stripped
-        assert user_no_names.get_visible_name() == ""
+        # When no display_name, first_name, or last_name, a neutral label
+        assert user_no_names.get_visible_name() == "Member"
