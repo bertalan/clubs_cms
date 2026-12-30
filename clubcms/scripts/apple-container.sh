@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Run the ClubCMS dev stack on Apple's `container` framework.
+# Run the ClubCMS dev stack on Apple's `container` framework. Use dev.sh, whose
+# commands work with Docker too and which calls this script.
 #
 # Mirrors docker-compose.yml, which `container` cannot read. Containers do not
 # resolve each other by name here, so the web container gets the database IP;
@@ -20,7 +21,8 @@ STATIC_VOLUME=clubcms-static
 MEDIA_VOLUME=clubcms-media
 DB_IMAGE=docker.io/library/postgres:16-alpine
 PORT="${CLUBCMS_PORT:-8888}"
-BUILD_FILES=(Dockerfile requirements.txt requirements.lock entrypoint.sh)
+BUILD_FILES=(Dockerfile requirements{-dev,}.txt requirements{-dev,}.lock entrypoint.sh)
+DEV="bash scripts/dev.sh" # for the messages
 
 usage() {
     cat <<EOF
@@ -31,6 +33,9 @@ Usage: $(basename "$0") <command>
   status         Show the containers
   logs           Follow the web container logs
   manage <args>  Run manage.py, e.g. "manage migrate"
+  exec <args>    Run a command in the web container
+  prepare        Start only the database, and print what one more container needs
+                 to use it: network, image and database address
 
 Set CLUBCMS_PORT to use a port other than 8888.
 EOF
@@ -61,7 +66,7 @@ build_image() {
     local context="$HOME/Library/Caches/clubcms-build" file
     mkdir -p "$context"
     for file in "${BUILD_FILES[@]}"; do cp "$PROJECT_DIR/$file" "$context/"; done
-    container build -t "$1" "$context"
+    container build --target dev -t "$1" "$context"
 }
 
 start_db() {
@@ -94,16 +99,13 @@ start_db() {
 }
 
 start_web() {
-    local image="$1" db_ip database_url current port
-    db_ip="$(inspect $DB '.status.networks[0].ipv4Address')"
-    db_ip="${db_ip%%/*}"
-    [ -n "$db_ip" ] || die "could not find the IP address of $DB"
-    database_url="postgres://postgres:postgres@$db_ip:5432/clubcms"
+    local database_url current port
+    database_url="postgres://postgres:postgres@$DB_IP:5432/clubcms"
 
     current="$(state $WEB)"
     port="$(inspect $WEB '.configuration.publishedPorts[0].hostPort')"
     if [ "$current" = running ] &&
-        [ "$(inspect $WEB '.configuration.image.reference')" = "$image" ] &&
+        [ "$(inspect $WEB '.configuration.image.reference')" = "$IMAGE" ] &&
         [ "$port" = "$PORT" ] &&
         inspect $WEB '.configuration.initProcess.environment[]' | grep -qxF "DATABASE_URL=$database_url"; then
         return
@@ -112,14 +114,14 @@ start_web() {
     # Check the port before touching the current container, which may itself hold it.
     if ! { [ "$current" = running ] && [ "$port" = "$PORT" ]; } &&
         lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
-        die "port $PORT is already in use. Try: CLUBCMS_PORT=8889 $0 up"
+        die "port $PORT is already in use. Try: CLUBCMS_PORT=8889 $DEV up"
     fi
 
     # Safe to recreate: code, static files and media are all mounted.
     if [ "$current" = running ]; then container stop $WEB >/dev/null; fi
     if [ -n "$current" ]; then container rm $WEB >/dev/null; fi
 
-    echo "Starting web (database at $db_ip)..."
+    echo "Starting web (database at $DB_IP)..."
     container run -d --name $WEB --network $NETWORK \
         -p "127.0.0.1:$PORT:8888" \
         -v "$PROJECT_DIR:/app" \
@@ -128,7 +130,7 @@ start_web() {
         -e DJANGO_SETTINGS_MODULE=clubcms.settings.dev \
         -e DATABASE_URL="$database_url" \
         -e SECRET_KEY=django-insecure-dev-only-key-do-not-use-in-production \
-        "$image" python manage.py runserver 0.0.0.0:8888 >/dev/null
+        "$IMAGE" python manage.py runserver 0.0.0.0:8888 >/dev/null
 }
 
 wait_for_site() {
@@ -142,28 +144,36 @@ wait_for_site() {
     die "the site is not responding (last log lines above)"
 }
 
-up() {
-    local image new_database=
+# What the site and the tests both need. Sets IMAGE, DB_IP and NEW_DATABASE.
+prepare() {
     container system status >/dev/null 2>&1 || container system start
 
-    container volume inspect $PG_VOLUME >/dev/null 2>&1 || new_database=1
+    NEW_DATABASE=
+    container volume inspect $PG_VOLUME >/dev/null 2>&1 || NEW_DATABASE=1
     ensure network $NETWORK
     ensure volume $PG_VOLUME
-    ensure volume $STATIC_VOLUME
-    ensure volume $MEDIA_VOLUME
 
-    image="$WEB:$(image_tag)"
-    container image inspect "$image" >/dev/null 2>&1 || build_image "$image"
+    IMAGE="$WEB:$(image_tag)"
+    container image inspect "$IMAGE" >/dev/null 2>&1 || build_image "$IMAGE"
 
     start_db
-    start_web "$image"
+    DB_IP="$(inspect $DB '.status.networks[0].ipv4Address')"
+    DB_IP="${DB_IP%%/*}"
+    [ -n "$DB_IP" ] || die "could not find the IP address of $DB"
+}
+
+up() {
+    prepare
+    ensure volume $STATIC_VOLUME
+    ensure volume $MEDIA_VOLUME
+    start_web
     wait_for_site
 
     echo "ClubCMS is running: http://localhost:$PORT/"
-    if [ -n "$new_database" ]; then
+    if [ -n "$NEW_DATABASE" ]; then
         echo "The database is empty. For demo content (downloads photos):"
-        echo "  $0 manage load_demo --lang it --primary --flush --apply"
-        echo "  $0 manage load_demo --lang en"
+        echo "  $DEV manage load_demo --lang it --primary --flush --apply"
+        echo "  $DEV manage load_demo --lang en --apply"
     fi
 }
 
@@ -174,12 +184,12 @@ stop() {
     done
 }
 
-manage() {
-    [ "$(state $WEB)" = running ] || die "the site is not running. Start it with: $0 up"
+in_web() {
+    [ "$(state $WEB)" = running ] || die "the site is not running. Start it with: $DEV up"
     if [ -t 0 ] && [ -t 1 ]; then
-        container exec -it $WEB python manage.py "$@"
+        container exec -it $WEB "$@"
     else
-        container exec -i $WEB python manage.py "$@"
+        container exec -i $WEB "$@"
     fi
 }
 
@@ -191,7 +201,9 @@ case "${1:-}" in
     stop) stop ;;
     status) container ls -a | grep -E "^(ID|$DB|$WEB) " || true ;;
     logs) container logs -f $WEB ;;
-    manage) shift; manage "$@" ;;
+    manage) shift; in_web python manage.py "$@" ;;
+    exec) shift; in_web "$@" ;;
+    prepare) prepare >&2; echo "$NETWORK $IMAGE $DB_IP" ;;
     -h | --help | help) usage ;;
     *) usage >&2; exit 1 ;;
 esac

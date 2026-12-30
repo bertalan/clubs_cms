@@ -8,6 +8,7 @@ read by ``load_demo --lang en``.
 """
 import json
 
+from apps.core.demo.photos import credits_body
 from apps.core.demo.schema import TRANSLATION_KEYS as TK
 
 # ---------------------------------------------------------------------------
@@ -58,6 +59,53 @@ def _faq_block(title, items):
 
 
 # ---------------------------------------------------------------------------
+# Photos: what each one shows, for who cannot see it. The files are in photos/
+# ---------------------------------------------------------------------------
+
+IMAGES = [
+    {"key": "hero_homepage", "description": "Mountain road with many hairpin bends on a green slope, under low clouds"},
+    {"key": "hero_about", "description": "Motorcycles parked in a row on an open space in the mountains, with some riders in helmets and wooded slopes behind"},
+    {"key": "hero_contact", "description": "Motorcycles parked by the road on a lakefront, opposite a restaurant"},
+    {"key": "event_mandello", "description": "Lake Como between the mountains in the evening light, seen from above"},
+    {"key": "event_pisa", "description": "Motorcycles parked along both sides of a village street, under the trees"},
+    {"key": "event_orobie", "description": "A motorcyclist on a bend of a mountain road, among fir trees and autumn woods"},
+    {"key": "event_franciacorta", "description": "Rider with a green, white and red helmet, leaning into a bend on a red sports motorcycle"},
+    {"key": "event_children", "description": "Motorcyclists in a city street, some dressed for Christmas and some in yellow shirts, on decorated bikes"},
+    {"key": "event_garda", "description": "Tiled roofs of a village on Lake Garda, below a rocky mountain"},
+    {"key": "news_mandello", "description": "Red Moto Guzzi V50 with a fairing, hard cases and a helmet on the rack, parked near other motorcycles"},
+    {"key": "news_pisa", "description": "Old red scooter on a stone pavement, next to a green railing"},
+    {"key": "news_bayern", "description": "Five motorcyclists one behind the other on a bend, among hills of dry grass"},
+    {"key": "news_officina", "description": "Spanners of many sizes hanging from hooks on a metal wall"},
+    {"key": "news_manutenzione", "description": "Two hands with a screwdriver at work on a motorcycle"},
+    {"key": "news_assemblea", "description": "Empty meeting room with rows of wooden tables and brown chairs"},
+    {"key": "partner_bgmoto", "description": "Photographer with a long lens, seen from above on a cobbled street"},
+    {"key": "member_marco", "description": "Drawing of a person in a closed red helmet with a white stripe"},
+    {"key": "member_giulia", "description": "Drawing of a person in a closed white and green helmet"},
+    {"key": "member_alessandro", "description": "Drawing of a person in an orange helmet, with goggles and a dark scarf over the face"},
+    {"key": "member_chiara", "description": "Drawing of a person in a closed blue helmet with a yellow stripe"},
+    {"key": "member_roberto", "description": "Drawing of a person in a dark green helmet, with goggles and a light scarf over the face"},
+]
+
+# The words of the page with the credits. Authors and licences are in photos/credits.csv
+CREDITS_WORDS = {
+    "asked": "Photos under Creative Commons licences",
+    "author": "Author",
+    "licence": "Licence",
+    "source": "Original",
+    "changes": "Changes: cropped and resized",
+    "free": "Photos in the public domain",
+    "by": "by",
+    "Public domain, released by the author": "released by the author",
+    "drawings": "Portraits of the members",
+    "drawings_text": (
+        "The portraits are drawings that Claude made for this site, under the {licence}. "
+        "They show no real person: the members of this demo are invented."
+    ),
+    "MIT": "MIT licence",
+}
+
+
+# ---------------------------------------------------------------------------
 # DATA
 # ---------------------------------------------------------------------------
 
@@ -71,6 +119,7 @@ DATA = {
         # Slug references used by the loader for image assignment
         "slug_about": "about-us",
         "slug_contact": "contact",
+        "slug_photo_credits": "photo-credits",
         "slug_event_mandello": "season-opener-mandello",
         "slug_event_pisa": "moto-lands-pisa-rally",
         "slug_event_orobie": "orobie-tour",
@@ -173,7 +222,7 @@ DATA = {
         {
             "title": "Moto Club Aquile Rosse announces the new events calendar",
             "pub_date": "-12",
-            "body": "<p>Moto Club Aquile Rosse ASD of Bergamo has presented the official events calendar for the new season, featuring over 50 appointments including rallies, tours, track days and charitable initiatives.</p><p>Press contact: press@aquilerosse.it</p>",
+            "body": "<p>Moto Club Aquile Rosse ASD of Bergamo has presented the official events calendar for the new season, featuring over 50 appointments including rallies, tours, track days and charitable initiatives.</p><p>Press contact: press@example.com</p>",
             "is_archived": False,
         },
         {
@@ -208,29 +257,7 @@ DATA = {
     # ==================================================================
     # IMAGES
     # ==================================================================
-    "images": [
-        {"key": "hero_homepage",      "width": 1920, "height": 1080, "keywords": "motorcycle,road",            "description": "Hero homepage"},
-        {"key": "hero_about",         "width": 1920, "height": 800,  "keywords": "motorcycle,group,riders",    "description": "About page cover"},
-        {"key": "hero_contact",       "width": 1920, "height": 600,  "keywords": "motorcycle,garage,workshop", "description": "Contact page hero"},
-        {"key": "event_mandello",     "width": 800,  "height": 600,  "keywords": "motorcycle,lake",            "description": "Event Mandello"},
-        {"key": "event_pisa",         "width": 800,  "height": 600,  "keywords": "motorcycle,tuscany",         "description": "Event Pisa"},
-        {"key": "event_orobie",       "width": 800,  "height": 600,  "keywords": "motorcycle,mountains",       "description": "Event Orobie"},
-        {"key": "event_franciacorta", "width": 800,  "height": 600,  "keywords": "motorcycle,racetrack",       "description": "Event Franciacorta"},
-        {"key": "event_children",     "width": 800,  "height": 600,  "keywords": "motorcycle,charity",         "description": "Event Ride for Children"},
-        {"key": "event_garda",        "width": 800,  "height": 600,  "keywords": "motorcycle,lake,garda",      "description": "Event Moto Rally Garda"},
-        {"key": "news_mandello",      "width": 800,  "height": 600,  "keywords": "motorcycle,rally",           "description": "News Season Opener"},
-        {"key": "news_pisa",          "width": 800,  "height": 600,  "keywords": "motorcycle,italy",           "description": "News MotoLands Pisa"},
-        {"key": "news_bayern",        "width": 800,  "height": 600,  "keywords": "motorcycle,germany",         "description": "News Bayern Treffen"},
-        {"key": "news_officina",      "width": 800,  "height": 600,  "keywords": "motorcycle,workshop",        "description": "News Workshop"},
-        {"key": "news_manutenzione",  "width": 800,  "height": 600,  "keywords": "motorcycle,engine,repair",   "description": "News Seasonal Prep"},
-        {"key": "news_assemblea",     "width": 800,  "height": 600,  "keywords": "meeting,people",             "description": "News Assembly"},
-        {"key": "partner_bgmoto",     "width": 1200, "height": 500,  "keywords": "motorcycle,magazine",        "description": "Bergamo Moto Magazine"},
-        {"key": "member_marco",       "width": 400,  "height": 400,  "keywords": "biker,man,portrait",         "description": "Marco Bianchi"},
-        {"key": "member_giulia",      "width": 400,  "height": 400,  "keywords": "biker,woman,portrait",       "description": "Giulia Ferrara"},
-        {"key": "member_alessandro",  "width": 400,  "height": 400,  "keywords": "motorcyclist,man",           "description": "Alessandro Rossi"},
-        {"key": "member_chiara",      "width": 400,  "height": 400,  "keywords": "motorcyclist,woman",         "description": "Chiara Fontana"},
-        {"key": "member_roberto",     "width": 400,  "height": 400,  "keywords": "biker,man,helmet",           "description": "Roberto Colombo"},
-    ],
+    "images": IMAGES,
 
     # ==================================================================
     # PLACE TAGS
@@ -627,8 +654,6 @@ DATA = {
                 "intro": "<p>Have questions? Want to know more about the club? Get in touch!</p>",
                 "form_title": "Send Us a Message",
                 "success_message": "<p>Thank you for your message! We will reply within 48 hours.</p>",
-                "captcha_enabled": True,
-                "captcha_provider": "honeypot",
                 "membership_title": "Become a Member",
                 "membership_description": "Join our community of over 250 motorcyclists. Access to all events, partner discounts, insurance and roadside assistance included.",
                 "membership_price": "Annual fee \u20ac80",
@@ -645,7 +670,7 @@ DATA = {
             "title": "Privacy Policy",
             "fields": {
                 "last_updated": "0",
-                "body": [_rt("<h2>Privacy Notice</h2><p>Pursuant to Regulation (EU) 2016/679 (GDPR), Moto Club Aquile Rosse ASD, acting as Data Controller, informs you that personal data collected through this website will be processed in accordance with applicable legislation.</p><h3>Data Collected</h3><p>First name, last name, email address, telephone number (optional) and browsing data.</p><h3>Purposes</h3><ul><li>Managing club memberships</li><li>Organising events and communications</li><li>Legal compliance</li></ul><h3>Your Rights</h3><p>Access, rectification, erasure and portability: privacy@aquilerosse.it</p>")],
+                "body": [_rt("<h2>Privacy Notice</h2><p>Pursuant to Regulation (EU) 2016/679 (GDPR), Moto Club Aquile Rosse ASD, acting as Data Controller, informs you that personal data collected through this website will be processed in accordance with applicable legislation.</p><h3>Data Collected</h3><p>First name, last name, email address, telephone number (optional) and browsing data.</p><h3>Purposes</h3><ul><li>Managing club memberships</li><li>Organising events and communications</li><li>Legal compliance</li></ul><h3>Your Rights</h3><p>Access, rectification, erasure and portability: privacy@example.com</p>")],
             },
         },
 
@@ -662,6 +687,19 @@ DATA = {
             },
         },
 
+        # ---- Photo credits ----
+        {
+            "slug": "photo-credits",
+            "page_type": "transparency",
+            "parent_slug": "home",
+            "translation_key": TK["photo_credits"],
+            "title": "Photo Credits",
+            "fields": {
+                "intro": "<p>The photos of this site are by authors who let everybody use them. We cropped and resized them to fit the pages.</p>",
+                "body": credits_body(IMAGES, CREDITS_WORDS),
+            },
+        },
+
         # ---- Press ----
         {
             "slug": "press",
@@ -671,7 +709,7 @@ DATA = {
             "title": "Press Room",
             "fields": {
                 "intro": "<p>Press materials and media contacts.</p>",
-                "press_email": "press@aquilerosse.it",
+                "press_email": "press@example.com",
                 "press_phone": "+39 035 123 4568",
                 "press_contact": "Elena Rizzo \u2013 Communications Manager",
                 "body": [_rt("<p>For press enquiries, interviews or photographic material please contact the club communications office.</p>")],
@@ -818,7 +856,7 @@ DATA = {
                 "intro": "Multi-brand service centre and official technical partner of the club.",
                 "category": "technical-partner",
                 "website": "https://www.example.com/officina-moto-bg",
-                "email": "info@officinamotobg.it",
+                "email": "officina-moto-bg@example.com",
                 "phone": "+39 035 987 6543",
                 "address": "Via Seriate 42\n24124 Bergamo",
                 "contact_city": "Bergamo",
@@ -840,7 +878,7 @@ DATA = {
                 "intro": "Official motorcycle dealership and main sponsor of the club.",
                 "category": "main-sponsor",
                 "website": "https://www.example.com/concessionaria-lecco",
-                "email": "info@motorlecco.it",
+                "email": "concessionaria-lecco@example.com",
                 "phone": "+39 0341 123 456",
                 "address": "Corso Matteotti 15\n23900 Lecco",
                 "contact_city": "Lecco",
@@ -862,7 +900,7 @@ DATA = {
                 "intro": "Online magazine dedicated to motorcycling in Bergamo and Lombardy.",
                 "category": "media-partner",
                 "website": "https://www.example.com/bg-moto-mag",
-                "email": "editorial@bgmotomag.it",
+                "email": "bg-moto-mag@example.com",
                 "contact_city": "Bergamo",
                 "is_featured": False,
                 "show_on_homepage": True,
@@ -1046,6 +1084,7 @@ DATA = {
         {"label": "Events",       "link_page_slug": "events",       "link_url": "", "sort_order": 2},
         {"label": "Privacy",      "link_page_slug": "privacy",      "link_url": "", "sort_order": 3},
         {"label": "Transparency", "link_page_slug": "transparency", "link_url": "", "sort_order": 4},
+        {"label": "Photo Credits", "link_page_slug": "photo-credits", "link_url": "", "sort_order": 5},
     ],
 
     "footer_social_links": [
@@ -1063,7 +1102,7 @@ DATA = {
         "description": "Official website of Moto Club Aquile Rosse ASD of Bergamo. Rallies, tours, track days and charity events for motorcyclists of all makes.",
         "theme": "velocity",
         "phone": "+39 035 123 4567",
-        "email": "info@aquilerosse.it",
+        "email": "info@example.com",
         "address": "Via Borgo Palazzo 22\n24121 Bergamo (BG)\nItaly",
         "hours": "Wed/Fri 20:30-23:00, Sat 15:00-18:00",
         "facebook_url": "https://www.facebook.com/motoclubaquilerosse",

@@ -57,6 +57,7 @@ class FederatedClubViewSet(SnippetViewSet):
     """Admin interface for managing partner clubs."""
 
     model = FederatedClub
+    edit_template_name = "admin/federation/federatedclub_edit.html"
     icon = "globe"
     menu_label = _("Partner Clubs")
     menu_order = 100

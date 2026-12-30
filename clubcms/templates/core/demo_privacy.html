@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "What this demo site records" %} | {{ block.super }}{% endblock %}
+
+{% block content %}
+<article class="container demo-privacy">
+    <h1>{% trans "What this demo site records" %}</h1>
+    <p>{% trans "This site shows a program for motorcycle clubs. The club, its members and its events are invented." %}</p>
+
+    <h2>{% trans "What you write" %}</h2>
+    <p>{% trans "The site keeps what you write and the files you send, like the site of a real club. The other visitors can read some of it, because all of you use the same demo member. Do not write real names, addresses or passwords." %}</p>
+    {% if demo_next_run %}
+    <p>{% blocktrans trimmed count minutes=demo_minutes %}
+        Every {{ minutes }} minute the site deletes everything and loads the demo again. The program makes no copy before that.
+    {% plural %}
+        Every {{ minutes }} minutes the site deletes everything and loads the demo again. The program makes no copy before that.
+    {% endblocktrans %}</p>
+    {% else %}
+    <p>{% trans "It stays until the person who runs this site loads the demo again, and nobody can say now when that is." %}</p>
+    {% endif %}
+
+    <h2>{% trans "Cookies and addresses" %}</h2>
+    <p>{% trans "The site sets cookies for your login, for the safety of the forms and for the language. Your browser also remembers the theme that you choose." %}</p>
+    <p>{% trans "When you send a form the site notes your IP address, to stop people who send too many. These notes are deleted together with what you write." %}</p>
+    <p>{% trans "The pages load some files, such as icons and maps, from the servers of others, which see your IP address." %}</p>
+
+    <h2>{% trans "What this program cannot delete" %}</h2>
+    <p>{% trans "The server that hosts the site can keep logs with your IP address and the pages that you open, and backup copies. They are outside this program, so a reload does not delete them. Ask the person who runs the site how long they stay." %}</p>
+
+    <h2>{% trans "Whom to ask" %}</h2>
+    {% if contact %}
+    <p>{% trans "This site is run by:" %} {{ contact|urlize }}</p>
+    {% else %}
+    <p>{% trans "The person who runs this site has not given a contact yet." %}</p>
+    {% endif %}
+</article>
+{% endblock %}

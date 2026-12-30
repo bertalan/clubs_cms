@@ -333,7 +333,9 @@ class MutualAidPage(RoutablePageMixin, Page):
         User = get_user_model()
 
         if not self._is_active_member(request.user):
-            return HttpResponseForbidden("Active membership required")
+            return HttpResponseForbidden(
+                _("Access denied. Active membership is required.")
+            )
 
         helper = get_object_or_404(User, pk=pk, aid_available=True, is_active=True)
 
@@ -350,10 +352,12 @@ class MutualAidPage(RoutablePageMixin, Page):
 
                     create_notification(
                         notification_type="mutual_aid_request",
-                        title=f"New aid request from {aid_request.requester_name}",
-                        body=(
-                            f"{aid_request.requester_name} needs help: "
-                            f"{aid_request.get_issue_type_display()}"
+                        title=lambda: _("New aid request from {name}").format(
+                            name=aid_request.requester_name
+                        ),
+                        body=lambda: _("{name} needs help: {issue}").format(
+                            name=aid_request.requester_name,
+                            issue=aid_request.get_issue_type_display(),
                         ),
                         url=self.url + self.reverse_subpage(
                             "helper_detail", kwargs={"pk": helper.pk}
@@ -404,7 +408,7 @@ class MutualAidPage(RoutablePageMixin, Page):
 
         federated_access_id = request.session.get("federated_access_id")
         if not federated_access_id:
-            return HttpResponseForbidden("Federation access required")
+            return HttpResponseForbidden(_("Federation access required"))
 
         try:
             access = FederatedAidAccess.objects.get(
@@ -413,10 +417,10 @@ class MutualAidPage(RoutablePageMixin, Page):
                 access_level="contact",
             )
         except FederatedAidAccess.DoesNotExist:
-            return HttpResponseForbidden("Invalid federation access")
+            return HttpResponseForbidden(_("Invalid federation access"))
 
         if access.expires_at and access.expires_at < timezone.now():
-            return HttpResponseForbidden("Federation access has expired")
+            return HttpResponseForbidden(_("Federation access has expired"))
 
         helper = get_object_or_404(User, pk=pk, aid_available=True, is_active=True)
 
@@ -453,15 +457,15 @@ class MutualAidPage(RoutablePageMixin, Page):
         if request.method == "POST":
             federated_access_id = request.session.get("federated_access_id")
             if not federated_access_id:
-                return HttpResponseForbidden("Federation access required")
+                return HttpResponseForbidden(_("Federation access required"))
 
             try:
                 access = FederatedAidAccess.objects.get(pk=federated_access_id)
             except FederatedAidAccess.DoesNotExist:
-                return HttpResponseForbidden("Invalid federation access")
+                return HttpResponseForbidden(_("Invalid federation access"))
 
             if access.expires_at and access.expires_at < timezone.now():
-                return HttpResponseForbidden("Federation access has expired")
+                return HttpResponseForbidden(_("Federation access has expired"))
 
             message_text = request.POST.get("message", "").strip()[:1000]
 
@@ -482,11 +486,13 @@ class MutualAidPage(RoutablePageMixin, Page):
                     admins = User.objects.filter(is_staff=True, is_active=True)
                     create_notification(
                         notification_type="aid_request",
-                        title="New federation access request",
-                        body=(
-                            f"{access.external_display_name} from "
-                            f"{access.source_club.name} is requesting "
-                            f"access to the mutual aid directory."
+                        title=_("New federation access request"),
+                        body=lambda: _(
+                            "{name} from {club} asks for access to the mutual aid"
+                            " directory."
+                        ).format(
+                            name=access.external_display_name,
+                            club=access.source_club.name,
                         ),
                         url="/admin/",
                         recipients=admins,

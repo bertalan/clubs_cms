@@ -23,11 +23,6 @@ class CardActionsPanel(Panel):
 
             if instance and instance.pk:
                 context["instance"] = instance
-                context["issue_url"] = reverse("members_issue_card", args=[instance.pk])
-                context["renew_url"] = reverse("members_renew_card", args=[instance.pk])
-                context["suspend_url"] = reverse("members_suspend_card", args=[instance.pk])
-                context["reactivate_url"] = reverse("members_reactivate_card", args=[instance.pk])
-                context["terminate_url"] = reverse("members_terminate_card", args=[instance.pk])
                 context["has_card"] = bool(instance.card_number)
                 context["is_active"] = instance.is_active_member
                 context["card_number"] = instance.card_number
@@ -93,8 +88,6 @@ class RequestActionsPanel(Panel):
 
             if instance and instance.pk:
                 context["instance"] = instance
-                context["approve_url"] = reverse("members_approve_request", args=[instance.pk])
-                context["reject_url"] = reverse("members_reject_request", args=[instance.pk])
                 context["is_pending"] = instance.status == "pending"
                 context["status"] = instance.status
                 context["status_display"] = instance.get_status_display()

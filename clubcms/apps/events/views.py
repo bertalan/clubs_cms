@@ -16,6 +16,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.decorators import method_decorator
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
@@ -25,9 +26,8 @@ try:
 except ImportError:
     stripe_lib = None
 
-from apps.core.page_access import visible_pages
-from apps.events.models import EventFavorite, EventRegistration
-from apps.events.utils import generate_ics
+from apps.events.models import EventRegistration
+from apps.events.utils import favorite_events, generate_ics, one_per_event
 
 logger = logging.getLogger(__name__)
 
@@ -63,8 +63,6 @@ class MyEventsICSView(View):
     """
 
     def get(self, request):
-        from apps.website.models.pages import EventDetailPage
-
         # Authenticate via token
         uid = request.GET.get("uid")
         token = request.GET.get("token")
@@ -89,18 +87,7 @@ class MyEventsICSView(View):
             # The privacy settings of the events are checked against the owner.
             request.user = user
 
-        # Get all favorite events for this user
-        favorites = (
-            EventFavorite.objects.filter(
-                user=user,
-                event__in=visible_pages(EventDetailPage.objects.all(), request),
-            )
-            .select_related("event")
-            .order_by("event__start_date")
-        )
-        events = [fav.event for fav in favorites if fav.event.start_date]
-
-        ics_content = generate_ics(events)
+        ics_content = generate_ics(favorite_events(user, request))
         response = HttpResponse(ics_content, content_type="text/calendar")
         response["Content-Disposition"] = 'inline; filename="my-events.ics"'
         return response
@@ -129,7 +116,9 @@ class AllEventsICSView(View):
         )
 
         cal_name = str(_("All Upcoming Events"))
-        ics_content = generate_ics(events, cal_name=cal_name)
+        ics_content = generate_ics(
+            one_per_event(events, get_language()), cal_name=cal_name
+        )
         response = HttpResponse(ics_content, content_type="text/calendar")
         response["Content-Disposition"] = 'inline; filename="events.ics"'
         return response
@@ -145,8 +134,8 @@ class StripeWebhookView(View):
     """
     Handle Stripe webhook events.
 
-    Verifies the webhook signature and processes checkout.session.completed
-    events to mark registrations as paid.
+    Verifies the webhook signature and writes down the payment of each
+    checkout.session.completed event.
     """
 
     def post(self, request):
@@ -173,26 +162,9 @@ class StripeWebhookView(View):
             return HttpResponse(status=400)
 
         if event["type"] == "checkout.session.completed":
-            session = event["data"]["object"]
-            session_id = session["id"]
+            from apps.events.payment import record_stripe_payment
 
-            try:
-                registration = EventRegistration.objects.get(
-                    payment_session_id=session_id,
-                    payment_provider="stripe",
-                )
-                if registration.payment_status != "paid":
-                    registration.payment_status = "paid"
-                    # StripeObject has no .get() since stripe 15
-                    registration.payment_id = getattr(session, "payment_intent", None) or ""
-                    registration.save(
-                        update_fields=["payment_status", "payment_id"]
-                    )
-            except EventRegistration.DoesNotExist:
-                logger.warning(
-                    "Stripe webhook: no registration found for session %s",
-                    session_id,
-                )
+            record_stripe_payment(event["data"]["object"])
 
         return HttpResponse(status=200)
 
@@ -215,6 +187,11 @@ class PayPalReturnView(LoginRequiredMixin, View):
             EventRegistration, pk=pk, user=request.user,
         )
 
+        from apps.events.payment import (
+            capture_paypal_order,
+            is_online,
+            record_payment,
+        )
         from apps.events.utils import events_area_url
 
         if registration.payment_status == "paid":
@@ -223,10 +200,12 @@ class PayPalReturnView(LoginRequiredMixin, View):
         if (
             registration.payment_provider != "paypal"
             or not registration.payment_session_id
+            or not registration.holds_seats
+            or not is_online(registration.event)
         ):
+            # The money moves only with the capture: nothing to give back.
             return redirect(events_area_url("payment_cancel", args=[pk]))
 
-        from apps.events.payment import capture_paypal_order
         from apps.website.models.settings import PaymentSettings
 
         payment_settings = PaymentSettings.for_request(request)
@@ -236,10 +215,13 @@ class PayPalReturnView(LoginRequiredMixin, View):
                 registration.payment_session_id, payment_settings
             )
             if capture_result["status"] == "COMPLETED":
-                registration.payment_status = "paid"
-                registration.payment_id = capture_result["id"]
-                registration.save(
-                    update_fields=["payment_status", "payment_id"]
+                record_payment(
+                    "paypal",
+                    registration.payment_session_id,
+                    capture_result["id"],
+                    registration_pk=registration.pk,
+                    amount=registration.payment_amount,
+                    event_title=registration.event.title,
                 )
                 return redirect(
                     events_area_url("payment_success", args=[pk])

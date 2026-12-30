@@ -22,6 +22,61 @@ a price tier is marked as the deadline, it wins over the date written on the eve
 
 Users can cancel until the event starts.
 
+## Places
+
+The limit of an event counts people. The registrant, each guest and the passenger take one
+place each, in the statuses Registered and Confirmed. The code is
+`EventRegistration.seats` and the query set in
+[`models.py`](../../clubcms/apps/events/models.py): use it everywhere places are counted.
+
+- A registration larger than the places left goes on the waiting list. It pays nothing until
+  it gets a place.
+- A registration larger than the whole event is refused.
+- When a registration is cancelled, its places go to the waiting list in order of
+  registration. A group that does not fit yet keeps its turn, and the places go to those
+  after it.
+- An event can be over its limit, for example with registrations made before the guests
+  counted. Everyone keeps the place, and nobody is added until enough places are free.
+- Staff can go over the limit in the admin: the form warns them and saves. Only the public
+  form refuses.
+- However staff cancel a registration, in its form, by deleting it or on the page of an
+  overdue transfer, the person gets a message and the places go to the waiting list. Fewer
+  guests, or a deleted account, free places too. The code is in
+  [`cancellations.py`](../../clubcms/apps/events/cancellations.py).
+
+A full event is closed, so nobody can join its waiting list.
+
+## Languages
+
+An event has a page for each language, and it is still one event. The registrations made
+from all the pages share the places and the waiting list, and each person registers once.
+A registration keeps the page the person used. Search and count with
+`EventRegistration.objects.of_event(page)`, never with `event=page` or
+`page.registrations`.
+
+One page is the original: the one the others were translated from. Without a record in
+wagtail-localize it is the page in the default language. The original decides for every
+language:
+
+- the start and the end;
+- if registration is open, and until when;
+- the limit of places;
+- the fees, the discounts and the price tiers.
+
+wagtail-localize copies these fields to the translations and does not let translators
+change them. The copy happens only when staff update the translations, and a page detached
+from its original keeps its own values. The site then uses the values of the original on the
+event page, in the registration form, in the price, in the messages and in the calendars.
+The lists of events and the search show and order by the date saved on each page: after a
+change of date, update the translations.
+
+A favourite, the calendars, the RSS feed and the list sent to partner clubs also have each
+event once. Calendars and feed use the language of the visitor, partners receive the
+original.
+
+Removing the page in one language moves its registrations to the original. They are deleted
+with the last page of the event.
+
 ## Price
 
 The final price starts from the base fee of the event:
@@ -43,9 +98,18 @@ register the webhook.
 - A card or PayPal payment counts as paid only after the provider confirms it to the server.
   The page the browser returns to is never the proof.
 - For a bank transfer, the site shows the account details and a reference. Staff check the
-  bank account and set the payment status in the admin.
+  bank account and mark the transfer as received in the admin.
+- A transfer that does not arrive in time cancels nothing. Staff get one notice and decide.
+  The people keep their places until then, because the transfer may be on its way. The code
+  is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
+- A payment never gives or gives back a place. If it arrives for a registration that is
+  cancelled, deleted, already paid or for an event that is offline, the site writes it down
+  as a `LatePayment`, and staff get a notice and decide. Every payment goes through
+  `record_payment()` in [`payment.py`](../../clubcms/apps/events/payment.py), which accepts
+  the same payment more than once.
+- When a registration is cancelled, the site closes the Stripe page that is still open for it.
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
-  registration.
+  registration, or press the button in the list of the payments to check.
 
 ## Privacy
 
@@ -53,5 +117,3 @@ register the webhook.
 - The personal calendar contains the favourite events of one user and has a private address.
 - The passenger's name is typed by hand. Staff can link a passenger to a member in the
   admin.
-
-Not complete: the waiting list.

@@ -1,7 +1,8 @@
 # Themes are independent packages
 
-Status: accepted, not implemented yet. Until then the
-[three CSS levels](../architecture.md#styles) apply.
+Status: accepted, the first part is done. Each theme has a manifest: see
+[themes](../themes.md). The pages still use the
+[three CSS levels](../architecture.md#styles).
 
 ## Context
 

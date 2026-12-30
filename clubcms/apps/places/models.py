@@ -11,6 +11,7 @@ from wagtail.models import Orderable, Page
 from wagtail.search import index
 from wagtail.snippets.models import register_snippet
 
+from apps.core.demo.uploads import help_for_files
 from apps.core.page_access import visible_pages
 
 
@@ -414,6 +415,12 @@ class PlaceGalleryImage(Orderable):
 # RoutePage
 # ---------------------------------------------------------------------------
 
+GPX_HELP = _(
+    "Track exported from a GPS device or route planner. Visitors can "
+    "download it from the route page."
+)
+
+
 class RoutePage(Page):
     """Percorso turistico = sequenza ordinata di PlacePage."""
 
@@ -462,10 +469,7 @@ class RoutePage(Page):
         upload_to="routes/gpx/",
         blank=True,
         verbose_name=_("GPX file"),
-        help_text=_(
-            "Track exported from a GPS device or route planner. Visitors can "
-            "download it from the route page."
-        ),
+        help_text=GPX_HELP,
     )
 
     content_panels = Page.content_panels + [
@@ -477,7 +481,7 @@ class RoutePage(Page):
                 FieldPanel("distance_km"),
                 FieldPanel("estimated_duration"),
                 FieldPanel("difficulty"),
-                FieldPanel("gpx_file"),
+                FieldPanel("gpx_file", help_text=help_for_files(GPX_HELP)),
             ],
             heading=_("Route details"),
         ),

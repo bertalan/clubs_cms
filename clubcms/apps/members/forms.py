@@ -10,10 +10,12 @@ Provides forms for:
 """
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms_helpers import _apply_wcag_attrs
+from apps.core.mail import with_email_note
 
 
 # ---------------------------------------------------------------------------
@@ -49,7 +51,7 @@ try:
         )
         newsletter = forms.BooleanField(
             label=_("Subscribe to newsletter"),
-            help_text=_("Receive club news and updates by email."),
+            help_text=with_email_note(_("Receive club news and updates by email.")),
             required=False,
         )
 
@@ -95,12 +97,14 @@ except ImportError:
         )
         email = forms.EmailField(
             label=_("Email"),
-            help_text=_("We will send your login credentials to this address."),
+            help_text=with_email_note(
+                _("We will send your login credentials to this address.")
+            ),
             required=True,
         )
         newsletter = forms.BooleanField(
             label=_("Subscribe to newsletter"),
-            help_text=_("Receive club news and updates by email."),
+            help_text=with_email_note(_("Receive club news and updates by email.")),
             required=False,
         )
 
@@ -223,9 +227,9 @@ class PrivacySettingsForm(forms.ModelForm):
             "show_real_name_to_members": _(
                 "When enabled, active members can see your real first and last name."
             ),
-            "newsletter": _(
+            "newsletter": with_email_note(_(
                 "Receive our periodic newsletter with club news and upcoming events."
-            ),
+            )),
         }
 
     def __init__(self, *args, **kwargs):
@@ -263,7 +267,7 @@ class NotificationPreferencesForm(forms.ModelForm):
         ]
         # Member-facing help, kept here so the model help can address staff.
         help_texts = {
-            "email_notifications": _("Receive notifications via email."),
+            "email_notifications": with_email_note(_("Receive notifications via email.")),
             "push_notifications": _(
                 "Receive push notifications in your browser (requires PWA support)."
             ),
@@ -286,9 +290,9 @@ class NotificationPreferencesForm(forms.ModelForm):
             "partner_event_comments": _(
                 "Comments on partner events you showed interest in."
             ),
-            "digest_frequency": _(
+            "digest_frequency": with_email_note(_(
                 "How often to receive a digest email summarising your notifications."
-            ),
+            )),
         }
 
     def __init__(self, *args, **kwargs):
@@ -304,6 +308,8 @@ class NotificationPreferencesForm(forms.ModelForm):
         self.fields["partner_events"].label = _("Partner events")
         self.fields["partner_event_comments"].label = _("Partner event comments")
         self.fields["digest_frequency"].label = _("Digest frequency")
+        if settings.DEMO_SITE:
+            del self.fields["push_notifications"]
         _apply_wcag_attrs(self)
 
 

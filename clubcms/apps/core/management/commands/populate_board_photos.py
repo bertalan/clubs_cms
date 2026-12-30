@@ -3,6 +3,10 @@ Management command to populate BoardPage members with portrait photos.
 
 Downloads demo portraits, imports them as Wagtail images, and attaches them
 to each member in the team_grid block of the BoardPage.
+
+Usage:
+    python manage.py populate_board_photos            # lists the photos to attach
+    python manage.py populate_board_photos --apply    # downloads and attaches them
 """
 
 import json
@@ -56,10 +60,21 @@ PORTRAITS = [
 class Command(BaseCommand):
     help = "Download portrait photos and attach them to BoardPage team members."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--apply",
+            action="store_true",
+            help="Really do it. Without it the command only lists what it would do.",
+        )
+
     def handle(self, *args, **options):
         board = BoardPage.objects.live().first()
         if not board:
             self.stderr.write(self.style.ERROR("No published BoardPage found."))
+            return
+
+        if not options["apply"]:
+            self._show_plan(board)
             return
 
         # Build a lookup: member name → Wagtail Image pk
@@ -127,3 +142,22 @@ class Command(BaseCommand):
         board.save()
         board.save_revision().publish()
         self.stdout.write(self.style.SUCCESS("✓ BoardPage updated and published with member photos."))
+
+    def _show_plan(self, board):
+        """The members that would get a photo. It only reads."""
+        without_photo = {
+            member.get("name")
+            for block in board.body.raw_data
+            if block["type"] == "team_grid"
+            for member in block["value"]["members"]
+            if not member.get("photo")
+        }
+        names = [entry["name"] for entry in PORTRAITS if entry["name"] in without_photo]
+        if not names:
+            self.stdout.write("Nothing to do: no member of the demo is without a photo.")
+            return
+        there = set(Image.objects.filter(title__in=names).values_list("title", flat=True))
+        for name in names:
+            action = "attach the photo" if name in there else "download and attach a photo"
+            self.stdout.write(f"Would {action}: {name}")
+        self.stdout.write("Nothing was changed. To do it, run the command again with --apply.")

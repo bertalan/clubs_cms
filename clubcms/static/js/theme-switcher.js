@@ -1,68 +1,39 @@
 /**
- * Theme Switcher
- * Allows users to preview different themes without server reload.
- * Stores preference in localStorage.
+ * The theme menu of the demo sites (includes/theme_menu.html).
+ *
+ * It changes the stylesheet in this browser only and remembers the choice. Pages
+ * without the menu do not load this file, so an old choice has no effect there.
  */
 (function () {
   'use strict';
 
   const STORAGE_KEY = 'clubcms_theme_preview';
-  const THEMES = ['velocity', 'heritage', 'zen', 'terra', 'tricolore', 'clubs'];
 
-  /**
-   * Get current theme from stylesheet link or default
-   */
-  function getCurrentTheme() {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved && THEMES.includes(saved)) return saved;
+  const select = document.getElementById('theme-switcher-select');
+  const link = document.querySelector('link[href*="/css/themes/"]');
+  if (!select || !link) return;
 
-    const link = document.querySelector('link[href*="/css/themes/"]');
-    if (link) {
-      const match = link.href.match(/\/themes\/([^/]+)\//);
-      if (match && THEMES.includes(match[1])) return match[1];
-    }
-    return 'velocity';
+  // The storage can be blocked by the browser: the menu works without it.
+  function remembered() {
+    try { return window.localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
   }
 
-  /**
-   * Apply theme by swapping CSS file
-   */
-  function applyTheme(theme) {
-    const link = document.querySelector('link[href*="/css/themes/"]');
-    if (!link) return;
-
-    const currentHref = link.href;
-    const newHref = currentHref.replace(/\/themes\/[^/]+\//, `/themes/${theme}/`);
-
-    if (currentHref !== newHref) {
-      link.href = newHref;
-      localStorage.setItem(STORAGE_KEY, theme);
-    }
+  function remember(theme) {
+    try { window.localStorage.setItem(STORAGE_KEY, theme); } catch (e) { /* not kept */ }
   }
 
-  /**
-   * Initialize switcher
-   */
-  function init() {
-    const select = document.getElementById('theme-switcher-select');
-    if (!select) return;
-
-    const current = getCurrentTheme();
-    select.value = current;
-
-    // Apply saved theme on page load
-    applyTheme(current);
-
-    // Handle change
-    select.addEventListener('change', function () {
-      applyTheme(this.value);
-    });
+  function show() {
+    link.href = select.selectedOptions[0].dataset.stylesheet;
   }
 
-  // Run on DOM ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
+  const saved = remembered();
+  if (Array.from(select.options).some((option) => option.value === saved)) {
+    select.value = saved;
+    show();
   }
+
+  select.addEventListener('change', function () {
+    remember(this.value);
+    show();
+  });
 })();

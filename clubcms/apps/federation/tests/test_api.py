@@ -21,6 +21,7 @@ from wagtail.models import Page, PageViewRestriction, Site
 
 import secrets
 
+from apps.factories import translate
 from apps.federation.api.security import sign_request
 from apps.federation.api.views import FederationEventsAPIView, FederationInterestAPIView
 from apps.federation.models import FederatedClub
@@ -213,6 +214,17 @@ class TestEventsAPI(FederationAPIBase):
         headers = signed_headers(self.partner.outbound_key, self.partner.outbound_secret)
         resp = self.client.get(EVENTS_URL, **headers)
         self.assertEqual(resp.status_code, 401)
+
+    def test_an_event_in_two_languages_is_sent_once(self):
+        italian = translate(self.event, "it")
+
+        def ids():
+            resp = self.client.get(EVENTS_URL, **self._sign_headers())
+            return [event["id"] for event in resp.json()["events"]]
+
+        self.assertEqual(ids(), [str(self.event.pk)])
+        self.event.unpublish()
+        self.assertEqual(ids(), [str(italian.pk)])
 
     def test_failed_requests_do_not_use_up_the_quota(self):
         for _ in range(70):

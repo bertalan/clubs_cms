@@ -5,11 +5,22 @@ Provides pricing calculations, ICS calendar generation,
 waitlist promotion logic, and EventsAreaPage URL resolution.
 """
 
+import logging
+from collections import defaultdict
 from datetime import timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
+from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
+from django.utils.formats import number_format
+from django.utils.translation import get_language, override
 from django.utils.translation import gettext_lazy as _
+from wagtail.coreutils import get_supported_content_language_variant
+
+from apps.core.page_access import visible_pages
+
+logger = logging.getLogger(__name__)
 
 # Extra people one registration can bring, not counting the passenger.
 MAX_GUESTS = 20
@@ -41,6 +52,65 @@ def events_area_url(route_name, args=None):
             )
         return page.url + page.reverse_subpage(route_name)
     return "/"
+
+
+# ---------------------------------------------------------------------------
+# The language versions of an event
+# ---------------------------------------------------------------------------
+
+
+def original_version(pages):
+    """
+    Choose the original among the language versions of one event, or None.
+
+    It is the page that wagtail-localize translated into the others. Copies made by
+    code have no record: the default language is then the original, or the oldest page.
+    """
+    pages = list(pages.select_related("locale").order_by("pk"))
+    if len(pages) < 2:
+        return pages[0] if pages else None
+
+    from wagtail_localize.models import Translation
+
+    translated = set(
+        Translation.objects.filter(source__object=pages[0].translation_key).values_list(
+            "target_locale", flat=True
+        )
+    )
+    pages = [page for page in pages if page.locale_id not in translated] or pages
+    default = get_supported_content_language_variant(settings.LANGUAGE_CODE)
+    return next((p for p in pages if p.locale.language_code == default), pages[0])
+
+
+def one_per_event(pages, language=None):
+    """
+    Return one page for each event of the queryset, in the same order.
+
+    The version in *language* or, without one, the original among those in *pages*.
+    """
+    pages = list(pages.select_related("locale"))
+    events = defaultdict(list)
+    for page in pages:
+        events[page.translation_key].append(page)
+
+    chosen = set()
+    for versions in events.values():
+        pks = [page.pk for page in versions if page.locale.language_code == language]
+        if len(versions) > 1 and not pks:
+            all_versions = type(versions[0]).objects.filter(pk__in=[p.pk for p in versions])
+            pks = [original_version(all_versions).pk]
+        chosen.add(pks[0] if pks else versions[0].pk)
+    return [page for page in pages if page.pk in chosen]
+
+
+def favorite_events(user, request):
+    """The events the user saved, from any language, that the request can open."""
+    from apps.events.models import EventFavorite
+    from apps.website.models.pages import EventDetailPage
+
+    saved = EventFavorite.objects.filter(user=user).values("event__translation_key")
+    pages = EventDetailPage.objects.filter(translation_key__in=saved).order_by("start_date")
+    return one_per_event(visible_pages(pages, request), get_language())
 
 
 # ---------------------------------------------------------------------------
@@ -91,46 +161,114 @@ def calculate_current_tier(event_page):
 # ---------------------------------------------------------------------------
 
 
+def _percent(value):
+    """A discount from 0 to 100, also if the stored number is older than the limits."""
+    return max(0, min(value or 0, 100))
+
+
+def _discounted(amount, percent):
+    """Take a percentage off, rounded to the cent: what is shown is what is paid."""
+    price = amount * (100 - _percent(percent)) / Decimal(100)
+    return price.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _early_bird_discount(event_page):
+    """Return the early-bird percentage, 0 once its deadline has passed."""
+    deadline = getattr(event_page, "early_bird_deadline", None)
+    if not deadline or timezone.now() > deadline:
+        return 0
+    return _percent(getattr(event_page, "early_bird_discount", 0))
+
+
 def calculate_price(event_page, user=None):
     """
-    Calculate the final price for an event registration.
+    Calculate the price of an event for this user (None for a guest).
 
-    Applies the active tier discount first, then the member discount
-    on the remaining amount.  Discounts are capped at 100%.
+    The only place where the price is computed: the event page, the
+    registration form, the stored amount and the emails all use it.
+
+    The early bird and the pricing tier are both discounts on time, so they
+    do not add up: the higher one applies.  The member discount is added to
+    it.  Discounts are capped at 100%.
+
+    The price is the same in every language: the one of the original version.
 
     Returns a dict with:
         - base_fee: Decimal
-        - tier: PricingTier or None
+        - tier: PricingTier or None (also None when the early bird wins)
         - tier_discount_percent: int
+        - early_bird_discount_percent: int (0 when the tier wins)
         - member_discount_percent: int
         - total_discount_percent: int (capped at 100)
         - final_price: Decimal
+        - member_price: Decimal, what a member without a better plan pays
+        - passenger_price: Decimal
     """
+    event_page = event_page.original
     base_fee = Decimal(str(event_page.base_fee or 0))
 
     tier = calculate_current_tier(event_page)
-    tier_discount = tier.discount_percent if tier else 0
+    tier_discount = _percent(tier.discount_percent) if tier else 0
+    early_bird = _early_bird_discount(event_page)
+    if early_bird and early_bird > tier_discount:
+        tier, tier_discount = None, 0
+    else:
+        early_bird = 0
+    time_discount = tier_discount + early_bird
 
+    event_member_discount = _percent(
+        getattr(event_page, "member_discount_percent", 0)
+    )
     member_discount = 0
-    if user and hasattr(user, "is_active_member") and user.is_active_member:
+    if user and getattr(user, "is_active_member", False):
         # Use the higher of event member_discount_percent and user max_discount_percent
-        event_member_discount = getattr(event_page, "member_discount_percent", 0) or 0
-        user_max_discount = getattr(user, "max_discount_percent", 0) or 0
+        user_max_discount = _percent(getattr(user, "max_discount_percent", 0))
         member_discount = max(event_member_discount, user_max_discount)
 
-    total_discount = min(tier_discount + member_discount, 100)
-    discount_amount = base_fee * Decimal(total_discount) / Decimal(100)
-    final_price = max(base_fee - discount_amount, Decimal("0.00"))
+    total_discount = _percent(time_discount + member_discount)
 
     return {
         "base_fee": base_fee,
         "tier": tier,
         "tier_discount_percent": tier_discount,
+        "early_bird_discount_percent": early_bird,
         "member_discount_percent": member_discount,
         "total_discount_percent": total_discount,
-        "final_price": final_price,
+        "final_price": _discounted(base_fee, total_discount),
+        "member_price": _discounted(base_fee, time_discount + event_member_discount),
         "passenger_price": _calculate_passenger_price(event_page, user),
     }
+
+
+def registration_total(pricing, guests=0, has_passenger=False):
+    """Return the amount of a registration: the only place that adds the prices."""
+    total = pricing["final_price"] * (1 + guests)
+    return total + pricing["passenger_price"] if has_passenger else total
+
+
+def registration_totals(pricing):
+    """
+    Return the amounts the registration form can show, ready to print.
+
+    One row for each number of guests, so the script of the page chooses a
+    row and never calculates.
+    """
+    return [
+        {
+            name: number_format(amount, decimal_pos=2)
+            for name, amount in {
+                "guests": registration_total(pricing, guests) - pricing["final_price"],
+                "total": registration_total(pricing, guests),
+                "with_passenger": registration_total(pricing, guests, has_passenger=True),
+            }.items()
+        }
+        for guests in range(MAX_GUESTS + 1)
+    ]
+
+
+def price_key(pricing):
+    """Return the prices as the form sends them back, to notice a change."""
+    return f"{pricing['final_price']} {pricing['passenger_price']}"
 
 
 def _calculate_passenger_price(event_page, user=None):
@@ -149,11 +287,10 @@ def _calculate_passenger_price(event_page, user=None):
         passenger_fee = Decimal(str(event_page.base_fee or 0))
 
     discount = 0
-    if user and hasattr(user, "is_active_member") and user.is_active_member:
-        discount = getattr(event_page, "passenger_member_discount_percent", 0) or 0
+    if user and getattr(user, "is_active_member", False):
+        discount = getattr(event_page, "passenger_member_discount_percent", 0)
 
-    discount_amount = passenger_fee * Decimal(discount) / Decimal(100)
-    return max(passenger_fee - discount_amount, Decimal("0.00"))
+    return _discounted(passenger_fee, discount)
 
 
 # ---------------------------------------------------------------------------
@@ -184,15 +321,17 @@ def _format_dt(dt):
 
 def _build_vevent(event, lines):
     """Append a VEVENT block to *lines* for a single event."""
+    # The same event for the calendar apps, from any language.
+    original = event.original
     lines.append("BEGIN:VEVENT")
-    lines.append(f"UID:event-{event.pk}@clubcms")
-    lines.append(f"DTSTART:{_format_dt(event.start_date)}")
+    lines.append(f"UID:event-{original.pk}@clubcms")
+    lines.append(f"DTSTART:{_format_dt(original.start_date)}")
 
-    if event.end_date:
-        lines.append(f"DTEND:{_format_dt(event.end_date)}")
+    if original.end_date:
+        lines.append(f"DTEND:{_format_dt(original.end_date)}")
     else:
         # Fallback: 2-hour duration so calendar apps don't show 0-length events
-        fallback_end = event.start_date + timedelta(hours=2)
+        fallback_end = original.start_date + timedelta(hours=2)
         lines.append(f"DTEND:{_format_dt(fallback_end)}")
 
     lines.append(f"SUMMARY:{_escape_ics(event.title)}")
@@ -314,63 +453,101 @@ def generate_ics(events, cal_name=None):
 # ---------------------------------------------------------------------------
 
 
+def lock_event(event_page):
+    """
+    Lock the event until the transaction ends and return it as it is stored now.
+
+    Who gives seats takes this lock before counting them: otherwise two requests
+    at the same time could give the same seat. It holds every language version, and
+    returns the original one.
+    """
+    from apps.website.models.pages import EventDetailPage
+
+    return original_version(
+        EventDetailPage.objects.select_for_update(of=("self",), no_key=True).filter(
+            translation_key=event_page.translation_key
+        )
+    )
+
+
+def seats_over_the_limit(event_page):
+    """How many people and places, if the event has more people than places."""
+    from apps.events.models import EventRegistration
+
+    limit = event_page.original.max_attendees
+    people = EventRegistration.objects.of_event(event_page).holding_seats().seats()
+    return {"people": people, "places": limit} if limit and people > limit else None
+
+
 def promote_from_waitlist(event_page):
     """
-    Promote the oldest waitlisted registration to 'registered' status.
+    Give the free seats to the waiting list, after a cancellation.
 
-    Called after a cancellation frees up a spot.  Respects the
-    max_attendees limit (0 = unlimited).
+    In order of registration. A group larger than the seats left keeps its turn,
+    and the seats go to those after it: a new registration could take them anyway.
+    An event without a limit has no waiting list.
 
-    Returns the promoted EventRegistration or None.
+    Returns the promoted registrations.
     """
     from apps.events.models import EventRegistration
 
-    # If event has unlimited capacity, there should be no waitlist
-    max_attendees = event_page.max_attendees or 0
-    if max_attendees == 0:
-        return None
+    promoted = []
+    with transaction.atomic():
+        limit = lock_event(event_page).max_attendees
+        if not limit:
+            return promoted
 
-    confirmed_count = EventRegistration.objects.filter(
-        event=event_page,
-        status__in=["registered", "confirmed"],
-    ).count()
+        registrations = EventRegistration.objects.of_event(event_page)
+        free = limit - registrations.holding_seats().seats()
+        waiting = registrations.filter(status="waitlist").order_by("registered_at", "pk")
+        for registration in waiting.select_for_update():
+            if registration.seats <= free:
+                registration.status = "registered"
+                registration.save(update_fields=["status"])
+                free -= registration.seats
+                promoted.append(registration)
 
-    if confirmed_count >= max_attendees:
-        return None
+    for registration in promoted:
+        try:
+            _announce_promotion(registration)
+        except Exception:
+            logger.exception(
+                "Failed to announce the promotion of registration %s", registration.pk
+            )
+    return promoted
 
-    # Promote the earliest waitlisted registration
-    waitlisted = (
-        EventRegistration.objects.filter(
-            event=event_page,
-            status="waitlist",
+
+def _announce_promotion(registration):
+    """Tell the person about the place, and how to pay if there is something to pay."""
+    from apps.events.signals import send_guest_email
+    from apps.notifications.services import create_notification
+
+    event = registration.event
+    if not registration.user:
+        # The active language is the one of who freed the place.
+        with override(event.locale.language_code):
+            send_guest_email(registration)
+        return
+
+    if registration.awaits_payment:
+        text = _(
+            "A spot has opened up! You have been promoted from the waitlist for "
+            "{event}. You can now choose how to pay."
         )
-        .order_by("registered_at")
-        .first()
+        url = events_area_url("payment_choice", args=[registration.pk])
+    else:
+        text = _(
+            "A spot has opened up! You have been promoted "
+            "from the waitlist for {event}."
+        )
+        url = events_area_url("my_registrations")
+
+    create_notification(
+        notification_type="waitlist_promoted",
+        title=lambda: _("Spot available: {event}").format(event=event.title),
+        body=lambda: text.format(event=event.title),
+        url=url,
+        recipients=[registration.user],
+        channels=["email", "push"],
+        content_object=registration,
     )
-
-    if waitlisted:
-        waitlisted.status = "registered"
-        waitlisted.save(update_fields=["status"])
-
-        # Send promotion notification
-        if waitlisted.user:
-            try:
-                from apps.notifications.services import create_notification
-
-                create_notification(
-                    notification_type="waitlist_promoted",
-                    title=str(_("Spot available: {event}")).format(
-                        event=event_page.title,
-                    ),
-                    body=str(
-                        _("A spot has opened up! You have been promoted "
-                          "from the waitlist for {event}.")
-                    ).format(event=event_page.title),
-                    recipients=[waitlisted.user],
-                    channels=["email", "push"],
-                    content_object=waitlisted,
-                )
-            except Exception:
-                pass
-
-    return waitlisted

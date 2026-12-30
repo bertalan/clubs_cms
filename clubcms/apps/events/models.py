@@ -6,13 +6,19 @@ time-based pricing (as an Orderable linked to EventDetailPage),
 and EventFavorite for user bookmarks.
 """
 
+from collections import defaultdict
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import Case, F, Sum, When
+from django.db.models.functions import Greatest
 from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
 from wagtail.admin.panels import FieldPanel
+from wagtail.models import Page
 
 
 # ---------------------------------------------------------------------------
@@ -25,6 +31,9 @@ REGISTRATION_STATUS_CHOICES = [
     ("cancelled", _("Cancelled")),
     ("waitlist", _("Waitlist")),
 ]
+
+# The statuses that take places away from the limit of the event.
+SEAT_STATUSES = ("registered", "confirmed")
 
 PAYMENT_STATUS_CHOICES = [
     ("pending", _("Pending")),
@@ -46,9 +55,70 @@ PAYMENT_PROVIDER_CHOICES = [
 # ---------------------------------------------------------------------------
 
 
+class EventQuerySet(models.QuerySet):
+    def of_event(self, event):
+        """
+        What people did from any language version of the page of the event.
+
+        Each language has a page of its own, with the same translation key.
+        """
+        return self.filter(event__translation_key=event.translation_key)
+
+
+def leave_to_other_languages(collector, field, sub_objs, using):
+    """
+    ``on_delete``: a removed page leaves its registrations to another language.
+
+    They are removed with the last version of the page, when the event is gone.
+    """
+    from apps.events.utils import original_version
+    from apps.website.models import EventDetailPage
+
+    leaving = {
+        page.pk
+        for model, pages in collector.data.items()
+        if issubclass(model, Page)
+        for page in pages
+    }
+    by_page = defaultdict(list)
+    for obj in sub_objs:
+        by_page[getattr(obj, field.attname)].append(obj)
+
+    pages = EventDetailPage.objects.using(using)
+    for page in pages.filter(pk__in=by_page):
+        others = pages.filter(translation_key=page.translation_key).exclude(pk__in=leaving)
+        heir = original_version(others)
+        if heir:
+            collector.add_field_update(field, heir.pk, by_page[page.pk])
+        else:
+            models.CASCADE(collector, field, by_page[page.pk], using)
+
+
+class EventRegistrationQuerySet(EventQuerySet):
+    def holding_seats(self):
+        """The registrations whose people have a place at the event."""
+        return self.filter(status__in=SEAT_STATUSES)
+
+    def overdue(self):
+        """The same as ``EventRegistration.is_overdue``."""
+        return self.holding_seats().filter(payment_status="expired")
+
+    def seats(self):
+        """Count the people of these registrations, as ``EventRegistration.seats``."""
+        people = (
+            1
+            + Greatest(F("guests"), 0)
+            + Case(When(has_passenger=True, then=1), default=0)
+        )
+        return self.aggregate(total=Sum(people, default=0))["total"]
+
+
 class EventRegistration(models.Model):
     """
     Tracks a user's registration for an event.
+
+    ``event`` is the page the person used, in one language. The event is the same
+    in all of them: count and search with ``EventRegistration.objects.of_event()``.
 
     Supports both authenticated users and guest registrations (user=null).
     Includes optional passenger/companion information for motorcycle events.
@@ -56,7 +126,7 @@ class EventRegistration(models.Model):
 
     event = models.ForeignKey(
         "website.EventDetailPage",
-        on_delete=models.CASCADE,
+        on_delete=leave_to_other_languages,
         related_name="registrations",
         verbose_name=_("Event"),
     )
@@ -226,6 +296,8 @@ class EventRegistration(models.Model):
         ),
     )
 
+    objects = EventRegistrationQuerySet.as_manager()
+
     class Meta:
         verbose_name = _("Event Registration")
         verbose_name_plural = _("Event Registrations")
@@ -234,6 +306,119 @@ class EventRegistration(models.Model):
     def __str__(self):
         user_display = self.user or self.email or _("Guest")
         return f"{user_display} - {self.event} ({self.status})"
+
+    @property
+    def seats(self):
+        """The people of this registration: the registrant, the guests, the passenger."""
+        return 1 + max(self.guests, 0) + bool(self.has_passenger)
+
+    @property
+    def holds_seats(self):
+        return self.status in SEAT_STATUSES
+
+    @property
+    def awaits_payment(self):
+        """Who waits for a place, or has cancelled, has nothing to pay."""
+        return (
+            self.holds_seats
+            and self.payment_amount > 0
+            and self.payment_status in ("pending", "expired")
+        )
+
+    @property
+    def awaits_transfer(self):
+        return (
+            self.holds_seats
+            and self.payment_provider == "bank_transfer"
+            and self.payment_status in ("pending", "expired")
+        )
+
+    @property
+    def is_overdue(self):
+        """
+        The bank transfer did not arrive in time and staff have not decided yet.
+
+        Also when the person then tried to pay in another way and did not finish.
+        """
+        return self.holds_seats and self.payment_status == "expired"
+
+
+class LatePaymentQuerySet(models.QuerySet):
+    def waiting(self):
+        """The payments that staff still have to decide about."""
+        return self.filter(decision="")
+
+
+class LatePayment(models.Model):
+    """
+    Money that arrived when no registration was waiting for it. Staff decide.
+
+    It stays when the registration or the event is deleted, so it has the title of the
+    event. The payer is not here: the provider shows who it is, by the payment ID.
+    """
+
+    REASON_CHOICES = [
+        ("no_place", _("The registration is cancelled or on the waiting list.")),
+        ("paid", _("The registration was already paid.")),
+        ("offline", _("The event is no longer online.")),
+        ("unknown", _("The registration no longer exists.")),
+    ]
+    DECISION_CHOICES = [
+        ("refunded", _("Refunded")),
+        ("kept", _("No refund")),
+    ]
+
+    provider = models.CharField(
+        max_length=20,
+        choices=PAYMENT_PROVIDER_CHOICES,
+        verbose_name=_("Payment provider"),
+    )
+    session_id = models.CharField(
+        max_length=255, verbose_name=_("Payment session ID")
+    )
+    payment_id = models.CharField(
+        max_length=255, blank=True, verbose_name=_("Payment ID")
+    )
+    amount = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, verbose_name=_("Amount")
+    )
+    registration = models.ForeignKey(
+        EventRegistration,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="late_payments",
+        verbose_name=_("Registration"),
+    )
+    event_title = models.CharField(
+        max_length=255, blank=True, verbose_name=_("Event")
+    )
+    reason = models.CharField(
+        max_length=20, choices=REASON_CHOICES, verbose_name=_("Reason")
+    )
+    received_at = models.DateTimeField(
+        auto_now_add=True, verbose_name=_("Received at")
+    )
+    decision = models.CharField(
+        max_length=20,
+        choices=DECISION_CHOICES,
+        blank=True,
+        verbose_name=_("Decision"),
+    )
+    decided_at = models.DateTimeField(null=True, verbose_name=_("Decided at"))
+
+    objects = LatePaymentQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["received_at", "pk"]
+        constraints = [
+            # A provider can report the same payment more than once.
+            models.UniqueConstraint(
+                fields=["provider", "session_id"], name="one_late_payment_per_session"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.provider} {self.payment_id or self.session_id}"
 
 
 # ---------------------------------------------------------------------------
@@ -275,6 +460,7 @@ class PricingTier(ClusterableModel):
     )
     discount_percent = models.IntegerField(
         default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
         verbose_name=_("Discount percent"),
         help_text=_(
             "Discount on the base fee while this tier is active, added to any "
@@ -332,7 +518,7 @@ class PricingTier(ClusterableModel):
 
 class EventFavorite(models.Model):
     """
-    Allows a user to bookmark / favorite an event.
+    Allows a user to bookmark / favorite an event, in all its languages.
 
     Unique together on (user, event) prevents duplicate bookmarks.
     """
@@ -353,6 +539,8 @@ class EventFavorite(models.Model):
         auto_now_add=True,
         verbose_name=_("Added at"),
     )
+
+    objects = EventQuerySet.as_manager()
 
     class Meta:
         verbose_name = _("Event Favorite")

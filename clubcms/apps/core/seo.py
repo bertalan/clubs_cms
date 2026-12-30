@@ -275,12 +275,13 @@ def get_event_schema(page, request, site_settings=None):
     if intro:
         schema["description"] = intro
 
-    # Dates
-    start_date = getattr(page, "start_date", None)
+    # Dates and price are the same in every language
+    original = getattr(page, "original", page)
+    start_date = getattr(original, "start_date", None)
     if start_date:
         schema["startDate"] = _to_iso(start_date)
 
-    end_date = getattr(page, "end_date", None)
+    end_date = getattr(original, "end_date", None)
     if end_date:
         schema["endDate"] = _to_iso(end_date)
 
@@ -304,11 +305,13 @@ def get_event_schema(page, request, site_settings=None):
         schema["eventAttendanceMode"] = "https://schema.org/OfflineEventAttendanceMode"
 
     # Offers (pricing)
-    base_fee = getattr(page, "base_fee", 0)
+    base_fee = getattr(original, "base_fee", 0)
     if base_fee and float(base_fee) > 0:
+        from apps.events.utils import calculate_price
+
         schema["offers"] = {
             "@type": "Offer",
-            "price": str(base_fee),
+            "price": str(calculate_price(page)["final_price"]),
             "priceCurrency": "EUR",
             "availability": (
                 "https://schema.org/InStock"

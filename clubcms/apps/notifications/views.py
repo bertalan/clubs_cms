@@ -10,16 +10,23 @@ import json
 import logging
 from urllib.parse import urlparse
 
+from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import JsonResponse
-from django.shortcuts import redirect
+from django.http import JsonResponse, RawPostDataException
+from django.shortcuts import render
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import View
-from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView
 
-from .models import NOTIFICATION_PREFERENCE_MAP, PushSubscription
+from .models import (
+    NOTIFICATION_PREFERENCE_MAP,
+    NOTIFICATION_TYPE_CHOICES,
+    PushSubscription,
+    UnsubscribeToken,
+)
 from .services import mask_email, verify_unsubscribe_token
 
 logger = logging.getLogger(__name__)
@@ -30,11 +37,15 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
-@method_decorator(csrf_protect, name="post")
+@method_decorator(csrf_exempt, name="dispatch")
 class UnsubscribeView(TemplateView):
     """
-    GET: Show confirmation page with masked email.
-    POST: Process unsubscribe and redirect to success.
+    Turn off one type of notification with the link of an email, without signing in.
+
+    GET changes nothing: it asks for a confirmation. POST has no CSRF check, because
+    mail programs send it without cookies (RFC 8058). The proof is the token, an HMAC
+    made with SECRET_KEY that only the recipient has, and it can only unsubscribe.
+    The answer is not a redirect, because mail programs do not follow it.
     """
 
     template_name = "notifications/unsubscribe.html"
@@ -53,8 +64,11 @@ class UnsubscribeView(TemplateView):
             ctx["masked_email"] = mask_email(user.email)
             ctx["notification_type"] = notification_type
             ctx["notification_type_display"] = dict(
-                NOTIFICATION_PREFERENCE_MAP
+                NOTIFICATION_TYPE_CHOICES
             ).get(notification_type, notification_type)
+            ctx["without_preference"] = (
+                notification_type not in NOTIFICATION_PREFERENCE_MAP
+            )
         else:
             ctx["valid"] = False
         return ctx
@@ -66,27 +80,36 @@ class UnsubscribeView(TemplateView):
 
         user, notification_type = result
         pref_field = NOTIFICATION_PREFERENCE_MAP.get(notification_type)
-        if pref_field and hasattr(user, pref_field):
+        if pref_field:
             setattr(user, pref_field, False)
             user.save(update_fields=[pref_field])
-            logger.info(
-                "User %s unsubscribed from %s via token",
-                user.pk,
-                notification_type,
-            )
+        else:
+            UnsubscribeToken.objects.filter(
+                user=user, notification_type=notification_type
+            ).update(unsubscribed_at=timezone.now())
+        logger.info(
+            "User %s unsubscribed from %s via token", user.pk, notification_type
+        )
 
-        return redirect("notifications:unsubscribe_success")
-
-
-class UnsubscribeSuccessView(TemplateView):
-    """Simple success page after unsubscribe."""
-
-    template_name = "notifications/unsubscribe_success.html"
+        return render(
+            request,
+            "notifications/unsubscribe_success.html",
+            {"without_preference": not pref_field},
+        )
 
 
 # ---------------------------------------------------------------------------
 # Push subscription management (login required, JSON)
 # ---------------------------------------------------------------------------
+
+
+def _read_json(request):
+    """The object in the body, or None. A form with files has no body left to read."""
+    try:
+        data = json.loads(request.body)
+    except (ValueError, RawPostDataException):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 class PushSubscribeView(LoginRequiredMixin, View):
@@ -96,11 +119,15 @@ class PushSubscribeView(LoginRequiredMixin, View):
     """
 
     def post(self, request, *args, **kwargs):
-        try:
-            data = json.loads(request.body)
-        except (json.JSONDecodeError, ValueError):
+        data = _read_json(request)
+        if data is None:
             return JsonResponse(
                 {"error": _("Invalid JSON body")}, status=400
+            )
+
+        if settings.DEMO_SITE:  # nothing leaves a demo, see services.py
+            return JsonResponse(
+                {"error": _("A demo site sends no push notifications.")}, status=403
             )
 
         endpoint = data.get("endpoint", "")
@@ -132,6 +159,8 @@ class PushSubscribeView(LoginRequiredMixin, View):
                 "p256dh_key": p256dh,
                 "auth_key": auth,
                 "is_active": True,
+                # Or the daily cleanup would delete it as idle.
+                "last_used": timezone.now(),
                 "user_agent": request.META.get("HTTP_USER_AGENT", ""),
             },
         )
@@ -152,9 +181,8 @@ class PushUnsubscribeView(LoginRequiredMixin, View):
     """
 
     def post(self, request, *args, **kwargs):
-        try:
-            data = json.loads(request.body)
-        except (json.JSONDecodeError, ValueError):
+        data = _read_json(request)
+        if data is None:
             return JsonResponse(
                 {"error": _("Invalid JSON body")}, status=400
             )

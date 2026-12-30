@@ -5,6 +5,7 @@ The username would tell who is behind a display name.
 """
 
 import re
+from datetime import timedelta
 from html import unescape
 
 import pytest
@@ -14,6 +15,7 @@ from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.forms import modelform_factory
 from django.urls import reverse
+from django.utils import timezone
 from wagtail.models import Page
 
 from apps.members.models import MembersAreaPage
@@ -40,6 +42,8 @@ def member(user_factory):
         display_name="Night Rider",
         public_profile=True,
         show_in_directory=True,
+        card_status="active",
+        membership_expiry=timezone.localdate() + timedelta(days=99),
     )
 
 

@@ -95,6 +95,8 @@ class SendActionColumn(Column):
                 "\u2714 {}</span>",
                 _("Sent"),
             )
+        if instance.status == "sending":
+            return format_html("<span>{}</span>", _("Sending"))
         if instance.status == "scheduled":
             return format_html(
                 '<span style="color:var(--w-color-info, #2563eb);">'
@@ -111,7 +113,7 @@ class SendActionColumn(Column):
 
     def get_cell_context_data(self, instance, parent_context):
         context = super().get_cell_context_data(instance, parent_context)
-        if instance.status not in ("sent", "scheduled"):
+        if instance.status not in ("sending", "sent", "scheduled"):
             if not context["request"].user.has_perm("website.change_sentnewsletter"):
                 context["value"] = self.empty_value_display
         return context
@@ -140,6 +142,7 @@ class SentNewsletterViewSet(ModelViewSet):
     search_fields = ["subject"]
     ordering = ["-created_at"]
     inspect_view_enabled = True
+    inspect_view_fields_exclude = ["news_key", "progress_at"]
     panels = [
         FieldPanel("subject"),
         FieldPanel("category"),

@@ -6,6 +6,8 @@ Access in templates via ``{{ settings.website.SiteSettings }}``.
 """
 
 from django.conf import settings as django_settings
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -17,6 +19,8 @@ from wagtail.admin.panels import (
 )
 from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from wagtail.fields import RichTextField
+
+from apps.core.theming.colour import check_typed_colours
 
 
 THEME_CHOICES = [
@@ -70,6 +74,17 @@ class SiteSettings(BaseSiteSetting):
         help_text=_(
             "Used by search engines for pages that have no search "
             "description of their own."
+        ),
+    )
+
+    card_number_prefix = models.CharField(
+        max_length=10, blank=True, default="AQR",
+        validators=[RegexValidator(r"^[A-Za-z0-9]*\Z", _("Use only letters and digits."))],
+        verbose_name=_("Card number prefix"),
+        help_text=_(
+            "First part of the numbers of new membership cards. Example: AQR "
+            "gives AQR-2026-0001. Leave empty to have only year and number. "
+            "Cards already issued keep their number."
         ),
     )
 
@@ -245,8 +260,12 @@ class SiteSettings(BaseSiteSetting):
         default="honeypot",
         verbose_name=_("CAPTCHA provider"),
         help_text=_(
-            "Used on the newsletter subscribe and unsubscribe forms. "
-            "Honeypot needs no keys."
+            "An extra check on the contact form and on the newsletter subscription. "
+            "Turnstile and hCaptcha are external services: they receive the IP address "
+            "of everyone who opens one of these two pages, so write it in your privacy "
+            "policy. If the service does not answer, the protections of the site "
+            "decide alone. They are always on: a hidden field, a minimum time and, on "
+            "the contact form, a limit of messages."
         ),
     )
     captcha_site_key = models.CharField(
@@ -399,6 +418,7 @@ class SiteSettings(BaseSiteSetting):
                     FieldPanel("site_name"),
                     FieldPanel("tagline"),
                     FieldPanel("description"),
+                    FieldPanel("card_number_prefix"),
                 ],
                 heading=_("General"),
             ),
@@ -439,7 +459,13 @@ class SiteSettings(BaseSiteSetting):
             MultiFieldPanel(
                 [
                     FieldPanel("phone"),
-                    FieldPanel("email"),
+                    FieldPanel(
+                        "email",
+                        help_text=_(
+                            "Receives the messages sent from the contact page. "
+                            "If empty, the contact form is not shown."
+                        ),
+                    ),
                     FieldPanel("address"),
                     FieldPanel("hours"),
                 ],
@@ -605,16 +631,27 @@ class SiteSettings(BaseSiteSetting):
     def __str__(self) -> str:
         return f"Settings for {self.site}"
 
-    # -- Helpers ------------------------------------------------------------
+    def clean(self):
+        super().clean()
+        check_typed_colours(self, ("pwa_theme_color", "pwa_background_color"))
+        self._check_captcha_keys()
 
-    def get_colors(self) -> dict[str, str]:
-        """
-        Return CSS custom-property dict from the related ColourScheme,
-        or an empty dict when no scheme is assigned.
-        """
-        if self.color_scheme_id:
-            return self.color_scheme.get_css_variables()
-        return {}
+    def _check_captcha_keys(self):
+        from apps.website import captcha
+
+        if self.captcha_provider not in captcha.PROVIDERS:
+            return
+        missing = {
+            name: _("Turnstile and hCaptcha need this key.")
+            for name in ("captcha_site_key", "captcha_secret_key")
+            if not getattr(self, name)
+        }
+        if missing:
+            raise ValidationError(missing)
+        if captcha.Captcha(self).has_wrong_keys():
+            raise ValidationError(
+                {"captcha_secret_key": _("The service does not know this key.")}
+            )
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -929,7 +966,15 @@ class PaymentSettings(BaseSiteSetting):
                     FieldPanel("bank_bic"),
                     FieldPanel("bank_name"),
                     FieldPanel("bank_transfer_instructions"),
-                    FieldPanel("bank_transfer_expiry_days"),
+                    # Here and not on the field: the text changes without a migration.
+                    FieldPanel(
+                        "bank_transfer_expiry_days",
+                        help_text=_(
+                            "Days the member has to pay, but never later than the day "
+                            "before the event. After that staff get a notice and "
+                            "decide: the site cancels nothing by itself."
+                        ),
+                    ),
                 ],
                 heading=_("Bank transfer"),
                 help_text=_(

@@ -1,0 +1,5 @@
+{% load i18n %}
+<p>
+    {% trans "Dates, places and prices are the same in every language of this event. The site takes them from the original page, so change them there." %}
+    {% if can_edit %}<a href="{% url 'wagtailadmin_pages:edit' original.pk %}">{% blocktrans with title=original.title %}Original page: {{ title }} ({{ language }}){% endblocktrans %}</a>{% endif %}
+</p>

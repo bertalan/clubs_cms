@@ -12,12 +12,19 @@ from django.utils.translation import gettext_lazy as _
 from wagtail.images.fields import WagtailImageField
 from wagtail.images.forms import BaseImageForm
 
-from apps.core.images import clean_photo, has_gps
+from apps.core.demo import uploads
+from apps.core.held_photos import (
+    HeldPhotosInput,
+    HoldPhotoMixin,
+    delete_used,
+    hold_for,
+)
 
 
-class CleanImageField(WagtailImageField):
+class CleanImageField(HoldPhotoMixin, WagtailImageField):
     """Take the metadata out of the file, as from the photos of the members."""
 
+    keep_name = True
     default_error_messages = {
         "not_cleaned": _(
             "This file was not uploaded: the place where the photo was taken cannot "
@@ -31,7 +38,9 @@ class CleanImageField(WagtailImageField):
         self.help_text = format_lazy(
             "{} {}",
             self.help_text,
-            _("The place where a photo was taken is removed from the file."),
+            uploads.help_for_photos(
+                _("The place where a photo was taken is removed from the file.")
+            ),
         )
 
     def to_python(self, data):
@@ -43,15 +52,11 @@ class CleanImageField(WagtailImageField):
             raise self._not_cleaned() from exc
         if file is None:
             return None
-        if file.image.format_name == "gif":
-            # Stored as it is, or it would lose the animation. Cameras do not make
-            # GIF files, so a position in one is rare.
-            if has_gps(file):
-                raise self._not_cleaned()
-            return file
         try:
-            photo = clean_photo(file)
+            photo = self.clean_or_hold(file)
         except ValidationError as exc:
+            if exc.code == "undecided":
+                raise
             if exc.code != "too_many_pixels":
                 raise self._not_cleaned() from exc
             # The page for several files shows this message as HTML.
@@ -72,4 +77,13 @@ class CleanImageForm(BaseImageForm):
         # Here, because Wagtail has no setting for the class of this field.
         if "file" in self.fields:
             field = self.fields["file"]
-            self.fields["file"] = CleanImageField(label=field.label, widget=field.widget)
+            self.fields["file"] = CleanImageField(
+                label=field.label, widget=HeldPhotosInput(field.widget.attrs)
+            )
+            hold_for(self, kwargs.get("user"))
+
+    def save(self, commit=True):
+        image = super().save(commit)
+        if commit:
+            delete_used(self)
+        return image

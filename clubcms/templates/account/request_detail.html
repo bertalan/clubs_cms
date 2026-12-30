@@ -50,7 +50,7 @@
             <div class="request-detail-card__product">
                 <h3 class="request-detail-card__product-name">{{ membership_req.product.name }}</h3>
                 <div class="request-detail-card__product-price">
-                    &euro;{{ membership_req.product.price }}<small>/ {% trans "year" %}</small>
+                    &euro;{{ membership_req.product.price }}<small>/ {{ membership_req.product.duration_label }}</small>
                 </div>
                 {% if membership_req.product.description %}
                 <p class="request-detail-card__product-desc">{{ membership_req.product.description }}</p>

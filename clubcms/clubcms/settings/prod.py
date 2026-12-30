@@ -38,7 +38,7 @@ X_FRAME_OPTIONS = "DENY"
 MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")  # noqa: F405
 STORAGES = {
     "default": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "BACKEND": "apps.core.storage.MediaStorage",
     },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
@@ -50,11 +50,15 @@ STORAGES = {
 # --------------------------------------------------------------------------
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+if DEMO_SITE:  # noqa: F405
+    EMAIL_BACKEND = "apps.core.mail.DemoSiteBackend"
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.environ.get("EMAIL_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_PASSWORD", "")
+# Seconds. Some emails leave during a request, which gunicorn stops after 30.
+EMAIL_TIMEOUT = 10
 # Without the variable the sender is on the main domain, and a check asks to set it.
 _domain = next((host for host in ALLOWED_HOSTS if host != "*"), "localhost").lstrip(".")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or f"noreply@{_domain}"

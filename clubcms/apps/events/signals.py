@@ -10,12 +10,17 @@ import logging
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
-from django.db.models.signals import post_save
+from django.db import transaction
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.template.loader import render_to_string
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.html import strip_tags
+from django.utils.timezone import localtime
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.mail import with_email_note
 from apps.events.models import EventRegistration
 
 logger = logging.getLogger(__name__)
@@ -23,25 +28,35 @@ logger = logging.getLogger(__name__)
 
 @receiver(post_save, sender=EventRegistration)
 def on_registration_created(sender, instance, created, **kwargs):
-    """Send a confirmation notification when a new registration is created."""
-    if not created:
+    """Tell the person about a new registration: confirmed, or on the waiting list."""
+    from apps.notifications.services import (
+        create_notification,
+        notifications_are_paused,
+    )
+
+    if not created or notifications_are_paused() or instance.status == "cancelled":
         return
 
     user = instance.user
     if not user:
-        _send_guest_confirmation_email(instance)
+        # The event is locked until the commit: the mail server must not make others wait.
+        transaction.on_commit(lambda: send_guest_email(instance))
         return
 
-    from apps.notifications.services import create_notification
+    if instance.status == "waitlist":
+        body = with_email_note(_(
+            "There are not enough places left for {event} on {date}: you are on the "
+            "waiting list. We will write to you if a place becomes free."
+        ))
+    else:
+        body = _("You are registered for {event} on {date}.")
 
     create_notification(
         notification_type="event_registered",
-        title=str(_("Registration confirmed: {event}")).format(
+        title=lambda: _title(instance),
+        body=lambda: body.format(
             event=instance.event.title,
-        ),
-        body=str(_("You are registered for {event} on {date}.")).format(
-            event=instance.event.title,
-            date=instance.event.start_date.strftime("%d/%m/%Y %H:%M"),
+            date=date_format(localtime(instance.event.original.start_date), "DATETIME_FORMAT"),
         ),
         url=instance.event.url,
         recipients=[user],
@@ -51,8 +66,46 @@ def on_registration_created(sender, instance, created, **kwargs):
     )
 
 
-def _send_guest_confirmation_email(registration):
-    """Send confirmation email to guest registrations (no user account)."""
+@receiver(post_delete, sender=EventRegistration)
+def on_registration_deleted(sender, instance, **kwargs):
+    """
+    The places go to the waiting list, for example those of a deleted account.
+
+    Staff who delete a registration cancel it first, and the person hears about it.
+    """
+    from apps.notifications.services import notifications_are_paused
+
+    if instance.holds_seats and not notifications_are_paused():
+        transaction.on_commit(lambda: _give_places_of_deleted(instance.event_id))
+
+
+def _give_places_of_deleted(event_id):
+    from apps.events.utils import promote_from_waitlist
+    from apps.website.models.pages import EventDetailPage
+
+    # Without the event, it was the event that was deleted.
+    event = EventDetailPage.objects.filter(pk=event_id).first()
+    if event and event.original.start_date > timezone.now():
+        promote_from_waitlist(event)
+
+
+def _title(registration):
+    if registration.status == "waitlist":
+        title = _("Waiting list: {event}")
+    elif registration.status == "cancelled":
+        if registration.payment_status == "expired":
+            title = _("Payment expired: {event}")
+        else:
+            title = _("Registration cancelled: {event}")
+    else:
+        title = _("Registration confirmed: {event}")
+    return title.format(event=registration.event.title)
+
+
+def send_guest_email(registration):
+    """
+    Tell a guest, who has no account, what the status of the registration means.
+    """
     if not registration.email:
         return
 
@@ -67,9 +120,7 @@ def _send_guest_confirmation_email(registration):
         text_body = strip_tags(html)
 
         msg = EmailMultiAlternatives(
-            subject=str(_("Registration confirmed: {event}")).format(
-                event=registration.event.title,
-            ),
+            subject=_title(registration),
             body=text_body,
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[registration.email],

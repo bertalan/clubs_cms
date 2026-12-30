@@ -9,13 +9,17 @@ All fixtures that touch the database are implicitly compatible with
 own tests (or use ``pytestmark = pytest.mark.django_db`` at module level).
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
+from django.db import connection
 from django.test import override_settings
-from django.utils import translation
-from django.utils.translation import trans_real
+from django.utils.translation import deactivate, trans_real
+from wagtail.contrib.settings.registry import registry as settings_registry
 
+from apps.core.theming import registry, resolver
 from apps.factories import (
     ClubUserFactory,
     ColorSchemeFactory,
@@ -40,9 +44,44 @@ def temporary_media_root(tmp_path_factory):
 
 @pytest.fixture(autouse=True)
 def default_language():
-    """A request leaves its language active: the next test starts from the default one."""
+    """Drop the language that a request leaves active in the thread."""
     yield
-    translation.deactivate()
+    deactivate()
+
+
+@pytest.fixture()
+def in_threads(db):
+    """
+    Run functions at the same time, each with its own connection.
+
+    What they write is committed, the test must delete it, also through
+    ``in_threads``. Never replace ``db`` with the database blocker: without
+    a test that asks for ``db``, pytest-django keeps the real database.
+
+    The settings of the site are the exception: the first page that reads them
+    creates the row, so the fixture deletes the new ones.
+    """
+    kept = {
+        model: list(model.objects.values_list("pk", flat=True))
+        for model in settings_registry
+    }
+
+    def delete_new_settings():
+        for model, keys in kept.items():
+            model.objects.exclude(pk__in=keys).delete()
+
+    def run(*functions):
+        def work(function):
+            try:
+                return function()
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(len(functions)) as pool:
+            return list(pool.map(work, functions))
+
+    yield run
+    run(delete_new_settings)
 
 
 # ---------------------------------------------------------------------------
@@ -167,6 +206,51 @@ def navbar_with_items(db):
     )
 
     return navbar
+
+
+# ---------------------------------------------------------------------------
+# Theme fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def make_theme(tmp_path, settings):
+    """
+    Write a theme and return its folder. Only these themes are installed.
+
+    ``changes`` replaces text in the manifest of the starter theme and ``add``
+    goes after it. With ``css`` the theme has a stylesheet of the old kind, so
+    a site can use it already.
+    """
+    root, static = tmp_path / "themes", tmp_path / "static"
+    root.mkdir()
+    static.mkdir()
+    settings.THEME_DIRS = [root]
+    settings.STATICFILES_DIRS = [static, *settings.STATICFILES_DIRS]
+    registry._scan.cache_clear()
+    resolver._log_once.cache_clear()
+
+    def make(slug="sample", changes=None, add="", css=None, parent=root):
+        text = (resolver.STARTER / "theme.toml").read_text()
+        text = text.replace('"starter"', f'"{slug}"')
+        for old, new in (changes or {}).items():
+            assert text.count(old) == 1, old
+            text = text.replace(old, new)
+        if css is not None:
+            path = f"css/themes/{slug}/main.css"
+            (static / path).parent.mkdir(parents=True)
+            (static / path).write_text(css)
+            add += f'\n[migration]\nstack = "legacy"\nlegacy_css = "{path}"\n'
+        folder = Path(parent) / slug
+        folder.mkdir(parents=True)
+        (folder / "theme.toml").write_text(text + add)
+        (folder / "README.md").write_text("Author, licence, idea.")
+        registry._scan.cache_clear()
+        return folder
+
+    yield make
+    registry._scan.cache_clear()
+    resolver._log_once.cache_clear()
 
 
 # ---------------------------------------------------------------------------

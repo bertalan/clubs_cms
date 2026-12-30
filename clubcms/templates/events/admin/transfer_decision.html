@@ -1,0 +1,46 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n %}
+
+{% block main_content %}
+<dl style="display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.5rem; margin-bottom: 1.5rem;">
+    <dt>{% trans "Event" %}</dt>
+    <dd><strong>{{ registration.event.title }}</strong>, {{ registration.event.original.start_date }}</dd>
+    <dt>{% trans "Registered by" %}</dt>
+    <dd>{{ person }}</dd>
+    <dt>{% trans "People" %}</dt>
+    <dd>{{ registration.seats }}</dd>
+    <dt>{% trans "Amount" %}</dt>
+    <dd>{{ registration.payment_amount }} &euro;</dd>
+    <dt>{% trans "Payment Reference" %}</dt>
+    <dd><code>{{ registration.payment_reference|default:"-" }}</code></dd>
+    <dt>{% trans "Deadline" %}</dt>
+    <dd>{{ registration.payment_expires_at|default:"-" }}</dd>
+    <dt>{% trans "Payment status" %}</dt>
+    <dd>{{ registration.get_payment_status_display }}</dd>
+    <dt>{% trans "Status" %}</dt>
+    <dd>{{ registration.get_status_display }}</dd>
+</dl>
+
+{% if registration.awaits_transfer or registration.is_overdue %}
+<div class="help-block help-info">
+    <svg class="icon icon-help icon" aria-hidden="true"><use href="#icon-help"></use></svg>
+    {% if registration.is_overdue %}
+    <p>{% trans "The transfer did not arrive in time. The people keep their places until you decide. If you cancel, the person gets a message and the places go to the waiting list." %}</p>
+    {% else %}
+    <p>{% trans "The person still has time to pay. If the transfer is already in the account of the club, mark it as received." %}</p>
+    {% endif %}
+</div>
+
+<form method="post" style="display: flex; flex-wrap: wrap; gap: 1rem;">
+    {% csrf_token %}
+    <button type="submit" name="decision" value="received" class="button">{% trans "Transfer received" %}</button>
+    {% if registration.is_overdue %}
+    <button type="submit" name="decision" value="cancel" class="button no">{% trans "Cancel the registration" %}</button>
+    {% endif %}
+    <a href="{{ index_url }}" class="button button-secondary">{% trans "Decide later" %}</a>
+</form>
+{% else %}
+<p>{% trans "There is nothing to decide about this registration." %}</p>
+<a href="{{ index_url }}" class="button button-secondary">{% trans "Overdue bank transfers" %}</a>
+{% endif %}
+{% endblock %}

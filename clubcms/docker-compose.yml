@@ -1,14 +1,16 @@
 name: clubcms
 services:
   web:
-    build: .
+    build:
+      context: .
+      target: dev
     command: python manage.py runserver 0.0.0.0:8888
     volumes:
       - .:/app
       - static_data:/app/staticfiles
       - media_data:/app/media
     ports:
-      - "8888:8888"
+      - "${CLUBCMS_PORT:-8888}:8888"
     environment:
       - DJANGO_SETTINGS_MODULE=clubcms.settings.dev
       - DATABASE_URL=postgres://postgres:postgres@db:5432/clubcms

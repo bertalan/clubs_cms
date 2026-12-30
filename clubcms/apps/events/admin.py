@@ -5,12 +5,107 @@ Registers EventRegistration via a Wagtail ModelViewSet with
 list/filter/search capabilities for the Wagtail admin sidebar.
 """
 
+import django_filters
+from django.db import transaction
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 
+from wagtail.admin import messages
+from wagtail.admin.filters import WagtailFilterSet
 from wagtail.admin.panels import FieldPanel, TabbedInterface, ObjectList
+from wagtail.admin.ui.tables import Column
+from wagtail.admin.views import generic
 from wagtail.admin.viewsets.model import ModelViewSet
+from wagtail.admin.widgets import BooleanRadioSelect, Button
 
+from apps.events.cancellations import after_change, cancel_registration
 from apps.events.models import EventRegistration
+from apps.events.utils import seats_over_the_limit
+
+
+class EventRegistrationFilterSet(WagtailFilterSet):
+    overdue = django_filters.BooleanFilter(
+        label=_("Overdue bank transfer"),
+        method="filter_overdue",
+        widget=BooleanRadioSelect,
+    )
+
+    class Meta:
+        model = EventRegistration
+        fields = ["status", "payment_status", "payment_provider"]
+
+    def filter_overdue(self, queryset, name, value):
+        overdue = EventRegistration.objects.overdue()
+        return queryset.filter(pk__in=overdue) if value else queryset.exclude(pk__in=overdue)
+
+
+def transfer_buttons(registration):
+    """The way to the page of the decision, for views that change registrations."""
+    if not (registration.awaits_transfer or registration.is_overdue):
+        return []
+    return [
+        Button(
+            _("Check the bank transfer"),
+            url=reverse("events_transfer_decision", args=[registration.pk]),
+            icon_name="tick-inverse",
+            priority=5,
+        )
+    ]
+
+
+class RegistrationIndexView(generic.IndexView):
+    def get_list_more_buttons(self, instance):
+        buttons = super().get_list_more_buttons(instance)
+        if self.user_has_permission("change"):
+            buttons = transfer_buttons(instance) + buttons
+        return buttons
+
+
+class RegistrationEditView(generic.EditView):
+    @cached_property
+    def header_more_buttons(self):
+        return transfer_buttons(self.object) + super().header_more_buttons
+
+    def form_valid(self, form):
+        with transaction.atomic():
+            # The form has already changed the object of the view.
+            before = EventRegistration.objects.select_for_update().get(pk=self.object.pk)
+            response = super().form_valid(form)
+        after = self.object
+        after_change(before, after)
+        if after.holds_seats and not (before.holds_seats and before.seats >= after.seats):
+            self._warn_if_too_many(after.event)
+        return response
+
+    def _warn_if_too_many(self, event):
+        over = seats_over_the_limit(event)
+        if over:
+            messages.warning(
+                self.request,
+                _("Now the event has more people than places: %(people)s people, %(places)s places.")
+                % over,
+            )
+
+
+class RegistrationDeleteView(generic.DeleteView):
+    @property
+    def confirmation_message(self):
+        message = super().confirmation_message
+        if (
+            self.object.status == "cancelled"
+            or self.object.event.original.start_date <= timezone.now()
+        ):
+            return message
+        return "{} {}".format(
+            message, _("The person gets a message and the places go to the waiting list.")
+        )
+
+    def delete_action(self):
+        cancel_registration(self.object.pk)
+        self.object.refresh_from_db()
+        super().delete_action()
 
 
 class EventRegistrationViewSet(ModelViewSet):
@@ -21,6 +116,10 @@ class EventRegistrationViewSet(ModelViewSet):
     """
 
     model = EventRegistration
+    index_view_class = RegistrationIndexView
+    edit_view_class = RegistrationEditView
+    delete_view_class = RegistrationDeleteView
+    filterset_class = EventRegistrationFilterSet
     icon = "calendar"
     menu_label = _("Registrations")
     menu_order = 250
@@ -32,15 +131,11 @@ class EventRegistrationViewSet(ModelViewSet):
     list_display = [
         "event",
         "user",
+        Column("seats", label=_("People")),
         "status",
         "payment_status",
         "payment_provider",
         "registered_at",
-    ]
-    list_filter = [
-        "status",
-        "payment_status",
-        "payment_provider",
     ]
     search_fields = [
         "user__username",
@@ -56,7 +151,13 @@ class EventRegistrationViewSet(ModelViewSet):
     registration_panels = [
         FieldPanel("event"),
         FieldPanel("user"),
-        FieldPanel("status"),
+        FieldPanel(
+            "status",
+            help_text=_(
+                "If you cancel the registration, the person gets a message and the "
+                "places go to the waiting list."
+            ),
+        ),
         FieldPanel("guests"),
         FieldPanel("guest_names"),
         FieldPanel("notes"),

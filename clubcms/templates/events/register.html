@@ -18,7 +18,7 @@
             <div class="register-summary__item">
                 <span class="register-summary__icon" aria-hidden="true">&#128197;</span>
                 <span class="sr-only">{% trans "Date:" %} </span>
-                <span>{{ event.start_date }}{% if event.end_date %} &mdash; {{ event.end_date }}{% endif %}</span>
+                <span>{{ event.original.start_date }}{% if event.original.end_date %} &mdash; {{ event.original.end_date }}{% endif %}</span>
             </div>
             {% if event.location_name %}
             <div class="register-summary__item">
@@ -28,6 +28,12 @@
             </div>
             {% endif %}
         </div>
+        {% if event.original.max_attendees %}
+        <p>
+            {% blocktrans with places=event.spots_remaining %}Places left: {{ places }}.{% endblocktrans %}
+            {% trans "You, each guest and your passenger take one place each. A group larger than the places left goes on the waiting list and pays nothing for now." %}
+        </p>
+        {% endif %}
     </div>
 
     {# ── Pricing card ── #}
@@ -42,6 +48,12 @@
             <div class="register-pricing__row register-pricing__row--discount">
                 <span>{{ pricing.tier.label }}</span>
                 <span>-{{ pricing.tier_discount_percent }}%</span>
+            </div>
+            {% endif %}
+            {% if pricing.early_bird_discount_percent %}
+            <div class="register-pricing__row register-pricing__row--discount">
+                <span>{% trans "Early bird" %}</span>
+                <span>-{{ pricing.early_bird_discount_percent }}%</span>
             </div>
             {% endif %}
             {% if pricing.member_discount_percent %}
@@ -89,6 +101,7 @@
     {# ── Registration form ── #}
     <form method="post" novalidate class="register-form">
         {% csrf_token %}
+        <input type="hidden" name="price_shown" value="{{ price_key }}">
 
         {# Anti-spam hidden fields (honeypot + timestamp) for guest forms #}
         {% if not user.is_authenticated %}
@@ -159,7 +172,7 @@
                 <dt>{% trans "Event" %}</dt>
                 <dd>{{ event.title }}</dd>
                 <dt>{% trans "Date" %}</dt>
-                <dd>{{ event.start_date|date:"l d M Y, H:i" }}</dd>
+                <dd>{{ event.original.start_date|date:"l d M Y, H:i" }}</dd>
                 {% if pricing.final_price > 0 %}
                 <dt>{% trans "Price per person" %}</dt>
                 <dd>&euro; <span id="review-per-person">{{ pricing.final_price|floatformat:2 }}</span></dd>
@@ -181,6 +194,7 @@
 {# ── Help modal ── #}
 {% include "includes/_field_help_modal.html" %}
 
+{{ totals|json_script:"pricing-totals" }}
 <script>
 (function() {
     /* ── Passenger toggle ── */
@@ -209,11 +223,10 @@
     }
 
     /* ── Dynamic price update ── */
-    {% localize off %}
-    var perPerson = parseFloat('{{ pricing.final_price }}') || 0;
-    var passengerPrice = parseFloat('{{ pricing.passenger_price }}') || 0;
-    {% endlocalize %}
+    /* Every amount comes from the server: choose a row, never calculate. */
+    var totals = JSON.parse(document.getElementById('pricing-totals').textContent);
     var guestsInput = document.getElementById('id_guests');
+    var reviewPerPerson = document.getElementById('review-per-person');
     var reviewTotal = document.getElementById('review-total');
     var reviewGuestsLabel = document.getElementById('review-guests-label');
     var reviewGuestsCount = document.getElementById('review-guests-count');
@@ -231,26 +244,27 @@
     function updateTotal() {
         var guests = parseInt(guestsInput ? guestsInput.value : 0, 10) || 0;
         var withPassenger = hasPassenger && hasPassenger.checked;
-        var total = perPerson * (1 + guests);
-        if (withPassenger) total += passengerPrice;
+        /* No row: the server refuses this number of guests. */
+        var row = totals[guests] || {guests: '-', total: '-', with_passenger: '-'};
+        var total = withPassenger ? row.with_passenger : row.total;
         var showBreakdown = guests > 0 || withPassenger;
 
         /* Update pricing card */
         if (pricingTotalRow) pricingTotalRow.hidden = !showBreakdown;
-        if (pricingTotal) pricingTotal.textContent = total.toFixed(2);
+        if (pricingTotal) pricingTotal.textContent = total;
         if (pricingGuestsRow) {
             pricingGuestsRow.hidden = guests <= 0;
             if (pricingGuestsCount) pricingGuestsCount.textContent = guests;
-            if (pricingGuestsAmount) pricingGuestsAmount.textContent = (perPerson * guests).toFixed(2) + ' €';
+            if (pricingGuestsAmount) pricingGuestsAmount.textContent = row.guests + ' €';
         }
         if (pricingPassengerRow) pricingPassengerRow.hidden = !withPassenger;
 
         /* Update review summary */
-        if (reviewTotal) reviewTotal.textContent = total.toFixed(2);
-        if (reviewGuestsLabel && reviewGuestsCount) {
+        if (reviewTotal) reviewTotal.textContent = total;
+        if (reviewGuestsLabel && reviewGuestsCount && reviewPerPerson) {
             reviewGuestsLabel.hidden = guests <= 0;
             reviewGuestsCount.hidden = guests <= 0;
-            reviewGuestsCount.textContent = guests + ' × €' + perPerson.toFixed(2);
+            reviewGuestsCount.textContent = guests + ' × €' + reviewPerPerson.textContent;
         }
         if (reviewPassengerLabel && reviewPassengerPrice) {
             reviewPassengerLabel.hidden = !withPassenger;

@@ -61,6 +61,37 @@ DEBUG = os.environ.get("DEBUG", "False").lower() in ("true", "1", "yes")
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 
+# A site to try ClubCMS: superusers can replace all its content with new demo data,
+# and visitors can try the themes from a menu in the footer.
+# Never on a site with real members.
+DEMO_SITE = os.environ.get("DEMO_SITE", "False").lower() in ("true", "1", "yes")
+# Every so many minutes a demo site deletes everything and loads the demo again. 0 is
+# never. It starts only after a superuser did it once by hand: see apps/core/demo/.
+DEMO_RESET_MINUTES = int(os.environ.get("DEMO_RESET_MINUTES") or 0)
+# Whom a visitor can ask about the data: an email address, a web address or a name.
+# The page about them shows it.
+DEMO_CONTACT = os.environ.get("DEMO_CONTACT", "").strip()
+# What a visitor of a demo site can upload. A photo can be larger than the other
+# files, because the site keeps only a copy within this width and height, or this
+# height and width. The total is for all the visitors between two reloads.
+DEMO_PHOTO_MAX_MB = int(os.environ.get("DEMO_PHOTO_MAX_MB") or 8)
+DEMO_PHOTO_WIDTH = int(os.environ.get("DEMO_PHOTO_WIDTH") or 1920)
+DEMO_PHOTO_HEIGHT = int(os.environ.get("DEMO_PHOTO_HEIGHT") or 1080)
+DEMO_UPLOAD_MAX_MB = int(os.environ.get("DEMO_UPLOAD_MAX_MB") or 2)
+DEMO_UPLOAD_MAX_FILES = int(os.environ.get("DEMO_UPLOAD_MAX_FILES") or 2)
+DEMO_UPLOAD_TOTAL_MB = int(os.environ.get("DEMO_UPLOAD_TOTAL_MB") or 50)
+if DEMO_SITE:
+    FILE_UPLOAD_HANDLERS = ["apps.core.demo.uploads.DemoUploadHandler"]
+    WAGTAILIMAGES_MAX_UPLOAD_SIZE = DEMO_PHOTO_MAX_MB * 1024 * 1024
+    WAGTAILDOCS_DOCUMENT_FORM_BASE = "apps.core.demo.forms.DocumentForm"
+    WAGTAIL_PASSWORD_RESET_ENABLED = False  # the email would never arrive
+
+# Once a week the worker asks a public database, OSV, if the installed libraries have
+# known vulnerabilities. Only the names and the versions of the libraries leave the site.
+VULNERABILITY_CHECK = os.environ.get("VULNERABILITY_CHECK", "True").lower() in (
+    "true", "1", "yes"
+)
+
 # --------------------------------------------------------------------------
 # Application definition
 # --------------------------------------------------------------------------
@@ -119,6 +150,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "wagtail.contrib.redirects.middleware.RedirectMiddleware",
+    # Only on a demo site: elsewhere it removes itself at the start.
+    "apps.core.demo.middleware.DemoSiteMiddleware",
 ]
 
 ROOT_URLCONF = "clubcms.urls"
@@ -136,7 +169,6 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "wagtail.contrib.settings.context_processors.settings",
-                "apps.core.context_processors.theme_context",
             ],
         },
     },
@@ -231,7 +263,6 @@ except ImportError:
 LANGUAGE_CODE = "en"
 TIME_ZONE = "Europe/Rome"
 USE_I18N = True
-USE_L10N = True
 USE_TZ = True
 
 WAGTAIL_I18N_ENABLED = True
@@ -253,6 +284,15 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
+# --------------------------------------------------------------------------
+# Themes. See docs/themes.md.
+# --------------------------------------------------------------------------
+
+# Each folder holds one subfolder for each theme.
+THEME_DIRS = [BASE_DIR / "themes"]
+# In place of a theme that is missing or has errors.
+FALLBACK_THEME = "velocity"
+
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
@@ -261,6 +301,13 @@ MEDIA_ROOT = BASE_DIR / "media"
 PRIVATE_MEDIA_ROOT = Path(
     os.environ.get("PRIVATE_MEDIA_ROOT") or BASE_DIR / "private_media"
 )
+
+STORAGES = {
+    "default": {"BACKEND": "apps.core.storage.MediaStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
 
 # --------------------------------------------------------------------------
 # Default primary key field type
@@ -282,8 +329,11 @@ PHOTO_MAX_PIXELS = 52_000_000
 # 390 MB as JPEG or PNG and 770 MB as WebP. Its own default is 128 million.
 WAGTAILIMAGES_MAX_IMAGE_PIXELS = PHOTO_MAX_PIXELS
 WAGTAILIMAGES_IMAGE_FORM_BASE = "apps.core.image_forms.CleanImageForm"
-# The formats that this form can clean, and GIF. Not AVIF, which Wagtail takes too.
-WAGTAILIMAGES_EXTENSIONS = ["gif", "jpg", "jpeg", "png", "webp"]
+# The formats that this form can clean.
+WAGTAILIMAGES_EXTENSIONS = ["avif", "gif", "jpg", "jpeg", "png", "webp"]
+# The original file stays AVIF. The copies that the pages show are WebP: they also
+# appear in emails and link previews, where many programs do not read AVIF.
+WAGTAILIMAGES_FORMAT_CONVERSIONS = {"avif": "webp"}
 
 WAGTAIL_SITE_NAME = "Club CMS"
 WAGTAILADMIN_USER_LOGIN_FORM = "apps.members.login_forms.WagtailAdminLoginForm"
@@ -301,6 +351,10 @@ DEFAULT_FROM_EMAIL = os.environ.get(
 )
 # Emails to members who have not chosen a language: one of LANGUAGES.
 MEMBER_EMAIL_LANGUAGE = os.environ.get("MEMBER_EMAIL_LANGUAGE") or LANGUAGE_CODE
+# A notification that waits longer than this is no longer sent.
+NOTIFICATION_MAX_AGE_HOURS = int(
+    os.environ.get("NOTIFICATION_MAX_AGE_HOURS") or 48
+)
 
 # --------------------------------------------------------------------------
 # Federation settings
@@ -336,6 +390,8 @@ Q_CLUSTER = {
     "queue_limit": 50,
     "bulk": 10,
     "orm": "default",
+    # After a stop of the worker a periodic job runs once, not once for each missed time.
+    "catch_up": False,
 }
 
 # --------------------------------------------------------------------------

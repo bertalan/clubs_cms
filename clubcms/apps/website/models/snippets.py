@@ -12,8 +12,9 @@ Template access: snippets assigned via SiteSettings are available as
 See docs/content-model.md for how pages use them.
 """
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, ngettext
 
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
@@ -22,6 +23,8 @@ from wagtail.admin.panels import FieldPanel, InlinePanel, MultiFieldPanel
 from wagtail.fields import RichTextField
 from wagtail.models import Orderable, TranslatableMixin, Locale
 from wagtail.snippets.models import register_snippet
+
+from apps.core.theming.colour import check_typed_colours, typed_colour
 
 
 # ---------------------------------------------------------------------------
@@ -34,8 +37,8 @@ class ColorScheme(models.Model):
     """
     Reusable colour palette that can be assigned to a site via SiteSettings.
 
-    Editors create named schemes; the active one is injected as CSS custom
-    properties through the ``get_css_variables()`` helper.
+    Editors create named schemes; ``apps.core.theming.resolver`` applies the
+    active one to the theme of the site.
     """
 
     name = models.CharField(
@@ -108,17 +111,24 @@ class ColorScheme(models.Model):
     def __str__(self) -> str:
         return self.name
 
-    def get_css_variables(self) -> dict[str, str]:
-        """Return a mapping of CSS custom-property names to hex values."""
-        return {
-            "--color-primary": self.primary,
-            "--color-secondary": self.secondary,
-            "--color-accent": self.accent,
-            "--color-surface": self.surface,
-            "--color-surface-alt": self.surface_alt,
-            "--color-text-primary": self.text_primary,
-            "--color-text-muted": self.text_muted,
-        }
+    COLOUR_FIELDS = (
+        "primary",
+        "secondary",
+        "accent",
+        "surface",
+        "surface_alt",
+        "text_primary",
+        "text_muted",
+    )
+
+    def colours(self) -> dict[str, str]:
+        """The colours by field, as #RRGGBB. Leaves out what is not a colour."""
+        found = {name: typed_colour(getattr(self, name)) for name in self.COLOUR_FIELDS}
+        return {name: colour for name, colour in found.items() if colour}
+
+    def clean(self):
+        super().clean()
+        check_typed_colours(self, self.COLOUR_FIELDS)
 
 
 # ---------------------------------------------------------------------------
@@ -845,6 +855,7 @@ class Product(TranslatableMixin, models.Model):
     )
     discount_percent = models.IntegerField(
         default=0, verbose_name=_("Discount percent"),
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
         help_text=_(
             "Example: 10 means 10 percent off event fees. If the event offers a higher "
             "member discount, or the member has a better product, that one is used."
@@ -918,6 +929,15 @@ class Product(TranslatableMixin, models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def duration_label(self):
+        """How long the product lasts, to show after the price ("/ year")."""
+        if self.validity_days in (365, 366):
+            return _("year")
+        return ngettext(
+            "%(count)d day", "%(count)d days", self.validity_days
+        ) % {"count": self.validity_days}
 
     @property
     def is_purchasable(self):

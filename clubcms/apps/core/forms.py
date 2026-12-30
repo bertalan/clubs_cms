@@ -11,7 +11,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms_helpers import _apply_wcag_attrs
-from apps.core.images import PHOTO_MIME_TYPES, clean_photo, validate_photo
+from apps.core.held_photos import PhotoField, hold_for
 from apps.core.models import ContributionPage
 
 
@@ -46,22 +46,13 @@ class _PendingLimitMixin:
 # ---------------------------------------------------------------------------
 
 class _CoverImageMixin:
-    """Offer ``cover_image`` only to who may upload photos, and clean the file."""
+    """Offer ``cover_image`` only to who may upload photos."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self.user and self.user.can_upload:
-            widget = self.fields["cover_image"].widget
-            widget.attrs["accept"] = ",".join(PHOTO_MIME_TYPES)
-        else:
+        if not (self.user and self.user.can_upload):
             del self.fields["cover_image"]
-
-    def clean_cover_image(self):
-        photo = self.cleaned_data["cover_image"]
-        if not photo:
-            return None
-        validate_photo(photo)
-        return clean_photo(photo)
+        hold_for(self, self.user)
 
 
 # ---------------------------------------------------------------------------
@@ -126,7 +117,7 @@ class NewsSubmissionForm(_CoverImageMixin, _PendingLimitMixin, forms.Form):
         label=_("Category"),
         help_text=_("Select a category for your article."),
     )
-    cover_image = forms.FileField(
+    cover_image = PhotoField(
         required=False,
         label=_("Cover image"),
         help_text=_("An image to display with your article (optional)."),
@@ -196,7 +187,7 @@ class EventSubmissionForm(_CoverImageMixin, _PendingLimitMixin, forms.Form):
         widget=forms.Select(attrs={"class": "form-select"}),
         label=_("Category"),
     )
-    cover_image = forms.FileField(
+    cover_image = PhotoField(
         required=False,
         label=_("Cover image"),
         help_text=_("An image for the event (optional)."),

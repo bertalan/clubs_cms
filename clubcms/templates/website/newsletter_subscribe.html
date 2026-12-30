@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailroutablepage_tags %}
 
 {% block title %}{% trans "Newsletter" %}{% endblock %}
 
@@ -13,7 +13,7 @@
         <header class="page-newsletter__header">
             <h1 class="page-newsletter__title">{% trans "Stay Updated" %}</h1>
             <div class="page-newsletter__intro">
-                <p>{% trans "Subscribe to our newsletter to receive the latest news, upcoming events, and club updates directly in your inbox." %}</p>
+                <p>{% trans "Subscribe to our newsletter to receive the latest news, upcoming events, and club updates directly in your inbox." %} {% email_note %}</p>
             </div>
         </header>
 
@@ -21,6 +21,10 @@
             <h2 id="newsletter-heading" class="sr-only">{% trans "Newsletter signup form" %}</h2>
             <form method="post" action="{% routablepageurl page "subscribe" %}" class="page-newsletter__form" novalidate>
                 {% csrf_token %}
+
+                {% if from_box %}
+                <p role="status" tabindex="-1" autofocus>{% trans "One more step: check your address below, then press Subscribe." %}</p>
+                {% endif %}
 
                 {% if form.errors %}
                 <div class="page-newsletter__form-errors" role="alert" aria-live="assertive">
@@ -55,19 +59,7 @@
                 {# AntispamMixin: timestamp #}
                 {{ form.form_ts }}
 
-                {# CAPTCHA — Turnstile #}
-                {% if captcha_provider == 'turnstile' and captcha_site_key %}
-                <div class="page-newsletter__captcha">
-                    <div class="cf-turnstile" data-sitekey="{{ captcha_site_key }}"></div>
-                </div>
-                {% endif %}
-
-                {# CAPTCHA — hCaptcha #}
-                {% if captcha_provider == 'hcaptcha' and captcha_site_key %}
-                <div class="page-newsletter__captcha">
-                    <div class="h-captcha" data-sitekey="{{ captcha_site_key }}"></div>
-                </div>
-                {% endif %}
+                {% include "website/includes/captcha.html" with captcha=form.captcha css_class="page-newsletter__captcha" %}
 
                 <div class="page-newsletter__submit">
                     <button type="submit" class="btn btn-primary">{% trans "Subscribe" %}</button>
@@ -82,12 +74,4 @@
         </section>
     </div>
 </section>
-{% endblock %}
-
-{% block extra_js %}
-{% if captcha_provider == 'turnstile' %}
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-{% elif captcha_provider == 'hcaptcha' %}
-<script src="https://js.hcaptcha.com/1/api.js" async defer></script>
-{% endif %}
 {% endblock %}

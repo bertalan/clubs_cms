@@ -9,11 +9,11 @@ from pathlib import Path
 import pytest
 from django.conf import settings
 
-SCRIPT = Path(settings.BASE_DIR) / "scripts" / "check_links.py"
+SCRIPTS = Path(settings.BASE_DIR) / "scripts"
 
 
-def run(files):
-    """Run the script on a tar archive with these files, as ci.sh does."""
+def run(files, script="check_links.py"):
+    """Run a script on a tar archive with these files, as ci.sh does."""
     archive = io.BytesIO()
     with tarfile.open(fileobj=archive, mode="w") as tar:
         for name, text in files.items():
@@ -22,7 +22,7 @@ def run(files):
             info.size = len(data)
             tar.addfile(info, io.BytesIO(data))
     return subprocess.run(
-        [sys.executable, str(SCRIPT)],
+        [sys.executable, str(SCRIPTS / script)],
         input=archive.getvalue(),
         capture_output=True,
         timeout=60,

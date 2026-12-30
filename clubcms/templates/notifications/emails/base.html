@@ -72,8 +72,8 @@
             {% block email_footer %}
             <p>
                 &copy; {{ site_name }}<br>
-                {% if unsubscribe_token %}
-                <a href="{{ base_url }}/notifications/unsubscribe/{{ unsubscribe_token }}/">
+                {% if unsubscribe_url %}
+                <a href="{{ unsubscribe_url }}">
                     {% trans "Unsubscribe from these notifications" %}
                 </a>
                 {% endif %}

@@ -27,6 +27,10 @@ from wagtail.models import Page
 # Notification type choices
 # ---------------------------------------------------------------------------
 
+# A decision that waits for the staff. It is work, not news: it leaves at once, whatever
+# the person chose for the notifications, and has no unsubscribe link.
+STAFF_TASK = "staff_task"
+
 NOTIFICATION_TYPE_CHOICES = [
     # Content notifications
     ("news_published", _("News published")),
@@ -54,6 +58,7 @@ NOTIFICATION_TYPE_CHOICES = [
     ("payment_expired", _("Payment expired")),
     ("registration_cancelled", _("Registration cancelled")),
     ("waitlist_promoted", _("Promoted from waitlist")),
+    (STAFF_TASK, _("Task for staff")),
 ]
 
 CHANNEL_CHOICES = [
@@ -64,6 +69,7 @@ CHANNEL_CHOICES = [
 
 STATUS_CHOICES = [
     ("pending", _("Pending")),
+    ("sending", _("Sending")),
     ("sent", _("Sent")),
     ("failed", _("Failed")),
     ("skipped", _("Skipped")),
@@ -124,8 +130,10 @@ class NotificationQueue(models.Model):
         blank=True,
         verbose_name=_("content type"),
     )
-    object_id = models.PositiveIntegerField(
+    # Text, because partner events and aid requests have a UUID
+    object_id = models.CharField(
         _("object ID"),
+        max_length=36,
         null=True,
         blank=True,
     )
@@ -164,6 +172,10 @@ class NotificationQueue(models.Model):
     )
     sent_at = models.DateTimeField(_("sent at"), null=True, blank=True)
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+
+    # When a run of the queue took the row, and how many runs did
+    claimed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    attempts = models.PositiveSmallIntegerField(default=0, editable=False)
 
     error_message = models.TextField(_("error message"), blank=True, default="")
 
@@ -231,6 +243,10 @@ class UnsubscribeToken(models.Model):
         unique=True,
     )
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    # Only for the types that are not in NOTIFICATION_PREFERENCE_MAP
+    unsubscribed_at = models.DateTimeField(
+        _("Unsubscribed at"), null=True, blank=True
+    )
 
     class Meta:
         unique_together = [("user", "notification_type")]

@@ -1,0 +1,26 @@
+{% load i18n wagtailadmin_tags %}
+{% if transfers or payments %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    {% if transfers %}
+    <p>
+        {% blocktrans trimmed count transfers=transfers %}
+        {{ transfers }} overdue bank transfer waits for your decision.
+        {% plural %}
+        {{ transfers }} overdue bank transfers wait for your decision.
+        {% endblocktrans %}
+        <a href="{% url 'eventregistrations:index' %}?overdue=true">{% trans "Check the bank transfers" %}</a>
+    </p>
+    {% endif %}
+    {% if payments %}
+    <p>
+        {% blocktrans trimmed count payments=payments %}
+        {{ payments }} payment has arrived without a registration to pay.
+        {% plural %}
+        {{ payments }} payments have arrived without a registration to pay.
+        {% endblocktrans %}
+        <a href="{% url 'events_late_payments' %}">{% trans "Check the payments" %}</a>
+    </p>
+    {% endif %}
+</div>
+{% endif %}

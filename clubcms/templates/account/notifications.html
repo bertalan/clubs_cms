@@ -45,6 +45,7 @@
             </fieldset>
 
             {# Push subscription block — shown only if browser supports Push API #}
+            {% if not push_is_off %}
             <fieldset id="push-subscription-block" class="page-notification-prefs__fieldset" hidden>
                 <legend class="page-notification-prefs__legend">
                     <svg class="page-notification-prefs__legend-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
@@ -58,6 +59,7 @@
                     <button type="button" id="push-disable-btn" class="btn btn--outline btn--sm" hidden>{% trans "Disable push notifications" %}</button>
                 </div>
             </fieldset>
+            {% endif %}
 
             <fieldset class="page-notification-prefs__fieldset">
                 <legend class="page-notification-prefs__legend">
@@ -106,6 +108,7 @@
 {% endblock %}
 
 {% block extra_js %}
+{{ push_devices|json_script:"push-devices" }}
 <script>
 (function() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
@@ -149,8 +152,14 @@
         }
     }
 
+    // The site deletes the devices that are idle for 90 days, and the browser does not
+    // know it. Then the member sees "disabled" and can turn the device on again.
+    var knownDevices = JSON.parse(document.getElementById('push-devices').textContent);
+
     navigator.serviceWorker.ready.then(function(reg) {
-        reg.pushManager.getSubscription().then(updateUI);
+        reg.pushManager.getSubscription().then(function(sub) {
+            updateUI(sub && knownDevices.indexOf(sub.endpoint) !== -1 ? sub : null);
+        });
     });
 
     enableBtn.addEventListener('click', function() {

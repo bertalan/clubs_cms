@@ -126,13 +126,10 @@
                     </div>
                     {% if card_status == "active" %}
                         {# Renew button #}
-                        <form method="post" action="{{ renew_url }}" style="display: inline;">
-                            {% csrf_token %}
-                            <button type="submit" class="button button-secondary" title="{% trans 'Extend expiry date by 1 year' %}" style="padding: 0.5rem 1rem;">
-                                <svg class="icon icon-time" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-time"></use></svg>
-                                {% trans "Renew (+1Y)" %}
-                            </button>
-                        </form>
+                        <button type="submit" form="card-renew" class="button button-secondary" title="{% trans 'Extend expiry date by 1 year' %}" style="padding: 0.5rem 1rem;">
+                            <svg class="icon icon-time" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-time"></use></svg>
+                            {% trans "Renew (+1Y)" %}
+                        </button>
 
                         {# Suspend button - opens modal #}
                         <button type="button" class="button button-secondary" onclick="document.getElementById('suspend-modal').showModal();" title="{% trans 'Temporarily suspend this card (can be reactivated)' %}" style="padding: 0.5rem 1rem;">
@@ -153,13 +150,10 @@
                         </div>
 
                         {# Reactivate button #}
-                        <form method="post" action="{{ reactivate_url }}" style="display: inline;">
-                            {% csrf_token %}
-                            <button type="submit" class="button" title="{% trans 'Reactivate this suspended card' %}" style="padding: 0.5rem 1rem;">
-                                <svg class="icon icon-success" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-success"></use></svg>
-                                {% trans "Reactivate" %}
-                            </button>
-                        </form>
+                        <button type="submit" form="card-reactivate" class="button" title="{% trans 'Reactivate this suspended card' %}" style="padding: 0.5rem 1rem;">
+                            <svg class="icon icon-success" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-success"></use></svg>
+                            {% trans "Reactivate" %}
+                        </button>
 
                         {# Terminate button #}
                         <button type="button" class="button button-secondary button--critical" onclick="document.getElementById('terminate-modal').showModal();" style="padding: 0.5rem 1rem;">
@@ -175,54 +169,44 @@
                         </div>
 
                         {# Issue new card button #}
-                        <form method="post" action="{{ issue_url }}" style="display: inline; margin-top: 0.5rem;">
-                            {% csrf_token %}
-                            <input type="hidden" name="force_new" value="1">
-                            <button type="submit" class="button" title="{% trans 'Issue a new card number' %}" style="padding: 0.5rem 1rem;">
-                                <svg class="icon icon-plus" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-plus"></use></svg>
-                                {% trans "Issue New Card" %}
-                            </button>
-                        </form>
+                        <button type="submit" form="card-issue" name="force_new" value="1" class="button" title="{% trans 'Issue a new card number' %}" style="padding: 0.5rem 1rem;">
+                            <svg class="icon icon-plus" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-plus"></use></svg>
+                            {% trans "Issue New Card" %}
+                        </button>
                     {% endif %}
                 </div>
                 
                 {# Suspend Modal #}
                 <dialog id="suspend-modal" style="border: none; border-radius: 8px; padding: 0; box-shadow: 0 4px 24px rgba(0,0,0,0.15); max-width: 400px;">
-                    <form method="post" action="{{ suspend_url }}">
-                        {% csrf_token %}
-                        <div style="padding: 1.5rem;">
-                            <h3 style="margin: 0 0 1rem 0; font-size: 1.125rem;">{% trans "Suspend Card" %}</h3>
-                            <p style="margin: 0 0 1rem 0; color: var(--w-color-text-label);">
-                                {% trans "The member will not be able to use their card until reactivated." %}
-                            </p>
-                            <label style="display: block; font-weight: 600; margin-bottom: 0.5rem;">{% trans "Reason (optional)" %}</label>
-                            <textarea name="reason" rows="3" style="width: 100%; padding: 0.5rem; border: 1px solid var(--w-color-border-field); border-radius: 4px; resize: vertical;" placeholder="{% trans 'E.g., unpaid dues, violation of rules...' %}"></textarea>
-                        </div>
-                        <div style="padding: 1rem 1.5rem; background: var(--w-color-surface-container); display: flex; justify-content: flex-end; gap: 0.5rem;">
-                            <button type="button" class="button button-secondary" onclick="this.closest('dialog').close();">{% trans "Cancel" %}</button>
-                            <button type="submit" class="button button--warning">{% trans "Suspend Card" %}</button>
-                        </div>
-                    </form>
+                    <div style="padding: 1.5rem;">
+                        <h3 style="margin: 0 0 1rem 0; font-size: 1.125rem;">{% trans "Suspend Card" %}</h3>
+                        <p style="margin: 0 0 1rem 0; color: var(--w-color-text-label);">
+                            {% trans "The member will not be able to use their card until reactivated." %}
+                        </p>
+                        <label for="card-suspend-reason" style="display: block; font-weight: 600; margin-bottom: 0.5rem;">{% trans "Reason (optional)" %}</label>
+                        <textarea id="card-suspend-reason" name="reason" form="card-suspend" rows="3" style="width: 100%; padding: 0.5rem; border: 1px solid var(--w-color-border-field); border-radius: 4px; resize: vertical;" placeholder="{% trans 'E.g., unpaid dues, violation of rules...' %}"></textarea>
+                    </div>
+                    <div style="padding: 1rem 1.5rem; background: var(--w-color-surface-container); display: flex; justify-content: flex-end; gap: 0.5rem;">
+                        <button type="button" class="button button-secondary" onclick="this.closest('dialog').close();">{% trans "Cancel" %}</button>
+                        <button type="submit" form="card-suspend" class="button button--warning">{% trans "Suspend Card" %}</button>
+                    </div>
                 </dialog>
                 
                 {# Terminate Modal #}
                 <dialog id="terminate-modal" style="border: none; border-radius: 8px; padding: 0; box-shadow: 0 4px 24px rgba(0,0,0,0.15); max-width: 400px;">
-                    <form method="post" action="{{ terminate_url }}">
-                        {% csrf_token %}
-                        <div style="padding: 1.5rem;">
-                            <h3 style="margin: 0 0 1rem 0; font-size: 1.125rem; color: var(--w-color-critical-100);">{% trans "Terminate Card" %}</h3>
-                            <p style="margin: 0 0 1rem 0; color: var(--w-color-text-label);">
-                                <strong>{% trans "This action is permanent." %}</strong><br>
-                                {% trans "The card cannot be reactivated. A new card must be issued if the member wants to rejoin." %}
-                            </p>
-                            <label style="display: block; font-weight: 600; margin-bottom: 0.5rem;">{% trans "Reason (optional)" %}</label>
-                            <textarea name="reason" rows="3" style="width: 100%; padding: 0.5rem; border: 1px solid var(--w-color-border-field); border-radius: 4px; resize: vertical;" placeholder="{% trans 'E.g., resignation, expulsion, deceased...' %}"></textarea>
-                        </div>
-                        <div style="padding: 1rem 1.5rem; background: var(--w-color-surface-container); display: flex; justify-content: flex-end; gap: 0.5rem;">
-                            <button type="button" class="button button-secondary" onclick="this.closest('dialog').close();">{% trans "Cancel" %}</button>
-                            <button type="submit" class="button button--critical">{% trans "Terminate Card" %}</button>
-                        </div>
-                    </form>
+                    <div style="padding: 1.5rem;">
+                        <h3 style="margin: 0 0 1rem 0; font-size: 1.125rem; color: var(--w-color-critical-100);">{% trans "Terminate Card" %}</h3>
+                        <p style="margin: 0 0 1rem 0; color: var(--w-color-text-label);">
+                            <strong>{% trans "This action is permanent." %}</strong><br>
+                            {% trans "The card cannot be reactivated. A new card must be issued if the member wants to rejoin." %}
+                        </p>
+                        <label for="card-terminate-reason" style="display: block; font-weight: 600; margin-bottom: 0.5rem;">{% trans "Reason (optional)" %}</label>
+                        <textarea id="card-terminate-reason" name="reason" form="card-terminate" rows="3" style="width: 100%; padding: 0.5rem; border: 1px solid var(--w-color-border-field); border-radius: 4px; resize: vertical;" placeholder="{% trans 'E.g., resignation, expulsion, deceased...' %}"></textarea>
+                    </div>
+                    <div style="padding: 1rem 1.5rem; background: var(--w-color-surface-container); display: flex; justify-content: flex-end; gap: 0.5rem;">
+                        <button type="button" class="button button-secondary" onclick="this.closest('dialog').close();">{% trans "Cancel" %}</button>
+                        <button type="submit" form="card-terminate" class="button button--critical">{% trans "Terminate Card" %}</button>
+                    </div>
                 </dialog>
             {% else %}
                 {# No card - show issue button #}
@@ -237,13 +221,10 @@
                     <p style="font-size: 0.875rem; color: var(--w-color-text-label); margin: 0 0 0.75rem 0;">
                         {% trans "To enable this member, issue a new membership card:" %}
                     </p>
-                    <form method="post" action="{{ issue_url }}" style="display: inline;">
-                        {% csrf_token %}
-                        <button type="submit" class="button" style="padding: 0.75rem 1.5rem; font-weight: 600;">
-                            <svg class="icon icon-plus" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-plus"></use></svg>
-                            {% trans "Issue Card" %}
-                        </button>
-                    </form>
+                    <button type="submit" form="card-issue" class="button" style="padding: 0.75rem 1.5rem; font-weight: 600;">
+                        <svg class="icon icon-plus" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-plus"></use></svg>
+                        {% trans "Issue Card" %}
+                    </button>
                 </div>
             {% endif %}
         {% else %}

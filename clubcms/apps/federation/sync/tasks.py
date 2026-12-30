@@ -156,8 +156,14 @@ def sync_club_events(club_id):
             saved = ExternalEvent.objects.filter(
                 source_club=club, external_id=external_id
             ).first()
-            if saved and any(getattr(saved, name) != defaults[name] for name in REVIEWED_FIELDS):
-                defaults["is_approved"] = False
+            if saved:
+                # A new version of the filter is not a change made by the partner.
+                # Only a text that differs is filtered again: a second pass can
+                # change it, for example the line breaks of <pre>.
+                if saved.description != description:
+                    saved.description = sanitize_html(saved.description)
+                if any(getattr(saved, name) != defaults[name] for name in REVIEWED_FIELDS):
+                    defaults["is_approved"] = False
 
         _, created = ExternalEvent.objects.update_or_create(
             source_club=club,
@@ -264,6 +270,11 @@ def _post_interest_to_partner(club, event_id, counts, our_code):
         )
 
 
+def past_events(days):
+    """The external events that started more than *days* days ago."""
+    return ExternalEvent.objects.filter(start_date__lt=dj_tz.now() - timedelta(days=days))
+
+
 def cleanup_past_events(days=90):
     """
     Remove external events older than *days* days.
@@ -279,8 +290,7 @@ def cleanup_past_events(days=90):
     int
         Number of deleted events.
     """
-    cutoff = dj_tz.now() - timedelta(days=days)
-    deleted, _ = ExternalEvent.objects.filter(start_date__lt=cutoff).delete()
+    deleted, _ = past_events(days).delete()
     logger.info("Cleaned up %d past external events (older than %d days)", deleted, days)
     return deleted
 

@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel
 from wagtail.contrib.routable_page.models import RoutablePageMixin, route
@@ -214,10 +215,10 @@ class ExternalEvent(models.Model):
     """
 
     EVENT_STATUS_CHOICES = [
-        ("EventScheduled", "Scheduled"),
-        ("EventCancelled", "Cancelled"),
-        ("EventPostponed", "Postponed"),
-        ("EventMovedOnline", "Moved Online"),
+        ("EventScheduled", pgettext_lazy("event", "Scheduled")),
+        ("EventCancelled", pgettext_lazy("event", "Cancelled")),
+        ("EventPostponed", _("Postponed")),
+        ("EventMovedOnline", _("Moved Online")),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -295,9 +296,9 @@ class ExternalEventInterest(models.Model):
     """
 
     INTEREST_CHOICES = [
-        ("interested", "Interested"),
-        ("maybe", "Maybe"),
-        ("going", "Going"),
+        ("interested", _("Interested")),
+        ("maybe", _("Maybe")),
+        ("going", _("Going")),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -675,7 +676,9 @@ class FederationInfoPage(RoutablePageMixin, Page):
             ))
 
         if not _is_active_member(request.user):
-            return HttpResponseForbidden("Active membership required")
+            return HttpResponseForbidden(
+                _("Access denied. Active membership is required.")
+            )
 
         event = self._get_event(club_code, event_id)
 
@@ -713,7 +716,9 @@ class FederationInfoPage(RoutablePageMixin, Page):
             return HttpResponseRedirect(detail_url)
 
         if not _is_active_member(request.user):
-            return HttpResponseForbidden("Active membership required")
+            return HttpResponseForbidden(
+                _("Access denied. Active membership is required.")
+            )
 
         event = self._get_event(club_code, event_id)
 
@@ -752,8 +757,12 @@ class FederationInfoPage(RoutablePageMixin, Page):
                 display_name = request.user.get_visible_name()
                 create_notification(
                     notification_type="partner_event_comment",
-                    title=f"New comment on {event.event_name}",
-                    body=f"{display_name} commented on the partner event '{event.event_name}'",
+                    title=lambda: _("New comment on {event}").format(
+                        event=event.event_name
+                    ),
+                    body=lambda: _(
+                        "{name} commented on the partner event {event}."
+                    ).format(name=display_name, event=event.event_name),
                     url=detail_url,
                     recipients=recipients,
                     content_object=event,

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Unsubscribe from Newsletter" %} | {{ block.super }}{% endblock %}
+{% block body_class %}page-unsubscribe{% endblock %}
+
+{% block content %}
+<section class="page-unsubscribe" aria-labelledby="unsubscribe-title">
+    <div class="container page-unsubscribe__container">
+        <header class="page-unsubscribe__header">
+            <h1 id="unsubscribe-title" class="page-unsubscribe__title">
+                {% if done %}{% trans "Successfully unsubscribed" %}
+                {% elif masked_email %}{% trans "Unsubscribe from Newsletter" %}
+                {% else %}{% trans "Invalid link" %}{% endif %}
+            </h1>
+        </header>
+
+        <div class="page-unsubscribe__body">
+            {% if done %}
+            <div class="alert alert-success page-unsubscribe__alert" role="status">
+                <p>{% blocktrans with email=masked_email trimmed %}
+                    <strong>{{ email }}</strong> no longer receives our newsletter.
+                {% endblocktrans %}</p>
+            </div>
+            {% if subscribe_url %}
+            <p class="page-unsubscribe__note">
+                <a href="{{ subscribe_url }}">{% trans "Want to subscribe again?" %}</a>
+            </p>
+            {% endif %}
+
+            {% elif masked_email %}
+            <p>{% blocktrans with email=masked_email trimmed %}
+                Do you want to remove <strong>{{ email }}</strong> from our newsletter?
+            {% endblocktrans %}</p>
+            <form method="post" class="page-unsubscribe__form">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary page-unsubscribe__btn">
+                    {% trans "Confirm unsubscribe" %}
+                </button>
+            </form>
+
+            {% else %}
+            <div class="alert alert-warning page-unsubscribe__alert" role="alert">
+                <p>{% trans "This unsubscribe link is not valid. Part of the link may be missing." %}</p>
+            </div>
+            {% if unsubscribe_url %}
+            <p class="page-unsubscribe__note">
+                <a href="{{ unsubscribe_url }}">{% trans "Unsubscribe with your email address" %}</a>
+            </p>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

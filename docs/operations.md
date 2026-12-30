@@ -2,7 +2,7 @@
 
 How to configure, update, back up and check a ClubCMS site. For the first installation see [INSTALL.md](../INSTALL.md).
 
-Commands start from the `clubcms/` folder. In production with Docker, a management command runs as `docker compose -f docker-compose.prod.yml exec web python manage.py <command>`.
+Commands start from the `clubcms/` folder. In production with Docker, a management command runs as `docker compose -f docker-compose.prod.yml exec -u app web python manage.py <command>`. `app` is the user of the site: without `-u app` the command runs as root, and the site cannot change the files it leaves until the next restart, when the container gives them back to `app`.
 
 ## Settings
 
@@ -17,6 +17,7 @@ The site reads its settings from environment variables. [`.env.prod.example`](..
 | `DATABASE_URL` | `postgres://user:password@host:port/name`, or the same with `postgresql://`. Any other address stops the site. Percent-encode special characters in the user and the password: `@` is `%40`, `:` is `%3A`, `/` is `%2F` and `%` is `%25` |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD` | Mail server. The connection uses STARTTLS, on port 587 unless you change it |
 | `DEFAULT_FROM_EMAIL` | Sender of every email. Without it the sender is `noreply@` and the main domain, and `check` prints a warning |
+| `MONITOR_EMAIL`, `MONITOR_URL` | Who gets an email [when the site does not work](#know-when-the-site-does-not-work), separated by commas, and the address to ask. Without the second one it is `/health/` on the main domain |
 | `WAGTAILADMIN_BASE_URL` | Public address of the site, used for the links in emails |
 
 These are optional:
@@ -26,6 +27,9 @@ These are optional:
 | `TRUSTED_PROXY_IPS` | Addresses or networks (`10.0.0.0/24`) of the web servers in front of the application, as the application sees them, separated by commas. Default: `127.0.0.1` and `::1`. With an empty list all visitors share the same rate limits. `check` reports an empty list and any value it cannot read |
 | `PRIVATE_MEDIA_ROOT` | Folder for the files without a public address. Default: `private_media/` next to `manage.py`. `check` gives an error if it is inside `media/` or `staticfiles/` |
 | `MEMBER_EMAIL_LANGUAGE` | Language of the notification emails for members who have not chosen one: `en`, `it`, `de`, `fr` or `es`. Default: `en`. `check` gives an error for any other value |
+| `NOTIFICATION_MAX_AGE_HOURS` | Age in hours after which a waiting notification or newsletter is no longer sent. Default: `48`. `check` gives an error for 0 or less |
+| `DEMO_SITE` | `true` lets superusers [replace the whole site with demo data](#demo-site) and shows visitors the theme menu. Default: off. Never on a site with real members. [Demo site](#demo-site) has the other variables that begin with `DEMO_` |
+| `VULNERABILITY_CHECK` | `false` turns off the [weekly check of the installed libraries](#known-vulnerabilities). Default: on |
 | `FEDERATION_ENABLED` | `true` turns on the exchange of events with other clubs |
 | `FEDERATION_OUR_CLUB_CODE`, `FEDERATION_OUR_CLUB_NAME` | Code and name that identify this club to its partners |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_ADMIN_EMAIL` | Keys and contact for browser push messages |
@@ -79,6 +83,36 @@ What the commands are for:
 - `compilemessages` builds the `.mo` files from the translations.
 - `configure_sites` writes the main domain in the database. Pass `--domain=` to choose another one.
 
+### Once, before the update to Django 6.1.4
+
+Earlier versions did not run all the [periodic jobs](#background-worker). After the update they start within an hour, so on a site with real members check four things first, on the version that is still online. A new site or a demo does not need this.
+
+1. In the admin, under Registrations, filter by payment provider (bank transfer) and payment status (pending). Set to paid the registrations whose transfer has arrived. The first run marks the others that are past their payment deadline as overdue and, if the event is still to come, sends staff one notice for each. It cancels nothing.
+2. Run `python manage.py publish_scheduled --dryrun`. It lists the pages that go online or expire as soon as the job starts. Change or remove the date of the pages that must stay as they are.
+3. Count the push devices that the first night deletes. They are those that received no notification for 90 days, so on a site that sends few of them they can be almost all, also of members who use the site. Those members then find the push notifications off in their settings, and can turn them on again.
+
+   ```bash
+   python manage.py shell -c "
+   from datetime import timedelta
+   from django.db.models import Q
+   from django.utils import timezone
+   from apps.notifications.models import PushSubscription as Device
+   limit = timezone.now() - timedelta(days=90)
+   idle = Q(last_used__lt=limit) | Q(last_used=None, created_at__lt=limit) | Q(is_active=False)
+   print(Device.objects.filter(idle).count(), 'of', Device.objects.count())"
+   ```
+
+4. Count the newsletter addresses written in more than one way, for example with and without a capital letter. The update keeps one subscription for each address, and going back does not bring the others back: a copy of the database does. The latest choice of the person counts. If the dates do not tell which one it is, the address stays unsubscribed.
+
+   ```bash
+   python manage.py shell -c "
+   from django.db.models import Count
+   from django.db.models.functions import Lower
+   from apps.website.models import NewsletterSubscription as Subscription
+   addresses = Subscription.objects.order_by().values(address=Lower('email'))
+   print(addresses.annotate(rows=Count('pk')).filter(rows__gt=1).count())"
+   ```
+
 ### Once, after the update to Django 6.1.4
 
 A site that was already online needs these steps once, in this order. A new site does not.
@@ -101,17 +135,120 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 
 ## Background worker
 
-`python manage.py qcluster` must always run next to the web process, with the same settings, code and media folders. It sends the newsletters and runs the periodic jobs:
+`python manage.py qcluster` must always run next to the web process, with the same settings, code and media folders. It sends the notifications and the newsletters, and runs the periodic jobs:
 
-| Job | Frequency |
+| Job | When |
 |---|---|
-| Newsletters with a date | 5 minutes |
-| Deletion of the photo positions that their authors did not confirm | 1 day |
-| Events and interest counts of partner clubs, if federation is on | 1 hour |
+| Notifications waiting to be sent | every 5 minutes |
+| Pages with a publication or expiry date | every 5 minutes |
+| Newsletters with a date, and the rest of those being sent | every 5 minutes |
+| Notice to staff about the bank transfers that did not arrive in time, and about payments that nobody could be told about before | every hour |
+| Reminders of memberships that expire in 30 or 7 days | every day at 06:00 |
+| Daily digest of the notifications | every day at 07:00 |
+| Weekly digest of the notifications | Monday at 07:00 |
+| Deletion of notifications older than 90 days | every day at 03:00 |
+| Deletion of the copies of contact form messages older than 90 days | every day at 03:05 |
+| Deletion of the push devices that are no longer valid or received nothing for 90 days | every day at 03:10 |
+| Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
+| Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
+| Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
+| Events and interest counts of partner clubs, if federation is on | every hour |
+| New load of the demo, only on a [demo site that reloads itself](#a-demo-that-reloads-itself) | every `DEMO_RESET_MINUTES` |
+| Deletion of partner events that began more than 90 days ago, if federation is on | every day at 03:30 |
+
+The times follow `TIME_ZONE`. The list is in [`schedules.py`](../clubcms/apps/core/schedules.py), and every `migrate` copies it to the database. A change made by hand to these schedules lasts until the next `migrate`. After a stop of the worker, each job that missed its time runs once.
+
+A notification that has waited longer than `NOTIFICATION_MAX_AGE_HOURS` is not sent: it gets the status Skipped and the reason. For a digest the age counts from the day of the digest. `migrate` does the same before it creates the schedules, so the first start of the worker, or a start after a long stop, does not send old messages. A newsletter that waited longer gets the status "Stopped, too old", and an editor can send it again. The job for bank transfers marks as overdue also the unpaid registrations of past events, without a notice.
+
+The site never cancels a registration by itself. When a bank transfer is overdue, the payment status becomes Expired and the people keep their places. The notice goes once to everyone who can enter the admin, can change registrations and has an email address. It is part of the work, so it leaves at once and does not depend on the notification settings of the person. If it reaches nobody, the job tries again every hour and writes it in the log. The home page of the admin shows how many decisions wait. It opens a page with two choices: Transfer received, or Cancel the registration. The second one writes to the person and gives the places to the waiting list. The overdue registrations are in the admin, under Registrations, with the filter Overdue bank transfer. A cancellation in the form of the registration, or its deletion, does the same.
+
+A card or PayPal payment can arrive when the registration is already cancelled or deleted. The site keeps the payment, brings nothing back and sends staff a notice in the same way. The list of these payments opens from the notice and from the home page of the admin: refund the money on the site of the provider, then press I have refunded it, or No refund needed.
+
+The contact page tells visitors that their message is kept for 90 days, so the worker must run. A message stays longer in the backups made while it was on the site. The site has no search by email address across its data: to delete the messages of one person, search the address under Contact messages in the admin.
 
 Superusers see the queue and the failed jobs in the admin, under Settings > Maintenance. Restart the worker after every update, because it keeps the old code in memory.
 
-Pages with a publication or expiry date need one more job, which the worker does not run. Start `publish_scheduled` from cron, for example every hour.
+Earlier versions needed `publish_scheduled` in cron. The worker runs it now, so remove that line from cron.
+
+## Demo site
+
+On a site where people try ClubCMS, set `DEMO_SITE=true`, run `migrate` and restart the application and the worker. Superusers then find **Settings > Reload the demo data**, which puts the demo back as new. Visitors find a menu in the footer to try the themes: the choice stays in their browser and does not change the site. Without `DEMO_SITE` there is no menu, and an old choice has no effect.
+
+On a demo site:
+
+- The button **Try as a member**, on the login page, lets a visitor in without an account. All the visitors use the same demo member, who cannot enter the admin.
+- Nobody can sign up, or change the email address and the password of an account. Superusers can. One who forgot the password needs `python manage.py changepassword USERNAME` on the server, because the link to reset it would arrive by email.
+- The site sends no push messages, also with the `VAPID_` keys, and members cannot turn them on.
+- The site sends no emails, and its pages say so. Only superusers get some: about [known vulnerabilities](#known-vulnerabilities), and about files that a reload could not delete. `deploy/site-monitor.py` is a separate program and still writes to `MONITOR_EMAIL`.
+- A bar at the top of every page leads to a note about what the site records. Set `DEMO_CONTACT` to an email address, a web address or a name: the note tells visitors to ask there. While it is empty the admin reminds superusers.
+
+### Reload the demo data
+
+The reload page lists what will be deleted and asks for the name of the site. The same from the command line:
+
+```bash
+python manage.py reload_demo            # lists what it would delete and load
+python manage.py reload_demo --apply    # does it at once, without the worker
+```
+
+What happens, one reload at a time:
+
+1. If the site does not reload itself, a copy of the database goes to `backups/` inside `PRIVATE_MEDIA_ROOT`. If it fails, nothing is deleted. The copy needs `pg_dump`, which is in the Docker image; without Docker it must be in the `PATH` of the worker, in the version of the server or a newer one. Only the last three copies stay.
+2. Everything is deleted, and the demo is loaded again in English and Italian, in one database transaction. Visitors see the old site until the end. Who sends a form in the meantime is asked to try again in a minute. If anything fails, the database goes back to the old site by itself, without the copy.
+3. The domain is written again as `configure_sites` does, and the indexes are rebuilt.
+4. Every file in `MEDIA_ROOT` and `PRIVATE_MEDIA_ROOT` that is not of the new demo is deleted, with the folders that remain empty, and the cache is cleared.
+
+These stay: the superusers with their access, the groups and what they can do, the test keys of the payment services, the background jobs, the warnings about the libraries, the notes about the last 20 reloads, and the demo photos, unless the software has newer ones. A site with live payments switched on, or with live keys in the Payment settings, refuses the reload.
+
+The accounts of the demo members are made again, with the password in `DEMO_MEMBER_PASSWORD` if the worker has it. Nobody receives newsletters or notifications about the demo content.
+
+If a file cannot be deleted, the home page of the admin says so, superusers get one email, and the next reload tries again. Look at the permissions of the two folders.
+
+The page shows the progress and the result, and each step is in Reports > Site history. The details of an error are in the log of the worker. A request that the worker did not take within an hour is dropped.
+
+To undo a reload, use the copy with the steps in [Backup and restore](#backup-and-restore). With Docker, take it out of the volume first:
+
+```bash
+docker compose -f docker-compose.prod.yml cp \
+    web:/app/private_media/backups/demo_reload_DATE.sql.gz backups/
+```
+
+The copy does not have the image files. If the reload replaced demo photos, the old files are gone and after a restore those images are broken. `python manage.py load_demo --lang en --apply`, without `--flush`, gives them the new photos. It also adds the demo pages that are missing.
+
+### A demo that reloads itself
+
+With `DEMO_RESET_MINUTES=30` the site does the same reload every 30 minutes, so what visitors write does not stay. To turn it on:
+
+1. Set the variable, run `migrate` and restart the application and the worker.
+2. Reload the demo data once from the admin, with the name of the site. Until then nothing starts: the variable alone, copied by mistake to the site of a club, deletes nothing. The command `reload_demo` does not turn it on.
+
+The reload by hand turns it on for this site only, with its exact list of `ALLOWED_HOSTS`. If the list changes, or the database goes to a site with another one, nothing starts, and the admin says so until a superuser reloads by hand there. A copy with the same list looks like the same site. Before a club starts from a copy of a demo, remove `DEMO_SITE` and `DEMO_RESET_MINUTES` from its `.env`.
+
+The bar and the home page of the admin say how many minutes are left. When a reload is more than two minutes late, or two turns go by without a complete one, both stop promising a time and the admin shows a warning: check that the worker is running. The worker can start a reload up to half a minute late.
+
+These reloads make no copy of the database, and they delete the copies of earlier reloads, because those have what visitors wrote. Superusers stay logged in, members do not.
+
+After you change the variable, run `migrate` and restart the application and the worker.
+
+To stop, remove the variable and do the same. A restart of the application, or `migrate`, is enough to stop the reloads: it cancels them in the database, where the worker looks before each one. Until you do one of the two, the site goes on deleting everything, so put no real data on it before that. A reload that is already running ends its work. The worker needs its restart too, because until then it sends no emails. To start again, a superuser must reload by hand another time.
+
+A reload does not touch what is outside the program: the logs of the web server, and the copies made by `deploy/backup.sh` or by the monthly script. Those copies have what visitors wrote, so on a demo turn them off, and keep the logs for a few days only. The note for visitors says that they exist, and tells them to ask the contact how long they stay.
+
+### Limits for visitors
+
+A demo site limits what people send, so that nobody can fill the disk between two reloads. The limits on files are for everyone who uses the site, superusers too. The work of the site itself has none. `check` gives an error for a value it cannot use.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DEMO_PHOTO_MAX_MB` | 8 | Largest photo that a visitor can send |
+| `DEMO_PHOTO_WIDTH`, `DEMO_PHOTO_HEIGHT` | 1920, 1080 | The site keeps a copy of the photo within these pixels, or the opposite for a vertical photo, and never the original |
+| `DEMO_UPLOAD_MAX_MB` | 2 | Largest file of any other kind, and largest copy of a photo |
+| `DEMO_UPLOAD_MAX_FILES` | 2 | Files in one form |
+| `DEMO_UPLOAD_TOTAL_MB` | 50 | Space for the files of all the visitors between two reloads |
+
+When the disk has less than 1 GB free, or less than a tenth of its size, the site takes no files at all. A form has at most 100,000 characters, and one address can send 300 forms in ten minutes; superusers do not have these two limits. The home page of the admin shows how much space the files take.
+
+The web server must accept requests of `DEMO_PHOTO_MAX_MB` times `DEMO_UPLOAD_MAX_FILES`. The nginx files in `clubcms/deploy/` accept 20 MB.
 
 ## Backup and restore
 
@@ -149,7 +286,7 @@ docker compose -f docker-compose.prod.yml exec -T db createdb -U clubcms clubcms
 gunzip -c backups/db_DATE.sql.gz | docker compose -f docker-compose.prod.yml \
     exec -T db psql -U clubcms -q -v ON_ERROR_STOP=1 clubcms
 docker compose -f docker-compose.prod.yml up -d
-docker compose -f docker-compose.prod.yml exec -T web tar xzf - < backups/files_DATE.tar.gz
+docker compose -f docker-compose.prod.yml exec -T -u app web tar xzf - < backups/files_DATE.tar.gz
 ```
 
 Try a restore on another machine from time to time.
@@ -160,19 +297,58 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 
 - redirect HTTP to HTTPS and pass every request that is not a file to gunicorn, which must not be reachable from outside;
 - set `Host`, `X-Forwarded-Proto` and `X-Real-IP` itself, replacing the values sent by the visitor. `X-Real-IP` counts only if the address of the web server is in `TRUSTED_PROXY_IPS`;
+- leave out a `Content-Security-Policy` for the pages, or adapt it to the external services in [Architecture](architecture.md#external-services). The site sets none, and the example sets one only for `/media/`. The CAPTCHA needs `https://challenges.cloudflare.com` in `script-src` and `frame-src` for Turnstile, and `https://hcaptcha.com https://*.hcaptcha.com` in `script-src`, `frame-src`, `style-src` and `connect-src` for hCaptcha. The server itself must reach `challenges.cloudflare.com` or `api.hcaptcha.com` on port 443;
 - serve `/static/` from `staticfiles/` and `/media/` from `media/`, with the headers of the example. In production Django does not serve `/media/`;
 - accept requests of 20 MB, as in the example. One photo can be 10 MB.
 
-`/health/` answers 200 when the application runs. Like every page, it answers only to a domain in `ALLOWED_HOSTS` over HTTPS. A check that skips the web server must send `Host` and `X-Forwarded-Proto: https` itself, as the one in `docker-compose.prod.yml` does.
+`/health/` answers 200 when the application runs and the database answers, and 503 when the database does not. The reason is only in the log of the application. Like every page, it answers only to a domain in `ALLOWED_HOSTS` over HTTPS. A check that skips the web server must send `Host` and `X-Forwarded-Proto: https` itself, as the one in `docker-compose.prod.yml` does.
 
 `PRIVATE_MEDIA_ROOT` must be outside `media/` and outside every folder the web server reads. Only the application and the worker need access to it. If you change the path on a running site, move the files first.
+
+## Known vulnerabilities
+
+Every Monday the worker asks [OSV](https://osv.dev), a public database, if the libraries of the site have known vulnerabilities. It sends only the names in `requirements.lock` and the versions installed on the server. OSV also sees the IP address of the server, as every service does. Packages added by hand are not checked.
+
+A new vulnerability goes by email to every active superuser, once. The home page of the admin shows it to superusers until the library is updated. The email and the page give the version with the fix, if there is one: to get it, [update the site](#update-a-site).
+
+If OSV does not answer, the log of the worker has a warning, nothing else changes and the check runs again a week later. The site never says that there are no vulnerabilities.
+
+The check is on by default, because the sites that need it most are those that nobody follows. To turn it off, set `VULNERABILITY_CHECK=false` and restart the worker.
+
+[`vulnerability-exceptions.txt`](../clubcms/vulnerability-exceptions.txt) lists the vulnerabilities that do not count, with the reason. The sites and `ci.sh` read the same file.
+
+## Know when the site does not work
+
+[`deploy/site-monitor.py`](../clubcms/deploy/site-monitor.py) asks `/health/` every two minutes and writes to `MONITOR_EMAIL`: one email after three failures in a row, and one after three good answers in a row. It has its own systemd service and timer and does not use the site, the database, the worker or the installed packages, so it works when they are down. The question goes through the web server of the same machine, and the certificate must be valid for the domain.
+
+If the whole server stops, or loses its connection, nobody sends the email. Only a check from another machine can see that.
+
+To install it, copy the units from `deploy/clubs.betabi.it/`, change the path of `.env` in the service, and run as root from the `clubcms/` folder:
+
+```bash
+install -m 755 deploy/site-monitor.py /usr/local/sbin/clubcms-monitor
+install -m 644 clubcms-monitor.service clubcms-monitor.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now clubcms-monitor.timer
+```
+
+The service copies from `.env` only the settings it needs, at each start, to `/run/clubcms-monitor.env`. Start it once, then send yourself a test email with the same settings:
+
+```bash
+systemctl start clubcms-monitor
+systemd-run --quiet --wait --pipe -p DynamicUser=yes -p EnvironmentFile=/run/clubcms-monitor.env \
+    /usr/bin/python3 -I /usr/local/sbin/clubcms-monitor --test-email
+journalctl -u clubcms-monitor -n 20    # the last answers
+```
+
+Without options the script asks once, prints the answer and sends nothing. The emails are in English. The count of the answers stays in memory, so that a full disk does not stop the emails: after a restart of the server it begins again. To stop the emails during a long maintenance, run `systemctl stop clubcms-monitor.timer`, and `start` afterwards.
 
 ## Useful commands
 
 | Command | Use |
 |---|---|
 | `check --deploy` | Check the production settings |
-| `publish_scheduled` | Publish and expire pages at their date |
+| `publish_scheduled --dryrun` | List the pages that the worker is about to publish or expire |
 | `sync_federation --dry-run` | List the partner clubs that a sync would contact |
 | `clearsessions` | Delete expired sessions |
 | `update_index` | Rebuild the search index |
@@ -180,21 +356,26 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 | `restrict_translations`, `clean_photo_uploads`, `remove_card_files` | [Once, after the update to Django 6.1.4](#once-after-the-update-to-django-614) |
 | `fixtree` | Repair the page tree |
 | `build_demo_db`, `load_demo` | Demo content, never on a real site: see [INSTALL.md](../INSTALL.md#demo-content) |
+| `reload_demo` | Put a [demo site](#reload-the-demo-data) back as new |
 
 ## Tests
 
-[`scripts/ci.sh`](../clubcms/scripts/ci.sh) runs the same checks on your computer and on GitHub Actions: deploy script syntax, Ruff, Django checks for development and production, missing migrations, translation files, links in the documentation, and all the tests. It uses the running development containers, or starts them and stops them at the end.
+[`scripts/ci.sh`](../clubcms/scripts/ci.sh) runs the same checks on your computer and on GitHub Actions: deploy script syntax, Ruff, Django checks for development and production, missing migrations, translation files, links and commands in the documentation, known vulnerabilities of the packages (this one needs the network), and all the tests. GitHub Actions also runs them every Monday, because a vulnerability can come out on a day without commits. It uses the running development containers, or starts them and stops them at the end.
 
 ```bash
 bash scripts/ci.sh
-docker compose exec web pytest apps/events/ -q --tb=short    # one app
+bash scripts/dev.sh test apps/events/ -q --tb=short    # one app
 ```
+
+`dev.sh test` runs pytest in a temporary container with its own database. The site does not have to be running.
 
 ## Dependencies
 
-`requirements.txt` has the accepted ranges, the same as `pyproject.toml`. `requirements.lock` has the exact versions, and it is the file every installation uses. To update:
+`requirements.txt` has the accepted ranges. `requirements.lock` has the exact versions, and it is the file every installation uses. `requirements-dev.txt` and `requirements-dev.lock` add the packages for development and tests. To update:
 
-1. Change the range in both files, if needed.
-2. Run `bash scripts/lock.sh`. It needs Docker Compose and writes a new `requirements.lock`.
-3. Rebuild with `docker compose up -d --build` and run `scripts/ci.sh`.
+1. Change the range, if needed.
+2. Run `bash scripts/lock.sh` with the names of the packages to update. It needs Docker or Apple `container`, writes both lock files, and keeps the version of every other package. `--all` updates them all.
+3. Rebuild with `bash scripts/dev.sh up` and run `scripts/ci.sh`.
 4. Commit the files together.
+
+When the check for vulnerabilities fails, `bash scripts/lock.sh <package>` installs the fixed version. If there is none and the site does not use the part with the problem, add the identifier and the reason to `vulnerability-exceptions.txt`, and remove the line when a fixed version comes out.

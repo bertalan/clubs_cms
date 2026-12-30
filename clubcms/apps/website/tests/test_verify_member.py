@@ -220,7 +220,9 @@ def test_log_does_not_store_the_second_factor(verify, member):
     verify(value="Torino")
     verify(kind="phone", value="+39 0131 555-777")
 
-    rows = str(list(VerificationLog.objects.values()))
+    # Only the texts: the microseconds of a date can hold any digits.
+    logs = VerificationLog.objects.values()
+    rows = str([[v for v in log.values() if isinstance(v, str)] for log in logs])
     assert "CARD-777" in rows
     assert "Torino" not in rows
     assert "555" not in rows

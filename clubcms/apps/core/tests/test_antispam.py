@@ -89,6 +89,22 @@ class TestAntispamMixin:
         assert not form.is_valid()
         assert "__all__" in form.errors  # non-field error from invalid ts
 
+    def test_a_number_too_big_for_a_date_rejects(self):
+        form = _SimpleForm(data={
+            "name": "Mario",
+            "website": "",
+            "form_ts": "-" + "9" * 400,
+        })
+        assert form.is_valid()  # an old date: long after the minimum time
+
+        form = _SimpleForm(data={
+            "name": "Mario",
+            "website": "",
+            "form_ts": "9" * 400,
+        })
+        assert not form.is_valid()
+        assert "__all__" in form.errors
+
     # -- Fresh form rendering ----------------------------------------------
 
     def test_unbound_form_has_initial_ts(self):

@@ -47,7 +47,7 @@ def authors_to_ask(author_ids=()):
     """
     waiting = PhotoUpload.objects.filter(position_confirm_by__gte=timezone.localdate())
     notices = NotificationQueue.objects.filter(notification_type=NOTICE)
-    emails = notices.filter(channel="email", status__in=("pending", "sent"))
+    emails = notices.filter(channel="email", status__in=("pending", "sending", "sent"))
     return (
         get_user_model()
         .objects.filter(

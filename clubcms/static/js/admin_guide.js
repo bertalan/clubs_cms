@@ -15,6 +15,10 @@
             }
             return;
         }
+        if (event.target.closest("[data-admin-guide-close]")) {
+            event.target.closest("dialog").close();
+            return;
+        }
         if (event.target.matches("dialog.admin-guide__dialog")) {
             event.target.close();
         }

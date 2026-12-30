@@ -16,33 +16,42 @@
   /* ── 9 Core (override by ColorScheme if set) ── */
   --color-primary: #0F172A;
   --color-secondary: #F59E0B;
-  --color-accent: #8B5CF6;
+  --color-accent: #8453ED;
   --color-surface: #F8FAFC;
   --color-surface-alt: #FFFFFF;
   --color-text-primary: #111111;
   --color-text-muted: #666666;
   --color-border: rgba(15, 23, 42, 0.15);
+  --color-border-control: var(--club-border-control, rgba(15, 23, 42, 0.52));
   --color-success: #16A34A;
 
   /* ── Derived: hover states ── */
   --color-primary-hover: color-mix(in srgb, var(--color-primary), white 15%);
   --color-secondary-hover: color-mix(in srgb, var(--color-secondary), black 15%);
-  --color-accent-hover: color-mix(in srgb, var(--color-accent), black 15%);
+  --color-accent-hover: var(--club-accent, color-mix(in srgb, var(--color-accent), black 15%));
 
   /* ── Derived: text ── */
   --color-text-inverse: #FFFFFF;
-  --color-link: var(--color-accent);
-  --color-link-hover: var(--color-secondary);
-  --color-focus-ring: var(--color-accent);
-  --color-button-text: var(--color-primary);
+  --color-on-primary: var(--club-on-primary, #FFFFFF);
+  --color-on-secondary: var(--club-on-secondary, #0F172A);
+  --color-on-accent: var(--club-on-accent, #FFFFFF);
+  --color-primary-ink: var(--club-primary-ink, #0F172A);
+  --color-secondary-ink: var(--club-secondary-ink, #A16709);
+  --color-accent-ink: var(--club-accent-ink, #8453ED);
+  --color-link: var(--color-accent-ink);
+  --color-link-hover: var(--color-secondary-ink);
+  --color-focus-ring: var(--color-accent-ink);
+  --color-button-text: var(--color-on-secondary);
 
   /* ── Derived: semantic ── */
   --color-danger: #DC2626;
   --color-danger-dark: #EF4444;
+  --color-danger-ink: var(--club-danger-ink, #DC2626);
+  --color-danger-fill: #DC2626;
   --color-warning: var(--color-secondary);
   --color-info: #3B82F6;
-  --color-confirmed: #10B981;
-  --color-confirmed-dark: #059669;
+  --color-confirmed: #0E855C;
+  --color-confirmed-fill: #0E855C;
 
   /* ── Derived: semantic backgrounds & text ── */
   --color-success-bg: #F0FDF4;
@@ -53,8 +62,8 @@
   --color-warning-text: #92400E;
   --color-info-bg: #EFF6FF;
   --color-info-text: #1E40AF;
-  --color-accent-bg: #EDE9FE;
-  --color-accent-text: #5B21B6;
+  --color-expert-bg: #EDE9FE;
+  --color-expert-text: #5B21B6;
 
   /* ── Font stacks ── */
   --font-body: 'Inter', system-ui, -apple-system, sans-serif;
@@ -68,7 +77,6 @@
   --velocity-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   --velocity-shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.12);
   --velocity-glow: 0 0 20px color-mix(in srgb, var(--color-secondary) 25%, transparent);
-  --velocity-glow-lg: 0 0 30px color-mix(in srgb, var(--color-secondary) 35%, transparent);
   --velocity-glow-accent: 0 0 20px color-mix(in srgb, var(--color-accent) 30%, transparent);
   --velocity-transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
@@ -120,12 +128,12 @@ h3 {
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--color-link);
   transition: color var(--velocity-transition);
 }
 
 a:hover {
-  color: var(--color-secondary);
+  color: var(--color-link-hover);
 }
 
 /* --------------------------------------------------------------------------
@@ -146,7 +154,7 @@ a:hover {
 .btn-primary,
 .btn--primary {
   background: var(--color-secondary);
-  color: var(--color-primary);
+  color: var(--color-on-secondary);
   border-color: var(--color-secondary);
 }
 
@@ -154,7 +162,7 @@ a:hover {
 .btn--primary:hover {
   background: var(--color-accent-hover);
   border-color: var(--color-accent-hover);
-  color: var(--color-text-inverse);
+  color: var(--color-on-accent);
   box-shadow: var(--velocity-glow-accent);
 }
 
@@ -177,18 +185,20 @@ a:hover {
 
 .btn-outline-light:hover {
   background: var(--color-text-inverse);
-  color: var(--color-primary);
+  color: var(--color-primary-on-white);
 }
 
 /* --------------------------------------------------------------------------
    5. Navigation
    -------------------------------------------------------------------------- */
+/* The navigation is fixed: see .demo-bar in base.css */
+/* The header stays on the screen: see base.css */
+:root {
+  --header-position: sticky;
+  --header-room: calc(var(--header-height, 8rem) + 1rem);
+}
+
 .site-nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
   background: color-mix(in srgb, var(--color-primary) 95%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -206,23 +216,23 @@ a:hover {
   font-family: 'Rajdhani', 'Inter', sans-serif;
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
 .site-nav__logo span {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 
 .site-nav__links {
   display: none;
   gap: 2rem;
-  color: color-mix(in srgb, var(--color-text-inverse) 65%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 65%, transparent));
 }
 
 .site-nav__links a {
-  color: color-mix(in srgb, var(--color-text-inverse) 65%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 65%, transparent));
   font-family: 'Rajdhani', 'Inter', sans-serif;
   font-weight: 600;
   font-size: 0.85rem;
@@ -233,12 +243,12 @@ a:hover {
 
 .site-nav__links a:hover,
 .site-nav__links a.active {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 
-.site-nav__cta {
+.site-nav .site-nav__cta {
   background: var(--color-secondary);
-  color: var(--color-primary);
+  color: var(--color-on-secondary);
   padding: 0.5rem 1.25rem;
   border-radius: var(--velocity-radius-pill);
   font-family: 'Rajdhani', 'Inter', sans-serif;
@@ -249,14 +259,14 @@ a:hover {
   transition: transform var(--velocity-transition), box-shadow var(--velocity-transition);
 }
 
-.site-nav__cta:hover {
+.site-nav .site-nav__cta:hover {
   transform: scale(1.05);
-  color: var(--color-primary);
+  color: var(--color-on-secondary);
   box-shadow: var(--velocity-glow);
 }
 
 .site-nav__toggle {
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
 }
 
 @media (min-width: 768px) {
@@ -294,22 +304,17 @@ a:hover {
   }
 }
 
-/* Nav spacer to push content below fixed nav */
-.nav-spacer {
-  height: 72px;
-}
-
 /* --------------------------------------------------------------------------
    6. Footer
    -------------------------------------------------------------------------- */
 .site-footer {
   background: var(--color-primary);
-  color: color-mix(in srgb, var(--color-text-inverse) 70%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 70%, transparent));
   padding: 4rem 0 2rem;
 }
 
 .site-footer__heading {
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
   font-family: 'Rajdhani', 'Inter', sans-serif;
   font-size: 1.1rem;
   font-weight: 700;
@@ -319,30 +324,32 @@ a:hover {
 }
 
 .site-footer__about {
-  color: color-mix(in srgb, var(--color-text-inverse) 65%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 65%, transparent));
   font-size: 0.9rem;
   line-height: 1.6;
 }
 
-.site-footer__list a {
-  color: color-mix(in srgb, var(--color-text-inverse) 70%, transparent);
+.site-footer__list a,
+.site-footer__address a {
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 70%, transparent));
   text-decoration: none;
   transition: color var(--velocity-transition);
 }
 
-.site-footer__list a:hover {
-  color: var(--color-secondary);
+.site-footer__list a:hover,
+.site-footer__address a:hover {
+  color: var(--color-secondary-on-primary);
 }
 
 .site-footer__label {
-  color: color-mix(in srgb, var(--color-text-inverse) 50%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 50%, transparent));
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
 .site-footer__address {
-  color: color-mix(in srgb, var(--color-text-inverse) 70%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 70%, transparent));
 }
 
 .site-footer__bottom {
@@ -356,25 +363,25 @@ a:hover {
   height: 42px;
   border-radius: 50%;
   background: var(--velocity-border);
-  color: color-mix(in srgb, var(--color-text-inverse) 80%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 80%, transparent));
   font-size: 1.15rem;
   transition: all var(--velocity-transition);
 }
 
 .site-footer__social a:hover {
   background: var(--color-secondary);
-  color: var(--color-primary);
+  color: var(--color-on-secondary);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
 .site-footer__feeds a {
-  color: color-mix(in srgb, var(--color-text-inverse) 60%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 60%, transparent));
   font-size: 0.8rem;
   transition: color var(--velocity-transition);
 }
 .site-footer__feeds a:hover {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 
 /* --------------------------------------------------------------------------
@@ -390,19 +397,13 @@ a:hover {
   min-height: 75vh;
   overflow: hidden;
   color: var(--color-text-inverse);
+  background: var(--club-photo-veil, transparent); /* until the photo is there */
 }
 
 .block-hero-slider { min-height: 80vh; }
 
 .block-hero-slider__slide {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
   transition: opacity 0.8s ease;
-}
-
-.block-hero-slider__slide.active {
-  opacity: 1;
 }
 
 .block-hero-slider__slide img,
@@ -421,7 +422,7 @@ a:hover {
 .block-hero-video__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-primary) 70%, transparent), color-mix(in srgb, var(--color-primary) 40%, transparent));
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-photo-veil) 70%, transparent), color-mix(in srgb, var(--color-photo-veil) 40%, transparent));
   z-index: 1;
 }
 
@@ -439,8 +440,8 @@ a:hover {
 .block-hero-slider__badge,
 .block-hero-banner__badge {
   display: inline-block;
-  background: color-mix(in srgb, var(--color-secondary) 10%, transparent);
-  color: var(--color-secondary);
+  background: var(--color-primary);
+  color: var(--color-secondary-on-primary);
   border: 1px solid color-mix(in srgb, var(--color-secondary) 40%, transparent);
   padding: 0.375rem 1.25rem;
   border-radius: var(--velocity-radius-pill);
@@ -490,7 +491,7 @@ a:hover {
   margin-right: auto;
   padding: 2rem 2.25rem;
   text-align: left;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--color-primary) 78%, transparent), color-mix(in srgb, var(--color-primary) 46%, transparent));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-photo-veil) 78%, transparent), color-mix(in srgb, var(--color-photo-veil) 46%, transparent));
   border: 1px solid color-mix(in srgb, var(--color-secondary) 24%, transparent);
   border-radius: 24px;
   box-shadow: var(--velocity-shadow-lg), var(--velocity-glow);
@@ -518,7 +519,7 @@ a:hover {
 .block-hero-banner .btn-secondary:hover,
 .block-hero-video .btn-secondary:hover {
   background: var(--color-text-inverse);
-  color: var(--color-primary);
+  color: var(--color-primary-on-white);
 }
 
 /* --------------------------------------------------------------------------
@@ -532,7 +533,7 @@ a:hover {
 
 .page-home__section--events .page-home__section-kicker,
 .page-home__section--partners .page-home__section-kicker {
-  color: var(--color-secondary);
+  color: color-mix(in srgb, var(--color-secondary-ink) 80%, var(--color-text-primary));
   font-family: 'Rajdhani', 'Inter', sans-serif;
   font-size: 0.85rem;
   font-weight: 700;
@@ -548,7 +549,7 @@ a:hover {
 }
 
 .home-events__viewall {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   border: 1px solid color-mix(in srgb, var(--color-primary) 12%, transparent);
   border-radius: var(--velocity-radius-pill);
   padding: 0.7rem 1.2rem;
@@ -557,7 +558,7 @@ a:hover {
 }
 
 .home-events__viewall:hover {
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
   background: var(--color-primary);
   border-color: var(--color-primary);
 }
@@ -595,7 +596,7 @@ a:hover {
 }
 
 .home-events__card-date {
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
   font-family: 'Rajdhani', 'Inter', sans-serif;
   font-size: 0.8rem;
   font-weight: 700;
@@ -618,7 +619,7 @@ a:hover {
 }
 
 .home-partners__viewall {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   border: 1px solid color-mix(in srgb, var(--color-primary) 12%, transparent);
   border-radius: var(--velocity-radius-pill);
   padding: 0.7rem 1.2rem;
@@ -633,7 +634,7 @@ a:hover {
 }
 
 .home-partners__viewall:hover {
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
   background: var(--color-primary);
   border-color: var(--color-primary);
 }
@@ -645,7 +646,7 @@ a:hover {
 
 .home-partners__card {
   background: color-mix(in srgb, var(--color-surface-alt) 78%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border: 1px solid var(--color-border-control);
   border-radius: 22px;
   box-shadow: var(--velocity-shadow);
   transition: transform var(--velocity-transition), box-shadow var(--velocity-transition), border-color var(--velocity-transition);
@@ -653,7 +654,7 @@ a:hover {
 
 .home-partners__card:hover {
   transform: translateY(-6px);
-  border-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  border-color: var(--color-accent-ink);
   box-shadow: var(--velocity-shadow-lg);
 }
 
@@ -666,7 +667,7 @@ a:hover {
 }
 
 .home-partners__card-initial {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+  background: linear-gradient(135deg, var(--color-primary), var(--club-accent-band, #A16709));
   font-family: 'Rajdhani', 'Inter', sans-serif;
 }
 
@@ -681,6 +682,12 @@ a:hover {
   letter-spacing: 0.14em;
 }
 
+/* The focus mark on the main colour of a club has the colour of the text there */
+.site-nav :focus-visible,
+.site-footer :focus-visible {
+  outline-color: var(--club-on-primary, var(--color-focus-ring));
+}
+
 /* Partner-card visual — velocity */
 .partner-card__visual {
   background:
@@ -690,8 +697,8 @@ a:hover {
   border-radius: var(--velocity-radius) var(--velocity-radius) 0 0;
 }
 
-.partner-card:nth-child(4n+2) .partner-card__visual { background-color: var(--velocity-surface); }
-.partner-card:nth-child(4n+3) .partner-card__visual { background-color: color-mix(in srgb, var(--color-accent), black 50%); }
+.partner-card:nth-child(4n+2) .partner-card__visual { background-color: var(--velocity-surface); --partner-ink: #fff; }
+.partner-card:nth-child(4n+3) .partner-card__visual { background-color: color-mix(in srgb, var(--color-accent), black 50%); --partner-ink: #fff; }
 .partner-card:nth-child(4n+4) .partner-card__visual { background-color: color-mix(in srgb, var(--color-primary), blue 15%); }
 
 .partner-card__logo-img {
@@ -744,7 +751,7 @@ a:hover {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.18em;
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
 }
 
 .page-home__spotlight-stat {
@@ -755,19 +762,20 @@ a:hover {
 
 .page-home__spotlight-stat-value {
   font-family: 'Rajdhani', sans-serif;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-weight: 900;
 }
 
 .page-home__spotlight-cta {
   padding: 1.55rem;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
-  color: var(--color-text-inverse);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent-band));
+  color: var(--color-on-primary);
   border-radius: 24px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 }
 
 .page-home__spotlight-cta-title {
+  color: inherit;
   font-family: 'Rajdhani', sans-serif;
   font-weight: 900;
   text-transform: uppercase;
@@ -775,42 +783,34 @@ a:hover {
 }
 
 .page-home__spotlight-cta-text {
-  color: color-mix(in srgb, var(--color-text-inverse) 82%, transparent);
+  color: inherit;
 }
 
 .page-home__spotlight-cta .btn {
-  background: var(--color-text-inverse);
-  color: var(--color-primary);
+  background: #fff;
+  color: var(--color-primary-on-white);
   border-radius: 999px;
 }
 
 .dark-mode .page-home__spotlight-copy-inner {
-  background: color-mix(in srgb, var(--color-primary) 82%, transparent);
+  background: color-mix(in srgb, var(--color-photo-veil) 82%, transparent);
   border-color: color-mix(in srgb, var(--color-text-inverse) 8%, transparent);
 }
 
 .dark-mode .page-home__spotlight-stats {
-  background: color-mix(in srgb, var(--color-primary) 76%, transparent);
+  background: color-mix(in srgb, var(--color-photo-veil) 76%, transparent);
   border-color: color-mix(in srgb, var(--color-text-inverse) 8%, transparent);
 }
 
-.block-hero-slider__arrows {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-inline: 1rem;
-  pointer-events: none;
+.dark-mode .page-home__spotlight-stat {
+  background: var(--color-surface-alt);
 }
 
 .block-hero-slider__arrow {
-  pointer-events: all;
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--color-text-inverse) 15%, transparent);
+  background: color-mix(in srgb, var(--color-photo-veil) 60%, transparent);
   backdrop-filter: blur(4px);
   border: none;
   color: var(--color-text-inverse);
@@ -821,30 +821,32 @@ a:hover {
 
 .block-hero-slider__arrow:hover {
   background: var(--color-secondary);
-  color: var(--color-primary);
+  color: var(--color-on-secondary);
+}
+
+.block-hero-slider__pause {
+  border-radius: 50%;
 }
 
 .block-hero-slider__dots {
-  position: absolute;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
-  display: flex;
-  gap: 0.5rem;
+  gap: 0.75rem;
 }
 
+/* On any photo: the white ring shows on a dark one, the dark line around it on a light
+   one. The current dot is also longer, its colour may be near to that of the photo. */
 .block-hero-slider__dot {
   width: 12px;
   height: 12px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-text-inverse) 40%, transparent);
-  border: none;
+  border-radius: 999px;
+  background: transparent;
+  border: 2px solid var(--color-text-inverse);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
   cursor: pointer;
-  transition: background var(--velocity-transition);
+  transition: width var(--velocity-transition);
 }
 
 .block-hero-slider__dot.active {
+  width: 28px;
   background: var(--color-secondary);
 }
 
@@ -949,14 +951,14 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
   font-weight: 700;
   transition: gap var(--velocity-transition);
 }
 
 .block-card__link:hover {
   gap: 0.75rem;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -970,13 +972,13 @@ a:hover {
 }
 
 .block-cta[data-style="primary"] {
-  background: linear-gradient(135deg, var(--color-accent), var(--color-secondary));
-  color: var(--color-text-inverse);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent-band));
+  color: var(--color-on-primary);
 }
 
 .block-cta[data-style="primary"] h2,
 .block-cta[data-style="primary"] h3 {
-  color: var(--color-text-inverse);
+  color: inherit;
 }
 
 .block-cta__title {
@@ -999,13 +1001,13 @@ a:hover {
 .block-stats {
   padding: 4rem 0;
   background: var(--color-primary);
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
 }
 
-.block-stats__title {
+.block-stats .block-stats__title {
   text-align: center;
   margin-bottom: 2.5rem;
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
 }
 
 .block-stats__grid {
@@ -1027,14 +1029,14 @@ a:hover {
   font-family: 'Rajdhani', 'Inter', sans-serif;
   font-size: clamp(2rem, 5vw, 3rem);
   font-weight: 700;
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
   line-height: 1.1;
   text-shadow: 0 0 20px color-mix(in srgb, var(--color-secondary) 50%, transparent);
 }
 
 .block-stats__label {
   font-size: 0.875rem;
-  color: color-mix(in srgb, var(--color-text-inverse) 70%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 70%, transparent));
   margin-top: 0.5rem;
 }
 
@@ -1132,7 +1134,7 @@ a:hover {
 .block-timeline__year {
   font-family: 'Rajdhani', 'Inter', sans-serif;
   font-weight: 700;
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
   font-size: 0.875rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1154,11 +1156,10 @@ a:hover {
    -------------------------------------------------------------------------- */
 .block-faq__question:hover {
   background: linear-gradient(135deg, color-mix(in srgb, var(--color-secondary) 8%, transparent), color-mix(in srgb, var(--color-accent) 6%, transparent));
-  box-shadow: var(--velocity-glow);
 }
 
 .block-faq__item[open] > .block-faq__question {
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
   background: color-mix(in srgb, var(--color-secondary) 6%, transparent);
   border-left: 3px solid var(--color-secondary);
 }
@@ -1167,10 +1168,6 @@ a:hover {
   border-left: 3px solid transparent;
   border-image: linear-gradient(to bottom, var(--color-secondary), var(--color-accent)) 1;
   padding-left: 1rem;
-}
-
-.dark-mode .block-faq__question:hover {
-  box-shadow: var(--velocity-glow-lg);
 }
 
 /* --------------------------------------------------------------------------
@@ -1188,7 +1185,7 @@ a:hover {
 .block-team-grid__grid {
   display: grid;
   gap: 2rem;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
 }
 
 .block-team-member {
@@ -1220,7 +1217,7 @@ a:hover {
 }
 
 .block-team-member__role {
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
   font-size: 0.875rem;
   font-weight: 600;
   margin-bottom: 0.75rem;
@@ -1240,16 +1237,16 @@ a:hover {
   border-radius: var(--velocity-radius);
   text-align: center;
   background: var(--color-primary);
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
 }
 
 .block-newsletter-signup[data-bg="primary"] {
-  background: linear-gradient(135deg, var(--color-accent), var(--color-secondary));
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent-band));
 }
 
 .block-newsletter-signup h2,
 .block-newsletter-signup h3 {
-  color: var(--color-text-inverse);
+  color: inherit;
 }
 
 .block-newsletter-signup__form {
@@ -1263,17 +1260,24 @@ a:hover {
 
 .block-newsletter-signup__input {
   flex: 1;
-  min-width: 200px;
+  min-width: min(100%, 200px);
   padding: 0.75rem 1.25rem;
-  border: none;
+  border: 1px solid color-mix(in srgb, var(--color-on-primary) 80%, transparent);
   border-radius: var(--velocity-radius-pill);
   font-size: 1rem;
+  background: var(--color-surface-alt);
+  color: var(--color-text-primary);
+}
+
+.block-newsletter-signup__input::placeholder {
+  color: inherit;
+  opacity: 0.85;
 }
 
 .block-newsletter-signup__btn {
   padding: 0.75rem 2rem;
   background: var(--color-secondary);
-  color: var(--color-primary);
+  color: var(--color-on-secondary);
   border: none;
   border-radius: var(--velocity-radius-pill);
   font-weight: 700;
@@ -1308,7 +1312,7 @@ a:hover {
   border: none;
   font-size: 1.25rem;
   cursor: pointer;
-  opacity: 0.6;
+  opacity: 0.75;
   color: inherit;
 }
 
@@ -1445,7 +1449,7 @@ a:hover {
 .block-document__icon {
   font-size: 1.5rem;
   flex-shrink: 0;
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
 }
 
 .block-document__info {
@@ -1532,7 +1536,7 @@ a:hover {
 }
 
 .block-accordion__header:hover {
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
 }
 
 .block-accordion__icon {
@@ -1643,9 +1647,9 @@ a:hover {
 
 .block-section[data-bg="default"]     { background: var(--color-surface); }
 .block-section[data-bg="alt"]         { background: var(--color-surface-alt); }
-.block-section[data-bg="primary"]     { background: var(--color-primary); color: var(--color-text-inverse); }
+.block-section[data-bg="primary"]     { background: var(--color-primary); color: var(--color-on-primary); }
 .block-section[data-bg="primary"] h2,
-.block-section[data-bg="primary"] h3  { color: var(--color-text-inverse); }
+.block-section[data-bg="primary"] h3  { color: inherit; }
 
 .block-section[data-padding="sm"]     { padding: 2rem 0; }
 .block-section[data-padding="md"]     { padding: 4rem 0; }
@@ -1741,7 +1745,7 @@ a:hover {
 .block-route__difficulty[data-level="easy"]     { background: var(--color-success-bg); color: var(--color-success-text); }
 .block-route__difficulty[data-level="moderate"] { background: var(--color-warning-bg); color: var(--color-warning-text); }
 .block-route__difficulty[data-level="hard"]     { background: var(--color-danger-bg); color: var(--color-danger-text); }
-.block-route__difficulty[data-level="expert"]   { background: var(--color-accent-bg); color: var(--color-accent-text); }
+.block-route__difficulty[data-level="expert"]   { background: var(--color-expert-bg); color: var(--color-expert-text); }
 
 .block-route__map {
   border-radius: var(--velocity-radius);
@@ -1776,7 +1780,7 @@ a:hover {
   height: 32px;
   border-radius: 50%;
   background: var(--color-secondary);
-  color: var(--color-primary);
+  color: var(--color-on-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1799,7 +1803,7 @@ a:hover {
    Places pages – Velocity overrides
    -------------------------------------------------------------------------- */
 .place-card {
-  border: none;
+  border: 1px solid var(--color-border-control);
   border-radius: var(--velocity-radius);
   box-shadow: var(--velocity-shadow);
 }
@@ -1883,7 +1887,7 @@ a:hover {
 }
 
 .breadcrumbs__link:hover {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -1895,11 +1899,16 @@ a:hover {
   --color-text-primary: #F1F5F9;
   --color-text-muted: #94A3B8;
   --color-border: color-mix(in srgb, var(--color-secondary) 12%, transparent);
+  --color-border-control: var(--club-border-control, rgba(245, 158, 11, 0.6));
+  --color-primary-ink: var(--club-primary-ink, #F1F5F9);
+  --color-secondary-ink: var(--club-secondary-ink, #F59E0B);
+  --color-accent-ink: var(--club-accent-ink, #A684FF);
 
   /* Dark semantic */
   --color-success: #22C55E;
   --color-danger: #EF4444;
   --color-danger-dark: #F87171;
+  --color-danger-ink: var(--club-danger-ink, #F87171);
   --color-info: #60A5FA;
   --color-confirmed: #34D399;
   --color-success-bg: color-mix(in srgb, var(--color-success) 15%, transparent);
@@ -1960,6 +1969,15 @@ a:hover {
   }
 }
 
+/* The outline of what is on a coloured band */
+.page-home__spotlight-cta,
+.block-cta[data-style="primary"],
+.block-cta[data-style="gradient"],
+.block-newsletter-signup,
+.block-section[data-bg="primary"] {
+  --color-focus-ring: var(--color-on-primary);
+}
+
 /* ===========================================================================
    Theme Interchangeability Fallbacks
    Ensures selectors from other themes don't break when this theme is active.
@@ -1973,17 +1991,22 @@ a:hover {
 .tricolore-ribbon { display: none; }
 .site-nav__logo-badge { display: none; }
 
-.btn-link { background: transparent; color: var(--color-primary); border: none; text-decoration: underline; cursor: pointer; padding: 0.5rem 1rem; min-height: 44px; }
-.btn-link:hover { color: var(--color-primary-dark, var(--color-primary)); }
-.btn-dark { background: var(--color-primary); color: var(--color-text-inverse); border: none; padding: 0.75rem 1.5rem; border-radius: var(--velocity-radius-sm); min-height: 44px; cursor: pointer; }
+.btn-link { background: transparent; color: var(--color-primary-ink); border: none; text-decoration: underline; cursor: pointer; padding: 0.5rem 1rem; min-height: 44px; }
+.btn-link:hover { color: var(--color-link-hover); }
+.btn-dark { background: var(--color-primary); color: var(--color-on-primary); border: none; padding: 0.75rem 1.5rem; border-radius: var(--velocity-radius-sm); min-height: 44px; cursor: pointer; }
 .btn-dark:hover { opacity: 0.9; }
-.btn-verde { background: var(--color-primary); color: var(--color-text-inverse); border: none; padding: 0.75rem 1.5rem; border-radius: var(--velocity-radius-sm); min-height: 44px; cursor: pointer; }
-.btn-rosso { background: var(--color-accent); color: var(--color-text-inverse); border: none; padding: 0.75rem 1.5rem; border-radius: var(--velocity-radius-sm); min-height: 44px; cursor: pointer; }
+.btn-verde { background: var(--color-primary); color: var(--color-on-primary); border: none; padding: 0.75rem 1.5rem; border-radius: var(--velocity-radius-sm); min-height: 44px; cursor: pointer; }
+.btn-rosso { background: var(--color-accent); color: var(--color-on-accent); border: none; padding: 0.75rem 1.5rem; border-radius: var(--velocity-radius-sm); min-height: 44px; cursor: pointer; }
+
+/* The messages after a form: here --color-success and the others fill, they do not write */
+.message--success { color: var(--color-success-text); }
+.message--warning { color: var(--color-warning-text); }
+.message--info    { color: var(--color-info-text); }
 
 .btn--danger {
-  background: var(--color-danger);
-  color: var(--color-text-inverse);
-  border: 2px solid var(--color-danger);
+  background: var(--color-danger-fill);
+  color: #fff;
+  border: 2px solid var(--color-danger-fill);
   border-radius: var(--velocity-radius-pill);
   font-weight: 700;
   cursor: pointer;
@@ -1991,16 +2014,14 @@ a:hover {
 }
 .btn--danger:hover {
   background: transparent;
-  color: var(--color-danger);
+  color: var(--color-danger-ink);
 }
 
-.block-card__badge { display: inline-block; background: var(--color-primary); color: var(--color-text-inverse); padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; position: absolute; top: 0.75rem; left: 0.75rem; border-radius: var(--velocity-radius-sm); z-index: 1; }
+.block-card__badge { display: inline-block; background: var(--color-primary); color: var(--color-on-primary); padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; position: absolute; top: 0.75rem; left: 0.75rem; border-radius: var(--velocity-radius-sm); z-index: 1; }
 .block-card { position: relative; }
 
-.block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-accent)); color: var(--color-text-inverse); }
+.block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-accent-band)); color: var(--color-on-primary); }
 .block-cta[data-style="gradient"] .btn { background: var(--color-text-inverse); color: var(--color-primary); }
-
-.nav-spacer { height: var(--nav-height, 70px); }
 
 /* ==========================================================================
    Events & News — Velocity Overrides
@@ -2032,7 +2053,7 @@ a:hover {
 
 .page-events__toggle .btn:hover {
   background: transparent;
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
 }
 
 .page-events__filter-link,
@@ -2092,13 +2113,13 @@ a:hover {
 
 .event-card__title a,
 .news-card__title a {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   transition: color var(--velocity-transition);
 }
 
 .event-card__title a:hover,
 .news-card__title a:hover {
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
 }
 
 /* Category pill — amber tint */
@@ -2112,26 +2133,26 @@ a:hover {
 /* CTA button — Velocity amber pill */
 .event-card__cta {
   border-radius: var(--velocity-radius-pill);
-  color: var(--color-text-inverse);
+  color: var(--color-on-secondary);
   border: 2px solid var(--color-secondary);
   transition: all var(--velocity-transition);
 }
 
 .event-card__cta:hover {
   background: transparent;
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
 }
 
 .event-card__cta--secondary {
   background: transparent;
   border: 2px solid var(--color-secondary);
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
   border-radius: var(--velocity-radius-pill);
 }
 
 .event-card__cta--secondary:hover {
   background: var(--color-secondary);
-  color: var(--color-text-inverse);
+  color: var(--color-on-secondary);
 }
 
 .event-card__footer .event-card__location {
@@ -2248,7 +2269,7 @@ a:hover {
   width: 100%;
   padding: 0.875rem 1rem;
   background: var(--color-surface-alt);
-  border: 1px solid rgba(128, 128, 128, 0.25);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--velocity-radius-sm);
   color: var(--color-text-primary);
   font-size: 1rem;
@@ -2259,7 +2280,7 @@ a:hover {
 .page-contact__input:focus,
 .page-contact__textarea:focus {
   outline: none;
-  border-color: var(--color-accent);
+  border-color: var(--color-focus-ring);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 15%, transparent);
 }
 
@@ -2279,7 +2300,7 @@ a:hover {
   margin-top: 0.375rem;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--color-danger);
+  color: var(--color-danger-ink);
 }
 
 .page-contact__form-errors {
@@ -2288,7 +2309,7 @@ a:hover {
   background: color-mix(in srgb, var(--color-danger) 8%, transparent);
   border-left: 4px solid var(--color-danger);
   border-radius: 0 var(--velocity-radius-sm) var(--velocity-radius-sm) 0;
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   font-weight: 600;
 }
 
@@ -2298,7 +2319,7 @@ a:hover {
   border: 1px solid color-mix(in srgb, var(--color-success) 25%, transparent);
   border-radius: var(--velocity-radius);
   text-align: center;
-  color: var(--color-success);
+  color: var(--color-success-text);
 }
 
 .page-contact__submit {
@@ -2342,12 +2363,12 @@ a:hover {
 
 .page-contact__map-link a {
   font-size: 0.8rem;
-  color: var(--color-text-muted);
+  color: color-mix(in srgb, var(--color-link) 80%, var(--color-text-primary));
   transition: color var(--velocity-transition);
 }
 
 .page-contact__map-link a:hover {
-  color: var(--color-accent);
+  color: var(--color-text-primary);
 }
 
 /* Info cards */
@@ -2436,7 +2457,7 @@ a:hover {
 }
 
 .page-contact__contact-list a:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 /* Body blocks area */
@@ -2489,7 +2510,7 @@ a:hover {
   width: 100%;
   padding: 0.875rem 1rem;
   background: var(--color-surface-alt);
-  border: 1px solid rgba(128, 128, 128, 0.25);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--velocity-radius-sm);
   color: var(--color-text-primary);
   font-size: 1rem;
@@ -2499,7 +2520,7 @@ a:hover {
 
 .page-newsletter__input:focus {
   outline: none;
-  border-color: var(--color-accent);
+  border-color: var(--color-focus-ring);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 15%, transparent);
 }
 
@@ -2513,7 +2534,7 @@ a:hover {
   margin-top: 0.375rem;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--color-danger);
+  color: var(--color-danger-ink);
 }
 
 .page-newsletter__form-errors {
@@ -2522,7 +2543,7 @@ a:hover {
   background: color-mix(in srgb, var(--color-danger) 8%, transparent);
   border-left: 4px solid var(--color-danger);
   border-radius: 0 var(--velocity-radius-sm) var(--velocity-radius-sm) 0;
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   font-weight: 600;
 }
 
@@ -2545,12 +2566,12 @@ a:hover {
 }
 
 .page-newsletter__links a {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   transition: color var(--velocity-transition);
 }
 
 .page-newsletter__links a:hover {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 /* Newsletter Archive — Velocity */
@@ -2734,7 +2755,7 @@ a:hover {
 .page-news-index__filter-link:focus-visible,
 .page-partners__filter-link:focus-visible,
 .page-partner__social-link:focus-visible {
-  outline: 2px solid var(--color-secondary);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 3px;
 }
 
@@ -2780,12 +2801,12 @@ a:hover {
    Dropdown / User Menu / Auth — Velocity
    -------------------------------------------------------------------------- */
 .site-nav__dropdown-toggle {
-  color: color-mix(in srgb, var(--color-text-inverse) 85%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 85%, transparent));
   font-weight: 600;
   font-size: 0.9rem;
 }
 .site-nav__dropdown-toggle:hover {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 .site-nav__dropdown-menu {
   background: color-mix(in srgb, var(--color-primary) 98%, transparent);
@@ -2795,24 +2816,24 @@ a:hover {
   backdrop-filter: blur(12px);
 }
 .site-nav__dropdown-menu a {
-  color: color-mix(in srgb, var(--color-text-inverse) 85%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 85%, transparent));
 }
 .site-nav__dropdown-menu a:hover {
   background: color-mix(in srgb, var(--color-text-inverse) 8%, transparent);
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 .site-nav__dropdown-divider {
   border-top: 1px solid color-mix(in srgb, var(--color-text-inverse) 8%, transparent);
 }
 /* Language switcher */
 .site-nav__lang-toggle {
-  color: color-mix(in srgb, var(--color-text-inverse) 70%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 70%, transparent));
   border-color: color-mix(in srgb, var(--color-text-inverse) 15%, transparent);
   border-radius: var(--velocity-radius);
 }
 .site-nav__lang-toggle:hover,
 .site-nav__lang-toggle:focus-visible {
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
   background: color-mix(in srgb, var(--color-text-inverse) 8%, transparent);
   border-color: color-mix(in srgb, var(--color-text-inverse) 30%, transparent);
 }
@@ -2824,25 +2845,25 @@ a:hover {
   backdrop-filter: blur(12px);
 }
 .site-nav__lang-menu .site-nav__lang-link {
-  color: color-mix(in srgb, var(--color-text-inverse) 85%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 85%, transparent));
   border-radius: 6px;
 }
 .site-nav__lang-menu .site-nav__lang-link:hover,
 .site-nav__lang-menu .site-nav__lang-link:focus-visible {
   background: color-mix(in srgb, var(--color-text-inverse) 8%, transparent);
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
 }
 .site-nav__lang-menu .site-nav__lang-link.active {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 .site-nav__login {
-  color: color-mix(in srgb, var(--color-text-inverse) 85%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 85%, transparent));
 }
 .site-nav__login:hover {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 .site-nav__user-toggle {
-  color: color-mix(in srgb, var(--color-text-inverse) 85%, transparent);
+  color: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 85%, transparent));
 }
 .auth-card {
   border-radius: var(--velocity-radius);
@@ -2864,6 +2885,7 @@ a:hover {
   background: var(--color-accent);
   border-color: var(--color-accent);
   transform: scale(1.15);
+  color: var(--color-on-accent);
 }
 .field-help-modal__close {
   border-radius: var(--velocity-radius-sm);
@@ -2889,7 +2911,7 @@ a:hover {
   font-size: clamp(2rem, 5vw, 3rem);
   font-weight: 700;
   margin: 0 0 0.5rem 0;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  background: linear-gradient(135deg, var(--color-primary-ink), var(--color-accent-ink));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -2918,7 +2940,7 @@ a:hover {
 }
 
 .page-directory__stat strong {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   font-weight: 600;
 }
 
@@ -2951,7 +2973,7 @@ a:hover {
   height: 56px;
   border-radius: 50%;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent-band));
   padding: 2px;
   display: flex;
   align-items: center;
@@ -2975,7 +2997,7 @@ a:hover {
   border-radius: 50%;
   font-size: 1rem;
   font-weight: 600;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .member-card__info {
@@ -2998,11 +3020,11 @@ a:hover {
 
 .member-card__name a:hover,
 .member-card__name a:focus {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .member-card__name a:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
   border-radius: 2px;
 }
@@ -3025,7 +3047,6 @@ a:hover {
 .member-card__location svg,
 .member-card__since svg {
   flex-shrink: 0;
-  opacity: 0.6;
 }
 
 .member-card__link {
@@ -3045,11 +3066,11 @@ a:hover {
 .member-card__link:hover,
 .member-card__link:focus {
   background: var(--color-primary);
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
 }
 
 .member-card__link:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3071,7 +3092,7 @@ a:hover {
   padding: 0.75rem 1.5rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   background: var(--color-surface-alt);
   border: 1px solid var(--color-border);
   border-radius: var(--velocity-radius-sm);
@@ -3086,7 +3107,7 @@ a:hover {
 }
 
 .page-directory__page-btn:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3147,7 +3168,7 @@ a:hover {
 .page-registrations__title {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   font-weight: 800;
-  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
+  background: linear-gradient(135deg, var(--color-primary-ink) 0%, var(--color-accent-ink) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -3173,7 +3194,7 @@ a:hover {
 }
 
 .page-registrations__table thead {
-  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent-band) 100%);
 }
 
 .page-registrations__table th {
@@ -3182,8 +3203,9 @@ a:hover {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
   text-align: left;
+  background: transparent;
 }
 
 .page-registrations__table td {
@@ -3202,14 +3224,14 @@ a:hover {
 }
 
 .page-registrations__event-link {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   text-decoration: none;
   font-weight: 600;
   transition: color 0.2s ease;
 }
 
 .page-registrations__event-link:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .page-registrations__cancelled {
@@ -3219,23 +3241,23 @@ a:hover {
 
 .page-registrations .badge--confirmed,
 .page-registrations .badge--paid {
-  background: linear-gradient(135deg, var(--color-confirmed) 0%, var(--color-confirmed-dark) 100%);
-  color: var(--color-text-inverse);
+  background: linear-gradient(135deg, var(--color-confirmed-fill) 0%, color-mix(in srgb, var(--color-confirmed-fill), black 15%) 100%);
+  color: #fff;
 }
 
 .page-registrations .badge--pending {
   background: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-secondary-hover) 100%);
-  color: var(--color-text-inverse);
+  color: var(--color-on-secondary);
 }
 
 .page-registrations .badge--cancelled {
-  background: linear-gradient(135deg, var(--color-danger-dark) 0%, var(--color-danger) 100%);
-  color: var(--color-text-inverse);
+  background: linear-gradient(135deg, var(--color-danger-fill) 0%, color-mix(in srgb, var(--color-danger-fill), black 15%) 100%);
+  color: #fff;
 }
 
 .page-registrations .badge--waitlist {
   background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-hover) 100%);
-  color: var(--color-text-inverse);
+  color: var(--color-on-accent);
 }
 
 .page-registrations__pagination {
@@ -3252,11 +3274,11 @@ a:hover {
   align-items: center;
   gap: 0.5rem;
   padding: 0.625rem 1.25rem;
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.875rem;
-  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent-band) 100%);
   border-radius: 50px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -3277,7 +3299,7 @@ a:hover {
 }
 
 .page-registrations__empty-icon {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   opacity: 0.5;
   margin-bottom: 1.5rem;
 }
@@ -3295,7 +3317,7 @@ a:hover {
 
 /* --- Event Registration Form --- */
 .register-summary__title {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-family: 'Rajdhani', 'Inter', sans-serif;
   text-transform: uppercase;
 }
@@ -3308,7 +3330,7 @@ a:hover {
 }
 
 .register-fieldset__legend {
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
   font-family: 'Rajdhani', 'Inter', sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -3319,13 +3341,13 @@ a:hover {
 .register-form select,
 .register-form textarea {
   border-radius: var(--velocity-radius-sm);
-  border-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
+  border-color: var(--color-border-control);
 }
 
 .register-form input:focus,
 .register-form select:focus,
 .register-form textarea:focus {
-  border-color: var(--color-secondary);
+  border-color: var(--color-focus-ring);
   box-shadow: var(--velocity-glow);
 }
 
@@ -3333,14 +3355,14 @@ a:hover {
   border-radius: var(--velocity-radius-pill);
   background: var(--color-secondary);
   border: 2px solid var(--color-secondary);
-  color: var(--color-text-inverse);
+  color: var(--color-on-secondary);
   font-weight: 800;
   transition: all var(--velocity-transition);
 }
 
 .register-form .btn--block:hover {
   background: transparent;
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
 }
 
 .register-pricing__row--total {
@@ -3374,7 +3396,7 @@ a:hover {
 .page-transparency__title {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   font-weight: 800;
-  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
+  background: linear-gradient(135deg, var(--color-primary-ink) 0%, var(--color-accent-ink) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -3430,7 +3452,7 @@ a:hover {
 .page-privacy__title {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   font-weight: 800;
-  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
+  background: linear-gradient(135deg, var(--color-primary-ink) 0%, var(--color-accent-ink) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -3461,7 +3483,7 @@ a:hover {
 
 .page-privacy__alert p {
   margin: 0;
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   font-size: 0.9375rem;
 }
 
@@ -3511,7 +3533,7 @@ a:hover {
 }
 
 .page-privacy__field:focus-within {
-  border-color: var(--color-primary);
+  border-color: var(--color-focus-ring);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--velocity-primary) 10%, transparent);
 }
 
@@ -3551,7 +3573,7 @@ a:hover {
   display: flex;
   gap: 1.5rem;
   padding: 2rem;
-  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent-band) 100%);
 }
 
 .page-profile__avatar-container {
@@ -3572,7 +3594,7 @@ a:hover {
   align-items: center;
   justify-content: center;
   background: var(--color-surface-alt);
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   font-size: 2rem;
   font-weight: 800;
 }
@@ -3580,20 +3602,20 @@ a:hover {
 .page-profile__info {
   flex: 1;
   min-width: 0;
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
 }
 
 .page-profile__name {
   font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 800;
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
   margin: 0 0 0.75rem 0;
 }
 
 .page-profile__badge {
   display: inline-flex;
-  background: color-mix(in srgb, var(--color-text-inverse) 20%, transparent);
-  color: var(--color-text-inverse);
+  background: var(--club-on-primary, color-mix(in srgb, var(--color-text-inverse) 20%, transparent));
+  color: var(--club-primary, var(--color-text-inverse));
   padding: 0.25rem 0.75rem;
   font-size: 0.75rem;
   font-weight: 700;
@@ -3609,7 +3631,7 @@ a:hover {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.875rem;
-  color: color-mix(in srgb, var(--color-text-inverse) 90%, transparent);
+  color: var(--color-on-primary);
   margin: 0;
 }
 
@@ -3681,7 +3703,7 @@ a:hover {
 .page-registrations__event-link:focus-visible,
 .page-privacy__field:focus-within,
 .page-profile__footer .btn:focus-visible {
-  outline: 3px solid var(--color-primary);
+  outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3708,7 +3730,7 @@ a:hover {
 }
 
 .page-card__title {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   font-weight: 800;
 }
 
@@ -3730,7 +3752,7 @@ a:hover {
 
 /* Membership Card - Gradient Premium Style */
 .membership-card {
-  background: linear-gradient(135deg, var(--color-primary) 0%, color-mix(in srgb, var(--color-primary) 80%, var(--color-accent)) 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, color-mix(in srgb, var(--color-primary) 80%, var(--color-accent-band)) 100%);
   border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
   border-radius: var(--velocity-radius-lg);
   box-shadow:
@@ -3743,12 +3765,12 @@ a:hover {
 }
 
 .membership-card__logo {
-  color: var(--color-secondary);
+  color: var(--color-secondary-on-primary);
 }
 
 .membership-card__type {
-  background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-secondary) 100%);
-  color: #fff;
+  background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-hover) 100%);
+  color: var(--color-on-accent);
   border-radius: var(--velocity-radius);
 }
 
@@ -3768,7 +3790,7 @@ a:hover {
 }
 
 .page-card__plans-title {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   font-weight: 800;
 }
 
@@ -3794,7 +3816,7 @@ a:hover {
 
 .page-account-profile__title {
   font-size: clamp(2rem, 5vw, 3rem);
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   font-weight: 800;
   margin-bottom: 0.75rem;
 }
@@ -3826,7 +3848,7 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-weight: 700;
   font-size: 1.125rem;
   padding-bottom: 1rem;
@@ -3838,7 +3860,7 @@ a:hover {
 .page-account-profile__legend-icon {
   width: 1.25rem;
   height: 1.25rem;
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
 }
 
 .page-account-profile__fields {
@@ -3870,7 +3892,7 @@ a:hover {
 
 .page-account-profile__submit {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   border: none;
   padding: 0.875rem 2rem;
   font-weight: 700;
@@ -3882,10 +3904,11 @@ a:hover {
 .page-account-profile__submit:hover {
   background: var(--color-primary);
   transform: translateY(-1px);
+  color: var(--color-on-primary);
 }
 
 .page-account-profile__submit:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3900,7 +3923,7 @@ a:hover {
 }
 
 .page-account-profile__privacy-link:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .page-account-profile__privacy-icon {
@@ -3933,7 +3956,7 @@ a:hover {
 .page-my-events__title {
   font-size: clamp(1.5rem, 4vw, 2rem);
   font-weight: 800;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .page-my-events__nav-link {
@@ -3953,7 +3976,7 @@ a:hover {
 .page-my-events__nav-link--active {
   background: var(--color-accent);
   border-color: transparent;
-  color: #fff;
+  color: var(--color-on-accent);
 }
 
 .page-my-events__map {
@@ -3967,7 +3990,7 @@ a:hover {
 }
 
 .page-my-events__year-title {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   font-weight: 800;
   border-color: var(--color-border);
 }
@@ -3990,7 +4013,7 @@ a:hover {
 }
 
 .page-my-events__card-link:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .page-my-events__card-meta {
@@ -4012,7 +4035,7 @@ a:hover {
 .page-my-events__btn--primary {
   background: var(--color-accent);
   border-color: transparent;
-  color: #fff;
+  color: var(--color-on-accent);
   border-radius: var(--velocity-radius);
   box-shadow: 0 4px 15px color-mix(in srgb, var(--color-accent) 30%, transparent);
 }
@@ -4026,13 +4049,13 @@ a:hover {
   background: var(--color-surface-alt);
   border: 1px solid var(--color-border);
   border-radius: var(--velocity-radius);
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .page-my-events__pagination-link:hover {
   background: var(--color-accent);
   border-color: transparent;
-  color: #fff;
+  color: var(--color-on-accent);
 }
 
 .page-my-events__pagination-info {
@@ -4080,7 +4103,7 @@ a:hover {
 .page-federation__stat-number {
   font-size: 3rem;
   font-weight: 900;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+  background: linear-gradient(135deg, var(--color-primary-ink), var(--color-secondary-ink));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -4173,7 +4196,7 @@ a:hover {
 }
 
 .dark-mode .page-federation__stat-number {
-  background: linear-gradient(135deg, var(--color-secondary), var(--color-accent));
+  background: linear-gradient(135deg, var(--color-secondary-ink), var(--color-accent-ink));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -4260,17 +4283,17 @@ a:hover {
   box-shadow: 0 0 12px color-mix(in srgb, var(--color-secondary) 15%, transparent);
 }
 .page-event-detail__registered-badge > i {
-  color: var(--color-secondary);
+  color: var(--color-secondary-ink);
   font-size: 1.1rem;
 }
 .page-event-detail__my-regs-link {
   font-size: 0.8rem;
   font-weight: 500;
-  color: var(--color-secondary);
+  color: var(--color-text-primary);
   letter-spacing: 0.03em;
 }
 .page-event-detail__my-regs-link:hover {
-  color: var(--color-accent);
+  color: var(--color-text-primary);
 }
 .dark-mode .page-event-detail__registered-badge {
   background: color-mix(in srgb, var(--color-secondary) 12%, transparent);
@@ -4300,7 +4323,7 @@ a:hover {
 .page-verification__submit-btn {
   border-radius: 999px;
   background: var(--color-primary);
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-verification__submit-btn:hover {
@@ -4319,7 +4342,7 @@ a:hover {
   border: 1px solid var(--color-border);
   background: var(--color-surface-alt);
 }
-.request-banner--pending .request-banner__icon { color: var(--color-secondary); }
+.request-banner--pending .request-banner__icon { color: var(--color-secondary-ink); }
 .request-banner--approved { border-color: var(--color-confirmed); }
 .request-banner--approved .request-banner__icon { color: var(--color-confirmed); }
 .request-banner--rejected { border-color: var(--color-danger-dark); }
@@ -4327,11 +4350,11 @@ a:hover {
 .request-banner__text { color: var(--color-text-primary); }
 .request-banner__meta { color: var(--color-text-muted); }
 .request-banner__reason { color: var(--color-text-muted); }
-.request-banner__link {
-  color: var(--color-accent);
+.request-banner .request-banner__link {
+  color: var(--color-accent-ink);
   transition: color 0.2s ease;
 }
-.request-banner__link:hover { color: var(--color-primary); }
+.request-banner__link:hover { color: var(--color-primary-ink); }
 
 /* ── Request Cards (list) ── */
 .page-requests {
@@ -4342,7 +4365,7 @@ a:hover {
 .page-requests__title {
   font-size: clamp(1.5rem, 4vw, 2rem);
   font-weight: 800;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 .page-requests__subtitle { font-size: 1.125rem; }
 .page-requests__section-title {
@@ -4364,7 +4387,7 @@ a:hover {
 .request-card__date { color: var(--color-text-muted); }
 .request-card__notes { color: var(--color-text-muted); }
 .request-card__arrow { color: var(--color-text-muted); }
-.request-card:hover .request-card__arrow { color: var(--color-accent); }
+.request-card:hover .request-card__arrow { color: var(--color-accent-ink); }
 .page-requests__empty {
   background: var(--color-surface-alt);
   border: 1px solid var(--color-border);
@@ -4377,7 +4400,8 @@ a:hover {
 }
 .page-requests__actions .btn--outline:hover {
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
+  background: transparent;
 }
 
 /* ── Request Detail ── */
@@ -4388,7 +4412,7 @@ a:hover {
 .page-request-detail__title {
   font-size: clamp(1.5rem, 4vw, 2rem);
   font-weight: 800;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 .page-request-detail__subtitle { color: var(--color-text-muted); }
 .request-stepper__indicator {
@@ -4399,7 +4423,7 @@ a:hover {
 .request-stepper__step--done .request-stepper__indicator {
   background: var(--color-accent);
   border-color: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
 }
 .request-stepper__step--rejected .request-stepper__indicator {
   background: var(--color-danger-dark);
@@ -4422,7 +4446,7 @@ a:hover {
   border-radius: var(--velocity-radius-lg);
 }
 .request-detail-card__product-name { color: var(--color-text-primary); }
-.request-detail-card__product-price { color: var(--color-accent); }
+.request-detail-card__product-price { color: var(--color-accent-ink); }
 .request-detail-info__row dt { color: var(--color-text-muted); }
 .request-detail-info__row dd { color: var(--color-text-primary); }
 
@@ -4434,17 +4458,17 @@ a:hover {
 .page-contributions__title {
   font-size: clamp(1.5rem, 4vw, 2rem);
   font-weight: 800;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 .page-contributions__subtitle { font-size: 1.125rem; }
 .contribution-card {
   background: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--velocity-radius-lg);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .contribution-card:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-ink);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--color-accent) 15%, transparent);
   transform: translateY(-2px);
 }
@@ -4528,8 +4552,7 @@ a:hover {
 }
 
 .page-notification-prefs__legend-icon {
-  opacity: 0.6;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .page-notification-prefs__fields {
@@ -4545,7 +4568,7 @@ a:hover {
 
 .page-notification-prefs__field:hover,
 .page-notification-prefs__field:focus-within {
-  background: color-mix(in srgb, var(--color-surface-alt) 80%, var(--color-accent));
+  background: color-mix(in srgb, var(--color-surface-alt) 94%, var(--color-accent));
 }
 
 .page-notification-prefs__actions {
@@ -4559,7 +4582,7 @@ a:hover {
   font-weight: 700;
   font-size: 0.9375rem;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   border-radius: var(--velocity-radius-sm);
   transition: background var(--velocity-transition), transform var(--velocity-transition);
 }
@@ -4567,6 +4590,7 @@ a:hover {
 .page-notification-prefs__submit:hover {
   background: var(--color-primary);
   transform: translateY(-1px);
+  color: var(--color-on-primary);
 }
 
 /* Dark mode */
@@ -4637,12 +4661,12 @@ a:hover {
   font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   transition: color var(--velocity-transition);
 }
 
 .page-notification-history__link:hover {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   text-decoration: underline;
 }
 

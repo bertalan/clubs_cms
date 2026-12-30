@@ -31,14 +31,6 @@ CSS_DIR = os.path.join(
 )
 
 
-def _noop_images(self):
-    return {}
-
-
-def _noop_assign(self):
-    pass
-
-
 def _noop_members(self):
     return []
 
@@ -93,8 +85,6 @@ class ThemeRenderTests(TestCase):
         super().setUpClass()
         call_command("build_demo_db", lang="en", verbosity=0)
         with (
-            patch("apps.core.demo.loader.DemoLoader._download_images", _noop_images),
-            patch("apps.core.demo.loader.DemoLoader._assign_page_images", _noop_assign),
             patch("apps.core.demo.loader.DemoLoader._load_members", _noop_members),
             patch("apps.core.demo.loader.DemoLoader._load_aid_requests", _noop_aid),
         ):
@@ -150,8 +140,6 @@ class A11yBasicTests(TestCase):
         super().setUpClass()
         call_command("build_demo_db", lang="en", verbosity=0)
         with (
-            patch("apps.core.demo.loader.DemoLoader._download_images", _noop_images),
-            patch("apps.core.demo.loader.DemoLoader._assign_page_images", _noop_assign),
             patch("apps.core.demo.loader.DemoLoader._load_members", _noop_members),
             patch("apps.core.demo.loader.DemoLoader._load_aid_requests", _noop_aid),
         ):
@@ -222,8 +210,6 @@ class ContactPageHeaderTests(TestCase):
         super().setUpClass()
         call_command("build_demo_db", lang="en", verbosity=0)
         with (
-            patch("apps.core.demo.loader.DemoLoader._download_images", _noop_images),
-            patch("apps.core.demo.loader.DemoLoader._assign_page_images", _noop_assign),
             patch("apps.core.demo.loader.DemoLoader._load_members", _noop_members),
             patch("apps.core.demo.loader.DemoLoader._load_aid_requests", _noop_aid),
         ):

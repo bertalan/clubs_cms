@@ -9,9 +9,11 @@ Verifica:
 """
 
 import json
+from types import SimpleNamespace
 
 import pytest
 from django.conf import settings
+from django.db import OperationalError
 from django.test import TestCase, override_settings
 
 
@@ -44,11 +46,36 @@ class TestHealthEndpoint(TestCase):
         resp = self.client.get("/health/")
         self.assertEqual(resp["Content-Type"], "application/json")
 
-    def test_health_includes_db_check(self):
+    def test_health_is_never_kept_in_a_cache(self):
         resp = self.client.get("/health/")
-        data = json.loads(resp.content)
-        self.assertIn("database", data)
-        self.assertEqual(data["database"], "ok")
+        self.assertIn("no-store", resp["Cache-Control"])
+
+    def test_health_asks_the_database_something(self):
+        """An open connection is not enough: the server may be gone."""
+        with self.assertNumQueries(1):
+            self.client.get("/health/")
+
+
+def test_health_is_an_error_without_the_database(client, caplog):
+    """No page before the view needs the database: here it refuses every query."""
+    response = client.get("/health/")
+
+    assert response.status_code == 503
+    assert response.json() == {"status": "error"}
+    assert "no-store" in response["Cache-Control"]
+    assert "The database does not answer" in caplog.text
+
+
+def test_health_does_not_say_why_it_failed(client, monkeypatch):
+    def cursor():
+        raise OperationalError('connection to "10.0.0.5" failed for user "clubcms"')
+
+    monkeypatch.setattr("apps.core.views.connection", SimpleNamespace(cursor=cursor))
+
+    response = client.get("/health/")
+
+    assert response.status_code == 503
+    assert response.json() == {"status": "error"}
 
 
 class TestEmailVerification(TestCase):

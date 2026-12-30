@@ -8,4 +8,13 @@ class CoreConfig(AppConfig):
     verbose_name = _("Core")
 
     def ready(self):
+        import filetype
+        from django.db.models.signals import post_migrate
+
         from . import checks  # noqa: F401
+        from .images import AnimatedAvif, AnimatedPng
+        from .schedules import sync_schedules
+
+        post_migrate.connect(sync_schedules, sender=self)
+        filetype.add_type(AnimatedPng())
+        filetype.add_type(AnimatedAvif())

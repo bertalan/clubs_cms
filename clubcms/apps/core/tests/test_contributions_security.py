@@ -175,7 +175,9 @@ def test_event_place_is_escaped_in_the_map_popup(client, events_page):
 def test_news_intro_is_escaped_in_the_automatic_newsletter(news_index):
     # strip_tags leaves a tag without the final ">".
     intro = "Hello <img src=x onerror=alert(1) "
-    page = news_index.add_child(instance=NewsPage(title="N", slug="n", intro=intro))
+    page = news_index.add_child(
+        instance=NewsPage(title="N", slug="n", intro=intro, send_newsletter=True)
+    )
 
     on_news_page_published(NewsPage, page)
 
@@ -225,9 +227,9 @@ def test_event_has_a_cover_image_too(client, contributions, events_page, active_
     assert page.cover_image.title == "Rally"
 
 
-def _gif():
+def _bmp():
     buf = io.BytesIO()
-    Image.new("RGB", (4, 4)).save(buf, format="GIF")
+    Image.new("RGB", (4, 4)).save(buf, format="BMP")
     return buf.getvalue()
 
 
@@ -240,11 +242,11 @@ def _huge_png():
 @pytest.mark.parametrize(
     "content,reason",
     [
-        (_gif(), "not an allowed format"),
+        (_bmp(), "not an allowed format"),
         (tagged_photo() + b"\0" * 10 * 1024 * 1024, "10 MB"),
         (_huge_png(), "too many pixels"),
     ],
-    ids=["gif", "over 10 MB", "too many pixels"],
+    ids=["bmp", "over 10 MB", "too many pixels"],
 )
 def test_refused_cover_image_is_a_form_error(
     client, contributions, news_index, active_member, content, reason

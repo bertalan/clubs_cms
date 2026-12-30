@@ -40,8 +40,17 @@ from .partners import PartnerIndexPage, PartnerPage  # noqa: F401
 
 from .verification import VerificationLog  # noqa: F401
 
-from .uploads import PhotoUpload  # noqa: F401
+from .uploads import PhotoAlbum, PhotoUpload  # noqa: F401
 
 from .settings import SiteSettings, PaymentSettings  # noqa: F401
 
-from .newsletter import NewsletterCategory, NewsletterPage, NewsletterSubscription, SentNewsletter  # noqa: F401
+from .contact import ContactMessage  # noqa: F401
+
+from .newsletter import (  # noqa: F401
+    NewsAnnouncement,
+    NewsletterCategory,
+    NewsletterDelivery,
+    NewsletterPage,
+    NewsletterSubscription,
+    SentNewsletter,
+)

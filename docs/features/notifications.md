@@ -17,32 +17,97 @@ Users choose in the members area:
 - which kinds of notification they want
 - how often: immediately, daily or weekly
 
+A digest leaves at most once. Its notifications become Sent just before the email leaves,
+so if the worker stops at that moment the email can be lost, but it is not repeated. The
+history on the site still shows them.
+
+A notification that does not go into a digest becomes Sending just before it leaves, so two
+runs of the queue never send the same one. If the worker is killed at that moment, a run some
+minutes later sends the notification again, only once. After a second stop it becomes Failed.
+In the rare case that the first message had already left, the member gets it twice: for a
+payment or a registration this is better than no message.
+
 Every notification email has an unsubscribe link that works without signing in. Users see
 only their own history. Push needs the VAPID keys in the environment and the consent of the
 browser.
+
+Every day the site deletes the devices that the push service reports as no longer valid, and
+those that received nothing for 90 days. This includes the devices of a club that sent no push
+for 90 days. Nobody is told: the member sees "Push notifications disabled" in the notification
+settings and can turn the device on again there.
 
 ### Adding a notification
 
 1. Add the type to `NOTIFICATION_TYPE_CHOICES`.
 2. Map it to a preference in `NOTIFICATION_PREFERENCE_MAP`. A type without a preference
-   follows only the general email and push choices.
+   follows the general email and push choices. Its unsubscribe link turns off only that type,
+   and the member has no setting to turn it on again.
 3. Call `create_notification()`. Never send the email directly, because that skips the
    preferences.
+4. Pass the title and the body as lazy strings, or as functions such as
+   `lambda: _("Spot available: {event}").format(event=event.title)`. They are evaluated for
+   each recipient, in the language of that person. A string that is already translated is in
+   the language of whoever caused the notification.
 
 ## Newsletter
 
-Anyone can subscribe on the newsletter page and choose the categories. Editors write a
-newsletter in the admin with the [email blocks](../content-model.md#streamfield-blocks) and
-leave it as a draft, send it or schedule it. The [worker](../architecture.md#background-tasks)
-sends the scheduled ones.
+Anyone can subscribe on the newsletter page and choose the categories. The sign-up box of the
+other pages leads there. An address has one subscription, also if it is written with other
+capital letters: earlier versions could have two, and the update merged them. Whoever had
+unsubscribed with one of the two spellings stays unsubscribed.
+
+Editors write a newsletter in the admin with the
+[email blocks](../content-model.md#streamfield-blocks) and leave it as a draft, send it or
+schedule it. The [worker](../architecture.md#background-tasks) sends it.
+
+The first run writes down the recipients in `NewsletterDelivery`, with the status Sending for
+the newsletter. A run lasts up to 30 seconds, and every 5 minutes the periodic job goes on
+from there until each address has an outcome. An address never gets the same newsletter
+twice:
+
+- If the worker stops while an email is leaving, nobody knows whether it left. That address
+  stays in the status Sending and is not tried again.
+- If the mail server refuses an address, the outcome is Failed and it is not tried again.
+- If the mail server does not answer, the addresses keep waiting for the next run.
+- If an editor sets a sent newsletter back to draft and sends it again, only the new
+  subscribers get it.
+
+A newsletter that waits longer than `NOTIFICATION_MAX_AGE_HOURS` stops with the status
+"Stopped, too old" and a line in the log. The age counts from the moment somebody asked to
+send it, or from its date if it is scheduled. Once the sending has started it counts from the
+last address with an outcome, so a long list can take days, but an interruption of more than
+two days ends it. The addresses that are left keep waiting: if an editor sends the newsletter
+again, only they and the new subscribers get it.
+
+Each email has a link that unsubscribes its address, without an account. The page asks for
+a confirmation, and mail programs that offer an unsubscribe button use the same address.
+Whoever comes from the site writes the email address in a form. The answer is the same for
+every address, because it must not say who is subscribed.
 
 A newsletter marked as public appears in the archive for everyone. The others appear only
 to a signed-in user whose email address is subscribed.
 
-An editor must know what happens when a `NewsPage` is published. The site creates a
-newsletter with the title and introduction of the article and hands it to the worker, which
-sends it. It also creates a notification for the users who want news. Neither happens if a
-newsletter with the same subject already exists, or if the article or a page above it is
-restricted in the privacy settings of Wagtail.
+### News pages
 
+Publishing a `NewsPage` can write to two groups of people:
+
+- The users who want news always get a notification. Each of them chooses this, and the
+  channels, in the notification settings.
+- The newsletter subscribers get an email only if the editor ticks "Send this article to the
+  newsletter subscribers" on the page. The box is off in every new article and in every copy.
+  The site then creates a newsletter with the title and introduction of the article and hands
+  it to the worker.
+
+With a publication date in the future, this happens when the page goes online. The box can
+also be ticked later: the newsletter leaves with the next publication. Nothing is sent if:
+
+- it was sent before for the same article, also with another title or in another language.
+  For the newsletter the site knows it from the newsletter in the admin, so do not delete it
+- the article or a page above it is restricted in the privacy settings of Wagtail
+- the page goes online more than `NOTIFICATION_MAX_AGE_HOURS` after its date, for example
+  because the worker was not running
+- the page is an alias. Also, a copy with the same title and date as an article that is online
+  causes no notification, so copying a whole section is safe
+
+Another article can have the title of an old newsletter, for example the yearly meeting.
 Check the title and introduction before you publish: a sent email cannot be corrected.

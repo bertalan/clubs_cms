@@ -88,6 +88,7 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 - **Site name**: Displayed in header and meta tags
 - **Tagline**: Short description shown in the header
 - **Description**: Default SEO meta description
+- **Card number prefix**: First part of new card numbers (`AQR` by default)
 
 ### Theme Tab
 - **Theme**: Choose from 6 visual themes
@@ -106,6 +107,15 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 
 ### Contact Tab
 - Phone, email, address, opening hours
+- **Email** also receives the messages sent from the contact page. Reply to one of these
+  emails to answer the visitor.
+- The site keeps a copy of each message for 90 days, then deletes it. The copies are under
+  **Contact messages** in the sidebar, with a column that says if the email left. Only
+  superusers see them, and the groups that have the permission "Can view Contact message" in
+  **Settings > Groups**. To delete a message earlier, for example because the visitor asks for
+  it, the group also needs "Can delete Contact message".
+- If the email is empty, the contact page shows a notice in place of the form. A message
+  that cannot be sent leaves an error in the server log, without the text of the message.
 
 ### Social Tab
 - URLs for Facebook, Instagram, Twitter/X, YouTube, LinkedIn, TikTok
@@ -118,8 +128,25 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 - Progressive Web App configuration (name, icons, colors)
 
 ### Forms Tab
-- **CAPTCHA provider**: `Honeypot` (default, no external service), `Cloudflare Turnstile`, or `hCaptcha`
-- Site key and secret key for external providers
+- **CAPTCHA provider**: `Honeypot` (default, no external service), `Cloudflare Turnstile` or
+  `hCaptcha`. It works on the contact form and on the newsletter subscription.
+- **Site key** and **secret key**: copy both from the dashboard of the service, after you add
+  the domain of the site there. When you save, the site asks the service about the secret key.
+  hCaptcha does not report a wrong one at this point, so send yourself a message from the
+  contact page after every change of the keys.
+
+Turnstile and hCaptcha are external services. The browser of everyone who opens the contact
+page or the subscription page contacts them, so they receive the visitor's IP address, also if
+the visitor sends nothing. Say so in your privacy policy before you turn one on. Our server
+does not send them the address or the text of the form. The sign-up box on the other pages
+loads nothing external: it leads to the subscription page.
+
+The protections of the site stay on in every case: a hidden field, a minimum time of three
+seconds and, on the contact form, five messages an hour for each address. If the external
+service does not answer or refuses the secret key, the form works with these protections
+alone, and the server log has an error. A visitor who does not pass the check, or has
+JavaScript turned off, reads a message and can contact the club in another way, so keep a
+phone number or an address on the contact page. Unsubscribing never asks for the check.
 
 ### Map Tab
 - **Routing service**: OpenStreetMap (default), Google Maps, or Mapbox
@@ -250,7 +277,7 @@ On the **Promote** tab of each article:
 4. Fill in the **Registration** tab:
    - **Registration open**: Toggle to enable/disable
    - **Registration deadline**: Cutoff date
-   - **Max attendees**: 0 = unlimited
+   - **Max attendees**: places for people. The registrant, each guest and the passenger take one each. 0 = unlimited
    - **Base fee**: Standard price in EUR
    - **Early bird discount**: Percentage discount
    - **Early bird deadline**: When early bird pricing ends
@@ -262,14 +289,18 @@ The system automatically calculates prices:
 
 ```
 Standard price: base_fee
-Early bird:     base_fee * (1 - early_bird_discount/100)  [before deadline]
-Member price:   base_fee * (1 - member_discount_percent/100)
-Both combined:  base_fee * (1 - early_bird/100) * (1 - member/100)
+Time discount:  the higher of early bird (until its deadline) and active pricing tier
+Member price:   base_fee * (1 - member_discount/100)
+Both combined:  base_fee * (1 - (time_discount + member_discount)/100)
 ```
+
+The early bird and the pricing tier do not add up: the higher one applies, then the member discount is added. For example, a 20% early bird, a 5% tier and a 10% member discount give 30% off.
+
+The event page, the registration form, the amount charged and the emails use the same price, rounded to the cent. If the price changes while the form is open, the member sees the new price before confirming.
 
 ### Event Features
 
-- **Waitlist**: When max attendees is reached, new registrations join a waitlist
+- **Waitlist**: A group larger than the places left joins the waitlist and pays nothing until there is a place. When someone cancels, the places go to the waitlist. A full event is closed
 - **ICS Export**: Members can download calendar files
 - **Route Maps**: Add motorcycle routes with waypoints
 - **Countdown**: Homepage hero block can show countdown to next event
@@ -286,6 +317,8 @@ The Gallery page displays images organized by **Wagtail Collections** (albums).
 2. Create a collection for the gallery (e.g., "Gallery") and, inside it, one collection for each album (e.g., "Raduno 2024", "Track Day Franciacorta")
 3. Upload images to the desired album via **Images → Add images**
 4. Edit the Gallery page and choose the gallery collection as **Root collection**: without it the page shows no albums
+
+An approved photo of a member goes by itself into the album of its event. The site makes that album if it is missing. Photos without an event go into the "Member photos" album.
 
 ### Image Upload from Admin
 
@@ -381,6 +414,8 @@ Members register through the site's registration form. After registration:
 1. Email verification is sent
 2. Profile can be completed (personal data, motorcycle info)
 3. Membership card with QR code and barcode is generated
+
+Every new card gets the prefix, the year and the next number, for example `AQR-2026-0001`; each year starts again from 0001. Numbers already given never change and are never given to someone else.
 
 ### Managing Members (Admin)
 
@@ -486,11 +521,11 @@ members, navigation, images, federation data and more.
 
 ```bash
 # Build one language
-docker compose exec web python manage.py build_demo_db --lang en
-docker compose exec web python manage.py build_demo_db --lang it
+bash scripts/dev.sh manage build_demo_db --lang en
+bash scripts/dev.sh manage build_demo_db --lang it
 
 # Build all available languages at once
-docker compose exec web python manage.py build_demo_db
+bash scripts/dev.sh manage build_demo_db
 ```
 
 Fixtures are written to `fixtures/demo/demo_<lang>.sqlite3`.
@@ -499,22 +534,22 @@ Fixtures are written to `fixtures/demo/demo_<lang>.sqlite3`.
 
 ```bash
 # English-primary site (clean start)
-docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
+bash scripts/dev.sh manage load_demo --lang en --primary --flush --apply
 
 # Italian-primary site (clean start)
-docker compose exec web python manage.py load_demo --lang it --primary --flush --apply
+bash scripts/dev.sh manage load_demo --lang it --primary --flush --apply
 
 # Add a second language to an existing site (does NOT overwrite)
-docker compose exec web python manage.py load_demo --lang it
-docker compose exec web python manage.py load_demo --lang en
+bash scripts/dev.sh manage load_demo --lang it --apply
+bash scripts/dev.sh manage load_demo --lang en --apply
 ```
 
 | Flag | Effect |
 |------|--------|
 | `--lang XX` | Language code. Fixtures available: `en`, `it` |
 | `--primary` | Set this language as default, create Site + root page + all shared (non-translatable) snippets |
-| `--flush` | List the content that would be deleted (all pages, settings, registrations and more, not only the demo) and what would be loaded |
-| `--flush --apply` | Delete that content, then load |
+| `--flush` | Delete the content first: all pages, settings, registrations and more, not only the demo |
+| `--apply` | Really do it. Without it the command only lists what it would delete and load |
 
 **Default behaviour (no `--primary`)**: adds pages as a secondary
 language.  Non-translatable data (categories, FAQs, testimonials,
@@ -535,7 +570,7 @@ Each fixture contains:
 - 5 demo members with mutual-aid profiles
 - Federation: 3 partner clubs, external events, interests, comments
 - Notifications, contributions, comments, reactions
-- 21 demo images (downloaded from LoremFlickr on the first load; later loads use them again, and if the service refuses the pages have no photos)
+- 21 photos from `apps/core/demo/photos/`, and a "Photo Credits" page, linked in the footer, that names their authors
 
 All slugs and URLs are native to the fixture language
 (e.g. `/en/news/` vs `/it/notizie/`).
@@ -547,6 +582,8 @@ apps/core/demo/
 ├── schema.py        # SQLite table definitions + deterministic UUIDs
 ├── data_en.py       # Complete English data dictionary
 ├── data_it.py       # Complete Italian data dictionary
+├── photos/          # The photos and credits.csv: author, licence, source, changes
+├── photos.py        # Reads the credits and writes the page that shows them
 └── loader.py        # DemoLoader: reads .sqlite3 → populates Django/Wagtail
 
 apps/core/management/commands/
@@ -569,47 +606,46 @@ Event data is inspired by real motorcycle club events from Northern Italy:
 
 **Site shows "Welcome to Wagtail" instead of demo content:**
 ```bash
-docker compose exec web python manage.py build_demo_db --lang en
-docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
+bash scripts/dev.sh manage build_demo_db --lang en
+bash scripts/dev.sh manage load_demo --lang en --primary --flush --apply
 ```
 
 **Database migrations out of sync:**
 ```bash
-docker compose exec web python manage.py migrate
+bash scripts/dev.sh manage migrate
 ```
 
 **Static files not loading:**
 ```bash
-docker compose exec web python manage.py collectstatic --noinput
+bash scripts/dev.sh manage collectstatic --noinput
 ```
 
 **Page tree corruption:**
 ```bash
-docker compose exec web python manage.py fixtree
+bash scripts/dev.sh manage fixtree
 ```
 
-**Reset everything:**
+**Reset everything:** delete the containers and all data with the last row of
+[this table](../INSTALL.md#native-commands), then:
 ```bash
-docker compose down -v  # WARNING: deletes all data
-docker compose up -d
-docker compose exec web python manage.py migrate
-docker compose exec web python manage.py createsuperuser
-docker compose exec web python manage.py build_demo_db --lang en
-docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
+bash scripts/dev.sh up
+bash scripts/dev.sh manage migrate
+bash scripts/dev.sh manage createsuperuser
+bash scripts/dev.sh manage build_demo_db --lang en
+bash scripts/dev.sh manage load_demo --lang en --primary --flush --apply
 ```
 
 ### Checking System Health
 
 ```bash
 # Django system check
-docker compose exec web python manage.py check
+bash scripts/dev.sh manage check
 
 # Check with deployment warnings
-docker compose exec web python manage.py check --deploy
+bash scripts/dev.sh manage check --deploy
 
-# View container logs
-docker compose logs -f web
-docker compose logs -f db
+# Follow the log of the site
+bash scripts/dev.sh logs
 ```
 
 These commands are for the development site. For a site in production see [Operations](../docs/operations.md): settings, updates, backups and the steps to run once after an update.
@@ -625,8 +661,9 @@ These commands are for the development site. For a site in production see [Opera
 | `build_demo_db` | Build all available language fixtures |
 | `load_demo --lang en --primary --flush --apply` | Load English demo as primary (clean start) |
 | `load_demo --lang it --primary --flush --apply` | Load Italian demo as primary (clean start) |
-| `load_demo --lang it` | Add Italian pages to existing site |
-| `load_demo --lang en` | Add English pages to existing site |
+| `load_demo --lang it --apply` | Add Italian pages to existing site |
+| `load_demo --lang en --apply` | Add English pages to existing site |
+| `reload_demo` | List what a [reload of a demo site](../docs/operations.md#demo-site) deletes; `--apply` does it, with a backup first unless the site reloads itself |
 | `createsuperuser` | Create admin user |
 | `migrate` | Apply database migrations |
 | `collectstatic` | Collect static files for production |
@@ -636,4 +673,4 @@ These commands are for the development site. For a site in production see [Opera
 | `restrict_translations` | List the translations more public than their original page; `--apply` restricts them |
 | `clean_photo_uploads` | List the uploaded photos to move to the private folder or remove, and the images with a GPS position to clean; `--apply` does it |
 | `remove_card_files` | List the old membership card images; `--apply` removes them |
-| `sync_federation` | Sync events with federated partner clubs |
+| `sync_federation` | Sync events with federated partner clubs; `--cleanup` counts the old ones, `--cleanup --apply` deletes them |

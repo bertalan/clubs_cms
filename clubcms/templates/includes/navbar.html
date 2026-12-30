@@ -146,7 +146,7 @@
                                     {% trans "My contributions" %}
                                 </a>
                             </li>
-                            {% if request.user.is_active_member %}
+                            {% if request.user.can_see_directory %}
                             <li role="none">
                                 <a href="{{ members_url }}directory/" role="menuitem">
                                     {% trans "Member directory" %}
@@ -218,13 +218,18 @@
         </div>
     </div>
 </nav>
-<div class="nav-spacer"></div>
 {% endwith %}
 
 {# Dropdown and mobile navigation JavaScript #}
 <script>
 (function() {
     'use strict';
+
+    // --- The room for a header that stays on the screen (see base.css) ---
+    var header = document.querySelector('.site-nav').parentElement;
+    new ResizeObserver(function() {
+        document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px');
+    }).observe(header);
 
     // --- Dropdown toggle ---
     document.querySelectorAll('.site-nav__dropdown-toggle').forEach(function(btn) {

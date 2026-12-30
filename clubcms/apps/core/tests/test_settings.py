@@ -98,3 +98,21 @@ def test_the_sender_belongs_to_the_site(env, sender):
 )
 def test_the_language_of_the_member_emails(env, language):
     assert _prod("MEMBER_EMAIL_LANGUAGE", **env) == language
+
+
+@pytest.mark.parametrize(
+    ("name", "on_a_demo"),
+    [
+        ("EMAIL_BACKEND", "apps.core.mail.DemoSiteBackend"),
+        ("FILE_UPLOAD_HANDLERS", ["apps.core.demo.uploads.DemoUploadHandler"]),
+    ],
+)
+def test_only_a_demo_site_stops_the_emails_and_the_large_files(name, on_a_demo):
+    assert _prod(name, DEMO_SITE="True") == on_a_demo
+    with pytest.raises((AssertionError, subprocess.CalledProcessError)):
+        assert _prod(name) == on_a_demo
+
+
+def test_a_mail_server_that_does_not_answer_stops_no_page():
+    """Gunicorn kills a request after 30 seconds."""
+    assert 0 < _prod("EMAIL_TIMEOUT") < 30

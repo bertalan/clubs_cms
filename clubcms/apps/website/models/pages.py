@@ -7,10 +7,13 @@ Template convention: website/pages/{model_name_snake_case}.html
 
 from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.http import Http404
+from django.shortcuts import redirect
+from django.template.response import TemplateResponse
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.text import slugify
@@ -36,9 +39,11 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 # ---------------------------------------------------------------------------
 # StreamField block imports from apps.website.blocks (created by AG-3)
 # ---------------------------------------------------------------------------
+from apps.core.demo import automatic
+from apps.core.mail import with_email_note
 from apps.core.page_access import visible_pages
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
-from apps.website.panels import PendingCoverPanel
+from apps.website.panels import OriginalEventPanel, PendingCoverPanel
 
 
 # ---------------------------------------------------------------------------
@@ -552,8 +557,19 @@ class NewsPage(Page):
             "Categories are managed under Snippets."
         ),
     )
+    send_newsletter = models.BooleanField(
+        default=False,
+        verbose_name=_("Send this article to the newsletter subscribers"),
+        help_text=_(
+            "The title and the introduction leave by email when the article goes "
+            "online. This happens only once: later changes and translations send "
+            "nothing. An article that is not public is not sent."
+        ),
+    )
 
     # --- Wagtail config ---
+    # The copy of an article is a new article: its editor decides again.
+    exclude_fields_in_copy = ["send_newsletter"]
     parent_page_types = ["website.NewsIndexPage"]
     subpage_types = []
     template = "website/pages/news_page.html"
@@ -577,6 +593,7 @@ class NewsPage(Page):
             ],
             heading=_("Categorisation"),
         ),
+        MultiFieldPanel([FieldPanel("send_newsletter")], heading=_("Newsletter")),
     ]
 
     promote_panels = Page.promote_panels
@@ -825,10 +842,12 @@ class EventDetailPage(RoutablePageMixin, Page):
     )
     early_bird_discount = models.PositiveIntegerField(
         default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
         verbose_name=_("Early-bird discount (%)"),
         help_text=_(
-            "Shown on the event page until the early-bird deadline. "
-            "The amount charged at registration follows the pricing tiers instead."
+            "Applied until the early-bird deadline. If the active pricing tier "
+            "has a higher discount, that one is used instead: the two do not add "
+            "up. The member discount is added."
         ),
     )
     early_bird_deadline = models.DateTimeField(
@@ -839,6 +858,7 @@ class EventDetailPage(RoutablePageMixin, Page):
     )
     member_discount_percent = models.PositiveIntegerField(
         default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
         verbose_name=_("Member discount (%)"),
         help_text=_(
             "Applies to active members. If a member's plan gives a higher "
@@ -860,6 +880,7 @@ class EventDetailPage(RoutablePageMixin, Page):
     )
     passenger_member_discount_percent = models.PositiveIntegerField(
         default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
         verbose_name=_("Passenger member discount (%)"),
         help_text=_("Applies when the person registering is an active member."),
     )
@@ -933,6 +954,7 @@ class EventDetailPage(RoutablePageMixin, Page):
         PendingCoverPanel(),
         FieldPanel("cover_image"),
         FieldPanel("intro"),
+        OriginalEventPanel(),
         MultiFieldPanel(
             [
                 FieldRowPanel(
@@ -962,11 +984,20 @@ class EventDetailPage(RoutablePageMixin, Page):
     ]
 
     registration_panels = [
+        OriginalEventPanel(),
         MultiFieldPanel(
             [
                 FieldPanel("registration_open"),
                 FieldPanel("registration_deadline"),
-                FieldPanel("max_attendees"),
+                # Here and not on the field: the text changes without a migration.
+                FieldPanel(
+                    "max_attendees",
+                    help_text=_(
+                        "Places for people: the registrant, each guest and the "
+                        "passenger take one each. Leave 0 for no limit. When no place "
+                        "is left, registration shows as closed."
+                    ),
+                ),
                 FieldPanel("allow_guests"),
             ],
             heading=_("Registration settings"),
@@ -1063,10 +1094,31 @@ class EventDetailPage(RoutablePageMixin, Page):
 
     # --- Computed properties ---
 
+    @cached_property
+    def original(self):
+        """
+        The language version that decides dates, limit and prices for all of them.
+
+        wagtail-localize copies these fields to the translations, but only when staff
+        update them. A page detached from it keeps its own values.
+        """
+        from apps.events.utils import original_version
+
+        if not self.pk:  # the preview of a new event
+            return self
+        original = original_version(
+            EventDetailPage.objects.filter(translation_key=self.translation_key)
+        )
+        # This object can be a draft: its values are not in the database.
+        if original is None or original.pk == self.pk:
+            return self
+        original.original = original
+        return original
+
     @property
     def is_past(self) -> bool:
         """Return True if the event has already ended (or started, when no end_date)."""
-        reference = self.end_date or self.start_date
+        reference = self.original.end_date or self.original.start_date
         return reference < timezone.now()
 
     @property
@@ -1074,91 +1126,68 @@ class EventDetailPage(RoutablePageMixin, Page):
         """Deadline from PricingTier with is_deadline=True, or fallback to registration_deadline."""
         from datetime import timedelta
 
-        deadline_tier = self.pricing_tiers.filter(is_deadline=True).first()
-        if deadline_tier and self.start_date:
+        original = self.original
+        deadline_tier = original.pricing_tiers.filter(is_deadline=True).first()
+        if deadline_tier and original.start_date:
             offset = timedelta(
                 days=deadline_tier.days_before,
                 hours=deadline_tier.hours_before,
                 minutes=deadline_tier.minutes_before,
             )
-            return self.start_date - offset
-        return self.registration_deadline
+            return original.start_date - offset
+        return original.registration_deadline
 
     @property
     def is_registration_open(self) -> bool:
         """Check if registration is currently accepted."""
-        if not self.registration_open:
+        if not self.original.registration_open:
             return False
         if self.is_past:
             return False
         deadline = self.computed_deadline
         if deadline and timezone.now() > deadline:
             return False
-        if self.max_attendees and self.confirmed_count >= self.max_attendees:
-            return False
-        return True
+        return not self.is_full
+
+    @property
+    def is_full(self) -> bool:
+        limit = self.original.max_attendees
+        return bool(limit) and self.confirmed_count >= limit
 
     @cached_property
     def confirmed_count(self) -> int:
-        """Number of confirmed registrations.
+        """People with a place, from every language: registrants, guests, passengers."""
+        from apps.events.models import EventRegistration
 
-        Returns 0 if the registration model has not been created yet.
-        """
-        try:
-            return self.registrations.filter(
-                status__in=["registered", "confirmed"]
-            ).count()
-        except Exception:
-            return 0
+        return EventRegistration.objects.of_event(self).holding_seats().seats()
 
     @property
     def spots_remaining(self) -> int | None:
-        """Return remaining spots, or None if unlimited."""
-        if not self.max_attendees:
+        """Return the places left for people, or None if unlimited."""
+        if not self.original.max_attendees:
             return None
-        remaining = self.max_attendees - self.confirmed_count
+        remaining = self.original.max_attendees - self.confirmed_count
         return max(0, remaining)
-
-    @property
-    def current_price(self) -> "models.Decimal":
-        """Return current price considering early-bird discount."""
-        from decimal import Decimal
-
-        price = self.base_fee
-        if (
-            self.early_bird_discount
-            and self.early_bird_deadline
-            and timezone.now() < self.early_bird_deadline
-        ):
-            discount = Decimal(self.early_bird_discount) / Decimal(100)
-            price = price * (1 - discount)
-        return price
-
-    def member_price(self) -> "models.Decimal":
-        """Return price with member discount applied on top of current price."""
-        from decimal import Decimal
-
-        price = self.current_price
-        if self.member_discount_percent:
-            discount = Decimal(self.member_discount_percent) / Decimal(100)
-            price = price * (1 - discount)
-        return price
 
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
         if request.user.is_authenticated:
-            from apps.events.models import EventFavorite, EventRegistration
-
-            context["user_registration"] = (
-                EventRegistration.objects.filter(
-                    event=self,
-                    user=request.user,
-                    status__in=["registered", "confirmed"],
-                ).first()
+            from apps.events.models import (
+                SEAT_STATUSES,
+                EventFavorite,
+                EventRegistration,
             )
-            context["is_favorited"] = EventFavorite.objects.filter(
-                event=self, user=request.user,
-            ).exists()
+
+            registrations = EventRegistration.objects.of_event(self).filter(
+                user=request.user, status__in=[*SEAT_STATUSES, "waitlist"]
+            )
+            # Old ones can be two, from two languages: the one with a place counts.
+            context["user_registration"] = max(
+                registrations, key=lambda registration: registration.holds_seats, default=None
+            )
+            context["is_favorited"] = (
+                EventFavorite.objects.of_event(self).filter(user=request.user).exists()
+            )
         return context
 
     # ------------------------------------------------------------------
@@ -1184,7 +1213,6 @@ class EventDetailPage(RoutablePageMixin, Page):
 
         from apps.events.forms import EventRegistrationForm, GuestRegistrationForm
         from apps.events.models import EventRegistration
-        from apps.events.utils import calculate_price
 
         user = request.user if request.user.is_authenticated else None
         form_class = EventRegistrationForm if user else GuestRegistrationForm
@@ -1198,17 +1226,7 @@ class EventDetailPage(RoutablePageMixin, Page):
         else:
             form = form_class(event_page=self, user=user)
 
-        pricing = calculate_price(self, user=user)
-        return self.render(
-            request,
-            template="events/register.html",
-            context_overrides={
-                "form": form,
-                "event": self,
-                "pricing": pricing,
-                "page": self,
-            },
-        )
+        return self._render_register_form(request, form, user)
 
     @route(r"^toggle-favorite/$", name="toggle_favorite")
     def toggle_favorite_view(self, request):
@@ -1244,12 +1262,12 @@ class EventDetailPage(RoutablePageMixin, Page):
             return redirect(request.META.get("HTTP_REFERER", self.url))
         cache.set(cache_key, True, 1)
 
-        favorite, created = EventFavorite.objects.get_or_create(
-            user=request.user,
-            event=self,
+        removed, _by_model = (
+            EventFavorite.objects.of_event(self).filter(user=request.user).delete()
         )
-        if not created:
-            favorite.delete()
+        created = not removed
+        if created:
+            EventFavorite.objects.get_or_create(user=request.user, event=self)
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({"favorited": created, "event_pk": self.pk})
@@ -1278,20 +1296,32 @@ class EventDetailPage(RoutablePageMixin, Page):
 
     def _process_registration(self, request, form, user):
         """Validate business rules and create the EventRegistration."""
+        from django.contrib import messages
         from django.db import transaction
         from django.shortcuts import redirect
         from django.utils import timezone as tz
 
         from apps.events.models import EventRegistration
-        from apps.events.utils import calculate_price, events_area_url
+        from apps.events.utils import (
+            calculate_price,
+            events_area_url,
+            lock_event,
+            price_key,
+            registration_total,
+        )
 
         # Validate registration is open
         if not self.is_registration_open:
-            form.add_error(None, _("Registration is not open for this event."))
+            form.add_error(
+                None,
+                _("This event is full.")
+                if self.is_full
+                else _("Registration is not open for this event."),
+            )
             return self._render_register_form(request, form, user)
 
         # Check deadline
-        deadline = self.computed_deadline or self.registration_deadline
+        deadline = self.computed_deadline
         if deadline and tz.now() > deadline:
             form.add_error(None, _("The registration deadline has passed."))
             return self._render_register_form(request, form, user)
@@ -1308,32 +1338,24 @@ class EventDetailPage(RoutablePageMixin, Page):
                 )
                 return self._render_register_form(request, form, user)
 
-        # Check for duplicate registration
-        if user:
-            existing = EventRegistration.objects.filter(
-                event=self,
-                user=user,
-                status__in=["registered", "confirmed", "waitlist"],
-            ).exists()
-            if existing:
-                form.add_error(
-                    None,
-                    _("You are already registered for this event."),
-                )
-                return self._render_register_form(request, form, user)
-
         # Calculate payment amount
         pricing = calculate_price(self, user=user)
-        guests = form.cleaned_data.get("guests", 0) or 0
-        has_passenger = form.cleaned_data.get("has_passenger", False)
-        per_person = pricing["final_price"]
-        total_heads = 1 + guests
-        payment_amount = per_person * total_heads
-        if has_passenger:
-            payment_amount += pricing["passenger_price"]
+        if request.POST.get("price_shown", price_key(pricing)) != price_key(pricing):
+            form.add_error(
+                None,
+                _(
+                    "The price has changed since you opened this page. "
+                    "Check the new price and confirm again."
+                ),
+            )
+            return self._render_register_form(request, form, user)
+        payment_amount = registration_total(
+            pricing,
+            guests=form.cleaned_data.get("guests") or 0,
+            has_passenger=form.cleaned_data.get("has_passenger", False),
+        )
 
         # Build registration
-        max_attendees = self.max_attendees or 0
         registration = form.save(commit=False)
         registration.event = self
         registration.payment_amount = payment_amount
@@ -1346,26 +1368,44 @@ class EventDetailPage(RoutablePageMixin, Page):
             registration.payment_provider = "free"
 
         with transaction.atomic():
-            if max_attendees > 0:
-                confirmed_count = (
-                    EventRegistration.objects.select_for_update()
-                    .filter(
-                        event=self,
-                        status__in=["registered", "confirmed"],
-                    )
-                    .count()
+            # One registration at a time from here: the seats, and a double click.
+            limit = lock_event(self).max_attendees
+            registrations = EventRegistration.objects.of_event(self)
+
+            if user and registrations.filter(
+                user=user, status__in=["registered", "confirmed", "waitlist"]
+            ).exists():
+                form.add_error(None, _("You are already registered for this event."))
+                return self._render_register_form(request, form, user)
+
+            if limit and registration.seats > limit:
+                form.add_error(
+                    None,
+                    _(
+                        "This event has {places} places in all, fewer than the people "
+                        "you want to register."
+                    ).format(places=limit),
                 )
-                if confirmed_count >= max_attendees:
-                    registration.status = "waitlist"
-                else:
-                    registration.status = "registered"
+                return self._render_register_form(request, form, user)
+
+            taken = registrations.holding_seats().seats()
+            if limit and taken + registration.seats > limit:
+                registration.status = "waitlist"
             else:
                 registration.status = "registered"
-
             registration.save()
 
+        if registration.status == "waitlist":
+            messages.info(
+                request,
+                with_email_note(_(
+                    "There are not enough places left: you are on the waiting list. "
+                    "We will write to you if a place becomes free."
+                )),
+            )
+
         # Redirect to payment choice for paid events
-        if payment_amount > 0 and user:
+        if registration.awaits_payment and user:
             return redirect(events_area_url("payment_choice", args=[registration.pk]))
 
         if user:
@@ -1373,8 +1413,8 @@ class EventDetailPage(RoutablePageMixin, Page):
         return redirect(self.url)
 
     def _render_register_form(self, request, form, user):
-        """Re-render the register form with errors."""
-        from apps.events.utils import calculate_price
+        """Render the register form with its prices."""
+        from apps.events.utils import calculate_price, price_key, registration_totals
 
         pricing = calculate_price(self, user=user)
         return self.render(
@@ -1384,6 +1424,8 @@ class EventDetailPage(RoutablePageMixin, Page):
                 "form": form,
                 "event": self,
                 "pricing": pricing,
+                "price_key": price_key(pricing),
+                "totals": registration_totals(pricing),
                 "page": self,
             },
         )
@@ -1502,20 +1544,16 @@ class EventsAreaPage(RoutablePageMixin, Page):
         if redir:
             return redir
 
-        from apps.events.models import EventFavorite
+        from apps.events.utils import favorite_events
 
         now = timezone.now()
-        qs = (
-            EventFavorite.objects.filter(
-                user=request.user,
-                event__in=visible_pages(EventDetailPage.objects.all(), request),
-                event__start_date__gte=now,
-            )
-            .select_related("event")
-            .order_by("event__start_date")
-        )
+        events = [
+            event
+            for event in favorite_events(request.user, request)
+            if event.start_date >= now
+        ]
 
-        paginator = Paginator(qs, 20)
+        paginator = Paginator(events, 20)
         page_number = request.GET.get("page")
         try:
             page_obj = paginator.page(page_number)
@@ -1545,20 +1583,16 @@ class EventsAreaPage(RoutablePageMixin, Page):
         if redir:
             return redir
 
-        from apps.events.models import EventFavorite
+        from apps.events.utils import favorite_events
 
         now = timezone.now()
-        qs = (
-            EventFavorite.objects.filter(
-                user=request.user,
-                event__in=visible_pages(EventDetailPage.objects.all(), request),
-                event__start_date__lt=now,
-            )
-            .select_related("event")
-            .order_by("-event__start_date")
-        )
+        events = [
+            event
+            for event in reversed(favorite_events(request.user, request))
+            if event.start_date < now
+        ]
 
-        paginator = Paginator(qs, 30)
+        paginator = Paginator(events, 30)
         page_number = request.GET.get("page")
         try:
             page_obj = paginator.page(page_number)
@@ -1569,9 +1603,9 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
         # Group by year
         grouped = {}
-        for fav in page_obj:
-            year = fav.event.start_date.year
-            grouped.setdefault(year, []).append(fav)
+        for event in page_obj:
+            year = event.start_date.year
+            grouped.setdefault(year, []).append(event)
         favorites_by_year = dict(sorted(grouped.items(), reverse=True))
 
         return self.render(
@@ -1603,28 +1637,12 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
         from django.shortcuts import get_object_or_404, redirect
 
+        from apps.events.cancellations import cancel_registration
         from apps.events.models import EventRegistration
-        from apps.events.utils import promote_from_waitlist
 
-        registration = get_object_or_404(
-            EventRegistration, pk=pk, user=request.user,
-        )
-
-        if registration.status == "cancelled":
-            return redirect(self.url + self.reverse_subpage("my_registrations"))
-
-        if (
-            registration.event.start_date
-            and registration.event.start_date < timezone.now()
-        ):
-            return redirect(self.url + self.reverse_subpage("my_registrations"))
-
-        was_active = registration.status in ("registered", "confirmed")
-        registration.status = "cancelled"
-        registration.save(update_fields=["status"])
-
-        if was_active:
-            promote_from_waitlist(registration.event)
+        registration = get_object_or_404(EventRegistration, pk=pk, user=request.user)
+        if registration.event.original.start_date >= timezone.now():
+            cancel_registration(registration.pk, tell=False)
 
         return redirect(self.url + self.reverse_subpage("my_registrations"))
 
@@ -1646,7 +1664,7 @@ class EventsAreaPage(RoutablePageMixin, Page):
         registration = get_object_or_404(
             EventRegistration, pk=pk, user=request.user,
         )
-        if registration.payment_status == "paid":
+        if not registration.awaits_payment:
             return redirect(self.url + self.reverse_subpage("my_registrations"))
 
         payment_settings = PaymentSettings.for_request(request)
@@ -1689,12 +1707,24 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
         from apps.events.payment import generate_payment_reference
 
+        if registration.is_overdue and registration.payment_expires_at:
+            # The deadline has passed: staff decide, a new choice does not move it.
+            registration.payment_provider = "bank_transfer"
+            registration.save(update_fields=["payment_provider"])
+            return redirect(
+                self.url
+                + self.reverse_subpage(
+                    "bank_transfer_instructions", args=[str(registration.pk)]
+                )
+            )
+
         now = timezone.now()
         expiry_days = payment_settings.bank_transfer_expiry_days or 5
         expires_at = now + timedelta(days=expiry_days)
 
-        if registration.event.start_date:
-            max_expires = registration.event.start_date - timedelta(days=1)
+        start_date = registration.event.original.start_date
+        if start_date:
+            max_expires = start_date - timedelta(days=1)
             if expires_at > max_expires:
                 expires_at = max_expires
 
@@ -1707,20 +1737,24 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
         if registration.user:
             try:
+                from django.utils.formats import date_format
+
                 from apps.notifications.services import create_notification
 
                 create_notification(
                     notification_type="payment_instructions",
-                    title=str(_("Payment instructions: {event}")).format(
+                    title=lambda: _("Payment instructions: {event}").format(
                         event=registration.event.title,
                     ),
-                    body=str(
-                        _("Please complete the bank transfer of \u20ac{amount} "
-                          "with reference {ref} by {expires}.")
+                    body=lambda: _(
+                        "Please complete the bank transfer of \u20ac{amount} "
+                        "with reference {ref} by {expires}."
                     ).format(
                         amount=registration.payment_amount,
                         ref=registration.payment_reference,
-                        expires=registration.payment_expires_at.strftime("%d/%m/%Y"),
+                        expires=date_format(
+                            timezone.localtime(registration.payment_expires_at)
+                        ),
                     ),
                     url=self.url + self.reverse_subpage("bank_transfer_instructions", args=[str(registration.pk)]),
                     recipients=[registration.user],
@@ -1798,7 +1832,7 @@ class EventsAreaPage(RoutablePageMixin, Page):
         registration = get_object_or_404(
             EventRegistration, pk=pk, user=request.user,
         )
-        if registration.payment_provider != "bank_transfer":
+        if registration.payment_provider != "bank_transfer" or not registration.holds_seats:
             return redirect(self.url + self.reverse_subpage("my_registrations"))
 
         payment_settings = PaymentSettings.for_request(request)
@@ -1849,7 +1883,10 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
                 site = Site.objects.get(is_default_site=True)
                 payment_settings = PaymentSettings.for_site(site)
-                from apps.events.payment import configure_stripe
+                from apps.events.payment import (
+                    configure_stripe,
+                    record_stripe_payment,
+                )
 
                 configure_stripe(payment_settings.stripe_secret_key)
 
@@ -1857,11 +1894,8 @@ class EventsAreaPage(RoutablePageMixin, Page):
                     registration.payment_session_id
                 )
                 if session.payment_status == "paid":
-                    registration.payment_status = "paid"
-                    registration.payment_id = session.payment_intent or ""
-                    registration.save(
-                        update_fields=["payment_status", "payment_id"]
-                    )
+                    record_stripe_payment(session)
+                    registration.refresh_from_db()
             except Exception:
                 logger.exception(
                     "Stripe payment verification failed for registration %s",
@@ -2030,6 +2064,7 @@ class GalleryPage(RoutablePageMixin, Page):
         from django.contrib.auth.decorators import login_required
         from django.http import HttpResponseForbidden
 
+        from apps.core.held_photos import delete_used
         from apps.members.decorators import active_member_required
         from apps.website.forms import PhotoUploadForm
         from apps.website.models.uploads import PhotoUpload
@@ -2084,6 +2119,7 @@ class GalleryPage(RoutablePageMixin, Page):
                     if tags:
                         upload.tags.set(tags)
                     uploads_created += 1
+                delete_used(form)
 
                 from django.shortcuts import render
                 return render(
@@ -2277,6 +2313,22 @@ class GalleryPage(RoutablePageMixin, Page):
 
         if error:
             messages.error(request, error)
+        elif self.root_collection and upload.image.collection.is_child_of(
+            self.root_collection
+        ):
+            messages.success(
+                request,
+                _("The photo is in the gallery, in the album '%(album)s'.")
+                % {"album": upload.image.collection.name},
+            )
+        elif not self.root_collection:
+            messages.warning(
+                request,
+                _(
+                    "The photo is approved, but the gallery does not show it: choose "
+                    "a root collection for the albums in the gallery page."
+                ),
+            )
 
         from django.http import HttpResponseRedirect
         return HttpResponseRedirect(
@@ -2342,8 +2394,8 @@ class ContactPage(Page):
         related_name="+",
         verbose_name=_("Hero image"),
         help_text=_(
-            "Not shown on the contact page. Used only as the preview image "
-            "when the page is shared on social media."
+            "Shown at the top of the page, cropped to 1200 x 500 pixels. "
+            "Also used as the preview image when the page is shared on social media."
         ),
     )
     hero_badge = models.CharField(
@@ -2377,34 +2429,6 @@ class ContactPage(Page):
         use_json_field=True,
         verbose_name=_("Body"),
         help_text=_("Shown in the side column, below the membership box."),
-    )
-
-    # Captcha / anti-spam settings (stored per page for flexibility)
-    captcha_enabled = models.BooleanField(
-        default=True,
-        verbose_name=_("Enable captcha"),
-        help_text=_("If off, the contact form has no spam protection."),
-    )
-    captcha_provider = models.CharField(
-        max_length=30,
-        blank=True,
-        default="honeypot",
-        choices=[
-            ("honeypot", _("Honeypot + Time check")),
-            ("turnstile", _("Cloudflare Turnstile")),
-            ("hcaptcha", _("hCaptcha")),
-        ],
-        verbose_name=_("Captcha provider"),
-    )
-    captcha_site_key = models.CharField(
-        max_length=255,
-        blank=True,
-        verbose_name=_("Captcha site key"),
-    )
-    captcha_secret_key = models.CharField(
-        max_length=255,
-        blank=True,
-        verbose_name=_("Captcha secret key"),
     )
 
     # Membership CTA (translatable - shown in sidebar)
@@ -2468,28 +2492,11 @@ class ContactPage(Page):
         ),
     ]
 
-    captcha_panels = [
-        MultiFieldPanel(
-            [
-                FieldPanel("captcha_enabled"),
-                FieldPanel("captcha_provider"),
-                FieldPanel("captcha_site_key"),
-                FieldPanel("captcha_secret_key"),
-            ],
-            heading=_("Anti-spam settings"),
-            help_text=_(
-                "Honeypot works without an account. Turnstile and hCaptcha need a "
-                "site key and a secret key from your account with that service."
-            ),
-        ),
-    ]
-
     promote_panels = Page.promote_panels
 
     edit_handler = TabbedInterface(
         [
             ObjectList(content_panels, heading=_("Content")),
-            ObjectList(captcha_panels, heading=_("Anti-spam")),
             ObjectList(promote_panels, heading=_("Promote")),
             ObjectList(Page.settings_panels, heading=_("Settings")),
         ]
@@ -2499,6 +2506,62 @@ class ContactPage(Page):
         index.SearchField("intro"),
         index.SearchField("body"),
     ]
+
+    def get_context(self, request, *args, **kwargs):
+        from apps.website import captcha
+        from apps.website.forms import ContactForm
+        from apps.website.services_contact import KEEP_DAYS, get_recipient
+
+        context = super().get_context(request, *args, **kwargs)
+        initial = {"subject": request.GET.get("subject", "")}
+        if request.user.is_authenticated:
+            initial["name"] = request.user.get_full_name()
+            initial["email"] = request.user.email
+        context["form"] = ContactForm(initial=initial, captcha=captcha.for_request(request))
+        context["form_success"] = "sent" in request.GET
+        # After an error the form stays, so that nobody loses what they wrote.
+        context["form_available"] = request.method == "POST" or bool(
+            get_recipient(request)
+        )
+        if not automatic.minutes():  # a demo site deletes the messages much earlier
+            context["keep_days"] = KEEP_DAYS
+        privacy_pages = visible_pages(PrivacyPage.objects.all(), request)
+        context["privacy_page"] = (
+            privacy_pages.filter(locale=self.locale).first() or privacy_pages.first()
+        )
+        return context
+
+    def serve(self, request, *args, **kwargs):
+        if request.method != "POST":
+            return super().serve(request, *args, **kwargs)
+
+        from apps.website import captcha
+        from apps.website.forms import ContactForm
+        from apps.website.services_contact import send_contact_message, within_limit
+
+        form = ContactForm(request.POST, captcha=captcha.for_request(request))
+        # A bot must not learn that it was recognised.
+        sent = form.has_error(NON_FIELD_ERRORS, "spam_honeypot")
+        if not sent and form.is_valid():
+            if not within_limit(request):
+                form.add_error(
+                    None, _("You have sent too many messages. Please try again in an hour.")
+                )
+            elif send_contact_message(request, self, form.cleaned_data):
+                sent = True
+            else:
+                form.add_error(
+                    None,
+                    _(
+                        "Your message was not sent because of a problem on our side. "
+                        "Please try again later or contact us in another way."
+                    ),
+                )
+        if sent:
+            return redirect(f"{self.get_url(request)}?sent=1")
+
+        context = self.get_context(request, *args, **kwargs) | {"form": form}
+        return TemplateResponse(request, self.get_template(request), context)
 
     class Meta:
         verbose_name = _("Contact page")

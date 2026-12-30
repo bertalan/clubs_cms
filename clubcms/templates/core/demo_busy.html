@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "The demo is reloading" %} | {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <h1>{% trans "The demo is reloading" %}</h1>
+        <p>{% trans "What you sent was not saved. Go back in your browser and copy your text. The reload ends your visit as a member: wait a minute, enter again and paste the text." %}</p>
+    </div>
+</div>
+{% endblock %}

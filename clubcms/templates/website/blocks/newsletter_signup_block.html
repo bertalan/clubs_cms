@@ -1,9 +1,11 @@
+{% load demo_tags %}
 <section class="block-newsletter-signup" data-bg="{{ self.background|default:'primary' }}">
     <div class="container">
         <h2>{{ self.heading }}</h2>
         {% if self.description %}
         <p>{{ self.description }}</p>
         {% endif %}
+        {% email_note as note %}{% if note %}<p>{{ note }}</p>{% endif %}
         <form class="block-newsletter-signup__form" method="post" action="{{ newsletter_subscribe_url }}" novalidate>
             {% csrf_token %}
             <label for="newsletter-email-{{ block.id }}" class="sr-only">Email address</label>

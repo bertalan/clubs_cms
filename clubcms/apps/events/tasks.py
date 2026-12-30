@@ -1,69 +1,53 @@
 """
 Periodic tasks for the events app.
-
-Provides management of expired bank transfer payments
-and waitlist promotion.
 """
 
 import logging
 
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
 
-from apps.events.models import EventRegistration
-from apps.events.utils import promote_from_waitlist
+from apps.events.models import EventRegistration, LatePayment
+from apps.events.payment import tell_staff_about_payment
+from apps.events.transfers import flag_overdue_transfer, tell_staff_about_transfer
 
 logger = logging.getLogger(__name__)
 
 
 def expire_pending_bank_transfers():
     """
-    Mark expired bank transfer registrations and promote from waitlist.
+    Flag the registrations whose bank transfer did not arrive in time.
 
-    Should be called periodically (e.g. every hour via cron or Celery beat).
+    Staff get one notice for each and decide: nothing is cancelled here. The job also
+    tells staff what nobody could be told before, about transfers and late payments.
+    Runs every hour, see apps/core/schedules.py.
     """
-    now = timezone.now()
-    expired_qs = EventRegistration.objects.filter(
+    overdue = EventRegistration.objects.holding_seats().filter(
         payment_provider="bank_transfer",
         payment_status="pending",
-        payment_expires_at__lt=now,
-    ).select_related("event", "user")
-
+        payment_expires_at__lt=timezone.now(),
+    )
     count = 0
-    for reg in expired_qs:
-        reg.payment_status = "expired"
-        reg.status = "cancelled"
-        reg.save(update_fields=["payment_status", "status"])
-
-        promote_from_waitlist(reg.event)
-
-        # Send expiration notification
-        if reg.user:
-            try:
-                from apps.notifications.services import create_notification
-
-                create_notification(
-                    notification_type="payment_expired",
-                    title=str(_("Payment expired: {event}")).format(
-                        event=reg.event.title,
-                    ),
-                    body=str(
-                        _("Your bank transfer for {event} was not received in time. "
-                          "Your registration has been cancelled.")
-                    ).format(event=reg.event.title),
-                    recipients=[reg.user],
-                    channels=["email"],
-                    content_object=reg,
-                )
-            except Exception:
-                logger.exception(
-                    "Failed to send expiry notification for registration %s",
-                    reg.pk,
-                )
-
-        count += 1
-
+    for pk in list(overdue.values_list("pk", flat=True)):
+        try:
+            count += flag_overdue_transfer(pk)
+        except Exception:
+            # Not marked, so the next run tries again.
+            logger.exception("Failed to flag the overdue registration %s", pk)
     if count:
-        logger.info("Expired %d pending bank transfer registration(s).", count)
+        logger.info("Flagged %d overdue bank transfer(s).", count)
 
+    transfers = (
+        EventRegistration.objects.overdue()
+        .filter(payment_expires_at__isnull=False)
+        .select_related("event")
+    )
+    for tell, items in [
+        (tell_staff_about_transfer, transfers),
+        (tell_staff_about_payment, LatePayment.objects.waiting()),
+    ]:
+        for item in items:
+            try:
+                tell(item)
+            except Exception:
+                logger.exception("Failed to tell staff about %s %s", item._meta.label, item.pk)
     return count

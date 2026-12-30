@@ -9,12 +9,16 @@ import hashlib
 import hmac
 import json
 import logging
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.mail import EmailMultiAlternatives
+from django.db.models import Q
 from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.translation import gettext_lazy as _
@@ -22,6 +26,7 @@ from django.utils.translation import override
 
 from .models import (
     NOTIFICATION_PREFERENCE_MAP,
+    STAFF_TASK,
     NotificationQueue,
     PushSubscription,
     UnsubscribeToken,
@@ -43,8 +48,14 @@ def check_user_preference(user, notification_type, channel):
 
     The check follows two levels:
     1. Master channel switch (``email_notifications`` / ``push_notifications``).
-    2. Per-type preference field from ``NOTIFICATION_PREFERENCE_MAP``.
+    2. Per-type preference field from ``NOTIFICATION_PREFERENCE_MAP``. For a type
+       without a field, whether the person used the unsubscribe link.
+
+    A task for staff does not depend on preferences.
     """
+    if notification_type == STAFF_TASK:
+        return True
+
     # Master switch
     if channel == "email" and not getattr(user, "email_notifications", True):
         return False
@@ -53,10 +64,11 @@ def check_user_preference(user, notification_type, channel):
 
     # Per-type preference
     pref_field = NOTIFICATION_PREFERENCE_MAP.get(notification_type)
-    if pref_field and not getattr(user, pref_field, True):
-        return False
-
-    return True
+    if pref_field:
+        return bool(getattr(user, pref_field, True))
+    return not UnsubscribeToken.objects.filter(
+        user=user, notification_type=notification_type, unsubscribed_at__isnull=False
+    ).exists()
 
 
 # ---------------------------------------------------------------------------
@@ -65,14 +77,14 @@ def check_user_preference(user, notification_type, channel):
 
 
 def _email_count_today(user):
-    """Number of email notifications sent to *user* in the current day."""
+    """Emails sent to *user* in the current day, without the tasks for staff."""
     today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
     return NotificationQueue.objects.filter(
         recipient=user,
         channel="email",
         status="sent",
         sent_at__gte=today_start,
-    ).count()
+    ).exclude(notification_type=STAFF_TASK).count()
 
 
 def _push_count_last_hour(user):
@@ -89,6 +101,31 @@ def _push_count_last_hour(user):
 # ---------------------------------------------------------------------------
 # Notification creation
 # ---------------------------------------------------------------------------
+
+
+_paused = ContextVar("notifications_paused", default=False)
+
+
+@contextmanager
+def pause_notifications():
+    """
+    Announce nothing that happens in this block, for example while demo content loads.
+
+    Nothing enters the queue, so what is already there keeps going.
+    """
+    token = _paused.set(True)
+    try:
+        yield
+    finally:
+        _paused.reset(token)
+
+
+def notifications_are_paused():
+    return _paused.get()
+
+
+def _evaluate(text):
+    return str(text() if callable(text) else text)
 
 
 def create_notification(
@@ -108,10 +145,9 @@ def create_notification(
     ----------
     notification_type : str
         One of the keys in ``NOTIFICATION_TYPE_CHOICES``.
-    title : str
-        Short title displayed in notification.
-    body : str
-        Full body content.
+    title, body : str, lazy string or function without arguments
+        Lazy strings and functions are evaluated for each recipient, in the
+        language of that person: the request or the job has another one.
     url : str, optional
         Click-through destination URL.
     recipients : queryset or list of User, optional
@@ -131,11 +167,16 @@ def create_notification(
     """
     from django.contrib.contenttypes.models import ContentType
 
+    if notifications_are_paused():
+        return []
+
     if channels is None:
         channels = ["email", "push"]
 
     if recipients is None:
-        recipients = User.objects.filter(is_active=True)
+        recipients = User.objects.filter(is_active=True).select_related(
+            "wagtail_userprofile"
+        )
 
     ct = None
     obj_id = None
@@ -147,7 +188,7 @@ def create_notification(
     for user in recipients:
         # Determine effective scheduling based on digest preference
         effective_scheduled = scheduled_for
-        if effective_scheduled is None and hasattr(user, "digest_frequency"):
+        if effective_scheduled is None and notification_type != STAFF_TASK:
             digest = getattr(user, "digest_frequency", "immediate")
             if digest == "daily":
                 # Schedule for next digest window (processed by daily digest task)
@@ -155,6 +196,9 @@ def create_notification(
             elif digest == "weekly":
                 effective_scheduled = _next_digest_time("weekly")
             # "immediate" -> None (send now)
+
+        with override(get_email_language(user)):
+            user_title, user_body = _evaluate(title), _evaluate(body)
 
         for channel in channels:
             if not check_user_preference(user, notification_type, channel):
@@ -167,8 +211,8 @@ def create_notification(
                 recipient=user,
                 channel=channel,
                 status="pending",
-                title=title,
-                body=body,
+                title=user_title,
+                body=user_body,
                 url=url,
                 scheduled_for=effective_scheduled,
             )
@@ -179,6 +223,28 @@ def create_notification(
         NotificationQueue.objects.bulk_create(created)
 
     return created
+
+
+def skip_old_notifications():
+    """
+    Close the queued notifications older than NOTIFICATION_MAX_AGE_HOURS.
+
+    Every job that sends calls this first, so a worker that starts after a long stop
+    does not send the backlog. The age counts from the date chosen for the delivery,
+    if there is one: an entry can wait a week for the weekly digest.
+    """
+    cutoff = timezone.now() - timedelta(hours=settings.NOTIFICATION_MAX_AGE_HOURS)
+    return (
+        NotificationQueue.objects.filter(status="pending")
+        .filter(
+            Q(scheduled_for__lt=cutoff)
+            | Q(scheduled_for__isnull=True, created_at__lt=cutoff)
+        )
+        .update(
+            status="skipped",
+            error_message=f"Older than {settings.NOTIFICATION_MAX_AGE_HOURS} hours",
+        )
+    )
 
 
 def _next_digest_time(frequency):
@@ -226,25 +292,25 @@ def build_email_html(notification):
     """
     Render the HTML version of an email notification.
     """
-    unsubscribe_token = generate_unsubscribe_token(
-        notification.recipient, notification.notification_type
-    )
     context = {
         "notification": notification,
-        "unsubscribe_token": unsubscribe_token,
+        "unsubscribe_url": _unsubscribe_url_of(notification),
         "site_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
         "base_url": getattr(settings, "WAGTAILADMIN_BASE_URL", ""),
     }
     return render_to_string("notifications/emails/single.html", context)
 
 
+def _unsubscribe_url_of(notification):
+    if notification.notification_type == STAFF_TASK:
+        return ""
+    return get_unsubscribe_url(notification.recipient, notification.notification_type)
+
+
 def build_digest_html(user, notifications):
     """
     Render the HTML for a digest email containing multiple notifications.
     """
-    # Use a single unsubscribe token for digest (generic type "digest")
-    unsubscribe_token = generate_unsubscribe_token(user, "news_published")
-
     # Resolve NotificationsPage URL (Wagtail page)
     from apps.notifications.models import NotificationsPage
 
@@ -258,7 +324,8 @@ def build_digest_html(user, notifications):
     context = {
         "user": user,
         "notifications": notifications,
-        "unsubscribe_token": unsubscribe_token,
+        # A digest has one link, for the news
+        "unsubscribe_url": get_unsubscribe_url(user, "news_published"),
         "site_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
         "base_url": base_url,
         "history_url": history_url,
@@ -270,13 +337,14 @@ def send_email_notification(notification):
     """
     Send a single email notification.
 
-    Respects the rate limit of 5 emails per user per day.
+    Respects the rate limit of 5 emails per user per day, except for the tasks of staff.
     On success sets ``status='sent'``; on failure sets ``status='failed'``.
     """
     user = notification.recipient
 
     # Rate limit: max 5 emails/day
-    if _email_count_today(user) >= 5:
+    is_task = notification.notification_type == STAFF_TASK
+    if not is_task and _email_count_today(user) >= 5:
         notification.status = "skipped"
         notification.error_message = "Rate limit: max 5 emails/day exceeded"
         notification.save(update_fields=["status", "error_message"])
@@ -291,13 +359,8 @@ def send_email_notification(notification):
     try:
         with override(get_email_language(user)):
             html_body = build_email_html(notification)
+            unsubscribe_url = _unsubscribe_url_of(notification)
         text_body = strip_tags(notification.body)
-
-        unsubscribe_token = generate_unsubscribe_token(
-            user, notification.notification_type
-        )
-        base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "")
-        unsubscribe_url = f"{base_url}/notifications/unsubscribe/{unsubscribe_token}/"
 
         msg = EmailMultiAlternatives(
             subject=notification.title,
@@ -307,7 +370,9 @@ def send_email_notification(notification):
             headers={
                 "List-Unsubscribe": f"<{unsubscribe_url}>",
                 "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-            },
+            }
+            if unsubscribe_url
+            else None,
         )
         msg.attach_alternative(html_body, "text/html")
         msg.send(fail_silently=False)
@@ -336,6 +401,13 @@ def send_push_notification(notification):
 
     Respects the rate limit of 3 pushes per user per hour.
     """
+    # A visitor can register any address, and nothing leaves a demo site.
+    if settings.DEMO_SITE:
+        notification.status = "skipped"
+        notification.error_message = "A demo site sends no push notifications"
+        notification.save(update_fields=["status", "error_message"])
+        return False
+
     user = notification.recipient
 
     # Rate limit: max 3 push/hour
@@ -451,6 +523,20 @@ def generate_unsubscribe_token(user, notification_type):
         defaults={"token": token},
     )
     return token
+
+
+def get_unsubscribe_url(user, notification_type):
+    """
+    Full address of the unsubscribe page, in the active language.
+
+    With the language and the translated path, because an address without them is
+    a redirect, or does not exist for a browser in Italian.
+    """
+    path = reverse(
+        "notifications:unsubscribe",
+        args=[generate_unsubscribe_token(user, notification_type)],
+    )
+    return getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/") + path
 
 
 def verify_unsubscribe_token(token):

@@ -1,0 +1,86 @@
+# The values that the stylesheet of this theme uses today.
+contract = 1
+slug    = "velocity"
+version = "1.0.0"
+author  = "ClubCMS"
+license = "MIT"
+modes = ["light"]
+
+[label]
+en = "Velocity"
+
+[description]
+en = "Fast and modern, with condensed capital headings and pill buttons"
+it = "Veloce e moderno, con titoli maiuscoli stretti e pulsanti a pillola"
+
+[tokens]
+font-body        = "'Inter', system-ui, -apple-system, sans-serif"
+font-heading     = "'Rajdhani', 'Inter', system-ui, sans-serif"
+heading-weight   = "700"
+heading-case     = "uppercase"
+heading-tracking = "0.04em"
+label-case       = "uppercase"
+radius-s         = "8px"
+radius-m         = "16px"
+radius-control   = "999px"
+radius-round     = "50%"
+border-width     = "1px"
+shadow-1         = "0 4px 16px #00000014"
+shadow-2         = "0 10px 40px #0000001F"
+motion           = "300ms"
+hover-lift       = "-4px"
+section-pad      = "4rem"
+content-max      = "1200px"
+hero-height      = "75vh"
+
+[tokens.light]
+bg              = "#F8FAFC"
+surface         = "#FFFFFF"
+surface-muted   = "{bg}"
+text            = "#111111"
+text-muted      = "#666666"
+heading         = "{text}"
+border          = "#0F172A26"
+brand           = "#0F172A"
+on-brand        = "#FFFFFF"
+action          = "#F59E0B"
+on-action       = "{brand}"
+action-hover    = "#7047C9"
+on-action-hover = "#FFFFFF"
+link            = "#8453ED"
+link-hover      = "#A16709"
+accent          = "#F59E0B"
+accent-text     = "#A16709"
+focus           = "#8453ED"
+success-bg      = "#F0FDF4"
+success-fg      = "#065F46"
+success-border  = "#16A34A"
+warning-bg      = "#FFFBEB"
+warning-fg      = "#92400E"
+warning-border  = "#F59E0B"
+error-bg        = "#FEF2F2"
+error-fg        = "#991B1B"
+error-border    = "#EF4444"
+info-bg         = "#EFF6FF"
+info-fg         = "#1E40AF"
+info-border     = "#3B82F6"
+nav-fg          = "#ABAEB4"
+nav-fg-active   = "{accent}"
+nav-border      = "#F59E0B26"
+footer-fg       = "#B7B9BF"
+footer-muted    = "#9FA2AA"
+footer-link     = "#B7B9BF"
+
+[scheme]
+brand  = "primary"
+action = "secondary"
+accent = "accent"
+
+[variants]
+nav  = "fixed"
+hero = "band-start"
+
+# Until the theme moves to the common stylesheet.
+[migration]
+stack      = "legacy"
+legacy_css = "css/themes/velocity/main.css"

@@ -14,6 +14,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.feedgenerator import Atom1Feed
 from django.utils.html import escape
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 
@@ -161,15 +162,17 @@ class UpcomingEventsFeed(BrowsableFeed):
 
     def items(self):
         try:
+            from apps.events.utils import one_per_event
             from apps.website.models.pages import EventDetailPage
 
             now = timezone.now()
-            return (
+            events = (
                 EventDetailPage.objects.live()
                 .public()
                 .filter(start_date__gte=now)
-                .order_by("start_date")[:20]
+                .order_by("start_date")
             )
+            return one_per_event(events, get_language())[:20]
         except Exception:
             return []
 

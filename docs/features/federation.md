@@ -35,11 +35,13 @@ The worker synchronises every hour. To do it by hand:
 ```bash
 python manage.py sync_federation --dry-run
 python manage.py sync_federation --club <code>
-python manage.py sync_federation --cleanup
+python manage.py sync_federation --cleanup            # counts the old partner events
+python manage.py sync_federation --cleanup --apply    # deletes them
 ```
 
-`--dry-run` lists the clubs that a synchronisation would contact. `--cleanup` also deletes
-old imported events.
+`--dry-run` lists the clubs that a synchronisation would contact. `--cleanup` does not
+synchronise. The worker deletes partner events older than 90 days every night, without
+this command.
 `python manage.py help sync_federation` lists every option.
 
 ## Who can do what
@@ -47,10 +49,14 @@ old imported events.
 | Action | Visitor | User | Active member | Staff |
 |---|---|---|---|---|
 | Read the page that explains the federation | yes | yes | yes | yes |
-| See partner events | no | yes | yes | yes |
+| Find partner events in the site search, with date, place and description | yes | yes | yes | yes |
+| Open a partner event or the list of them | no | yes | yes | yes |
 | Declare interest and write comments | no | no | yes | only if active member |
 | Delete a comment | no | their own | their own | their own, or any in the admin |
 | Approve clubs and events, synchronise | no | no | no | in the admin, with permission |
+
+In the search, a visitor who has not logged in reads that opening the event needs an
+account. Without a federation page on the site, the result leads to the partner's page.
 
 A registration for a partner event takes place on the partner's site.
 

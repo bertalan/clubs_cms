@@ -13,6 +13,7 @@ from apps.core.models import SearchPage
 from apps.factories import ExternalEventFactory, FederatedClubFactory
 from apps.federation.models import ExternalEvent, FederationInfoPage
 from apps.federation.sync.tasks import sync_club_events
+from apps.federation.utils import sanitize_html
 
 pytestmark = pytest.mark.django_db
 
@@ -115,13 +116,13 @@ FACTS = {
 def approved(sync):
     """Synchronise an event, let staff approve it, then sync it with *changes*."""
 
-    def run(changes, auto_import=False, is_approved=True):
+    def run(changes, auto_import=False, is_approved=True, first="<p>Come</p>"):
         club = FederatedClubFactory(
             outbound_key="pk_x", outbound_secret="sk_x", auto_import=auto_import
         )
         event = {
             "id": "1", "event_name": "Rally", "start_date": "2099-05-01T10:00:00+00:00",
-            "description": "<p>Come</p>", "location_name": "Square",
+            "description": first, "location_name": "Square",
             "detail_url": "https://partner.example/1/",
         }
         sync(club, [event])
@@ -145,6 +146,38 @@ def test_dates_and_status_are_updated_without_a_new_approval(approved, changes):
     assert event.is_approved
     if "event_status" in changes:
         assert event.event_status == "EventCancelled"
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "<pre>\n\nline one\nline two</pre>",
+        "<table><caption>Times</caption><tr><td>9:00</td></tr></table>",
+        "<table><colgroup><col></colgroup><tbody><tr><td>1</td></tr></tbody>"
+        "<tfoot><tr><td>2</td></tr></tfoot></table>",
+    ],
+    ids=["pre", "caption", "tfoot"],
+)
+def test_html_that_the_filter_changes_twice_keeps_its_approval(approved, description):
+    """The filter gives another result when it reads its own output."""
+    assert sanitize_html(sanitize_html(description)) != sanitize_html(description)
+    assert approved({"description": description}, first=description).is_approved
+
+
+def test_text_stored_by_an_earlier_filter_keeps_its_approval(approved, sync):
+    """bleach left the entities as the partner wrote them."""
+    event = approved({"description": "<p>Citt&agrave; &quot;aperta&quot;</p>"})
+    ExternalEvent.objects.update(
+        description="<p>Citt&agrave; &quot;aperta&quot;</p>", is_approved=True
+    )
+    sync(event.source_club, [{
+        "id": "1", "event_name": "Rally", "start_date": "2099-05-01T10:00:00+00:00",
+        "description": "<p>Citt&agrave; &quot;aperta&quot;</p>", "location_name": "Square",
+        "detail_url": "https://partner.example/1/",
+    }])
+    event.refresh_from_db()
+    assert event.description == '<p>Città "aperta"</p>'
+    assert event.is_approved
 
 
 @pytest.mark.parametrize("is_approved", [True, False])

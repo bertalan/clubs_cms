@@ -1,44 +1,48 @@
-.PHONY: build up down logs shell migrate test ci superuser collectstatic demo
+# Short names for scripts/dev.sh, which works with Docker and Apple container.
+DEV := bash scripts/dev.sh
 
-build:
-	docker compose build
+.PHONY: up stop down status logs shell migrate test ci superuser collectstatic demo \
+	makemessages compilemessages
 
 up:
-	docker compose up -d
+	$(DEV) up
 
-down:
-	docker compose down
+stop down:
+	$(DEV) stop
+
+status:
+	$(DEV) status
 
 logs:
-	docker compose logs -f web
+	$(DEV) logs
 
 shell:
-	docker compose exec web python manage.py shell
+	$(DEV) manage shell
 
 migrate:
-	docker compose exec web python manage.py migrate
+	$(DEV) manage migrate
 
 test:
-	docker compose exec web pytest
+	$(DEV) test
 
 ci:
 	bash scripts/ci.sh
 
 superuser:
-	docker compose exec web python manage.py createsuperuser
+	$(DEV) manage createsuperuser
 
 collectstatic:
-	docker compose exec web python manage.py collectstatic --noinput
+	$(DEV) manage collectstatic --noinput
 
 # Replaces the content of the site. "make demo" only lists it, "make demo APPLY=1" does it.
 demo:
-	docker compose exec web python manage.py build_demo_db
-	docker compose exec web python manage.py load_demo --lang en --primary --flush $(if $(APPLY),--apply)
-	$(if $(APPLY),docker compose exec web python manage.py load_demo --lang it)
-	$(if $(APPLY),docker compose exec web python manage.py collectstatic --noinput)
+	$(DEV) manage build_demo_db
+	$(DEV) manage load_demo --lang en --primary --flush $(if $(APPLY),--apply)
+	$(if $(APPLY),$(DEV) manage load_demo --lang it --apply)
+	$(if $(APPLY),$(DEV) manage collectstatic --noinput)
 
 makemessages:
-	docker compose exec web python manage.py makemessages -l it -l en -l de -l fr -l es
+	$(DEV) manage makemessages -l it -l en -l de -l fr -l es
 
 compilemessages:
-	docker compose exec web python manage.py compilemessages --ignore=.venv
+	$(DEV) manage compilemessages --ignore=.venv

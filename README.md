@@ -16,18 +16,17 @@ ClubCMS is a website and member area for clubs and associations. It was written 
 
 ## Quick start
 
-You need Git and Docker with Docker Compose 2. On a Mac, [Apple container](INSTALL.md#development-with-apple-container) works too.
+You need Git and Docker with Docker Compose 2. On a Mac, [Apple container](https://github.com/apple/container) with `jq` works too: the commands are the same.
 
 ```bash
 git clone https://github.com/bertalan/clubs_cms.git
 cd clubs_cms/clubcms
-docker compose up -d
-docker compose logs -f web     # wait for "Starting development server", then Ctrl+C
-docker compose exec web python manage.py createsuperuser
+bash scripts/dev.sh up        # the first time it builds the image
+bash scripts/dev.sh manage createsuperuser
 
 # Demo content, only on an empty site
-docker compose exec web python manage.py build_demo_db
-docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
+bash scripts/dev.sh manage build_demo_db
+bash scripts/dev.sh manage load_demo --lang en --primary --flush --apply
 ```
 
 The site is at <http://localhost:8888/en/> and the admin at <http://localhost:8888/admin/>.
@@ -41,9 +40,11 @@ The site is at <http://localhost:8888/en/> and the admin at <http://localhost:88
 | [docs/architecture.md](docs/architecture.md) | How the project is organised |
 | [docs/content-model.md](docs/content-model.md) | Pages, blocks and snippets |
 | [docs/i18n-seo.md](docs/i18n-seo.md) | Languages, translated URLs, search engines |
+| [docs/themes.md](docs/themes.md) | How a theme is made, and how to check it |
 | [docs/features/](docs/features/README.md) | One page for each feature |
 | [docs/decisions/](docs/decisions/README.md) | Technical decisions and their reasons |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | Planned work |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability in private |
 | [clubcms/MANUAL.md](clubcms/MANUAL.md) | Manual for editors and administrators |
 
 The code is in [`clubcms/`](clubcms/). [`idea/theme_examples/`](idea/theme_examples/) holds static HTML pages that show how each theme should look: clone the repository and open them in a browser.
@@ -59,10 +60,12 @@ bash clubcms/scripts/ci.sh
 The script runs every check of GitHub Actions in the development container. For one app, run this from `clubcms/`:
 
 ```bash
-docker compose exec web pytest apps/events/ -q --tb=short
+bash scripts/dev.sh test apps/events/ -q --tb=short
 ```
 
 ## Contributing
+
+To report a vulnerability, follow [SECURITY.md](SECURITY.md) and do not open an issue.
 
 1. Work on a branch and open a pull request against `main`. Keep it to one topic.
 2. Add a test for each change in behaviour.
@@ -72,6 +75,8 @@ docker compose exec web pytest apps/events/ -q --tb=short
 
 ## Licence
 
-ClubCMS is released under the [MIT licence](LICENSE).
+The code of ClubCMS is released under the [MIT licence](LICENSE).
+
+The licence does not cover the photos of the demo. Each one has its own, public domain or Creative Commons Attribution: [credits.csv](clubcms/apps/core/demo/photos/credits.csv) has the authors, the licences and what was changed. If you use a photo with an Attribution licence, name its author. The portraits of the members are drawings made for the project, under the MIT licence.
 
 For hosting, support and custom development: <https://betabi.it>.

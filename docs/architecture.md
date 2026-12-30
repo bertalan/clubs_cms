@@ -13,7 +13,7 @@ The apps live in [`clubcms/apps/`](../clubcms/apps/).
 
 | App | What it owns |
 |---|---|
-| `core` | Search page, member contributions, demo content, SEO tags, sitemap, feeds, `robots.txt`, PWA files, health check, spam checks for public forms, image helpers, private file storage |
+| `core` | Search page, member contributions, demo content, SEO tags, sitemap, feeds, `robots.txt`, PWA files, health check, spam checks for public forms, image helpers, private file storage, theme manifests |
 | `website` | Most page types, StreamField blocks, snippets, site settings, partners and card verification, gallery and photo uploads, newsletter |
 | `members` | The user model, membership requests, the members area, the membership card, sign-in forms |
 | `events` | Registrations, price tiers, favourites, payments, calendar files, the Stripe webhook |
@@ -89,16 +89,11 @@ python manage.py qcluster
 [`docker-compose.prod.yml`](../clubcms/docker-compose.prod.yml) starts it as the
 `qcluster` service. The development stack does not start a worker.
 
-`migrate` creates these schedules:
-
-| Schedule | How often | Condition |
-|---|---|---|
-| `send-scheduled-newsletters` | every 5 minutes | always |
-| `delete-unconfirmed-photo-positions` | daily | always |
-| `federation-sync-events` | hourly | federation enabled |
-| `federation-sync-interests` | hourly | federation enabled |
-
-The next `migrate` removes the two federation schedules when federation is off.
+The periodic jobs are all in [`schedules.py`](../clubcms/apps/core/schedules.py). Every
+`migrate` makes the schedules in the database equal to that list, and removes the jobs of
+a function that is off, such as federation. To add a job, add a line to `JOBS`: a test
+fails if a function in a `tasks.py` is not in the list. [Operations](operations.md#background-worker)
+says what runs and when.
 
 ## Cache
 
@@ -132,7 +127,8 @@ The CSS has three levels, loaded in this order by
 3. `:root` variables written by the server from the `ColorScheme` snippet
 
 A structural change goes in `base.css`. A change of look goes in all six themes and in
-dark mode. A new theme contract is planned: see the
+dark mode. Each theme also has a manifest, which will replace level 2 when the
+themes share one stylesheet: see [themes](themes.md) and the
 [decision record](decisions/independent-themes.md).
 
 ## External services
@@ -146,9 +142,9 @@ dark mode. A new theme contract is planned: see the
 | OpenStreetMap, Nominatim | Map tiles and address search | Pages with a map |
 | cdnjs, unpkg | Icons and the Leaflet map library | Public pages |
 | Google Fonts | Fonts | Themes `heritage`, `tricolore`, `velocity`, `zen` |
-| Cloudflare Turnstile, hCaptcha | Captcha widget | If chosen in the site settings |
+| Cloudflare Turnstile, hCaptcha | Extra check on the contact form and the newsletter subscription. The service receives the IP address of whoever opens one of these pages | If chosen in the site settings, off by default |
+| OSV | Known vulnerabilities of the installed libraries. It receives their names and versions, and nothing about the site | Every week, on by default |
 | Video sites | Embedded videos | Pages with a video block |
-| LoremFlickr | Demo images | Only while loading the demo content |
 
 ## Tests
 
@@ -157,7 +153,7 @@ Each app keeps its tests in `clubcms/apps/<app>/tests/`. Shared factories are in
 [`apps/conftest.py`](../clubcms/apps/conftest.py).
 
 ```bash
-docker compose -f clubcms/docker-compose.yml exec web pytest apps/ -q
+bash clubcms/scripts/dev.sh test apps/ -q
 bash clubcms/scripts/ci.sh
 ```
 

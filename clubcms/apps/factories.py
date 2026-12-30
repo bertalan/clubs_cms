@@ -18,8 +18,13 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from PIL import ExifTags, Image, ImageCms, PngImagePlugin
 from wagtail.images import get_image_model
+from wagtail.models import Locale, Page, Site
 
+from apps.events.models import EventRegistration
 from apps.federation.models import ExternalEvent, FederatedClub
+from apps.website.models.contact import ContactMessage
+from apps.website.models.newsletter import NewsletterSubscription, SentNewsletter
+from apps.website.models.pages import ContactPage, EventDetailPage, PrivacyPage
 from apps.website.models.snippets import (
     ColorScheme,
     Footer,
@@ -167,6 +172,70 @@ class FooterSocialLinkFactory(factory.django.DjangoModelFactory):
 
 
 # ---------------------------------------------------------------------------
+# Pages
+# ---------------------------------------------------------------------------
+
+
+class PageFactory(factory.django.DjangoModelFactory):
+    """A published page below ``parent``, by default below the home page."""
+
+    class Meta:
+        abstract = True
+
+    @classmethod
+    def _create(cls, model_class, *args, parent=None, **kwargs):
+        parent = parent or Page.objects.filter(depth=2).first()
+        return parent.add_child(instance=model_class(*args, **kwargs))
+
+
+def translate(page, language):
+    """Publish the version of *page* in *language*, like a copy made by code."""
+    locale = Locale.objects.get_or_create(language_code=language)[0]
+    translation = page.copy_for_translation(locale, copy_parents=True)
+    translation.save_revision().publish()
+    Site.clear_site_root_paths_cache()  # the home page of a new language
+    translation.refresh_from_db()
+    return translation
+
+
+class ContactPageFactory(PageFactory):
+    class Meta:
+        model = ContactPage
+
+    title = "Contact"
+
+
+class PrivacyPageFactory(PageFactory):
+    class Meta:
+        model = PrivacyPage
+
+    title = "Privacy"
+
+
+# ---------------------------------------------------------------------------
+# Events
+# ---------------------------------------------------------------------------
+
+
+class EventPageFactory(PageFactory):
+    class Meta:
+        model = EventDetailPage
+
+    title = factory.Sequence(lambda n: f"Ride {n}")
+    slug = factory.Sequence(lambda n: f"ride-{n}")
+    start_date = factory.LazyFunction(lambda: timezone.now() + timedelta(days=30))
+    registration_open = True
+
+
+class EventRegistrationFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = EventRegistration
+
+    event = factory.SubFactory(EventPageFactory)
+    user = factory.SubFactory(ClubUserFactory)
+
+
+# ---------------------------------------------------------------------------
 # Images
 # ---------------------------------------------------------------------------
 
@@ -217,8 +286,57 @@ class ExternalEventFactory(factory.django.DjangoModelFactory):
 
 
 # ---------------------------------------------------------------------------
+# Newsletter
+# ---------------------------------------------------------------------------
+
+
+class NewsletterSubscriptionFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = NewsletterSubscription
+
+    email = factory.Sequence(lambda n: f"subscriber{n}@example.com")
+
+
+class NewsletterFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = SentNewsletter
+
+    subject = factory.Sequence(lambda n: f"Newsletter {n}")
+    body = '[{"type": "text", "value": "<p>Hello</p>"}]'
+
+
+class ContactMessageFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = ContactMessage
+
+    name = "Ada Rossi"
+    email = "ada@example.org"
+    subject = "Sunday ride"
+    message = "Can I join you?"
+
+
+# ---------------------------------------------------------------------------
 # Photo files
 # ---------------------------------------------------------------------------
+
+
+CAMERA_XMP = b'<x:xmpmeta xmlns:x="adobe:ns:meta/" exif:GPSLatitude="45,30.0N"/>'
+
+
+def _camera_exif(orientation=None):
+    exif = Image.Exif()
+    if orientation:
+        exif[ExifTags.Base.Orientation] = orientation
+    exif[ExifTags.Base.Make] = "Tagged Camera"
+    exif.get_ifd(ExifTags.IFD.GPSInfo).update(
+        {
+            ExifTags.GPS.GPSLatitudeRef: "N",
+            ExifTags.GPS.GPSLatitude: (45.0, 30.0, 0.0),
+            ExifTags.GPS.GPSLongitudeRef: "E",
+            ExifTags.GPS.GPSLongitude: (9.0, 15.0, 0.0),
+        }
+    )
+    return exif
 
 
 def tagged_photo(fmt="JPEG"):
@@ -232,18 +350,7 @@ def tagged_photo(fmt="JPEG"):
     img = Image.new("RGB", (40, 20), "blue")
     img.paste("red", (0, 0, 20, 20))
 
-    exif = Image.Exif()
-    exif[ExifTags.Base.Orientation] = 6
-    exif[ExifTags.Base.Make] = "Tagged Camera"
-    exif.get_ifd(ExifTags.IFD.GPSInfo).update(
-        {
-            ExifTags.GPS.GPSLatitudeRef: "N",
-            ExifTags.GPS.GPSLatitude: (45.0, 30.0, 0.0),
-            ExifTags.GPS.GPSLongitudeRef: "E",
-            ExifTags.GPS.GPSLongitude: (9.0, 15.0, 0.0),
-        }
-    )
-    xmp = b'<x:xmpmeta xmlns:x="adobe:ns:meta/" exif:GPSLatitude="45,30.0N"/>'
+    exif, xmp = _camera_exif(orientation=6), CAMERA_XMP
     options = {
         "exif": exif,
         "icc_profile": ImageCms.ImageCmsProfile(
@@ -262,3 +369,42 @@ def tagged_photo(fmt="JPEG"):
     buf = io.BytesIO()
     img.save(buf, format=fmt, **options)
     return buf.getvalue()
+
+
+ANIMATION_COLOURS = ("red", "lime", "blue")
+ANIMATION_DURATIONS = [100, 200, 300]
+
+
+def tagged_animation(fmt, colours=ANIMATION_COLOURS, size=(40, 20)):
+    """
+    Return the bytes of an animation with the metadata of ``tagged_photo``.
+
+    One picture for each colour. Three of them last 100, 200 and 300 ms, and
+    repeat three times (AVIF: without end, because Pillow writes no other). Without
+    orientation, because Pillow 13.0.0 crashes when it writes an animated AVIF
+    with one.
+    """
+    pictures = [Image.new("RGB", size, colour) for colour in colours]
+    options = {"duration": (ANIMATION_DURATIONS * len(colours))[: len(colours)]}
+    if fmt != "AVIF":
+        options["loop"] = 3
+    if fmt == "PNG":
+        options["pnginfo"] = PngImagePlugin.PngInfo()
+        options["pnginfo"].add_itxt("XML:com.adobe.xmp", CAMERA_XMP.decode())
+        options["pnginfo"].add_text("Comment", "tagged comment")
+    elif fmt == "GIF":
+        options["comment"] = b"tagged comment"
+    else:
+        options["xmp"] = CAMERA_XMP
+    if fmt != "GIF":
+        options["exif"] = _camera_exif()
+    buf = io.BytesIO()
+    pictures[0].save(
+        buf, format=fmt, save_all=True, append_images=pictures[1:], **options
+    )
+    if fmt != "GIF":
+        return buf.getvalue()
+    # The XMP text is not divided in blocks; these bytes bring a reader to the end.
+    trailer = bytes([1, *range(255, -1, -1), 0])
+    xmp = b"\x21\xff\x0bXMP DataXMP" + CAMERA_XMP + trailer
+    return buf.getvalue()[:-1] + xmp + b";"

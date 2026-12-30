@@ -7,7 +7,7 @@ for external content received from partner clubs.
 
 import secrets
 
-import bleach
+import nh3
 
 
 def generate_public_key():
@@ -29,26 +29,27 @@ def generate_secret_key():
 
 
 # Allowlisted HTML tags and attributes for external content sanitisation.
-_ALLOWED_TAGS = [
+_ALLOWED_TAGS = {
     "a", "abbr", "b", "blockquote", "br", "code", "dd", "div", "dl", "dt",
     "em", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "li", "ol", "p",
     "pre", "small", "span", "strong", "sub", "sup", "table", "tbody", "td",
     "th", "thead", "tr", "u", "ul",
-]
-
-_ALLOWED_ATTRIBUTES = {
-    "a": ["href", "title", "rel", "target"],
-    "abbr": ["title"],
-    "td": ["colspan", "rowspan"],
-    "th": ["colspan", "rowspan"],
 }
 
-_ALLOWED_PROTOCOLS = ["http", "https", "mailto"]
+_ALLOWED_ATTRIBUTES = {
+    "*": set(),  # nh3 would allow "lang" and "title" everywhere.
+    "a": {"href", "title", "rel", "target"},
+    "abbr": {"title"},
+    "td": {"colspan", "rowspan"},
+    "th": {"colspan", "rowspan"},
+}
+
+_ALLOWED_PROTOCOLS = {"http", "https", "mailto"}
 
 
 def sanitize_html(html_string):
     """
-    Sanitise external HTML using ``bleach`` with an explicit allowlist.
+    Sanitise external HTML using ``nh3`` with an explicit allowlist.
 
     Only safe structural and text-formatting tags are preserved.
     All event-handler attributes, ``javascript:`` URIs, ``<script>``,
@@ -68,12 +69,12 @@ def sanitize_html(html_string):
     if not html_string:
         return ""
 
-    return bleach.clean(
+    return nh3.clean(
         html_string,
         tags=_ALLOWED_TAGS,
         attributes=_ALLOWED_ATTRIBUTES,
-        protocols=_ALLOWED_PROTOCOLS,
-        strip=True,
+        url_schemes=_ALLOWED_PROTOCOLS,
+        link_rel=None,  # The "rel" of the partner is kept.
     ).strip()
 
 
