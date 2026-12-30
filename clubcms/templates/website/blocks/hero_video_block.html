@@ -1,6 +1,9 @@
-{% load wagtailcore_tags wagtailimages_tags %}
+{% load i18n wagtailcore_tags wagtailimages_tags on_click_tags %}
+{% other_site self.video_url as video_site %}
+{% firstof block.id "hero-video" as video_group %}
 
 <section class="block-hero-video" aria-label="Video hero">
+    {% if video_site %}<template data-on-click="{{ video_group }}">{% endif %}
     <video
         {% if self.muted %}muted{% endif %}
         {% if self.loop %}loop{% endif %}
@@ -9,6 +12,7 @@
         aria-hidden="true">
         <source src="{{ self.video_url }}" type="video/mp4">
     </video>
+    {% if video_site %}</template>{% endif %}
 
     {% if self.fallback_image %}
         {% image self.fallback_image fill-1920x900 as fallback_img %}
@@ -34,6 +38,13 @@
                     <a href="{{ self.cta_url }}" class="btn btn-outline-light" target="_blank" rel="noopener noreferrer">{{ self.cta_text }}</a>
                     {% endif %}
                 </div>
+                {% endif %}
+                {% if video_site %}
+                {% blocktrans trimmed with site=video_site asvar video_text %}
+                This content comes from {{ site }}, which sees your IP address and can use cookies when you open it.
+                {% endblocktrans %}
+                {% trans "Show the video" as video_button %}
+                {% include "includes/on_click.html" with text=video_text button=video_button address=self.video_url site=video_site group=video_group only %}
                 {% endif %}
             </div>
         </div>

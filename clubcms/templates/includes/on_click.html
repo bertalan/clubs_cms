@@ -1,0 +1,12 @@
+{% load i18n %}
+{# Content of another site: a text, a button that shows it, a link. See static/js/on-click.js. #}
+<div class="on-click"{% if map %} data-map="{{ data }}" data-label="{% trans 'Map' %}"{% endif %}>
+    <p class="on-click__text">{{ text }}</p>
+    <p class="on-click__actions">
+        <button type="button" class="btn btn-primary on-click__button"{% if group %} data-group="{{ group }}"{% endif %}>{{ button }}</button>
+        {% if address %}
+        <a class="on-click__link" href="{{ address }}" target="_blank" rel="noopener noreferrer">{% blocktrans trimmed %}Open on {{ site }}{% endblocktrans %}<span class="sr-only"> ({% trans "opens in a new window" %})</span></a>
+        {% endif %}
+    </p>
+    {% if content %}<template>{{ content|safe }}</template>{% endif %}
+</div>

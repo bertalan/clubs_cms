@@ -7900,6 +7900,69 @@ h4, .h4 {
 }
 
 
+/* --- Content of other sites, shown after a click (includes/on_click.html) --- */
+.on-click {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 100%;
+  padding: 1rem;
+  border-radius: inherit;
+  text-align: center;
+  color: var(--color-text-primary);
+  background: var(--color-surface-alt);
+}
+
+.on-click__text {
+  max-width: 45ch;
+  margin: 0;
+}
+
+.on-click__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.on-click__link {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.on-click__map {
+  height: 100%;
+  border-radius: inherit;
+}
+
+.page-contact__map .on-click {
+  min-height: 280px;
+}
+
+/* The themes keep the shape of a video with padding: the box needs its own. */
+.block-video-embed__wrapper:has(> .on-click) {
+  padding-bottom: 0;
+}
+
+.block-video-embed__wrapper .on-click {
+  aspect-ratio: 16 / 9;
+}
+
+/* The initial of a club leaves its place to the logo. */
+.federation-club-card__logo + .federation-club-card__logo--placeholder {
+  display: none;
+}
+
+@media (scripting: none) {
+  .on-click__button {
+    display: none;
+  }
+}
+
 /* --- Map Widget (shared Leaflet) --- */
 #place-map {
   border: 1px solid rgba(128, 128, 128, 0.15);

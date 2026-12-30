@@ -89,8 +89,7 @@ class TestEventDetailMap(EventDetailPageBase):
         resp = self.client.get(event.url)
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'id="event-map"')
-        self.assertContains(resp, "leaflet")
-        self.assertContains(resp, "L.map")
+        self.assertContains(resp, "data-map=")
 
     def test_map_not_rendered_without_coordinates(self):
         """No map section when event has no coordinates."""
@@ -100,7 +99,7 @@ class TestEventDetailMap(EventDetailPageBase):
         resp = self.client.get(event.url)
         self.assertEqual(resp.status_code, 200)
         self.assertNotContains(resp, 'id="event-map"')
-        self.assertNotContains(resp, "leaflet")
+        self.assertNotContains(resp, "data-map")
 
     def test_map_marker_has_correct_coordinates(self):
         """Leaflet marker uses the event's lat/lng."""
@@ -111,7 +110,6 @@ class TestEventDetailMap(EventDetailPageBase):
         content = resp.content.decode()
         self.assertIn("46.0748", content)
         self.assertIn("11.1217", content)
-        self.assertIn("L.marker", content)
 
     def test_map_popup_contains_location_name(self):
         """Popup shows the venue name."""
@@ -214,18 +212,6 @@ class TestEventDetailHTML(EventDetailPageBase):
         event = self._create_event()
         resp = self.client.get(event.url)
         self.assertContains(resp, 'id="event-map"')
-
-    def test_leaflet_css_loaded(self):
-        """Leaflet CSS is loaded via link tag."""
-        event = self._create_event()
-        resp = self.client.get(event.url)
-        self.assertContains(resp, "leaflet.css")
-
-    def test_leaflet_js_loaded(self):
-        """Leaflet JS is loaded via script tag."""
-        event = self._create_event()
-        resp = self.client.get(event.url)
-        self.assertContains(resp, "leaflet.js")
 
     def test_schema_org_place_markup(self):
         """Location section has schema.org Place microdata."""

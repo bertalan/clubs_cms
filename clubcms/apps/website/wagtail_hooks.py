@@ -5,6 +5,7 @@ Registers the Maintenance admin page under Settings and
 the Newsletter admin group in the sidebar.
 """
 
+from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.urls import path, reverse
 from django.utils.html import format_html
@@ -118,33 +119,19 @@ def register_contact_message_viewset():
     return ContactMessageViewSet("contactmessage")
 
 
-# ── Admin geocoder (Leaflet + Nominatim for EventDetailPage) ───────────────
-
-
-LEAFLET_CSS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+# ── Admin geocoder (address search and map for EventDetailPage) ───────────
 
 
 @hooks.register("insert_global_admin_css")
 def admin_geocoder_css():
     return format_html(
-        '<link rel="stylesheet" href="{leaflet}">'
-        '<link rel="stylesheet" href="{geocoder}">',
-        leaflet=LEAFLET_CSS,
-        geocoder=static("css/admin_geocoder.css"),
+        '<link rel="stylesheet" href="{}">', static("css/admin_geocoder.css")
     )
 
 
 @hooks.register("insert_global_admin_js")
 def admin_geocoder_js():
-    return format_html(
-        '<script src="{leaflet}"></script>'
-        '<script src="{widget}"></script>'
-        '<script src="{bridge}"></script>',
-        leaflet=LEAFLET_JS,
-        widget=static("js/geocoder-widget.js"),
-        bridge=static("js/admin_geocoder.js"),
-    )
+    return render_to_string("admin/website/geocoder_scripts.html")
 
 
 # ── Theme ──────────────────────────────────────────────────────────────────

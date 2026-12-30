@@ -1,0 +1,5 @@
+{% load static on_click_tags %}
+<template id="geocoder-map">{% map_on_click %}</template>
+{% include "includes/on_click_script.html" %}
+<script src="{% static 'js/geocoder-widget.js' %}"></script>
+<script src="{% static 'js/admin_geocoder.js' %}"></script>
