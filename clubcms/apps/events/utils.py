@@ -9,11 +9,13 @@ import logging
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.utils.formats import number_format
-from django.utils.translation import gettext_lazy as _
 from django.utils.translation import override
+from django.utils.translation import gettext_lazy as _
+from wagtail.coreutils import get_supported_content_language_variant
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +49,34 @@ def events_area_url(route_name, args=None):
             )
         return page.url + page.reverse_subpage(route_name)
     return "/"
+
+
+# ---------------------------------------------------------------------------
+# The language versions of an event
+# ---------------------------------------------------------------------------
+
+
+def original_version(pages):
+    """
+    Choose the original among the language versions of one event, or None.
+
+    It is the page that wagtail-localize translated into the others. Copies made by
+    code have no record: the default language is then the original, or the oldest page.
+    """
+    pages = list(pages.select_related("locale").order_by("pk"))
+    if len(pages) < 2:
+        return pages[0] if pages else None
+
+    from wagtail_localize.models import Translation
+
+    translated = set(
+        Translation.objects.filter(source__object=pages[0].translation_key).values_list(
+            "target_locale", flat=True
+        )
+    )
+    pages = [page for page in pages if page.locale_id not in translated] or pages
+    default = get_supported_content_language_variant(settings.LANGUAGE_CODE)
+    return next((p for p in pages if p.locale.language_code == default), pages[0])
 
 
 # ---------------------------------------------------------------------------
@@ -127,6 +157,8 @@ def calculate_price(event_page, user=None):
     do not add up: the higher one applies.  The member discount is added to
     it.  Discounts are capped at 100%.
 
+    The price is the same in every language: the one of the original version.
+
     Returns a dict with:
         - base_fee: Decimal
         - tier: PricingTier or None (also None when the early bird wins)
@@ -138,6 +170,7 @@ def calculate_price(event_page, user=None):
         - member_price: Decimal, what a member without a better plan pays
         - passenger_price: Decimal
     """
+    event_page = event_page.original
     base_fee = Decimal(str(event_page.base_fee or 0))
 
     tier = calculate_current_tier(event_page)
@@ -389,12 +422,15 @@ def lock_event(event_page):
     Lock the event until the transaction ends and return it as it is stored now.
 
     Who gives seats takes this lock before counting them: otherwise two requests
-    at the same time could give the same seat.
+    at the same time could give the same seat. It holds every language version, and
+    returns the original one.
     """
     from apps.website.models.pages import EventDetailPage
 
-    return EventDetailPage.objects.select_for_update(of=("self",), no_key=True).get(
-        pk=event_page.pk
+    return original_version(
+        EventDetailPage.objects.select_for_update(of=("self",), no_key=True).filter(
+            translation_key=event_page.translation_key
+        )
     )
 
 
@@ -416,7 +452,7 @@ def promote_from_waitlist(event_page):
         if not limit:
             return promoted
 
-        registrations = EventRegistration.objects.filter(event=event_page)
+        registrations = EventRegistration.objects.of_event(event_page)
         free = limit - registrations.holding_seats().seats()
         waiting = registrations.filter(status="waitlist").order_by("registered_at", "pk")
         for registration in waiting.select_for_update():

@@ -1090,10 +1090,31 @@ class EventDetailPage(RoutablePageMixin, Page):
 
     # --- Computed properties ---
 
+    @cached_property
+    def original(self):
+        """
+        The language version that decides dates, limit and prices for all of them.
+
+        wagtail-localize copies these fields to the translations, but only when staff
+        update them. A page detached from it keeps its own values.
+        """
+        from apps.events.utils import original_version
+
+        if not self.pk:  # the preview of a new event
+            return self
+        original = original_version(
+            EventDetailPage.objects.filter(translation_key=self.translation_key)
+        )
+        # This object can be a draft: its values are not in the database.
+        if original is None or original.pk == self.pk:
+            return self
+        original.original = original
+        return original
+
     @property
     def is_past(self) -> bool:
         """Return True if the event has already ended (or started, when no end_date)."""
-        reference = self.end_date or self.start_date
+        reference = self.original.end_date or self.original.start_date
         return reference < timezone.now()
 
     @property
@@ -1101,20 +1122,21 @@ class EventDetailPage(RoutablePageMixin, Page):
         """Deadline from PricingTier with is_deadline=True, or fallback to registration_deadline."""
         from datetime import timedelta
 
-        deadline_tier = self.pricing_tiers.filter(is_deadline=True).first()
-        if deadline_tier and self.start_date:
+        original = self.original
+        deadline_tier = original.pricing_tiers.filter(is_deadline=True).first()
+        if deadline_tier and original.start_date:
             offset = timedelta(
                 days=deadline_tier.days_before,
                 hours=deadline_tier.hours_before,
                 minutes=deadline_tier.minutes_before,
             )
-            return self.start_date - offset
-        return self.registration_deadline
+            return original.start_date - offset
+        return original.registration_deadline
 
     @property
     def is_registration_open(self) -> bool:
         """Check if registration is currently accepted."""
-        if not self.registration_open:
+        if not self.original.registration_open:
             return False
         if self.is_past:
             return False
@@ -1125,21 +1147,22 @@ class EventDetailPage(RoutablePageMixin, Page):
 
     @property
     def is_full(self) -> bool:
-        return bool(self.max_attendees) and self.confirmed_count >= self.max_attendees
+        limit = self.original.max_attendees
+        return bool(limit) and self.confirmed_count >= limit
 
     @cached_property
     def confirmed_count(self) -> int:
-        """People with a place: who registered, their guests and passengers."""
-        if not self.pk:  # the preview of a new event
-            return 0
-        return self.registrations.holding_seats().seats()
+        """People with a place, from every language: registrants, guests, passengers."""
+        from apps.events.models import EventRegistration
+
+        return EventRegistration.objects.of_event(self).holding_seats().seats()
 
     @property
     def spots_remaining(self) -> int | None:
         """Return the places left for people, or None if unlimited."""
-        if not self.max_attendees:
+        if not self.original.max_attendees:
             return None
-        remaining = self.max_attendees - self.confirmed_count
+        remaining = self.original.max_attendees - self.confirmed_count
         return max(0, remaining)
 
     def get_context(self, request, *args, **kwargs):
@@ -1151,12 +1174,12 @@ class EventDetailPage(RoutablePageMixin, Page):
                 EventRegistration,
             )
 
-            context["user_registration"] = (
-                EventRegistration.objects.filter(
-                    event=self,
-                    user=request.user,
-                    status__in=[*SEAT_STATUSES, "waitlist"],
-                ).first()
+            registrations = EventRegistration.objects.of_event(self).filter(
+                user=request.user, status__in=[*SEAT_STATUSES, "waitlist"]
+            )
+            # Old ones can be two, from two languages: the one with a place counts.
+            context["user_registration"] = max(
+                registrations, key=lambda registration: registration.holds_seats, default=None
             )
             context["is_favorited"] = EventFavorite.objects.filter(
                 event=self, user=request.user,
@@ -1294,7 +1317,7 @@ class EventDetailPage(RoutablePageMixin, Page):
             return self._render_register_form(request, form, user)
 
         # Check deadline
-        deadline = self.computed_deadline or self.registration_deadline
+        deadline = self.computed_deadline
         if deadline and tz.now() > deadline:
             form.add_error(None, _("The registration deadline has passed."))
             return self._render_register_form(request, form, user)
@@ -1343,7 +1366,7 @@ class EventDetailPage(RoutablePageMixin, Page):
         with transaction.atomic():
             # One registration at a time from here: the seats, and a double click.
             limit = lock_event(self).max_attendees
-            registrations = EventRegistration.objects.filter(event=self)
+            registrations = EventRegistration.objects.of_event(self)
 
             if user and registrations.filter(
                 user=user, status__in=["registered", "confirmed", "waitlist"]
@@ -1633,10 +1656,8 @@ class EventsAreaPage(RoutablePageMixin, Page):
             if registration.status == "cancelled":
                 return redirect(self.url + self.reverse_subpage("my_registrations"))
 
-            if (
-                registration.event.start_date
-                and registration.event.start_date < timezone.now()
-            ):
+            start_date = registration.event.original.start_date
+            if start_date and start_date < timezone.now():
                 return redirect(self.url + self.reverse_subpage("my_registrations"))
 
             freed_seats = registration.holds_seats
@@ -1722,8 +1743,9 @@ class EventsAreaPage(RoutablePageMixin, Page):
         expiry_days = payment_settings.bank_transfer_expiry_days or 5
         expires_at = now + timedelta(days=expiry_days)
 
-        if registration.event.start_date:
-            max_expires = registration.event.start_date - timedelta(days=1)
+        start_date = registration.event.original.start_date
+        if start_date:
+            max_expires = start_date - timedelta(days=1)
             if expires_at > max_expires:
                 expires_at = max_expires
 

@@ -54,18 +54,18 @@
                     <div class="page-event-detail__info-item">
                         <span class="page-event-detail__info-label" id="event-date-label">{% trans "Date" %}</span>
                         <div class="page-event-detail__info-value" aria-labelledby="event-date-label">
-                            <time datetime="{{ page.start_date|date:'c' }}" itemprop="startDate">
-                                {{ page.start_date|date:"l j F Y" }}
-                                <br>{{ page.start_date|date:"H:i" }}
+                            <time datetime="{{ page.original.start_date|date:'c' }}" itemprop="startDate">
+                                {{ page.original.start_date|date:"l j F Y" }}
+                                <br>{{ page.original.start_date|date:"H:i" }}
                             </time>
-                            {% if page.end_date %}
+                            {% if page.original.end_date %}
                             <br>
                             <span class="page-event-detail__info-separator">{% trans "to" %}</span>
-                            <time datetime="{{ page.end_date|date:'c' }}" itemprop="endDate">
-                                {% if page.end_date|date:"Y-m-d" != page.start_date|date:"Y-m-d" %}
-                                    {{ page.end_date|date:"l j F Y" }},
+                            <time datetime="{{ page.original.end_date|date:'c' }}" itemprop="endDate">
+                                {% if page.original.end_date|date:"Y-m-d" != page.original.start_date|date:"Y-m-d" %}
+                                    {{ page.original.end_date|date:"l j F Y" }},
                                 {% endif %}
-                                {{ page.end_date|date:"H:i" }}
+                                {{ page.original.end_date|date:"H:i" }}
                             </time>
                             {% endif %}
                         </div>
@@ -86,7 +86,7 @@
                     {% endif %}
 
                     {# Pricing #}
-                    {% if page.base_fee %}
+                    {% if page.original.base_fee %}
                     {% event_pricing page as pricing %}
                     <div class="page-event-detail__info-item">
                         <span class="page-event-detail__info-label" id="event-price-label">{% trans "Price" %}</span>
@@ -96,7 +96,7 @@
                                 <br>
                                 <small class="page-event-detail__early-bird">
                                     {% trans "Early bird" %}: -{{ pricing.early_bird_discount_percent }}%
-                                    ({% trans "until" %} {{ page.early_bird_deadline|date:"j M Y, H:i" }})
+                                    ({% trans "until" %} {{ page.original.early_bird_deadline|date:"j M Y, H:i" }})
                                 </small>
                             {% elif pricing.tier_discount_percent > 0 %}
                                 <br>
@@ -104,11 +104,11 @@
                                     {{ pricing.tier.label }}: -{{ pricing.tier_discount_percent }}%
                                 </small>
                             {% endif %}
-                            {% if page.member_discount_percent and not pricing.member_discount_percent %}
+                            {% if page.original.member_discount_percent and not pricing.member_discount_percent %}
                                 <br>
                                 <small class="page-event-detail__member-discount">
                                     {% trans "Members" %}: {{ pricing.member_price|floatformat:2 }} &euro;
-                                    (-{{ page.member_discount_percent }}%)
+                                    (-{{ page.original.member_discount_percent }}%)
                                 </small>
                             {% endif %}
                         </div>
@@ -127,10 +127,10 @@
                                     <br>
                                     <small class="page-event-detail__spots">{{ page.spots_remaining }} {% trans "spots remaining" %}</small>
                                 {% endif %}
-                                {% if page.registration_deadline %}
+                                {% if page.original.registration_deadline %}
                                     <br>
                                     <small class="page-event-detail__deadline">
-                                        {% trans "Deadline" %}: {{ page.registration_deadline|date:"j M Y, H:i" }}
+                                        {% trans "Deadline" %}: {{ page.original.registration_deadline|date:"j M Y, H:i" }}
                                     </small>
                                 {% endif %}
                             {% else %}
@@ -145,8 +145,8 @@
                         <span class="page-event-detail__info-label" id="event-confirmed-label">{% trans "Confirmed" %}</span>
                         <div class="page-event-detail__info-value" aria-labelledby="event-confirmed-label">
                             {{ page.confirmed_count }} {% trans "attendees" %}
-                            {% if page.max_attendees %}
-                                / {{ page.max_attendees }}
+                            {% if page.original.max_attendees %}
+                                / {{ page.original.max_attendees }}
                             {% endif %}
                         </div>
                     </div>
@@ -186,7 +186,7 @@
                     {% endif %}
 
                     {# Add to calendar #}
-                    {% if page.start_date %}
+                    {% if page.original.start_date %}
                     <div class="page-event-detail__calendar">
                         <a href="{% routablepageurl page 'event_ics' %}" class="btn btn--outline btn--sm page-event-detail__ics-btn" aria-label="{% trans "Add to calendar" %} — {{ page.title }}">
                             <svg class="page-event-detail__ics-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

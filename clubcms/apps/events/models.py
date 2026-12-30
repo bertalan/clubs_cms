@@ -6,6 +6,8 @@ time-based pricing (as an Orderable linked to EventDetailPage),
 and EventFavorite for user bookmarks.
 """
 
+from collections import defaultdict
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -16,6 +18,7 @@ from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
 from wagtail.admin.panels import FieldPanel
+from wagtail.models import Page
 
 
 # ---------------------------------------------------------------------------
@@ -52,7 +55,46 @@ PAYMENT_PROVIDER_CHOICES = [
 # ---------------------------------------------------------------------------
 
 
-class EventRegistrationQuerySet(models.QuerySet):
+class EventQuerySet(models.QuerySet):
+    def of_event(self, event):
+        """
+        What people did from any language version of the page of the event.
+
+        Each language has a page of its own, with the same translation key.
+        """
+        return self.filter(event__translation_key=event.translation_key)
+
+
+def leave_to_other_languages(collector, field, sub_objs, using):
+    """
+    ``on_delete``: a removed page leaves its registrations to another language.
+
+    They are removed with the last version of the page, when the event is gone.
+    """
+    from apps.events.utils import original_version
+    from apps.website.models import EventDetailPage
+
+    leaving = {
+        page.pk
+        for model, pages in collector.data.items()
+        if issubclass(model, Page)
+        for page in pages
+    }
+    by_page = defaultdict(list)
+    for obj in sub_objs:
+        by_page[getattr(obj, field.attname)].append(obj)
+
+    pages = EventDetailPage.objects.using(using)
+    for page in pages.filter(pk__in=by_page):
+        others = pages.filter(translation_key=page.translation_key).exclude(pk__in=leaving)
+        heir = original_version(others)
+        if heir:
+            collector.add_field_update(field, heir.pk, by_page[page.pk])
+        else:
+            models.CASCADE(collector, field, by_page[page.pk], using)
+
+
+class EventRegistrationQuerySet(EventQuerySet):
     def holding_seats(self):
         """The registrations whose people have a place at the event."""
         return self.filter(status__in=SEAT_STATUSES)
@@ -75,13 +117,16 @@ class EventRegistration(models.Model):
     """
     Tracks a user's registration for an event.
 
+    ``event`` is the page the person used, in one language. The event is the same
+    in all of them: count and search with ``EventRegistration.objects.of_event()``.
+
     Supports both authenticated users and guest registrations (user=null).
     Includes optional passenger/companion information for motorcycle events.
     """
 
     event = models.ForeignKey(
         "website.EventDetailPage",
-        on_delete=models.CASCADE,
+        on_delete=leave_to_other_languages,
         related_name="registrations",
         verbose_name=_("Event"),
     )
