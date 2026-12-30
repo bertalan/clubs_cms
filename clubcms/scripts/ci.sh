@@ -70,12 +70,14 @@ for l in "${LOCALES[@]}"; do
 done
 echo "ok"
 
-step 6 "Documentation links"
+step 6 "Documentation: links and commands"
 # The container mounts only clubcms/, so it gets the whole repository as a tar.
 REPO_ROOT="$(git -C "$APP_DIR" rev-parse --show-toplevel)"
-git -C "$REPO_ROOT" ls-files -z \
-    | COPYFILE_DISABLE=1 tar -C "$REPO_ROOT" --null -T - -cf - \
-    | "${EXEC[@]}" python "scripts/check_links.py"
+for check in check_links check_commands; do
+    git -C "$REPO_ROOT" ls-files -z \
+        | COPYFILE_DISABLE=1 tar -C "$REPO_ROOT" --null -T - -cf - \
+        | "${EXEC[@]}" python "scripts/$check.py"
+done
 echo "ok"
 
 step 7 "Known vulnerabilities of the packages"

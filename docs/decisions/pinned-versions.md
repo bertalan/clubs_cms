@@ -24,7 +24,7 @@ stay out of production.
 
   ```bash
   bash clubcms/scripts/lock.sh wagtail    # the packages to update
-  docker compose -f clubcms/docker-compose.yml up -d --build
+  bash clubcms/scripts/dev.sh up
   bash clubcms/scripts/ci.sh
   ```
 

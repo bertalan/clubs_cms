@@ -202,12 +202,14 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 
 ## Tests
 
-[`scripts/ci.sh`](../clubcms/scripts/ci.sh) runs the same checks on your computer and on GitHub Actions: deploy script syntax, Ruff, Django checks for development and production, missing migrations, translation files, links in the documentation, known vulnerabilities of the packages (this one needs the network), and all the tests. GitHub Actions also runs them every Monday, because a vulnerability can come out on a day without commits. It uses the running development containers, or starts them and stops them at the end.
+[`scripts/ci.sh`](../clubcms/scripts/ci.sh) runs the same checks on your computer and on GitHub Actions: deploy script syntax, Ruff, Django checks for development and production, missing migrations, translation files, links and commands in the documentation, known vulnerabilities of the packages (this one needs the network), and all the tests. GitHub Actions also runs them every Monday, because a vulnerability can come out on a day without commits. It uses the running development containers, or starts them and stops them at the end.
 
 ```bash
 bash scripts/ci.sh
-docker compose exec web pytest apps/events/ -q --tb=short    # one app
+bash scripts/dev.sh test apps/events/ -q --tb=short    # one app
 ```
+
+`dev.sh test` runs pytest in a temporary container with its own database. The site does not have to be running.
 
 ## Dependencies
 
@@ -215,7 +217,7 @@ docker compose exec web pytest apps/events/ -q --tb=short    # one app
 
 1. Change the range, if needed.
 2. Run `bash scripts/lock.sh` with the names of the packages to update. It needs Docker or Apple `container`, writes both lock files, and keeps the version of every other package. `--all` updates them all.
-3. Rebuild with `docker compose up -d --build` and run `scripts/ci.sh`.
+3. Rebuild with `bash scripts/dev.sh up` and run `scripts/ci.sh`.
 4. Commit the files together.
 
 When the check for vulnerabilities fails, `bash scripts/lock.sh <package>` installs the fixed version. If there is none and the site does not use the part with the problem, add `--ignore-vuln <ID>` to the command in `ci.sh` with the reason, and remove it when a fixed version comes out.

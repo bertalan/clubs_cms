@@ -152,7 +152,7 @@ Each app keeps its tests in `clubcms/apps/<app>/tests/`. Shared factories are in
 [`apps/conftest.py`](../clubcms/apps/conftest.py).
 
 ```bash
-docker compose -f clubcms/docker-compose.yml exec web pytest apps/ -q
+bash clubcms/scripts/dev.sh test apps/ -q
 bash clubcms/scripts/ci.sh
 ```
 
