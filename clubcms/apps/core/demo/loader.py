@@ -286,7 +286,10 @@ class DemoLoader:
             ContributionPage.objects.all(),
             EventRegistration.objects.all(),
             EventFavorite.objects.all(),
-            Image.objects.filter(file__startswith="original_images/demo_"),
+            # The load uses the other demo photos again: the service that gave them may refuse.
+            Image.objects.filter(file__startswith="original_images/demo_").exclude(
+                title__in=[f"Demo: {row['key']}" for row in self._rows("images")]
+            ),
             ClubUser.objects.filter(username__startswith="demo_"),
             AidRequest.objects.filter(requester_name__startswith="Demo:"),
             RouteStop.objects.all(),
