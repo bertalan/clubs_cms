@@ -23,6 +23,7 @@ from wagtail.models import Page, Site, get_page_models
 from apps.core.theming import registry
 from apps.events.models import EventRegistration
 from apps.factories import (
+    ClubUserFactory,
     ContactPageFactory,
     ExternalEventFactory,
     FederatedClubFactory,
@@ -313,6 +314,14 @@ def test_no_template_names_a_file_of_another_site():
 
     assert "templates/notifications/emails/base.html" in files
     assert {name: hosts for name, hosts in files.items() if hosts} == {}
+
+
+def test_the_admin_gives_no_member_to_an_avatar_service(client, db):
+    """Wagtail asks Gravatar for a picture with a hash of the email of each member."""
+    client.force_login(ClubUserFactory(is_staff=True, is_superuser=True))
+    addresses = ["/admin/", "/admin/users/", "/admin/account/"]
+
+    assert calls(client, addresses) == ({}, len(addresses))
 
 
 def test_what_the_project_adds_to_the_admin(db):
