@@ -2190,7 +2190,7 @@ input[type="file"] {
 }
 
 .event-card__badge[data-variant="past"] {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.6);
   color: #fff;
 }
 
@@ -7422,6 +7422,7 @@ input[type="file"] {
 }
 .dark-mode .helper-detail__call-btn--emergency {
   background: #b91c1c;
+  color: #fff;
   border-color: #b91c1c;
 }
 .dark-mode .helper-detail__club-contacts {

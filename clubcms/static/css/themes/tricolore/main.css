@@ -174,6 +174,21 @@ a:hover {
   color: var(--color-surface);
 }
 
+/* On the green of a hero */
+.block-hero-slider .btn-secondary,
+.block-hero-banner .btn-secondary,
+.block-hero-video .btn-secondary {
+  color: var(--tricolore-on-verde);
+  border-color: var(--tricolore-on-verde);
+}
+
+.block-hero-slider .btn-secondary:hover,
+.block-hero-banner .btn-secondary:hover,
+.block-hero-video .btn-secondary:hover {
+  background: #fff;
+  color: var(--color-primary-on-white);
+}
+
 .page-newsletter__links a:hover {
   color: var(--color-text-primary);
 }
@@ -4170,6 +4185,7 @@ a:hover {
 .helper-detail__call-btn--emergency {
   background: var(--color-secondary, #CE2B37);
   border-color: var(--color-secondary, #CE2B37);
+  color: var(--color-on-secondary);
 }
 .helper-detail__call-btn--emergency:hover {
   background: #a82230;

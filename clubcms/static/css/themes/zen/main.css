@@ -1762,10 +1762,10 @@ a:hover {
   border: var(--zen-border);
 }
 
-.block-route__difficulty[data-level="easy"]     { color: #065F46; }
-.block-route__difficulty[data-level="moderate"] { color: #92400E; }
-.block-route__difficulty[data-level="hard"]     { color: #991B1B; }
-.block-route__difficulty[data-level="expert"]   { color: #5B21B6; }
+.block-route__difficulty[data-level="easy"]     { color: var(--color-success-ink); }
+.block-route__difficulty[data-level="moderate"] { color: var(--color-federated-ink); }
+.block-route__difficulty[data-level="hard"]     { color: var(--color-danger-ink); }
+.block-route__difficulty[data-level="expert"]   { color: color-mix(in srgb, #7C3AED, var(--color-text-primary) 45%); }
 
 .block-route__map {
   overflow: hidden;

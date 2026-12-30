@@ -331,7 +331,7 @@ a:hover {
   min-height: 60vh;
   overflow: hidden;
   color: #fff;
-  background: var(--color-primary);
+  background: var(--color-photo-veil);
 }
 
 .block-hero-slider__slide {

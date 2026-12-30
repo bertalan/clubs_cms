@@ -130,7 +130,8 @@
   color: var(--color-primary-ink, #0066cc);
 }
 
-.search-geo__btn--active {
+.search-geo__btn--active,
+.search-geo__btn--active:hover {
   background: var(--color-primary, #0066cc);
   color: var(--color-on-primary, #fff);
   border-color: var(--color-primary, #0066cc);

@@ -400,6 +400,7 @@ a:hover {
   min-height: 75vh;
   overflow: hidden;
   color: var(--color-text-inverse);
+  background: var(--club-photo-veil, transparent); /* until the photo is there */
 }
 
 .block-hero-slider { min-height: 80vh; }

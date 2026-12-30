@@ -2014,7 +2014,7 @@ a:hover {
 .block-route__difficulty[data-level="easy"]     { color: #22C55E; border-color: #22C55E; }
 .block-route__difficulty[data-level="moderate"] { color: #F59E0B; border-color: #F59E0B; }
 .block-route__difficulty[data-level="hard"]     { color: var(--color-secondary-ink); border-color: var(--color-secondary); }
-.block-route__difficulty[data-level="expert"]   { color: #A855F7; border-color: #A855F7; }
+.block-route__difficulty[data-level="expert"]   { color: color-mix(in srgb, #AC5DF7, var(--club-text, #AC5DF7) 40%); border-color: #A855F7; }
 
 .block-route__map {
   overflow: hidden;
@@ -2699,7 +2699,7 @@ html.dark-mode {
 }
 
 .event-card__badge[data-variant="past"] {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(10, 10, 10, 0.8);
   color: #fff;
 }
 
@@ -3636,7 +3636,7 @@ html.dark-mode {
 }
 .badge--danger {
   background: rgba(239, 68, 68, 0.2);
-  color: #EF4444;
+  color: color-mix(in srgb, var(--color-danger-ink) 75%, var(--club-text, var(--color-danger-ink)));
 }
 .badge--muted {
   background: rgba(255, 255, 255, 0.1);
