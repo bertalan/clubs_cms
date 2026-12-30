@@ -199,6 +199,19 @@ def test_a_theme_goes_off_and_on(staff):
     assert ModelLogEntry.objects.filter(object_id=Theme.objects.get(slug="zen").pk).count() == 2
 
 
+def test_the_history_of_the_site_shows_who_changed_a_theme(staff, site_settings):
+    post(staff, "themes_switch", "zen", on="")
+    post(staff, "themes_choose", site_settings.site_id, theme="terra")
+
+    entries = ModelLogEntry.objects.filter(action="wagtail.edit")
+    report = browser_of(is_superuser=True).get(reverse("wagtailadmin_reports:site_history"))
+
+    assert {entry.content_type.model for entry in entries} == {"theme", "sitesettings"}
+    assert all(entry.user for entry in entries)
+    assert report.status_code == 200
+    assert "Zen" in report.content.decode()
+
+
 def test_the_theme_in_use_cannot_go_off(staff):
     response = post(staff, "themes_switch", "velocity", on="")
 
