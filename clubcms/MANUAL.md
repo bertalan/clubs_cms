@@ -61,7 +61,7 @@ After the password the site asks for a second step: a code from an app on your p
 The first time, the site takes you to the page **Two-step verification**:
 
 1. Choose **Set up an app** or **Add a passkey**, and write your password again when the site asks.
-2. For the app: scan the QR code with an authenticator app or a password manager, then write the code it shows. If you cannot scan, copy the key written under the drawing.
+2. For the app: scan the QR code with an authenticator app or a password manager, then write the code it shows. If you cannot scan, copy the key written below it.
 3. For the passkey: press the button and follow the browser.
 4. The site shows ten recovery codes, only this once. Print them, or save them in a password manager. Keep them away from the password.
 
