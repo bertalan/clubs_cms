@@ -87,7 +87,7 @@ class AntispamMixin:
                 code="spam_timestamp_invalid",
             )
 
-        elapsed = time.time() - rendered_at
+        elapsed = int(time.time()) - rendered_at
         if elapsed < ANTISPAM_MIN_SECONDS:
             raise forms.ValidationError(
                 _("Form submitted too quickly. Please wait a moment and try again."),
