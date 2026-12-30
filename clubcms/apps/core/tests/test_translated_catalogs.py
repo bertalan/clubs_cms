@@ -85,6 +85,11 @@ def test_sentences_are_not_left_in_english(catalog):
 
 def test_spanish_speaks_to_the_reader_as_tu():
     path = LOCALE_DIR / "es" / "LC_MESSAGES" / "django.po"
-    formal = re.compile(r"\b(usted(es)?|inténtelo|introduzca|debe aceptar|está registrado)\b", re.I)
+    formal = re.compile(
+        r"\b(usted(es)?|inténtelo|introduzca|debe aceptar|está registrado|reciba nuestro|"
+        r"active esto|corrija|proponga|mostró interés|se inscribió|donde nació|"
+        r"donde normalmente se encuentra)\b",
+        re.I,
+    )
 
     assert [e.msgstr for e in polib.pofile(str(path)) if formal.search(e.msgstr)] == []

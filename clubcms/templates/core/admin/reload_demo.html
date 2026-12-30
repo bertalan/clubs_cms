@@ -24,9 +24,9 @@
                 <p><strong>{{ status.state.label }}</strong> ({{ status.since|date:"SHORT_DATETIME_FORMAT" }})</p>
                 {% if status.problem %}
                 <p>{{ status.problem.label }}{% if status.data.error %} (<code>{{ status.data.error }}</code>){% endif %}</p>
-                {% if status.data.error %}<p>{% trans "The details are in the log of the worker." %}</p>{% endif %}
+                {% if status.data.error %}<p>{% trans "The details are in the log of the background worker." %}</p>{% endif %}
                 {% elif status.is_active %}
-                <p>{% trans "It takes a few minutes. Until the end, visitors see the site as it was. If this message does not change for a long time, check that the worker is running." %}</p>
+                <p>{% trans "It takes a few minutes. Until the end, visitors see the site as it was. If this message does not change for a long time, check that the background worker is running." %}</p>
                 <p><a href="{% url 'reload_demo' %}">{% trans "Check again now" %}</a></p>
                 {% else %}
                 <p>{% blocktrans trimmed with pages=status.data.pages members=status.data.members photos=status.data.photos %}
@@ -51,8 +51,8 @@
             {% icon name="warning" %}
             <p><strong>{% trans "This replaces the whole site." %}</strong>
             {% trans "Everything in the list below is deleted, also what you wrote yourself. Then the demo is loaded again, in English and Italian. Superusers keep their access." %}</p>
-            <p>{% trans "The demo photos already on the site stay. Old images of membership cards, made by earlier versions, are deleted." %}</p>
-            <p>{% trans "A copy of the database is saved first. If that fails, nothing is deleted. The copy does not contain the image files." %}</p>
+            <p>{% trans "The demo photos already on the site stay. Old images of membership cards, made by earlier versions of the software, are deleted." %}</p>
+            <p>{% trans "A copy of the database is saved first. If that fails, nothing is deleted. The copy does not contain the image files, so deleted images cannot be recovered." %}</p>
         </div>
 
         <table class="listing">

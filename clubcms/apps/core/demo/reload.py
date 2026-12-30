@@ -55,7 +55,7 @@ RUN_LOCK = 7204102
 
 
 class State(models.TextChoices):
-    QUEUED = "queued", _("Waiting for the worker")
+    QUEUED = "queued", _("Waiting for the background worker")
     BACKUP = "backup", _("Saving a copy of the database")
     LOADING = "loading", _("Loading the demo data")
     DONE = "done", _("Finished: the site has new demo data")
@@ -65,8 +65,8 @@ class State(models.TextChoices):
 class Problem(models.TextChoices):
     OFF = "off", _("The demo mode of the site is off, so nothing was changed.")
     LATE = "late", _(
-        "The worker did not start within an hour, so nothing was changed. "
-        "Check that it is running, then try again."
+        "The background worker did not start within an hour, so nothing was "
+        "changed. Check that it is running, then try again."
     )
     BACKUP = "backup", _("The copy of the database failed, so nothing was changed.")
     LOAD = "load", _("The load failed. The site is the same as before.")
