@@ -76,8 +76,9 @@ VULNERABILITY_CHECK = os.environ.get("VULNERABILITY_CHECK", "True").lower() in (
 # or the day from which it is required, such as 2027-02-28. See apps/members/two_step.py.
 STAFF_TWO_STEP = os.environ.get("STAFF_TWO_STEP") or "required"
 
-# Earlier values of SECRET_KEY. It also encrypts the secrets of two-step verification,
-# which stay readable after a change only while the value of before is here.
+# Earlier values of SECRET_KEY. It also encrypts the secrets of two-step verification and
+# the keys of outside services, which stay readable after a change only while the value
+# of before is here.
 SECRET_KEY_FALLBACKS = env_list("SECRET_KEY_FALLBACKS")
 
 # --------------------------------------------------------------------------

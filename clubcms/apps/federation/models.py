@@ -24,6 +24,7 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
+from apps.core.secret_field import SecretField
 from apps.core.seo import dump_json_ld
 from apps.federation.utils import generate_public_key, generate_secret_key, web_address
 from apps.website.blocks import BODY_BLOCKS, FAQBlock, TimelineBlock
@@ -97,7 +98,8 @@ class FederatedClub(models.Model):
         editable=False,
         verbose_name=_("Access key we issued"),
     )
-    inbound_secret = models.CharField(
+    inbound_secret = SecretField(
+        context="apps.federation.partners",
         max_length=128,
         default=generate_secret_key,
         editable=False,
@@ -113,7 +115,8 @@ class FederatedClub(models.Model):
             "it exactly as received."
         ),
     )
-    outbound_secret = models.CharField(
+    outbound_secret = SecretField(
+        context="apps.federation.partners",
         max_length=128,
         blank=True,
         verbose_name=_("Partner's access secret"),

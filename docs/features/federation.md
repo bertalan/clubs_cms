@@ -19,6 +19,11 @@ Each club issues the credentials that the other club uses to read its events, so
 directions are independent. The federation section of the Wagtail admin has a step-by-step
 guide. A partner club works only when it is both approved and active.
 
+The site shows the secret it issues only once, on the page that opens after it creates it.
+If the secret gets lost, staff create a new key and secret on the page of the partner club,
+and the old ones stop working. The database holds the secrets of both directions
+[encrypted](../operations.md#keys-of-outside-services).
+
 | Setting on the partner club | Effect |
 |---|---|
 | Share our events | The partner can read our events |

@@ -31,6 +31,10 @@
         </div>
         {% endif %}
 
+        {% if not available_providers %}
+        <p>{% trans "No way to pay is available at the moment. Try again later, or write to the club." %}</p>
+        {% endif %}
+
         <form method="post">
             {% csrf_token %}
             <div class="page-payment__providers">

@@ -70,11 +70,11 @@ FEDERATED_CLUB_GUIDE = AdminGuide(
                     "without any path), then save."
                 ),
                 _(
-                    "After saving, \"Access we grant to this partner\" shows "
-                    "an access key (pk_…) and an access secret (sk_…). Send "
-                    "both to the partner's administrator, if you can over two "
-                    "channels: the key by email, the secret by phone or "
-                    "encrypted message."
+                    "The next page shows an access key (pk_…) and an access "
+                    "secret (sk_…). Copy them there, because the site does not "
+                    "show the secret again. Send both to the partner's "
+                    "administrator, if you can over two channels: the key by "
+                    "email, the secret by phone or encrypted message."
                 ),
                 _(
                     "The partner does the same on its site and sends you its "

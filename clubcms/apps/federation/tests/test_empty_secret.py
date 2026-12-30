@@ -9,6 +9,7 @@ who knew its (public) key.
 from unittest.mock import patch
 
 import pytest
+from django.test import override_settings
 
 from apps.federation.models import FederatedClub
 from apps.federation.sync.tasks import _post_interest_to_partner, sync_club_events
@@ -23,6 +24,19 @@ class TestApiWithoutSecret(FederationAPIBase):
     def test_request_signed_with_empty_secret_is_rejected(self):
         resp = self.client.get(EVENTS_URL, **signed_headers(self.partner.inbound_key, ""))
         self.assertEqual(resp.status_code, 401)
+
+
+class TestApiWithASecretThatCannotBeRead(FederationAPIBase):
+    """The database holds it encrypted, and the SECRET_KEY of the server has changed."""
+
+    def test_every_request_is_refused(self):
+        key, secret = self.partner.inbound_key, self.partner.inbound_secret
+        self.assertEqual(self.client.get(EVENTS_URL, **signed_headers(key, secret)).status_code, 200)
+
+        with override_settings(SECRET_KEY="a-new-secret-key"):
+            for tried in [secret, ""]:
+                resp = self.client.get(EVENTS_URL, **signed_headers(key, tried))
+                self.assertEqual(resp.status_code, 401)
 
 
 def _club(code, **kwargs):
@@ -44,6 +58,18 @@ def test_sync_without_partner_credential_does_not_call_partner(outbound):
         urlopen.assert_not_called()
     club.refresh_from_db()
     assert club.last_error
+
+
+@pytest.mark.django_db
+def test_sync_with_a_secret_that_cannot_be_read_does_not_call_partner(settings):
+    club = _club("UNREADABLE", outbound_key="pk_x", outbound_secret="sk_x")
+    settings.SECRET_KEY = "a-new-secret-key"
+    with patch("urllib.request.urlopen") as urlopen:
+        with pytest.raises(ValueError):
+            sync_club_events(str(club.pk))
+        _post_interest_to_partner(FederatedClub.objects.get(), "evt-1", {"interested": 1}, "OURS")
+        urlopen.assert_not_called()
+    assert "Missing the partner's access key or secret" in FederatedClub.objects.get().last_error
 
 
 @pytest.mark.django_db

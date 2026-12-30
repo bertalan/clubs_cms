@@ -1623,18 +1623,6 @@ msgstr ""
 "Compila nome, codice club e indirizzo del sito del partner (la radice del "
 "sito, per esempio https://partner.example, senza percorso), poi salva."
 
-#: apps/federation/admin_guides.py:73
-msgid ""
-"After saving, \"Access we grant to this partner\" shows an access key (pk_…)"
-" and an access secret (sk_…). Send both to the partner's administrator, if "
-"you can over two channels: the key by email, the secret by phone or "
-"encrypted message."
-msgstr ""
-"Dopo il salvataggio, \"Accesso che concediamo a questo partner\" mostra una "
-"chiave di accesso (pk_…) e un segreto di accesso (sk_…). Mandali entrambi "
-"all'amministratore del partner, se puoi su due canali: la chiave per email, "
-"il segreto per telefono o con un messaggio cifrato."
-
 #: apps/federation/admin_guides.py:80
 msgid ""
 "The partner does the same on its site and sends you its key and secret: "
@@ -9627,14 +9615,6 @@ msgstr ""
 " l'amministratore del partner. I vecchi valori smettono subito di "
 "funzionare."
 
-#: templates/admin/federation/inbound_credential_panel.html:33
-msgid ""
-"The access key and secret for this partner are created when you save the "
-"club. They will appear here, ready to copy and send."
-msgstr ""
-"La chiave e il segreto di accesso per questo partner vengono creati quando "
-"salvi il club. Li troverai qui, pronti da copiare e inviare."
-
 #: templates/admin/guide_panel.html:7
 msgid "Full guide"
 msgstr "Guida completa"
@@ -12669,6 +12649,103 @@ msgstr "Rinomina la passkey"
 #: templates/mfa/webauthn/edit_form.html:19
 msgid "Save"
 msgstr "Salva"
+
+#: apps/federation/admin_guides.py:73
+msgid ""
+"The next page shows an access key (pk_…) and an access secret (sk_…). Copy "
+"them there, because the site does not show the secret again. Send both to "
+"the partner's administrator, if you can over two channels: the key by email,"
+" the secret by phone or encrypted message."
+msgstr ""
+"La pagina successiva mostra una chiave di accesso (pk_…) e un segreto di "
+"accesso (sk_…). Copiali da lì, perché il sito non mostra più il segreto. "
+"Mandali entrambi all'amministratore del partner, se puoi su due canali: la "
+"chiave per email, il segreto per telefono o con un messaggio cifrato."
+
+#: templates/events/payment_choice.html:35
+msgid ""
+"No way to pay is available at the moment. Try again later, or write to the "
+"club."
+msgstr ""
+"Al momento non è possibile pagare. Riprova più tardi, oppure scrivi al club."
+
+#: templates/admin/core/secret_input.html:9
+msgid ""
+"The key you typed was not saved, because this page has an error. Type it "
+"again."
+msgstr ""
+"La chiave che hai scritto non è stata salvata, perché in questa pagina c'è "
+"un errore. Scrivila di nuovo."
+
+#: templates/admin/core/secret_input.html:15
+msgid ""
+"The site can no longer read the saved key, because the SECRET_KEY of the "
+"server has changed. The service stays off until you type the key again."
+msgstr ""
+"Il sito non riesce più a leggere la chiave salvata, perché la SECRET_KEY del"
+" server è cambiata. Il servizio resta spento finché non scrivi di nuovo la "
+"chiave."
+
+#: templates/admin/core/secret_input.html:18
+#, python-format
+msgid ""
+"A key is saved and ends with %(end)s. Leave the field empty to keep it."
+msgstr ""
+"C'è una chiave salvata, che finisce con %(end)s. Per tenerla lascia vuoto il"
+" campo."
+
+#: templates/admin/core/secret_input.html:20
+msgid "A key is saved. Leave the field empty to keep it."
+msgstr "C'è una chiave salvata. Per tenerla lascia vuoto il campo."
+
+#: templates/admin/core/secret_input.html:27
+msgid "Remove the saved key"
+msgstr "Togli la chiave salvata"
+
+#: apps/federation/views_admin.py:43
+msgid "New access key and secret"
+msgstr "Nuova chiave e nuovo segreto di accesso"
+
+#: templates/admin/federation/new_credential.html:13
+msgid "Copy the secret now: the site does not show it again."
+msgstr "Copia il segreto adesso: il sito non lo mostra più."
+
+#: templates/admin/federation/new_credential.html:32
+msgid "I have copied them: go to the partner club"
+msgstr "Li ho copiati: vai al club partner"
+
+#: templates/admin/federation/inbound_credential_panel.html:5
+msgid "Could not copy: select the value and copy it by hand."
+msgstr "Copia non riuscita: seleziona il valore e copialo a mano."
+
+#: templates/admin/federation/inbound_credential_panel.html:15
+#, python-format
+msgid ""
+"The access secret ends with %(secret_end)s. The site shows it in full only "
+"once, when it creates it. If nobody has it, create a new key and secret."
+msgstr ""
+"Il segreto di accesso finisce con %(secret_end)s. Il sito lo mostra per "
+"intero una volta sola, quando lo crea. Se non ce l'ha nessuno, crea una "
+"nuova chiave e un nuovo segreto."
+
+#: templates/admin/federation/inbound_credential_panel.html:22
+msgid ""
+"The site has no access secret that it can read, for example because the "
+"SECRET_KEY of the server has changed. This partner cannot read our events "
+"until you create a new key and secret and send them."
+msgstr ""
+"Il sito non ha un segreto di accesso che riesca a leggere, per esempio "
+"perché la SECRET_KEY del server è cambiata. Questo partner non può leggere i"
+" nostri eventi finché non crei una nuova chiave e un nuovo segreto e non "
+"glieli mandi."
+
+#: templates/admin/federation/inbound_credential_panel.html:34
+msgid ""
+"The access key and secret for this partner are created when you save the "
+"club. The next page shows them, ready to copy and send."
+msgstr ""
+"La chiave e il segreto di accesso per questo partner vengono creati quando "
+"salvi il club. La pagina successiva li mostra, pronti da copiare e inviare."
 
 #~ msgid "Velocity"
 #~ msgstr "Velocity"

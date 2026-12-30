@@ -1539,14 +1539,6 @@ msgid ""
 "site, e.g. https://partner.example, without any path), then save."
 msgstr ""
 
-#: apps/federation/admin_guides.py:73
-msgid ""
-"After saving, \"Access we grant to this partner\" shows an access key (pk_…)"
-" and an access secret (sk_…). Send both to the partner's administrator, if "
-"you can over two channels: the key by email, the secret by phone or "
-"encrypted message."
-msgstr ""
-
 #: apps/federation/admin_guides.py:80
 msgid ""
 "The partner does the same on its site and sends you its key and secret: "
@@ -8917,12 +8909,6 @@ msgid ""
 "changed. The old values stop working immediately."
 msgstr ""
 
-#: templates/admin/federation/inbound_credential_panel.html:33
-msgid ""
-"The access key and secret for this partner are created when you save the "
-"club. They will appear here, ready to copy and send."
-msgstr ""
-
 #: templates/admin/guide_panel.html:7
 msgid "Full guide"
 msgstr ""
@@ -11799,6 +11785,82 @@ msgstr ""
 
 #: templates/mfa/webauthn/edit_form.html:19
 msgid "Save"
+msgstr ""
+
+#: apps/federation/admin_guides.py:73
+msgid ""
+"The next page shows an access key (pk_…) and an access secret (sk_…). Copy "
+"them there, because the site does not show the secret again. Send both to "
+"the partner's administrator, if you can over two channels: the key by email,"
+" the secret by phone or encrypted message."
+msgstr ""
+
+#: templates/events/payment_choice.html:35
+msgid ""
+"No way to pay is available at the moment. Try again later, or write to the "
+"club."
+msgstr ""
+
+#: templates/admin/core/secret_input.html:9
+msgid ""
+"The key you typed was not saved, because this page has an error. Type it "
+"again."
+msgstr ""
+
+#: templates/admin/core/secret_input.html:15
+msgid ""
+"The site can no longer read the saved key, because the SECRET_KEY of the "
+"server has changed. The service stays off until you type the key again."
+msgstr ""
+
+#: templates/admin/core/secret_input.html:18
+#, python-format
+msgid ""
+"A key is saved and ends with %(end)s. Leave the field empty to keep it."
+msgstr ""
+
+#: templates/admin/core/secret_input.html:20
+msgid "A key is saved. Leave the field empty to keep it."
+msgstr ""
+
+#: templates/admin/core/secret_input.html:27
+msgid "Remove the saved key"
+msgstr ""
+
+#: apps/federation/views_admin.py:43
+msgid "New access key and secret"
+msgstr ""
+
+#: templates/admin/federation/new_credential.html:13
+msgid "Copy the secret now: the site does not show it again."
+msgstr ""
+
+#: templates/admin/federation/new_credential.html:32
+msgid "I have copied them: go to the partner club"
+msgstr ""
+
+#: templates/admin/federation/inbound_credential_panel.html:5
+msgid "Could not copy: select the value and copy it by hand."
+msgstr ""
+
+#: templates/admin/federation/inbound_credential_panel.html:15
+#, python-format
+msgid ""
+"The access secret ends with %(secret_end)s. The site shows it in full only "
+"once, when it creates it. If nobody has it, create a new key and secret."
+msgstr ""
+
+#: templates/admin/federation/inbound_credential_panel.html:22
+msgid ""
+"The site has no access secret that it can read, for example because the "
+"SECRET_KEY of the server has changed. This partner cannot read our events "
+"until you create a new key and secret and send them."
+msgstr ""
+
+#: templates/admin/federation/inbound_credential_panel.html:34
+msgid ""
+"The access key and secret for this partner are created when you save the "
+"club. The next page shows them, ready to copy and send."
 msgstr ""
 
 #~ msgid "Velocity"

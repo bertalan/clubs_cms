@@ -1,6 +1,8 @@
 """
 Admin-only helpers for the partner club edit page.
 
+- show_new_credential: the only page with the secret we issued, right after the site
+  creates it. Then the database holds it encrypted, and no page sends it again.
 - regenerate_inbound: replaces the access credential we issued to the
   partner; the old one stops working at once.
 - test_connection: request to the partner's events endpoint, signed with
@@ -18,8 +20,13 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
+from django.utils.text import capfirst
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
+from django.views.generic import TemplateView
+from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
 from apps.federation.models import FederatedClub
 from apps.federation.sync.tasks import build_events_request
@@ -29,6 +36,37 @@ TEST_TIMEOUT = 10  # seconds
 
 def _edit_url(club):
     return reverse("wagtailsnippets_federation_federatedclub:edit", args=[club.pk])
+
+
+class NewCredentialView(WagtailAdminTemplateMixin, TemplateView):
+    template_name = "admin/federation/new_credential.html"
+    page_title = gettext_lazy("New access key and secret")
+    header_icon = "globe"
+
+    def get_breadcrumbs_items(self):
+        club = self.kwargs["club"]
+        return [
+            *self.breadcrumbs_items,
+            {
+                "url": reverse("wagtailsnippets_federation_federatedclub:list"),
+                "label": capfirst(FederatedClub._meta.verbose_name_plural),
+            },
+            {"url": _edit_url(club), "label": str(club)},
+            {"url": "", "label": self.page_title},
+        ]
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(edit_url=_edit_url(kwargs["club"]), **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs)
+
+
+def show_new_credential(request, club):
+    """The answer to the form that created the credential, not an address of its own."""
+    response = NewCredentialView.as_view()(request, club=club)
+    add_never_cache_headers(response)
+    return response
 
 
 @require_POST
@@ -46,7 +84,7 @@ def regenerate_inbound(request, pk):
         )
         % {"club": club.name},
     )
-    return redirect(_edit_url(club))
+    return show_new_credential(request, club)
 
 
 def _connection_error_message(club, exc):
