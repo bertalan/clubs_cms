@@ -199,6 +199,26 @@ def test_the_club_colours_bring_a_readable_text(site_settings, slug, scheme):
     # A gradient has the same text from the main colour to the accent.
     assert contrast(css["--club-on-primary"], css["--club-accent-band"]) >= TEXT_MINIMUM
     assert lowest_contrast(css["--club-border-control"], pages) >= UI_MINIMUM
+    # Open, removed, about to expire, from another club.
+    for state in ("success", "danger", "warning", "federated"):
+        assert lowest_contrast(css[f"--club-{state}-ink"], pages) >= TEXT_MINIMUM
+    # A theme that is only dark can have a club with a light page, and the other way round.
+    assert css["--club-color-scheme"] == mode
+    assert css["--club-text"] == colours["text_primary"]
+    assert css["--club-text-muted"] == colours["text_muted"]
+
+
+def test_a_state_keeps_its_colour_where_it_can_be_read():
+    theme = registry.installed().themes["velocity"]
+
+    inks = [
+        resolver.ActiveTheme(theme, None, {"surface": page, "surface_alt": page}, False)
+        .scheme_css["--club-success-ink"]
+        for page in ("#FFFFFF", "#0A0A0A")
+    ]
+
+    assert inks[0] == resolver.STATE_INKS["success"][0]
+    assert inks[1] == resolver.STATE_INKS["success"][1]
 
 
 def test_a_new_theme_with_its_own_stylesheet_works(client, site_settings, make_theme):

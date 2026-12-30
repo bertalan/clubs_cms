@@ -39,11 +39,12 @@
   --color-accent-band: var(--club-accent-band, var(--color-accent));
 
   /* What a state is called: open, removed, from another club. The ink writes on the
-     page, the fill goes under white text. They do not follow the colours of the club. */
-  --color-success-ink: #047F38;
-  --color-danger-ink: #D32F2F;
+     page, the fill goes under white text. The club does not choose them, but gets a
+     tone that can be read on its own page. */
+  --color-success-ink: var(--club-success-ink, #047F38);
+  --color-danger-ink: var(--club-danger-ink, #D32F2F);
   --color-danger-fill: #D32F2F;
-  --color-federated-ink: #A65200;
+  --color-federated-ink: var(--club-federated-ink, #A65200);
 
   /* Status / feedback palette */
   --color-success-bg: #ecfdf5;
@@ -915,9 +916,9 @@ h4, .h4 {
 .dark-mode {
   color-scheme: dark;
   --color-border-control: var(--club-border-control, rgba(255, 255, 255, 0.5));
-  --color-success-ink: #22C55E;
-  --color-danger-ink: #F87171;
-  --color-federated-ink: #FFB74D;
+  --color-success-ink: var(--club-success-ink, #22C55E);
+  --color-danger-ink: var(--club-danger-ink, #F87171);
+  --color-federated-ink: var(--club-federated-ink, #FFB74D);
 }
 
 /* --------------------------------------------------------------------------

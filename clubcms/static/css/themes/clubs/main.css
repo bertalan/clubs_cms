@@ -22,9 +22,9 @@
   --color-border: rgba(255, 255, 255, 0.1);
   --color-border-control: var(--club-border-control, rgba(255, 255, 255, 0.38));
   --color-focus-ring: #E84656;
-  --color-success-ink: #22C55E;
-  --color-danger-ink: #F87171;
-  --color-federated-ink: #FFB74D;
+  --color-success-ink: var(--club-success-ink, #22C55E);
+  --color-danger-ink: var(--club-danger-ink, #F87171);
+  --color-federated-ink: var(--club-federated-ink, #FFB74D);
 
   /* What is written on each colour, and the colour as it writes on the page */
   --color-on-primary: var(--club-on-primary, #FFFFFF);

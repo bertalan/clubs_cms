@@ -22,9 +22,9 @@
   --color-border: rgba(45, 59, 45, 0.4);
   --color-border-control: var(--club-border-control, rgba(45, 59, 45, 0.65));
   --color-surface-muted: #FAF7F2;
-  --color-success-ink: #016F30;
-  --color-danger-ink: #B91C1C;
-  --color-federated-ink: #944A06;
+  --color-success-ink: var(--club-success-ink, #016F30);
+  --color-danger-ink: var(--club-danger-ink, #B91C1C);
+  --color-federated-ink: var(--club-federated-ink, #944A06);
   --color-focus-ring: #AB4201;
   --focus-halo: 0 0 0 2px #FFFFFF;
 
@@ -1781,9 +1781,9 @@ a:hover {
   --color-text-muted: #A8A393;
   --color-border: rgba(255, 255, 255, 0.2);
   --color-border-control: var(--club-border-control, rgba(255, 255, 255, 0.39));
-  --color-success-ink: #22C55E;
-  --color-danger-ink: #F87171;
-  --color-federated-ink: #FFB74D;
+  --color-success-ink: var(--club-success-ink, #22C55E);
+  --color-danger-ink: var(--club-danger-ink, #F87171);
+  --color-federated-ink: var(--club-federated-ink, #FFB74D);
   --color-focus-ring: #F2C94C;
 
   --color-primary-ink: var(--club-primary-ink, #E0DDD5);
