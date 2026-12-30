@@ -63,6 +63,7 @@
                 {% endif %}
             </div>
 
+            {% if request.user.can_see_directory %}
             <footer class="page-profile__footer">
                 <a href="{% routablepageurl page 'directory' %}" class="btn btn--secondary">
                     <svg class="btn__icon" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -71,6 +72,7 @@
                     {% trans "Back to Directory" %}
                 </a>
             </footer>
+            {% endif %}
         </article>
     </div>
 </section>

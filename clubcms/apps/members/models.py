@@ -221,7 +221,7 @@ class ClubUser(AbstractUser):
         verbose_name=_("Show in member directory"),
         help_text=_(
             "If on, the member appears in the member directory, "
-            "which only logged-in users can see."
+            "which only active members and staff can see."
         ),
     )
     public_profile = models.BooleanField(
@@ -417,6 +417,10 @@ class ClubUser(AbstractUser):
         if self.card_status != "active":
             return False
         return self.membership_expiry >= timezone.localdate()
+
+    @property
+    def can_see_directory(self):
+        return self.is_active_member or self.is_staff
 
     @property
     def is_expired(self):
@@ -711,7 +715,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
         /privacy/               — privacy settings (login required)
         /notifications/         — notification preferences (login required)
         /aid/                   — mutual-aid availability (login required)
-        /directory/             — member directory (login required)
+        /directory/             — member directory (active members and staff)
         /membership-request/<id>/ — request a product (login required)
         /membership-requests/   — user's request history (login required)
         /<profile_code>/        — public profile (public)
@@ -988,6 +992,11 @@ class MembersAreaPage(RoutablePageMixin, Page):
         redir = self._login_required(request)
         if redir:
             return redir
+
+        if not request.user.can_see_directory:
+            response = self.render(request, template="account/directory_closed.html")
+            response.status_code = 403
+            return response
 
         from django.core.paginator import Paginator
 
