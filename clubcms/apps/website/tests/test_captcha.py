@@ -264,14 +264,20 @@ def test_without_a_verdict_the_visitor_goes_on(form, provider, service, caplog, 
     assert VISITOR not in caplog.text and SECRET not in caplog.text
 
 
+TOO_FAST = object()
+
+
 @pytest.mark.parametrize(
     "changes",
-    [{"website": "https://spam.example"}, {"form_ts": str(int(time.time()) + 60)}, {"email": "x"}],
+    [{"website": "https://spam.example"}, {"form_ts": TOO_FAST}, {"email": "x"}],
     ids=["bot", "too-fast", "mistake"],
 )
 def test_the_other_protections_come_first(form, provider, service, changes):
     """The answer of a visitor is valid only once: a mistake must not use it up."""
     service.answer(httpx.ConnectError("no route"))
+    if changes.get("form_ts") is TOO_FAST:
+        # Read the clock here: the parameters are built when the run starts.
+        changes = {"form_ts": str(int(time.time()))}
 
     form.send(**changes)
 

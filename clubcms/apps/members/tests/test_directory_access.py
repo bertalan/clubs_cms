@@ -30,6 +30,8 @@ def listed():
         show_in_directory=True,
         show_real_name_to_members=True,
         public_profile=True,
+        card_status="active",
+        membership_expiry=TODAY + timedelta(days=99),
     )
 
 
@@ -99,3 +101,21 @@ def test_only_who_can_open_the_directory_gets_the_links(
     for user, links in ((inactive_user, 0), (active_member, 2), (staff_user, 2)):
         client.force_login(user)
         assert client.get(profile).text.count(link) == links  # menu and profile
+
+
+@pytest.mark.parametrize("fields", OUTSIDERS.values(), ids=OUTSIDERS)
+def test_who_is_not_an_active_member_is_not_listed(
+    client, area, listed, staff_user, fields
+):
+    member = ClubUserFactory(display_name="Old Rider", show_in_directory=True, **fields)
+
+    text = directory(client, area, staff_user).text
+    assert "Night Rider" in text
+    assert "Old Rider" not in text
+
+    # The choice is kept: a renewal brings the member back.
+    member.card_status = "active"
+    member.membership_expiry = TODAY
+    member.save()
+
+    assert "Old Rider" in directory(client, area, staff_user).text

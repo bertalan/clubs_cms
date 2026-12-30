@@ -36,7 +36,7 @@ Three choices in the member's privacy settings, all off by default:
 
 | Choice | Effect when on |
 |---|---|
-| Member directory | Active members and staff find the member in the directory: visible name, photo, city, member since |
+| Member directory | Active members and staff find the member in the directory: visible name, photo, city, member since. A member whose card is expired or suspended is not listed until the renewal |
 | Public profile | Anyone can open the profile page: visible name, city and province, bio, member since, active membership |
 | Real name | Active members see the full name in place of the display name |
 
