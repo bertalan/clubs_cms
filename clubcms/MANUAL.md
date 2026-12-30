@@ -546,7 +546,7 @@ Each fixture contains:
 - 5 demo members with mutual-aid profiles
 - Federation: 3 partner clubs, external events, interests, comments
 - Notifications, contributions, comments, reactions
-- 21 demo images (downloaded from LoremFlickr on first load)
+- 21 demo images (downloaded from LoremFlickr on the first load; later loads use them again, and if the service refuses the pages have no photos)
 
 All slugs and URLs are native to the fixture language
 (e.g. `/en/news/` vs `/it/notizie/`).

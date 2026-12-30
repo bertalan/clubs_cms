@@ -1,6 +1,8 @@
 """``load_demo --flush`` deletes the site: without --apply it only says so."""
 
 import re
+import sqlite3
+from contextlib import closing
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -63,8 +65,11 @@ def test_the_list_has_the_rows_that_the_flush_deletes(site):
     output = load_demo("--flush")
     before = rows()
 
-    loader = DemoLoader(Path(settings.BASE_DIR), StringIO(), None)
-    loader._flush()
+    path = Path(settings.BASE_DIR) / "fixtures" / "demo" / "demo_en.sqlite3"
+    loader = DemoLoader(path, StringIO(), None)
+    with closing(sqlite3.connect(path)) as loader.conn:
+        loader.conn.row_factory = sqlite3.Row
+        loader._flush()
 
     after = rows()
     listed = {name: int(count) for count, name in re.findall(r"^ +(\d+)  (\w+\.\w+)$", output, re.M)}
