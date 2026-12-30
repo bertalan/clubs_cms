@@ -75,6 +75,8 @@ To report a vulnerability, follow [SECURITY.md](SECURITY.md) and do not open an 
 
 ## Licence
 
-ClubCMS is released under the [MIT licence](LICENSE).
+The code of ClubCMS is released under the [MIT licence](LICENSE).
+
+The licence does not cover the photos of the demo. Each one has its own, public domain or Creative Commons Attribution: [credits.csv](clubcms/apps/core/demo/photos/credits.csv) has the authors, the licences and what was changed. If you use a photo with an Attribution licence, name its author. The portraits of the members are drawings made for the project, under the MIT licence.
 
 For hosting, support and custom development: <https://betabi.it>.

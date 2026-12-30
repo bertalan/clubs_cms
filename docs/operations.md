@@ -183,9 +183,8 @@ python manage.py reload_demo --apply    # does it at once, without the worker
 What happens, one reload at a time:
 
 1. A copy of the database goes to `backups/` inside `PRIVATE_MEDIA_ROOT`. If it fails, nothing is deleted. The copy needs `pg_dump`, which is in the Docker image; without Docker it must be in the `PATH` of the worker, in the version of the server or a newer one. Only the last three copies stay.
-2. The photos that are not on the site yet are downloaded, for at most 5 minutes. The service often refuses: the demo then has fewer photos, and the page says how many are missing.
-3. The content is deleted and loaded again in English and Italian, in one database transaction. Visitors see the old site until the end. If anything fails, the database goes back to the old site by itself, without the copy.
-4. The domain is written again as `configure_sites` does, and the indexes are rebuilt. Old images of membership cards are deleted and the cache is cleared.
+2. The content is deleted and loaded again in English and Italian, in one database transaction. Visitors see the old site until the end. If anything fails, the database goes back to the old site by itself, without the copy. The demo photos already on the site stay, unless the software has newer ones: then they replace them. Images that people uploaded stay.
+3. The domain is written again as `configure_sites` does, and the indexes are rebuilt. Old images of membership cards are deleted and the cache is cleared.
 
 Superusers keep their access. The accounts of the demo members are made again, with the password in `DEMO_MEMBER_PASSWORD` if the worker has it. Nobody receives newsletters or notifications about the demo content.
 
@@ -198,7 +197,7 @@ docker compose -f docker-compose.prod.yml cp \
     web:/app/private_media/backups/demo_reload_DATE.sql.gz backups/
 ```
 
-The copy does not have the image files. The demo photos stay on the site during a reload, so they are still there after a restore.
+The copy does not have the image files. If the reload replaced demo photos, the old files are gone and after a restore those images are broken. `python manage.py load_demo --lang en --apply`, without `--flush`, gives them the new photos. It also adds the demo pages that are missing.
 
 ## Backup and restore
 
