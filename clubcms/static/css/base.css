@@ -9,6 +9,9 @@
    -------------------------------------------------------------------------- */
 :root {
   --color-border: rgba(0, 0, 0, 0.35);
+  /* --color-border is for cards and dividers and can be light. The border of a field,
+     or of a card that is one link, says where to click: 3:1 on both page backgrounds. */
+  --color-border-control: var(--club-border-control, rgba(0, 0, 0, 0.5));
   --radius-sm: 4px;
   --radius-md: 8px;
 
@@ -24,8 +27,23 @@
   --color-accent-ink: var(--club-accent-ink, var(--color-accent));
   --color-link: var(--color-accent-ink);
   --color-link-hover: var(--color-secondary-ink);
-  /* For the buttons that are white in both modes */
+  /* Over a photo, under white text */
+  --color-photo-veil: var(--club-photo-veil, var(--color-primary));
+  /* For what is white or cream in both modes */
   --color-primary-on-white: var(--club-primary-on-white, var(--color-primary));
+  /* For the header and the footer, which have the main colour of the club behind them */
+  --color-secondary-on-primary: var(--club-secondary-on-primary, var(--color-secondary));
+  --color-accent-on-primary: var(--club-accent-on-primary, var(--color-accent));
+  /* The accent as the end of a gradient that starts from the main colour: the text on
+     it is --color-on-primary from one side to the other */
+  --color-accent-band: var(--club-accent-band, var(--color-accent));
+
+  /* What a state is called: open, removed, from another club. The ink writes on the
+     page, the fill goes under white text. They do not follow the colours of the club. */
+  --color-success-ink: #047F38;
+  --color-danger-ink: #D32F2F;
+  --color-danger-fill: #D32F2F;
+  --color-federated-ink: #A65200;
 
   /* Status / feedback palette */
   --color-success-bg: #ecfdf5;
@@ -88,6 +106,15 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* A field that no other rule draws. The browser draws the boxes to tick and the files. */
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="submit"], [type="button"]),
+  select,
+  textarea
+) {
+  border: 2px solid var(--color-border-control);
 }
 
 input,
@@ -296,6 +323,15 @@ table {
 .block-section__bg-image ~ .container :is(p, li) a,
 .block-section__bg-image ~ .container :is(p, li) a:hover {
   color: inherit;
+}
+
+.block-cta[data-style="gradient"] .block-cta__title,
+section.block-cta .block-cta__text p {
+  color: inherit;
+}
+
+.block-section[data-bg="primary"] {
+  --color-focus-ring: var(--color-on-primary);
 }
 
 /* A call to action with a photo, in any style: the photo fills it, with a dark layer
@@ -878,6 +914,10 @@ h4, .h4 {
 
 .dark-mode {
   color-scheme: dark;
+  --color-border-control: var(--club-border-control, rgba(255, 255, 255, 0.5));
+  --color-success-ink: #22C55E;
+  --color-danger-ink: #F87171;
+  --color-federated-ink: #FFB74D;
 }
 
 /* --------------------------------------------------------------------------
@@ -1165,7 +1205,7 @@ h4, .h4 {
 
 .site-nav__search-input {
   padding: 0.4rem 0.65rem;
-  border: 1px solid var(--color-border, #ccc);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-sm, 4px);
   font-size: 0.85rem;
   width: 200px;
@@ -1203,7 +1243,7 @@ h4, .h4 {
 /* Dark mode */
 .dark-mode .site-nav__search-input {
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--color-border-control);
   color: #fff;
 }
 
@@ -2061,7 +2101,7 @@ h4, .h4 {
 .partner-card__initial {
   font-size: 4rem;
   font-weight: 900;
-  color: rgba(255,255,255,0.85);
+  color: var(--partner-ink, var(--color-on-primary));
   text-shadow: 3px 3px 0 rgba(0,0,0,0.2);
   letter-spacing: -0.05em;
   line-height: 1;
@@ -2113,7 +2153,7 @@ h4, .h4 {
   left: 0;
   right: 0;
   padding: 0.35rem 0.75rem;
-  background: linear-gradient(transparent, rgba(0,0,0,0.7));
+  background: rgba(0, 0, 0, 0.6);
   color: #fff;
   font-size: 0.7rem;
   font-weight: 700;
@@ -2536,12 +2576,13 @@ h4, .h4 {
 }
 
 .interest-section__btn--remove {
-  border-color: #ef4444;
-  color: #ef4444;
+  border-color: var(--color-danger-ink);
+  color: var(--color-danger-ink);
 }
 
 .interest-section__btn--remove:hover {
-  background: #ef4444;
+  border-color: var(--color-danger-fill);
+  background: var(--color-danger-fill);
   color: #fff;
 }
 
@@ -2596,7 +2637,7 @@ h4, .h4 {
 .comments-section__delete-btn {
   background: none;
   border: none;
-  color: #ef4444;
+  color: var(--color-danger-ink);
   font-size: 0.75rem;
   cursor: pointer;
   padding: 0;
@@ -2795,7 +2836,7 @@ h4, .h4 {
   width: 100%;
   padding: 0.875rem 1rem;
   background: var(--color-surface-alt, #fff);
-  border: 1px solid var(--color-border, rgba(128, 128, 128, 0.25));
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-sm, 4px);
   color: var(--color-text-primary, #111);
   font-size: 1rem;
@@ -3561,7 +3602,7 @@ h4, .h4 {
 }
 
 .page-event-detail__status[data-status="open"] {
-  color: #22C55E;
+  color: var(--color-success-ink);
   font-weight: 600;
 }
 
@@ -3825,7 +3866,7 @@ h4, .h4 {
 }
 
 .register-pricing__row--discount {
-  color: #22C55E;
+  color: var(--color-success-ink);
 }
 
 .register-pricing__row--total {
@@ -3865,7 +3906,7 @@ h4, .h4 {
 }
 
 .form-required {
-  color: #EF4444;
+  color: var(--color-danger-ink);
   font-weight: 700;
 }
 
@@ -4006,7 +4047,7 @@ h4, .h4 {
 .form-errors li {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #EF4444;
+  color: var(--color-danger-ink);
 }
 
 .form-group--error .form-input,
@@ -4015,7 +4056,7 @@ h4, .h4 {
 .form-group--error input,
 .form-group--error select,
 .form-group--error textarea {
-  border-color: #d32f2f;
+  border-color: var(--color-danger-ink);
 }
 
 /* --- Alert banners --- */
@@ -4095,7 +4136,7 @@ h4, .h4 {
   width: 100%;
   padding: 0.85rem 1rem;
   font-size: 1rem;
-  border: 2px solid var(--color-border, rgba(0, 0, 0, 0.35));
+  border: 2px solid var(--color-border-control);
   border-radius: var(--radius-sm, 4px);
   background: var(--color-surface-alt, #fff);
   color: var(--color-text-primary, #111);
@@ -4175,7 +4216,7 @@ h4, .h4 {
 .dark-mode .form-select,
 .dark-mode .form-textarea {
   background: var(--color-surface-alt, #1a1a1a);
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--color-border-control);
   color: var(--color-text-primary, #e5e5e5);
 }
 .dark-mode .auth-card input:focus,
@@ -4433,7 +4474,7 @@ h4, .h4 {
   color: var(--color-text-primary, #111);
 }
 .form-group .required {
-  color: #d32f2f;
+  color: var(--color-danger-ink);
   margin-left: 0.125rem;
 }
 .form-input,
@@ -4441,7 +4482,7 @@ h4, .h4 {
 .form-textarea {
   width: 100%;
   padding: 0.625rem 0.75rem;
-  border: 2px solid var(--color-border, rgba(0, 0, 0, 0.35));
+  border: 2px solid var(--color-border-control);
   border-radius: var(--radius-sm, 4px);
   background: var(--color-surface-alt, #fff);
   color: var(--color-text-primary, #111);
@@ -4472,13 +4513,13 @@ h4, .h4 {
   display: block;
   margin-top: 0.25rem;
   font-size: 0.8125rem;
-  color: #d32f2f;
+  color: var(--color-danger-ink);
   font-weight: 500;
 }
 .has-error .form-input,
 .has-error .form-select,
 .has-error .form-textarea {
-  border-color: #d32f2f;
+  border-color: var(--color-danger-ink);
 }
 
 /* Photos that wait for an answer, next to a file input */
@@ -4514,7 +4555,7 @@ h4, .h4 {
 .auth-card textarea {
   width: 100%;
   padding: 0.625rem 0.75rem;
-  border: 2px solid var(--color-border, rgba(0, 0, 0, 0.35));
+  border: 2px solid var(--color-border-control);
   border-radius: var(--radius-sm, 4px);
   background: var(--color-surface-alt, #fff);
   color: var(--color-text-primary, #111);
@@ -5657,7 +5698,7 @@ h4, .h4 {
   align-items: center;
   text-align: center;
   padding: 2rem 1.5rem;
-  border: 2px solid var(--color-surface-alt, #e5e7eb);
+  border: 2px solid var(--color-border-control);
   border-radius: 12px;
   background: var(--color-surface, #fff);
   color: var(--color-text-primary, #1a1a2e);
@@ -5667,7 +5708,7 @@ h4, .h4 {
 
 .submit-type-card:hover,
 .submit-type-card:focus-visible {
-  border-color: var(--color-primary, #c0392b);
+  border-color: var(--color-primary-ink);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
   transform: translateY(-2px);
 }
@@ -5702,12 +5743,6 @@ h4, .h4 {
 
 .dark-mode .submit-type-card {
   background: var(--color-surface, #1e1e2e);
-  border-color: var(--color-surface-alt, #333);
-}
-
-.dark-mode .submit-type-card:hover,
-.dark-mode .submit-type-card:focus-visible {
-  border-color: var(--color-primary, #e74c3c);
 }
 
 /* Contribution form */
@@ -5772,7 +5807,7 @@ h4, .h4 {
 
 .dark-mode .contribution-card {
   background: var(--color-surface, rgba(255, 255, 255, 0.05));
-  border-color: rgba(255, 255, 255, 0.1);
+  border-color: var(--color-border-control);
 }
 
 .dark-mode .contribution-card__title {
@@ -6852,12 +6887,11 @@ h4, .h4 {
 .dark-mode .interest-section__btn {
   border-color: rgba(255,255,255,0.15);
 }
-.dark-mode .comments-section__delete-btn {
-  color: #f87171;
-}
 .dark-mode .interest-section__btn--remove {
-  border-color: #f87171;
-  color: #f87171;
+  border-color: var(--color-danger-ink);
+}
+.dark-mode .interest-section__btn--remove:hover {
+  border-color: var(--color-danger-fill);
 }
 
 @media (max-width: 480px) {
@@ -7185,7 +7219,7 @@ h4, .h4 {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #f57c00;
+  color: var(--color-federated-ink);
   background: rgba(245,124,0,0.1);
   padding: 0.125rem 0.5rem;
   border-radius: 9999px;
@@ -7427,7 +7461,7 @@ h4, .h4 {
   font-size: 0.6875rem;
   font-weight: 600;
   text-transform: uppercase;
-  color: #f57c00;
+  color: #A65200;
   background: rgba(245,124,0,0.1);
   padding: 0.0625rem 0.375rem;
   border-radius: 9999px;
@@ -7548,7 +7582,7 @@ h4, .h4 {
   display: flex;
   flex-direction: column;
   background: var(--color-surface-alt);
-  border: 1px solid rgba(128, 128, 128, 0.15);
+  border: 1px solid var(--color-border-control);
   border-radius: 8px;
   overflow: hidden;
   transition: all 0.3s ease;
@@ -7932,7 +7966,7 @@ h4, .h4 {
 }
 
 .page-route-detail__difficulty[data-level="easy"] {
-  color: #22C55E;
+  color: var(--color-success-ink);
   font-weight: 600;
 }
 .page-route-detail__difficulty[data-level="medium"] {
@@ -7940,7 +7974,7 @@ h4, .h4 {
   font-weight: 600;
 }
 .page-route-detail__difficulty[data-level="hard"] {
-  color: #EF4444;
+  color: var(--color-danger-ink);
   font-weight: 600;
 }
 
