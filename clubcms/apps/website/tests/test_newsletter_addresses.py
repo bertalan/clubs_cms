@@ -133,21 +133,66 @@ def test_two_spellings_become_the_oldest_subscription(migrate):
     assert not bob.categories.exists()
 
 
-@pytest.mark.parametrize("inactive", ["Ada@example.org", "ada@example.org"])
-def test_who_left_with_one_spelling_stays_out(migrate, inactive):
-    """Also if the other spelling subscribed later."""
-    left = timezone.now() - timedelta(days=3)
+def _days_ago(days):
+    return days and timezone.now() - timedelta(days=days)
+
+
+# For each spelling: when it subscribed and when it left, in days. "?" is a row that left
+# without a date, for example turned off in the admin.
+@pytest.mark.parametrize(
+    "rows, active",
+    [
+        ([(300, 200), (30, None)], True),
+        ([(300, None), (250, 200)], False),
+        ([(300, None), (250, 200), (30, None)], True),
+        ([(300, 20), (30, None)], False),
+        ([(300, "?"), (30, None)], False),
+        ([(300, 200), (150, 100)], False),
+    ],
+    ids=["came back", "left", "came back again", "left later", "no date", "left twice"],
+)
+def test_the_latest_choice_counts(migrate, rows, active):
+    """Without a date that tells, the address stays out."""
+    spellings = ["Ada@example.org", "ada@example.org", "ADA@example.org"]
 
     def prepare():
-        for days, email in ((9, "Ada@example.org"), (1, "ada@example.org")):
-            fields = {"is_active": False, "unsubscribed_at": left} if email == inactive else {}
-            _subscription(email, days=days, **fields)
+        for email, (joined, left) in zip(spellings, rows):
+            _subscription(
+                email,
+                days=joined,
+                is_active=left is None,
+                unsubscribed_at=None if left == "?" else _days_ago(left),
+            )
 
     migrate(prepare)
 
     subscription = NewsletterSubscription.objects.get()
-    assert not subscription.is_active
-    assert subscription.unsubscribed_at == left
+    assert subscription.is_active == active
+    if active:
+        assert subscription.unsubscribed_at is None
+        # The row of the choice that counts, with its date.
+        assert (timezone.now() - subscription.subscribed_at).days == 30
+    else:
+        dates = [left for _joined, left in rows if isinstance(left, int)]
+        expected = min(dates, default=None)
+        found = subscription.unsubscribed_at
+        assert (found and (timezone.now() - found).days) == expected
+
+
+def test_who_came_back_keeps_only_the_new_categories(migrate):
+    news, events = (
+        NewsletterCategory.objects.create(name=name, slug=name) for name in ("news", "events")
+    )
+
+    def prepare():
+        _subscription(
+            "Ada@example.org", days=300, is_active=False, unsubscribed_at=_days_ago(200)
+        ).categories.add(news)
+        _subscription("ada@example.org", days=30).categories.add(events)
+
+    migrate(prepare)
+
+    assert [c.slug for c in NewsletterSubscription.objects.get().categories.all()] == ["events"]
 
 
 def test_a_newsletter_that_arrived_is_not_sent_again(migrate):
