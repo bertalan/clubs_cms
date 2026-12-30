@@ -81,6 +81,7 @@ if DEMO_SITE:
     FILE_UPLOAD_HANDLERS = ["apps.core.demo.uploads.DemoUploadHandler"]
     WAGTAILIMAGES_MAX_UPLOAD_SIZE = DEMO_PHOTO_MAX_MB * 1024 * 1024
     WAGTAILDOCS_DOCUMENT_FORM_BASE = "apps.core.demo.forms.DocumentForm"
+    WAGTAIL_PASSWORD_RESET_ENABLED = False  # the email would never arrive
 
 # Once a week the worker asks a public database, OSV, if the installed libraries have
 # known vulnerabilities. Only the names and the versions of the libraries leave the site.

@@ -15,6 +15,7 @@ from django.urls import reverse
 from django_q.models import Schedule
 
 from apps.core import vulnerabilities
+from apps.core.mail import SuperuserEmail
 from apps.core.models import LibraryVulnerability
 from apps.core.schedules import JOBS, sync_schedules
 from apps.factories import ClubUserFactory
@@ -244,11 +245,11 @@ def test_an_email_that_does_not_leave_is_sent_the_week_after(
 ):
     database.add(record("GHSA-1", "CVE-2026-1"))
 
-    def refuse(*args, **kwargs):
+    def refuse(message):
         raise OSError("secret-host refused")
 
     with monkeypatch.context() as patch:
-        patch.setattr(vulnerabilities, "send_mail", refuse)
+        patch.setattr(SuperuserEmail, "send", refuse)
         check()
     assert stored()  # the notice in the admin is there
     assert "OSError" in caplog.text

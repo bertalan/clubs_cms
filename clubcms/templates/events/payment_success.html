@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailroutablepage_tags %}
 
 {% block title %}{% if payment_verified %}{% trans "Payment Confirmed" %}{% else %}{% trans "Payment Processing" %}{% endif %} — {{ event.title }} | {{ block.super }}{% endblock %}
 {% block body_class %}page-payment{% endblock %}
@@ -17,7 +17,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
             </svg>
-            <p>{% trans "Your payment has arrived, but your registration is cancelled or on the waiting list, so you have no place at this event. The club knows about the payment and will contact you." %}</p>
+            <p>{% trans "Your payment has arrived, but your registration is cancelled or on the waiting list, so you have no place at this event. The club knows about the payment and will contact you." %} {% email_note %}</p>
         </div>
         {% elif payment_verified %}
         <div class="alert alert-success page-payment__alert" role="status">
@@ -31,7 +31,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
             </svg>
-            <p>{% trans "Your payment is being processed. You will receive a confirmation shortly." %}</p>
+            <p>{% trans "Your payment is being processed. You will receive a confirmation shortly." %} {% email_note %}</p>
         </div>
         {% endif %}
 

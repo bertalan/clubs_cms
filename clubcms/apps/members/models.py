@@ -1081,10 +1081,10 @@ class MembersAreaPage(RoutablePageMixin, Page):
             )
             messages.success(
                 request,
-                _(
+                with_email_note(_(
                     "Your membership request has been submitted! "
                     "The club will contact you shortly."
-                ),
+                )),
             )
             return redirect(card_url)
 

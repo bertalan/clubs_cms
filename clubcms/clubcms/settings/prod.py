@@ -50,6 +50,8 @@ STORAGES = {
 # --------------------------------------------------------------------------
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+if DEMO_SITE:  # noqa: F405
+    EMAIL_BACKEND = "apps.core.mail.DemoSiteBackend"
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = True
