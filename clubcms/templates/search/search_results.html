@@ -125,7 +125,7 @@
         <div class="search-results">
             {% for item in results %}
             {% with item_type=item|default:"" %}
-            <article class="search-result {% if item.start_date %}search-result--event{% elif item.event_name %}search-result--external{% endif %}">
+            <article class="search-result {% if item.event_name %}search-result--external{% elif item.start_date %}search-result--event{% endif %}">
                 {# Distance badge for geo results #}
                 {% if item.distance_km is not None %}
                 <span class="search-result__distance">
@@ -134,13 +134,13 @@
                 {% endif %}
 
                 {# Result type indicator - with specific styling per type #}
-                {% if item.start_date %}
-                    <span class="search-result__type search-result__type--event">
-                        <span aria-hidden="true">📅</span> {% trans "Event" %}
-                    </span>
-                {% elif item.event_name %}
+                {% if item.event_name %}
                     <span class="search-result__type search-result__type--external">
                         <span aria-hidden="true">🌐</span> {% trans "Partner Event" %}
+                    </span>
+                {% elif item.start_date %}
+                    <span class="search-result__type search-result__type--event">
+                        <span aria-hidden="true">📅</span> {% trans "Event" %}
                     </span>
                 {% else %}
                     <span class="search-result__type search-result__type--page">
@@ -153,6 +153,13 @@
                     <h2 class="search-result__title">
                         <a href="{% pageurl item %}">{{ item.title }}</a>
                     </h2>
+                {% elif item.page_url %}
+                    <h2 class="search-result__title">
+                        <a href="{{ item.page_url }}"{% if not user.is_authenticated %} aria-describedby="account-{{ item.pk }}"{% endif %}>{{ item.event_name }}</a>
+                    </h2>
+                    {% if not user.is_authenticated %}
+                    <p class="search-result__note" id="account-{{ item.pk }}">{% trans "You need an account to open this event." %}</p>
+                    {% endif %}
                 {% elif item.detail_url %}
                     <h2 class="search-result__title">
                         <a href="{{ item.detail_url }}" target="_blank" rel="noopener">
@@ -160,6 +167,8 @@
                             <span class="search-result__external" aria-label="{% trans 'External link' %}">↗</span>
                         </a>
                     </h2>
+                {% elif item.event_name %}
+                    <h2 class="search-result__title">{{ item.event_name }}</h2>
                 {% endif %}
 
                 {# Snippet / excerpt #}
