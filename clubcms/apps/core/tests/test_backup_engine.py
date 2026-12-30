@@ -208,12 +208,12 @@ def test_a_tenth_of_the_disk_is_not_for_the_copies(tmp_path, monkeypatch, total,
 @pytest.mark.parametrize("name", ["cloud", "local"])
 def test_a_full_disk_stops_before_anything_is_written(request, monkeypatch, name):
     """A copy that leaves needs only the room of the database, one that stays much more."""
-    store = request.getfixturevalue(name)
+    place = request.getfixturevalue(name)
     free = {"cloud": 500 * MB, "local": 10 * GB}[name]
     monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(100 * GB, 0, free))
 
-    assert problem_of(make, store) == Problem.DISK
-    assert store.sizes() == {}
+    assert problem_of(make, place) == Problem.DISK
+    assert place.sizes() == {}
     assert work_folders() == []
 
 
