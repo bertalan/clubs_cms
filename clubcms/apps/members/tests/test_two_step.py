@@ -317,6 +317,64 @@ def wagtail_editor():
     return user
 
 
+# ── The functions of the staff on the public pages ─────────────────────────
+
+
+@pytest.fixture
+def staff_pages():
+    """The pages with data of others that open to the staff, and a photo on hold."""
+    from wagtail.models import Page
+
+    from apps.website.models import GalleryPage
+
+    home = Page.objects.get(depth=2)
+    gallery = home.add_child(instance=GalleryPage(title="Gallery", slug="gallery"))
+    return {
+        "queue": gallery.url + gallery.reverse_subpage("moderation_queue"),
+        "approve": gallery.url + gallery.reverse_subpage("approve_photo", kwargs={"pk": 1}),
+        "reject": gallery.url + gallery.reverse_subpage("reject_photo", kwargs={"pk": 1}),
+        "verify": reverse("website:verify_member"),
+    }
+
+
+@pytest.mark.parametrize("name", ["queue", "approve", "reject", "verify"])
+def test_the_staff_pages_of_the_site_need_it_too(client, boss, staff_pages, name):
+    client.force_login(boss)
+    send = client.post if name in ("approve", "reject") else client.get
+    back = staff_pages["queue" if name in ("approve", "reject") else name]
+
+    assert send(staff_pages[name]).url == reverse("mfa_index")
+    assert client.session[two_step.NEXT] == back
+
+    turn_on(boss)
+    assert send(staff_pages[name]).url.startswith(reverse("mfa_reauthenticate"))
+
+
+def test_a_photo_on_hold_needs_it_too(client, boss, photo_on_hold):
+    client.force_login(boss)
+    assert client.get(photo_on_hold).url == reverse("mfa_index")
+
+    enter(client, boss)
+    assert client.get(photo_on_hold).status_code == 200
+
+
+@pytest.fixture
+def photo_on_hold(ada):
+    from io import BytesIO
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    from apps.website.models.uploads import PhotoUpload
+
+    data = BytesIO()
+    Image.new("RGB", (4, 4)).save(data, format="JPEG")
+    upload = PhotoUpload.objects.create(
+        uploaded_by=ada, file=SimpleUploadedFile("a.jpg", data.getvalue())
+    )
+    return reverse("photo_upload_preview", args=[upload.pk])
+
+
 # ── The set up ─────────────────────────────────────────────────────────────
 
 

@@ -24,6 +24,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import FormView
 
 from apps.core.http import get_client_ip
+from apps.members import two_step
 from apps.notifications.services import mask_email
 from apps.website.forms import VerificationForm
 from apps.website.models.newsletter import NewsletterPage, NewsletterSubscription
@@ -72,6 +73,10 @@ class VerifyMemberView(LoginRequiredMixin, FormView):
                     _("Access denied. Only partner owners and staff "
                       "can verify members.")
                 )
+        elif missing := two_step.redirect_to_missing_step(
+            request, then=request.get_full_path()
+        ):
+            return missing
 
         return super().dispatch(request, *args, **kwargs)
 

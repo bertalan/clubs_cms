@@ -2237,6 +2237,7 @@ class GalleryPage(RoutablePageMixin, Page):
         from django.http import HttpResponseForbidden
         from django.shortcuts import redirect, render
 
+        from apps.members import two_step
         from apps.website.models.uploads import PhotoUpload
 
         if not request.user.is_authenticated:
@@ -2249,6 +2250,9 @@ class GalleryPage(RoutablePageMixin, Page):
             return HttpResponseForbidden(
                 _("Access denied. Staff only.")
             )
+        missing = two_step.redirect_to_missing_step(request, then=request.get_full_path())
+        if missing:
+            return missing
 
         uploads_qs = PhotoUpload.objects.pending().select_related(
             "image", "uploaded_by", "event", "page"
@@ -2283,6 +2287,7 @@ class GalleryPage(RoutablePageMixin, Page):
         from django.http import HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
         from django.shortcuts import get_object_or_404
 
+        from apps.members import two_step
         from apps.website.models.uploads import PhotoUpload
 
         if not request.user.is_authenticated or not request.user.is_staff:
@@ -2290,6 +2295,11 @@ class GalleryPage(RoutablePageMixin, Page):
 
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
+        missing = two_step.redirect_to_missing_step(
+            request, then=self.url + self.reverse_subpage("moderation_queue")
+        )
+        if missing:
+            return missing
 
         error = None
         try:
@@ -2342,6 +2352,7 @@ class GalleryPage(RoutablePageMixin, Page):
         from django.http import HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
         from django.shortcuts import get_object_or_404
 
+        from apps.members import two_step
         from apps.website.models.uploads import PhotoUpload
 
         if not request.user.is_authenticated or not request.user.is_staff:
@@ -2349,6 +2360,11 @@ class GalleryPage(RoutablePageMixin, Page):
 
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
+        missing = two_step.redirect_to_missing_step(
+            request, then=self.url + self.reverse_subpage("moderation_queue")
+        )
+        if missing:
+            return missing
 
         reason = request.POST.get("reason", "").strip()
 
