@@ -68,6 +68,9 @@ DEMO_SITE = os.environ.get("DEMO_SITE", "False").lower() in ("true", "1", "yes")
 # Every so many minutes a demo site deletes everything and loads the demo again. 0 is
 # never. It starts only after a superuser did it once by hand: see apps/core/demo/.
 DEMO_RESET_MINUTES = int(os.environ.get("DEMO_RESET_MINUTES") or 0)
+# Whom a visitor can ask about the data: an email address, a web address or a name.
+# The page about them shows it.
+DEMO_CONTACT = os.environ.get("DEMO_CONTACT", "").strip()
 # What a visitor of a demo site can upload. A photo can be larger than the other
 # files, because the site keeps only a copy within this width and height, or this
 # height and width. The total is for all the visitors between two reloads.

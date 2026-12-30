@@ -24,5 +24,6 @@ urlpatterns = [
     path("feed/atom/", LatestNewsAtomFeed(), name="feed-news-atom"),
     path("feed/events/rss/", UpcomingEventsFeed(), name="feed-events-rss"),
     # Only on a demo site
+    path("demo-site/", demo.privacy, name="demo_privacy"),
     path("demo-site/enter/", demo.enter, name="demo_enter"),
 ]

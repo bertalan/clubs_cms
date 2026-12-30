@@ -1,4 +1,4 @@
-{% load i18n wagtailadmin_tags %}
+{% load i18n static wagtailadmin_tags %}
 {# How the automatic reload of a demo site goes. For the superusers. #}
 {% if not automatic.minutes %}
 <p>{% trans "The automatic reload is off. To turn it on, set DEMO_RESET_MINUTES in the environment of the site, then update the site." %}</p>
@@ -27,5 +27,6 @@
     {% endblocktrans %}</p>
 </div>
 {% else %}
-<p>{% blocktrans trimmed with time=automatic.next_run|date:"H:i T" %}Everything you write is deleted at {{ time }}.{% endblocktrans %}</p>
+<p>{% include "includes/demo_countdown.html" with demo_next_run=automatic.next_run demo_minutes=automatic.minutes %}</p>
+<script src="{% static 'js/demo-countdown.js' %}" defer></script>
 {% endif %}

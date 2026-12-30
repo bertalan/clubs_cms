@@ -1,11 +1,14 @@
-{% load i18n wagtailadmin_tags %}
+{% load i18n static wagtailadmin_tags %}
 {% if automatic %}
 <section class="w-mb-8" aria-labelledby="demo-panel-title">
     <h2 id="demo-panel-title">{% trans "Demo site" %}</h2>
     <p>{% blocktrans trimmed with used=used_mb|floatformat total=total_mb %}
         The files of the visitors take {{ used }} of {{ total }} MB.
     {% endblocktrans %}</p>
-    {% if is_superuser %}
+    {% if not is_superuser %}
+    <p>{% include "includes/demo_countdown.html" %}</p>
+    <script src="{% static 'js/demo-countdown.js' %}" defer></script>
+    {% else %}
         {% include "core/admin/demo_automatic.html" %}
         {% if problem %}
         <div class="help-block help-critical">
@@ -17,6 +20,13 @@
         <div class="help-block help-critical">
             {% icon name="warning" %}
             <p>{% trans "Some files that visitors sent are still on the disk: the site could not delete them. The next reload tries again." %}</p>
+        </div>
+        {% endif %}
+        {% if not has_contact %}
+        <div class="help-block help-warning">
+            {% icon name="warning" %}
+            <p>{% trans "The visitors do not know whom to ask about their data. Set DEMO_CONTACT in the environment of the site, then update the site." %}
+            <a href="{% url 'demo_privacy' %}">{% trans "What this site records" %}</a></p>
         </div>
         {% endif %}
         <p><a href="{% url 'reload_demo' %}">{% trans "Reload the demo data" %}</a></p>

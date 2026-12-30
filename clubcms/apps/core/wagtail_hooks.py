@@ -128,6 +128,8 @@ class DemoPanel(Component):
         last = reload.last_reload()
         return {
             "automatic": automatic.overview(),
+            **automatic.countdown(),
+            "has_contact": bool(settings.DEMO_CONTACT),
             "problem": last and last.problem,
             "files_left": last and last.data.get("files_left"),
             "used_mb": uploads.used() / uploads.MB,

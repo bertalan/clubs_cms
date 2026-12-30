@@ -189,6 +189,10 @@ a:hover {
 /* --------------------------------------------------------------------------
    5. Navigation
    -------------------------------------------------------------------------- */
+/* The navigation is fixed: see .demo-bar in base.css */
+body {
+  --header-position: sticky;
+}
 .site-nav {
   position: fixed;
   top: 0;

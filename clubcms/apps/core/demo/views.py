@@ -12,6 +12,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.core.demo import automatic
 from apps.members.models import ClubUser
 
 
@@ -66,6 +67,13 @@ def enter(request):
         return redirect("account_login")
     login(request, member, backend="django.contrib.auth.backends.ModelBackend")
     return redirect(target)
+
+
+@_only_on_a_demo
+def privacy(request):
+    """What the site records, for how long, and whom to ask. Only what the code does."""
+    context = {"contact": settings.DEMO_CONTACT, **automatic.countdown()}
+    return render(request, "core/demo_privacy.html", context)
 
 
 # Pages of allauth that make an account, or that change the password and the email of one.

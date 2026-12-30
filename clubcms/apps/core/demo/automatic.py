@@ -100,6 +100,11 @@ def next_run():
     return schedule.next_run
 
 
+def countdown():
+    """For the template ``includes/demo_countdown.html``."""
+    return {"demo_next_run": next_run(), "demo_minutes": minutes()}
+
+
 def overview():
     """What the admin says about it."""
     from apps.core.demo import reload

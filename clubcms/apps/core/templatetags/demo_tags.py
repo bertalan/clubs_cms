@@ -14,3 +14,11 @@ register.simple_tag(email_note, name="email_note")
 @register.simple_tag
 def is_demo_site():
     return settings.DEMO_SITE
+
+
+@register.inclusion_tag("includes/demo_bar.html")
+def demo_bar():
+    """The bar at the top of every page of a demo site. On any other site it is empty."""
+    from apps.core.demo import automatic
+
+    return {"is_demo_site": True, **automatic.countdown()} if settings.DEMO_SITE else {}
