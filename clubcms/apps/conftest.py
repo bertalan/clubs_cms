@@ -13,6 +13,7 @@ from datetime import date, timedelta
 
 import pytest
 from django.test import override_settings
+from django.utils import translation
 from django.utils.translation import trans_real
 
 from apps.factories import (
@@ -35,6 +36,13 @@ def temporary_media_root(tmp_path_factory):
         PRIVATE_MEDIA_ROOT=tmp_path_factory.mktemp("private_media"),
     ):
         yield
+
+
+@pytest.fixture(autouse=True)
+def default_language():
+    """A request leaves its language active: the next test starts from the default one."""
+    yield
+    translation.deactivate()
 
 
 # ---------------------------------------------------------------------------
