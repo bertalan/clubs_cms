@@ -141,6 +141,9 @@ def test_no_fragment_of_the_admin_has_a_form():
     }
 
     assert "members/panels/request_actions.html" in fragments
+    # A whole form of its own: the multiple upload shows it in the list of the files,
+    # which is outside the form of the page.
+    del fragments["core/held_image_form.html"]
     assert [name for name, html in fragments.items() if "<form" in html] == []
     # A panel does not know the request: the tag prints nothing there.
     assert [name for name, html in fragments.items() if "csrf_token" in html] == []

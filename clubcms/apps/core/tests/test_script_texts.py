@@ -111,7 +111,7 @@ def test_status_of_a_partner_event_follows_the_language(add_translations):
         assert event.get_event_status_display() == "Rinviato"
 
 
-def test_refusal_of_an_expired_member_follows_the_language(rf, add_translations):
+def test_refusal_of_an_expired_member_follows_the_language(db, rf, add_translations):
     source = "Access denied. Active membership is required."
     add_translations("it", {source: "Accesso negato"})
     request = rf.post("/")
