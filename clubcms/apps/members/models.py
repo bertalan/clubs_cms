@@ -1004,9 +1004,14 @@ class MembersAreaPage(RoutablePageMixin, Page):
             return response
 
         from django.core.paginator import Paginator
+        from django.utils import timezone
 
+        # The same rule as `is_active_member`: who renews is listed again.
         qs = ClubUser.objects.filter(
-            show_in_directory=True, is_active=True
+            show_in_directory=True,
+            is_active=True,
+            card_status="active",
+            membership_expiry__gte=timezone.localdate(),
         ).order_by("last_name", "first_name")
 
         paginator = Paginator(qs, 30)
