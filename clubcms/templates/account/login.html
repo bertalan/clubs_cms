@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load demo_tags i18n %}
 
 {% block title %}{% trans "Log in" %} | {{ block.super }}{% endblock %}
 
@@ -10,6 +10,9 @@
         <p class="auth-subtitle">
             {% trans "Log in to access your profile, events, and club features." %}
         </p>
+
+        {% is_demo_site as is_demo %}
+        {% if is_demo %}{% include "includes/demo_enter.html" with next=redirect_field_value %}{% endif %}
 
         <form method="post" action="{% url 'account_login' %}">
             {% csrf_token %}
@@ -33,6 +36,7 @@
             </button>
         </form>
 
+        {% if not is_demo %}
         <p class="auth-switch">
             <a href="{% url 'account_reset_password' %}">{% trans "Forgot your password?" %}</a>
         </p>
@@ -40,6 +44,7 @@
             <p>{% trans "Don't have an account?" %}</p>
             <a href="{% url 'account_signup' %}" class="btn btn-secondary btn-block">{% trans "Sign up" %}</a>
         </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

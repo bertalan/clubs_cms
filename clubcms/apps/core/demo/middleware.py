@@ -5,7 +5,7 @@ from django.core.exceptions import MiddlewareNotUsed
 from django.db import transaction
 from django.shortcuts import render
 
-from apps.core.demo import reload, uploads
+from apps.core.demo import reload, uploads, views
 
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS", "TRACE")
 
@@ -34,9 +34,13 @@ class DemoSiteMiddleware:
 
     def process_view(self, request, view, args, kwargs):
         """
+        Nobody can take a shared member away from the others: see ``views.CLOSED``.
+
         A form with files is saved whole, or not at all. Its fields already show the
         limits: only two files that arrive together can still find no room here.
         """
+        if request.resolver_match.url_name in views.CLOSED and not request.user.is_superuser:
+            return views.closed(request)
         if request.content_type != "multipart/form-data":
             return None
         try:
