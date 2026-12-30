@@ -26,18 +26,17 @@ def _rt(html):
 
 
 def _stats(items):
-    return {"type": "stats", "value": {"items": items}}
+    return {"type": "stats", "value": {"stats": items}}
 
 
-def _cta(title, text, button_text, button_url, style="primary"):
+def _cta(title, text, button_text, button_page_slug):
     return {
         "type": "cta",
         "value": {
             "title": title,
             "text": text,
             "button_text": button_text,
-            "button_url": button_url,
-            "style": style,
+            "button_link": f"{{page:{button_page_slug}}}",
         },
     }
 
@@ -309,12 +308,12 @@ DATA = {
                 "body": [
                     _rt("<h2>Welcome to Moto Club Aquile Rosse</h2><p>Since 1987, we have turned a passion for two wheels into memorable rides, lasting friendships and initiatives that connect the road with a true club spirit.</p><p>With more than 250 active members across Lombardy, we organise rallies, scenic tours, track days and charity events for riders who want every season to feel alive.</p>"),
                     _stats([
-                        {"number": "250+", "label": "Active Members"},
-                        {"number": "37", "label": "Years of History"},
-                        {"number": "50+", "label": "Events / Year"},
-                        {"number": "12", "label": "National Tours"},
+                        {"value": "250+", "label": "Active Members"},
+                        {"value": "37", "label": "Years of History"},
+                        {"value": "50+", "label": "Events / Year"},
+                        {"value": "12", "label": "National Tours"},
                     ]),
-                    _cta("Join Us", "Join the club, unlock members-only activities and share tours, events and new roads with a community that rides all year long.", "Explore Memberships", "/en/membership/"),
+                    _cta("Join Us", "Join the club, unlock members-only activities and share tours, events and new roads with a community that rides all year long.", "Explore Memberships", "membership"),
                 ],
             },
         },

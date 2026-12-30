@@ -620,8 +620,13 @@ class DemoLoader:
             Page.fix_tree()
             root = Page.objects.filter(depth=1).first()
 
+        before = set(Page.objects.values_list("pk", flat=True))
         for row in pages_data:
             self._create_single_page(row, root, primary=primary)
+        for row in pages_data:
+            page = self.created_pages.get(row["slug"])
+            if page and page.pk not in before and "{page:" in (row["fields"] or ""):
+                self._link_page(page, row)
 
         home = self.created_pages.get("home")
         if not home:
@@ -661,7 +666,7 @@ class DemoLoader:
             existing = model.objects.filter(
                 locale=self.locale, translation_key=uuid.UUID(tk)
             ).first()
-        fields = json.loads(self._with_photos(row["fields"])) if row["fields"] else {}
+        fields = json.loads(self._with_ids(row["fields"])) if row["fields"] else {}
         if existing:
             self.created_pages[slug] = existing
             if tk == TRANSLATION_KEYS["photo_credits"]:
@@ -731,11 +736,25 @@ class DemoLoader:
                 if tag:
                     page.tags.add(tag)
 
-    def _with_photos(self, fields: str) -> str:
-        """Write the ids of the images, which the data cannot know, in place of their keys."""
-        return re.sub(
+    def _with_ids(self, fields: str) -> str:
+        """
+        Write the ids, which the data cannot know, in place of the keys of the images and
+        the addresses of the pages. A page that is not there yet is null: see _link_page.
+        """
+        fields = re.sub(
             r'"\{photo:(\w+)\}"', lambda match: str(self.images[match[1]].pk), fields
         )
+        ids = {slug: str(page.pk) for slug, page in self.created_pages.items()}
+        return re.sub(r'"\{page:([\w-]+)\}"', lambda match: ids.get(match[1], "null"), fields)
+
+    def _link_page(self, page: Page, row: sqlite3.Row):
+        """Choose the pages of its buttons, now that all of them are there."""
+        page = type(page).objects.get(pk=page.pk)
+        fields = json.loads(self._with_ids(row["fields"]))
+        for name, value in self._resolve_fields(type(page), fields).items():
+            setattr(page, name, value)
+        page.save_revision().publish()
+        self.created_pages[row["slug"]] = page
 
     def _resolve_fields(
         self, model: type, fields: dict
