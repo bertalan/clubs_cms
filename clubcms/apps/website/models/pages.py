@@ -1697,6 +1697,15 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
         from apps.events.payment import generate_payment_reference
 
+        if registration.is_overdue and registration.payment_provider == "bank_transfer":
+            # The deadline has passed: staff decide, a new choice does not move it.
+            return redirect(
+                self.url
+                + self.reverse_subpage(
+                    "bank_transfer_instructions", args=[str(registration.pk)]
+                )
+            )
+
         now = timezone.now()
         expiry_days = payment_settings.bank_transfer_expiry_days or 5
         expires_at = now + timedelta(days=expiry_days)

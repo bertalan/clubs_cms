@@ -943,7 +943,15 @@ class PaymentSettings(BaseSiteSetting):
                     FieldPanel("bank_bic"),
                     FieldPanel("bank_name"),
                     FieldPanel("bank_transfer_instructions"),
-                    FieldPanel("bank_transfer_expiry_days"),
+                    # Here and not on the field: the text changes without a migration.
+                    FieldPanel(
+                        "bank_transfer_expiry_days",
+                        help_text=_(
+                            "Days the member has to pay, but never later than the day "
+                            "before the event. After that staff get a notice and "
+                            "decide: the site cancels nothing by itself."
+                        ),
+                    ),
                 ],
                 heading=_("Bank transfer"),
                 help_text=_(

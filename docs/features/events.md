@@ -62,7 +62,10 @@ register the webhook.
 - A card or PayPal payment counts as paid only after the provider confirms it to the server.
   The page the browser returns to is never the proof.
 - For a bank transfer, the site shows the account details and a reference. Staff check the
-  bank account and set the payment status in the admin.
+  bank account and mark the transfer as received in the admin.
+- A transfer that does not arrive in time cancels nothing. Staff get one notice and decide.
+  The people keep their places until then, because the transfer may be on its way. The code
+  is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
   registration.
 

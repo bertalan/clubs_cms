@@ -57,6 +57,10 @@ class EventRegistrationQuerySet(models.QuerySet):
         """The registrations whose people have a place at the event."""
         return self.filter(status__in=SEAT_STATUSES)
 
+    def overdue(self):
+        """The same as ``EventRegistration.is_overdue``."""
+        return self.holding_seats().filter(payment_status="expired")
+
     def seats(self):
         """Count the people of these registrations, as ``EventRegistration.seats``."""
         people = (
@@ -275,6 +279,23 @@ class EventRegistration(models.Model):
             and self.payment_amount > 0
             and self.payment_status in ("pending", "expired")
         )
+
+    @property
+    def awaits_transfer(self):
+        return (
+            self.holds_seats
+            and self.payment_provider == "bank_transfer"
+            and self.payment_status in ("pending", "expired")
+        )
+
+    @property
+    def is_overdue(self):
+        """
+        The bank transfer did not arrive in time and staff have not decided yet.
+
+        Also when the person then tried to pay in another way and did not finish.
+        """
+        return self.holds_seats and self.payment_status == "expired"
 
 
 # ---------------------------------------------------------------------------

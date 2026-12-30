@@ -85,7 +85,7 @@ What the commands are for:
 
 Earlier versions did not run all the [periodic jobs](#background-worker). After the update they start within an hour, so on a site with real members check two things first, on the version that is still online. A new site or a demo does not need this.
 
-1. In the admin, under Registrations, filter by payment provider (bank transfer) and payment status (pending). Set to paid the registrations whose transfer has arrived. The first run cancels the others that are past their payment deadline, gives the free places to the waiting list and, if the event is still to come, writes to those people.
+1. In the admin, under Registrations, filter by payment provider (bank transfer) and payment status (pending). Set to paid the registrations whose transfer has arrived. The first run marks the others that are past their payment deadline as overdue and, if the event is still to come, sends staff one notice for each. It cancels nothing.
 2. Run `python manage.py publish_scheduled --dryrun`. It lists the pages that go online or expire as soon as the job starts. Change or remove the date of the pages that must stay as they are.
 
 ### Once, after the update to Django 6.1.4
@@ -117,7 +117,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Notifications waiting to be sent | every 5 minutes |
 | Pages with a publication or expiry date | every 5 minutes |
 | Newsletters with a date, and the rest of those being sent | every 5 minutes |
-| Event registrations whose bank transfer did not arrive in time | every hour |
+| Notice to staff about the bank transfers that did not arrive in time | every hour |
 | Reminders of memberships that expire in 30 or 7 days | every day at 06:00 |
 | Daily digest of the notifications | every day at 07:00 |
 | Weekly digest of the notifications | Monday at 07:00 |
@@ -128,7 +128,9 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 
 The times follow `TIME_ZONE`. The list is in [`schedules.py`](../clubcms/apps/core/schedules.py), and every `migrate` copies it to the database. A change made by hand to these schedules lasts until the next `migrate`. After a stop of the worker, each job that missed its time runs once.
 
-A notification that has waited longer than `NOTIFICATION_MAX_AGE_HOURS` is not sent: it gets the status Skipped and the reason. For a digest the age counts from the day of the digest. `migrate` does the same before it creates the schedules, so the first start of the worker, or a start after a long stop, does not send old messages. A newsletter that waited longer gets the status "Stopped, too old", and an editor can send it again. The job for bank transfers cancels the unpaid registrations of past events without writing to anyone.
+A notification that has waited longer than `NOTIFICATION_MAX_AGE_HOURS` is not sent: it gets the status Skipped and the reason. For a digest the age counts from the day of the digest. `migrate` does the same before it creates the schedules, so the first start of the worker, or a start after a long stop, does not send old messages. A newsletter that waited longer gets the status "Stopped, too old", and an editor can send it again. The job for bank transfers marks as overdue also the unpaid registrations of past events, without a notice.
+
+The site never cancels a registration by itself. When a bank transfer is overdue, the payment status becomes Expired and the people keep their places. The notice goes once to everyone who can change registrations and receives notifications about events. It opens a page with two choices: Transfer received, or Cancel the registration. The second one writes to the person and gives the places to the waiting list. The overdue registrations are in the admin, under Registrations, with the filter Overdue bank transfer. To cancel one, use that page: a status changed by hand in the form of the registration informs nobody.
 
 Superusers see the queue and the failed jobs in the admin, under Settings > Maintenance. Restart the worker after every update, because it keeps the old code in memory.
 

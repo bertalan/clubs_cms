@@ -14,6 +14,7 @@ from wagtail.users.models import UserProfile
 
 from apps.events.models import EventRegistration
 from apps.events.tasks import expire_pending_bank_transfers
+from apps.events.transfers import cancel_overdue_registration
 from apps.events.utils import promote_from_waitlist
 from apps.factories import (
     ClubUserFactory,
@@ -122,8 +123,12 @@ def test_registration_and_unpaid_transfer(home, add_translations):
             "Payment expired: {event}": "Pagamento scaduto: {event}",
         },
     )
+    add_translations(
+        "de", {"Overdue bank transfer: {event}": "\u00dcberweisung fehlt: {event}"}
+    )
     member = reader("it")
-    EventRegistration.objects.create(
+    treasurer = reader("de", is_superuser=True)
+    registration = EventRegistration.objects.create(
         event=_event(home),
         user=member,
         payment_provider="bank_transfer",
@@ -136,6 +141,8 @@ def test_registration_and_unpaid_transfer(home, add_translations):
     NotificationQueue.objects.all().delete()
 
     expire_pending_bank_transfers()
+    assert _text(treasurer)[0] == "\u00dcberweisung fehlt: Winter ride"
+    cancel_overdue_registration(registration.pk)
 
     assert _text(member)[0] == "Pagamento scaduto: Winter ride"
 

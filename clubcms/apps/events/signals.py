@@ -32,7 +32,7 @@ def on_registration_created(sender, instance, created, **kwargs):
         notifications_are_paused,
     )
 
-    if not created or notifications_are_paused():
+    if not created or notifications_are_paused() or instance.status == "cancelled":
         return
 
     user = instance.user
@@ -67,13 +67,19 @@ def on_registration_created(sender, instance, created, **kwargs):
 def _title(registration):
     if registration.status == "waitlist":
         title = _("Waiting list: {event}")
+    elif registration.status == "cancelled":
+        title = _("Payment expired: {event}")
     else:
         title = _("Registration confirmed: {event}")
     return title.format(event=registration.event.title)
 
 
 def send_guest_email(registration):
-    """Tell a guest, who has no account, if there is a place or not."""
+    """
+    Tell a guest, who has no account, what the status of the registration means.
+
+    The site cancels a guest only for a bank transfer that did not arrive.
+    """
     if not registration.email:
         return
 

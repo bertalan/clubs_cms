@@ -5,13 +5,63 @@ Registers EventRegistration via a Wagtail ModelViewSet with
 list/filter/search capabilities for the Wagtail admin sidebar.
 """
 
+import django_filters
+from django.urls import reverse
+from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 
+from wagtail.admin.filters import WagtailFilterSet
 from wagtail.admin.panels import FieldPanel, TabbedInterface, ObjectList
 from wagtail.admin.ui.tables import Column
+from wagtail.admin.views import generic
 from wagtail.admin.viewsets.model import ModelViewSet
+from wagtail.admin.widgets import BooleanRadioSelect, Button
 
 from apps.events.models import EventRegistration
+
+
+class EventRegistrationFilterSet(WagtailFilterSet):
+    overdue = django_filters.BooleanFilter(
+        label=_("Overdue bank transfer"),
+        method="filter_overdue",
+        widget=BooleanRadioSelect,
+    )
+
+    class Meta:
+        model = EventRegistration
+        fields = ["status", "payment_status", "payment_provider"]
+
+    def filter_overdue(self, queryset, name, value):
+        overdue = EventRegistration.objects.overdue()
+        return queryset.filter(pk__in=overdue) if value else queryset.exclude(pk__in=overdue)
+
+
+def transfer_buttons(registration):
+    """The way to the page of the decision, for views that change registrations."""
+    if not (registration.awaits_transfer or registration.is_overdue):
+        return []
+    return [
+        Button(
+            _("Check the bank transfer"),
+            url=reverse("events_transfer_decision", args=[registration.pk]),
+            icon_name="tick-inverse",
+            priority=5,
+        )
+    ]
+
+
+class RegistrationIndexView(generic.IndexView):
+    def get_list_more_buttons(self, instance):
+        buttons = super().get_list_more_buttons(instance)
+        if self.user_has_permission("change"):
+            buttons = transfer_buttons(instance) + buttons
+        return buttons
+
+
+class RegistrationEditView(generic.EditView):
+    @cached_property
+    def header_more_buttons(self):
+        return transfer_buttons(self.object) + super().header_more_buttons
 
 
 class EventRegistrationViewSet(ModelViewSet):
@@ -22,6 +72,9 @@ class EventRegistrationViewSet(ModelViewSet):
     """
 
     model = EventRegistration
+    index_view_class = RegistrationIndexView
+    edit_view_class = RegistrationEditView
+    filterset_class = EventRegistrationFilterSet
     icon = "calendar"
     menu_label = _("Registrations")
     menu_order = 250
@@ -38,11 +91,6 @@ class EventRegistrationViewSet(ModelViewSet):
         "payment_status",
         "payment_provider",
         "registered_at",
-    ]
-    list_filter = [
-        "status",
-        "payment_status",
-        "payment_provider",
     ]
     search_fields = [
         "user__username",
