@@ -15,7 +15,7 @@
 
         <div class="page-directory__empty">
             <h2>{% trans "Membership required" %}</h2>
-            <p>{% trans "The directory shows details of the members, so only active members can see it. Your card tells you if your membership has expired or is suspended." %}</p>
+            <p>{% trans "The directory shows details of the members, so only active members can see it. Your card shows when your membership expires. If that date has not passed, contact the club." %}</p>
             <p>
                 <a href="{% routablepageurl page 'card' %}" class="btn btn--primary">{% trans "Membership Card" %}</a>
                 {% localized_slugurl 'diventa-socio' as membership_url %}

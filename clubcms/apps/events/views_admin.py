@@ -46,10 +46,7 @@ class TransferDecisionView(WagtailAdminTemplateMixin, View):
         if decision == "received" and mark_transfer_received(pk):
             messages.success(request, _("The registration is now paid."))
         elif decision == "cancel" and cancel_overdue_registration(pk):
-            messages.success(
-                request,
-                _("The registration is cancelled and its places are free."),
-            )
+            messages.success(request, _("The registration is cancelled."))
         else:
             messages.warning(
                 request, _("Nothing changed: check the registration again.")
