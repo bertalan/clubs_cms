@@ -2,7 +2,7 @@
 
 How to configure, update, back up and check a ClubCMS site. For the first installation see [INSTALL.md](../INSTALL.md).
 
-Commands start from the `clubcms/` folder. In production with Docker, a management command runs as `docker compose -f docker-compose.prod.yml exec web python manage.py <command>`.
+Commands start from the `clubcms/` folder. In production with Docker, a management command runs as `docker compose -f docker-compose.prod.yml exec -u app web python manage.py <command>`. `app` is the user of the site: without `-u app` the command runs as root, and the site cannot change the files it leaves until the next restart, when the container gives them back to `app`.
 
 ## Settings
 
@@ -168,7 +168,7 @@ docker compose -f docker-compose.prod.yml exec -T db createdb -U clubcms clubcms
 gunzip -c backups/db_DATE.sql.gz | docker compose -f docker-compose.prod.yml \
     exec -T db psql -U clubcms -q -v ON_ERROR_STOP=1 clubcms
 docker compose -f docker-compose.prod.yml up -d
-docker compose -f docker-compose.prod.yml exec -T web tar xzf - < backups/files_DATE.tar.gz
+docker compose -f docker-compose.prod.yml exec -T -u app web tar xzf - < backups/files_DATE.tar.gz
 ```
 
 Try a restore on another machine from time to time.
@@ -202,7 +202,7 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 
 ## Tests
 
-[`scripts/ci.sh`](../clubcms/scripts/ci.sh) runs the same checks on your computer and on GitHub Actions: deploy script syntax, Ruff, Django checks for development and production, missing migrations, translation files, links in the documentation, and all the tests. It uses the running development containers, or starts them and stops them at the end.
+[`scripts/ci.sh`](../clubcms/scripts/ci.sh) runs the same checks on your computer and on GitHub Actions: deploy script syntax, Ruff, Django checks for development and production, missing migrations, translation files, links in the documentation, known vulnerabilities of the packages (this one needs the network), and all the tests. GitHub Actions also runs them every Monday, because a vulnerability can come out on a day without commits. It uses the running development containers, or starts them and stops them at the end.
 
 ```bash
 bash scripts/ci.sh
@@ -211,9 +211,11 @@ docker compose exec web pytest apps/events/ -q --tb=short    # one app
 
 ## Dependencies
 
-`requirements.txt` has the accepted ranges, the same as `pyproject.toml`. `requirements.lock` has the exact versions, and it is the file every installation uses. To update:
+`requirements.txt` has the accepted ranges. `requirements.lock` has the exact versions, and it is the file every installation uses. `requirements-dev.txt` and `requirements-dev.lock` add the packages for development and tests. To update:
 
-1. Change the range in both files, if needed.
-2. Run `bash scripts/lock.sh`. It needs Docker Compose and writes a new `requirements.lock`.
+1. Change the range, if needed.
+2. Run `bash scripts/lock.sh` with the names of the packages to update. It needs Docker or Apple `container`, writes both lock files, and keeps the version of every other package. `--all` updates them all.
 3. Rebuild with `docker compose up -d --build` and run `scripts/ci.sh`.
 4. Commit the files together.
+
+When the check for vulnerabilities fails, `bash scripts/lock.sh <package>` installs the fixed version. If there is none and the site does not use the part with the problem, add `--ignore-vuln <ID>` to the command in `ci.sh` with the reason, and remove it when a fixed version comes out.

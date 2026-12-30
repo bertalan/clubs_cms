@@ -156,8 +156,11 @@ def sync_club_events(club_id):
             saved = ExternalEvent.objects.filter(
                 source_club=club, external_id=external_id
             ).first()
-            if saved and any(getattr(saved, name) != defaults[name] for name in REVIEWED_FIELDS):
-                defaults["is_approved"] = False
+            if saved:
+                # A new version of the filter is not a change made by the partner.
+                saved.description = sanitize_html(saved.description)
+                if any(getattr(saved, name) != defaults[name] for name in REVIEWED_FIELDS):
+                    defaults["is_approved"] = False
 
         _, created = ExternalEvent.objects.update_or_create(
             source_club=club,

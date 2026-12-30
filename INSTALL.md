@@ -42,7 +42,7 @@ At each start the web container applies the migrations and creates the cache tab
 
 Emails are not sent: they appear in `docker compose logs web`, with the confirmation links for new accounts.
 
-After a change to `requirements.lock` or to the `Dockerfile`, rebuild with `docker compose up -d --build`. `docker compose down` stops the containers and keeps the data; `docker compose down -v` deletes the database and the uploaded files too. The `Makefile` has short names for the common commands.
+After a change to a lock file or to the `Dockerfile`, rebuild with `docker compose up -d --build`. `docker compose down` stops the containers and keeps the data; `docker compose down -v` deletes the database and the uploaded files too. The `Makefile` has short names for the common commands.
 
 ## Development with Apple container
 

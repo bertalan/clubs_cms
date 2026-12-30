@@ -20,7 +20,7 @@ STATIC_VOLUME=clubcms-static
 MEDIA_VOLUME=clubcms-media
 DB_IMAGE=docker.io/library/postgres:16-alpine
 PORT="${CLUBCMS_PORT:-8888}"
-BUILD_FILES=(Dockerfile requirements.txt requirements.lock entrypoint.sh)
+BUILD_FILES=(Dockerfile requirements{-dev,}.txt requirements{-dev,}.lock entrypoint.sh)
 
 usage() {
     cat <<EOF
@@ -61,7 +61,7 @@ build_image() {
     local context="$HOME/Library/Caches/clubcms-build" file
     mkdir -p "$context"
     for file in "${BUILD_FILES[@]}"; do cp "$PROJECT_DIR/$file" "$context/"; done
-    container build -t "$1" "$context"
+    container build --target dev -t "$1" "$context"
 }
 
 start_db() {

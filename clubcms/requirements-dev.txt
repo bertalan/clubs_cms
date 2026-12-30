@@ -1,0 +1,7 @@
+# Tests, checks and debugging, on top of requirements.txt. Never in production.
+pytest>=8.0
+pytest-django>=4.5
+factory-boy>=3.3
+django-debug-toolbar>=4.0
+ruff>=0.1
+pip-audit>=2.10
