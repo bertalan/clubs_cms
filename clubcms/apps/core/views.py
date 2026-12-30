@@ -5,16 +5,21 @@ Search is handled by SearchPage, contributions by ContributionsPage.
 """
 
 import json
+import logging
 
 from django.conf import settings
 from django.db import connection
 from django.http import HttpResponse, JsonResponse
 from django.templatetags.static import static
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import View
+from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 
 from apps.core.theming.resolver import for_settings
+
+logger = logging.getLogger(__name__)
 
 
 # ───────────────────────────────────────────────────────────────────────────
@@ -22,16 +27,23 @@ from apps.core.theming.resolver import for_settings
 # ───────────────────────────────────────────────────────────────────────────
 
 
+@method_decorator(never_cache, name="dispatch")
 class HealthCheckView(View):
-    """Lightweight health endpoint for load balancers and monitoring."""
+    """
+    200 when the site can work, 503 when the database does not answer.
+
+    Everybody can read the answer: the reason of a failure is only in the log.
+    """
 
     def get(self, request, *args, **kwargs):
-        db_ok = "ok"
         try:
-            connection.ensure_connection()
-        except Exception:
-            db_ok = "error"
-        return JsonResponse({"status": "ok", "database": db_ok})
+            # A query: a connection that is still open says nothing of the server.
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+        except Exception as error:
+            logger.error("The database does not answer: %s", error)
+            return JsonResponse({"status": "error"}, status=503)
+        return JsonResponse({"status": "ok"})
 
 
 # ───────────────────────────────────────────────────────────────────────────
