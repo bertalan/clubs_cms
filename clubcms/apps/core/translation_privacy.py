@@ -75,10 +75,15 @@ def made_from(locale_id, other_locale_id, steps):
         new = {to for start, to in steps if start == current} - reached
         reached |= new
         todo.extend(new)
-    recorded = {locale for step in steps for locale in step}
     return other_locale_id in reached or (
-        other_locale_id not in recorded and locale_id == Locale.get_default().pk
+        not is_recorded(other_locale_id, steps)
+        and locale_id == Locale.get_default().pk
     )
+
+
+def is_recorded(locale_id, steps):
+    """Whether wagtail-localize knows the version of the page in this language."""
+    return any(locale_id in step for step in steps)
 
 
 def translation_steps(keys):

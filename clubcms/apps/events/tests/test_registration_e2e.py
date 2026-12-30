@@ -170,6 +170,19 @@ class TestAuthenticatedRegistration(EventE2EBase):
         self.assertEqual(reg.payment_status, "pending")
         self.assertEqual(reg.payment_amount, Decimal("25.00"))
 
+    def test_number_of_guests_out_of_range_is_refused(self):
+        """With -1 guests the total was 0 and the registration counted as paid."""
+        event = self._create_event(base_fee=Decimal("25.00"))
+        self.client.login(username="member1", password="testpass123")
+        for guests in (-1, -5, 21):
+            with self.subTest(guests=guests):
+                resp = self.client.post(
+                    event.url + "register/",
+                    {"accept_terms": "on", "guests": guests},
+                )
+                self.assertFalse(EventRegistration.objects.exists())
+                self.assertIn("guests", resp.context["form"].errors)
+
     def test_duplicate_registration_prevented(self):
         event = self._create_event()
         self.client.login(username="member1", password="testpass123")

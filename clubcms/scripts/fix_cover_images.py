@@ -27,21 +27,24 @@ def assign_cover(slug, img):
 
 # ── image key → page slug mapping ───────────────────────────────────
 EVENT_MAP = {
-    "event_mandello": ["season-opener-mandello-2026", "avviamento-motori-mandello-2026"],
-    "event_pisa": ["moto-lands-pisa-2026"],
-    "event_orobie": ["orobie-tour-2026", "tour-orobie-2026"],
-    "event_franciacorta": ["franciacorta-track-day-2026", "track-day-franciacorta-2026"],
-    "event_children": ["ride-for-children-2026"],
-    "event_garda": ["moto-rally-garda-2026"],
+    "event_mandello": ["season-opener-mandello", "avviamento-motori-mandello"],
+    "event_pisa": ["moto-lands-pisa-rally", "raduno-moto-lands-pisa"],
+    "event_orobie": ["orobie-tour", "tour-orobie", "taleggio-valley-ride", "tour-val-taleggio"],
+    "event_franciacorta": [
+        "franciacorta-track-day", "track-day-franciacorta",
+        "safe-riding-course", "corso-guida-sicura",
+    ],
+    "event_children": ["ride-for-children"],
+    "event_garda": ["moto-rally-garda"],
 }
 
 NEWS_MAP = {
-    "news_mandello": ["2026-season-kickoff", "avviamento-motori-2026"],
+    "news_mandello": ["season-kickoff", "avviamento-motori"],
     "news_pisa": ["moto-lands-pisa"],
     "news_bayern": ["spring-franken-bayern-treffen"],
     "news_officina": ["workshop-bergamo-partnership", "convenzione-officina-moto-bergamo"],
     "news_manutenzione": ["seasonal-motorcycle-prep", "preparazione-moto-stagione"],
-    "news_assemblea": ["2026-annual-assembly", "assemblea-soci-2026"],
+    "news_assemblea": ["annual-assembly", "assemblea-soci"],
 }
 
 ABOUT_SLUGS = ["about-us", "chi-siamo"]

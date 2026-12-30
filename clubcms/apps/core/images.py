@@ -63,6 +63,7 @@ def _check_header(uploaded_file):
                 "File '%(name)s' has too many pixels. "
                 "The maximum for this format is %(max)d megapixels."
             ),
+            code="too_many_pixels",
             params={"name": uploaded_file.name, "max": max_pixels // 1_000_000},
         )
 
@@ -176,6 +177,9 @@ def _gps_data(img):
 def has_gps(photo):
     """Tell whether the photo carries a position, in its EXIF data or in XMP."""
     with Image.open(photo) as img:
+        if img.format == "GIF":  # has no EXIF data, and Pillow does not read its XMP
+            photo.seek(0)
+            return b"GPSLatitude" in photo.read()
         gps, xmp = _gps_data(img)
     return ExifTags.GPS.GPSLatitude in gps or "GPSLatitude" in xmp
 

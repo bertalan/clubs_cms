@@ -209,6 +209,18 @@ msgstr "Dirección"
 msgid "An image for the event (optional)."
 msgstr "Una imagen para el evento (opcional)."
 
+#: apps/core/image_forms.py:23
+msgid ""
+"This file was not uploaded: the place where the photo was taken cannot be "
+"removed from it. Save it again as JPG, PNG or WebP and upload the new file."
+msgstr ""
+"Este archivo no se ha subido porque no es posible quitarle el lugar donde se "
+"tomó la foto. Guárdalo de nuevo como JPG, PNG o WebP y sube el archivo nuevo."
+
+#: apps/core/image_forms.py:34
+msgid "The place where a photo was taken is removed from the file."
+msgstr "El lugar donde se tomó una foto se elimina del archivo."
+
 #: apps/core/images.py:63
 #, python-format
 msgid ""
