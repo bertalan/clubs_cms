@@ -9,7 +9,8 @@ from django.conf import settings as django_settings
 from django.contrib.staticfiles.storage import ManifestStaticFilesStorage
 from wagtail.models import Site
 
-from apps.core.theming import registry
+from apps.core.theming import registry, sync
+from apps.core.theming.models import Theme
 from apps.website.models import SiteSettings
 
 PAGE = "/en/account/login/"
@@ -85,8 +86,19 @@ def test_the_menu_leaves_out_a_theme_without_its_own_stylesheet(
     settings.FALLBACK_THEME = "good"
     make_theme("good", css="")
     make_theme("values-only")
+    sync.sync()
+    Theme.objects.update(is_enabled=True)
 
     assert list(options(html_of(client))) == ["good"]
+
+
+def test_the_menu_offers_only_the_themes_that_are_on(client, db, settings):
+    settings.DEMO_SITE = True
+    use_theme("velocity")
+    Theme.objects.exclude(slug__in=["zen", "terra"]).update(is_enabled=False)
+
+    # The theme of the site is always there: it is the one on the screen.
+    assert set(options(html_of(client))) == {"zen", "terra", "velocity"}
 
 
 @pytest.mark.parametrize("demo", [False, True])

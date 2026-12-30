@@ -27,6 +27,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Locale, Page
 
 from apps.core.page_access import visible_pages
+from apps.core.theming.models import Theme  # noqa: F401
 from apps.core.translation_privacy import RestrictionCopy  # noqa: F401
 from apps.core.vulnerabilities import LibraryVulnerability  # noqa: F401
 from apps.members.decorators import active_member_required

@@ -16,6 +16,7 @@ from wagtail.admin.menu import AdminOnlyMenuItem
 from wagtail.admin.ui.components import Component
 from wagtail.admin.viewsets.base import ViewSetGroup
 
+from apps.core.theming.models import in_language
 from apps.core.theming.resolver import for_settings
 from apps.website.admin_contact import ContactMessageViewSet
 from apps.website.admin_newsletter import (
@@ -170,7 +171,7 @@ class ThemeProblemsPanel(Component):
                     {
                         "theme": site_settings.theme,
                         "site": site_settings.site,
-                        "shown": active.theme.label["en"],
+                        "shown": in_language(active.theme.label),
                         "url": reverse(
                             "wagtailsettings:edit",
                             args=["website", "sitesettings", site_settings.site_id],

@@ -2,7 +2,8 @@
 The theme of a site and its colours.
 
 Pages, the web app manifest and any other consumer outside the CSS take their
-colours from here, so that they always agree.
+colours from here, so that they always agree. The themes come from the table at
+every request: a change reaches all the processes at once.
 """
 
 import logging
@@ -13,7 +14,7 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.staticfiles import finders
 
-from . import registry
+from . import models
 from .colour import typed_colour
 from .manifest import Theme, load
 from .tokens import checked_css
@@ -84,7 +85,12 @@ def for_request(request) -> ActiveTheme:
 
 
 def for_settings(site_settings) -> ActiveTheme:
-    """The theme of a site, or the fallback if its own cannot be used."""
+    """
+    The theme of a site, or the fallback if its own cannot be used.
+
+    It does not matter here if the theme is on: that is about who can choose it,
+    and must never change the look of a site that already has it.
+    """
     scheme = getattr(site_settings, "color_scheme", None)
     found = {
         "site_settings": site_settings,
@@ -94,26 +100,29 @@ def for_settings(site_settings) -> ActiveTheme:
     if site_settings is None:
         return ActiveTheme(fallback(), **found)
     slug = site_settings.theme
-    theme = registry.get(slug)
-    if theme and theme.stack == "legacy":
-        return ActiveTheme(theme, **found)
-    # Pages have no common stylesheet yet: a theme without its own CSS is bare.
-    problem = "needs the common stylesheet" if theme else "is missing or has errors"
+    row = models.Theme.objects.filter(slug=slug).first()
+    if row and row.is_usable:
+        return ActiveTheme(row.definition, **found)
+    problem = (
+        "needs the common stylesheet"
+        if row and row.definition
+        else "is missing or has errors"
+    )
     _log_once(slug, problem)
     return ActiveTheme(fallback(), **found, problem=problem)
 
 
 def fallback() -> Theme:
     """
-    A theme that is always there, whatever happens to the folders.
+    A theme that is always there, whatever happens to the folders and the table.
 
     If its manifest is broken, the pages keep its stylesheet and only the
     colours outside the CSS change.
     """
     slug = settings.FALLBACK_THEME
-    theme = registry.get(slug)
-    if theme and theme.stack == "legacy":
-        return theme
+    row = models.Theme.objects.filter(slug=slug).first()
+    if row and row.is_usable:
+        return row.definition
     return replace(_starter(), legacy_css=_stylesheet(slug))
 
 

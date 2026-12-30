@@ -1,14 +1,13 @@
 """
-The themes installed on this server.
+The folders of the themes on this server.
 
-Each folder in ``settings.THEME_DIRS`` holds one theme for each subfolder. The
-folders are read once for each process: restart it after changing a manifest.
-A theme with an error is left out and never stops the site.
+Each folder in ``settings.THEME_DIRS`` holds one theme for each subfolder. Only
+``sync`` and the checks read them: pages take the themes from the table. A theme
+with an error is left out and never stops the site.
 """
 
 import logging
 from dataclasses import dataclass, field
-from functools import lru_cache
 from pathlib import Path
 
 from django.conf import settings
@@ -27,12 +26,19 @@ class Registry:
 
 
 def installed() -> Registry:
-    return _scan(tuple(Path(folder) for folder in settings.THEME_DIRS))
-
-
-def get(slug: str) -> Theme | None:
-    """The theme with this name. The name never becomes part of a path."""
-    return installed().themes.get(slug)
+    registry = Registry()
+    for root in settings.THEME_DIRS:
+        for folder in _theme_folders(Path(root)):
+            try:
+                theme = load_installed(folder)
+                if theme.slug in registry.themes:
+                    other = registry.themes[theme.slug].folder
+                    raise ManifestError([f"slug: {other} has the same one"])
+            except ManifestError as error:
+                registry.broken[folder / FILE_NAME] = error.errors
+            else:
+                registry.themes[theme.slug] = theme
+    return registry
 
 
 def load_installed(folder: Path) -> Theme:
@@ -43,26 +49,6 @@ def load_installed(folder: Path) -> Theme:
             [f"migration.legacy_css: {theme.legacy_css} is not in the static files"]
         )
     return theme
-
-
-@lru_cache(maxsize=8)
-def _scan(roots):
-    registry = Registry()
-    for root in roots:
-        for folder in _theme_folders(root):
-            try:
-                theme = load_installed(folder)
-                if theme.slug in registry.themes:
-                    other = registry.themes[theme.slug].folder
-                    raise ManifestError([f"slug: {other} has the same one"])
-            except ManifestError as error:
-                path = folder / FILE_NAME
-                registry.broken[path] = error.errors
-                for line in error.errors:
-                    logger.error("Theme left out. %s: %s", path, line)
-            else:
-                registry.themes[theme.slug] = theme
-    return registry
 
 
 def _theme_folders(root):

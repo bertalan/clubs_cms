@@ -91,6 +91,7 @@ class ManifestError(Exception):
 @dataclass(frozen=True)
 class Theme:
     folder: Path
+    source: dict  # theme.toml as it was read
     slug: str
     version: str
     author: str
@@ -227,6 +228,7 @@ class _Parser:
         tones = self.tones(modes, values)
         theme = Theme(
             folder=self.folder,
+            source=data,
             slug=slug,
             version=version,
             author=self.text(data.get("author"), "author", True),

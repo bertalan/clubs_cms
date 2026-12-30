@@ -14,7 +14,9 @@ class CoreConfig(AppConfig):
         from . import checks  # noqa: F401
         from .images import AnimatedAvif, AnimatedPng
         from .schedules import sync_schedules
+        from .theming.sync import sync as sync_themes
 
         post_migrate.connect(sync_schedules, sender=self)
+        post_migrate.connect(sync_themes, sender=self)
         filetype.add_type(AnimatedPng())
         filetype.add_type(AnimatedAvif())

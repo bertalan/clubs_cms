@@ -18,7 +18,7 @@ from django.db import connection
 from django.test import override_settings
 from django.utils.translation import deactivate, trans_real
 
-from apps.core.theming import registry, resolver
+from apps.core.theming import resolver
 from apps.factories import (
     ClubUserFactory,
     ColorSchemeFactory,
@@ -214,7 +214,6 @@ def make_theme(tmp_path, settings):
     static.mkdir()
     settings.THEME_DIRS = [root]
     settings.STATICFILES_DIRS = [static, *settings.STATICFILES_DIRS]
-    registry._scan.cache_clear()
     resolver._log_once.cache_clear()
 
     def make(slug="sample", changes=None, add="", css=None, parent=root):
@@ -232,11 +231,9 @@ def make_theme(tmp_path, settings):
         folder.mkdir(parents=True)
         (folder / "theme.toml").write_text(text + add)
         (folder / "README.md").write_text("Author, licence, idea.")
-        registry._scan.cache_clear()
         return folder
 
     yield make
-    registry._scan.cache_clear()
     resolver._log_once.cache_clear()
 
 
