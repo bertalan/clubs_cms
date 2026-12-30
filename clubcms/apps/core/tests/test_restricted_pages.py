@@ -370,7 +370,8 @@ def test_restricted_news_is_not_sent_to_everybody(home):
     index = home.add_child(instance=NewsIndexPage(title="News", slug="rp-news"))
     restrict(index, LOGIN)
     page = index.add_child(instance=NewsPage(
-        title="Riservata", slug="riservata", display_date=timezone.localdate()))
+        title="Riservata", slug="riservata", display_date=timezone.localdate(),
+        send_newsletter=True))
     on_news_page_published(NewsPage, page)
     assert not SentNewsletter.objects.exists()
     assert not NotificationQueue.objects.exists()

@@ -1,9 +1,8 @@
 """
 Signal handlers for the website app.
 
-Auto-newsletter: when a NewsPage is published, create a SentNewsletter
-with StreamField body and queue it for async sending to all subscribers.
-Also triggers the notification system for registered users.
+News: publishing a NewsPage notifies the members who want news and, if the
+editor ticked the box of the page, sends a newsletter to the subscribers.
 
 Cover images: publishing a contribution approves the image its author sent.
 """
@@ -15,7 +14,6 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
@@ -71,10 +69,11 @@ def approve_pending_cover(sender, instance, revision, **kwargs):
 
 def on_news_page_published(sender, instance, **kwargs):
     """
-    Wagtail ``page_published`` signal handler.
+    Wagtail ``page_published`` handler for the news pages that are now online.
 
-    Only acts on NewsPage instances. Creates a SentNewsletter campaign
-    with a StreamField body and dispatches it asynchronously via Django-Q2.
+    The members hear about every news page, each as chosen in the notification
+    settings. The newsletter leaves only if the editor ticked the box of the page.
+    Each of the two happens once per page, whatever its title and language.
     """
     from apps.website.models.pages import NewsPage
 
@@ -82,6 +81,9 @@ def on_news_page_published(sender, instance, **kwargs):
         return
     # Wagtail sends the signal also when the page only gets a future date.
     if not instance.live:
+        return
+    # An alias shows the news of another page, and goes online together with it.
+    if instance.alias_of_id:
         return
     # Online much later than its date, for example after a stop of the worker.
     max_age = timedelta(hours=settings.NOTIFICATION_MAX_AGE_HOURS)
@@ -91,56 +93,54 @@ def on_news_page_published(sender, instance, **kwargs):
     if instance.get_view_restrictions():
         return
 
+    if instance.send_newsletter:
+        _send_news_by_newsletter(instance)
+    _notify_members_of_news(instance)
+
+
+def _news_text(page):
+    """In the active language, if the page has no introduction."""
+    return strip_tags(page.intro) or _("A new article has been published: %(title)s") % {
+        "title": page.title,
+    }
+
+
+def _news_url(page):
+    base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
+    return f"{base_url}{page.url}" if page.url else ""
+
+
+def _send_news_by_newsletter(page):
+    """Create a newsletter with a link to the page and hand it to the worker."""
+    from apps.notifications.services import notifications_are_paused
     from apps.website.models.newsletter import NewsletterCategory, SentNewsletter
 
-    # Announced already, perhaps with another title or in another language
-    subject = instance.title
-    if SentNewsletter.objects.filter(
-        Q(news_key=instance.translation_key) | Q(subject=subject)
-    ).exists():
+    # Sent already, perhaps with another title or in another language
+    if SentNewsletter.objects.filter(news_key=page.translation_key).exists():
         return
-
-    # Build intro text for plain-text fallback and notification
-    intro = ""
-    if hasattr(instance, "intro") and instance.intro:
-        intro = strip_tags(str(instance.intro))
-
-    def text():
-        return intro or _("A new article has been published: %(title)s") % {
-            "title": instance.title,
-        }
-
-
-    # Build StreamField body as JSON
-    base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
-    page_url = f"{base_url}{instance.url}" if instance.url else ""
 
     # One text for all subscribers, not in the language of the editor.
     with override(settings.MEMBER_EMAIL_LANGUAGE):
-        body_data = [{"type": "text", "value": f"<p>{escape(text())}</p>"}]
-        if page_url:
+        body_data = [{"type": "text", "value": f"<p>{escape(_news_text(page))}</p>"}]
+        if _news_url(page):
             body_data.append({
                 "type": "button",
                 "value": {
                     "text": _("Read the full article"),
-                    "url": page_url,
+                    "url": _news_url(page),
                     "style": "primary",
                 },
             })
 
-    # Pick the first default category (or None)
-    default_category = NewsletterCategory.objects.filter(is_default=True).first()
-
-    from apps.notifications.services import notifications_are_paused
-
     # Closed without recipients: it stays in the archive, and publishing the page
-    # again does not announce it.
+    # again does not send it.
     paused = notifications_are_paused()
     newsletter = SentNewsletter.objects.create(
-        subject=subject,
-        news_key=instance.translation_key,
+        subject=page.title,
+        news_key=page.translation_key,
         body=json.dumps(body_data),
-        category=default_category,
+        # The first default category, or None
+        category=NewsletterCategory.objects.filter(is_default=True).first(),
         is_public=True,
         status="sent" if paused else "draft",
         sent_at=timezone.now() if paused else None,
@@ -148,7 +148,6 @@ def on_news_page_published(sender, instance, **kwargs):
     if paused:
         return
 
-    # Queue async send via Django-Q2
     try:
         from django_q.tasks import async_task
 
@@ -159,24 +158,33 @@ def on_news_page_published(sender, instance, **kwargs):
             task_name=f"auto-newsletter-{newsletter.pk}",
         )
     except Exception:
-        logger.exception(
-            "Failed to queue auto-newsletter for page %s", instance.pk,
-        )
+        logger.exception("Failed to queue auto-newsletter for page %s", page.pk)
 
-    # Also notify registered users via notification system
+
+def _notify_members_of_news(page):
+    from apps.notifications.services import create_notification
+    from apps.website.models.newsletter import NewsAnnouncement
+
+    # A page copied together with its section goes online at once, still the same.
+    if (
+        type(page)
+        .objects.live()
+        .filter(title=page.title, display_date=page.display_date)
+        .exclude(translation_key=page.translation_key)
+        .exists()
+    ):
+        return
+    if not NewsAnnouncement.objects.get_or_create(news_key=page.translation_key)[1]:
+        return
+
     try:
-        from apps.notifications.services import create_notification
-
-        base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
         create_notification(
             notification_type="news_published",
-            title=instance.title,
-            body=text,
-            url=f"{base_url}{instance.url}" if instance.url else "",
+            title=page.title,
+            body=lambda: _news_text(page),
+            url=_news_url(page),
             channels=["email", "push"],
-            content_object=instance,
+            content_object=page,
         )
     except Exception:
-        logger.exception(
-            "Failed to create news notification for page %s", instance.pk,
-        )
+        logger.exception("Failed to create news notification for page %s", page.pk)

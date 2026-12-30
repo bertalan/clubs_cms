@@ -246,6 +246,21 @@ class SentNewsletter(models.Model):
         return f"{self.subject} ({self.get_status_display()})"
 
 
+class NewsAnnouncement(models.Model):
+    """
+    A news page that the members were notified of: it does not happen again.
+
+    Not a field of the page, because publishing an older revision would reset it.
+    """
+
+    # As SentNewsletter.news_key: one row for all the translations of a page.
+    news_key = models.UUIDField(unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Created at"))
+
+    def __str__(self):
+        return str(self.news_key)
+
+
 class NewsletterDelivery(models.Model):
     """
     The outcome of one newsletter for one subscriber.

@@ -555,8 +555,19 @@ class NewsPage(Page):
             "Categories are managed under Snippets."
         ),
     )
+    send_newsletter = models.BooleanField(
+        default=False,
+        verbose_name=_("Send this article to the newsletter subscribers"),
+        help_text=_(
+            "The title and the introduction leave by email when the article goes "
+            "online. This happens only once: later changes and translations send "
+            "nothing. An article that is not public is not sent."
+        ),
+    )
 
     # --- Wagtail config ---
+    # The copy of an article is a new article: its editor decides again.
+    exclude_fields_in_copy = ["send_newsletter"]
     parent_page_types = ["website.NewsIndexPage"]
     subpage_types = []
     template = "website/pages/news_page.html"
@@ -580,6 +591,7 @@ class NewsPage(Page):
             ],
             heading=_("Categorisation"),
         ),
+        MultiFieldPanel([FieldPanel("send_newsletter")], heading=_("Newsletter")),
     ]
 
     promote_panels = Page.promote_panels
