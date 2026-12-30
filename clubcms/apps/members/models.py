@@ -22,6 +22,8 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField
 from wagtail.models import Page
 
+from apps.core.mail import with_email_note
+
 
 def new_profile_code():
     """64 random bits: short enough to share, too many to guess or walk through."""

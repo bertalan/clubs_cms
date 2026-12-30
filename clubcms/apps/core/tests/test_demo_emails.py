@@ -9,8 +9,9 @@ from wagtail.models import Page, Site
 
 from apps.core.mail import email_superusers
 from apps.events.forms import GuestRegistrationForm
-from apps.factories import ClubUserFactory
+from apps.factories import ClubUserFactory, ProductFactory
 from apps.members.forms import NotificationPreferencesForm, PrivacySettingsForm
+from apps.members.models import MembersAreaPage
 from apps.website.models import ContactPage, NewsletterPage, SiteSettings
 
 pytestmark = pytest.mark.django_db
@@ -107,6 +108,21 @@ def test_the_fields_say_it(settings, form_class, field, is_demo):
     settings.DEMO_SITE = is_demo
 
     assert (NOTE in str(form_class.base_fields[field].help_text)) == is_demo
+
+
+@pytest.mark.parametrize("is_demo", [True, False])
+def test_a_membership_request_says_it(settings, client, active_member, is_demo):
+    settings.DEMO_SITE = is_demo
+    area = home().add_child(instance=MembersAreaPage(title="Members", slug="members"))
+    client.force_login(active_member)
+    asked = area.reverse_subpage(
+        "membership_request", kwargs={"product_id": ProductFactory().pk}
+    )
+
+    page = client.post(area.url + asked, follow=True)
+
+    assert "The club will contact you shortly." in page.text
+    assert (NOTE in page.text) == is_demo
 
 
 @pytest.mark.parametrize("is_demo", [True, False])

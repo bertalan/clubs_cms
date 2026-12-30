@@ -492,7 +492,7 @@ def test_a_photo_that_waits_for_an_answer_is_small(
 
 
 def test_a_reload_leaves_only_the_files_of_the_demo(
-    demo, folders, client, active_member, demo_site, gallery, no_backup
+    demo, folders, client, active_member, demo_site, gallery, no_backup  # noqa: F811
 ):
     (folders / "private" / "backups").mkdir(parents=True)
     (folders / "media").mkdir()

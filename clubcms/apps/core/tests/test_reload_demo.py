@@ -474,7 +474,7 @@ def test_the_page_says_that_some_files_are_left(admin, superuser, demo_site, url
 
     assert reload.run(*queue(superuser)) == State.DONE
 
-    assert "3 files could not be deleted" in admin.get(url).content.decode()
+    assert "Some files that visitors sent are still on the disk" in admin.get(url).text
 
 
 def test_the_timeout_of_the_worker_is_a_failed_load(superuser, demo_site, no_backup, monkeypatch):
