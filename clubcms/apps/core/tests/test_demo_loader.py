@@ -1,6 +1,7 @@
 """Loading the demo writes to nobody, keeps the superusers and survives a lost photo."""
 
 import io
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -12,7 +13,7 @@ from django_q.tasks import async_task
 from PIL import Image as PILImage
 from wagtail.images.models import Image
 
-from apps.core.demo import loader
+from apps.core.demo import data_en, data_it, loader
 from apps.core.demo.loader import DemoLoader
 from apps.factories import (
     ClubUserFactory,
@@ -24,7 +25,7 @@ from apps.members.models import ClubUser
 from apps.notifications.models import NotificationQueue
 from apps.notifications.services import create_notification
 from apps.notifications.tasks import process_notification_queue, send_daily_digest
-from apps.website.models import HomePage, NewsPage
+from apps.website.models import Footer, HomePage, NewsPage, SiteSettings
 from apps.website.models.newsletter import SentNewsletter
 from apps.website.services_newsletter import send_newsletter, send_scheduled_newsletters
 
@@ -71,6 +72,22 @@ def run_the_worker():
     process_notification_queue()
     send_daily_digest()
     send_scheduled_newsletters()
+
+
+@pytest.mark.parametrize("data", [data_en.DATA, data_it.DATA], ids=["en", "it"])
+def test_the_addresses_of_the_demo_belong_to_nobody(data):
+    """A visitor can write to them, and the contact form does it for the visitor."""
+    domains = set(re.findall(r"[\w.+-]+@([\w.-]+\w)", repr(data)))
+
+    assert domains == {"example.com"}
+
+
+def test_the_contact_form_of_the_demo_writes_to_nobody(load_demo):
+    load_demo()
+
+    recipients = {*SiteSettings.objects.values_list("email", flat=True)}
+    recipients |= {*Footer.objects.values_list("email", flat=True)}
+    assert recipients == {"info@example.com"}
 
 
 def test_nobody_hears_about_the_demo(load_demo):

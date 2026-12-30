@@ -182,7 +182,7 @@ DATA = {
                 "Lario, il Tour delle Orobie, il Track Day all\u2019Autodromo di "
                 "Franciacorta e la 12ª edizione del Ride for Children a favore "
                 "dell\u2019Ospedale Papa Giovanni XXIII.</p>"
-                "<p>Per informazioni: stampa@aquilerosse.it</p>"
+                "<p>Per informazioni: stampa@example.com</p>"
             ),
             "is_archived": False,
         },
@@ -885,7 +885,7 @@ DATA = {
                     "<h3>Diritti dell\u2019Interessato</h3>"
                     "<p>L\u2019utente può esercitare i diritti di accesso, rettifica, "
                     "cancellazione e portabilità dei dati scrivendo a "
-                    "privacy@aquilerosse.it.</p>"
+                    "privacy@example.com.</p>"
                 )],
             },
         },
@@ -929,7 +929,7 @@ DATA = {
             "title": "Area Stampa",
             "fields": {
                 "intro": "<p>Materiale per la stampa e contatti per i media.</p>",
-                "press_email": "stampa@aquilerosse.it",
+                "press_email": "stampa@example.com",
                 "press_phone": "+39 035 123 4568",
                 "press_contact": "Elena Rizzo \u2013 Resp. Comunicazione",
                 "body": [_rt("<p>Per richieste stampa, interviste o materiale fotografico contattare l\u2019ufficio comunicazione del club.</p>")],
@@ -1099,7 +1099,7 @@ DATA = {
                 "intro": "Centro assistenza multimarca e partner tecnico ufficiale del club.",
                 "category": "technical-partner",
                 "website": "https://www.example.com/officina-moto-bg",
-                "email": "info@officinamotobg.it",
+                "email": "officina-moto-bg@example.com",
                 "phone": "+39 035 987 6543",
                 "address": "Via Seriate 42\n24124 Bergamo",
                 "contact_city": "Bergamo",
@@ -1127,7 +1127,7 @@ DATA = {
                 "intro": "Concessionaria di moto e main sponsor del club.",
                 "category": "main-sponsor",
                 "website": "https://www.example.com/concessionaria-lecco",
-                "email": "info@motorlecco.it",
+                "email": "concessionaria-lecco@example.com",
                 "phone": "+39 0341 123 456",
                 "address": "Corso Matteotti 15\n23900 Lecco",
                 "contact_city": "Lecco",
@@ -1153,7 +1153,7 @@ DATA = {
                 "intro": "Rivista online dedicata al motociclismo bergamasco e lombardo.",
                 "category": "media-partner",
                 "website": "https://www.example.com/bg-moto-mag",
-                "email": "redazione@bgmotomag.it",
+                "email": "bg-moto-mag@example.com",
                 "contact_city": "Bergamo",
                 "is_featured": False,
                 "show_on_homepage": True,
@@ -1358,7 +1358,7 @@ DATA = {
         "description": "Sito ufficiale del Moto Club Aquile Rosse ASD di Bergamo. Organizzazione di raduni, tour, track day ed eventi benefici per motociclisti di tutte le marche.",
         "theme": "velocity",
         "phone": "+39 035 123 4567",
-        "email": "info@aquilerosse.it",
+        "email": "info@example.com",
         "address": "Via Borgo Palazzo 22\n24121 Bergamo (BG)\nItalia",
         "hours": "Mer/Ven 20:30-23:00, Sab 15:00-18:00",
         "facebook_url": "https://www.facebook.com/motoclubaquilerosse",

@@ -173,7 +173,7 @@ DATA = {
         {
             "title": "Moto Club Aquile Rosse announces the new events calendar",
             "pub_date": "-12",
-            "body": "<p>Moto Club Aquile Rosse ASD of Bergamo has presented the official events calendar for the new season, featuring over 50 appointments including rallies, tours, track days and charitable initiatives.</p><p>Press contact: press@aquilerosse.it</p>",
+            "body": "<p>Moto Club Aquile Rosse ASD of Bergamo has presented the official events calendar for the new season, featuring over 50 appointments including rallies, tours, track days and charitable initiatives.</p><p>Press contact: press@example.com</p>",
             "is_archived": False,
         },
         {
@@ -643,7 +643,7 @@ DATA = {
             "title": "Privacy Policy",
             "fields": {
                 "last_updated": "0",
-                "body": [_rt("<h2>Privacy Notice</h2><p>Pursuant to Regulation (EU) 2016/679 (GDPR), Moto Club Aquile Rosse ASD, acting as Data Controller, informs you that personal data collected through this website will be processed in accordance with applicable legislation.</p><h3>Data Collected</h3><p>First name, last name, email address, telephone number (optional) and browsing data.</p><h3>Purposes</h3><ul><li>Managing club memberships</li><li>Organising events and communications</li><li>Legal compliance</li></ul><h3>Your Rights</h3><p>Access, rectification, erasure and portability: privacy@aquilerosse.it</p>")],
+                "body": [_rt("<h2>Privacy Notice</h2><p>Pursuant to Regulation (EU) 2016/679 (GDPR), Moto Club Aquile Rosse ASD, acting as Data Controller, informs you that personal data collected through this website will be processed in accordance with applicable legislation.</p><h3>Data Collected</h3><p>First name, last name, email address, telephone number (optional) and browsing data.</p><h3>Purposes</h3><ul><li>Managing club memberships</li><li>Organising events and communications</li><li>Legal compliance</li></ul><h3>Your Rights</h3><p>Access, rectification, erasure and portability: privacy@example.com</p>")],
             },
         },
 
@@ -669,7 +669,7 @@ DATA = {
             "title": "Press Room",
             "fields": {
                 "intro": "<p>Press materials and media contacts.</p>",
-                "press_email": "press@aquilerosse.it",
+                "press_email": "press@example.com",
                 "press_phone": "+39 035 123 4568",
                 "press_contact": "Elena Rizzo \u2013 Communications Manager",
                 "body": [_rt("<p>For press enquiries, interviews or photographic material please contact the club communications office.</p>")],
@@ -816,7 +816,7 @@ DATA = {
                 "intro": "Multi-brand service centre and official technical partner of the club.",
                 "category": "technical-partner",
                 "website": "https://www.example.com/officina-moto-bg",
-                "email": "info@officinamotobg.it",
+                "email": "officina-moto-bg@example.com",
                 "phone": "+39 035 987 6543",
                 "address": "Via Seriate 42\n24124 Bergamo",
                 "contact_city": "Bergamo",
@@ -838,7 +838,7 @@ DATA = {
                 "intro": "Official motorcycle dealership and main sponsor of the club.",
                 "category": "main-sponsor",
                 "website": "https://www.example.com/concessionaria-lecco",
-                "email": "info@motorlecco.it",
+                "email": "concessionaria-lecco@example.com",
                 "phone": "+39 0341 123 456",
                 "address": "Corso Matteotti 15\n23900 Lecco",
                 "contact_city": "Lecco",
@@ -860,7 +860,7 @@ DATA = {
                 "intro": "Online magazine dedicated to motorcycling in Bergamo and Lombardy.",
                 "category": "media-partner",
                 "website": "https://www.example.com/bg-moto-mag",
-                "email": "editorial@bgmotomag.it",
+                "email": "bg-moto-mag@example.com",
                 "contact_city": "Bergamo",
                 "is_featured": False,
                 "show_on_homepage": True,
@@ -1061,7 +1061,7 @@ DATA = {
         "description": "Official website of Moto Club Aquile Rosse ASD of Bergamo. Rallies, tours, track days and charity events for motorcyclists of all makes.",
         "theme": "velocity",
         "phone": "+39 035 123 4567",
-        "email": "info@aquilerosse.it",
+        "email": "info@example.com",
         "address": "Via Borgo Palazzo 22\n24121 Bergamo (BG)\nItaly",
         "hours": "Wed/Fri 20:30-23:00, Sat 15:00-18:00",
         "facebook_url": "https://www.facebook.com/motoclubaquilerosse",
