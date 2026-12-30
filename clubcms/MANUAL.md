@@ -108,7 +108,12 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 ### Contact Tab
 - Phone, email, address, opening hours
 - **Email** also receives the messages sent from the contact page. Reply to one of these
-  emails to answer the visitor. The site keeps no copy of the messages.
+  emails to answer the visitor.
+- The site keeps a copy of each message for 90 days, then deletes it. The copies are under
+  **Contact messages** in the sidebar, with a column that says if the email left. Only
+  superusers see them, and the groups that have the permission "Can view Contact message" in
+  **Settings > Groups**. To delete a message earlier, for example because the visitor asks for
+  it, the group also needs "Can delete Contact message".
 - If the email is empty, the contact page shows a notice in place of the form. A message
   that cannot be sent leaves an error in the server log, without the text of the message.
 

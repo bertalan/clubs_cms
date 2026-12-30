@@ -1,24 +1,30 @@
 """
 Delivery of the messages written in the contact form.
 
-A message goes by email to the address in Site Settings and is not stored. To keep
-a copy, ``send_contact_message`` is the only place that has to change.
+A message goes by email to the address in Site Settings. A copy stays in the admin for
+``KEEP_DAYS`` days, so a message is not lost if the email does not leave.
 """
 
 import logging
+from datetime import timedelta
 
 from allauth.core.internal import ratelimit
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.template.loader import render_to_string
+from django.utils import timezone
 from django.utils.translation import gettext as _, override
 
+from apps.website.models.contact import ContactMessage
 from apps.website.models.settings import SiteSettings
 
 logger = logging.getLogger(__name__)
 
 # Messages sent from one address. Mistakes in the form do not count.
 RATE_LIMITS = {"contact_form": "5/h/ip"}
+
+# The contact page tells it to the visitors.
+KEEP_DAYS = 90
 
 
 def within_limit(request):
@@ -42,10 +48,23 @@ def get_recipient(request):
 
 def send_contact_message(request, page, data):
     """
-    Email the cleaned data of a ContactForm to the club. Return True if it left.
+    Keep a copy of the cleaned data of a ContactForm and email them to the club.
 
-    Sent now and not through the queue: the queue would store the message in the
-    database, and the visitor would not know about a failure.
+    Return True if the email left. If not, the visitor must know: the copy is in the
+    admin, but nobody was told to look there.
+    """
+    copy = ContactMessage.objects.create(
+        **{name: data[name] for name in ("name", "email", "subject", "message")}
+    )
+    copy.email_sent = _email_to_the_club(request, page, data)
+    copy.save(update_fields=["email_sent"])
+    return copy.email_sent
+
+
+def _email_to_the_club(request, page, data):
+    """
+    Sent now and not through the queue: the queue would keep a second copy, and the
+    visitor would not know about a failure.
     """
     recipient = get_recipient(request)
     if not recipient:
@@ -77,3 +96,11 @@ def send_contact_message(request, page, data):
         )
         return False
     return True
+
+
+def delete_old_messages():
+    """Runs every day, see apps/core/schedules.py."""
+    cutoff = timezone.now() - timedelta(days=KEEP_DAYS)
+    deleted, _details = ContactMessage.objects.filter(created_at__lt=cutoff).delete()
+    logger.info("Contact messages older than %s days deleted: %s", KEEP_DAYS, deleted)
+    return {"deleted": deleted}

@@ -122,6 +122,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Daily digest of the notifications | every day at 07:00 |
 | Weekly digest of the notifications | Monday at 07:00 |
 | Deletion of notifications older than 90 days | every day at 03:00 |
+| Deletion of the copies of contact form messages older than 90 days | every day at 03:05 |
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Events and interest counts of partner clubs, if federation is on | every hour |
 | Deletion of partner events that began more than 90 days ago, if federation is on | every day at 03:30 |
@@ -129,6 +130,8 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 The times follow `TIME_ZONE`. The list is in [`schedules.py`](../clubcms/apps/core/schedules.py), and every `migrate` copies it to the database. A change made by hand to these schedules lasts until the next `migrate`. After a stop of the worker, each job that missed its time runs once.
 
 A notification that has waited longer than `NOTIFICATION_MAX_AGE_HOURS` is not sent: it gets the status Skipped and the reason. For a digest the age counts from the day of the digest. `migrate` does the same before it creates the schedules, so the first start of the worker, or a start after a long stop, does not send old messages. A newsletter that waited longer gets the status "Stopped, too old", and an editor can send it again. The job for bank transfers cancels the unpaid registrations of past events without writing to anyone.
+
+The contact page tells visitors that their message is kept for 90 days, so the worker must run. A message stays longer in the backups made while it was on the site. The site has no search by email address across its data: to delete the messages of one person, search the address under Contact messages in the admin.
 
 Superusers see the queue and the failed jobs in the admin, under Settings > Maintenance. Restart the worker after every update, because it keeps the old code in memory.
 

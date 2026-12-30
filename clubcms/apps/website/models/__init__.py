@@ -44,6 +44,8 @@ from .uploads import PhotoUpload  # noqa: F401
 
 from .settings import SiteSettings, PaymentSettings  # noqa: F401
 
+from .contact import ContactMessage  # noqa: F401
+
 from .newsletter import (  # noqa: F401
     NewsAnnouncement,
     NewsletterCategory,

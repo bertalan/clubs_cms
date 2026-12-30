@@ -21,6 +21,7 @@ from wagtail.images import get_image_model
 from wagtail.models import Page
 
 from apps.federation.models import ExternalEvent, FederatedClub
+from apps.website.models.contact import ContactMessage
 from apps.website.models.newsletter import NewsletterSubscription, SentNewsletter
 from apps.website.models.pages import ContactPage, PrivacyPage
 from apps.website.models.snippets import (
@@ -268,6 +269,16 @@ class NewsletterFactory(factory.django.DjangoModelFactory):
 
     subject = factory.Sequence(lambda n: f"Newsletter {n}")
     body = '[{"type": "text", "value": "<p>Hello</p>"}]'
+
+
+class ContactMessageFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = ContactMessage
+
+    name = "Ada Rossi"
+    email = "ada@example.org"
+    subject = "Sunday ride"
+    message = "Can I join you?"
 
 
 # ---------------------------------------------------------------------------

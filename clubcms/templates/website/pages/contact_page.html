@@ -64,14 +64,17 @@
                         {{ form.website }}
                         {{ form.form_ts }}
 
-                        {% if privacy_page %}
                         <p class="page-contact__privacy">
+                            {% blocktrans trimmed %}
+                            We keep a copy of your message for {{ keep_days }} days, then we delete it.
+                            {% endblocktrans %}
+                            {% if privacy_page %}
                             {% pageurl privacy_page as privacy_url %}
                             {% blocktrans trimmed %}
                             How we handle your data: <a href="{{ privacy_url }}">privacy policy</a>.
                             {% endblocktrans %}
+                            {% endif %}
                         </p>
-                        {% endif %}
 
                         <div class="page-contact__submit">
                             <button type="submit" class="btn btn-primary">{% trans "Send Message" %}</button>

@@ -2458,7 +2458,7 @@ class ContactPage(Page):
 
     def get_context(self, request, *args, **kwargs):
         from apps.website.forms import ContactForm
-        from apps.website.services_contact import get_recipient
+        from apps.website.services_contact import KEEP_DAYS, get_recipient
 
         context = super().get_context(request, *args, **kwargs)
         initial = {"subject": request.GET.get("subject", "")}
@@ -2471,6 +2471,7 @@ class ContactPage(Page):
         context["form_available"] = request.method == "POST" or bool(
             get_recipient(request)
         )
+        context["keep_days"] = KEEP_DAYS
         privacy_pages = visible_pages(PrivacyPage.objects.all(), request)
         context["privacy_page"] = (
             privacy_pages.filter(locale=self.locale).first() or privacy_pages.first()

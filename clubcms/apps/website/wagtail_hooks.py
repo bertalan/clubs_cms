@@ -17,6 +17,7 @@ from wagtail.admin.ui.components import Component
 from wagtail.admin.viewsets.base import ViewSetGroup
 
 from apps.core.theming.resolver import for_settings
+from apps.website.admin_contact import ContactMessageViewSet
 from apps.website.admin_newsletter import (
     NewsletterCategoryViewSet,
     NewsletterSubscriptionViewSet,
@@ -109,6 +110,11 @@ class NewsletterViewSetGroup(ViewSetGroup):
 @hooks.register("register_admin_viewset")
 def register_newsletter_viewset_group():
     return NewsletterViewSetGroup()
+
+
+@hooks.register("register_admin_viewset")
+def register_contact_message_viewset():
+    return ContactMessageViewSet("contactmessage")
 
 
 # ── Admin geocoder (Leaflet + Nominatim for EventDetailPage) ───────────────
