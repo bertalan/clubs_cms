@@ -499,3 +499,22 @@ def test_the_job_does_nothing_when_the_setting_is_off(database, admins, settings
     check()
 
     assert database.requests == []
+
+
+# -- An incomplete copy of the site -------------------------------------------------------
+
+
+def test_without_the_lock_file_the_admin_works_and_the_notice_stays(
+    admins, client, settings, tmp_path, caplog, mailoutbox
+):
+    LibraryVulnerability.objects.create(
+        package="django", version="6.1.4", names=["CVE-2026-1"], record="GHSA-1"
+    )
+    settings.BASE_DIR = tmp_path
+
+    assert "CVE-2026-1" in home_page(client, admins[0])
+    check()
+
+    assert "requirements.lock" in caplog.text
+    assert LibraryVulnerability.objects.exists()
+    assert mailoutbox == []

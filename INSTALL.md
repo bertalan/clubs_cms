@@ -147,4 +147,5 @@ ClubCMS also runs on a server with Python 3.12, PostgreSQL 16, gettext and a web
 ## After the installation
 
 - Set up backups: [docs/operations.md](docs/operations.md#backup-and-restore).
+- Know that every Monday the site sends the names and the versions of its libraries to `api.osv.dev`, a public database, and writes to the superusers if one has a known vulnerability. The first email can arrive in the first week. How it works and how to turn it off: [docs/operations.md](docs/operations.md#known-vulnerabilities).
 - Read how to update a site: [docs/operations.md](docs/operations.md#update-a-site).
