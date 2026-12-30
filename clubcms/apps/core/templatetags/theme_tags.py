@@ -10,27 +10,32 @@ from apps.core.theming.models import Theme
 register = template.Library()
 
 
-def _address(css):
+def _address(name):
     """
-    The address of a stylesheet, with the hash of its content on a live site.
+    The address of a file of the theme, with the hash of its content on a live site.
 
-    The hash changes with the content, so visitors never keep an old stylesheet.
+    The hash changes with the content, so visitors never keep an old file.
     """
-    if not css:
+    if not name:
         return ""
     try:
-        return static(css)
+        return static(name)
     except ValueError:
-        # A theme added without collectstatic: its CSS is missing, the page is not.
-        return f"{settings.STATIC_URL}{css}"
+        # A theme added without collectstatic: its files are missing, the page is not.
+        return f"{settings.STATIC_URL}{name}"
 
 
 @register.inclusion_tag("includes/theme_head.html", takes_context=True)
 def theme_head(context):
-    """The stylesheet of the theme and the colours of the club."""
+    """The stylesheet and the first fonts of the theme, and the colours of the club."""
     active = resolver.for_request(context.get("request"))
+    theme = active.theme
     return {
-        "stylesheet": _address(active.theme.legacy_css),
+        "stylesheet": _address(theme.legacy_css),
+        "fonts": [
+            _address(f"themes/{theme.slug}/{name}")
+            for name in theme.files.get("preload", [])
+        ],
         "colours": active.scheme_css,
     }
 

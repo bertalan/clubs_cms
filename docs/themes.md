@@ -133,6 +133,29 @@ theme can have one `theme.css`, listed in `[files]`:
 These rules keep the themes tidy. They do not make the stylesheet of a stranger safe:
 install only themes that you trust.
 
+## Fonts
+
+The site serves the fonts itself. They are `.woff2` files in the folder of the theme, each
+with its licence, and the `[files]` section of the manifest lists both:
+
+```toml
+[files]
+fonts = ["fonts/montserrat-latin.woff2"]
+preload = ["fonts/montserrat-latin.woff2"]
+licenses = ["fonts/OFL-montserrat.txt"]
+```
+
+- Take only the weights and the characters that the theme uses.
+- `preload` is for the fonts of the first screen. The browser asks for them before it
+  reads the stylesheet.
+- In `@font-face` write `font-display: swap`, and give the family a system font as
+  fallback.
+- `collectstatic` copies the folder of the theme to `/static/themes/<slug>/`. The old
+  stylesheets reach a font with `../../../themes/<slug>/fonts/`.
+
+[THIRD-PARTY.md](../clubcms/THIRD-PARTY.md) has the version, the source and the licence of
+the fonts of the project. Add yours there.
+
 ## When a theme cannot be used
 
 If the folder is missing or the manifest has an error, the theme is left out and the rest

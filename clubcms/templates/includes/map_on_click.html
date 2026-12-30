@@ -1,0 +1,6 @@
+{% load i18n %}
+{% if address %}
+{% trans "The map comes from OpenStreetMap, which sees your IP address when you open it." as text %}
+{% trans "Show the map" as button %}
+{% include "includes/on_click.html" with map=True site="OpenStreetMap" %}
+{% endif %}

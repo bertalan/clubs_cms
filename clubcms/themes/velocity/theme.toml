@@ -16,6 +16,26 @@ de = "Schnell und modern, mit schmalen Überschriften in Großbuchstaben und Sch
 fr = "Rapide et moderne, titres étroits en majuscules et boutons en forme de pilule"
 es = "Rápido y moderno, con títulos estrechos en mayúsculas y botones en forma de píldora"
 
+[files]
+fonts = [
+  "fonts/inter-latin-ext.woff2",
+  "fonts/inter-latin.woff2",
+  "fonts/rajdhani-400-latin-ext.woff2",
+  "fonts/rajdhani-400-latin.woff2",
+  "fonts/rajdhani-600-latin-ext.woff2",
+  "fonts/rajdhani-600-latin.woff2",
+  "fonts/rajdhani-700-latin-ext.woff2",
+  "fonts/rajdhani-700-latin.woff2",
+]
+preload = [
+  "fonts/inter-latin.woff2",
+  "fonts/rajdhani-700-latin.woff2",
+]
+licenses = [
+  "fonts/OFL-inter.txt",
+  "fonts/OFL-rajdhani.txt",
+]
+
 [tokens]
 font-body        = "'Inter', system-ui, -apple-system, sans-serif"
 font-heading     = "'Rajdhani', 'Inter', system-ui, sans-serif"

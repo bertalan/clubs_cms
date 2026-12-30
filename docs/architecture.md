@@ -174,13 +174,31 @@ change together.
 | Stripe, PayPal | Event payments | If enabled in the payment settings |
 | Browser push services | Push notifications | If the VAPID keys are set |
 | Partner clubs | Events and interest totals | If federation is enabled |
-| OpenStreetMap, Nominatim | Map tiles and address search | Pages with a map |
-| cdnjs, unpkg | Icons and the Leaflet map library | Public pages |
-| Google Fonts | Fonts | Themes `heritage`, `tricolore`, `velocity`, `zen` |
+| OpenStreetMap | Maps | After "Show the map" |
+| Nominatim | Address search | While somebody writes in an address search, or after its position button |
 | Cloudflare Turnstile, hCaptcha | Extra check on the contact form and the newsletter subscription. The service receives the IP address of whoever opens one of these pages | If chosen in the site settings, off by default |
 | OSV | Known vulnerabilities of the installed libraries. It receives their names and versions, and nothing about the site | Every week, on by default |
-| Video sites | Embedded videos | Pages with a video block |
+| YouTube and other sites | Embedded videos and posts | After "Show the video" or "Show the content" |
+| Sites of partner clubs | Images of their events, logos | After "Show the images" |
+| The services in the tracking code of the club | Statistics | Every page, if the club has filled in that field |
+| wagtail.org | Notice of a new version of Wagtail | When a superuser opens the first page of the admin |
 | LoremFlickr | Demo images | Only while loading the demo content |
+
+### What a page loads
+
+Opening a page of the site contacts no other site, unless the club turns on the captcha
+or fills in the tracking code. Scripts, styles, icons and fonts are in this repository.
+Their versions and licences are in [THIRD-PARTY.md](../clubcms/THIRD-PARTY.md).
+
+A map, a video or an image of another site waits in a box. The box says who will see the
+IP address of the visitor, and has a button and, for maps and videos, a link to the other
+site. To add one, use the tags in
+[`on_click_tags.py`](../clubcms/apps/core/templatetags/on_click_tags.py) or the template
+`includes/on_click.html`. The script is `static/js/on-click.js`.
+
+[`test_no_third_party.py`](../clubcms/apps/core/tests/test_no_third_party.py) opens every
+type of page, and the main ones in all the themes. It fails if a page loads something from
+another address.
 
 ## Tests
 

@@ -17,7 +17,7 @@
  *          data-initial-lng="9.1900">
  *     </div>
  *
- *   Requires Leaflet CSS+JS loaded before this script.
+ *   Needs on-click.js, and <template id="geocoder-map"> with the box of the map.
  */
 (function () {
   'use strict';
@@ -107,34 +107,23 @@
     container.insertBefore(manualToggle, manualRow);
     manualRow.hidden = true;
 
-    // ── Leaflet map ────────────────────────────────────────────────
-    var startLat = hasInitial ? initialLat : DEFAULT_LAT;
-    var startLng = hasInitial ? initialLng : DEFAULT_LNG;
-    var startZoom = hasInitial ? MARKER_ZOOM : DEFAULT_ZOOM;
-
-    var map = L.map(mapDiv, {
-      center: [startLat, startLng],
-      zoom: startZoom,
-      scrollWheelZoom: true,
-    });
-
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19,
-    }).addTo(map);
-
+    // ── Map: it waits for a click, see on-click.js ───────────────────
+    var map = null;
     var marker = null;
-    if (hasInitial) {
-      marker = L.marker([initialLat, initialLng], { draggable: true }).addTo(map);
-      bindMarkerDrag(marker);
-    }
-
-    // Fix Leaflet size when tab/accordion reveals container
-    setTimeout(function () { map.invalidateSize(); }, 200);
-
-    // ── Map click → place marker ───────────────────────────────────
-    map.on('click', function (e) {
-      setPosition(e.latlng.lat, e.latlng.lng, true);
+    var position = hasInitial ? [initialLat, initialLng] : null;
+    mapDiv.appendChild(document.getElementById('geocoder-map').content.cloneNode(true));
+    mapDiv.addEventListener('map:ready', function (e) {
+      map = L.map(e.target, {
+        center: position || [DEFAULT_LAT, DEFAULT_LNG],
+        zoom: position ? MARKER_ZOOM : DEFAULT_ZOOM,
+        scrollWheelZoom: true,
+      });
+      e.detail.tiles.addTo(map);
+      if (position) showMarker();
+      // Map click → place marker
+      map.on('click', function (click) {
+        setPosition(click.latlng.lat, click.latlng.lng, true);
+      });
     });
 
     // ── Address search (Nominatim) ─────────────────────────────────
@@ -275,16 +264,10 @@
       lat = Math.round(lat * 1000000) / 1000000;
       lng = Math.round(lng * 1000000) / 1000000;
 
-      // Update marker
-      if (marker) {
-        marker.setLatLng([lat, lng]);
-      } else {
-        marker = L.marker([lat, lng], { draggable: true }).addTo(map);
-        bindMarkerDrag(marker);
-      }
-
-      if (panMap) {
-        map.setView([lat, lng], Math.max(map.getZoom(), MARKER_ZOOM));
+      position = [lat, lng];
+      if (map) {
+        showMarker();
+        if (panMap) map.setView(position, Math.max(map.getZoom(), MARKER_ZOOM));
       }
 
       // Update manual fields
@@ -294,6 +277,15 @@
       // Update hidden coordinates field
       if (coordsInput) {
         coordsInput.value = lat + ',' + lng;
+      }
+    }
+
+    function showMarker() {
+      if (marker) {
+        marker.setLatLng(position);
+      } else {
+        marker = L.marker(position, { draggable: true }).addTo(map);
+        bindMarkerDrag(marker);
       }
     }
 

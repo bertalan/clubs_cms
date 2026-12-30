@@ -6,8 +6,6 @@ Template convention: website/blocks/{block_name_snake_case}.html
 CSS class convention: block-{block-name} (kebab-case)
 """
 
-import json
-
 from django.utils.translation import gettext_lazy as _
 
 from wagtail.blocks import (
@@ -156,17 +154,6 @@ class RouteBlock(StructBlock):
         help_text=_("In pixels, for example 500."),
     )
     settings = BlockSettings(required=False, label=_("Advanced settings"))
-
-    def get_context(self, value, parent_context=None):
-        context = super().get_context(value, parent_context=parent_context)
-        fields = ("name", "coordinates", "icon_type", "notes")
-        context["waypoints_json"] = json.dumps(
-            [
-                {field: waypoint.get(field) or "" for field in fields}
-                for waypoint in value["waypoints"]
-            ]
-        )
-        return context
 
     class Meta:
         template = "website/blocks/route_block.html"

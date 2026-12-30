@@ -182,15 +182,11 @@ def register_reload_demo_log(actions):
 
 # ── Icon picker (Font Awesome 6) ──────────────────────────────────────────
 
-FA_CSS = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
-
-
 @hooks.register("insert_global_admin_css")
 def admin_iconpicker_css():
     return format_html(
-        '<link rel="stylesheet" href="{fa}" crossorigin="anonymous">'
-        '<link rel="stylesheet" href="{picker}">',
-        fa=FA_CSS,
+        '<link rel="stylesheet" href="{fa}"><link rel="stylesheet" href="{picker}">',
+        fa=static("vendor/fontawesome/css/all.min.css"),
         picker=static("css/admin_iconpicker.css"),
     )
 

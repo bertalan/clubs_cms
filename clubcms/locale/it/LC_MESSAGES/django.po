@@ -4379,10 +4379,6 @@ msgstr ""
 msgid "Stop"
 msgstr "Tappa"
 
-#: apps/places/templates/places/includes/map_widget.html:6
-msgid "Place map"
-msgstr "Mappa del luogo"
-
 #: apps/places/templates/places/place_index_page.html:20
 msgid "Filter by place type"
 msgstr "Filtra per tipo di luogo"
@@ -12746,6 +12742,61 @@ msgid ""
 msgstr ""
 "La chiave e il segreto di accesso per questo partner vengono creati quando "
 "salvi il club. La pagina successiva li mostra, pronti da copiare e inviare."
+
+#: templates/federation/external_event_detail.html:53
+#: templates/wagtailembeds/embed_frontend.html:5
+#: templates/website/blocks/hero_video_block.html:43
+#, python-format
+msgid ""
+"This content comes from %(site)s, which sees your IP address and can use "
+"cookies when you open it."
+msgstr ""
+"Questo contenuto arriva da %(site)s, che vede il tuo indirizzo IP e può "
+"usare i cookie quando lo apri."
+
+#: templates/federation/external_event_detail.html:56
+msgid "Show the image"
+msgstr "Mostra l'immagine"
+
+#: templates/includes/map_on_click.html:3
+#: templates/website/pages/contact_page.html:98
+msgid ""
+"The map comes from OpenStreetMap, which sees your IP address when you open "
+"it."
+msgstr ""
+"La mappa arriva da OpenStreetMap, che vede il tuo indirizzo IP quando la "
+"apri."
+
+#: templates/includes/map_on_click.html:4
+#: templates/website/pages/contact_page.html:99
+msgid "Show the map"
+msgstr "Mostra la mappa"
+
+#: templates/includes/on_click.html:8
+#, python-format
+msgid "Open on %(site)s"
+msgstr "Apri su %(site)s"
+
+#: templates/includes/partner_images.html:3
+msgid ""
+"The images come from the sites of partner clubs, which see your IP address "
+"when you open them."
+msgstr ""
+"Le immagini arrivano dai siti dei club partner, che vedono il tuo indirizzo "
+"IP quando le apri."
+
+#: templates/includes/partner_images.html:4
+msgid "Show the images"
+msgstr "Mostra le immagini"
+
+#: templates/wagtailembeds/embed_frontend.html:8
+#: templates/website/blocks/hero_video_block.html:46
+msgid "Show the video"
+msgstr "Mostra il video"
+
+#: templates/wagtailembeds/embed_frontend.html:9
+msgid "Show the content"
+msgstr "Mostra il contenuto"
 
 #~ msgid "Velocity"
 #~ msgstr "Velocity"

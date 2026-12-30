@@ -1,5 +1,5 @@
 /**
- * Aid Map — Leaflet map with helpers markers + Nominatim geo-search.
+ * Aid Map — map of the helpers, opened with a click, and address search (Nominatim).
  *
  * Reads data from the helpers API endpoint and renders markers.
  * Provides address autocomplete and browser geolocation for the search form.
@@ -13,7 +13,7 @@
   var MIN_QUERY_LEN = 3;
 
   var mapContainer = document.getElementById('aid-map');
-  if (!mapContainer || typeof L === 'undefined') return;
+  if (!mapContainer) return;
 
   /**
    * Parse a coordinate string that might use comma as decimal separator
@@ -46,107 +46,105 @@
   if (latInput && latInput.value) latInput.value = latInput.value.replace(',', '.');
   if (lngInput && lngInput.value) lngInput.value = lngInput.value.replace(',', '.');
 
-  // ── Leaflet Map ─────────────────────────────────────────────
-  var defaultCenter = [44.5, 11.0]; // Italy center
-  var defaultZoom = 6;
-  var center = (searchLat && searchLng) ? [searchLat, searchLng] : defaultCenter;
-  var zoom = (searchLat && searchLng) ? 10 : defaultZoom;
+  // ── Map: it waits for a click, see on-click.js ──────────────
+  mapContainer.addEventListener('map:ready', function (event) {
+    var defaultCenter = [44.5, 11.0]; // Italy center
+    var defaultZoom = 6;
+    var center = (searchLat && searchLng) ? [searchLat, searchLng] : defaultCenter;
+    var zoom = (searchLat && searchLng) ? 10 : defaultZoom;
 
-  var map = L.map(mapContainer, { center: center, zoom: zoom, scrollWheelZoom: true });
+    var map = L.map(event.target, { center: center, zoom: zoom, scrollWheelZoom: true });
+    event.detail.tiles.addTo(map);
 
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    maxZoom: 19,
-  }).addTo(map);
+    var markersGroup = L.featureGroup().addTo(map);
 
-  var markersGroup = L.featureGroup().addTo(map);
-
-  // Search radius circle
-  var searchCircle = null;
-  if (searchLat && searchLng) {
-    searchCircle = L.circle([searchLat, searchLng], {
-      radius: searchRadius * 1000,
-      color: 'var(--color-primary, #1a73e8)',
-      fillColor: 'var(--color-primary, #1a73e8)',
-      fillOpacity: 0.08,
-      weight: 1,
-      dashArray: '6 4',
-    }).addTo(map);
-
-    // User position marker
-    L.circleMarker([searchLat, searchLng], {
-      radius: 8,
-      color: '#e53935',
-      fillColor: '#e53935',
-      fillOpacity: 0.9,
-      weight: 2,
-    }).addTo(map).bindPopup('<b>' + escapeHtml(locationInput && locationInput.value || 'You') + '</b>');
-  }
-
-  // ── Load helpers from API ───────────────────────────────────
-  function loadHelpers() {
-    var url = apiUrl;
-    var params = [];
+    // Search radius circle
+    var searchCircle = null;
     if (searchLat && searchLng) {
-      params.push('lat=' + searchLat, 'lng=' + searchLng, 'radius=' + searchRadius);
-    }
-    if (params.length) url += '?' + params.join('&');
+      searchCircle = L.circle([searchLat, searchLng], {
+        radius: searchRadius * 1000,
+        color: 'var(--color-primary, #1a73e8)',
+        fillColor: 'var(--color-primary, #1a73e8)',
+        fillOpacity: 0.08,
+        weight: 1,
+        dashArray: '6 4',
+      }).addTo(map);
 
-    fetch(url, { credentials: 'same-origin' })
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        renderMarkers(data.helpers || [], 'local');
-        renderMarkers(data.federated_helpers || [], 'federated');
-
-        // Fit bounds if we have markers and no geo search
-        if (!searchLat && !searchLng && markersGroup.getLayers().length > 0) {
-          map.fitBounds(markersGroup.getBounds().pad(0.1));
-        }
-      })
-      .catch(function (err) {
-        console.error('Failed to load helpers:', err);
-      });
-  }
-
-  function renderMarkers(helpers, type) {
-    var color = type === 'federated' ? '#f57c00' : '#1565c0';
-
-    helpers.forEach(function (h) {
-      var lat = h.lat || h.latitude;
-      var lon = h.lon || h.longitude;
-      if (!lat || !lon) return;
-
-      var marker = L.circleMarker([lat, lon], {
-        radius: 7,
-        color: color,
-        fillColor: color,
-        fillOpacity: 0.7,
+      // User position marker
+      L.circleMarker([searchLat, searchLng], {
+        radius: 8,
+        color: '#e53935',
+        fillColor: '#e53935',
+        fillOpacity: 0.9,
         weight: 2,
+      }).addTo(map).bindPopup('<b>' + escapeHtml(locationInput && locationInput.value || 'You') + '</b>');
+    }
+
+    // ── Load helpers from API ───────────────────────────────────
+    function loadHelpers() {
+      var url = apiUrl;
+      var params = [];
+      if (searchLat && searchLng) {
+        params.push('lat=' + searchLat, 'lng=' + searchLng, 'radius=' + searchRadius);
+      }
+      if (params.length) url += '?' + params.join('&');
+
+      fetch(url, { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          renderMarkers(data.helpers || [], 'local');
+          renderMarkers(data.federated_helpers || [], 'federated');
+
+          // Fit bounds if we have markers and no geo search
+          if (!searchLat && !searchLng && markersGroup.getLayers().length > 0) {
+            map.fitBounds(markersGroup.getBounds().pad(0.1));
+          }
+        })
+        .catch(function (err) {
+          console.error('Failed to load helpers:', err);
+        });
+    }
+
+    function renderMarkers(helpers, type) {
+      var color = type === 'federated' ? '#f57c00' : '#1565c0';
+
+      helpers.forEach(function (h) {
+        var lat = h.lat || h.latitude;
+        var lon = h.lon || h.longitude;
+        if (!lat || !lon) return;
+
+        var marker = L.circleMarker([lat, lon], {
+          radius: 7,
+          color: color,
+          fillColor: color,
+          fillOpacity: 0.7,
+          weight: 2,
+        });
+
+        var popup = '<div class="aid-popup">';
+        popup += '<b class="aid-popup__name">' + escapeHtml(h.display_name) + '</b>';
+        popup += '<div class="aid-popup__meta">' + escapeHtml(h.city || '');
+        if (h.radius_km) popup += ' &middot; ' + h.radius_km + ' km';
+        if (h.distance_km != null) popup += ' &middot; <strong>' + h.distance_km + ' km</strong>';
+        popup += '</div>';
+        if (h.notes) popup += '<div class="aid-popup__notes">' + escapeHtml(h.notes).substring(0, 80) + '</div>';
+        if (type === 'federated' && h.source_club) {
+          popup += '<div class="aid-popup__badge">' + escapeHtml(h.source_club) + '</div>';
+        }
+        popup += '<div class="aid-popup__actions">';
+        if (type === 'local' && h.id) {
+          popup += '<a href="helper/' + h.id + '/" class="aid-popup__link">' + gettext('Details') + '</a>';
+          popup += '<a href="helper/' + h.id + '/contact/" class="aid-popup__link aid-popup__link--primary">' + gettext('Request Help') + '</a>';
+        }
+        popup += '</div></div>';
+
+        marker.bindPopup(popup);
+        markersGroup.addLayer(marker);
       });
+    }
 
-      var popup = '<div class="aid-popup">';
-      popup += '<b class="aid-popup__name">' + escapeHtml(h.display_name) + '</b>';
-      popup += '<div class="aid-popup__meta">' + escapeHtml(h.city || '');
-      if (h.radius_km) popup += ' &middot; ' + h.radius_km + ' km';
-      if (h.distance_km != null) popup += ' &middot; <strong>' + h.distance_km + ' km</strong>';
-      popup += '</div>';
-      if (h.notes) popup += '<div class="aid-popup__notes">' + escapeHtml(h.notes).substring(0, 80) + '</div>';
-      if (type === 'federated' && h.source_club) {
-        popup += '<div class="aid-popup__badge">' + escapeHtml(h.source_club) + '</div>';
-      }
-      popup += '<div class="aid-popup__actions">';
-      if (type === 'local' && h.id) {
-        popup += '<a href="helper/' + h.id + '/" class="aid-popup__link">' + gettext('Details') + '</a>';
-        popup += '<a href="helper/' + h.id + '/contact/" class="aid-popup__link aid-popup__link--primary">' + gettext('Request Help') + '</a>';
-      }
-      popup += '</div></div>';
-
-      marker.bindPopup(popup);
-      markersGroup.addLayer(marker);
-    });
-  }
-
-  loadHelpers();
+    loadHelpers();
+  });
 
   // ── Nominatim Address Autocomplete ──────────────────────────
   var debounceTimer = null;

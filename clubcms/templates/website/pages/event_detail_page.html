@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags i18n l10n website_tags %}
+{% load wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags i18n website_tags on_click_tags %}
 
 {% block body_class %}page-event-detail{% endblock %}
 
@@ -215,39 +215,13 @@
                 {% endwith %}
             </aside>
         </div>
-        {# OpenStreetMap #}
         {% if page.latitude and page.longitude %}
         <section class="page-event-detail__map-section">
             <h2 class="page-event-detail__map-heading">{% trans "Location" %}</h2>
-            <div class="page-event-detail__map" id="event-map"></div>
+            <div class="page-event-detail__map" id="event-map">
+                {% point_map page.latitude page.longitude page.location_name page.location_address directions=True %}
+            </div>
         </section>
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-              integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-              crossorigin="" />
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-                integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-                crossorigin=""></script>
-        <script>
-        (function() {
-            {% localize off %}
-            var lat = {{ page.latitude }};
-            var lng = {{ page.longitude }};
-            {% endlocalize %}
-            var map = L.map('event-map').setView([lat, lng], 14);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 19,
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            }).addTo(map);
-            var popup = '<strong>{{ page.location_name|force_escape|escapejs }}</strong>';
-            {% if page.location_address %}
-            popup += '<br>{{ page.location_address|force_escape|escapejs }}';
-            {% endif %}
-            popup += '<br><a href="https://maps.google.com/maps?daddr=' + lat + ',' + lng + '"'
-                   + ' target="_blank" rel="noopener" style="color:#1a73e8;font-weight:600;">'
-                   + '{% filter escapejs %}{% trans "Get directions" %}{% endfilter %} &#8594;</a>';
-            L.marker([lat, lng]).addTo(map).bindPopup(popup).openPopup();
-        })();
-        </script>
         {% endif %}
     </div>
 </article>

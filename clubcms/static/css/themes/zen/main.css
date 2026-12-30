@@ -1,13 +1,8 @@
 /* ==========================================================================
    ClubCMS Theme: ZEN
    Minimal, clean, whitespace. Monochrome with one accent, thin lines.
-   Fonts: Inter (2 weights only)
+   Fonts: the ones of the device
    ========================================================================== */
-
-/* --------------------------------------------------------------------------
-   1. Font Imports (single font, minimal weights)
-   -------------------------------------------------------------------------- */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
 
 /* --------------------------------------------------------------------------
    2. Default Color Variables

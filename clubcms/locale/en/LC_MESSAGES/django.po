@@ -4077,10 +4077,6 @@ msgstr ""
 msgid "Stop"
 msgstr ""
 
-#: apps/places/templates/places/includes/map_widget.html:6
-msgid "Place map"
-msgstr "Place map"
-
 #: apps/places/templates/places/place_index_page.html:20
 msgid "Filter by place type"
 msgstr "Filter by place type"
@@ -11861,6 +11857,55 @@ msgstr ""
 msgid ""
 "The access key and secret for this partner are created when you save the "
 "club. The next page shows them, ready to copy and send."
+msgstr ""
+
+#: templates/federation/external_event_detail.html:53
+#: templates/wagtailembeds/embed_frontend.html:5
+#: templates/website/blocks/hero_video_block.html:43
+#, python-format
+msgid ""
+"This content comes from %(site)s, which sees your IP address and can use "
+"cookies when you open it."
+msgstr ""
+
+#: templates/federation/external_event_detail.html:56
+msgid "Show the image"
+msgstr ""
+
+#: templates/includes/map_on_click.html:3
+#: templates/website/pages/contact_page.html:98
+msgid ""
+"The map comes from OpenStreetMap, which sees your IP address when you open "
+"it."
+msgstr ""
+
+#: templates/includes/map_on_click.html:4
+#: templates/website/pages/contact_page.html:99
+msgid "Show the map"
+msgstr ""
+
+#: templates/includes/on_click.html:8
+#, python-format
+msgid "Open on %(site)s"
+msgstr ""
+
+#: templates/includes/partner_images.html:3
+msgid ""
+"The images come from the sites of partner clubs, which see your IP address "
+"when you open them."
+msgstr ""
+
+#: templates/includes/partner_images.html:4
+msgid "Show the images"
+msgstr ""
+
+#: templates/wagtailembeds/embed_frontend.html:8
+#: templates/website/blocks/hero_video_block.html:46
+msgid "Show the video"
+msgstr ""
+
+#: templates/wagtailembeds/embed_frontend.html:9
+msgid "Show the content"
 msgstr ""
 
 #~ msgid "Velocity"

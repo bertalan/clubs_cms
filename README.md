@@ -75,6 +75,7 @@ To report a vulnerability, follow [SECURITY.md](SECURITY.md) and do not open an 
 
 ## Licence
 
-ClubCMS is released under the [MIT licence](LICENSE).
+ClubCMS is released under the [MIT licence](LICENSE). The libraries and fonts of others that
+it contains keep their own: see [THIRD-PARTY.md](clubcms/THIRD-PARTY.md).
 
 For hosting, support and custom development: <https://betabi.it>.

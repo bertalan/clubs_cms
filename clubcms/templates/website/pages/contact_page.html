@@ -95,13 +95,17 @@
                 {# OpenStreetMap #}
                 {% if settings.website.SiteSettings.map_embed_url %}
                 <div class="page-contact__map">
+                    {% trans "The map comes from OpenStreetMap, which sees your IP address when you open it." as map_text %}
+                    {% trans "Show the map" as map_button %}
+                    {% include "includes/on_click.html" with text=map_text button=map_button group="contact-map" only %}
+                    <template data-on-click="contact-map">
                     <iframe
                         title="{% trans 'Club location map' %}"
                         src="{{ settings.website.SiteSettings.map_embed_url }}"
-                        loading="lazy"
                         referrerpolicy="no-referrer"
                         allowfullscreen
                     ></iframe>
+                    </template>
                     {% if settings.website.SiteSettings.map_link_url %}
                     <small class="page-contact__map-link">
                         <a href="{{ settings.website.SiteSettings.map_link_url }}" target="_blank" rel="noopener noreferrer">

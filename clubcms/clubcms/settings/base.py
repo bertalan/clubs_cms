@@ -283,7 +283,6 @@ LOCALE_PATHS = [BASE_DIR / "locale"]
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_DIRS = [BASE_DIR / "static"]
 
 # --------------------------------------------------------------------------
 # Themes. See docs/themes.md.
@@ -291,6 +290,11 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 
 # Each folder holds one subfolder for each theme.
 THEME_DIRS = [BASE_DIR / "themes"]
+# The fonts of a theme are at /static/themes/<slug>/fonts/.
+STATICFILES_DIRS = [
+    BASE_DIR / "static",
+    *(("themes", folder) for folder in THEME_DIRS),
+]
 # In place of a theme that is missing or has errors.
 FALLBACK_THEME = "velocity"
 
@@ -330,6 +334,8 @@ WAGTAILIMAGES_EXTENSIONS = ["avif", "gif", "jpg", "jpeg", "png", "webp"]
 WAGTAILIMAGES_FORMAT_CONVERSIONS = {"avif": "webp"}
 
 WAGTAIL_SITE_NAME = "Club CMS"
+# The list of members in the admin would send a hash of every email to Gravatar.
+WAGTAIL_GRAVATAR_PROVIDER_URL = None
 WAGTAILADMIN_USER_LOGIN_FORM = "apps.members.login_forms.WagtailAdminLoginForm"
 WAGTAILADMIN_BASE_URL = os.environ.get(
     "WAGTAILADMIN_BASE_URL", "http://localhost:8000"
