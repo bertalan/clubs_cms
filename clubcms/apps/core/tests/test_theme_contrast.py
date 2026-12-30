@@ -144,7 +144,7 @@ SAMPLE = """
   <article class="membership-card">
     <div class="membership-card__header"><span class="membership-card__type">Standard</span></div>
     <span class="membership-card__category">Member</span>
-    <p class="membership-card__number">2027-001</p>
+    <p class="membership-card__value">2027-001</p>
   </article>
 
   <div>
@@ -260,6 +260,12 @@ STATES_SAMPLE = """
   <div class="message message--error">The card was refused.</div>
   <div class="request-banner request-banner--approved">
     <p class="request-banner__text">Approved.</p>
+    <a href="#" class="request-banner__link">Details</a>
+  </div>
+  <div class="request-banner request-banner--rejected">
+    <p class="request-banner__text">Not approved.</p>
+    <p class="request-banner__reason">The card is already active.</p>
+    <p class="request-banner__meta">30 December</p>
     <a href="#" class="request-banner__link">Details</a>
   </div>
 
@@ -397,8 +403,16 @@ CLUB_SAMPLE = """
     </div>
     <div class="membership-card__body">
       <p class="membership-card__member-name">Marta</p>
-      <p class="membership-card__number">2024-001</p>
+      <p class="membership-card__warning">
+        <strong class="membership-card__warning-word">Expired</strong> Not valid.</p>
+      <dl class="membership-card__data">
+        <div class="membership-card__item"><dt class="membership-card__label">Number</dt>
+          <dd class="membership-card__value">2024-001</dd></div>
+      </dl>
     </div>
+    <div class="membership-card__codes"><figure class="membership-card__code">
+      <figcaption class="membership-card__caption">Scan it.</figcaption>
+    </figure></div>
   </article>
 </main>
 <footer class="site-footer"><div class="container">
@@ -471,7 +485,15 @@ LISTS_SAMPLE = """
   <div class="block-tabs"><div class="block-tabs__nav">
     <button class="block-tabs__tab active">One</button><button class="block-tabs__tab">Two</button>
   </div><div class="block-tabs__panel"><p>Text</p></div></div>
-  <div class="pricing-card"><h3 class="pricing-card__name">Standard</h3>
+  <div class="page-card__content">
+    <p class="page-card__note">The PDF says the same.</p>
+    <section class="page-card__contacts">
+      <h2 class="page-card__contacts-title">Club contacts</h2>
+      <address>Via Roma 1 <a href="#">info@example.com</a></address>
+    </section>
+  </div>
+  <div class="pricing-card"><span class="pricing-card__badge">Your plan</span>
+    <h3 class="pricing-card__name">Standard</h3>
     <p class="pricing-card__price">50 euro</p>
     <ul class="pricing-card__features"><li>Vote</li></ul>
     <a href="#" class="btn btn-outline">Choose</a>

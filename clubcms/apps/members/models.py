@@ -820,14 +820,21 @@ class MembersAreaPage(RoutablePageMixin, Page):
         if redir:
             return redir
 
-        from apps.members.utils import has_barcode
+        from apps.members.card.content import card_validity, club_address
+        from apps.members.utils import card_name, has_barcode
         from apps.website.models.settings import SiteSettings
 
         user = request.user
+        club = SiteSettings.for_request(request)
+        # Everything that the PDF says: this page is its accessible alternative.
         ctx = {
             "user": user,
+            "card_name": card_name(user),
+            "validity": card_validity(user),
             "has_barcode": has_barcode(user),
-            "club_name": SiteSettings.for_request(request).resolved_site_name,
+            "club": club,
+            "club_name": club.resolved_site_name,
+            "club_address": club_address(club),
             "page": self,
         }
 

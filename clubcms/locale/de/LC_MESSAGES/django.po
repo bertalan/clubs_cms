@@ -2990,43 +2990,11 @@ msgstr ""
 msgid "No membership card available."
 msgstr "Keine Mitgliedskarte verfügbar."
 
-#: apps/members/views.py:83
-msgid "MEMBERSHIP CARD"
-msgstr "MITGLIEDSKARTE"
-
-#: apps/members/views.py:101
-msgid "MEMBER SINCE"
-msgstr "MITGLIED SEIT"
-
-#: apps/members/views.py:102
-msgid "EXPIRES"
-msgstr "GÜLTIG BIS"
-
-#: apps/members/views.py:176
-msgid "Tel:"
-msgstr "Tel.:"
-
-#: apps/members/views.py:184
-msgid "This card remains property of the club. Present upon request."
-msgstr "Diese Karte bleibt Eigentum des Clubs. Bitte auf Verlangen vorzeigen."
-
 #: apps/members/views.py:199 templates/account/card.html:6
 #: templates/account/card.html:13 templates/account/directory_closed.html:20
 #: templates/includes/footer.html:110
 msgid "Membership Card"
 msgstr "Mitgliedskarte"
-
-#: apps/members/views.py:200
-msgid "Name:"
-msgstr "Name:"
-
-#: apps/members/views.py:201
-msgid "Card:"
-msgstr "Karte:"
-
-#: apps/members/views.py:204
-msgid "Expires:"
-msgstr "Gültig bis:"
 
 #: apps/members/views.py:247
 msgid "Barcode generation not available."
@@ -8930,14 +8898,6 @@ msgstr "Details"
 msgid "Digital membership card"
 msgstr "Digitale Mitgliedskarte"
 
-#: templates/account/card.html:98
-msgid "QR Code for membership verification"
-msgstr "QR-Code zur Mitgliedschaftsverifizierung"
-
-#: templates/account/card.html:102
-msgid "Barcode for membership verification"
-msgstr "Barcode zur Mitgliedschaftsverifizierung"
-
 #: templates/account/card.html:108
 msgid "Card actions"
 msgstr "Kartenaktionen"
@@ -8956,7 +8916,7 @@ msgstr "QR-Code"
 
 #: templates/account/card.html:119
 msgid "Download barcode image"
-msgstr "Barcode als Bild herunterladen"
+msgstr "Strichcode als Bild herunterladen"
 
 #: templates/account/card.html:120
 msgid "Barcode"
@@ -12469,6 +12429,107 @@ msgstr ""
 " und kopieren Sie Ihren Text. Das Neuladen beendet Ihren Besuch als "
 "Mitglied: Warten Sie eine Minute, treten Sie erneut ein und fügen Sie den "
 "Text ein."
+
+#: apps/members/card/content.py
+msgid "Austria"
+msgstr "Österreich"
+
+#: apps/members/card/content.py
+msgid "Belgium"
+msgstr "Belgien"
+
+#: apps/members/card/content.py
+msgid "France"
+msgstr "Frankreich"
+
+#: apps/members/card/content.py
+msgid "Germany"
+msgstr "Deutschland"
+
+#: apps/members/card/content.py
+msgid "Italy"
+msgstr "Italien"
+
+#: apps/members/card/content.py
+msgid "Spain"
+msgstr "Spanien"
+
+#: apps/members/card/content.py
+msgid "Switzerland"
+msgstr "Schweiz"
+
+#: apps/members/card/content.py
+msgid "United Kingdom"
+msgstr "Vereinigtes Königreich"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Suspended"
+msgstr "Gesperrt"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Terminated"
+msgstr "Beendet"
+
+#: apps/members/card/content.py
+msgid "Valid until"
+msgstr "Gültig bis"
+
+#: apps/members/card/content.py
+msgid "This card is not valid"
+msgstr "Diese Karte ist nicht gültig"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Not valid"
+msgstr "Ungültig"
+
+#: apps/members/card/content.py
+msgid "The expiry date is missing"
+msgstr "Das Ablaufdatum fehlt"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Expired"
+msgstr "Abgelaufen"
+
+#: apps/members/card/drawing.py
+#, python-format
+msgid "Membership card of %(name)s, %(club)s"
+msgstr "Mitgliedskarte von %(name)s, %(club)s"
+
+#: apps/members/card/drawing.py
+msgid "Membership card no."
+msgstr "Mitgliedskarte Nr."
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Scan with a phone to read name, club and card number."
+msgstr "Mit dem Handy scannen, um Name, Club und Kartennummer zu lesen."
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "QR code with the name, the club, the card number and the expiry date"
+msgstr "QR-Code mit Name, Club, Kartennummer und Ablaufdatum"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Card number for barcode readers"
+msgstr "Kartennummer für Strichcodeleser"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Barcode with the card number"
+msgstr "Strichcode mit der Kartennummer"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Club contacts"
+msgstr "Kontakt zum Club"
+
+#: templates/account/card.html
+msgid ""
+"The PDF has the size of a credit card, front and back, and says the same as "
+"this page."
+msgstr ""
+"Das PDF ist so groß wie eine Kreditkarte, mit Vorder- und Rückseite, und "
+"enthält dieselben Angaben wie diese Seite."
 
 #~ msgid ""
 #~ "Used on the newsletter subscribe and unsubscribe forms. Honeypot needs no "

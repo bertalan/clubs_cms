@@ -48,6 +48,13 @@ DECISIVE = {
     "Terminated": ("Chiusa", "Beendet", "Résilié", "Dado de baja"),
     "Expired": ("Scaduto", "Abgelaufen", "Expiré", "Caducado"),
 }
+# The same words about a card, which is feminine in three of the languages.
+DECISIVE_ON_A_CARD = {
+    "Suspended": ("Sospesa", "Gesperrt", "Suspendue", "Suspendida"),
+    "Terminated": ("Chiusa", "Beendet", "Résiliée", "Dada de baja"),
+    "Expired": ("Scaduta", "Abgelaufen", "Expirée", "Caducada"),
+    "Not valid": ("Non valida", "Ungültig", "Non valable", "No válida"),
+}
 
 
 @pytest.fixture(params=LANGUAGES)
@@ -66,9 +73,21 @@ def test_no_guess_waits_for_a_review(catalog):
 
 def test_decisive_labels_say_what_they_do(catalog, language):
     column = LANGUAGES.index(language)
-    expected = {source: words[column] for source, words in DECISIVE.items()}
+    expected = {
+        (context, source): words[column]
+        for context, table in (
+            (None, DECISIVE),
+            ("membership card", DECISIVE_ON_A_CARD),
+        )
+        for source, words in table.items()
+    }
+    decisive = {source for _context, source in expected}
 
-    found = {entry.msgid: entry.msgstr for entry in catalog if entry.msgid in expected}
+    found = {
+        (entry.msgctxt, entry.msgid): entry.msgstr
+        for entry in catalog
+        if entry.msgid in decisive
+    }
 
     assert found == expected
 

@@ -2208,8 +2208,10 @@ a:hover {
 .pricing-card__price {
   color: var(--color-secondary-ink);
 }
-.pricing-card__badge {
+.pricing-card__badge,
+.dark-mode .pricing-card__badge {
   background: var(--color-secondary);
+  color: var(--color-on-secondary);
 }
 .pricing-card__features li::before {
   color: var(--club-success-ink, #22C55E);
@@ -6075,7 +6077,8 @@ html.dark-mode {
 .request-banner--approved .request-banner__icon { color: var(--club-success-ink, var(--color-success-border)); }
 .request-banner--rejected { border-left: 3px solid var(--color-secondary); }
 .request-banner--rejected .request-banner__icon { color: var(--color-secondary-ink); }
-.request-banner__text { color: var(--color-text-primary); }
+.request-banner__text,
+.request-banner__reason { color: var(--color-text-primary); }
 .request-banner__meta { color: var(--color-text-muted); }
 .request-banner .request-banner__link {
   color: var(--color-primary-ink);
