@@ -602,13 +602,8 @@ body {
 }
 
 .block-hero-slider__dots {
-  position: absolute;
   bottom: 2.5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
-  display: flex;
-  gap: 0.5rem;
+  gap: 1.3125rem;
 }
 
 .block-hero-slider__dot {

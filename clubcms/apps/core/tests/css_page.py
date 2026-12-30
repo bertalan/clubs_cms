@@ -90,12 +90,27 @@ def _specificity(selector):
 
 
 @cache
+def _read(sheet):
+    text = re.sub(r"/\*.*?\*/", "", (CSS / sheet).read_text(), flags=re.DOTALL)
+    return list(_style_rules(_blocks(iter(PIECE.findall(text)))))
+
+
+def declared(selector, theme):
+    """What the rules with exactly this selector say. For the pseudo-elements."""
+    found = {}
+    for sheet in ("base.css", f"themes/{theme}/main.css"):
+        for prelude, declarations in _read(sheet):
+            if selector in split(prelude):
+                found |= declarations
+    return found
+
+
+@cache
 def rules(*sheets):
     """``(order, selector, declarations)``, from the weakest to the strongest."""
     found = []
     for sheet in sheets:
-        text = re.sub(r"/\*.*?\*/", "", (CSS / sheet).read_text(), flags=re.DOTALL)
-        for prelude, declarations in _style_rules(_blocks(iter(PIECE.findall(text)))):
+        for prelude, declarations in _read(sheet):
             for selector in split(prelude):
                 if "::" in selector or ":focus-within" in selector:
                     continue

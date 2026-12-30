@@ -335,6 +335,37 @@ section.block-cta .block-cta__text p {
   --color-focus-ring: var(--color-on-primary);
 }
 
+/* The dots of the slider. They are small, so an empty box of 24px takes the click
+   around each of them: a theme sets the `gap` that leaves 24px from the centre of a
+   dot to the next. Many dots go on more lines, and the row itself takes no click. */
+.block-hero-slider__dots {
+  position: absolute;
+  left: 1.5rem;
+  right: 1.5rem;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.block-hero-slider__dot {
+  position: relative;
+  pointer-events: auto;
+}
+
+.block-hero-slider__dot::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 24px;
+  min-height: 24px;
+  transform: translate(-50%, -50%);
+}
+
 /* A call to action with a photo, in any style: the photo fills it, with a dark layer
    that keeps white text readable even on a white sky */
 section.block-cta[style*="background-image"] {
@@ -2933,6 +2964,12 @@ input[type="file"] {
 .page-newsletter__captcha {
   min-height: 145px;
   margin-bottom: 1.5rem;
+}
+
+/* Each link is a line of 24px, so on a phone the two targets do not overlap */
+.page-newsletter__links a {
+  display: inline-block;
+  line-height: 1.5rem;
 }
 
 /* Help text in forms */
