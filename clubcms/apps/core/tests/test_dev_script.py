@@ -336,3 +336,32 @@ def test_the_scripts_never_delete_data():
     scripts = [(BASE_DIR / "scripts" / name).read_text() for name in ("dev.sh", "apple-container.sh")]
     for text in scripts:
         assert not re.search(r"volume (rm|delete|prune)|down\b|dropdb|DROP|--volumes", text)
+
+
+# ci.sh and the Makefile
+
+
+def test_ci_uses_the_running_site_and_does_not_stop_it(dev):
+    for name in ["docker", "container"]:
+        result = dev(script="ci.sh", DEV_ENGINE=name)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "CI OK" in result.stdout
+        assert not any("[up]" in call or "[stop]" in call for call in dev.calls())
+        assert dev.calls()[-1].endswith(
+            "web] [pytest] [apps/] [-q] [-p] [no:cacheprovider] [--tb=short]"
+        )
+
+
+def test_ci_starts_and_stops_a_site_that_is_not_running(dev):
+    # Every command in the container fails, so the first check fails too.
+    result = dev(script="ci.sh", DEV_ENGINE="docker", INNER="1", WEB_STOPPED="1")
+    assert result.returncode != 0
+    assert "CI OK" not in result.stdout
+    assert f"{dev.compose} [up] [-d] [--build]" in dev.calls()
+    assert dev.calls()[-1] == f"{dev.compose} [stop]"
+
+
+def test_the_makefile_works_with_both_engines():
+    makefile = (BASE_DIR / "Makefile").read_text()
+    assert "docker" not in makefile
+    assert "bash scripts/dev.sh" in makefile
