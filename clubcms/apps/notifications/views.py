@@ -10,8 +10,9 @@ import json
 import logging
 from urllib.parse import urlparse
 
+from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import JsonResponse
+from django.http import JsonResponse, RawPostDataException
 from django.shortcuts import render
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -102,6 +103,15 @@ class UnsubscribeView(TemplateView):
 # ---------------------------------------------------------------------------
 
 
+def _read_json(request):
+    """The object in the body, or None. A form with files has no body left to read."""
+    try:
+        data = json.loads(request.body)
+    except (ValueError, RawPostDataException):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 class PushSubscribeView(LoginRequiredMixin, View):
     """
     POST: Register a new push subscription.
@@ -109,11 +119,15 @@ class PushSubscribeView(LoginRequiredMixin, View):
     """
 
     def post(self, request, *args, **kwargs):
-        try:
-            data = json.loads(request.body)
-        except (json.JSONDecodeError, ValueError):
+        data = _read_json(request)
+        if data is None:
             return JsonResponse(
                 {"error": _("Invalid JSON body")}, status=400
+            )
+
+        if settings.DEMO_SITE:  # nothing leaves a demo, see services.py
+            return JsonResponse(
+                {"error": _("A demo site sends no push notifications.")}, status=403
             )
 
         endpoint = data.get("endpoint", "")
@@ -167,9 +181,8 @@ class PushUnsubscribeView(LoginRequiredMixin, View):
     """
 
     def post(self, request, *args, **kwargs):
-        try:
-            data = json.loads(request.body)
-        except (json.JSONDecodeError, ValueError):
+        data = _read_json(request)
+        if data is None:
             return JsonResponse(
                 {"error": _("Invalid JSON body")}, status=400
             )

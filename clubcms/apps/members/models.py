@@ -939,6 +939,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
             context_overrides={
                 "form": form,
                 "page": self,
+                "push_is_off": django_settings.DEMO_SITE,
                 "vapid_public_key": vapid.get("VAPID_PUBLIC_KEY", ""),
                 "push_devices": list(
                     user.push_subscriptions.filter(is_active=True).values_list(

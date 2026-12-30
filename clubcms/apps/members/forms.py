@@ -10,6 +10,7 @@ Provides forms for:
 """
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.utils.translation import gettext_lazy as _
 
@@ -307,6 +308,8 @@ class NotificationPreferencesForm(forms.ModelForm):
         self.fields["partner_events"].label = _("Partner events")
         self.fields["partner_event_comments"].label = _("Partner event comments")
         self.fields["digest_frequency"].label = _("Digest frequency")
+        if settings.DEMO_SITE:
+            del self.fields["push_notifications"]
         _apply_wcag_attrs(self)
 
 
