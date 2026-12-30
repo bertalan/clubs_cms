@@ -17,6 +17,7 @@ import pytest
 from django.db import connection
 from django.test import override_settings
 from django.utils.translation import deactivate, trans_real
+from wagtail.contrib.settings.registry import registry as settings_registry
 
 from apps.core.theming import registry, resolver
 from apps.factories import (
@@ -56,7 +57,18 @@ def in_threads(db):
     What they write is committed, the test must delete it, also through
     ``in_threads``. Never replace ``db`` with the database blocker: without
     a test that asks for ``db``, pytest-django keeps the real database.
+
+    The settings of the site are the exception: the first page that reads them
+    creates the row, so the fixture deletes the new ones.
     """
+    kept = {
+        model: list(model.objects.values_list("pk", flat=True))
+        for model in settings_registry
+    }
+
+    def delete_new_settings():
+        for model, keys in kept.items():
+            model.objects.exclude(pk__in=keys).delete()
 
     def run(*functions):
         def work(function):
@@ -68,7 +80,8 @@ def in_threads(db):
         with ThreadPoolExecutor(len(functions)) as pool:
             return list(pool.map(work, functions))
 
-    return run
+    yield run
+    run(delete_new_settings)
 
 
 # ---------------------------------------------------------------------------
