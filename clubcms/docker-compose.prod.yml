@@ -1,6 +1,8 @@
 services:
   web:
-    build: .
+    build:
+      context: .
+      target: prod
     # The worker runs this image too. deploy.sh keeps the one before as
     # clubcms-app:previous.
     image: clubcms-app
@@ -87,7 +89,7 @@ services:
       retries: 5
 
   nginx:
-    image: nginx:1.27-alpine
+    image: nginx:1.30-alpine
     depends_on:
       web:
         condition: service_healthy
