@@ -18,9 +18,11 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from PIL import ExifTags, Image, ImageCms, PngImagePlugin
 from wagtail.images import get_image_model
+from wagtail.models import Page
 
 from apps.federation.models import ExternalEvent, FederatedClub
 from apps.website.models.newsletter import NewsletterSubscription, SentNewsletter
+from apps.website.models.pages import ContactPage, PrivacyPage
 from apps.website.models.snippets import (
     ColorScheme,
     Footer,
@@ -165,6 +167,37 @@ class FooterSocialLinkFactory(factory.django.DjangoModelFactory):
     platform = "facebook"
     url = "https://facebook.com/example"
     sort_order = factory.Sequence(lambda n: n)
+
+
+# ---------------------------------------------------------------------------
+# Pages
+# ---------------------------------------------------------------------------
+
+
+class PageFactory(factory.django.DjangoModelFactory):
+    """A published page below ``parent``, by default below the home page."""
+
+    class Meta:
+        abstract = True
+
+    @classmethod
+    def _create(cls, model_class, *args, parent=None, **kwargs):
+        parent = parent or Page.objects.filter(depth=2).first()
+        return parent.add_child(instance=model_class(*args, **kwargs))
+
+
+class ContactPageFactory(PageFactory):
+    class Meta:
+        model = ContactPage
+
+    title = "Contact"
+
+
+class PrivacyPageFactory(PageFactory):
+    class Meta:
+        model = PrivacyPage
+
+    title = "Privacy"
 
 
 # ---------------------------------------------------------------------------

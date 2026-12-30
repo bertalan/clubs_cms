@@ -1,0 +1,9 @@
+{% load i18n %}{% autoescape off %}{% trans "This message comes from the contact form of the site. Reply to this email to answer the sender." %}
+
+{% trans "Name" %}: {{ name }}
+{% trans "Email" %}: {{ email }}
+{% if subject %}{% trans "Subject" %}: {{ subject }}
+{% endif %}{% trans "Page" %}: {{ page_url }}
+
+{{ message }}
+{% endautoescape %}

@@ -780,8 +780,6 @@ DATA = {
                 "intro": "<p>Hai domande? Vuoi sapere di più sul club? Scrivici!</p>",
                 "form_title": "Inviaci un Messaggio",
                 "success_message": "<p>Grazie per il tuo messaggio! Ti risponderemo entro 48 ore.</p>",
-                "captcha_enabled": True,
-                "captcha_provider": "honeypot",
                 "membership_title": "Diventa Socio",
                 "membership_description": (
                     "Unisciti alla nostra comunità di oltre 250 motociclisti. "

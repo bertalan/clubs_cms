@@ -2749,6 +2749,20 @@ h4, .h4 {
   box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
 }
 
+/* The keyboard focus must be visible in every theme */
+.page-contact__field input:focus-visible,
+.page-contact__field textarea:focus-visible {
+  outline: 3px solid var(--color-focus-ring, var(--color-accent, #0066FF));
+  outline-offset: 2px;
+}
+
+.page-contact__form-errors a {
+  display: inline-block;
+  min-height: 24px;
+  color: inherit;
+  text-decoration: underline;
+}
+
 /* Fieldset reset for form contexts */
 .page-contact__fieldset,
 .page-newsletter__fieldset {

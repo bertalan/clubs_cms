@@ -2,6 +2,8 @@
 Forms for partner verification, gallery photo upload, and press.
 """
 
+import re
+
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
@@ -205,4 +207,58 @@ class NewsletterUnsubscribeForm(AntispamMixin, forms.Form):
             "class": "block-newsletter-signup__input",
             "aria-required": "true",
         }),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Contact form
+# ---------------------------------------------------------------------------
+
+
+class SingleLineField(forms.CharField):
+    """Text that can go in an email header: control characters become spaces."""
+
+    def to_python(self, value):
+        value = re.sub(r"[\x00-\x1f\x7f-\x9f]", " ", super().to_python(value))
+        return " ".join(value.split())
+
+
+class MessageField(forms.CharField):
+    """Long text, where a line break counts as one character, as in the browser."""
+
+    widget = forms.Textarea
+
+    def to_python(self, value):
+        return super().to_python(value).replace("\r\n", "\n")
+
+
+class ContactForm(AntispamMixin, forms.Form):
+    """Message to the club: public, no login required."""
+
+    name = SingleLineField(
+        label=_("Name"),
+        max_length=150,
+        widget=forms.TextInput(
+            attrs={"class": "page-contact__input", "autocomplete": "name"}
+        ),
+    )
+    email = forms.EmailField(
+        label=_("Email"),
+        widget=forms.EmailInput(
+            attrs={"class": "page-contact__input", "autocomplete": "email"}
+        ),
+    )
+    subject = SingleLineField(
+        label=_("Subject"),
+        max_length=150,
+        required=False,
+        widget=forms.TextInput(
+            attrs={"class": "page-contact__input", "autocomplete": "off"}
+        ),
+    )
+    message = MessageField(
+        label=_("Message"),
+        max_length=5000,
+        help_text=_("At most 5000 characters."),
+        widget=forms.Textarea(attrs={"class": "page-contact__textarea", "rows": 6}),
     )

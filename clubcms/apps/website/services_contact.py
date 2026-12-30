@@ -1,0 +1,79 @@
+"""
+Delivery of the messages written in the contact form.
+
+A message goes by email to the address in Site Settings and is not stored. To keep
+a copy, ``send_contact_message`` is the only place that has to change.
+"""
+
+import logging
+
+from allauth.core.internal import ratelimit
+from django.conf import settings
+from django.core.mail import EmailMessage
+from django.template.loader import render_to_string
+from django.utils.translation import gettext as _, override
+
+from apps.website.models.settings import SiteSettings
+
+logger = logging.getLogger(__name__)
+
+# Messages sent from one address. Mistakes in the form do not count.
+RATE_LIMITS = {"contact_form": "5/h/ip"}
+
+
+def within_limit(request):
+    """Count one message of this visitor. Return False if there are too many."""
+    usage = ratelimit.consume(
+        request, app="website", action="contact_form", config=RATE_LIMITS
+    )
+    return usage is not None
+
+
+def get_recipient(request):
+    """Address of the club that receives the messages. If missing, staff must know."""
+    site_settings = SiteSettings.for_request(request)
+    if not site_settings.email:
+        logger.error(
+            "The contact form is off: site %s has no email in Site Settings, Contact.",
+            site_settings.site_id,
+        )
+    return site_settings.email
+
+
+def send_contact_message(request, page, data):
+    """
+    Email the cleaned data of a ContactForm to the club. Return True if it left.
+
+    Sent now and not through the queue: the queue would store the message in the
+    database, and the visitor would not know about a failure.
+    """
+    recipient = get_recipient(request)
+    if not recipient:
+        return False
+
+    # In the language of the club, not of the visitor.
+    with override(settings.MEMBER_EMAIL_LANGUAGE):
+        subject = f"{_('Contact form')}: {data['subject'] or data['name']}"
+        body = render_to_string(
+            "website/emails/contact_message.txt", {**data, "page_url": page.full_url}
+        )
+    email = EmailMessage(
+        subject=subject,
+        body=body,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[recipient],
+        reply_to=[data["email"]],
+    )
+    try:
+        email.send()
+    except Exception as error:
+        # Neither the text of the error nor the traceback: a mail server can repeat
+        # the addresses and the message in its answer.
+        logger.error(
+            "A message from the contact form of site %s was not sent: %s %s",
+            SiteSettings.for_request(request).site_id,
+            type(error).__name__,
+            getattr(error, "smtp_code", ""),
+        )
+        return False
+    return True
