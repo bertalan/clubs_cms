@@ -2966,6 +2966,12 @@ input[type="file"] {
   margin-bottom: 1.5rem;
 }
 
+/* Each link is a line of 24px, so on a phone the two targets do not overlap */
+.page-newsletter__links a {
+  display: inline-block;
+  line-height: 1.5rem;
+}
+
 /* Help text in forms */
 .page-contact__help-text,
 .page-newsletter__help-text {

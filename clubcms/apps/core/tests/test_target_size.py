@@ -11,6 +11,11 @@ from .css_page import Page, declared
 from .test_theme_contrast import SLIDER_SAMPLE, every_theme
 
 SMALLEST_TARGET = 24
+NEWSLETTER = """
+<html><body><main>
+  <p class="page-newsletter__links"><a href="#">Leave</a> &middot; <a href="#">Archive</a></p>
+</main></body></html>
+"""
 
 
 def pixels(value):
@@ -55,3 +60,13 @@ def test_many_dots_go_on_more_lines(slug):
     assert page.property(row, "pointer-events") == "none"
     for dot in row.select("button"):
         assert page.property(dot, "pointer-events") == "auto"
+
+
+@every_theme
+def test_the_links_under_the_newsletter_form_do_not_touch(slug):
+    """On a phone the second one goes on the line below."""
+    page = Page(slug, "light", NEWSLETTER)
+
+    for link in page.soup.select("a"):
+        assert page.property(link, "display") == "inline-block"
+        assert pixels(page.property(link, "line-height")) >= SMALLEST_TARGET
