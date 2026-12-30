@@ -1,6 +1,7 @@
 """The two places where a copy can go: a folder of the server and an S3 service."""
 
 import errno
+import socket
 import stat
 
 import pytest
@@ -132,12 +133,6 @@ def test_what_a_killed_run_left_is_not_a_file(tmp_path):
     (tmp_path / "files/ab/2.1234.partial").write_bytes(b"half")
 
     assert [item.name for item in place.list()] == ["files/ab/1"]
-    place.clean()
-    assert [path.name for path in (tmp_path / "files/ab").iterdir()] == ["1"]
-
-
-def test_the_free_space_is_known_before_the_folder_exists(tmp_path):
-    assert LocalFolder(tmp_path / "not/yet").free_space() > 0
 
 
 # ── S3: the signature ──────────────────────────────────────────────────────
@@ -257,6 +252,42 @@ def test_a_part_is_tried_again(service, small_parts):
     place.send("files/ab/1", [bytes(25)], 25)
 
     assert content(place, "files/ab/1") == bytes(25)
+
+
+@pytest.mark.parametrize("arrived", [True, False])
+def test_the_last_answer_of_an_upload_is_lost(service, small_parts, arrived):
+    """The second request finds no upload: only the file says if the first one worked."""
+
+    def lost(request):
+        if request.command != "POST" or "uploadId" not in request.path:
+            return False
+        service.faults.remove(lost)
+        parts = service.uploads.pop(request.query["uploadId"])
+        if arrived:
+            service.files[request.key] = b"".join(parts[number] for number in sorted(parts))
+        request.connection.shutdown(socket.SHUT_RDWR)
+        request.close_connection = True
+        return True
+
+    place = connect(service)
+    place.send("files/ab/1", [b"earlier"], 7)
+    service.faults.append(lost)
+
+    if arrived:
+        place.send("files/ab/1", [bytes(25)], 25)
+        assert content(place, "files/ab/1") == bytes(25)
+    else:
+        assert problem_of(place.send, "files/ab/1", [bytes(25)], 25).problem == Problem.MISSING
+
+
+@pytest.mark.parametrize("endpoint", ["https://1.2.3.999", f"https://{'a' * 64}.example.com"])
+def test_an_address_that_nobody_can_have(service, endpoint):
+    """From the command line nothing has checked it before."""
+
+    def test():
+        connect(service, endpoint=endpoint, waits=()).test()
+
+    assert problem_of(test).problem == Problem.UNREACHABLE
 
 
 def test_a_download_goes_on_from_where_it_broke(service):

@@ -102,7 +102,10 @@ class S3(Destination):
         self.waits = waits
         if endpoint:
             # The address with the bucket in the path works at every service.
-            self.base, self.root = httpx.URL(endpoint.rstrip("/")), f"/{bucket}"
+            try:
+                self.base, self.root = httpx.URL(endpoint.rstrip("/")), f"/{bucket}"
+            except httpx.InvalidURL as error:
+                raise BackupError(Problem.UNREACHABLE, "address") from error
         elif "." in bucket:
             # The certificate of Amazon does not cover a name with dots.
             self.base, self.root = httpx.URL(f"https://s3.{self.region}.amazonaws.com"), f"/{bucket}"
@@ -125,7 +128,7 @@ class S3(Destination):
                 raise ValueError(f"More than {size} bytes")
             self._call("PUT", self._key(name), body=first)
         else:
-            self._send_in_parts(self._key(name), first, parts)
+            self._send_in_parts(name, size, first, parts)
 
     def list(self, prefix=""):
         query = {"list-type": 2, "prefix": self.folder + prefix}
@@ -181,7 +184,8 @@ class S3(Destination):
             raise ValueError(f"{seen} bytes in place of {size}")
         yield bytes(waiting)
 
-    def _send_in_parts(self, key, first, others):
+    def _send_in_parts(self, name, size, first, others):
+        key = self._key(name)
         upload = self._xml(self._call("POST", key, {"uploads": ""})[1]).findtext("UploadId")
         if not upload:
             raise BackupError(Problem.ANSWER, "upload")
@@ -195,10 +199,16 @@ class S3(Destination):
                 f"<Part><PartNumber>{number}</PartNumber><ETag>{_escape(tag)}</ETag></Part>"
                 for number, tag in enumerate(tags, 1)
             )
-            _headers, answer = self._call(
-                "POST", key, {"uploadId": upload},
-                f"<CompleteMultipartUpload>{body}</CompleteMultipartUpload>".encode(),
-            )
+            try:
+                _headers, answer = self._call(
+                    "POST", key, {"uploadId": upload},
+                    f"<CompleteMultipartUpload>{body}</CompleteMultipartUpload>".encode(),
+                )
+            except BackupError as error:
+                # The first request worked and only its answer was lost, if the file is there.
+                if "NoSuchUpload" in error.detail and Stored(name, size) in self.list(name):
+                    return
+                raise
             # It can fail after it has answered 200.
             if self._xml(answer).tag == "Error":
                 raise BackupError(Problem.ANSWER, "upload")
@@ -231,6 +241,8 @@ class S3(Destination):
                 if wait is None:
                     # Without the text, which can have the address of a proxy.
                     raise BackupError(Problem.UNREACHABLE, type(error).__name__) from error
+            except UnicodeError as error:  # a part of the name is too long
+                raise BackupError(Problem.UNREACHABLE, "address") from error
             else:
                 if answer.status_code in (200, 204) and not start or answer.status_code == 206:
                     return closing(answer)

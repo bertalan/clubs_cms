@@ -3,6 +3,7 @@
 import re
 from urllib.parse import urlsplit
 
+import httpx
 from django import forms
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -60,7 +61,10 @@ class BackupSettingsForm(forms.ModelForm):
         try:
             parts = urlsplit(address)
             host, _port = parts.hostname, parts.port
-        except ValueError:
+            # What the client of the service would refuse later.
+            httpx.URL(address)
+            (host or "").encode("idna")
+        except (ValueError, httpx.InvalidURL):
             host = None
         if not host or parts.username or parts.path or parts.query or parts.fragment:
             raise forms.ValidationError(

@@ -194,6 +194,8 @@ class Handler(BaseHTTPRequestHandler):
             name = f"upload-{len(self.service.uploads)}+/="
             self.service.uploads[name] = {}
             return self.xml("InitiateMultipartUploadResult", f"<UploadId>{name}</UploadId>")
+        if self.query["uploadId"] not in self.service.uploads:
+            return self.error(404, "NoSuchUpload")
         parts = self.service.uploads.pop(self.query["uploadId"])
         tags = re.findall(r"<PartNumber>(\d+)</PartNumber><ETag>(.*?)</ETag>", self.body.decode())
         right = [
