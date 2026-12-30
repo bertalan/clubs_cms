@@ -12,7 +12,7 @@ from pathlib import Path
 import psycopg
 import pytest
 from django.core.management import call_command
-from django.db import connection, connections, transaction
+from django.db import OperationalError, connection, connections, transaction
 from psycopg import sql
 
 from apps.core.backups import database, engine, files, installation, restore
@@ -379,20 +379,42 @@ def test_the_locks_of_a_restore_are_counted_well(old, site):  # noqa: F811
 
 
 def test_a_server_with_too_few_locks_is_told_at_once(old, local, site, monkeypatch):  # noqa: F811
+    """
+    The test plays the error. With a real one, every other session of the server that needs
+    a lock at that moment fails too, and the server can be shared with other work.
+    """
+    taken = []
+
+    def no_room(execute, query, params, many, context):
+        result = execute(query, params, many, context)
+        if "pg_advisory_xact_lock_shared" in query:
+            taken.append(advisory_locks())
+            raise OperationalError("out of shared memory") from psycopg.errors.OutOfMemory()
+        return result
+
+    def advisory_locks():
+        with connections[old].cursor() as cursor:
+            cursor.execute(
+                "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()"
+            )
+            return cursor.fetchone()[0]
+
     copy_id = engine.make_copy(local, using=old).manifest.copy_id
     (site / "media/documents/statute.pdf").unlink()
     plan = restore.prepare(local, copy_id)
     before = rows(old)
-    monkeypatch.setattr(database, "locks_needed", lambda path, using: 3_000_000)
+    monkeypatch.setattr(database, "locks_needed", lambda path, using: 3_000)
     monkeypatch.setattr(restore, "_fetch_files", lambda *args: pytest.fail("it has begun"))
 
-    with pytest.raises(database.TooFewLocks, match=r"max_locks_per_transaction = \d+"):
+    with (
+        connections[old].execute_wrapper(no_room),
+        pytest.raises(database.TooFewLocks, match=r"3000 locks.*max_locks_per_transaction = \d+"),
+    ):
         restore.apply(local, plan, using=old)
 
+    assert taken == [3_000]
     assert rows(old) == before
-    with connections[old].cursor() as cursor:
-        cursor.execute("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()")
-        assert cursor.fetchone() == (0,)
+    assert advisory_locks() == 0
 
 
 @pytest.mark.parametrize("part", ["database", "file"])
