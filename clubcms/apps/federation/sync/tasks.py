@@ -158,7 +158,10 @@ def sync_club_events(club_id):
             ).first()
             if saved:
                 # A new version of the filter is not a change made by the partner.
-                saved.description = sanitize_html(saved.description)
+                # Only a text that differs is filtered again: a second pass can
+                # change it, for example the line breaks of <pre>.
+                if saved.description != description:
+                    saved.description = sanitize_html(saved.description)
                 if any(getattr(saved, name) != defaults[name] for name in REVIEWED_FIELDS):
                     defaults["is_approved"] = False
 
