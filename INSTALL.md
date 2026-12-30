@@ -81,10 +81,10 @@ A new site is empty. The demo has pages, events, members and photos in English a
 ```bash
 bash scripts/dev.sh manage build_demo_db
 bash scripts/dev.sh manage load_demo --lang en --primary --flush --apply
-bash scripts/dev.sh manage load_demo --lang it
+bash scripts/dev.sh manage load_demo --lang it --apply
 ```
 
-`--primary` makes the language the main one of the site. `--flush` deletes pages, site settings, event registrations and other content before loading: never use it on a site with real data. Without `--apply` it only lists what it would delete and load.
+`--primary` makes the language the main one of the site. `--flush` deletes pages, site settings, event registrations and other content before loading: never use it on a site with real data. Without `--apply` the command changes nothing: it lists what it would delete and load.
 
 Demo members have no password, so nobody can log in as them. To give them one, set `DEMO_MEMBER_PASSWORD` for the first load:
 

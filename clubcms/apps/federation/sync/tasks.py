@@ -270,6 +270,11 @@ def _post_interest_to_partner(club, event_id, counts, our_code):
         )
 
 
+def past_events(days):
+    """The external events that started more than *days* days ago."""
+    return ExternalEvent.objects.filter(start_date__lt=dj_tz.now() - timedelta(days=days))
+
+
 def cleanup_past_events(days=90):
     """
     Remove external events older than *days* days.
@@ -285,8 +290,7 @@ def cleanup_past_events(days=90):
     int
         Number of deleted events.
     """
-    cutoff = dj_tz.now() - timedelta(days=days)
-    deleted, _ = ExternalEvent.objects.filter(start_date__lt=cutoff).delete()
+    deleted, _ = past_events(days).delete()
     logger.info("Cleaned up %d past external events (older than %d days)", deleted, days)
     return deleted
 

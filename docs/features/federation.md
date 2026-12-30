@@ -35,11 +35,13 @@ The worker synchronises every hour. To do it by hand:
 ```bash
 python manage.py sync_federation --dry-run
 python manage.py sync_federation --club <code>
-python manage.py sync_federation --cleanup
+python manage.py sync_federation --cleanup            # counts the old partner events
+python manage.py sync_federation --cleanup --apply    # deletes them
 ```
 
-`--dry-run` lists the clubs that a synchronisation would contact. `--cleanup` also deletes
-old imported events.
+`--dry-run` lists the clubs that a synchronisation would contact. `--cleanup` does not
+synchronise. The worker deletes partner events older than 90 days every night, without
+this command.
 `python manage.py help sync_federation` lists every option.
 
 ## Who can do what

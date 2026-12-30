@@ -38,7 +38,7 @@ collectstatic:
 demo:
 	$(DEV) manage build_demo_db
 	$(DEV) manage load_demo --lang en --primary --flush $(if $(APPLY),--apply)
-	$(if $(APPLY),$(DEV) manage load_demo --lang it)
+	$(if $(APPLY),$(DEV) manage load_demo --lang it --apply)
 	$(if $(APPLY),$(DEV) manage collectstatic --noinput)
 
 makemessages:

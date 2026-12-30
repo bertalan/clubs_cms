@@ -540,16 +540,16 @@ bash scripts/dev.sh manage load_demo --lang en --primary --flush --apply
 bash scripts/dev.sh manage load_demo --lang it --primary --flush --apply
 
 # Add a second language to an existing site (does NOT overwrite)
-bash scripts/dev.sh manage load_demo --lang it
-bash scripts/dev.sh manage load_demo --lang en
+bash scripts/dev.sh manage load_demo --lang it --apply
+bash scripts/dev.sh manage load_demo --lang en --apply
 ```
 
 | Flag | Effect |
 |------|--------|
 | `--lang XX` | Language code. Fixtures available: `en`, `it` |
 | `--primary` | Set this language as default, create Site + root page + all shared (non-translatable) snippets |
-| `--flush` | List the content that would be deleted (all pages, settings, registrations and more, not only the demo) and what would be loaded |
-| `--flush --apply` | Delete that content, then load |
+| `--flush` | Delete the content first: all pages, settings, registrations and more, not only the demo |
+| `--apply` | Really do it. Without it the command only lists what it would delete and load |
 
 **Default behaviour (no `--primary`)**: adds pages as a secondary
 language.  Non-translatable data (categories, FAQs, testimonials,
@@ -659,8 +659,8 @@ These commands are for the development site. For a site in production see [Opera
 | `build_demo_db` | Build all available language fixtures |
 | `load_demo --lang en --primary --flush --apply` | Load English demo as primary (clean start) |
 | `load_demo --lang it --primary --flush --apply` | Load Italian demo as primary (clean start) |
-| `load_demo --lang it` | Add Italian pages to existing site |
-| `load_demo --lang en` | Add English pages to existing site |
+| `load_demo --lang it --apply` | Add Italian pages to existing site |
+| `load_demo --lang en --apply` | Add English pages to existing site |
 | `reload_demo` | List what a [reload of a demo site](../docs/operations.md#demo-site) deletes; `--apply` does it, with a backup first |
 | `createsuperuser` | Create admin user |
 | `migrate` | Apply database migrations |
@@ -671,4 +671,4 @@ These commands are for the development site. For a site in production see [Opera
 | `restrict_translations` | List the translations more public than their original page; `--apply` restricts them |
 | `clean_photo_uploads` | List the uploaded photos to move to the private folder or remove, and the images with a GPS position to clean; `--apply` does it |
 | `remove_card_files` | List the old membership card images; `--apply` removes them |
-| `sync_federation` | Sync events with federated partner clubs |
+| `sync_federation` | Sync events with federated partner clubs; `--cleanup` counts the old ones, `--cleanup --apply` deletes them |

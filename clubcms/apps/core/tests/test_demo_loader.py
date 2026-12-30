@@ -59,7 +59,7 @@ def load_demo(answers):
 
     def load():
         call_command("load_demo", "--lang=en", "--primary", "--flush", "--apply")
-        call_command("load_demo", "--lang=it")
+        call_command("load_demo", "--lang=it", "--apply")
 
     return load
 
