@@ -1,5 +1,5 @@
 """
-Photos uploaded by members: checks, removal of the metadata, small previews.
+Uploaded photos: checks, removal of the metadata, small previews.
 """
 
 import io
@@ -16,11 +16,15 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from PIL import ExifTags, Image, ImageOps
 
+from apps.core import image_metadata
+
 # 10 MB limit
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 
-# Larger photos are scaled down to fit in a square of this side.
+# Larger photos are scaled down to fit in a square of this side. The second one is
+# for AVIF, which needs twice the memory of the others to be written.
 MAX_SIDE = 4096
+MAX_SIDE_AVIF = 2048
 
 # Accepted Pillow formats: MIME type, file extension, and what part of
 # PHOTO_MAX_PIXELS is allowed. A JPEG is decoded directly at a smaller size. The
@@ -29,11 +33,48 @@ _FORMATS = {
     "JPEG": ("image/jpeg", ".jpg", 1),
     "PNG": ("image/png", ".png", 3),
     "WEBP": ("image/webp", ".webp", 4),
+    "AVIF": ("image/avif", ".avif", 2),
+    "GIF": ("image/gif", ".gif", 3),
 }
+# Never written again by Pillow, not even with one picture: it lowers the quality of
+# an AVIF, and may change the colours of a GIF.
+_COPIED_FORMATS = {"AVIF", "GIF"}
 _PROGRESSIVE_JPEG_PART = 2  # keeps the data of the whole image in memory
 PHOTO_MIME_TYPES = [mime_type for mime_type, _ext, _part in _FORMATS.values()]
 # A JPEG file with several pictures, made by some phones: only the first is kept.
 _FORMATS["MPO"] = _FORMATS["JPEG"]
+
+
+# What the site would lose, or change, to publish a file without its metadata.
+LOSSES = {
+    "animation_too_large": _(
+        "The animation '%(name)s' is too large for the site: it has too many "
+        "pictures, or they are too big. If you go on, only its first picture is "
+        "used, without movement."
+    ),
+    "animation_damaged": _(
+        "The hidden data of the animation '%(name)s', such as the place where it was "
+        "made, cannot be removed without breaking it. If you go on, only its first "
+        "picture is used, without movement."
+    ),
+    "saved_again": _(
+        "The hidden data of '%(name)s', such as the place where it was made, cannot "
+        "be removed without saving the picture again. If you go on, the picture "
+        "loses a little quality, and it may become smaller."
+    ),
+}
+
+
+class PictureLoss(ValidationError):
+    """
+    The photo can be used, but not whole: the person who sends it decides.
+
+    ``code`` is a key of LOSSES. ``clean_photo`` with ``first_picture_only`` makes
+    what is left.
+    """
+
+    def __init__(self, code, name):
+        super().__init__(LOSSES[code], code=code, params={"name": name})
 
 
 def _check_header(uploaded_file):
@@ -41,6 +82,7 @@ def _check_header(uploaded_file):
     Raise ValidationError for another format, or for too many pixels.
 
     Reads the header only: a small file can hold an image that needs gigabytes.
+    Return the Pillow format, and whether the file is an animation.
     """
     try:
         uploaded_file.seek(0)
@@ -50,6 +92,8 @@ def _check_header(uploaded_file):
                 part = _PROGRESSIVE_JPEG_PART
             max_pixels = settings.PHOTO_MAX_PIXELS // part
             too_large = img.width * img.height > max_pixels
+            fmt = "JPEG" if img.format == "MPO" else img.format
+            animated = fmt != "JPEG" and getattr(img, "is_animated", False)
             img.verify()
     except Image.DecompressionBombError:  # Pillow has its own, higher limit
         max_pixels, too_large = settings.PHOTO_MAX_PIXELS, True
@@ -66,13 +110,14 @@ def _check_header(uploaded_file):
             code="too_many_pixels",
             params={"name": uploaded_file.name, "max": max_pixels // 1_000_000},
         )
+    return fmt, animated
 
 
 def _format_error(uploaded_file):
     return ValidationError(
         _(
             "File '%(name)s' is not an allowed format. "
-            "Only JPG, PNG, and WebP are accepted."
+            "Only JPG, PNG, WebP, AVIF and GIF are accepted."
         ),
         params={"name": uploaded_file.name},
     )
@@ -80,7 +125,7 @@ def _format_error(uploaded_file):
 
 def validate_photo(uploaded_file):
     """
-    Raise ValidationError unless the file is a JPEG, PNG or WebP within the limits.
+    Raise ValidationError for a format that is not accepted, or outside the limits.
 
     The limits are 10 MB and PHOTO_MAX_PIXELS.
     """
@@ -94,22 +139,31 @@ def validate_photo(uploaded_file):
     _check_header(uploaded_file)
 
 
-def clean_photo(uploaded_file):
+def clean_photo(uploaded_file, first_picture_only=False):
     """
     Return a copy of the photo with a random name and without metadata.
 
-    Only the pixels, turned the right way up and within MAX_SIDE, and the ICC
-    profile are written again: EXIF, GPS position, XMP, comments and any other
-    data stay behind. Raises ValidationError if the file is not a readable JPEG,
-    PNG or WebP, or has too many pixels.
+    EXIF, GPS position, XMP, comments and any other data stay behind. An animation,
+    an AVIF and a GIF keep the rest of the file as it is. Of the other photos only
+    the pixels, turned the right way up and within MAX_SIDE, and the ICC profile
+    are written again.
+
+    Raises ValidationError if the file cannot be read or has too many pixels, and
+    PictureLoss if it cannot be kept whole. In that case ``first_picture_only``
+    returns its first picture, written again: only with the consent of the person
+    who sent the file.
     """
-    _check_header(uploaded_file)
+    img_format, animated = _check_header(uploaded_file)
+    extension = _FORMATS[img_format][1]
+    copied = animated or img_format in _COPIED_FORMATS
+    if copied and not first_picture_only:
+        return _copy_without_metadata(uploaded_file, img_format, animated)
     try:
         with Image.open(uploaded_file) as img:
-            img_format = "JPEG" if img.format == "MPO" else img.format
-            extension = _FORMATS[img_format][1]
             # First of all, because every other step needs memory for the pixels.
-            _shrink(img)
+            _shrink(img, MAX_SIDE_AVIF if img_format == "AVIF" else MAX_SIDE)
+            if copied:
+                img = img.copy()  # Pillow would write an animation again
             ImageOps.exif_transpose(img, in_place=True)
             icc_profile = img.info.get("icc_profile")
             # Pillow writes some of these values again, such as the JPEG comment.
@@ -123,13 +177,44 @@ def clean_photo(uploaded_file):
     return File(photo, name=f"{secrets.token_hex(16)}{extension}")
 
 
-def _shrink(img):
-    scale = max(img.size) / MAX_SIDE
+def _copy_without_metadata(uploaded_file, img_format, animated):
+    """Return the same pictures, with the same bytes, in a file without the rest."""
+    loss = "animation_damaged" if animated else "saved_again"
+    try:
+        uploaded_file.seek(0)
+        content = image_metadata.strip_metadata(uploaded_file.read(), img_format)
+        # Read all of it, one picture at a time: a browser must be able to do the same.
+        with Image.open(uploaded_file) as old, Image.open(io.BytesIO(content)) as img:
+            pictures = getattr(img, "n_frames", 1)
+            if pictures > image_metadata.MAX_PICTURES or (
+                img.width * img.height * pictures > settings.PHOTO_MAX_PIXELS
+            ):
+                raise image_metadata.TooManyPictures
+            if (img.size, pictures) != (old.size, getattr(old, "n_frames", 1)):
+                raise ValueError("The pictures are not the same")
+            for number in range(pictures):
+                img.seek(number)
+                img.load()
+    except image_metadata.TooManyPictures as exc:
+        raise PictureLoss("animation_too_large", uploaded_file.name) from exc
+    except Exception as exc:  # damaged files raise many different errors
+        raise PictureLoss(loss, uploaded_file.name) from exc
+    finally:
+        uploaded_file.seek(0)
+    extension = _FORMATS[img_format][1]
+    photo = NamedTemporaryFile(suffix=extension)
+    photo.write(content)
+    photo.seek(0)
+    return File(photo, name=f"{secrets.token_hex(16)}{extension}")
+
+
+def _shrink(img, max_side):
+    scale = max(img.size) / max_side
     if scale > 1:
         # For a JPEG: decode it at 1/2, 1/4 or 1/8, if that leaves at least 90% of
         # the wanted size. A photo 8160 pixels wide becomes 4080.
         img.draft(None, tuple(max(1, int(side / scale * 0.9)) for side in img.size))
-        img.thumbnail((MAX_SIDE, MAX_SIDE))
+        img.thumbnail((max_side, max_side))
 
 
 def clean_public_image(image):
@@ -155,6 +240,7 @@ def clean_public_image(image):
 def photo_preview(photo):
     """Return a small copy of a photo, as the content of a WebP file."""
     with Image.open(photo) as img:
+        ImageOps.exif_transpose(img, in_place=True)  # an AVIF keeps its orientation
         # The profile of a grey or CMYK image is wrong after the conversion.
         icc_profile = (
             img.info.get("icc_profile") if img.mode in ("RGB", "RGBA") else None
