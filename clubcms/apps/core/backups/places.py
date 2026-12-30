@@ -3,7 +3,7 @@
 from urllib.parse import urlsplit
 
 from apps.core.backups import installation, recovery_key
-from apps.core.backups.destinations.local import LocalFolder
+from apps.core.backups.destinations.local import SMALL_RESERVE, LocalFolder
 from apps.core.backups.destinations.s3 import S3
 from apps.core.backups.models import Destination
 from apps.core.backups.problems import BackupError, Problem
@@ -13,7 +13,8 @@ from apps.core.secret_field import is_unreadable
 
 def folders_of_this_server():
     """For the copies of the site, and for its state just before a restore."""
-    return [LocalFolder(backups_folder() / name) for name in ("site", "before-restore")]
+    home = backups_folder()
+    return [LocalFolder(home / "site"), LocalFolder(home / "before-restore", SMALL_RESERVE)]
 
 
 def local_store():

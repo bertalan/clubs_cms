@@ -2,6 +2,7 @@
 
 import os
 import shutil
+from collections import namedtuple
 from contextlib import contextmanager
 from io import StringIO
 
@@ -248,6 +249,23 @@ def test_the_rest_of_a_damaged_copy_can_be_restored(old, site, damaged):  # noqa
     ending = text.split("The site is the one of the copy")[1]
     for name in damaged:
         assert name in ending
+
+
+@pytest.mark.parametrize("option", ["--no-safety-copy", ""])
+def test_a_restore_on_a_disk_that_is_almost_full(old, site, monkeypatch, option):  # noqa: F811
+    """The reserve is for the copies of every night: without this one there is no way back."""
+    engine.make_copy(places.local_store(), using=old)
+    (site / "media/documents/statute.pdf").write_bytes(b"changed")
+    disk = namedtuple("disk", "total used free")
+    args = [*filter(None, ["restore", "latest", "--apply", option]), "--database", old]
+
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: disk(100 * 1024**3, 0, 500 * 1024**2))
+    assert "not enough free space" in fails(*args)
+    assert (site / "media/documents/statute.pdf").read_bytes() == b"changed"
+
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: disk(100 * 1024**3, 0, 1024**3))
+    run(*args)
+    assert on_disk(site) == FILES
 
 
 def test_the_state_before_a_restore_is_kept_twice(old, site):  # noqa: F811

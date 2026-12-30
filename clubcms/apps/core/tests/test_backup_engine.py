@@ -192,7 +192,7 @@ def test_a_copy_that_comes_back_different_is_thrown_away(cloud, service, part): 
     assert before.items() <= service.files.items()
 
 
-GB = 1024**3
+MB, GB = 1024**2, 1024**3
 usage = namedtuple("usage", "total used free")
 
 
@@ -205,12 +205,25 @@ def test_a_tenth_of_the_disk_is_not_for_the_copies(tmp_path, monkeypatch, total,
     assert LocalFolder(tmp_path / "not/yet").room() == room * GB
 
 
-def test_a_full_disk_stops_before_anything_is_written(store, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(100 * GB, 90 * GB, 10 * GB))
+@pytest.mark.parametrize("name", ["cloud", "local"])
+def test_a_full_disk_stops_before_anything_is_written(request, monkeypatch, name):
+    """A copy that leaves needs only the room of the database, one that stays much more."""
+    store = request.getfixturevalue(name)
+    free = {"cloud": 500 * MB, "local": 10 * GB}[name]
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(100 * GB, 0, free))
 
     assert problem_of(make, store) == Problem.DISK
     assert store.sizes() == {}
     assert work_folders() == []
+
+
+def test_a_copy_that_leaves_the_server_needs_little_of_its_disk(cloud, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(database, "size_guess", lambda using: 200 * MB)
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(100 * GB, 0, 700 * MB))
+    assert make(cloud).manifest.copy_id in cloud.copies()
+
+    monkeypatch.setattr(database, "size_guess", lambda using: 201 * MB)
+    assert problem_of(make, cloud) == Problem.DISK
 
 
 def test_a_disk_that_fills_up_during_the_copy(local, monkeypatch):  # noqa: F811

@@ -12,9 +12,12 @@ from apps.core.backups.problems import BackupError, Problem
 
 PARTIAL = ".partial"
 BLOCK = 1024 * 1024
-# Copies and restores leave free a tenth of the disk, where the database often is too, but
-# not more bytes than these.
+# What stays free on the disk, where the database often is too: a tenth of it, but not more
+# bytes than these. The first number is for the copies that stay here and grow every night,
+# the second one for temporary files and restores, which must work also on a disk that is
+# almost full.
 RESERVE = 10 * 1024**3
+SMALL_RESERVE = 500 * 1024**2
 
 
 @contextmanager
@@ -30,10 +33,10 @@ def disk_errors():
         raise BackupError(problem, errno.errorcode.get(error.errno, "OSError")) from error
 
 
-def room(folder):
+def room(folder, reserve=SMALL_RESERVE):
     """The bytes that a copy or a restore may write on this disk."""
     disk = shutil.disk_usage(folder)
-    return disk.free - min(disk.total // 10, RESERVE)
+    return disk.free - min(disk.total // 10, reserve)
 
 
 class LocalFolder(Destination):
@@ -41,8 +44,9 @@ class LocalFolder(Destination):
 
     leaves_the_server = False
 
-    def __init__(self, folder):
+    def __init__(self, folder, reserve=RESERVE):
         self.folder = Path(folder)
+        self.reserve = reserve
 
     def _path(self, name):
         if not NAME.fullmatch(name):
@@ -112,7 +116,7 @@ class LocalFolder(Destination):
                 path.unlink()
 
     def room(self):
-        return room(self._disk())
+        return room(self._disk(), self.reserve)
 
     def free_space(self):
         return shutil.disk_usage(self._disk()).free
