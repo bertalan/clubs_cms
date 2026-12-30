@@ -40,7 +40,7 @@ from .partners import PartnerIndexPage, PartnerPage  # noqa: F401
 
 from .verification import VerificationLog  # noqa: F401
 
-from .uploads import PhotoUpload  # noqa: F401
+from .uploads import PhotoAlbum, PhotoUpload  # noqa: F401
 
 from .settings import SiteSettings, PaymentSettings  # noqa: F401
 
