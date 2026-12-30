@@ -4173,12 +4173,6 @@ msgstr ""
 msgid "External link"
 msgstr ""
 
-#: apps/website/blocks/content.py:72 apps/website/blocks/content.py:167
-#: apps/website/blocks/hero.py:71 apps/website/blocks/hero.py:176
-#: apps/website/blocks/hero.py:195 apps/website/blocks/hero.py:341
-msgid "Used only when no page is selected. Opens in a new tab."
-msgstr ""
-
 #: apps/website/blocks/content.py:77
 msgid "Read more"
 msgstr "Read more"
@@ -4690,10 +4684,6 @@ msgstr ""
 #: apps/website/blocks/content.py:887
 msgid "Choose plan"
 msgstr ""
-
-#: apps/website/blocks/content.py:902
-msgid "Used only when no page is selected."
-msgstr "Used only when no page is selected."
 
 #: apps/website/blocks/content.py:907
 msgid "Recommended plan"
@@ -5753,12 +5743,6 @@ msgstr "Hero section"
 msgid "Call-to-action buttons"
 msgstr "Call-to-action buttons"
 
-#: apps/website/models/pages.py:200
-msgid ""
-"A button appears only when its text is filled in. It opens the chosen page "
-"or, if no page is chosen, the external URL in a new tab."
-msgstr ""
-
 #: apps/website/models/pages.py:209
 msgid "Featured content"
 msgstr "Featured content"
@@ -6298,10 +6282,6 @@ msgstr ""
 
 #: apps/website/models/pages.py:2460
 msgid "Membership button link"
-msgstr ""
-
-#: apps/website/models/pages.py:2461
-msgid "Without a link, the box shows no button."
 msgstr ""
 
 #: apps/website/models/pages.py:2489
@@ -7391,10 +7371,6 @@ msgstr "Link page"
 msgid "External URL"
 msgstr "External URL"
 
-#: apps/website/models/snippets.py:223
-msgid "Full address starting with https://. Used only when no page is chosen."
-msgstr ""
-
 #: apps/website/models/snippets.py:227
 msgid "Open in new tab"
 msgstr "Open in new tab"
@@ -7463,12 +7439,6 @@ msgstr "footer"
 #: apps/website/models/snippets.py:315
 msgid "footers"
 msgstr "footers"
-
-#: apps/website/models/snippets.py:346
-msgid ""
-"Full address starting with https://. Used only when no page is chosen, and "
-"it opens in a new tab."
-msgstr ""
 
 #: apps/website/models/snippets.py:376
 msgid "Full profile address, for example https://www.instagram.com/yourclub."
@@ -11520,6 +11490,42 @@ msgid ""
 msgstr ""
 "The PDF has the size of a credit card, front and back, and says the same as "
 "this page."
+
+#: apps/website/links.py:18
+msgid ""
+"Used only when no page is chosen. For a page of this site, choose the page "
+"instead: the link follows it if its address changes. The address of another "
+"site starts with https:// and opens in a new tab. An address of this site "
+"starts with /, for example /events/."
+msgstr ""
+
+#: apps/website/links.py:24
+msgid ""
+"This address does not work here. Write https://example.com for another site,"
+" /events/ for a page of this site or #contacts for a point of the same page,"
+" without spaces."
+msgstr ""
+
+#: apps/website/models/pages.py:204
+msgid ""
+"A button appears only when its text is filled in. It opens the chosen page "
+"or, if no page is chosen, the external URL."
+msgstr ""
+
+#: apps/website/models/pages.py:2467
+msgid ""
+"An address of this site starts with /, for example /become-a-member/. The "
+"address of another site starts with https://. Without a link, the box shows "
+"no button."
+msgstr ""
+
+#: apps/website/models/snippets.py:224
+msgid ""
+"Used only when no page is chosen. For a page of this site, choose the page "
+"instead: the link follows it if its address changes. The address of another "
+"site starts with https://. An address of this site starts with /, for "
+"example /events/."
+msgstr ""
 
 #~ msgid "Enable captcha"
 #~ msgstr "Enable captcha"

@@ -12,10 +12,11 @@ from django.core.management import call_command
 from PIL import Image as PILImage
 from wagtail.images.models import Image
 from wagtail.images.tests.utils import get_test_image_file_jpeg
-from wagtail.models import Page
+from wagtail.models import Collection, Page
 
 from apps.core.demo import data_en, data_it, photos
 from apps.core.models import ContributionPage
+from apps.factories import ClubUserFactory, ImageFactory, PhotoUploadFactory
 from apps.members.models import ClubUser
 from apps.places.models import RoutePage
 from apps.website.models import (
@@ -23,6 +24,7 @@ from apps.website.models import (
     ContactPage,
     EventDetailPage,
     Footer,
+    GalleryPage,
     HomePage,
     NewsPage,
     PartnerPage,
@@ -371,6 +373,147 @@ def test_the_contact_page_works_with_and_without_its_photo(fixtures, client, url
     assert ("og:image" in page) is photo
 
 
+# ── The gallery ────────────────────────────────────────────────────────────
+
+
+def galleries():
+    """The gallery page of each language, as it is on the site and as an editor opens it."""
+    pages = {page.locale.language_code: page for page in GalleryPage.objects.live()}
+    assert set(pages) == {"en", "it"}
+    for page in pages.values():
+        assert not page.has_unpublished_changes
+        assert page.get_latest_revision_as_object().root_collection == page.root_collection
+    return pages
+
+
+def albums():
+    """The photos of each album, by its name. Both languages show the same ones."""
+    [root] = {page.root_collection for page in galleries().values()}
+    return {
+        album.name: {
+            image.title.removeprefix("Demo: ") for image in Image.objects.filter(collection=album)
+        }
+        for album in root.get_children()
+    }
+
+
+@pytest.mark.parametrize("data", LANGUAGES.values(), ids=LANGUAGES)
+def test_the_albums_of_the_data_have_photos_of_the_demo(data):
+    names = [album["name"] for album in data["gallery_albums"]]
+    keys = [key for album in data["gallery_albums"] for key in album["photos"]]
+
+    assert len(set(names)) == len(names)
+    assert len(set(keys)) == len(keys)  # an image is in one collection only
+    assert set(keys) <= set(photos.read_credits())
+    # The portraits are drawings
+    assert not [key for key in keys if key.startswith("member_")]
+    # The same albums in both languages
+    assert [album["photos"] for album in data["gallery_albums"]] == [
+        album["photos"] for album in data_en.DATA["gallery_albums"]
+    ]
+
+
+@pytest.mark.parametrize("first, second", [("en", "it"), ("it", "en")])
+def test_the_gallery_shows_its_albums_in_every_language(fixtures, client, first, second):
+    load_demo("--primary", "--flush", "--apply", lang=first)
+    load_demo("--apply", lang=second)
+
+    # A collection has one name: in the main language of the site
+    expected = {row["name"]: set(row["photos"]) for row in LANGUAGES[first]["gallery_albums"]}
+    assert albums() == expected
+    for page in galleries().values():
+        response = client.get(page.url)
+        assert [album["name"] for album in response.context["albums"]] == sorted(expected)
+        for album in response.context["albums"]:
+            assert html.escape(album["name"]) in response.content.decode()
+            shown = client.get(page.url, {"album": album["id"]}).context["photos"]
+            assert len(shown) == album["image_count"] == len(expected[album["name"]])
+
+
+@pytest.mark.parametrize("options", [[], ["--flush"]], ids=["load", "new load"])
+def test_a_new_load_makes_no_second_album(fixtures, options):
+    load_both()
+    before = list(Collection.objects.values("pk", "path", "name", "numchild")), albums()
+
+    load_both(*options)
+
+    after = list(Collection.objects.values("pk", "path", "name", "numchild")), albums()
+    assert after == before
+
+
+def test_a_demo_in_another_language_gives_its_names_to_the_albums(fixtures, client):
+    load_both()
+
+    load_demo("--primary", "--flush", "--apply", lang="it")
+
+    page = GalleryPage.objects.get()
+    assert [album["name"] for album in client.get(page.url).context["albums"]] == sorted(
+        row["name"] for row in data_it.DATA["gallery_albums"]
+    )
+
+
+def test_a_load_gives_albums_to_the_pages_of_an_earlier_version(fixtures):
+    load_both()
+    expected = albums()
+    for page in GalleryPage.objects.all():
+        page.root_collection = None
+        page.save_revision().publish()
+    Image.objects.update(collection=Collection.get_first_root_node())
+
+    load_both()
+
+    assert albums() == expected
+
+
+def test_the_collection_that_somebody_chose_stays(fixtures):
+    load_both()
+    chosen = Collection.get_first_root_node().add_child(name="Our photos")
+    english, italian = [galleries()[language] for language in ("en", "it")]
+    english.root_collection, italian.root_collection = chosen, None
+    for page in (english, italian):
+        page.save_revision().publish()
+    before = Collection.objects.count()
+
+    load_both()
+
+    # Also for the translation that had none
+    assert {page.root_collection for page in galleries().values()} == {chosen}
+    assert Collection.objects.count() == before
+
+
+def test_a_gallery_that_the_demo_did_not_make_is_not_touched(fixtures):
+    load_demo("--primary", "--apply")
+    GalleryPage.objects.get().delete()
+    page = HomePage.objects.get().add_child(
+        instance=GalleryPage(title="Our gallery", slug="gallery")
+    )
+
+    load_demo("--apply")
+
+    assert GalleryPage.objects.get() == page
+    assert GalleryPage.objects.get().root_collection is None
+    assert not page.revisions.exists()
+
+
+def test_a_photo_that_waits_for_approval_is_not_in_the_gallery(fixtures, client):
+    load_both()
+    shown = albums()
+    waiting = PhotoUploadFactory(title="Waiting for the staff")
+    # As the versions before the private storage kept them: with an image, in no album
+    older = PhotoUploadFactory(title="Waiting since long", file=None, image=ImageFactory())
+
+    load_both()
+
+    assert albums() == shown
+    assert not older.is_approved and older.image.collection.depth == 1
+
+    waiting.approve(ClubUserFactory(is_staff=True))
+
+    assert albums() == {**shown, "Member photos": {"Waiting for the staff"}}
+    for page in galleries().values():
+        assert "Member photos" in client.get(page.url).content.decode()
+
+
 # ── What screen readers say ────────────────────────────────────────────────
 
 
@@ -380,3 +523,23 @@ def test_no_page_reads_out_the_technical_title(fixtures, client):
     for page in RoutePage.objects.live():
         for url in (page.url, page.get_parent().url):
             assert "Demo: " not in client.get(url).content.decode()
+    for page in GalleryPage.objects.live():
+        for album in page.root_collection.get_children():
+            response = client.get(page.url, {"album": album.pk})
+            assert "Demo: " not in response.content.decode()
+            for photo in response.context["photos"]:
+                assert f'alt="{html.escape(photo.description)}"' in response.content.decode()
+
+
+def test_the_photos_of_a_club_keep_their_title_in_an_album(fixtures, client):
+    load_demo("--primary", "--apply")
+    page = GalleryPage.objects.get()
+    photo = image("The pass in July", "pass.jpg")
+    photo.description = "Bikes in front of a refuge"
+    photo.collection = page.root_collection.get_children()[0]
+    photo.save()
+
+    response = client.get(page.url, {"album": photo.collection.pk}).content.decode()
+
+    assert 'alt="The pass in July"' in response
+    assert "Bikes in front of a refuge" not in response

@@ -2,60 +2,85 @@
 Custom template tags for the website app.
 """
 
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 from django import template
-from django.urls import NoReverseMatch, reverse
+from django.conf import settings
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
-from django.utils.translation import get_language, gettext, override
+from django.utils.translation import get_language, gettext
+from wagtail.models import Page, Site
 
 from apps.core.page_access import visible_pages
 
 register = template.Library()
 
 
-_INTERNAL_ROUTE_MAP = {
-    "account/profile/": "account:profile",
-    "account/card/": "account:card",
-    "account/notifications/": "account:notifications",
-    "account/aid/": "account:aid",
-}
+def _localized_internal_url(url):
+    """
+    Put the language of the current page in an address of this site, if a page is there.
 
-
-def _normalize_internal_path(path: str) -> str:
-    normalized = path.lstrip("/")
-    parts = normalized.split("/", 1)
-    if parts and parts[0] in {"it", "en", "de", "fr", "es"}:
-        normalized = parts[1] if len(parts) > 1 else ""
-    if normalized and not normalized.endswith("/"):
-        normalized += "/"
-    return normalized
-
-
-def _localized_internal_url(url: str) -> str:
-    if not url:
-        return url
-
-    parts = urlsplit(url)
+    An address without language gets the one of the browser, and /diventa-socio/ becomes
+    /en/diventa-socio/, which does not exist.
+    """
+    parts = urlsplit(url or "")
     if parts.scheme or parts.netloc or not parts.path.startswith("/"):
         return url
-
-    # Reject path-traversal and double-slash tricks
-    if ".." in parts.path or "//" in parts.path:
+    if parts.path.split("/")[1] in dict(settings.LANGUAGES):
         return url
-
-    route_name = _INTERNAL_ROUTE_MAP.get(_normalize_internal_path(parts.path))
-    if not route_name:
+    language, path = get_language(), parts.path.strip("/")
+    path = f"{path}/" if path else ""
+    addresses = [
+        root.root_path + unquote(path)
+        for root in Site.get_site_root_paths()
+        if root.language_code == language
+    ]
+    if not Page.objects.live().filter(url_path__in=addresses).exists():
         return url
+    return urlunsplit(parts._replace(path=f"/{language}/{path}"))
 
+
+def _without_default_port(host):
+    return host.lower().removeprefix("www.").removesuffix(":80").removesuffix(":443")
+
+
+def _is_this_site(parts, request):
+    if not request or parts.scheme not in ("http", "https"):
+        return False
+    site = Site.find_for_request(request)
+    hosts = {request.get_host(), site.hostname if site else ""}
+    return _without_default_port(parts.netloc) in map(_without_default_port, hosts)
+
+
+def _resolve_link(url, request):
+    """The address of a link written by hand, and whether it leads to this site."""
     try:
-        with override(get_language() or "en"):
-            localized = reverse(route_name)
-    except NoReverseMatch:
-        return url
+        parts = urlsplit(url)
+    except ValueError:
+        return url, False
+    if parts.scheme or parts.netloc:
+        if not _is_this_site(parts, request):
+            return url, False
+        if parts.path.startswith("//"):  # without the domain it would be another site
+            return url, True
+        url = urlunsplit(("", "", parts.path or "/", parts.query, parts.fragment))
+    return _localized_internal_url(url), True
 
-    return urlunsplit(("", "", localized, parts.query, parts.fragment))
+
+@register.simple_tag(takes_context=True)
+def link_href(context, url):
+    """The address of a link written by hand (see links.py), in the current language."""
+    return _resolve_link(url, context.get("request"))[0]
+
+
+@register.simple_tag(takes_context=True)
+def link_attrs(context, url):
+    """The same, as attributes: a link to another site opens in a new tab."""
+    address, is_this_site = _resolve_link(url, context.get("request"))
+    if is_this_site:
+        return format_html('href="{}"', address)
+    return format_html('href="{}" target="_blank" rel="noopener noreferrer"', address)
 
 
 @register.simple_tag

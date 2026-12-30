@@ -1,4 +1,4 @@
-{% load wagtailcore_tags wagtailimages_tags %}
+{% load wagtailcore_tags wagtailimages_tags website_tags %}
 
 <section class="block-cards-grid" data-columns="{{ self.columns|default:'3' }}">
     <div class="container">
@@ -16,7 +16,7 @@
                             <img src="{{ card_img.url }}" alt="{{ card.title }}" loading="lazy" width="{{ card_img.width }}" height="{{ card_img.height }}">
                         </a>
                         {% elif card.link_url %}
-                        <a href="{{ card.link_url }}" target="_blank" rel="noopener noreferrer">
+                        <a {% link_attrs card.link_url %}>
                             <img src="{{ card_img.url }}" alt="{{ card.title }}" loading="lazy" width="{{ card_img.width }}" height="{{ card_img.height }}">
                         </a>
                         {% else %}
@@ -33,7 +33,7 @@
                         {% if card.link_page %}
                         <a href="{% pageurl card.link_page %}" class="block-card__link">{{ card.link_text }}</a>
                         {% elif card.link_url %}
-                        <a href="{{ card.link_url }}" class="block-card__link" target="_blank" rel="noopener noreferrer">{{ card.link_text }}</a>
+                        <a {% link_attrs card.link_url %} class="block-card__link">{{ card.link_text }}</a>
                         {% endif %}
                     {% endif %}
                 </div>

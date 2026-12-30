@@ -4496,14 +4496,6 @@ msgstr "Prioritaire sur le lien externe."
 msgid "External link"
 msgstr "Lien externe"
 
-#: apps/website/blocks/content.py:72 apps/website/blocks/content.py:167
-#: apps/website/blocks/hero.py:71 apps/website/blocks/hero.py:176
-#: apps/website/blocks/hero.py:195 apps/website/blocks/hero.py:341
-msgid "Used only when no page is selected. Opens in a new tab."
-msgstr ""
-"Utilisé seulement si aucune page n'est choisie. S'ouvre dans un nouvel "
-"onglet."
-
 #: apps/website/blocks/content.py:77
 msgid "Read more"
 msgstr "Lire la suite"
@@ -5036,10 +5028,6 @@ msgstr "Affiché sous forme de liste à puces, un élément par caractéristique
 #: apps/website/blocks/content.py:887
 msgid "Choose plan"
 msgstr "Choisir cette formule"
-
-#: apps/website/blocks/content.py:902
-msgid "Used only when no page is selected."
-msgstr "Utilisé uniquement lorsqu'aucune page n'est sélectionnée."
 
 #: apps/website/blocks/content.py:907
 msgid "Recommended plan"
@@ -6174,14 +6162,6 @@ msgstr "Section Hero"
 msgid "Call-to-action buttons"
 msgstr "Boutons d'appel à l'action"
 
-#: apps/website/models/pages.py:200
-msgid ""
-"A button appears only when its text is filled in. It opens the chosen page "
-"or, if no page is chosen, the external URL in a new tab."
-msgstr ""
-"Un bouton n'apparaît que si son texte est rempli. Il ouvre la page choisie "
-"ou, si aucune page n'est choisie, l'URL externe dans un nouvel onglet."
-
 #: apps/website/models/pages.py:209
 msgid "Featured content"
 msgstr "Contenu en vedette"
@@ -6797,10 +6777,6 @@ msgstr "S'il est vide, le bouton indique « En savoir plus »."
 #: apps/website/models/pages.py:2460
 msgid "Membership button link"
 msgstr "Lien du bouton d'adhésion"
-
-#: apps/website/models/pages.py:2461
-msgid "Without a link, the box shows no button."
-msgstr "Sans lien, l'encadré n'affiche pas de bouton."
 
 #: apps/website/models/pages.py:2489
 msgid "Membership box"
@@ -8048,12 +8024,6 @@ msgstr "Page liée"
 msgid "External URL"
 msgstr "URL externe"
 
-#: apps/website/models/snippets.py:223
-msgid "Full address starting with https://. Used only when no page is chosen."
-msgstr ""
-"Adresse complète commençant par https://. Utilisée seulement si aucune page "
-"n'est choisie."
-
 #: apps/website/models/snippets.py:227
 msgid "Open in new tab"
 msgstr "Ouvrir dans un nouvel onglet"
@@ -8130,14 +8100,6 @@ msgstr "pied de page"
 #: apps/website/models/snippets.py:315
 msgid "footers"
 msgstr "pieds de page"
-
-#: apps/website/models/snippets.py:346
-msgid ""
-"Full address starting with https://. Used only when no page is chosen, and "
-"it opens in a new tab."
-msgstr ""
-"Adresse complète commençant par https://. Utilisée seulement si aucune page "
-"n'est choisie, et elle s'ouvre dans un nouvel onglet."
 
 #: apps/website/models/snippets.py:376
 msgid "Full profile address, for example https://www.instagram.com/yourclub."
@@ -12493,6 +12455,58 @@ msgid ""
 msgstr ""
 "Le PDF a le format d'une carte de crédit, recto et verso, et contient les "
 "mêmes informations que cette page."
+
+#: apps/website/links.py:18
+msgid ""
+"Used only when no page is chosen. For a page of this site, choose the page "
+"instead: the link follows it if its address changes. The address of another "
+"site starts with https:// and opens in a new tab. An address of this site "
+"starts with /, for example /events/."
+msgstr ""
+"Utilisé seulement si aucune page n'est choisie. Pour une page de ce site, "
+"choisissez plutôt la page : si son adresse change, le lien la suit. "
+"L'adresse d'un autre site commence par https:// et s'ouvre dans un nouvel "
+"onglet. Une adresse de ce site commence par /, par exemple /evenements/."
+
+#: apps/website/links.py:24
+msgid ""
+"This address does not work here. Write https://example.com for another site,"
+" /events/ for a page of this site or #contacts for a point of the same page,"
+" without spaces."
+msgstr ""
+"Cette adresse ne fonctionne pas ici. Écrivez https://example.com pour un "
+"autre site, /evenements/ pour une page de ce site ou #contact pour un "
+"endroit de la même page, sans espaces."
+
+#: apps/website/models/pages.py:204
+msgid ""
+"A button appears only when its text is filled in. It opens the chosen page "
+"or, if no page is chosen, the external URL."
+msgstr ""
+"Un bouton n'apparaît que si son texte est rempli. Il ouvre la page choisie "
+"ou, si aucune page n'est choisie, l'URL externe."
+
+#: apps/website/models/pages.py:2467
+msgid ""
+"An address of this site starts with /, for example /become-a-member/. The "
+"address of another site starts with https://. Without a link, the box shows "
+"no button."
+msgstr ""
+"Une adresse de ce site commence par /, par exemple /devenir-membre/. "
+"L'adresse d'un autre site commence par https://. Sans lien, l'encadré "
+"n'affiche pas de bouton."
+
+#: apps/website/models/snippets.py:224
+msgid ""
+"Used only when no page is chosen. For a page of this site, choose the page "
+"instead: the link follows it if its address changes. The address of another "
+"site starts with https://. An address of this site starts with /, for "
+"example /events/."
+msgstr ""
+"Utilisé seulement si aucune page n'est choisie. Pour une page de ce site, "
+"choisissez plutôt la page : si son adresse change, le lien la suit. "
+"L'adresse d'un autre site commence par https://. Une adresse de ce site "
+"commence par /, par exemple /evenements/."
 
 #~ msgid ""
 #~ "Used on the newsletter subscribe and unsubscribe forms. Honeypot needs no "

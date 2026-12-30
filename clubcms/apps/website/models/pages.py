@@ -43,6 +43,7 @@ from apps.core.demo import automatic
 from apps.core.mail import with_email_note
 from apps.core.page_access import visible_pages
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
+from apps.website.links import LINK_HELP, LinkField
 from apps.website.panels import OriginalEventPanel, PendingCoverPanel
 
 
@@ -128,9 +129,10 @@ class HomePage(Page):
         related_name="+",
         verbose_name=_("Primary button page"),
     )
-    primary_cta_url = models.URLField(
+    primary_cta_url = LinkField(
         blank=True,
         verbose_name=_("Primary button external URL"),
+        help_text=LINK_HELP,
     )
     secondary_cta_text = models.CharField(
         max_length=120,
@@ -145,9 +147,10 @@ class HomePage(Page):
         related_name="+",
         verbose_name=_("Secondary button page"),
     )
-    secondary_cta_url = models.URLField(
+    secondary_cta_url = LinkField(
         blank=True,
         verbose_name=_("Secondary button external URL"),
+        help_text=LINK_HELP,
     )
 
     # --- StreamField body ---
@@ -200,7 +203,7 @@ class HomePage(Page):
             heading=_("Call-to-action buttons"),
             help_text=_(
                 "A button appears only when its text is filled in. It opens the chosen "
-                "page or, if no page is chosen, the external URL in a new tab."
+                "page or, if no page is chosen, the external URL."
             ),
         ),
         FieldPanel("body"),
@@ -2457,10 +2460,14 @@ class ContactPage(Page):
         verbose_name=_("Membership button text"),
         help_text=_("If empty, the button says Learn more."),
     )
-    membership_cta_url = models.URLField(
+    membership_cta_url = LinkField(
         blank=True,
         verbose_name=_("Membership button link"),
-        help_text=_("Without a link, the box shows no button."),
+        help_text=_(
+            "An address of this site starts with /, for example /become-a-member/. The "
+            "address of another site starts with https://. Without a link, the box shows "
+            "no button."
+        ),
     )
 
     # --- Wagtail config ---

@@ -26,18 +26,17 @@ def _rt(html):
 
 
 def _stats(items):
-    return {"type": "stats", "value": {"items": items}}
+    return {"type": "stats", "value": {"stats": items}}
 
 
-def _cta(title, text, button_text, button_url, style="primary"):
+def _cta(title, text, button_text, button_page_slug):
     return {
         "type": "cta",
         "value": {
             "title": title,
             "text": text,
             "button_text": button_text,
-            "button_url": button_url,
-            "style": style,
+            "button_link": f"{{page:{button_page_slug}}}",
         },
     }
 
@@ -280,6 +279,26 @@ DATA = {
     # ==================================================================
     "images": IMAGES,
 
+    # The albums of the gallery. The second language uses the ones of the first: a photo
+    # is in one album only, and an album has one name.
+    "gallery_albums": [
+        {
+            "name": "In viaggio",
+            "photos": [
+                "hero_homepage", "event_orobie", "event_mandello", "event_garda",
+                "event_franciacorta", "news_bayern",
+            ],
+        },
+        {
+            "name": "Raduni e incontri",
+            "photos": ["hero_about", "hero_contact", "event_pisa", "event_children"],
+        },
+        {
+            "name": "Moto e officina",
+            "photos": ["news_mandello", "news_pisa", "news_officina", "news_manutenzione"],
+        },
+    ],
+
     # ==================================================================
     # PLACE TAGS
     # ==================================================================
@@ -319,10 +338,10 @@ DATA = {
                         "di appartenenza.</p>"
                     ),
                     _stats([
-                        {"number": "250+", "label": "Soci Attivi"},
-                        {"number": "37", "label": "Anni di Storia"},
-                        {"number": "50+", "label": "Eventi / Anno"},
-                        {"number": "12", "label": "Tour Nazionali"},
+                        {"value": "250+", "label": "Soci Attivi"},
+                        {"value": "37", "label": "Anni di Storia"},
+                        {"value": "50+", "label": "Eventi / Anno"},
+                        {"value": "12", "label": "Tour Nazionali"},
                     ]),
                     _cta(
                         "Unisciti a Noi",
@@ -330,7 +349,7 @@ DATA = {
                         "condividi tour, eventi e nuove strade con una comunità "
                         "che vive la moto tutto l\u2019anno.",
                         "Scopri le Tessere",
-                        "/diventa-socio/",
+                        "diventa-socio",
                     ),
                 ],
             },
