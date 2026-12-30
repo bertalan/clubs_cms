@@ -350,7 +350,7 @@ def test_a_load_does_not_put_back_online_a_page_without_photo(fixtures):
     assert page.get_latest_revision_as_object().cover_image
 
 
-# ── The contact page, whose photo is only for the social networks ──────────
+# ── The contact page, with and without its photo ───────────────────────────
 
 
 @pytest.mark.parametrize("photo", [True, False], ids=["photo", "no photo"])
@@ -366,7 +366,7 @@ def test_the_contact_page_works_with_and_without_its_photo(fixtures, client, url
     page = response.content.decode()
     assert 'class="page-contact__form"' in page
     main = page[page.index("<main") : page.index("</main>")]
-    assert "<img" not in main
+    assert ("<img" in main) is photo
     assert 'src=""' not in page
     assert ("og:image" in page) is photo
 

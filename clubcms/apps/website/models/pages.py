@@ -2392,8 +2392,8 @@ class ContactPage(Page):
         related_name="+",
         verbose_name=_("Hero image"),
         help_text=_(
-            "Not shown on the contact page. Used only as the preview image "
-            "when the page is shared on social media."
+            "Shown at the top of the page, cropped to 1200 x 500 pixels. "
+            "Also used as the preview image when the page is shared on social media."
         ),
     )
     hero_badge = models.CharField(

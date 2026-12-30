@@ -6274,8 +6274,8 @@ msgstr ""
 
 #: apps/website/models/pages.py:2395
 msgid ""
-"Not shown on the contact page. Used only as the preview image when the page "
-"is shared on social media."
+"Shown at the top of the page, cropped to 1200 x 500 pixels. Also used as the "
+"preview image when the page is shared on social media."
 msgstr ""
 
 #: apps/website/models/pages.py:2412

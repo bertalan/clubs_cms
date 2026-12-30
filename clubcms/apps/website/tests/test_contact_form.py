@@ -10,7 +10,12 @@ from django.test import Client
 from django_q.models import OrmQ
 from wagtail.models import Locale, Page, PageViewRestriction, Site
 
-from apps.factories import ClubUserFactory, ContactPageFactory, PrivacyPageFactory
+from apps.factories import (
+    ClubUserFactory,
+    ContactPageFactory,
+    ImageFactory,
+    PrivacyPageFactory,
+)
 from apps.website.models import SiteSettings
 
 pytestmark = pytest.mark.django_db
@@ -420,3 +425,48 @@ def test_no_link_to_a_privacy_page_that_the_visitor_cannot_open(client, page):
     )
 
     assert privacy.url not in form_of(client.get(page.url))
+
+
+# ── The photo at the top of the page ───────────────────────────────────────
+
+
+@pytest.fixture
+def show(page, client, settings, tmp_path):
+    """The HTML of the contact page with the given photo."""
+    settings.MEDIA_ROOT = tmp_path
+
+    def get(photo):
+        page.hero_image = photo
+        page.save()
+        return html_of(client.get(page.url))
+
+    return get
+
+
+def photo_of(html):
+    """The <img> tag of the photo, which comes between the header and the form."""
+    between = html[html.index("</header>", html.index('class="page-contact__header"')) :]
+    between = between[: between.index('class="page-contact__layout"')]
+    return re.search(r"<img[^>]*>", between)[0]
+
+
+def test_the_photo_is_shown_under_the_title_with_its_description(show):
+    photo = ImageFactory(title="IMG_2041.jpg", description='Bikes at the "Garda" lake')
+
+    tag = photo_of(show(photo))
+
+    assert 'class="page-contact__cover-image"' in tag
+    assert 'alt="Bikes at the &quot;Garda&quot; lake"' in tag
+    assert re.search(r'src="[^"]*fill-1200x500[^"]*"', tag)
+    assert re.search(r'width="\d+"', tag) and re.search(r'height="\d+"', tag)
+
+
+def test_a_photo_without_a_description_has_an_empty_alt(show):
+    html = show(ImageFactory(title="IMG_2041.jpg", description=""))
+
+    assert 'alt=""' in photo_of(html)
+    assert 'alt="IMG_2041.jpg"' not in html
+
+
+def test_without_a_photo_there_is_no_box_for_it(show):
+    assert "page-contact__cover" not in show(None)

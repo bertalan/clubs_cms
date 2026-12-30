@@ -6802,11 +6802,11 @@ msgstr "Hero-Bild"
 
 #: apps/website/models/pages.py:2395
 msgid ""
-"Not shown on the contact page. Used only as the preview image when the page "
-"is shared on social media."
+"Shown at the top of the page, cropped to 1200 x 500 pixels. Also used as the "
+"preview image when the page is shared on social media."
 msgstr ""
-"Erscheint nicht auf der Kontaktseite. Dient nur als Vorschaubild, wenn die "
-"Seite in sozialen Medien geteilt wird."
+"Erscheint oben auf der Seite, zugeschnitten auf 1200 x 500 Pixel. Dient auch "
+"als Vorschaubild, wenn die Seite in sozialen Medien geteilt wird."
 
 #: apps/website/models/pages.py:2412
 msgid "Contact us"

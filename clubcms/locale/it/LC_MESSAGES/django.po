@@ -6736,11 +6736,11 @@ msgstr "Immagine hero"
 
 #: apps/website/models/pages.py:2395
 msgid ""
-"Not shown on the contact page. Used only as the preview image when the page "
-"is shared on social media."
+"Shown at the top of the page, cropped to 1200 x 500 pixels. Also used as the "
+"preview image when the page is shared on social media."
 msgstr ""
-"Non compare nella pagina contatti. Si usa solo come immagine di anteprima "
-"quando la pagina viene condivisa sui social."
+"Compare in cima alla pagina, ritagliata a 1200 x 500 pixel. È anche "
+"l'immagine di anteprima quando la pagina viene condivisa sui social."
 
 #: apps/website/models/pages.py:2412
 msgid "Contact us"
