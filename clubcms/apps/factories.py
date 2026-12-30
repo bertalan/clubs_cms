@@ -310,6 +310,25 @@ class ContactMessageFactory(factory.django.DjangoModelFactory):
 # ---------------------------------------------------------------------------
 
 
+CAMERA_XMP = b'<x:xmpmeta xmlns:x="adobe:ns:meta/" exif:GPSLatitude="45,30.0N"/>'
+
+
+def _camera_exif(orientation=None):
+    exif = Image.Exif()
+    if orientation:
+        exif[ExifTags.Base.Orientation] = orientation
+    exif[ExifTags.Base.Make] = "Tagged Camera"
+    exif.get_ifd(ExifTags.IFD.GPSInfo).update(
+        {
+            ExifTags.GPS.GPSLatitudeRef: "N",
+            ExifTags.GPS.GPSLatitude: (45.0, 30.0, 0.0),
+            ExifTags.GPS.GPSLongitudeRef: "E",
+            ExifTags.GPS.GPSLongitude: (9.0, 15.0, 0.0),
+        }
+    )
+    return exif
+
+
 def tagged_photo(fmt="JPEG"):
     """
     Return the bytes of a photo with everything a camera or an editor can add.
@@ -321,18 +340,7 @@ def tagged_photo(fmt="JPEG"):
     img = Image.new("RGB", (40, 20), "blue")
     img.paste("red", (0, 0, 20, 20))
 
-    exif = Image.Exif()
-    exif[ExifTags.Base.Orientation] = 6
-    exif[ExifTags.Base.Make] = "Tagged Camera"
-    exif.get_ifd(ExifTags.IFD.GPSInfo).update(
-        {
-            ExifTags.GPS.GPSLatitudeRef: "N",
-            ExifTags.GPS.GPSLatitude: (45.0, 30.0, 0.0),
-            ExifTags.GPS.GPSLongitudeRef: "E",
-            ExifTags.GPS.GPSLongitude: (9.0, 15.0, 0.0),
-        }
-    )
-    xmp = b'<x:xmpmeta xmlns:x="adobe:ns:meta/" exif:GPSLatitude="45,30.0N"/>'
+    exif, xmp = _camera_exif(orientation=6), CAMERA_XMP
     options = {
         "exif": exif,
         "icc_profile": ImageCms.ImageCmsProfile(
@@ -351,3 +359,42 @@ def tagged_photo(fmt="JPEG"):
     buf = io.BytesIO()
     img.save(buf, format=fmt, **options)
     return buf.getvalue()
+
+
+ANIMATION_COLOURS = ("red", "lime", "blue")
+ANIMATION_DURATIONS = [100, 200, 300]
+
+
+def tagged_animation(fmt, colours=ANIMATION_COLOURS, size=(40, 20)):
+    """
+    Return the bytes of an animation with the metadata of ``tagged_photo``.
+
+    One picture for each colour. Three of them last 100, 200 and 300 ms, and
+    repeat three times (AVIF: without end, because Pillow writes no other). Without
+    orientation, because Pillow 13.0.0 crashes when it writes an animated AVIF
+    with one.
+    """
+    pictures = [Image.new("RGB", size, colour) for colour in colours]
+    options = {"duration": (ANIMATION_DURATIONS * len(colours))[: len(colours)]}
+    if fmt != "AVIF":
+        options["loop"] = 3
+    if fmt == "PNG":
+        options["pnginfo"] = PngImagePlugin.PngInfo()
+        options["pnginfo"].add_itxt("XML:com.adobe.xmp", CAMERA_XMP.decode())
+        options["pnginfo"].add_text("Comment", "tagged comment")
+    elif fmt == "GIF":
+        options["comment"] = b"tagged comment"
+    else:
+        options["xmp"] = CAMERA_XMP
+    if fmt != "GIF":
+        options["exif"] = _camera_exif()
+    buf = io.BytesIO()
+    pictures[0].save(
+        buf, format=fmt, save_all=True, append_images=pictures[1:], **options
+    )
+    if fmt != "GIF":
+        return buf.getvalue()
+    # The XMP text is not divided in blocks; these bytes bring a reader to the end.
+    trailer = bytes([1, *range(255, -1, -1), 0])
+    xmp = b"\x21\xff\x0bXMP DataXMP" + CAMERA_XMP + trailer
+    return buf.getvalue()[:-1] + xmp + b";"

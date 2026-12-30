@@ -92,11 +92,11 @@ def test_clean_photo_keeps_png_transparency():
     "content",
     [
         b"<script>alert(1)</script>",
-        _bytes(Image.new("RGB", (4, 4)), "GIF"),
+        _bytes(Image.new("RGB", (4, 4)), "BMP"),
         # The header is fine, the pixels are not all there.
         _bytes(Image.effect_noise((200, 200), 90), "JPEG")[:3000],
     ],
-    ids=["not an image", "gif", "truncated"],
+    ids=["not an image", "another format", "truncated"],
 )
 def test_clean_photo_refuses_what_it_cannot_read(content):
     with pytest.raises(ValidationError):

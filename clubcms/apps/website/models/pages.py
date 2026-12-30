@@ -2310,6 +2310,22 @@ class GalleryPage(RoutablePageMixin, Page):
 
         if error:
             messages.error(request, error)
+        elif self.root_collection and upload.image.collection.is_child_of(
+            self.root_collection
+        ):
+            messages.success(
+                request,
+                _("The photo is in the gallery, in the album '%(album)s'.")
+                % {"album": upload.image.collection.name},
+            )
+        elif not self.root_collection:
+            messages.warning(
+                request,
+                _(
+                    "The photo is approved, but the gallery does not show it: choose "
+                    "a root collection for the albums in the gallery page."
+                ),
+            )
 
         from django.http import HttpResponseRedirect
         return HttpResponseRedirect(

@@ -1,0 +1,12 @@
+{% load wagtailadmin_tags i18n %}
+<form action="{{ action }}" method="POST" enctype="multipart/form-data" novalidate>
+    {% include "wagtailadmin/shared/non_field_errors.html" %}
+    {% csrf_token %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    <ul class="fields">
+        {% for field in form.visible_fields %}
+        <li>{% formattedfield field %}</li>
+        {% endfor %}
+        <li><button type="submit" class="button">{% trans "Confirm" %}</button></li>
+    </ul>
+</form>

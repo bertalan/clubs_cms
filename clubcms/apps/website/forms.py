@@ -8,7 +8,14 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.antispam import AntispamMixin
-from apps.core.images import clean_photo, read_position, validate_photo
+from apps.core.held_photos import (
+    STOP,
+    HeldPhoto,
+    HeldPhotosInput,
+    clean_or_reduce,
+    undecided_error,
+)
+from apps.core.images import PHOTO_MIME_TYPES, read_position, validate_photo
 from apps.core.page_access import visible_pages
 from apps.website.captcha import CaptchaMixin
 from apps.website.models.snippets import PhotoTag
@@ -61,7 +68,7 @@ class VerificationForm(forms.Form):
 # Photo upload form
 # ---------------------------------------------------------------------------
 
-class MultiFileInput(forms.ClearableFileInput):
+class MultiFileInput(HeldPhotosInput):
     """File input widget that accepts multiple files."""
     allow_multiple_selected = True
 
@@ -75,7 +82,9 @@ class MultiFileField(forms.FileField):
 
     def clean(self, data, initial=None):
         single_clean = super().clean
-        if isinstance(data, (list, tuple)):
+        if data and isinstance(data[0], HeldPhoto):
+            result = data
+        elif isinstance(data, (list, tuple)):
             result = [single_clean(d, initial) for d in data]
         else:
             result = [single_clean(data, initial)]
@@ -95,8 +104,10 @@ class PhotoUploadForm(forms.Form):
 
     photos = MultiFileField(
         label=_("Photos"),
-        help_text=_("Select up to 20 images (JPG, PNG, or WebP, max 10 MB each)."),
-        widget=MultiFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+        help_text=_(
+            "Select up to 20 images (JPG, PNG, WebP, AVIF or GIF, max 10 MB each)."
+        ),
+        widget=MultiFileInput(attrs={"accept": ",".join(PHOTO_MIME_TYPES)}),
     )
     title_prefix = forms.CharField(
         max_length=100,
@@ -147,7 +158,8 @@ class PhotoUploadForm(forms.Form):
             )
 
         for f in files:
-            validate_photo(f)
+            if not isinstance(f, HeldPhoto):
+                validate_photo(f)
 
         return files
 
@@ -158,13 +170,40 @@ class PhotoUploadForm(forms.Form):
         photos = cleaned_data.get("photos", [])
         keep_position = cleaned_data.get("keep_position")
         try:
-            cleaned_data["photo_files"] = [clean_photo(f) for f in photos]
-            cleaned_data["positions"] = [
-                read_position(f) if keep_position else None for f in photos
-            ]
+            if photos and isinstance(photos[0], HeldPhoto):
+                photos, files, positions = self._answered(photos)
+            else:
+                files, positions = self._clean_files(photos, keep_position)
         except forms.ValidationError as error:
             self.add_error("photos", error)
+            return cleaned_data
+        cleaned_data["photos"] = photos
+        cleaned_data["photo_files"] = files
+        # A place that was not read the first time stays unknown: only the clean
+        # copies of the photos are on hold.
+        cleaned_data["positions"] = positions if keep_position else [None] * len(photos)
         return cleaned_data
+
+    def _clean_files(self, photos, keep_position):
+        """If one photo would lose something, all of them wait for the answer."""
+        positions = [read_position(f) if keep_position else None for f in photos]
+        cleaned = [clean_or_reduce(f) for f in photos]
+        if any(loss for _file, loss in cleaned):
+            self.fields["photos"].widget.held = [
+                HeldPhoto.store(file, photo.name, loss, position)
+                for photo, (file, loss), position in zip(photos, cleaned, positions)
+            ]
+            raise undecided_error()
+        return [file for file, _loss in cleaned], positions
+
+    def _answered(self, held):
+        photos = [photo for photo in held if photo.choice != STOP]
+        if not photos:
+            raise forms.ValidationError(
+                _("You left out every photo. Choose the ones to send.")
+            )
+        files = [photo.open() for photo in photos]
+        return photos, files, [photo.position for photo in photos]
 
 
 # ---------------------------------------------------------------------------

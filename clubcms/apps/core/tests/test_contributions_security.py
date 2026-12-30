@@ -227,9 +227,9 @@ def test_event_has_a_cover_image_too(client, contributions, events_page, active_
     assert page.cover_image.title == "Rally"
 
 
-def _gif():
+def _bmp():
     buf = io.BytesIO()
-    Image.new("RGB", (4, 4)).save(buf, format="GIF")
+    Image.new("RGB", (4, 4)).save(buf, format="BMP")
     return buf.getvalue()
 
 
@@ -242,11 +242,11 @@ def _huge_png():
 @pytest.mark.parametrize(
     "content,reason",
     [
-        (_gif(), "not an allowed format"),
+        (_bmp(), "not an allowed format"),
         (tagged_photo() + b"\0" * 10 * 1024 * 1024, "10 MB"),
         (_huge_png(), "too many pixels"),
     ],
-    ids=["gif", "over 10 MB", "too many pixels"],
+    ids=["bmp", "over 10 MB", "too many pixels"],
 )
 def test_refused_cover_image_is_a_form_error(
     client, contributions, news_index, active_member, content, reason

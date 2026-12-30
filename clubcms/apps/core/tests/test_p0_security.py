@@ -149,6 +149,8 @@ def _clean(files):
         ("PNG", "a.png", "image/png"),
         ("JPEG", "a.jpg", "image/jpeg"),
         ("WEBP", "a.webp", "image/webp"),
+        ("AVIF", "a.avif", "image/avif"),
+        ("GIF", "a.gif", "image/gif"),
     ],
 )
 def test_real_allowed_images_pass(fmt, name, ctype):
@@ -172,9 +174,9 @@ def test_non_images_are_rejected(payload, name, ctype):
 
 
 def test_real_but_disallowed_format_is_rejected():
-    gif = SimpleUploadedFile("a.gif", _image_bytes("GIF"), content_type="image/png")
+    bmp = SimpleUploadedFile("a.bmp", _image_bytes("BMP"), content_type="image/png")
     with pytest.raises(ValidationError):
-        _clean([gif])
+        _clean([bmp])
 
 
 def test_forms_module_no_longer_uses_imghdr():

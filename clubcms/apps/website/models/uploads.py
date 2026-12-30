@@ -2,6 +2,7 @@
 Gallery upload models for member photo contributions.
 
 PhotoUpload: tracks member-uploaded photos through a moderation workflow.
+PhotoAlbum: the album of the gallery that receives the approved photos of an event.
 """
 
 from datetime import timedelta
@@ -15,9 +16,10 @@ from django.core.files import File
 from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.utils import timezone
+from django.utils.translation import gettext, override
 from django.utils.translation import gettext_lazy as _
 from wagtail.images import get_image_model
-from wagtail.models import Page, ReferenceIndex
+from wagtail.models import Collection, Page, ReferenceIndex
 
 from apps.core.images import clean_public_image, photo_preview, read_position
 from apps.core.storage import PrivateMediaStorage
@@ -47,6 +49,85 @@ def other_uses(image, row):
     if image.collection.depth > 1:
         uses.add(f"collection {image.collection_id}")
     return sorted(uses)
+
+
+class PhotoAlbum(models.Model):
+    """
+    The collection of the gallery with the approved photos of an event.
+
+    Not a field of the event: the translations of an event share the album, and a
+    page published from an older draft would lose it. The row without an event is
+    for the other photos.
+    """
+
+    event_key = models.UUIDField(
+        null=True,
+        unique=True,
+        editable=False,
+        verbose_name=_("Event"),
+        help_text=_("The translation key of the event page."),
+    )
+    collection = models.OneToOneField(
+        Collection,
+        on_delete=models.CASCADE,
+        related_name="+",
+        verbose_name=_("Album"),
+    )
+
+    class Meta:
+        verbose_name = _("photo album")
+        verbose_name_plural = _("photo albums")
+
+    def __str__(self) -> str:
+        return self.collection.name
+
+    @classmethod
+    def for_event(cls, event):
+        """
+        Return the collection for a photo of ``event``, or of no event.
+
+        Made the first time. None if the gallery has no root collection. Call it in
+        a transaction: two approvals at the same time must not make two albums.
+        """
+        from apps.website.models.pages import EventDetailPage, GalleryPage
+
+        gallery = (
+            GalleryPage.objects.live()
+            .exclude(root_collection=None)
+            .select_related("locale")
+            .order_by("pk")
+            .first()
+        )
+        if gallery is None:
+            return None
+        root = Collection.objects.select_for_update().get(pk=gallery.root_collection_id)
+
+        # The name of an album is public, so only a public page can give it: if there
+        # is one, the translation in the language of the gallery.
+        if event:
+            pages = EventDetailPage.objects.live().public()
+            pages = pages.filter(translation_key=event.translation_key)
+            event = pages.filter(locale=gallery.locale).first() or pages.first()
+        key = event.translation_key if event else None
+        link = cls.objects.filter(event_key=key).select_related("collection").first()
+        if link and link.collection.is_child_of(root):
+            return link.collection
+
+        if event:
+            name = event.title
+        else:
+            with override(gallery.locale.language_code):
+                name = gettext("Member photos")
+        others = cls.objects.exclude(event_key=key).values("collection")
+        same_name = root.get_children().filter(name=name)
+        album = same_name.exclude(pk__in=others).first()
+        if album is None:
+            if event and same_name:
+                day = timezone.localtime(event.start_date).date().isoformat()
+                name = f"{name[:240]} ({day})"
+            album = root.add_child(instance=Collection(name=name))
+        cls.objects.update_or_create(event_key=key, defaults={"collection": album})
+        return album
 
 
 class PhotoUploadQuerySet(models.QuerySet):
@@ -253,9 +334,15 @@ class PhotoUpload(models.Model):
             self.page and self.page.permissions_for_user(user).can_edit()
         )
 
+    def _collection(self):
+        album = None if self.page_id else PhotoAlbum.for_event(self.event)
+        return album or Collection.get_first_root_node()
+
     def approve(self, user):
         """
         Make the photo public in ``image``, clean, and delete the private file.
+
+        A photo goes into the album of its event. A cover image does not.
 
         Call it in a transaction, with the row locked. ``user`` is None when a
         scheduled page goes live. Raises ValidationError, and changes nothing, if
@@ -267,6 +354,8 @@ class PhotoUpload(models.Model):
             if self.image_id:
                 with self.image.file.open("rb") as original:
                     self.ask_about_position(original)
+                if self.image.collection.depth == 1:  # or the staff moved it
+                    self.image.collection = self._collection()
                 clean_public_image(self.image)
             else:
                 with self.file.open("rb") as photo:
@@ -274,6 +363,7 @@ class PhotoUpload(models.Model):
                         title=self.title,
                         file=File(photo, name=Path(self.file.name).name),
                         uploaded_by_user=self.uploaded_by,
+                        collection=self._collection(),
                     )
         except (OSError, ValidationError) as error:
             raise ValidationError(

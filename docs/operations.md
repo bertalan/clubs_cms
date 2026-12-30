@@ -125,6 +125,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Deletion of the copies of contact form messages older than 90 days | every day at 03:05 |
 | Deletion of the push devices that are no longer valid or received nothing for 90 days | every day at 03:10 |
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
+| Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
 | Events and interest counts of partner clubs, if federation is on | every hour |
 | Deletion of partner events that began more than 90 days ago, if federation is on | every day at 03:30 |
 

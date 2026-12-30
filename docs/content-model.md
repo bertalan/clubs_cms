@@ -111,8 +111,12 @@ people.
 collection that contains at least one image becomes a public album. Without a root
 collection the page shows no albums.
 
-An approved member photo enters the image library in the "Root" collection. Move it to an
-album collection to show it in the gallery.
+The approval of a member photo puts it into the album of its event. The site makes the album the
+first time, with the title of the event in the language of the gallery page, or takes the one
+with that name that the staff already made. The staff can rename an album: `PhotoAlbum` links it to the
+event and to all its translations. An album deleted, or moved out of the root collection, is made
+again at the next approval. Without a root collection the photo stays in the "Root" collection of
+the library, and the moderator reads a warning.
 
 ## What is translated
 

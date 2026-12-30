@@ -274,15 +274,6 @@ msgstr ""
 "Il file '%(name)s' ha troppi pixel. Il massimo per questo formato è di "
 "%(max)d megapixel."
 
-#: apps/core/images.py:74
-#, python-format
-msgid ""
-"File '%(name)s' is not an allowed format. Only JPG, PNG, and WebP are "
-"accepted."
-msgstr ""
-"Il file '%(name)s' non è in un formato consentito. Sono accettati solo JPG, "
-"PNG e WebP."
-
 #: apps/core/images.py:89
 #, python-format
 msgid "File '%(name)s' exceeds the maximum size of 10 MB."
@@ -5568,10 +5559,6 @@ msgstr "Inserisci il valore da verificare"
 #: apps/website/forms.py:97
 msgid "Photos"
 msgstr "Foto"
-
-#: apps/website/forms.py:98
-msgid "Select up to 20 images (JPG, PNG, or WebP, max 10 MB each)."
-msgstr "Seleziona fino a 20 immagini (JPG, PNG o WebP, max 10 MB ciascuna)."
 
 #: apps/website/forms.py:104
 msgid "Title prefix"
@@ -11522,6 +11509,127 @@ msgstr ""
 #: templates/website/pages/event_detail_page.html:159
 msgid "You are on the waiting list"
 msgstr "Sei in lista d'attesa"
+
+#: apps/core/held_photos.py:40
+msgid "Nothing was uploaded yet: read the note about the file and choose."
+msgstr "Non è ancora stato caricato nulla: leggi la nota sul file e scegli."
+
+#: apps/core/held_photos.py:84
+msgid "The file is no longer on hold. Choose it again."
+msgstr "Il file non è più in attesa. Sceglilo di nuovo."
+
+#: apps/core/images.py:71
+#, python-format
+msgid ""
+"The animation '%(name)s' is too large for the site: it has too many "
+"pictures, or they are too big. If you go on, only its first picture is used,"
+" without movement."
+msgstr ""
+"L'animazione '%(name)s' è troppo grande per il sito: ha troppe immagini, "
+"oppure sono troppo grandi. Se prosegui, viene usata solo la prima immagine, "
+"senza movimento."
+
+#: apps/core/images.py:76
+#, python-format
+msgid ""
+"The hidden data of the animation '%(name)s', such as the place where it was "
+"made, cannot be removed without breaking it. If you go on, only its first "
+"picture is used, without movement."
+msgstr ""
+"I dati nascosti dell'animazione '%(name)s', come il luogo in cui è stata "
+"fatta, non si possono togliere senza rovinarla. Se prosegui, viene usata "
+"solo la prima immagine, senza movimento."
+
+#: apps/core/images.py:81
+#, python-format
+msgid ""
+"The hidden data of '%(name)s', such as the place where it was made, cannot "
+"be removed without saving the picture again. If you go on, the picture loses"
+" a little quality, and it may become smaller."
+msgstr ""
+"I dati nascosti di '%(name)s', come il luogo in cui è stata scattata la "
+"foto, si possono togliere solo salvando di nuovo l'immagine. Se prosegui, "
+"l'immagine perde un po' di qualità e può diventare più piccola."
+
+#: apps/core/images.py:139
+#, python-format
+msgid ""
+"File '%(name)s' is not an allowed format. Only JPG, PNG, WebP, AVIF and GIF "
+"are accepted."
+msgstr ""
+"Il file '%(name)s' non è in un formato consentito. Sono accettati solo JPG, "
+"PNG, WebP, AVIF e GIF."
+
+#: apps/core/views_images.py:37
+msgid "The file was not uploaded."
+msgstr "Il file non è stato caricato."
+
+#: apps/website/forms.py:107
+msgid "Select up to 20 images (JPG, PNG, WebP, AVIF or GIF, max 10 MB each)."
+msgstr ""
+"Seleziona fino a 20 immagini (JPG, PNG, WebP, AVIF o GIF, max 10 MB "
+"ciascuna)."
+
+#: apps/website/forms.py:202
+msgid "You left out every photo. Choose the ones to send."
+msgstr "Hai escluso tutte le foto. Scegli quelle da inviare."
+
+#: apps/website/models/pages.py:2274
+#, python-format
+msgid "The photo is in the gallery, in the album '%(album)s'."
+msgstr "La foto è nella galleria, nell'album '%(album)s'."
+
+#: apps/website/models/pages.py:2281
+msgid ""
+"The photo is approved, but the gallery does not show it: choose a root "
+"collection for the albums in the gallery page."
+msgstr ""
+"La foto è approvata, ma la galleria non la mostra: scegli una raccolta "
+"radice per gli album nella pagina della galleria."
+
+#: apps/website/models/uploads.py:68
+msgid "The translation key of the event page."
+msgstr "La chiave di traduzione della pagina dell'evento."
+
+#: apps/website/models/uploads.py:74
+msgid "Album"
+msgstr "Album"
+
+#: apps/website/models/uploads.py:78
+msgid "photo album"
+msgstr "album fotografico"
+
+#: apps/website/models/uploads.py:79
+msgid "photo albums"
+msgstr "album fotografici"
+
+#: apps/website/models/uploads.py:120
+msgid "Member photos"
+msgstr "Foto dei soci"
+
+#: templates/admin/core/held_image_form.html:10
+msgid "Confirm"
+msgstr "Conferma"
+
+#: templates/includes/held_photos.html:10
+msgid "Go on with the changed file"
+msgstr "Prosegui con il file modificato"
+
+#: templates/includes/held_photos.html:14
+msgid "Do not upload this file"
+msgstr "Non caricare questo file"
+
+#: templates/includes/held_photos.html:20
+#, python-format
+msgid "%(ready)s other file is ready, and you do not need to choose it again."
+msgid_plural ""
+"%(ready)s other files are ready, and you do not need to choose them again."
+msgstr[0] "%(ready)s altro file è pronto e non devi sceglierlo di nuovo."
+msgstr[1] "%(ready)s altri file sono pronti e non devi sceglierli di nuovo."
+
+#: templates/includes/held_photos.html:21
+msgid "If you choose new files, they replace the ones on hold."
+msgstr "Se scegli nuovi file, prendono il posto di quelli in attesa."
 
 #~ msgid ""
 #~ "Used on the newsletter subscribe and unsubscribe forms. Honeypot needs no "
