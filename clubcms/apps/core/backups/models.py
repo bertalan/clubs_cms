@@ -116,35 +116,36 @@ class BackupRun(models.Model):
 
     ACTIVE = (State.WAITING, State.RUNNING)
 
-    state = models.CharField(max_length=10, choices=State, default=State.WAITING)
-    step = models.CharField(max_length=10, choices=Step, blank=True)
-    by_hand = models.BooleanField(default=False)
+    state = models.CharField(max_length=10, choices=State, default=State.WAITING, editable=False)
+    step = models.CharField(max_length=10, choices=Step, blank=True, editable=False)
+    by_hand = models.BooleanField(default=False, editable=False)
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="+", editable=False,
     )
-    job = models.CharField(max_length=40, blank=True)
+    job = models.CharField(max_length=40, blank=True, editable=False)
 
     # Where: the public name of the recovery key is part of it, because each key has its
     # own copies.
-    destination = models.CharField(max_length=10, choices=Destination)
-    place = models.CharField(max_length=400, blank=True)
-    key_name = models.CharField(max_length=20, blank=True)
+    destination = models.CharField(max_length=10, choices=Destination, editable=False)
+    place = models.CharField(max_length=400, blank=True, editable=False)
+    key_name = models.CharField(max_length=20, blank=True, editable=False)
 
-    created_at = models.DateTimeField(default=timezone.now, db_index=True)
-    finished_at = models.DateTimeField(null=True, blank=True)
-    copy_id = models.CharField(max_length=40, blank=True)
-    size = models.BigIntegerField(null=True, blank=True)
-    sent = models.BigIntegerField(null=True, blank=True)
-    files = models.PositiveIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True, editable=False)
+    finished_at = models.DateTimeField(null=True, blank=True, editable=False)
+    copy_id = models.CharField(max_length=40, blank=True, editable=False)
+    size = models.BigIntegerField(null=True, blank=True, editable=False)
+    sent = models.BigIntegerField(null=True, blank=True, editable=False)
+    files = models.PositiveIntegerField(null=True, blank=True, editable=False)
 
     # Values of ``Problem``, not as choices: a better sentence needs no migration. Of a
     # finished copy ``problem`` is only a warning: the copy is good.
-    problem = models.CharField(max_length=20, blank=True)
-    detail = models.CharField(max_length=200, blank=True)
+    problem = models.CharField(max_length=20, blank=True, editable=False)
+    detail = models.CharField(max_length=200, blank=True, editable=False)
 
-    checked_at = models.DateTimeField(null=True, blank=True)
-    check_problem = models.CharField(max_length=20, blank=True)
-    deleted_at = models.DateTimeField(null=True, blank=True)
+    checked_at = models.DateTimeField(null=True, blank=True, editable=False)
+    check_problem = models.CharField(max_length=20, blank=True, editable=False)
+    deleted_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["-created_at", "-pk"]
