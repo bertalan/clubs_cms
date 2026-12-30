@@ -19,4 +19,10 @@ urlpatterns = [
         views.VerifyMemberView.as_view(),
         name="verify_member",
     ),
+    # Link of the newsletter emails
+    path(
+        "newsletter/unsubscribe/<int:pk>/<str:token>/",
+        views.newsletter_unsubscribe,
+        name="newsletter_unsubscribe",
+    ),
 ]

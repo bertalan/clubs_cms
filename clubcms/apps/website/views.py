@@ -4,8 +4,9 @@ Views for the website app.
 Provides views for:
 - Partner member verification (VerifyMemberView)
 - Preview of a photo waiting for approval (photo_upload_preview)
+- Unsubscribe link of the newsletter emails (newsletter_unsubscribe)
 
-Newsletter views are now served by NewsletterPage (RoutablePageMixin)
+The other newsletter views are served by NewsletterPage (RoutablePageMixin)
 in apps.website.models.newsletter.
 """
 
@@ -19,10 +20,13 @@ from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import FormView
 
 from apps.core.http import get_client_ip
+from apps.notifications.services import mask_email
 from apps.website.forms import VerificationForm
+from apps.website.models.newsletter import NewsletterPage, NewsletterSubscription
 from apps.website.models.partners import PartnerPage
 from apps.website.models.uploads import PhotoUpload
 from apps.website.models.verification import VerificationLog
@@ -227,3 +231,32 @@ def photo_upload_preview(request, pk):
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@csrf_exempt
+def newsletter_unsubscribe(request, pk, token):
+    """
+    Leave the newsletter with the link of an email, without an account.
+
+    GET changes nothing: it asks for a confirmation. POST has no CSRF check, because
+    mail programs send it without cookies (RFC 8058). The proof is the token, an HMAC
+    made with SECRET_KEY that only the recipient has, and it can only unsubscribe.
+    The answer is not a redirect, because mail programs do not follow it.
+
+    A view and not a route of NewsletterPage: Wagtail cannot exempt one route from the
+    CSRF check, and the link must also work if the page is gone.
+    """
+    context = {}
+    subscription = NewsletterSubscription.from_unsubscribe_token(pk, token)
+    if subscription:
+        context["masked_email"] = mask_email(subscription.email)
+        if request.method == "POST":
+            NewsletterSubscription.unsubscribe(pk=subscription.pk)
+            context["done"] = True
+
+    page = NewsletterPage.objects.live().first()
+    if page and page.url:
+        page = page.localized
+        for name in ("subscribe", "unsubscribe"):
+            context[f"{name}_url"] = page.url + page.reverse_subpage(name)
+    return render(request, "website/newsletter_unsubscribe_link.html", context)

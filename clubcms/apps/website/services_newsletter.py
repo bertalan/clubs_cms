@@ -16,7 +16,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
-from django.utils.translation import override
+from django.utils.translation import gettext, override
 
 from apps.notifications.services import get_email_language
 from apps.website.models.newsletter import (
@@ -138,7 +138,7 @@ def _deliver(delivery, email):
         if not note("sending", expected="pending"):
             return None  # another run took it
         try:
-            _send_single(email, delivery.subscription.email, connection)
+            _send_single(email, delivery.subscription, connection)
             outcome = "sent"
         except Exception:
             logger.exception("Newsletter delivery %s failed", delivery.pk)
@@ -149,18 +149,12 @@ def _deliver(delivery, email):
 
 def _prepare_email(newsletter):
     """The parts of the email that are the same for every address."""
-    from apps.website.models.newsletter import NewsletterPage
     from apps.website.render_email import (
         render_newsletter_body_html,
         render_newsletter_body_text,
     )
 
     base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
-    unsubscribe_url = f"{base_url}/newsletter/unsubscribe/"
-    page = NewsletterPage.objects.live().first()
-    if page and page.url:
-        unsubscribe_url = f"{base_url}{page.url}{page.reverse_subpage('unsubscribe')}"
-
     return {
         "text_body": render_newsletter_body_text(newsletter),
         "context": {
@@ -168,34 +162,41 @@ def _prepare_email(newsletter):
             "body_html": render_newsletter_body_html(newsletter, base_url=base_url),
             "site_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
             "base_url": base_url,
-            "unsubscribe_url": unsubscribe_url,
         },
     }
 
 
-def _send_single(email, address, connection):
-    """Send a single newsletter email to one subscriber address."""
-    context = {**email["context"], "email": address}
-    msg = EmailMultiAlternatives(
-        subject=context["subject"],
-        body=email["text_body"],
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        to=[address],
-        connection=connection,
-        headers={
-            "List-Unsubscribe": f"<{context['unsubscribe_url']}>",
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
-    )
+def _send_single(email, subscription, connection):
+    """Send a single newsletter email to one subscriber."""
     # Subscribers have no language of their own, unless they have an account too.
     reader = (
         get_user_model()
-        .objects.filter(email__iexact=address)
+        .objects.filter(email__iexact=subscription.email)
         .select_related("wagtail_userprofile")
         .first()
     )
     with override(get_email_language(reader)):
-        html_body = render_to_string("website/emails/newsletter.html", context)
+        unsubscribe_url = subscription.get_unsubscribe_url()
+        unsubscribe = gettext("Unsubscribe from this newsletter")
+        html_body = render_to_string(
+            "website/emails/newsletter.html",
+            {
+                **email["context"],
+                "email": subscription.email,
+                "unsubscribe_url": unsubscribe_url,
+            },
+        )
+    msg = EmailMultiAlternatives(
+        subject=email["context"]["subject"],
+        body=f"{email['text_body']}\n\n{unsubscribe}: {unsubscribe_url}",
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[subscription.email],
+        connection=connection,
+        headers={
+            "List-Unsubscribe": f"<{unsubscribe_url}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+    )
     msg.attach_alternative(html_body, "text/html")
     msg.send(fail_silently=False)
 
