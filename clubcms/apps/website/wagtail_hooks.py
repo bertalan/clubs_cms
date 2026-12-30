@@ -13,13 +13,16 @@ from django.utils.translation import gettext_lazy as _
 from wagtail import hooks
 from wagtail.admin import messages
 from wagtail.admin.menu import AdminOnlyMenuItem
+from wagtail.admin.ui.components import Component
 from wagtail.admin.viewsets.base import ViewSetGroup
 
+from apps.core.theming.resolver import for_settings
 from apps.website.admin_newsletter import (
     NewsletterCategoryViewSet,
     NewsletterSubscriptionViewSet,
     SentNewsletterViewSet,
 )
+from apps.website.models import SiteSettings
 
 
 @hooks.register("register_admin_urls")
@@ -135,3 +138,42 @@ def admin_geocoder_js():
         widget=static("js/geocoder-widget.js"),
         bridge=static("js/admin_geocoder.js"),
     )
+
+
+# ── Theme ──────────────────────────────────────────────────────────────────
+
+
+class ThemeProblemsPanel(Component):
+    """Tells who can change it that a site does not show the theme it chose."""
+
+    template_name = "admin/website/theme_problems.html"
+    order = 50
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        sites = SiteSettings.get_permission_policy().sites_user_has_permission_for(
+            user, "change"
+        )
+        problems = []
+        for site_settings in SiteSettings.objects.filter(site__in=sites).select_related(
+            "site", "color_scheme"
+        ):
+            active = for_settings(site_settings)
+            if active.problem:
+                problems.append(
+                    {
+                        "theme": site_settings.theme,
+                        "site": site_settings.site,
+                        "shown": active.theme.label["en"],
+                        "url": reverse(
+                            "wagtailsettings:edit",
+                            args=["website", "sitesettings", site_settings.site_id],
+                        ),
+                    }
+                )
+        return {"problems": problems}
+
+
+@hooks.register("construct_homepage_panels")
+def add_theme_problems(request, panels):
+    panels.append(ThemeProblemsPanel())

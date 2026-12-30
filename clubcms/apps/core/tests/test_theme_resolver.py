@@ -4,14 +4,16 @@ import json
 import re
 
 import pytest
+from django.contrib.auth.models import Permission
 from django.core.exceptions import ValidationError
 from django.template import Context, Template
 from django.test import RequestFactory
+from django.urls import reverse
 from wagtail.models import Site
 
 from apps.core import checks
 from apps.core.theming import registry, resolver
-from apps.factories import ColorSchemeFactory
+from apps.factories import ClubUserFactory, ColorSchemeFactory
 from apps.website.models import SiteSettings
 from apps.website.models.settings import THEME_CHOICES
 
@@ -325,3 +327,43 @@ def test_the_admin_refuses_what_is_not_a_colour(site_settings):
     with pytest.raises(ValidationError) as caught:
         site_settings.clean()
     assert list(caught.value.message_dict) == ["pwa_theme_color"]
+
+
+def test_the_admin_home_names_the_site_with_a_problem(client, site_settings):
+    client.force_login(ClubUserFactory(is_superuser=True))
+    home = reverse("wagtailadmin_home")
+
+    assert "cannot be used now" not in client.get(home).content.decode()
+
+    save(site_settings, theme="missing<b>")
+    page = client.get(home).content.decode()
+
+    assert "missing&lt;b&gt;” of" in page
+    edit = reverse(
+        "wagtailsettings:edit", args=["website", "sitesettings", site_settings.site_id]
+    )
+    assert f'<a href="{edit}">choose another theme</a>' in page
+
+
+def test_the_notice_is_only_for_who_can_change_the_settings(client, site_settings):
+    editor = ClubUserFactory()
+    editor.user_permissions.add(Permission.objects.get(codename="access_admin"))
+    client.force_login(editor)
+    save(site_settings, theme="missing")
+
+    response = client.get(reverse("wagtailadmin_home"))
+
+    assert response.status_code == 200
+    assert "cannot be used now" not in response.content.decode()
+
+
+def test_the_address_works_with_the_storage_of_production(settings):
+    settings.STORAGES = settings.STORAGES | {
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        }
+    }
+
+    html = Template("{% load theme_tags %}{% theme_head %}").render(Context())
+
+    assert theme_links(html) == [f"/static/css/themes/{settings.FALLBACK_THEME}/main.css"]
