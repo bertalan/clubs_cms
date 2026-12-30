@@ -370,7 +370,7 @@ def test_the_notice_is_only_for_who_can_change_the_settings(client, site_setting
     assert "cannot be used now" not in response.content.decode()
 
 
-def test_the_address_works_with_the_storage_of_production(settings):
+def test_a_theme_that_was_not_collected_does_not_stop_the_page(settings):
     settings.STORAGES = settings.STORAGES | {
         "staticfiles": {
             "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
