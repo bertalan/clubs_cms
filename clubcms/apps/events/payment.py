@@ -115,6 +115,22 @@ def create_stripe_checkout_session(registration, payment_settings, request):
     return session.url
 
 
+def close_stripe_checkout(session_id):
+    """Job: nobody can pay in this session any more. It may have ended by itself."""
+    from wagtail.models import Site
+
+    from apps.website.models.settings import PaymentSettings
+
+    payment_settings = PaymentSettings.for_site(Site.objects.get(is_default_site=True))
+    if not payment_settings.stripe_secret_key:
+        return
+    try:
+        configure_stripe(payment_settings.stripe_secret_key)
+        stripe.checkout.Session.expire(session_id)
+    except Exception as error:
+        logger.info("Session %s was not closed: %s", session_id, type(error).__name__)
+
+
 # ---------------------------------------------------------------------------
 # PayPal Orders API (via httpx)
 # ---------------------------------------------------------------------------

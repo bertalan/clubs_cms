@@ -470,6 +470,15 @@ def lock_event(event_page):
     )
 
 
+def seats_over_the_limit(event_page):
+    """How many people and places, if the event has more people than places."""
+    from apps.events.models import EventRegistration
+
+    limit = event_page.original.max_attendees
+    people = EventRegistration.objects.of_event(event_page).holding_seats().seats()
+    return {"people": people, "places": limit} if limit and people > limit else None
+
+
 def promote_from_waitlist(event_page):
     """
     Give the free seats to the waiting list, after a cancellation.

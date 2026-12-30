@@ -37,7 +37,12 @@ place each, in the statuses Registered and Confirmed. The code is
   after it.
 - An event can be over its limit, for example with registrations made before the guests
   counted. Everyone keeps the place, and nobody is added until enough places are free.
-- Staff can go over the limit in the admin. The site checks it only on the public form.
+- Staff can go over the limit in the admin: the form warns them and saves. Only the public
+  form refuses.
+- However staff cancel a registration, in its form, by deleting it or on the page of an
+  overdue transfer, the person gets a message and the places go to the waiting list. Fewer
+  guests, or a deleted account, free places too. The code is in
+  [`cancellations.py`](../../clubcms/apps/events/cancellations.py).
 
 A full event is closed, so nobody can join its waiting list.
 

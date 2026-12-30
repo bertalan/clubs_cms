@@ -1633,33 +1633,14 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
             return HttpResponseNotAllowed(["POST"])
 
-        from django.db import transaction
         from django.shortcuts import get_object_or_404, redirect
 
+        from apps.events.cancellations import cancel_registration
         from apps.events.models import EventRegistration
-        from apps.events.utils import promote_from_waitlist
 
-        with transaction.atomic():
-            # Locked: a promotion at the same moment must not bring it back.
-            registration = get_object_or_404(
-                EventRegistration.objects.select_for_update(),
-                pk=pk,
-                user=request.user,
-            )
-
-            if registration.status == "cancelled":
-                return redirect(self.url + self.reverse_subpage("my_registrations"))
-
-            start_date = registration.event.original.start_date
-            if start_date and start_date < timezone.now():
-                return redirect(self.url + self.reverse_subpage("my_registrations"))
-
-            freed_seats = registration.holds_seats
-            registration.status = "cancelled"
-            registration.save(update_fields=["status"])
-
-        if freed_seats:
-            promote_from_waitlist(registration.event)
+        registration = get_object_or_404(EventRegistration, pk=pk, user=request.user)
+        if registration.event.original.start_date >= timezone.now():
+            cancel_registration(registration.pk, tell=False)
 
         return redirect(self.url + self.reverse_subpage("my_registrations"))
 
