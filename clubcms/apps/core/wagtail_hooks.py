@@ -85,6 +85,14 @@ def register_reload_demo_url():
     return [path("reload-demo/", ReloadDemoView.as_view(), name="reload_demo")]
 
 
+# Before the hook of Wagtail, which has another view at the same address.
+@hooks.register("register_admin_urls", order=-1)
+def register_add_images_url():
+    from apps.core.views_images import AddImagesView
+
+    return [path("images/multiple/add/", AddImagesView.as_view(), name="add_images")]
+
+
 class ReloadDemoMenuItem(AdminOnlyMenuItem):
     def is_shown(self, request):
         return settings.DEMO_SITE and super().is_shown(request)

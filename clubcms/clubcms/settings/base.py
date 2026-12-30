@@ -293,8 +293,11 @@ PHOTO_MAX_PIXELS = 52_000_000
 # 390 MB as JPEG or PNG and 770 MB as WebP. Its own default is 128 million.
 WAGTAILIMAGES_MAX_IMAGE_PIXELS = PHOTO_MAX_PIXELS
 WAGTAILIMAGES_IMAGE_FORM_BASE = "apps.core.image_forms.CleanImageForm"
-# The formats that this form can clean, and GIF. Not AVIF, which Wagtail takes too.
-WAGTAILIMAGES_EXTENSIONS = ["gif", "jpg", "jpeg", "png", "webp"]
+# The formats that this form can clean.
+WAGTAILIMAGES_EXTENSIONS = ["avif", "gif", "jpg", "jpeg", "png", "webp"]
+# The original file stays AVIF. The copies that the pages show are WebP: they also
+# appear in emails and link previews, where many programs do not read AVIF.
+WAGTAILIMAGES_FORMAT_CONVERSIONS = {"avif": "webp"}
 
 WAGTAIL_SITE_NAME = "Club CMS"
 WAGTAILADMIN_USER_LOGIN_FORM = "apps.members.login_forms.WagtailAdminLoginForm"

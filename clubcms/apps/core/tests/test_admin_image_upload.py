@@ -14,7 +14,12 @@ from wagtail.images import get_image_model
 from wagtail.models import Collection, UploadedFile
 
 from apps.core.images import has_gps
-from apps.factories import ClubUserFactory, ImageFactory, tagged_photo
+from apps.factories import (
+    ClubUserFactory,
+    ImageFactory,
+    tagged_animation,
+    tagged_photo,
+)
 from apps.website.models.uploads import PhotoUpload
 
 pytestmark = pytest.mark.django_db
@@ -58,17 +63,6 @@ def upload(client, way, content, name="Lake_Como.jpg", title="Lake"):
         body = response.json()
         return unescape(body.get("error_message") or str(body))
     return unescape(response.content.decode())
-
-
-def gif(*app_data):
-    """An animated GIF, with one XMP block for each of ``app_data``."""
-    frames = [Image.new("RGB", (40, 20), colour) for colour in ("red", "blue")]
-    buf = io.BytesIO()
-    frames[0].save(buf, format="GIF", save_all=True, append_images=frames[1:])
-    # The XMP text is not divided in blocks; these bytes bring a reader to the end.
-    trailer = bytes([1, *range(255, -1, -1), 0])
-    blocks = [b"\x21\xff\x0bXMP DataXMP" + xmp + trailer for xmp in app_data]
-    return buf.getvalue()[:-1] + b"".join(blocks) + b";"
 
 
 @pytest.mark.parametrize("way", WAYS)
@@ -154,9 +148,9 @@ def test_file_that_waits_for_a_valid_title_is_clean(client):
     "content,name",
     [
         (tagged_photo()[:-40], "damaged.jpg"),
-        (gif(b'<x exif:GPSLatitude="45,30.0N"/>'), "place.gif"),
+        (tagged_animation("GIF")[:40], "damaged.gif"),
     ],
-    ids=["damaged", "gif with a position"],
+    ids=["jpeg", "gif"],
 )
 def test_file_that_cannot_be_cleaned_is_refused(client, way, content, name):
     if way == "replace":
@@ -170,22 +164,54 @@ def test_file_that_cannot_be_cleaned_is_refused(client, way, content, name):
 
 
 @pytest.mark.parametrize("way", WAYS)
-def test_gif_without_a_position_keeps_its_animation(client, way):
-    content = gif(b"<x/>")
+@pytest.mark.parametrize("fmt", ["PNG", "WEBP", "GIF", "AVIF"])
+def test_animation_is_kept_without_metadata(client, way, fmt):
+    upload(client, way, tagged_animation(fmt), f"wave.{fmt.lower()}")
 
-    upload(client, way, content, "wave.gif")
-
-    assert Path(WagtailImage.objects.get().file.path).read_bytes() == content
+    image = WagtailImage.objects.get()
+    content = Path(image.file.path).read_bytes()
+    assert b"GPSLatitude" not in content and b"Tagged Camera" not in content
+    assert b"tagged comment" not in content and not has_gps(io.BytesIO(content))
+    with Image.open(io.BytesIO(content)) as photo:
+        assert (photo.format, photo.n_frames) == (fmt, 3)
+        durations = []
+        for number in range(photo.n_frames):
+            photo.seek(number)
+            photo.load()
+            durations.append(photo.info["duration"])
+    assert durations == [100, 200, 300]
 
 
 @pytest.mark.parametrize("way", WAYS)
-def test_format_that_cannot_be_cleaned_is_not_offered(client, way):
-    buf = io.BytesIO()
-    Image.new("RGB", (40, 20)).save(buf, format="AVIF")
+def test_avif_photo_is_kept_without_metadata(client, way):
+    upload(client, way, tagged_photo("AVIF"), "Lake_Como.avif")
 
-    assert "Not a supported image format" in upload(
-        client, way, buf.getvalue(), "photo.avif"
-    )
+    content = Path(WagtailImage.objects.get().file.path).read_bytes()
+    assert b"GPSLatitude" not in content and b"Tagged Camera" not in content
+    with Image.open(io.BytesIO(content)) as photo:
+        assert photo.format == "AVIF" and photo.info["icc_profile"]
+
+
+@pytest.mark.parametrize(
+    "fmt,shown", [("PNG", "PNG"), ("WEBP", "WEBP"), ("GIF", "PNG"), ("AVIF", "WEBP")]
+)
+def test_the_pages_can_show_every_animation(client, fmt, shown):
+    upload(client, "add", tagged_animation(fmt), f"wave.{fmt.lower()}")
+
+    rendition = WagtailImage.objects.get().get_rendition("fill-10x10")
+
+    with Image.open(rendition.file.path) as copy:
+        assert (copy.format, copy.size) == (shown, (10, 10))
+
+
+def test_an_avif_photo_is_shown_the_right_way_up(client):
+    upload(client, "add", tagged_photo("AVIF"), "Lake_Como.avif")
+
+    rendition = WagtailImage.objects.get().get_rendition("max-40x40")
+
+    with Image.open(rendition.file.path) as copy:
+        assert copy.size == (20, 40)
+        assert copy.convert("RGB").getpixel((10, 5))[0] > 200
 
 
 def test_file_name_in_an_error_is_not_html(client, settings):
@@ -211,4 +237,4 @@ def test_staff_are_told_where_they_upload(client):
         is_json = response.headers["Content-Type"] == "application/json"
         html = response.json()["html"] if is_json else response.content.decode()
         assert NOTICE in html, url
-        assert "AVIF" not in html, url
+        assert "AVIF" in html, url

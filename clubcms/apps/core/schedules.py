@@ -102,6 +102,9 @@ JOBS = {
     "delete-unconfirmed-photo-positions": Job(
         "apps.website.services_photos.delete_expired_positions", at=time(3, 15)
     ),
+    "delete-held-photos": Job(
+        "apps.core.held_photos.delete_old_held_photos", at=time(3, 20)
+    ),
     "federation-sync-events": Job(
         "apps.federation.sync.tasks.sync_all_clubs",
         minutes=60,

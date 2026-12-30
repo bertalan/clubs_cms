@@ -1,0 +1,23 @@
+{% load i18n %}{# Next to a file input, in the site and in the admin: see apps/core/held_photos.py #}
+<div class="held-photos">
+    {% for photo in held %}
+    <input type="hidden" name="{{ name }}-held" value="{{ photo.token }}">
+    {% if photo.loss %}
+    <fieldset class="held-photos__question">
+        <legend>{{ photo.notice }}</legend>
+        <label class="held-photos__choice" for="{{ id }}-go-{{ forloop.counter0 }}">
+            <input type="radio" id="{{ id }}-go-{{ forloop.counter0 }}" name="{{ name }}-choice-{{ forloop.counter0 }}" value="go"{% if photo.choice == "go" %} checked{% endif %}>
+            {% trans "Go on with the changed file" %}
+        </label>
+        <label class="held-photos__choice" for="{{ id }}-stop-{{ forloop.counter0 }}">
+            <input type="radio" id="{{ id }}-stop-{{ forloop.counter0 }}" name="{{ name }}-choice-{{ forloop.counter0 }}" value="stop"{% if photo.choice == "stop" %} checked{% endif %}>
+            {% trans "Do not upload this file" %}
+        </label>
+    </fieldset>
+    {% endif %}
+    {% endfor %}
+    <p class="held-photos__help">
+        {% if ready %}{% blocktrans count ready=ready %}{{ ready }} other file is ready, and you do not need to choose it again.{% plural %}{{ ready }} other files are ready, and you do not need to choose them again.{% endblocktrans %}{% endif %}
+        {% trans "If you choose new files, they replace the ones on hold." %}
+    </p>
+</div>

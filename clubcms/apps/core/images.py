@@ -14,6 +14,8 @@ from django.core.exceptions import ValidationError
 from django.core.files import File
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
+from filetype.types import Type
+from filetype.types.image import Apng
 from PIL import ExifTags, Image, ImageOps
 
 from apps.core import image_metadata
@@ -43,6 +45,24 @@ _PROGRESSIVE_JPEG_PART = 2  # keeps the data of the whole image in memory
 PHOTO_MIME_TYPES = [mime_type for mime_type, _ext, _part in _FORMATS.values()]
 # A JPEG file with several pictures, made by some phones: only the first is kept.
 _FORMATS["MPO"] = _FORMATS["JPEG"]
+
+
+# Two kinds of files that Willow, the image library of Wagtail, does not recognise
+# by itself, although Pillow reads them. Registered in ``CoreConfig``.
+class AnimatedPng(Type):
+    def __init__(self):
+        super().__init__(mime="image/png", extension="png")
+
+    def match(self, buf):
+        return Apng().match(buf)
+
+
+class AnimatedAvif(Type):
+    def __init__(self):
+        super().__init__(mime="image/avif", extension="avif")
+
+    def match(self, buf):
+        return buf[4:8] == b"ftyp" and b"avis" in buf[8:64]
 
 
 # What the site would lose, or change, to publish a file without its metadata.
