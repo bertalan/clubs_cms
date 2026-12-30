@@ -13,7 +13,7 @@ The apps live in [`clubcms/apps/`](../clubcms/apps/).
 
 | App | What it owns |
 |---|---|
-| `core` | Search page, member contributions, demo content, SEO tags, sitemap, feeds, `robots.txt`, PWA files, health check, spam checks for public forms, image helpers, private file storage, theme manifests |
+| `core` | Search page, member contributions, demo content, SEO tags, sitemap, feeds, `robots.txt`, PWA files, health check, spam checks for public forms, image helpers, private file storage, themes |
 | `website` | Most page types, StreamField blocks, snippets, site settings, partners and card verification, gallery and photo uploads, newsletter |
 | `members` | The user model, membership requests, the members area, the membership card, sign-in forms |
 | `events` | Registrations, price tiers, favourites, payments, calendar files, the Stripe webhook |
@@ -130,6 +130,13 @@ A structural change goes in `base.css`. A change of look goes in all six themes 
 dark mode. Each theme also has a manifest, which will replace level 2 when the
 themes share one stylesheet: see [themes](themes.md) and the
 [decision record](decisions/independent-themes.md).
+
+The `Theme` table of `core` holds a copy of the manifests and says which themes are on.
+`migrate` and `sync_themes` fill it from the folders.
+[`theming/resolver.py`](../clubcms/apps/core/theming/resolver.py) reads it once for each
+page and decides the theme: the one that a member of the staff is trying in that browser,
+then the one of the site, then the fallback. The table is not cached, so all the processes
+change together.
 
 ## External services
 

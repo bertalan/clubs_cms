@@ -12,6 +12,9 @@ en = "Clubs"
 [description]
 en = "Dark motorsport look with a full-screen opening and square corners"
 it = "Stile motorsport scuro, apertura a tutto schermo e angoli vivi"
+de = "Dunkler Motorsportstil mit bildschirmfüllendem Auftakt und scharfen Ecken"
+fr = "Style sport mécanique sombre, ouverture plein écran et angles droits"
+es = "Estilo oscuro de deporte de motor, apertura a pantalla completa y esquinas rectas"
 
 [tokens]
 font-body        = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"

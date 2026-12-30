@@ -12,6 +12,9 @@ en = "Tricolore"
 [description]
 en = "Italian flag colours on white, with bold headings and round cards"
 it = "I colori della bandiera su bianco, titoli marcati e schede arrotondate"
+de = "Die Farben der italienischen Flagge auf Weiß, kräftige Überschriften und runde Karten"
+fr = "Les couleurs du drapeau italien sur fond blanc, titres gras et cartes arrondies"
+es = "Los colores de la bandera italiana sobre blanco, títulos en negrita y tarjetas redondeadas"
 
 [tokens]
 font-body      = "'Montserrat', system-ui, -apple-system, sans-serif"

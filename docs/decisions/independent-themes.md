@@ -18,7 +18,7 @@ create, turn off or remove a theme without touching the others.
 
 ## Consequences
 
-- The theme list comes from the folders and their manifests.
+- The folders hold the files. The database says which themes exist and which are on.
 - The settings of the site must work when the chosen theme is no longer there.
 - The guide for theme authors is part of the project and describes the manifest.
 - The six current themes move to the new form one at a time. The two systems live together

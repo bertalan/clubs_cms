@@ -12,6 +12,9 @@ en = "Terra"
 [description]
 en = "Natural greens and beige, slanted edges, no fonts to download"
 it = "Verdi naturali e beige, tagli obliqui, nessun font da scaricare"
+de = "Natürliche Grün- und Beigetöne, schräge Kanten, keine Schriften zum Herunterladen"
+fr = "Verts naturels et beige, bords obliques, aucune police à télécharger"
+es = "Verdes naturales y beige, bordes inclinados, sin fuentes que descargar"
 
 [tokens]
 font-body      = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
