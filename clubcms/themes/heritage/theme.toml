@@ -16,6 +16,24 @@ de = "Klassisch, mit Serifen in den Überschriften, Marineblau und goldenen Lini
 fr = "Classique, titres à empattements, bleu marine et filets dorés"
 es = "Clásico, con títulos con serifa, azul marino y líneas doradas"
 
+[files]
+fonts = [
+  "fonts/lato-400-latin-ext.woff2",
+  "fonts/lato-400-latin.woff2",
+  "fonts/lato-700-latin-ext.woff2",
+  "fonts/lato-700-latin.woff2",
+  "fonts/playfair-display-latin-ext.woff2",
+  "fonts/playfair-display-latin.woff2",
+]
+preload = [
+  "fonts/playfair-display-latin.woff2",
+  "fonts/lato-400-latin.woff2",
+]
+licenses = [
+  "fonts/OFL-lato.txt",
+  "fonts/OFL-playfair-display.txt",
+]
+
 [tokens]
 font-body      = "'Lato', system-ui, -apple-system, sans-serif"
 font-heading   = "'Playfair Display', Georgia, 'Times New Roman', serif"

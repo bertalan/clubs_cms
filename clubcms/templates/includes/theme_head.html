@@ -1,4 +1,5 @@
-{% if stylesheet %}<link rel="stylesheet" href="{{ stylesheet }}">{% endif %}
+{% for font in fonts %}<link rel="preload" href="{{ font }}" as="font" type="font/woff2" crossorigin>
+    {% endfor %}{% if stylesheet %}<link rel="stylesheet" href="{{ stylesheet }}">{% endif %}
     {% if colours %}
         <style>
             :root {

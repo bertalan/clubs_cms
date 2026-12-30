@@ -260,7 +260,6 @@ LOCALE_PATHS = [BASE_DIR / "locale"]
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_DIRS = [BASE_DIR / "static"]
 
 # --------------------------------------------------------------------------
 # Themes. See docs/themes.md.
@@ -268,6 +267,11 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 
 # Each folder holds one subfolder for each theme.
 THEME_DIRS = [BASE_DIR / "themes"]
+# The fonts of a theme are at /static/themes/<slug>/fonts/.
+STATICFILES_DIRS = [
+    BASE_DIR / "static",
+    *(("themes", folder) for folder in THEME_DIRS),
+]
 # In place of a theme that is missing or has errors.
 FALLBACK_THEME = "velocity"
 

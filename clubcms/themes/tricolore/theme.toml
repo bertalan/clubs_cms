@@ -16,6 +16,18 @@ de = "Die Farben der italienischen Flagge auf Weiß, kräftige Überschriften un
 fr = "Les couleurs du drapeau italien sur fond blanc, titres gras et cartes arrondies"
 es = "Los colores de la bandera italiana sobre blanco, títulos en negrita y tarjetas redondeadas"
 
+[files]
+fonts = [
+  "fonts/montserrat-latin-ext.woff2",
+  "fonts/montserrat-latin.woff2",
+]
+preload = [
+  "fonts/montserrat-latin.woff2",
+]
+licenses = [
+  "fonts/OFL-montserrat.txt",
+]
+
 [tokens]
 font-body      = "'Montserrat', system-ui, -apple-system, sans-serif"
 font-heading   = "{font-body}"
