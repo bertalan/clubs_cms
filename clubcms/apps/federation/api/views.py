@@ -143,6 +143,7 @@ class FederationEventsAPIView(View):
             from_date = date.today() - timedelta(days=1)
 
         # Query published events
+        from apps.events.utils import one_per_event
         from apps.website.models.pages import EventDetailPage
 
         events_qs = (
@@ -153,7 +154,8 @@ class FederationEventsAPIView(View):
         )
 
         events_data = []
-        for event in events_qs:
+        # One id for each event: the interest of the partner is counted on it.
+        for event in one_per_event(events_qs):
             # Parse coordinates if available
             lat = None
             lon = None

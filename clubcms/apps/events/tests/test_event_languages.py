@@ -5,22 +5,27 @@ Every language version is a page of its own: the registrations made from all of
 them share the places, the waiting list and the rules of the original version.
 """
 
+import re
 import time
-from datetime import timedelta
+from datetime import UTC, timedelta
 from functools import partial
 
 import pytest
 from django.contrib.sessions.models import Session
+from django.core.cache import cache
 from django.test import Client
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.timezone import localtime
+from django.utils.translation import override
 from wagtail.models import Locale, Page
 from wagtail_localize.fields import copy_synchronised_fields
 from wagtail_localize.models import Translation, TranslationSource
 from wagtail_localize.segments.extract import extract_segments
 
 from apps.events.models import (
+    EventFavorite,
     EventRegistration,
     EventRegistrationQuerySet,
     PricingTier,
@@ -30,6 +35,7 @@ from apps.events.transfers import cancel_overdue_registration
 from apps.events.utils import (
     calculate_price,
     events_area_url,
+    generate_ics,
     promote_from_waitlist,
 )
 from apps.factories import (
@@ -349,6 +355,88 @@ def test_removing_every_language_together_removes_the_registrations():
     EventDetailPage.objects.filter(pk__in=[english.pk, italian.pk]).delete()
 
     assert not EventRegistration.objects.exists()
+
+
+# ---------------------------------------------------------------------------
+# Favourites, calendars and partners: one event, not one for each language
+# ---------------------------------------------------------------------------
+
+
+def titles_in(calendar):
+    return re.findall(r"SUMMARY:(.*?)\r?\n", calendar)
+
+
+def translated_event(**fields):
+    english, italian = in_languages("it", title="Winter ride", **fields)
+    italian.title = "Giro d'inverno"
+    italian.save()
+    return english, italian
+
+
+def test_a_favourite_is_the_same_in_every_language(client, member):
+    english, italian = in_languages("it")
+
+    client.post(english.url + "toggle-favorite/")
+    assert client.get(italian.url).context["is_favorited"]
+
+    cache.clear()  # two clicks in a second are one
+    client.post(italian.url + "toggle-favorite/")
+    assert not member.favorite_events.exists()
+
+
+@pytest.mark.parametrize("days, route", [(30, "my_events"), (-30, "my_events_archive")])
+def test_the_favourites_list_each_event_once(client, member, events_area_page, days, route):
+    english, italian = translated_event(start_date=timezone.now() + timedelta(days=days))
+    for page in (english, italian):  # saved before the favourites were shared
+        EventFavorite.objects.create(user=member, event=page)
+
+    html = client.get(events_area_url(route)).text
+
+    assert "Winter ride" in html
+    assert "Giro d&#x27;inverno" not in html
+
+    cache.clear()
+    client.post(english.url + "toggle-favorite/")
+    assert not member.favorite_events.exists()
+
+
+@pytest.mark.parametrize(
+    "language, title", [("en", "Winter ride"), ("it", "Giro d'inverno"), ("de", "Winter ride")]
+)
+def test_the_calendars_have_each_event_once(client, member, language, title):
+    english, italian = translated_event()
+    EventFavorite.objects.create(user=member, event=italian)
+
+    with override(language):
+        for name in ("events:all_events_ics", "events:my_events_ics"):
+            assert titles_in(client.get(reverse(name)).text) == [title]
+
+
+def test_a_calendar_knows_that_two_languages_are_the_same_event():
+    english, italian = translated_event()
+    moved = timezone.now() + timedelta(days=60)
+    EventDetailPage.objects.filter(pk=english.pk).update(start_date=moved)
+
+    calendar = generate_ics([fresh(english), fresh(italian)])
+
+    assert set(re.findall(r"UID:(\S+)", calendar)) == {f"event-{english.pk}@clubcms"}
+    assert set(re.findall(r"DTSTART:(\S+)", calendar)) == {f"{moved.astimezone(UTC):%Y%m%dT%H%M%SZ}"}
+
+
+def test_the_feed_has_each_event_once(client):
+    translated_event()
+
+    feed = client.get("/feed/events/rss/", follow=True).text
+
+    assert "Winter ride" in feed
+    assert "Giro" not in feed
+
+
+def test_a_hidden_original_does_not_hide_the_event(client):
+    english, _italian = translated_event()
+    english.unpublish()
+
+    assert titles_in(client.get(reverse("events:all_events_ics")).text) == ["Giro d'inverno"]
 
 
 def test_promotion_with_only_a_translation_left_online():

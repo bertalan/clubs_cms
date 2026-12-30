@@ -440,7 +440,7 @@ class PricingTier(ClusterableModel):
 
 class EventFavorite(models.Model):
     """
-    Allows a user to bookmark / favorite an event.
+    Allows a user to bookmark / favorite an event, in all its languages.
 
     Unique together on (user, event) prevents duplicate bookmarks.
     """
@@ -461,6 +461,8 @@ class EventFavorite(models.Model):
         auto_now_add=True,
         verbose_name=_("Added at"),
     )
+
+    objects = EventQuerySet.as_manager()
 
     class Meta:
         verbose_name = _("Event Favorite")

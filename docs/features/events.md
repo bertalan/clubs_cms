@@ -65,6 +65,10 @@ event page, in the registration form, in the price, in the messages and in the c
 The lists of events and the search show and order by the date saved on each page: after a
 change of date, update the translations.
 
+A favourite, the calendars, the RSS feed and the list sent to partner clubs also have each
+event once. Calendars and feed use the language of the visitor, partners receive the
+original.
+
 Removing the page in one language moves its registrations to the original. They are deleted
 with the last page of the event.
 

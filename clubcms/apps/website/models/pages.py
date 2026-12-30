@@ -1181,9 +1181,9 @@ class EventDetailPage(RoutablePageMixin, Page):
             context["user_registration"] = max(
                 registrations, key=lambda registration: registration.holds_seats, default=None
             )
-            context["is_favorited"] = EventFavorite.objects.filter(
-                event=self, user=request.user,
-            ).exists()
+            context["is_favorited"] = (
+                EventFavorite.objects.of_event(self).filter(user=request.user).exists()
+            )
         return context
 
     # ------------------------------------------------------------------
@@ -1258,12 +1258,12 @@ class EventDetailPage(RoutablePageMixin, Page):
             return redirect(request.META.get("HTTP_REFERER", self.url))
         cache.set(cache_key, True, 1)
 
-        favorite, created = EventFavorite.objects.get_or_create(
-            user=request.user,
-            event=self,
+        removed, _by_model = (
+            EventFavorite.objects.of_event(self).filter(user=request.user).delete()
         )
-        if not created:
-            favorite.delete()
+        created = not removed
+        if created:
+            EventFavorite.objects.get_or_create(user=request.user, event=self)
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({"favorited": created, "event_pk": self.pk})
@@ -1540,20 +1540,16 @@ class EventsAreaPage(RoutablePageMixin, Page):
         if redir:
             return redir
 
-        from apps.events.models import EventFavorite
+        from apps.events.utils import favorite_events
 
         now = timezone.now()
-        qs = (
-            EventFavorite.objects.filter(
-                user=request.user,
-                event__in=visible_pages(EventDetailPage.objects.all(), request),
-                event__start_date__gte=now,
-            )
-            .select_related("event")
-            .order_by("event__start_date")
-        )
+        events = [
+            event
+            for event in favorite_events(request.user, request)
+            if event.start_date >= now
+        ]
 
-        paginator = Paginator(qs, 20)
+        paginator = Paginator(events, 20)
         page_number = request.GET.get("page")
         try:
             page_obj = paginator.page(page_number)
@@ -1583,20 +1579,16 @@ class EventsAreaPage(RoutablePageMixin, Page):
         if redir:
             return redir
 
-        from apps.events.models import EventFavorite
+        from apps.events.utils import favorite_events
 
         now = timezone.now()
-        qs = (
-            EventFavorite.objects.filter(
-                user=request.user,
-                event__in=visible_pages(EventDetailPage.objects.all(), request),
-                event__start_date__lt=now,
-            )
-            .select_related("event")
-            .order_by("-event__start_date")
-        )
+        events = [
+            event
+            for event in reversed(favorite_events(request.user, request))
+            if event.start_date < now
+        ]
 
-        paginator = Paginator(qs, 30)
+        paginator = Paginator(events, 30)
         page_number = request.GET.get("page")
         try:
             page_obj = paginator.page(page_number)
@@ -1607,9 +1599,9 @@ class EventsAreaPage(RoutablePageMixin, Page):
 
         # Group by year
         grouped = {}
-        for fav in page_obj:
-            year = fav.event.start_date.year
-            grouped.setdefault(year, []).append(fav)
+        for event in page_obj:
+            year = event.start_date.year
+            grouped.setdefault(year, []).append(event)
         favorites_by_year = dict(sorted(grouped.items(), reverse=True))
 
         return self.render(

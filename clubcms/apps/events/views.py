@@ -16,6 +16,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.decorators import method_decorator
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
@@ -25,9 +26,8 @@ try:
 except ImportError:
     stripe_lib = None
 
-from apps.core.page_access import visible_pages
-from apps.events.models import EventFavorite, EventRegistration
-from apps.events.utils import generate_ics
+from apps.events.models import EventRegistration
+from apps.events.utils import favorite_events, generate_ics, one_per_event
 
 logger = logging.getLogger(__name__)
 
@@ -63,8 +63,6 @@ class MyEventsICSView(View):
     """
 
     def get(self, request):
-        from apps.website.models.pages import EventDetailPage
-
         # Authenticate via token
         uid = request.GET.get("uid")
         token = request.GET.get("token")
@@ -89,18 +87,7 @@ class MyEventsICSView(View):
             # The privacy settings of the events are checked against the owner.
             request.user = user
 
-        # Get all favorite events for this user
-        favorites = (
-            EventFavorite.objects.filter(
-                user=user,
-                event__in=visible_pages(EventDetailPage.objects.all(), request),
-            )
-            .select_related("event")
-            .order_by("event__start_date")
-        )
-        events = [fav.event for fav in favorites if fav.event.start_date]
-
-        ics_content = generate_ics(events)
+        ics_content = generate_ics(favorite_events(user, request))
         response = HttpResponse(ics_content, content_type="text/calendar")
         response["Content-Disposition"] = 'inline; filename="my-events.ics"'
         return response
@@ -129,7 +116,9 @@ class AllEventsICSView(View):
         )
 
         cal_name = str(_("All Upcoming Events"))
-        ics_content = generate_ics(events, cal_name=cal_name)
+        ics_content = generate_ics(
+            one_per_event(events, get_language()), cal_name=cal_name
+        )
         response = HttpResponse(ics_content, content_type="text/calendar")
         response["Content-Disposition"] = 'inline; filename="events.ics"'
         return response
