@@ -10404,12 +10404,6 @@ msgstr "Nuova chiave di recupero dei backup"
 msgid "The backups of the site need you"
 msgstr "I backup del sito hanno bisogno di te"
 
-#: templates/admin/core/backup_problems.html:7
-#: templates/core/admin/backups_status.html:37
-msgid "This site comes from a copy, so the automatic copies are off."
-msgstr ""
-"Questo sito viene da una copia, quindi le copie automatiche sono spente."
-
 #: templates/admin/core/backup_problems.html:9
 #, python-format
 msgid "No copy has worked since %(moment)s."
@@ -10717,13 +10711,6 @@ msgstr ""
 msgid "The automatic copies have missed their time."
 msgstr "Le copie automatiche hanno saltato il loro turno."
 
-#: templates/core/admin/backups_status.html:38
-msgid ""
-"If this is the real site and not a test, choose how often below and save."
-msgstr ""
-"Se questo è il sito vero e non una prova, scegli qui sotto ogni quanto farle"
-" e salva."
-
 #: templates/core/admin/backups_status.html:43
 msgid ""
 "The automatic copies are off. Choose how often, below, to turn them on."
@@ -10772,28 +10759,157 @@ msgstr ""
 msgid "Free space on the disk: %(space)s."
 msgstr "Spazio libero sul disco: %(space)s."
 
-#: templates/core/admin/backups_status.html:74
+#: apps/core/backups/forms.py:148
+msgid "This is the real site, not a test"
+msgstr "Questo è il sito vero, non una prova"
+
+#: apps/core/backups/forms.py:150
+msgid "Tick the box if this is the real site. If it is not, go back."
+msgstr ""
+"Spunta la casella se questo è il sito vero. Se non lo è, torna indietro."
+
+#: apps/core/views_backups.py:150
+msgid ""
+"This site comes from a copy: it makes no copies until you say that it is the"
+" real one."
+msgstr ""
+"Questo sito viene da una copia: non fa copie finché non dici che è quello "
+"vero."
+
+#: apps/core/views_backups.py:161
+msgid "Is this the real site?"
+msgstr "Questo è il sito vero?"
+
+#: apps/core/views_backups.py:185
+msgid "The site can make copies again."
+msgstr "Il sito può di nuovo fare copie."
+
+#: apps/core/wagtail_hooks.py:237
+msgid "Start the backups again after a restore"
+msgstr "Fai ripartire i backup dopo un ripristino"
+
+#: apps/core/wagtail_hooks.py:238
+msgid "The backups can start again after a restore"
+msgstr "I backup possono ripartire dopo un ripristino"
+
+#: templates/admin/core/backup_problems.html:7
+#: templates/core/admin/backups_status.html:21
+msgid "This site comes from a copy, so it makes no copies for now."
+msgstr "Questo sito viene da una copia, quindi per ora non fa copie."
+
+#: templates/core/admin/backup_end_pause.html:15
+msgid "The copies are still stopped."
+msgstr "Le copie sono ancora ferme."
+
+#: templates/core/admin/backup_end_pause.html:24
+msgid "Only the real site should make copies."
+msgstr "Solo il sito vero deve fare copie."
+
+#: templates/core/admin/backup_end_pause.html:25
+msgid ""
+"This site was put in place from a copy, so it can be a test. It makes no "
+"copies until you answer."
+msgstr ""
+"Questo sito è stato ripristinato da una copia, quindi può essere una prova. "
+"Finché non rispondi, non fa copie."
+
+#: templates/core/admin/backup_end_pause.html:26
+msgid "If this is a test, or if you are not sure, do nothing and go back."
+msgstr "Se è una prova, o se hai dubbi, non fare niente e torna indietro."
+
+#: templates/core/admin/backup_end_pause.html:29
+msgid "What happens when the copies start again"
+msgstr "Che cosa succede quando le copie ripartono"
+
+#: templates/core/admin/backup_end_pause.html:32
+msgid ""
+"The automatic copies stay off, because the settings say so. Choose how often"
+" on the page of the backups."
+msgstr ""
+"Le copie automatiche restano spente, perché così dicono le impostazioni. "
+"Scegli ogni quanto farle nella pagina dei backup."
+
+#: templates/core/admin/backup_end_pause.html:34
+msgid "The site makes copies by itself, as the settings say."
+msgstr "Il sito fa le copie da solo, come dicono le impostazioni."
+
+#: templates/core/admin/backup_end_pause.html:39
+msgid ""
+"Nothing changes for the copies that this server made before the restore: "
+"when there are new ones, the site deletes the oldest."
+msgstr ""
+"Per le copie che questo server ha fatto prima del ripristino non cambia "
+"niente: quando ce ne sono di nuove, il sito cancella le più vecchie."
+
+#: templates/core/admin/backup_end_pause.html:42
+msgid ""
+"The copies that the site made on another server stay where they are. This "
+"server never deletes them, also when they are old. They hold personal data, "
+"so delete them yourself when there are enough new ones."
+msgstr ""
+"Le copie che il sito ha fatto su un altro server restano dove sono. Questo "
+"server non le cancella mai, nemmeno quando sono vecchie. Contengono dati "
+"personali, quindi cancellale tu quando ce ne sono abbastanza di nuove."
+
+#: templates/core/admin/backup_end_pause.html:44
+msgid "They are in:"
+msgstr "Sono in:"
+
+#: templates/core/admin/backup_end_pause.html:48
+msgid ""
+"If the earlier server still works, turn it off: only one can be the real "
+"site."
+msgstr ""
+"Se il server precedente è ancora acceso, spegnilo: il sito vero è uno solo."
+
+#: templates/core/admin/backup_end_pause.html:55
+msgid "Start the copies again"
+msgstr "Fai ripartire le copie"
+
+#: templates/core/admin/backups_history.html:35
+msgid "Another server"
+msgstr "Un altro server"
+
+#: templates/core/admin/backups_history.html:35
+msgid "made by another server"
+msgstr "fatta da un altro server"
+
+#: templates/core/admin/backups_status.html:22
+msgid "Only the real site should make them. If this is a test, leave it so."
+msgstr ""
+"Solo il sito vero deve farle. Se questo è una prova, lascia tutto così."
+
+#: templates/core/admin/backups_status.html:23
+msgid "This is the real site: start the copies again"
+msgstr "Questo è il sito vero: fai ripartire le copie"
+
+#: templates/core/admin/backups_status.html:77
 #, python-format
-msgid "%(number)s copy is in another place, or was made with an earlier key."
+msgid ""
+"%(number)s copy is in another place, or was made with an earlier key or by "
+"another server."
 msgid_plural ""
-"%(number)s copies are in another place, or were made with an earlier key."
+"%(number)s copies are in another place, or were made with an earlier key or "
+"by another server."
 msgstr[0] ""
 "%(number)s copia è in un altro posto, o è stata fatta con una chiave "
-"precedente."
+"precedente o da un altro server."
 msgstr[1] ""
 "%(number)s copie sono in un altro posto, o sono state fatte con una chiave "
-"precedente."
+"precedente o da un altro server."
 
-#: templates/core/admin/backups_status.html:79
+#: templates/core/admin/backups_status.html:82
 #, python-format
 msgid ""
 "When there are %(keep)s good copies in the cloud, the site deletes the ones "
-"on the server and the ones of an earlier key. It does not touch the ones in "
-"another bucket: delete those yourself at the service."
+"on the server and the ones of an earlier key. It never touches the ones in "
+"another bucket or the ones that another server made: delete those yourself "
+"at the service."
 msgstr ""
 "Quando nel cloud ci sono %(keep)s copie buone, il sito cancella quelle sul "
-"server e quelle di una chiave precedente. Non tocca quelle in un altro "
-"bucket: cancellale tu dal sito del servizio."
+"server e quelle di una chiave precedente. Non tocca mai quelle in un altro "
+"bucket né quelle fatte da un altro server: cancellale tu dal sito del "
+"servizio."
 
 #: templates/core/admin/themes.html:13
 msgid "Theme in use"
