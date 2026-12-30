@@ -866,17 +866,21 @@ a:hover {
   gap: 0.5rem;
 }
 
+/* On any photo: the white ring shows on a dark one, the dark line around it on a light
+   one. The current dot is also longer, its colour may be near to that of the photo. */
 .block-hero-slider__dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
-  border: none;
+  border-radius: 999px;
+  background: transparent;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
   cursor: pointer;
-  transition: background var(--tricolore-transition);
+  transition: width var(--tricolore-transition);
 }
 
 .block-hero-slider__dot.active {
+  width: 24px;
   background: #fff;
 }
 

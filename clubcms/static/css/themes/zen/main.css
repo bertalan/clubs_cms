@@ -825,20 +825,21 @@ a:hover {
   gap: 0.375rem;
 }
 
+/* The current dot is longer and full, the others are rings */
 .block-hero-slider__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-text-muted);
-  border: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: transparent;
+  border: 2px solid var(--color-text-muted);
   cursor: pointer;
-  opacity: 0.4;
-  transition: opacity var(--zen-transition);
+  transition: width var(--zen-transition);
 }
 
 .block-hero-slider__dot.active {
-  opacity: 1;
-  background: var(--color-primary);
+  width: 20px;
+  background: var(--color-primary-ink);
+  border-color: var(--color-primary-ink);
 }
 
 .block-hero-slider__dot:focus-visible,
