@@ -1,0 +1,17 @@
+{% load i18n wagtailadmin_tags %}
+{% if found %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% trans "Known vulnerabilities in the libraries of the site" %}</strong></p>
+    <ul>
+        {% for item in found %}
+        <li>
+            {{ item.package }} {{ item.version }}:
+            <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.name }}</a>{% if item.summary %} ({{ item.summary }}){% endif %}.
+            {% if item.fixed_in %}{% blocktrans trimmed with versions=item.fixed_in %}Fixed in: {{ versions }}{% endblocktrans %}{% else %}{% trans "No fixed version yet." %}{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    <p>{% trans "Update the site, or ask the person who runs the server." %}</p>
+</div>
+{% endif %}

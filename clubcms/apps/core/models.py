@@ -28,6 +28,7 @@ from wagtail.models import Locale, Page
 
 from apps.core.page_access import visible_pages
 from apps.core.translation_privacy import RestrictionCopy  # noqa: F401
+from apps.core.vulnerabilities import LibraryVulnerability  # noqa: F401
 from apps.members.decorators import active_member_required
 from apps.website.blocks import BODY_BLOCKS
 

@@ -29,6 +29,7 @@ These are optional:
 | `MEMBER_EMAIL_LANGUAGE` | Language of the notification emails for members who have not chosen one: `en`, `it`, `de`, `fr` or `es`. Default: `en`. `check` gives an error for any other value |
 | `NOTIFICATION_MAX_AGE_HOURS` | Age in hours after which a waiting notification or newsletter is no longer sent. Default: `48`. `check` gives an error for 0 or less |
 | `DEMO_SITE` | `true` lets superusers [replace the whole site with demo data](#demo-site) and shows visitors the theme menu. Default: off. Never on a site with real members |
+| `VULNERABILITY_CHECK` | `false` turns off the [weekly check of the installed libraries](#known-vulnerabilities). Default: on |
 | `FEDERATION_ENABLED` | `true` turns on the exchange of events with other clubs |
 | `FEDERATION_OUR_CLUB_CODE`, `FEDERATION_OUR_CLUB_NAME` | Code and name that identify this club to its partners |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_ADMIN_EMAIL` | Keys and contact for browser push messages |
@@ -127,6 +128,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Deletion of the push devices that are no longer valid or received nothing for 90 days | every day at 03:10 |
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
+| Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
 | Events and interest counts of partner clubs, if federation is on | every hour |
 | Deletion of partner events that began more than 90 days ago, if federation is on | every day at 03:30 |
 
@@ -228,6 +230,18 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 
 `PRIVATE_MEDIA_ROOT` must be outside `media/` and outside every folder the web server reads. Only the application and the worker need access to it. If you change the path on a running site, move the files first.
 
+## Known vulnerabilities
+
+Every Monday the worker asks [OSV](https://osv.dev), a public database, if the libraries of the site have known vulnerabilities. It sends only the names in `requirements.lock` and the versions installed on the server. OSV also sees the IP address of the server, as every service does. Packages added by hand are not checked.
+
+A new vulnerability goes by email to every active superuser, once. The home page of the admin shows it to superusers until the library is updated. The email and the page give the version with the fix, if there is one: to get it, [update the site](#update-a-site).
+
+If OSV does not answer, the log of the worker has a warning, nothing else changes and the check runs again a week later. The site never says that there are no vulnerabilities.
+
+The check is on by default, because the sites that need it most are those that nobody follows. To turn it off, set `VULNERABILITY_CHECK=false` and restart the worker.
+
+[`vulnerability-exceptions.txt`](../clubcms/vulnerability-exceptions.txt) lists the vulnerabilities that do not count, with the reason. The sites and `ci.sh` read the same file.
+
 ## Know when the site does not work
 
 [`deploy/site-monitor.py`](../clubcms/deploy/site-monitor.py) asks `/health/` every two minutes and writes to `MONITOR_EMAIL`: one email after three failures in a row, and one after three good answers in a row. It has its own systemd service and timer and does not use the site, the database, the worker or the installed packages, so it works when they are down. The question goes through the web server of the same machine, and the certificate must be valid for the domain.
@@ -288,4 +302,4 @@ bash scripts/dev.sh test apps/events/ -q --tb=short    # one app
 3. Rebuild with `bash scripts/dev.sh up` and run `scripts/ci.sh`.
 4. Commit the files together.
 
-When the check for vulnerabilities fails, `bash scripts/lock.sh <package>` installs the fixed version. If there is none and the site does not use the part with the problem, add `--ignore-vuln <ID>` to the command in `ci.sh` with the reason, and remove it when a fixed version comes out.
+When the check for vulnerabilities fails, `bash scripts/lock.sh <package>` installs the fixed version. If there is none and the site does not use the part with the problem, add the identifier and the reason to `vulnerability-exceptions.txt`, and remove the line when a fixed version comes out.

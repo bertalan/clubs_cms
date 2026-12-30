@@ -66,6 +66,12 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 # Never on a site with real members.
 DEMO_SITE = os.environ.get("DEMO_SITE", "False").lower() in ("true", "1", "yes")
 
+# Once a week the worker asks a public database, OSV, if the installed libraries have
+# known vulnerabilities. Only the names and the versions of the libraries leave the site.
+VULNERABILITY_CHECK = os.environ.get("VULNERABILITY_CHECK", "True").lower() in (
+    "true", "1", "yes"
+)
+
 # --------------------------------------------------------------------------
 # Application definition
 # --------------------------------------------------------------------------

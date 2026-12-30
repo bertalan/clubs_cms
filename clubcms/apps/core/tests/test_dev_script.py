@@ -26,6 +26,7 @@ COPIED = [
     "scripts/apple-container.sh",
     "scripts/ci.sh",
     "scripts/dev.sh",
+    "vulnerability-exceptions.txt",
 ]
 
 # One call per line, the arguments between brackets.

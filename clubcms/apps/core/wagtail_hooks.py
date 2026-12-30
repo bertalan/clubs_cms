@@ -16,9 +16,11 @@ from django.utils.translation import gettext_lazy as _
 
 from wagtail import hooks
 from wagtail.admin.menu import AdminOnlyMenuItem
+from wagtail.admin.ui.components import Component
 from wagtail.log_actions import LogFormatter
 
 from apps.core.admin import activity_viewset, comment_viewset, reaction_viewset
+from apps.core.vulnerabilities import open_vulnerabilities
 
 
 @hooks.register("register_icons")
@@ -72,6 +74,25 @@ def admin_colorpicker_js():
         '<script src="{}"></script>',
         static("js/admin_colorpicker.js"),
     )
+
+
+# ── Known vulnerabilities of the libraries ─────────────────────────────────
+
+
+class LibraryVulnerabilitiesPanel(Component):
+    """What the weekly check found, for the administrators only."""
+
+    template_name = "admin/core/library_vulnerabilities.html"
+    order = 40
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        return {"found": open_vulnerabilities() if user.is_superuser else []}
+
+
+@hooks.register("construct_homepage_panels")
+def add_library_vulnerabilities(request, panels):
+    panels.append(LibraryVulnerabilitiesPanel())
 
 
 # ── Reload of the demo data ───────────────────────────────────────────────
