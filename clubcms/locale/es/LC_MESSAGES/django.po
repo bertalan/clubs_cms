@@ -10914,14 +10914,6 @@ msgstr ""
 msgid "Start the copies again"
 msgstr "Reanudar las copias"
 
-#: templates/core/admin/backups_history.html:35
-msgid "Another server"
-msgstr "Otro servidor"
-
-#: templates/core/admin/backups_history.html:35
-msgid "made by another server"
-msgstr "hecha por otro servidor"
-
 #: templates/core/admin/backups_status.html:22
 msgid "Only the real site should make them. If this is a test, leave it so."
 msgstr "Solo el sitio real debe hacerlas. Si esto es una prueba, déjalo así."
@@ -10930,32 +10922,156 @@ msgstr "Solo el sitio real debe hacerlas. Si esto es una prueba, déjalo así."
 msgid "This is the real site: start the copies again"
 msgstr "Este es el sitio real: reanudar las copias"
 
-#: templates/core/admin/backups_status.html:77
+#: apps/core/backups/problems.py:31
+msgid ""
+"The site cannot open or change one of its own folders on the server. Usually"
+" a command typed as root made it, so it belongs to root. The person who runs"
+" the server can give it back to the site: see docs/backups.md."
+msgstr ""
+"El sitio no puede abrir o modificar una de sus propias carpetas en el "
+"servidor. Normalmente la creó un comando ejecutado como root, así que "
+"pertenece a root. Quien gestiona el servidor puede devolvérsela al sitio: "
+"consulta docs/backups.md."
+
+#: apps/core/views_backups.py:226
+msgid "Delete old copies"
+msgstr "Borrar las copias antiguas"
+
+#: apps/core/views_backups.py:258
+msgid "The old copies are deleted."
+msgstr "Las copias antiguas se han borrado."
+
+#: apps/core/wagtail_hooks.py:247
+msgid "Delete old backups on the server"
+msgstr "Borrar las copias de seguridad antiguas del servidor"
+
+#: apps/core/wagtail_hooks.py:248
+msgid "Old backups on the server deleted"
+msgstr "Copias de seguridad antiguas del servidor borradas"
+
+#: templates/core/admin/backup_delete_former.html:14
+msgid "Nobody can bring these copies back."
+msgstr "Nadie podrá recuperar estas copias."
+
+#: templates/core/admin/backup_delete_former.html:15
+msgid ""
+"They go away from the disk of this server. The copies that the site makes "
+"now stay, and so do the ones in the cloud."
+msgstr ""
+"Desaparecen del disco de este servidor. Las copias que el sitio hace ahora "
+"se quedan, y también las de la nube."
+
+#: templates/core/admin/backup_delete_former.html:17
+msgid ""
+"The site has no good copy with its present address yet. Make one first, or "
+"keep these."
+msgstr ""
+"El sitio todavía no tiene ninguna copia buena con su dirección actual. Haz "
+"una antes, o conserva estas."
+
+#: templates/core/admin/backup_delete_former.html:23
+msgid ""
+"If another site on this server uses the same folder, these can be its "
+"copies. In that case do not delete them."
+msgstr ""
+"Si otro sitio de este servidor usa la misma carpeta, estas pueden ser sus "
+"copias. En ese caso no las borres."
+
+#: templates/core/admin/backup_delete_former.html:28
+#: templates/core/admin/backups.html:97
+msgid "Delete these copies"
+msgstr "Borrar estas copias"
+
+#: templates/core/admin/backup_end_pause.html:49
+msgid ""
+"On this server there are also old copies, made with another address or "
+"another database. They stay too: the page of the backups lists them, and you"
+" can delete them there."
+msgstr ""
+"En este servidor también hay copias antiguas, hechas con otra dirección u "
+"otra base de datos. También se quedan: la página de las copias de seguridad "
+"las muestra, y allí puedes borrarlas."
+
+#: templates/core/admin/backup_former_item.html:1
+#, python-format
+msgid "%(number)s copy of %(day)s, %(size)s, in the folder"
+msgid_plural ""
+"%(number)s copies, the last one of %(day)s, %(size)s, in the folder"
+msgstr[0] "%(number)s copia del %(day)s, %(size)s, en la carpeta"
+msgstr[1] "%(number)s copias, la última del %(day)s, %(size)s, en la carpeta"
+
+#: templates/core/admin/backup_former_item.html:5
 #, python-format
 msgid ""
-"%(number)s copy is in another place, or was made with an earlier key or by "
-"another server."
-msgid_plural ""
-"%(number)s copies are in another place, or were made with an earlier key or "
-"by another server."
-msgstr[0] ""
-"%(number)s copia está en otro lugar, o se hizo con una clave anterior o en "
-"otro servidor."
-msgstr[1] ""
-"%(number)s copias están en otro lugar, o se hicieron con una clave anterior "
-"o en otro servidor."
+"Parts of a copy that did not finish, of %(day)s, %(size)s, in the folder"
+msgstr ""
+"Partes de una copia sin terminar, del %(day)s, %(size)s, en la carpeta"
+
+#: templates/core/admin/backups.html:88
+msgid "Old copies on this server"
+msgstr "Copias antiguas en este servidor"
+
+#: templates/core/admin/backups.html:89
+msgid ""
+"The site made them when it had another address or another database, so it "
+"does not delete them by itself. They hold personal data and are not "
+"encrypted. Delete them when there are enough new ones."
+msgstr ""
+"El sitio las hizo cuando tenía otra dirección u otra base de datos, así que "
+"no las borra por sí solo. Contienen datos personales y no están cifradas. "
+"Bórralas cuando haya bastantes nuevas."
+
+#: templates/core/admin/backups.html:95
+msgid ""
+"One of them is the site as it was before the restore, so they stay until the"
+" copies start again."
+msgstr ""
+"Una de ellas es el sitio tal como estaba antes de la restauración, así que "
+"se quedan hasta que se reanuden las copias."
+
+#: templates/core/admin/backups_history.html:27
+#, python-format
+msgid "Good, deleted on %(day)s"
+msgstr "Buena, borrada el %(day)s"
+
+#: templates/core/admin/backups_history.html:36
+msgid "Another server or an earlier address"
+msgstr "Otro servidor o una dirección anterior"
+
+#: templates/core/admin/backups_history.html:36
+msgid "made by another server or with an earlier address"
+msgstr "hecha por otro servidor o con una dirección anterior"
+
+#: templates/core/admin/backups_status.html:21
+msgid "The site makes no copies for now."
+msgstr "Por ahora el sitio no hace copias."
 
 #: templates/core/admin/backups_status.html:82
 #, python-format
 msgid ""
+"%(number)s copy is in another place, or was made with an earlier key, with "
+"an earlier address or by another server."
+msgid_plural ""
+"%(number)s copies are in another place, or were made with an earlier key, "
+"with an earlier address or by another server."
+msgstr[0] ""
+"%(number)s copia está en otro lugar, o se hizo con una clave o una dirección"
+" anterior, o en otro servidor."
+msgstr[1] ""
+"%(number)s copias están en otro lugar, o se hicieron con una clave o una "
+"dirección anterior, o en otro servidor."
+
+#: templates/core/admin/backups_status.html:87
+#, python-format
+msgid ""
 "When there are %(keep)s good copies in the cloud, the site deletes the ones "
 "on the server and the ones of an earlier key. It never touches the ones in "
-"another bucket or the ones that another server made: delete those yourself "
-"at the service."
+"another bucket, with an earlier address or of another server: delete those "
+"yourself at the service."
 msgstr ""
 "Cuando hay %(keep)s copias buenas en la nube, el sitio borra las del "
-"servidor y las de una clave anterior. No toca nunca las de otro bucket ni "
-"las que hizo otro servidor: bórralas tú en el servicio."
+"servidor y las de una clave anterior. No toca nunca las de otro bucket, de "
+"una dirección anterior o de otro servidor: bórralas tú en el servicio."
 
 #: templates/core/admin/themes.html:13
 msgid "Theme in use"
