@@ -9,6 +9,10 @@ class Problem(models.TextChoices):
     DISK = "disk", _("There is not enough free space on the disk of the server.")
     DUMP = "dump", _("The database could not be saved.")
     FILES = "files", _("Some files of the site could not be read.")
+    EMPTY = "empty", _(
+        "The folder of the images and the documents is empty, but the last copy has files "
+        "in it. Check that its disk is connected."
+    )
     KEYS = "keys", _(
         "The site cannot read the keys saved on this page, because the SECRET_KEY of the "
         "server has changed. Type the secret key again and create a new recovery key."

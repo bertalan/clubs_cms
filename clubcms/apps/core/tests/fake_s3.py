@@ -72,6 +72,7 @@ class FakeS3:
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    wbufsize = -1  # the headers and the body together, or each answer waits 40 ms
     service = None
 
     def log_message(self, *_args):

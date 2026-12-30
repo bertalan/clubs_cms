@@ -1,0 +1,53 @@
+"""The copies that are too old. Only files that this engine made are ever deleted."""
+
+import logging
+
+from apps.core.backups.problems import BackupError, Problem
+from apps.core.backups.store import OURS
+
+logger = logging.getLogger(__name__)
+
+
+def delete_old(store, current, keep, damaged=()):
+    """
+    Keep the newest ``keep`` good copies, ``current`` among them. Return the others.
+
+    ``current`` has just been checked. A copy known as damaged does not count, so it never
+    takes the place of a good one. A file goes away only when no copy needs it.
+    """
+    sizes = store.sizes()
+    copies = store.copies(sizes)
+    if current not in copies:
+        raise BackupError(Problem.MISSING, "manifest.json")
+    good = [copy_id for copy_id in copies if copy_id not in damaged and copy_id != current]
+    kept = {current, *good[: keep - 1]}
+    # A damaged copy may still be better than nothing, until it is older than the good ones.
+    kept |= {copy_id for copy_id in copies if copy_id in damaged and copy_id > min(kept)}
+    old = [copy_id for copy_id in copies if copy_id not in kept]
+    for copy_id in old:
+        store.delete(store.manifest_name(copy_id))
+
+    needed = set()
+    for copy_id in kept:
+        needed |= {store.manifest_name(copy_id), store.database_name(copy_id)}
+        try:
+            needed |= {store.file_name(file.sha256) for file in store.manifest(copy_id).files}
+        except BackupError as error:
+            if error.problem not in (Problem.DAMAGED, Problem.MISSING, Problem.NEWER):
+                raise
+            # Nobody knows which files it needs, so all of them stay.
+            logger.warning("The list of the copy %s cannot be read: no file is deleted.", copy_id)
+            needed |= {name for name in sizes if name.startswith("files/")}
+    for name in sizes:
+        if name not in needed:
+            store.delete(name)
+    return old
+
+
+def delete_all(destination, folder=""):
+    """Delete the copies of an earlier key, or those of the server. First the lists."""
+    names = [item.name.removeprefix(folder) for item in destination.list(folder)]
+    ours = [name for name in names if OURS.fullmatch(name)]
+    for name in sorted(ours, key=lambda name: not name.endswith("/manifest.json")):
+        destination.delete(folder + name)
+    return len(ours)
