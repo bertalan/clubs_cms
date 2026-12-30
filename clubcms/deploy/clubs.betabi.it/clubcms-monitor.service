@@ -4,12 +4,22 @@ Description=ClubCMS check that the site works (clubs.betabi.it)
 
 [Service]
 Type=oneshot
-DynamicUser=yes
+# The user of the application. Not DynamicUser=yes: some servers load a library into every
+# program, and it fails with temporary users, so the check cannot start.
+User=clubcms
+Group=www
+# The limits that DynamicUser=yes would set. Only RuntimeDirectory can be written.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=read-only
+ProtectSystem=strict
+RestrictSUIDSGID=yes
 # The count of the answers stays in memory: a full disk does not stop the emails.
 RuntimeDirectory=clubcms-monitor
 RuntimeDirectoryPreserve=yes
-# Only the settings it needs, copied by root at each start: the other secrets of the
-# site stay out of the process. systemd reads the file after the copy.
+# Only the settings it needs, copied by root (the +) at each start: the other secrets of
+# the site stay out of the process. Only root can read the copy: systemd does it, after
+# the copy, and passes the settings to the program.
 ExecStartPre=+/bin/sh -c 'umask 077 && grep -E "^(ALLOWED_HOSTS|DEFAULT_FROM_EMAIL|EMAIL_HOST|EMAIL_PASSWORD|EMAIL_PORT|EMAIL_USER|MONITOR_EMAIL|MONITOR_URL)=" /www/wwwroot/clubs.betabi.it/.env > /run/clubcms-monitor.env'
 EnvironmentFile=-/run/clubcms-monitor.env
 ExecStart=/usr/bin/python3 -I /usr/local/sbin/clubcms-monitor --apply

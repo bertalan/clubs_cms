@@ -418,6 +418,22 @@ def test_the_service_does_not_depend_on_the_site():
     assert "RuntimeDirectoryPreserve=yes" in service
 
 
+def test_the_service_has_a_fixed_user_with_few_rights():
+    lines = (UNITS / "clubcms-monitor.service").read_text().splitlines()
+
+    # Not a temporary user: on some servers the program cannot start with one.
+    assert not [line for line in lines if line.startswith("DynamicUser=")]
+    assert {
+        "User=clubcms",
+        "Group=www",
+        "NoNewPrivileges=yes",
+        "PrivateTmp=yes",
+        "ProtectHome=read-only",
+        "RestrictSUIDSGID=yes",
+        "ProtectSystem=strict",
+    } <= set(lines)
+
+
 def test_the_service_receives_only_the_settings_it_needs(tmp_path):
     """The .env of the site also has the keys of the database and of the payments."""
     service = (UNITS / "clubcms-monitor.service").read_text()
