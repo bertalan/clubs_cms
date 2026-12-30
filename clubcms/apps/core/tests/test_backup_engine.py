@@ -357,7 +357,7 @@ def test_the_partial_checks_read_every_file_once(local, monkeypatch):  # noqa: F
     copy_id = make(local).manifest.copy_id
     read = []
     monkeypatch.setattr(
-        engine, "wrong_content", lambda store, chosen, deadline: read.extend(chosen) or set()
+        engine, "wrong_content", lambda store, chosen, deadline: read.extend(chosen) or set()  # noqa: F811
     )
 
     for part in range(5):

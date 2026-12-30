@@ -11,10 +11,14 @@ import os
 import shutil
 from dataclasses import dataclass, field
 
-from apps.core.backups import database, files
+from django.contrib.contenttypes.models import ContentType
+from django.core.management import call_command
+
+from apps.core.backups import database, files, recovery_key
 from apps.core.backups.deadline import Deadline
 from apps.core.backups.destinations.local import disk_errors
 from apps.core.backups.engine import SPARE, fetch_database, work_folder
+from apps.core.backups.models import BackupRun, BackupSettings
 from apps.core.backups.problems import BackupError, Problem
 from apps.core.backups.store import MEDIA, PRIVATE, Manifest, exactly, folder_of
 
@@ -73,6 +77,30 @@ def apply(store, plan, using="default", on_step=lambda step: None):
         finally:
             for path in waiting.values():
                 shutil.rmtree(path, ignore_errors=True)
+
+
+def finish(key=None, destination=None, using="default"):
+    """
+    Bring the database to this version of the code, and stop the automatic copies: this may
+    be only a test, and it has the keys of the real site.
+
+    The keys that somebody has just typed are saved again, because this server may have
+    another SECRET_KEY.
+    """
+    ContentType.objects.clear_cache()
+    call_command("migrate", interactive=False, verbosity=0, database=using)
+    settings, _created = BackupSettings.objects.using(using).get_or_create(pk=1)
+    settings.frequency = BackupSettings.Frequency.OFF
+    settings.paused_by_restore = True
+    settings.failing_since, settings.failure_told = None, False
+    if key:
+        settings.recovery_key, settings.new_recovery_key = recovery_key.show(key), ""
+    bucket = getattr(destination, "bucket", "")
+    if bucket and bucket == settings.s3_bucket:
+        settings.s3_key_id, settings.s3_secret = destination.key_id, destination.secret
+    settings.save(using=using)
+    # The copy was at work when it saved the database.
+    BackupRun.objects.using(using).filter(state__in=BackupRun.ACTIVE).delete()
 
 
 def _fetch_files(store, plan, waiting):

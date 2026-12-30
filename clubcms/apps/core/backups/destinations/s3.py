@@ -95,6 +95,7 @@ class S3(Destination):
         timeout=60, waits=WAITS,
     ):
         self.region = region or "us-east-1"
+        self.bucket = bucket
         self.key_id = key_id
         self.secret = secret
         self.folder = f"{folder.strip('/')}/" if folder.strip("/") else ""
