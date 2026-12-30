@@ -11,7 +11,7 @@ The site reads its settings from environment variables. [`.env.prod.example`](..
 | Variable | Meaning |
 |---|---|
 | `DJANGO_SETTINGS_MODULE` | `clubcms.settings.prod` in production |
-| `SECRET_KEY` | Long random text that signs sessions and links. A new value logs everybody out |
+| `SECRET_KEY` | Long random text that signs sessions and links and encrypts the secrets of [two-step verification](#two-step-verification). A new value logs everybody out and makes those secrets unreadable: see `SECRET_KEY_FALLBACKS` |
 | `ALLOWED_HOSTS` | Domains of the site, separated by commas. The first one is the main domain |
 | `CSRF_TRUSTED_ORIGINS` | The same domains with `https://` |
 | `DATABASE_URL` | `postgres://user:password@host:port/name`, or the same with `postgresql://`. Any other address stops the site. Percent-encode special characters in the user and the password: `@` is `%40`, `:` is `%3A`, `/` is `%2F` and `%` is `%25` |
@@ -28,6 +28,8 @@ These are optional:
 | `PRIVATE_MEDIA_ROOT` | Folder for the files without a public address. Default: `private_media/` next to `manage.py`. `check` gives an error if it is inside `media/` or `staticfiles/` |
 | `MEMBER_EMAIL_LANGUAGE` | Language of the notification emails for members who have not chosen one: `en`, `it`, `de`, `fr` or `es`. Default: `en`. `check` gives an error for any other value |
 | `NOTIFICATION_MAX_AGE_HOURS` | Age in hours after which a waiting notification or newsletter is no longer sent. Default: `48`. `check` gives an error for 0 or less |
+| `STAFF_TWO_STEP` | Whether who can enter the admin needs [two-step verification](#two-step-verification): `required`, `optional`, or the day from which it is required, such as `2027-02-28`. Default: `required`. `check` gives an error for any other value, and until you correct it the site requires it |
+| `SECRET_KEY_FALLBACKS` | Earlier values of `SECRET_KEY`, separated by commas. Sessions, links and two-step secrets made with them stay valid |
 | `DEMO_SITE` | `true` lets superusers [replace the whole site with demo data](#demo-site) and shows visitors the theme menu. Default: off. Never on a site with real members |
 | `VULNERABILITY_CHECK` | `false` turns off the [weekly check of the installed libraries](#known-vulnerabilities). Default: on |
 | `FEDERATION_ENABLED` | `true` turns on the exchange of events with other clubs |
@@ -169,6 +171,49 @@ Superusers see the queue and the failed jobs in the admin, under Settings > Main
 
 Earlier versions needed `publish_scheduled` in cron. The worker runs it now, so remove that line from cron.
 
+## Two-step verification
+
+After the password, the login asks for a code from an app or for a passkey. Each person chooses which one and sets it up on the site, in the page `/en/account/2fa/`. Members can turn it on from their Settings page, and nobody forces them. For who can enter the admin, `STAFF_TWO_STEP` decides:
+
+| Value | What happens |
+|---|---|
+| `required` | Who has not set it up goes to the set-up page after the login, and the admin stays closed until then. The password is enough to set it up, so an update locks nobody out |
+| a day, such as `2027-02-28` | Until that day the admin opens and its home page says what is coming. From that day it is as with `required` |
+| `optional` | Only who turned it on is asked. This is the value of the development settings |
+
+On a site that already has staff, set a day one or two weeks ahead, then tell people. Restart the application after every change.
+
+The check stands in front of every page of `/admin/` and `/django-admin/`, and of the staff functions on the public pages: photo moderation and the verification of members. It does not matter how the session was opened, so a session from before the set-up is asked too. An address or a login added in future is covered as well.
+
+### When somebody cannot get in
+
+1. The person uses one of the ten recovery codes. The site shows them once, at the set-up. Each one works once, and new ones can be made from the same page.
+2. Without codes, a superuser opens the person under Members and presses **Reset two-step verification**. The person gets an email. Before doing it, call them: whoever has stolen a password may ask for a reset too.
+3. When no superuser can enter, use the server:
+
+```bash
+python manage.py reset_two_step_verification USERNAME            # shows what the person has
+python manage.py reset_two_step_verification USERNAME --apply    # removes it
+```
+
+After a reset the password is enough, and staff set up the second step again at the next login. Every reset is in the history of the member.
+
+Five wrong codes in five minutes stop the codes of that account for the rest of the five minutes, from any address. The count is in the shared cache.
+
+### When the site changes address
+
+A passkey works only at the address where it was made. If the site moves from `club.example.com` to `example.org`, every passkey stops working. With and without `www.` it is the same address. Codes from an app and recovery codes keep working. Before the move, ask who has only a passkey to set up an app or to find their recovery codes; after it, they add a new passkey.
+
+### Secrets
+
+The database holds the secret of each app and the seed of the recovery codes, encrypted with `SECRET_KEY`. For the passkeys it holds only public keys. A copy of the database is not enough to make codes; a copy of the database together with `.env` is.
+
+If you change `SECRET_KEY`, put the old value in `SECRET_KEY_FALLBACKS`. Without it, app codes and recovery codes stop working, passkeys do not, and the log says that a secret cannot be read. The people concerned then need a reset.
+
+### On a demo site
+
+The accounts of the demo members (`demo_…`) cannot turn it on, because many visitors may know their password and the first one with a phone would lock out the others. They are not asked for it either, even if you give one of them access to the admin. Your own accounts follow `STAFF_TWO_STEP` as on any other site.
+
 ## Demo site
 
 On a site where people try ClubCMS, set `DEMO_SITE=true` and restart the application and the worker. Superusers then find **Settings > Reload the demo data**, which puts the demo back as new. Visitors find a menu in the footer to try the themes: the choice stays in their browser and does not change the site. Without `DEMO_SITE` there is no menu, and an old choice has no effect.
@@ -307,6 +352,7 @@ Without options the script asks once, prints the answer and sends nothing. The e
 | `fixtree` | Repair the page tree |
 | `build_demo_db`, `load_demo` | Demo content, never on a real site: see [INSTALL.md](../INSTALL.md#demo-content) |
 | `reload_demo` | Put a [demo site](#demo-site) back as new |
+| `reset_two_step_verification` | Let in a person [who has lost the phone and the recovery codes](#when-somebody-cannot-get-in) |
 
 ## Tests
 

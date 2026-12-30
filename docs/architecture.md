@@ -77,6 +77,15 @@ Two rules for every view:
 
 The roles, and what each one can do, are in [features](features/README.md#roles).
 
+Two-step verification uses `allauth.mfa`, which has the codes, the passkeys and their
+forms. The rules of the site are in
+[`two_step.py`](../clubcms/apps/members/two_step.py): who needs it, and whether a session
+has passed it. `TwoStepMiddleware` applies them to both admins. A staff function outside
+the admins calls `two_step.redirect_to_missing_step()` after its own permission check. A
+login that is not one of the allauth pages must extend `StepsLoginView`, which goes
+through the allauth login steps before there is a session. How to run it is in
+[operations](operations.md#two-step-verification).
+
 ## Background tasks
 
 Django-Q2 runs the tasks and keeps its queue in PostgreSQL. Production needs a worker

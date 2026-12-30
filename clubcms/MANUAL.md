@@ -54,6 +54,23 @@ Access the Wagtail admin at `/admin/`. The sidebar provides:
 | **Snippets** | Reusable content blocks (navbar, footer, categories, etc.) |
 | **Settings** | Site-wide configuration |
 
+### Logging in
+
+After the password the site asks for a second step: a code from an app on your phone, or a passkey (fingerprint, face, PIN or security key). A stolen password is then not enough to enter the admin.
+
+The first time, the site takes you to the page **Two-step verification**:
+
+1. Choose **Set up an app** or **Add a passkey**, and write your password again when the site asks.
+2. For the app: scan the QR code with an authenticator app or a password manager, then write the code it shows. If you cannot scan, copy the key written under the drawing.
+3. For the passkey: press the button and follow the browser.
+4. The site shows ten recovery codes, only this once. Print them, or save them in a password manager. Keep them away from the password.
+
+You can have both methods, and more than one passkey. A second method saves you when a phone breaks.
+
+If you do not have the phone, write a recovery code in place of the app code. Each one works once. If you have lost the codes too, ask an administrator to reset the second step; they will call you to make sure that it is you. The site sends you an email at every change.
+
+To change a method or make new codes, open **Settings** in your account menu, then **Two-step verification**. The administrator of the server finds the details in [docs/operations.md](../docs/operations.md#two-step-verification).
+
 ### Page Tree Structure
 
 ```
@@ -424,6 +441,12 @@ Go to **Snippets → Club users** (or the Members section):
 - Edit profiles, membership dates, card numbers
 - Manage membership products
 - Export member data
+
+### Two-Step Verification
+
+Any member can turn it on from **Settings** in the account menu; nobody has to. Who can enter the admin needs it, unless the server says otherwise.
+
+A superuser sees in the member's **Personal** tab whether it is on. **Reset two-step verification** removes the app, the passkeys and the recovery codes of a person who has lost them. Call the person first: the request may come from whoever has stolen the password. The person gets an email, and the reset stays in the history of the member.
 
 ### Membership Products
 
