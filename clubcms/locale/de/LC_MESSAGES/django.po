@@ -1645,16 +1645,16 @@ msgstr ""
 
 #: apps/federation/admin_guides.py:73
 msgid ""
-"After saving, \"Access we grant to this partner\" shows an access key (pk_…)"
-" and an access secret (sk_…). Send both to the partner's administrator, if "
-"you can over two channels: the key by email, the secret by phone or "
-"encrypted message."
+"The next page shows an access key (pk_…) and an access secret (sk_…). Copy "
+"them there, because the site does not show the secret again. Send both to "
+"the partner's administrator, if you can over two channels: the key by email,"
+" the secret by phone or encrypted message."
 msgstr ""
-"Nach dem Speichern zeigt \"Zugang, den wir diesem Partner gewähren\" einen "
-"Zugangsschlüssel (pk_…) und ein Zugangsgeheimnis (sk_…). Schicken Sie beides"
-" an den Administrator des Partners, wenn möglich über zwei Kanäle: den "
-"Schlüssel per E-Mail, das Geheimnis per Telefon oder verschlüsselter "
-"Nachricht."
+"Die nächste Seite zeigt einen Zugangsschlüssel (pk_…) und ein "
+"Zugangsgeheimnis (sk_…). Kopieren Sie beides dort, denn die Website zeigt "
+"das Geheimnis nicht noch einmal an. Schicken Sie beides an den Administrator"
+" des Partners, wenn möglich über zwei Kanäle: den Schlüssel per E-Mail, das "
+"Geheimnis per Telefon oder verschlüsselter Nachricht."
 
 #: apps/federation/admin_guides.py:80
 msgid ""
@@ -6855,6 +6855,14 @@ msgid "Payment service temporarily unavailable. Please try again."
 msgstr ""
 "Zahlungsdienst vorübergehend nicht verfügbar. Bitte versuchen Sie es erneut."
 
+#: templates/events/payment_choice.html:35
+msgid ""
+"No way to pay is available at the moment. Try again later, or write to the "
+"club."
+msgstr ""
+"Im Moment ist keine Zahlung möglich. Versuchen Sie es später noch einmal "
+"oder schreiben Sie dem Club."
+
 #: apps/website/models/pages.py:1957
 msgid "Shown at the top of the page, above the albums."
 msgstr "Erscheint oben auf der Seite, über den Alben."
@@ -7785,6 +7793,40 @@ msgstr "Seiteneinstellungen"
 #: apps/website/models/settings.py:655
 msgid "Turnstile and hCaptcha need this key."
 msgstr "Turnstile und hCaptcha brauchen diesen Schlüssel."
+
+#: templates/admin/core/secret_input.html:9
+msgid ""
+"The key you typed was not saved, because this page has an error. Type it "
+"again."
+msgstr ""
+"Der eingegebene Schlüssel wurde nicht gespeichert, weil diese Seite einen "
+"Fehler enthält. Geben Sie ihn noch einmal ein."
+
+#: templates/admin/core/secret_input.html:15
+msgid ""
+"The site can no longer read the saved key, because the SECRET_KEY of the "
+"server has changed. The service stays off until you type the key again."
+msgstr ""
+"Die Website kann den gespeicherten Schlüssel nicht mehr lesen, weil sich der"
+" SECRET_KEY des Servers geändert hat. Der Dienst bleibt aus, bis Sie den "
+"Schlüssel noch einmal eingeben."
+
+#: templates/admin/core/secret_input.html:18
+#, python-format
+msgid ""
+"A key is saved and ends with %(end)s. Leave the field empty to keep it."
+msgstr ""
+"Ein Schlüssel ist gespeichert und endet auf %(end)s. Lassen Sie das Feld "
+"leer, um ihn zu behalten."
+
+#: templates/admin/core/secret_input.html:20
+msgid "A key is saved. Leave the field empty to keep it."
+msgstr ""
+"Ein Schlüssel ist gespeichert. Lassen Sie das Feld leer, um ihn zu behalten."
+
+#: templates/admin/core/secret_input.html:27
+msgid "Remove the saved key"
+msgstr "Gespeicherten Schlüssel entfernen"
 
 #: apps/website/models/settings.py:663
 msgid "The service does not know this key."
@@ -9685,6 +9727,46 @@ msgstr "Kopieren"
 msgid "Access secret"
 msgstr "Zugangsgeheimnis"
 
+#: apps/federation/views_admin.py:43
+msgid "New access key and secret"
+msgstr "Neuer Zugangsschlüssel und neues Zugangsgeheimnis"
+
+#: templates/admin/federation/new_credential.html:13
+msgid "Copy the secret now: the site does not show it again."
+msgstr ""
+"Kopieren Sie das Geheimnis jetzt: Die Website zeigt es nicht noch einmal an."
+
+#: templates/admin/federation/new_credential.html:32
+msgid "I have copied them: go to the partner club"
+msgstr "Ich habe beides kopiert: zum Partnerclub"
+
+#: templates/admin/federation/inbound_credential_panel.html:5
+msgid "Could not copy: select the value and copy it by hand."
+msgstr ""
+"Kopieren nicht möglich: Markieren Sie den Wert und kopieren Sie ihn von "
+"Hand."
+
+#: templates/admin/federation/inbound_credential_panel.html:15
+#, python-format
+msgid ""
+"The access secret ends with %(secret_end)s. The site shows it in full only "
+"once, when it creates it. If nobody has it, create a new key and secret."
+msgstr ""
+"Das Zugangsgeheimnis endet auf %(secret_end)s. Die Website zeigt es nur "
+"einmal vollständig an, wenn sie es erstellt. Wenn niemand es hat, erstellen "
+"Sie einen neuen Schlüssel und ein neues Geheimnis."
+
+#: templates/admin/federation/inbound_credential_panel.html:22
+msgid ""
+"The site has no access secret that it can read, for example because the "
+"SECRET_KEY of the server has changed. This partner cannot read our events "
+"until you create a new key and secret and send them."
+msgstr ""
+"Die Website hat kein Zugangsgeheimnis, das sie lesen kann, zum Beispiel weil"
+" sich der SECRET_KEY des Servers geändert hat. Dieser Partner kann unsere "
+"Veranstaltungen erst wieder lesen, wenn Sie einen neuen Schlüssel und ein "
+"neues Geheimnis erstellen und ihm schicken."
+
 #: templates/admin/federation/inbound_credential_panel.html:21
 msgid "Show secret"
 msgstr "Geheimnis anzeigen"
@@ -9715,14 +9797,14 @@ msgstr ""
 "Administrator des Partners gewechselt hat. Die alten Werte funktionieren "
 "sofort nicht mehr."
 
-#: templates/admin/federation/inbound_credential_panel.html:33
+#: templates/admin/federation/inbound_credential_panel.html:34
 msgid ""
 "The access key and secret for this partner are created when you save the "
-"club. They will appear here, ready to copy and send."
+"club. The next page shows them, ready to copy and send."
 msgstr ""
 "Zugangsschlüssel und Zugangsgeheimnis für diesen Partner werden beim "
-"Speichern des Clubs erstellt. Sie erscheinen dann hier, bereit zum Kopieren "
-"und Verschicken."
+"Speichern des Clubs erstellt. Die nächste Seite zeigt sie an, bereit zum "
+"Kopieren und Verschicken."
 
 #: templates/admin/guide_panel.html:7
 msgid "Full guide"
