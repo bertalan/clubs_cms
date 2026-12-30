@@ -17,7 +17,6 @@ from apps.core.theming import registry, resolver, sync
 from apps.core.theming.models import Theme
 from apps.factories import ClubUserFactory, ColorSchemeFactory
 from apps.website.models import SiteSettings
-from apps.website.models.settings import THEME_CHOICES
 
 INSTALLED = registry.installed().themes
 PAGE = "/en/account/login/"
@@ -48,9 +47,9 @@ def theme_links(head):
 # -- Registry -------------------------------------------------------------------
 
 
-def test_every_bundled_theme_is_valid_and_can_be_chosen():
+def test_every_bundled_theme_is_valid():
+    assert INSTALLED
     assert not registry.installed().broken
-    assert set(INSTALLED) == {slug for slug, _ in THEME_CHOICES}
 
 
 def test_a_new_folder_is_a_new_theme(make_theme):

@@ -26,6 +26,25 @@ def in_language(texts: dict[str, str]) -> str:
     return texts.get(get_language()) or texts.get("en", "")
 
 
+def theme_choices(current: str) -> list[tuple[str, str]]:
+    """
+    What a site can choose: the themes that are on, and the one that it has.
+
+    The second is there whatever its state, so that saving something else in the
+    same form does not change the look of the site.
+    """
+    rows = [
+        row
+        for row in Theme.objects.all()
+        if row.slug == current or (row.is_enabled and row.is_usable)
+    ]
+    choices = {row.slug: row.label for row in rows if row.is_usable}
+    if current and current not in choices:
+        name = next((row.label for row in rows if row.slug == current), current)
+        choices[current] = _("%(theme)s (cannot be used now)") % {"theme": name}
+    return list(choices.items())
+
+
 class Theme(models.Model):
     class Origin(models.TextChoices):
         FOLDER = "folder", "Folder"

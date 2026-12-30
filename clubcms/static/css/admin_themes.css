@@ -1,0 +1,84 @@
+/* The page of the themes in the admin. Colours from Wagtail, light and dark. */
+
+.theme-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.theme-choice label {
+  font-weight: 700;
+}
+
+.theme-choice select {
+  width: auto;
+  max-width: 100%;
+}
+
+.theme-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--w-color-border-field-default);
+  border-radius: 0.375rem;
+}
+
+.theme-card > * {
+  margin: 0;
+}
+
+.theme-card__picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--w-color-border-field-default);
+}
+
+.theme-card__state .icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+
+.theme-card dl > div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.theme-card dt {
+  font-weight: 700;
+}
+
+.theme-card dd {
+  margin: 0;
+}
+
+.theme-card code {
+  overflow-wrap: anywhere;
+}
+
+.theme-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+
+/* Long names and translations go on a second line. */
+.theme-card__actions .button,
+.theme-choice .button {
+  height: auto;
+  min-height: 2.25em;
+  white-space: normal;
+}

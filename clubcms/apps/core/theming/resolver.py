@@ -22,6 +22,8 @@ from .tokens import checked_css
 logger = logging.getLogger(__name__)
 
 STARTER = Path(__file__).parent / "starter"
+# In the session of the person who tries a theme.
+TRIAL_KEY = "theme_on_trial"
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,8 @@ class ActiveTheme:
     is_dark: bool
     # Why the theme is not the one in the settings, or empty.
     problem: str = ""
+    # Only the person who is trying it sees this theme.
+    is_trial: bool = False
 
     @property
     def mode(self) -> str:
@@ -80,11 +84,20 @@ def for_request(request) -> ActiveTheme:
     if request is None:
         return for_settings(None)
     if not hasattr(request, "_active_theme"):
-        request._active_theme = for_settings(_settings_of(request))
+        request._active_theme = for_settings(_settings_of(request), trial_of(request))
     return request._active_theme
 
 
-def for_settings(site_settings) -> ActiveTheme:
+def trial_of(request) -> str:
+    """The theme that this person is trying in this browser, or empty."""
+    session = getattr(request, "session", None)
+    slug = session.get(TRIAL_KEY, "") if session is not None else ""
+    # Asked at every page: who loses the permission is back on the site's theme.
+    user = getattr(request, "user", None)
+    return slug if slug and user and user.has_perm(models.PERMISSION) else ""
+
+
+def for_settings(site_settings, trial="") -> ActiveTheme:
     """
     The theme of a site, or the fallback if its own cannot be used.
 
@@ -100,7 +113,10 @@ def for_settings(site_settings) -> ActiveTheme:
     if site_settings is None:
         return ActiveTheme(fallback(), **found)
     slug = site_settings.theme
-    row = models.Theme.objects.filter(slug=slug).first()
+    rows = models.Theme.objects.in_bulk({slug, trial}, field_name="slug")
+    if trial in rows and rows[trial].is_usable:
+        return ActiveTheme(rows[trial].definition, **found, is_trial=True)
+    row = rows.get(slug)
     if row and row.is_usable:
         return ActiveTheme(row.definition, **found)
     problem = (

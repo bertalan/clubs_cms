@@ -8,6 +8,7 @@ Inject global admin CSS/JS for field help tooltips.
 import os
 
 from django.conf import settings
+from django.contrib.auth.models import Permission
 from django.templatetags.static import static
 from django.urls import path, reverse
 from django.utils.html import format_html
@@ -15,11 +16,12 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from wagtail import hooks
-from wagtail.admin.menu import AdminOnlyMenuItem
+from wagtail.admin.menu import AdminOnlyMenuItem, MenuItem
 from wagtail.admin.ui.components import Component
 from wagtail.log_actions import LogFormatter
 
 from apps.core.admin import activity_viewset, comment_viewset, reaction_viewset
+from apps.core.theming.models import PERMISSION as MANAGE_THEMES
 from apps.core.vulnerabilities import open_vulnerabilities
 
 
@@ -93,6 +95,42 @@ class LibraryVulnerabilitiesPanel(Component):
 @hooks.register("construct_homepage_panels")
 def add_library_vulnerabilities(request, panels):
     panels.append(LibraryVulnerabilitiesPanel())
+
+
+# ── Themes ─────────────────────────────────────────────────────────────────
+
+
+@hooks.register("register_admin_urls")
+def register_themes_urls():
+    from apps.core import views_themes as views
+
+    return [
+        path("themes/", views.ThemesView.as_view(), name="themes_admin"),
+        path("themes/stop/", views.stop_trial, name="themes_stop"),
+        path("themes/site/<int:site_id>/", views.choose_theme, name="themes_choose"),
+        path("themes/theme/<slug:slug>/try/", views.try_theme, name="themes_try"),
+        path("themes/theme/<slug:slug>/switch/", views.switch_theme, name="themes_switch"),
+    ]
+
+
+class ThemesMenuItem(MenuItem):
+    def is_shown(self, request):
+        return request.user.has_perm(MANAGE_THEMES)
+
+
+@hooks.register("register_settings_menu_item")
+def register_themes_menu_item():
+    return ThemesMenuItem(
+        _("Themes"), reverse("themes_admin"), name="themes", icon_name="view", order=750
+    )
+
+
+@hooks.register("register_permissions")
+def register_themes_permission():
+    """So that a group can have it."""
+    return Permission.objects.filter(
+        content_type__app_label="core", codename="manage_themes"
+    )
 
 
 # ── Reload of the demo data ───────────────────────────────────────────────

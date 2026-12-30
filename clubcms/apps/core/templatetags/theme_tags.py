@@ -5,7 +5,7 @@ from django.conf import settings
 from django.templatetags.static import static
 
 from apps.core.theming import resolver
-from apps.core.theming.models import Theme
+from apps.core.theming.models import Theme, in_language
 
 register = template.Library()
 
@@ -46,6 +46,9 @@ def theme_menu(context):
     if not settings.DEMO_SITE:
         return {"themes": []}
     active = resolver.for_request(context.get("request"))
+    if active.is_trial:
+        # The choice kept in the browser would replace the theme on trial.
+        return {"themes": []}
     return {
         "themes": [
             {
@@ -58,6 +61,22 @@ def theme_menu(context):
             if theme.is_usable and (theme.is_enabled or theme.slug == active.theme.slug)
         ]
     }
+
+
+@register.inclusion_tag("includes/theme_trial_bar.html", takes_context=True)
+def theme_trial_bar(context):
+    """Says that the theme is on trial, and how to stop."""
+    request = context.get("request")
+    active = resolver.for_request(request)
+    if not active.is_trial:
+        return {}
+    return {"label": in_language(active.theme.label), "path": request.get_full_path()}
+
+
+@register.filter
+def token(colours, name):
+    """The colour with this name: ``{{ colours|token:'nav-bg' }}``."""
+    return colours[name]
 
 
 @register.simple_tag(takes_context=True)

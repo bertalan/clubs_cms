@@ -1,0 +1,85 @@
+/*
+ * The bar of a theme on trial. Loaded only for the person who tries it.
+ * It has its own colours: it must be readable on every theme, also a bad one.
+ */
+
+.theme-trial {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9500;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border-top: 3px solid #fff;
+  background: #111;
+  color: #fff;
+  font: 400 1rem/1.4 system-ui, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.theme-trial p,
+.theme-trial form {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.theme-trial button,
+.theme-trial a {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  box-shadow: none;
+  font: inherit;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.theme-trial button {
+  background: #fff;
+  color: #111;
+}
+
+.theme-trial a {
+  background: #111;
+  color: #fff;
+  text-decoration: underline;
+}
+
+.theme-trial button:focus-visible,
+.theme-trial a:focus-visible {
+  outline: 3px solid #ffd54a;
+  outline-offset: 3px;
+}
+
+/* The bar never covers the end of the page or what has the focus. */
+html {
+  scroll-padding-bottom: 12rem;
+}
+
+body {
+  padding-bottom: 12rem;
+}
+
+@media (min-width: 48rem) {
+  html {
+    scroll-padding-bottom: 6rem;
+  }
+
+  body {
+    padding-bottom: 6rem;
+  }
+}
+
+@media print {
+  .theme-trial {
+    display: none;
+  }
+}
