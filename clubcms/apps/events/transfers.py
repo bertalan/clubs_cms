@@ -36,7 +36,7 @@ def flag_overdue_transfer(pk, staff):
         registration.payment_status = "expired"
         registration.save(update_fields=["payment_status"])
         # A run after a long stop also finds events that are over.
-        if registration.event.start_date > timezone.now():
+        if registration.event.original.start_date > timezone.now():
             _tell_staff(registration, staff)
     return True
 
@@ -66,7 +66,7 @@ def cancel_overdue_registration(pk):
         registration.save(update_fields=["status"])
 
     # Nobody can take a place at an event that is over, and there is nothing to tell.
-    if registration.event.start_date > timezone.now():
+    if registration.event.original.start_date > timezone.now():
         promote_from_waitlist(registration.event)
         try:
             _tell_the_person(registration)

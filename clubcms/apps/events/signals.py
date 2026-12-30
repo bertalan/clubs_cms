@@ -54,7 +54,7 @@ def on_registration_created(sender, instance, created, **kwargs):
         title=lambda: _title(instance),
         body=lambda: body.format(
             event=instance.event.title,
-            date=date_format(localtime(instance.event.start_date), "DATETIME_FORMAT"),
+            date=date_format(localtime(instance.event.original.start_date), "DATETIME_FORMAT"),
         ),
         url=instance.event.url,
         recipients=[user],

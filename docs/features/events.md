@@ -41,6 +41,37 @@ place each, in the statuses Registered and Confirmed. The code is
 
 A full event is closed, so nobody can join its waiting list.
 
+## Languages
+
+An event has a page for each language, and it is still one event. The registrations made
+from all the pages share the places and the waiting list, and each person registers once.
+A registration keeps the page the person used. Search and count with
+`EventRegistration.objects.of_event(page)`, never with `event=page` or
+`page.registrations`.
+
+One page is the original: the one the others were translated from. Without a record in
+wagtail-localize it is the page in the default language. The original decides for every
+language:
+
+- the start and the end;
+- if registration is open, and until when;
+- the limit of places;
+- the fees, the discounts and the price tiers.
+
+wagtail-localize copies these fields to the translations and does not let translators
+change them. The copy happens only when staff update the translations, and a page detached
+from its original keeps its own values. The site then uses the values of the original on the
+event page, in the registration form, in the price, in the messages and in the calendars.
+The lists of events and the search show and order by the date saved on each page: after a
+change of date, update the translations.
+
+A favourite, the calendars, the RSS feed and the list sent to partner clubs also have each
+event once. Calendars and feed use the language of the visitor, partners receive the
+original.
+
+Removing the page in one language moves its registrations to the original. They are deleted
+with the last page of the event.
+
 ## Price
 
 The final price starts from the base fee of the event:

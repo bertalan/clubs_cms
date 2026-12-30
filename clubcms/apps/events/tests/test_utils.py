@@ -85,7 +85,7 @@ def create_mock_event_page(
     tag_list = tags or []
     tag_manager.all.return_value = tag_list
 
-    return SimpleNamespace(
+    event = SimpleNamespace(
         base_fee=base_fee,
         start_date=start_date,
         end_date=end_date,
@@ -103,6 +103,8 @@ def create_mock_event_page(
         tags=tag_manager,
         last_published_at=last_published_at,
     )
+    event.original = event  # the only language
+    return event
 
 
 def create_mock_user(is_active_member=False, max_discount_percent=0):

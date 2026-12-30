@@ -18,7 +18,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from PIL import ExifTags, Image, ImageCms, PngImagePlugin
 from wagtail.images import get_image_model
-from wagtail.models import Page
+from wagtail.models import Locale, Page, Site
 
 from apps.events.models import EventRegistration
 from apps.federation.models import ExternalEvent, FederatedClub
@@ -186,6 +186,16 @@ class PageFactory(factory.django.DjangoModelFactory):
     def _create(cls, model_class, *args, parent=None, **kwargs):
         parent = parent or Page.objects.filter(depth=2).first()
         return parent.add_child(instance=model_class(*args, **kwargs))
+
+
+def translate(page, language):
+    """Publish the version of *page* in *language*, like a copy made by code."""
+    locale = Locale.objects.get_or_create(language_code=language)[0]
+    translation = page.copy_for_translation(locale, copy_parents=True)
+    translation.save_revision().publish()
+    Site.clear_site_root_paths_cache()  # the home page of a new language
+    translation.refresh_from_db()
+    return translation
 
 
 class ContactPageFactory(PageFactory):

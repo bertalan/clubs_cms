@@ -38,32 +38,32 @@
             <section class="page-my-events__year-group" aria-labelledby="year-{{ year }}">
                 <h2 id="year-{{ year }}" class="page-my-events__year-title">{{ year }}</h2>
                 <ul class="page-my-events__list" role="list">
-                    {% for fav in year_favorites %}
+                    {% for event in year_favorites %}
                     <li class="page-my-events__item">
-                        <article class="page-my-events__card page-my-events__card--past" aria-labelledby="event-{{ fav.event.pk }}">
+                        <article class="page-my-events__card page-my-events__card--past" aria-labelledby="event-{{ event.pk }}">
                             <header class="page-my-events__card-header">
-                                <h3 id="event-{{ fav.event.pk }}" class="page-my-events__card-title">
-                                    <a href="{{ fav.event.url }}" class="page-my-events__card-link">{{ fav.event.title }}</a>
+                                <h3 id="event-{{ event.pk }}" class="page-my-events__card-title">
+                                    <a href="{{ event.url }}" class="page-my-events__card-link">{{ event.title }}</a>
                                 </h3>
                             </header>
                             <div class="page-my-events__card-meta">
-                                <time class="page-my-events__card-date" datetime="{{ fav.event.start_date|date:'Y-m-d' }}">
+                                <time class="page-my-events__card-date" datetime="{{ event.start_date|date:'Y-m-d' }}">
                                     <svg class="page-my-events__meta-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                         <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
                                     </svg>
-                                    {{ fav.event.start_date }}
+                                    {{ event.start_date }}
                                 </time>
-                                {% if fav.event.location_name %}
+                                {% if event.location_name %}
                                 <span class="page-my-events__card-location">
                                     <svg class="page-my-events__meta-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
                                     </svg>
-                                    {{ fav.event.location_name }}
+                                    {{ event.location_name }}
                                 </span>
                                 {% endif %}
                             </div>
                             <footer class="page-my-events__card-actions">
-                                <form method="post" action="{% routablepageurl fav.event 'toggle_favorite' %}" class="page-my-events__action-form">
+                                <form method="post" action="{% routablepageurl event 'toggle_favorite' %}" class="page-my-events__action-form">
                                     {% csrf_token %}
                                     <button type="submit" class="page-my-events__btn page-my-events__btn--outline" aria-label="{% trans 'Remove from favorites' %}">
                                         <svg class="page-my-events__btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

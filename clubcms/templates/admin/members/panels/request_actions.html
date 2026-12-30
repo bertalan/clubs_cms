@@ -141,27 +141,23 @@
                         {% trans "Actions" %}
                     </h3>
                     <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
-                        <form method="post" action="{{ approve_url }}">
-                            {% csrf_token %}
-                            <button type="submit" class="button" style="background: var(--w-color-positive-100); border-color: var(--w-color-positive-100);">
-                                <svg class="icon icon-success" aria-hidden="true"><use href="#icon-success"></use></svg>
-                                {% trans "Approve & Issue Card" %}
-                            </button>
-                        </form>
+                        <button type="submit" form="request-approve" class="button" style="background: var(--w-color-positive-100); border-color: var(--w-color-positive-100);">
+                            <svg class="icon icon-success" aria-hidden="true"><use href="#icon-success"></use></svg>
+                            {% trans "Approve & Issue Card" %}
+                        </button>
                         
-                        <form method="post" action="{{ reject_url }}" style="display: flex; gap: 0.5rem; align-items: flex-end;">
-                            {% csrf_token %}
+                        <div style="display: flex; gap: 0.5rem; align-items: flex-end;">
                             <div>
                                 <label for="rejection_reason" style="display: block; font-size: 0.75rem; color: var(--w-color-text-label); margin-bottom: 0.25rem;">
                                     {% trans "Reason (optional)" %}
                                 </label>
-                                <input type="text" name="reason" id="rejection_reason" class="w-field__input" style="width: 200px;" placeholder="{% trans 'e.g., Duplicate request' %}">
+                                <input type="text" name="reason" form="request-reject" id="rejection_reason" class="w-field__input" style="width: 200px;" placeholder="{% trans 'e.g., Duplicate request' %}">
                             </div>
-                            <button type="submit" class="button" style="background: var(--w-color-critical-100); border-color: var(--w-color-critical-100);">
+                            <button type="submit" form="request-reject" class="button" style="background: var(--w-color-critical-100); border-color: var(--w-color-critical-100);">
                                 <svg class="icon icon-cross" aria-hidden="true"><use href="#icon-cross"></use></svg>
                                 {% trans "Reject" %}
                             </button>
-                        </form>
+                        </div>
                     </div>
                 </div>
             {% else %}

@@ -27,12 +27,12 @@
                 </tr>
                 <tr>
                     <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "Date" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ event.start_date|date:"d/m/Y H:i" }}</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ event.original.start_date|date:"d/m/Y H:i" }}</td>
                 </tr>
-                {% if event.end_date %}
+                {% if event.original.end_date %}
                 <tr>
                     <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "End" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ event.end_date|date:"d/m/Y H:i" }}</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ event.original.end_date|date:"d/m/Y H:i" }}</td>
                 </tr>
                 {% endif %}
                 {% if event.location_name %}

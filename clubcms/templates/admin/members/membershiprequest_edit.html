@@ -1,0 +1,8 @@
+{% extends "wagtailadmin/generic/edit.html" %}
+
+{% block main_content %}
+{{ block.super }}
+{# HTML allows no form inside the edit form: the buttons of the panels name these. #}
+<form id="request-approve" method="post" action="{% url 'members_approve_request' object.pk %}">{% csrf_token %}</form>
+<form id="request-reject" method="post" action="{% url 'members_reject_request' object.pk %}">{% csrf_token %}</form>
+{% endblock %}

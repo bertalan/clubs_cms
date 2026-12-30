@@ -18,7 +18,7 @@
             <div class="register-summary__item">
                 <span class="register-summary__icon" aria-hidden="true">&#128197;</span>
                 <span class="sr-only">{% trans "Date:" %} </span>
-                <span>{{ event.start_date }}{% if event.end_date %} &mdash; {{ event.end_date }}{% endif %}</span>
+                <span>{{ event.original.start_date }}{% if event.original.end_date %} &mdash; {{ event.original.end_date }}{% endif %}</span>
             </div>
             {% if event.location_name %}
             <div class="register-summary__item">
@@ -28,7 +28,7 @@
             </div>
             {% endif %}
         </div>
-        {% if event.max_attendees %}
+        {% if event.original.max_attendees %}
         <p>
             {% blocktrans with places=event.spots_remaining %}Places left: {{ places }}.{% endblocktrans %}
             {% trans "You, each guest and your passenger take one place each. A group larger than the places left goes on the waiting list and pays nothing for now." %}
@@ -172,7 +172,7 @@
                 <dt>{% trans "Event" %}</dt>
                 <dd>{{ event.title }}</dd>
                 <dt>{% trans "Date" %}</dt>
-                <dd>{{ event.start_date|date:"l d M Y, H:i" }}</dd>
+                <dd>{{ event.original.start_date|date:"l d M Y, H:i" }}</dd>
                 {% if pricing.final_price > 0 %}
                 <dt>{% trans "Price per person" %}</dt>
                 <dd>&euro; <span id="review-per-person">{{ pricing.final_price|floatformat:2 }}</span></dd>

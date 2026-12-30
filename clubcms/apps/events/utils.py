@@ -6,14 +6,19 @@ waitlist promotion logic, and EventsAreaPage URL resolution.
 """
 
 import logging
+from collections import defaultdict
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.utils.formats import number_format
+from django.utils.translation import get_language, override
 from django.utils.translation import gettext_lazy as _
-from django.utils.translation import override
+from wagtail.coreutils import get_supported_content_language_variant
+
+from apps.core.page_access import visible_pages
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +52,65 @@ def events_area_url(route_name, args=None):
             )
         return page.url + page.reverse_subpage(route_name)
     return "/"
+
+
+# ---------------------------------------------------------------------------
+# The language versions of an event
+# ---------------------------------------------------------------------------
+
+
+def original_version(pages):
+    """
+    Choose the original among the language versions of one event, or None.
+
+    It is the page that wagtail-localize translated into the others. Copies made by
+    code have no record: the default language is then the original, or the oldest page.
+    """
+    pages = list(pages.select_related("locale").order_by("pk"))
+    if len(pages) < 2:
+        return pages[0] if pages else None
+
+    from wagtail_localize.models import Translation
+
+    translated = set(
+        Translation.objects.filter(source__object=pages[0].translation_key).values_list(
+            "target_locale", flat=True
+        )
+    )
+    pages = [page for page in pages if page.locale_id not in translated] or pages
+    default = get_supported_content_language_variant(settings.LANGUAGE_CODE)
+    return next((p for p in pages if p.locale.language_code == default), pages[0])
+
+
+def one_per_event(pages, language=None):
+    """
+    Return one page for each event of the queryset, in the same order.
+
+    The version in *language* or, without one, the original among those in *pages*.
+    """
+    pages = list(pages.select_related("locale"))
+    events = defaultdict(list)
+    for page in pages:
+        events[page.translation_key].append(page)
+
+    chosen = set()
+    for versions in events.values():
+        pks = [page.pk for page in versions if page.locale.language_code == language]
+        if len(versions) > 1 and not pks:
+            all_versions = type(versions[0]).objects.filter(pk__in=[p.pk for p in versions])
+            pks = [original_version(all_versions).pk]
+        chosen.add(pks[0] if pks else versions[0].pk)
+    return [page for page in pages if page.pk in chosen]
+
+
+def favorite_events(user, request):
+    """The events the user saved, from any language, that the request can open."""
+    from apps.events.models import EventFavorite
+    from apps.website.models.pages import EventDetailPage
+
+    saved = EventFavorite.objects.filter(user=user).values("event__translation_key")
+    pages = EventDetailPage.objects.filter(translation_key__in=saved).order_by("start_date")
+    return one_per_event(visible_pages(pages, request), get_language())
 
 
 # ---------------------------------------------------------------------------
@@ -127,6 +191,8 @@ def calculate_price(event_page, user=None):
     do not add up: the higher one applies.  The member discount is added to
     it.  Discounts are capped at 100%.
 
+    The price is the same in every language: the one of the original version.
+
     Returns a dict with:
         - base_fee: Decimal
         - tier: PricingTier or None (also None when the early bird wins)
@@ -138,6 +204,7 @@ def calculate_price(event_page, user=None):
         - member_price: Decimal, what a member without a better plan pays
         - passenger_price: Decimal
     """
+    event_page = event_page.original
     base_fee = Decimal(str(event_page.base_fee or 0))
 
     tier = calculate_current_tier(event_page)
@@ -254,15 +321,17 @@ def _format_dt(dt):
 
 def _build_vevent(event, lines):
     """Append a VEVENT block to *lines* for a single event."""
+    # The same event for the calendar apps, from any language.
+    original = event.original
     lines.append("BEGIN:VEVENT")
-    lines.append(f"UID:event-{event.pk}@clubcms")
-    lines.append(f"DTSTART:{_format_dt(event.start_date)}")
+    lines.append(f"UID:event-{original.pk}@clubcms")
+    lines.append(f"DTSTART:{_format_dt(original.start_date)}")
 
-    if event.end_date:
-        lines.append(f"DTEND:{_format_dt(event.end_date)}")
+    if original.end_date:
+        lines.append(f"DTEND:{_format_dt(original.end_date)}")
     else:
         # Fallback: 2-hour duration so calendar apps don't show 0-length events
-        fallback_end = event.start_date + timedelta(hours=2)
+        fallback_end = original.start_date + timedelta(hours=2)
         lines.append(f"DTEND:{_format_dt(fallback_end)}")
 
     lines.append(f"SUMMARY:{_escape_ics(event.title)}")
@@ -389,12 +458,15 @@ def lock_event(event_page):
     Lock the event until the transaction ends and return it as it is stored now.
 
     Who gives seats takes this lock before counting them: otherwise two requests
-    at the same time could give the same seat.
+    at the same time could give the same seat. It holds every language version, and
+    returns the original one.
     """
     from apps.website.models.pages import EventDetailPage
 
-    return EventDetailPage.objects.select_for_update(of=("self",), no_key=True).get(
-        pk=event_page.pk
+    return original_version(
+        EventDetailPage.objects.select_for_update(of=("self",), no_key=True).filter(
+            translation_key=event_page.translation_key
+        )
     )
 
 
@@ -416,7 +488,7 @@ def promote_from_waitlist(event_page):
         if not limit:
             return promoted
 
-        registrations = EventRegistration.objects.filter(event=event_page)
+        registrations = EventRegistration.objects.of_event(event_page)
         free = limit - registrations.holding_seats().seats()
         waiting = registrations.filter(status="waitlist").order_by("registered_at", "pk")
         for registration in waiting.select_for_update():

@@ -11747,6 +11747,20 @@ msgstr[1] ""
 msgid "If you choose new files, they replace the ones on hold."
 msgstr "Wenn Sie neue Dateien auswählen, ersetzen sie die wartenden."
 
+#: templates/admin/website/panels/original_event.html:3
+msgid ""
+"Dates, places and prices are the same in every language of this event. The "
+"site takes them from the original page, so change them there."
+msgstr ""
+"Termine, Plätze und Preise sind in allen Sprachen dieser Veranstaltung "
+"gleich. Die Website übernimmt sie von der Originalseite. Ändern Sie sie "
+"dort."
+
+#: templates/admin/website/panels/original_event.html:4
+#, python-format
+msgid "Original page: %(title)s (%(language)s)"
+msgstr "Originalseite: %(title)s (%(language)s)"
+
 #~ msgid ""
 #~ "Used on the newsletter subscribe and unsubscribe forms. Honeypot needs no "
 #~ "keys."

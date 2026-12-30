@@ -1,0 +1,11 @@
+{% extends "wagtailadmin/generic/edit.html" %}
+
+{% block main_content %}
+{{ block.super }}
+{# HTML allows no form inside the edit form: the buttons of the panels name these. #}
+<form id="card-issue" method="post" action="{% url 'members_issue_card' object.pk %}">{% csrf_token %}</form>
+<form id="card-renew" method="post" action="{% url 'members_renew_card' object.pk %}">{% csrf_token %}</form>
+<form id="card-suspend" method="post" action="{% url 'members_suspend_card' object.pk %}">{% csrf_token %}</form>
+<form id="card-reactivate" method="post" action="{% url 'members_reactivate_card' object.pk %}">{% csrf_token %}</form>
+<form id="card-terminate" method="post" action="{% url 'members_terminate_card' object.pk %}">{% csrf_token %}</form>
+{% endblock %}

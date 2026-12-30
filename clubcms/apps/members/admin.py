@@ -22,6 +22,7 @@ class ClubUserViewSet(ModelViewSet):
     """
 
     model = ClubUser
+    edit_template_name = "admin/members/clubuser_edit.html"
     icon = "user"
     menu_label = _("Members")
     menu_order = 200
@@ -149,6 +150,7 @@ class MembershipRequestViewSet(ModelViewSet):
     """
 
     model = MembershipRequest
+    edit_template_name = "admin/members/membershiprequest_edit.html"
     icon = "form"
     menu_label = _("Membership Requests")
     menu_order = 210
