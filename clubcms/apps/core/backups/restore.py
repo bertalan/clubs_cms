@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from django.contrib.contenttypes.models import ContentType
 from django.core.management import call_command
 
-from apps.core.backups import database, files, recovery_key
+from apps.core.backups import database, files, installation, recovery_key
 from apps.core.backups.deadline import Deadline
 from apps.core.backups.destinations.local import disk_errors
 from apps.core.backups.engine import SPARE, fetch_database, work_folder
@@ -81,17 +81,16 @@ def apply(store, plan, using="default", on_step=lambda step: None):
 
 def finish(key=None, destination=None, using="default"):
     """
-    Bring the database to this version of the code, and stop the automatic copies: this may
-    be only a test, and it has the keys of the real site.
+    Bring the database to this version of the code, and stop the copies until a superuser
+    says that this is the real site: it may be a test, and it has the keys of the real one.
 
     The keys that somebody has just typed are saved again, because this server may have
     another SECRET_KEY.
     """
+    installation.pause()
     ContentType.objects.clear_cache()
     call_command("migrate", interactive=False, verbosity=0, database=using)
     settings, _created = BackupSettings.objects.using(using).get_or_create(pk=1)
-    settings.frequency = BackupSettings.Frequency.OFF
-    settings.paused_by_restore = True
     settings.failing_since, settings.failure_told = None, False
     if key:
         settings.recovery_key, settings.new_recovery_key = recovery_key.show(key), ""

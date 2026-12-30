@@ -32,7 +32,7 @@
                         {% if run.size is not None %}{{ run.size|filesizeformat }}<br>
                         <small>{% blocktrans trimmed with sent=run.sent|filesizeformat %}{{ sent }} new{% endblocktrans %}</small>{% else %}<span aria-hidden="true">–</span><span class="w-sr-only">{% trans "none" context "size" %}</span>{% endif %}
                     </td>
-                    <td class="backups__place">{% if run.destination == "local" %}{% trans "This server" %}{% else %}{{ run.place }}{% if run.key_name %}<br><small>{% blocktrans trimmed with name=run.key_name %}key {{ name }}{% endblocktrans %}</small>{% endif %}{% endif %}</td>
+                    <td class="backups__place">{% if run.destination == "local" %}{% if run.installation == this_installation %}{% trans "This server" %}{% else %}{% trans "Its own disk" %}{% endif %}{% else %}{{ run.place }}{% if run.key_name %}<br><small>{% blocktrans trimmed with name=run.key_name %}key {{ name }}{% endblocktrans %}</small>{% endif %}{% endif %}{% if run.installation != this_installation %}<br><small>{% trans "made by another server" %}</small>{% endif %}</td>
                     <td>{% if run.checked_at %}{{ run.checked_at|date:"SHORT_DATE_FORMAT" }}{% else %}<span aria-hidden="true">–</span><span class="w-sr-only">{% trans "never" context "check" %}</span>{% endif %}</td>
                 </tr>
                 {% endfor %}

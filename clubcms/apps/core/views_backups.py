@@ -15,15 +15,24 @@ from wagtail.admin import messages
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.log_actions import log
 
-from apps.core.backups import alerts, jobs, places, recovery_key
-from apps.core.backups.forms import BackupSettingsForm, ConfirmKeyForm
+from apps.core.backups import alerts, installation, jobs, places, recovery_key
+from apps.core.backups.forms import BackupSettingsForm, ConfirmKeyForm, EndPauseForm
 from apps.core.backups.models import BackupRun, BackupSettings, Destination
 from apps.core.backups.problems import BackupError, Problem
 from apps.core.secret_field import Secret, is_unreadable
 
 INDEX = "backups"
 KEY_ACTION = "backups.recovery_key"
+END_PAUSE_ACTION = "backups.end_pause"
 ROWS = 15
+
+
+def _below_the_index(view):
+    return [
+        *view.breadcrumbs_items,
+        {"url": reverse_lazy(INDEX), "label": gettext_lazy("Backups")},
+        {"url": "", "label": view.page_title},
+    ]
 
 
 class ForSuperusers:
@@ -102,6 +111,8 @@ class BackupsView(ForSuperusers, WagtailAdminTemplateMixin, FormView):
             last_good=alerts.last_good_copy(settings),
             last_run=BackupRun.objects.exclude(state__in=BackupRun.ACTIVE).first(),
             is_overdue=alerts.is_overdue(settings),
+            is_paused=installation.is_paused(),
+            this_installation=places.place_of(settings)["installation"],
             worker_is_silent=alerts.worker_is_silent(),
             other_places=_other_places(settings).count(),
             unreadable=is_unreadable(settings.s3_secret) or is_unreadable(settings.recovery_key),
@@ -132,7 +143,60 @@ class StartBackupView(ForSuperusers, View):
             jobs.start(request.user)
         except jobs.AlreadyRunning:
             messages.error(request, _("A copy is already waiting or at work."))
+        except jobs.Paused:
+            messages.error(
+                request,
+                _(
+                    "This site comes from a copy: it makes no copies until you say that it is the "
+                    "real one."
+                ),
+            )
         return redirect(INDEX)
+
+
+class EndPauseView(ForSuperusers, WagtailAdminTemplateMixin, FormView):
+    """The question after a restore. A test must not go on with the copies of the real site."""
+
+    template_name = "core/admin/backup_end_pause.html"
+    page_title = gettext_lazy("Is this the real site?")
+    header_icon = "help"
+    form_class = EndPauseForm
+    success_url = reverse_lazy(INDEX)
+
+    def get_breadcrumbs_items(self):
+        return _below_the_index(self)
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_superuser and not installation.is_paused():
+            return redirect(INDEX)
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        form.fields["is_real"].widget.attrs["autofocus"] = True
+        return super().form_invalid(form)
+
+    def form_valid(self, form):
+        settings = BackupSettings.load()
+        # The wait for the next copy begins now.
+        settings.active_since = timezone.now()
+        settings.save(update_fields=["active_since"])
+        installation.end_pause()
+        log(instance=settings, action=END_PAUSE_ACTION, user=self.request.user)
+        messages.success(self.request, _("The site can make copies again."))
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        settings = BackupSettings.load()
+        copies = BackupRun.objects.filter(state=BackupRun.State.DONE, deleted_at=None)
+        elsewhere = copies.exclude(installation=installation.name())
+        return super().get_context_data(
+            backup_settings=settings,
+            is_off=settings.frequency == BackupSettings.Frequency.OFF,
+            made_here=copies.filter(installation=installation.name()).exists(),
+            made_elsewhere=elsewhere.exists(),
+            folders=sorted({run.folder for run in elsewhere.filter(destination=Destination.S3)}),
+            **kwargs,
+        )
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -144,11 +208,7 @@ class NewKeyView(ForSuperusers, WagtailAdminTemplateMixin, TemplateView):
     header_icon = "key"
 
     def get_breadcrumbs_items(self):
-        return [
-            *self.breadcrumbs_items,
-            {"url": reverse_lazy(INDEX), "label": gettext_lazy("Backups")},
-            {"url": "", "label": self.page_title},
-        ]
+        return _below_the_index(self)
 
     def get(self, request, *args, **kwargs):
         return redirect(INDEX)
@@ -174,7 +234,9 @@ class ConfirmKeyView(ForSuperusers, WagtailAdminTemplateMixin, FormView):
     header_icon = "key"
     form_class = ConfirmKeyForm
     success_url = reverse_lazy(INDEX)
-    get_breadcrumbs_items = NewKeyView.get_breadcrumbs_items
+
+    def get_breadcrumbs_items(self):
+        return _below_the_index(self)
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_superuser and not BackupSettings.load().new_recovery_key:

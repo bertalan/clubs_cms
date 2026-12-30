@@ -134,8 +134,18 @@ class BackupSettingsForm(forms.ModelForm):
         if {"destination", "frequency"} & set(self.changed_data):
             # The wait for the next copy begins now.
             settings.active_since = timezone.now()
-        settings.paused_by_restore = False
         return super().save(commit)
+
+
+class EndPauseForm(forms.Form):
+    bound_field_class = LinkedField
+
+    is_real = forms.BooleanField(
+        label=_("This is the real site, not a test"),
+        error_messages={
+            "required": _("Tick the box if this is the real site. If it is not, go back.")
+        },
+    )
 
 
 class ConfirmKeyForm(forms.Form):

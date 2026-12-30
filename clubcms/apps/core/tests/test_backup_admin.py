@@ -10,7 +10,7 @@ from django.utils import timezone
 from django_q.models import OrmQ, Schedule
 from wagtail.models import ModelLogEntry
 
-from apps.core.backups import jobs, recovery_key
+from apps.core.backups import installation, jobs, recovery_key
 from apps.core.backups.models import BackupRun, BackupSettings, Destination
 from apps.core.backups.problems import Problem
 from apps.core.tests.backup_fixtures import (  # noqa: F401
@@ -21,7 +21,9 @@ from apps.factories import ClubUserFactory
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("site", "quick_dump")]
 
-ADDRESSES = ["backups", "backups_start", "backups_new_key", "backups_confirm_key"]
+ADDRESSES = [
+    "backups", "backups_start", "backups_end_pause", "backups_new_key", "backups_confirm_key",
+]
 KEY = re.compile(r"(?:[A-Z2-7]{4}-){8}[A-Z2-7]{4}")
 
 
@@ -69,6 +71,7 @@ def words(html):
 @pytest.mark.parametrize("address", ADDRESSES)
 @pytest.mark.parametrize("method", ["get", "post"])
 def test_only_superusers_enter(client, address, method):
+    installation.pause()
     change(new_recovery_key=recovery_key.show(RECOVERY_KEY))
     before = vars(BackupSettings.load())
     staff = ClubUserFactory(username="staff", is_staff=True)
@@ -85,7 +88,7 @@ def test_only_superusers_enter(client, address, method):
     assert {k: v for k, v in after.items() if k != "_state"} == {
         k: v for k, v in before.items() if k != "_state"
     }
-    assert not OrmQ.objects.exists()
+    assert not OrmQ.objects.exists() and installation.is_paused()
 
 
 def test_the_menu_shows_it_to_superusers_only(client, owner):
@@ -349,7 +352,6 @@ def test_the_page_warns_when_the_worker_is_not_there(admin):
     ("changes", "text"),
     [
         ({"frequency": "off"}, "The automatic copies are off"),
-        ({"frequency": "off", "paused_by_restore": True}, "This site comes from a copy"),
         ({"active_since": timezone.now() - timedelta(days=60)}, "have missed their time"),
     ],
 )
@@ -361,12 +363,73 @@ def test_the_page_warns_when_no_copy_is_coming(admin, changes, text):
     assert text in words(page(admin))
 
 
-def test_a_save_ends_the_pause_after_a_restore(admin):
-    change(frequency="off", paused_by_restore=True)
+# ── The pause after a restore ──────────────────────────────────────────────
 
-    admin.post(reverse("backups"), values(frequency="weekly"))
 
-    assert not BackupSettings.load().paused_by_restore
+@pytest.fixture()
+def paused(admin):
+    installation.pause()
+    return admin
+
+
+def test_a_restored_site_makes_no_copy_until_somebody_answers(paused):
+    BackupRun.objects.create(state="done", destination="local", copy_id="x", size=1, sent=1)
+    html = page(paused)
+    assert "This site comes from a copy" in html
+    assert reverse("backups_end_pause") in html and reverse("backups_start") not in html
+
+    response = paused.post(reverse("backups_start"), follow=True)
+
+    assert "it makes no copies until" in words(response.content.decode())
+    # A new choice of the place or of the days is not an answer.
+    paused.post(reverse("backups"), values(frequency="daily"))
+    assert BackupSettings.load().frequency == "daily"
+    assert installation.is_paused()
+    assert not OrmQ.objects.exists()
+
+
+def test_the_question_says_who_should_answer_yes(paused):
+    made = {"state": "done", "copy_id": "x", "size": 1, "sent": 1}
+    here, there = installation.name(), "site-0123456789ab"
+    text = words(paused.get(reverse("backups_end_pause")).content.decode())
+    assert "Only the real site should make copies" in text
+    assert "This server never deletes them" in text and "Every week" in text
+    assert "go on as before" not in text
+
+    # A restore on the same server.
+    BackupRun.objects.create(**made, destination="local", installation=here)
+    text = words(paused.get(reverse("backups_end_pause")).content.decode())
+    assert "go on as before" in text and "never deletes them" not in text
+
+    # After a move the person finds here what to delete.
+    BackupRun.objects.create(
+        **made, destination="s3", place="s3.example.com/bucket", key_name="ab12", installation=there
+    )
+    change(frequency="off")
+    text = words(paused.get(reverse("backups_end_pause")).content.decode())
+    assert f"s3.example.com/bucket/ab12/{there}" in text
+    assert "The automatic copies stay off" in text and "Every week" not in text
+
+
+def test_only_the_answer_ends_the_pause(paused):
+    change(active_since=timezone.now() - timedelta(days=90))
+    response = paused.post(reverse("backups_end_pause"), {})
+    assert response.context["form"].errors and installation.is_paused()
+    assert 'href="#id_is_real"' in response.content.decode()
+
+    response = paused.post(reverse("backups_end_pause"), {"is_real": "on"}, follow=True)
+
+    assert not installation.is_paused()
+    html = response.content.decode()
+    assert reverse("backups_start") in html and "have missed their time" not in words(html)
+    assert ModelLogEntry.objects.filter(action="backups.end_pause").count() == 1
+    jobs.nightly()
+    assert BackupRun.objects.count() == 1
+
+
+def test_there_is_no_question_without_a_restore(admin):
+    response = admin.get(reverse("backups_end_pause"))
+    assert response.url == reverse("backups")
 
 
 @pytest.mark.parametrize(
@@ -374,7 +437,6 @@ def test_a_save_ends_the_pause_after_a_restore(admin):
     [
         ({"failing_since": timezone.now()}, "No copy has worked since"),
         ({"active_since": timezone.now() - timedelta(days=60)}, "older than it should be"),
-        ({"frequency": "off", "paused_by_restore": True}, "This site comes from a copy"),
     ],
 )
 def test_the_home_page_tells_superusers_only(client, owner, changes, text):
@@ -387,6 +449,7 @@ def test_the_home_page_tells_superusers_only(client, owner, changes, text):
 
     assert "The backups of the site need you" not in home(owner)
     change(**changes)
-
     assert text in home(owner)
+    installation.pause()
+    assert "This site comes from a copy" in home(owner)
     assert "The backups of the site need you" not in home(staff)

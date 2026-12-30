@@ -97,8 +97,7 @@ def test_a_restore_keeps_a_way_back(old, site):  # noqa: F811
 
     assert names(old) == ["rider1", "rider2"]
     assert on_disk(site) == FILES
-    settings = BackupSettings.objects.using(old).get()
-    assert (settings.frequency, settings.paused_by_restore) == ("off", True)
+    assert installation.is_paused()
     assert not BackupRun.objects.using(old).filter(state="running").exists()
 
     (safety,) = places.safety_store().copies()

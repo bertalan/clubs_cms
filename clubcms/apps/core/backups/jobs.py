@@ -14,7 +14,7 @@ from django.utils import timezone
 from django_q.models import OrmQ
 from django_q.tasks import async_task
 
-from apps.core.backups import alerts, cleaning, engine, places
+from apps.core.backups import alerts, cleaning, engine, installation, places
 from apps.core.backups.deadline import Deadline
 from apps.core.backups.models import BackupRun, BackupSettings, Destination
 from apps.core.backups.problems import BackupError, Problem
@@ -39,11 +39,17 @@ class AlreadyRunning(Exception):
     """A copy is waiting or running."""
 
 
+class Paused(Exception):
+    """The site comes from a copy, and nobody has said yet that it is the real one."""
+
+
 # ── Starting ───────────────────────────────────────────────────────────────
 
 
 def start(user=None):
-    """Queue a copy for the worker. Raise ``AlreadyRunning`` if there is one."""
+    """Queue a copy for the worker. Raise ``AlreadyRunning`` or ``Paused`` if it may not start."""
+    if installation.is_paused():
+        raise Paused
     settings = BackupSettings.load()
     close_interrupted(settings)
     with one_at_a_time(BACKUP_START):
@@ -79,6 +85,8 @@ def close_interrupted(settings):
 
 def nightly():
     """The periodic job: start what is due."""
+    if installation.is_paused():
+        return
     settings = BackupSettings.load()
     close_interrupted(settings)
     if copy_is_due(settings):
@@ -124,7 +132,7 @@ def check_is_due(settings):
 def run(run_id):
     """The job of the worker. The queue can deliver it twice: only the first one works."""
     with if_free(BACKUP_RUN) as mine:
-        if not mine or not _claim(run_id):
+        if not mine or installation.is_paused() or not _claim(run_id):
             return "nothing to do"
         settings = BackupSettings.load()
         run_ = BackupRun.objects.get(pk=run_id)
@@ -255,7 +263,7 @@ def check():
     """The job of the worker for the nights without a copy."""
     with if_free(BACKUP_RUN) as mine:
         settings = BackupSettings.load()
-        if not mine or not check_is_due(settings):
+        if not mine or installation.is_paused() or not check_is_due(settings):
             return "nothing to do"
         return _check(settings)
 

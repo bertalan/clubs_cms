@@ -31,11 +31,12 @@
 </div>
 {% endif %}
 
-{% if backup_settings.paused_by_restore %}
+{% if is_paused %}
 <div class="help-block help-warning">
     {% icon name="warning" %}
-    <p><strong>{% trans "This site comes from a copy, so the automatic copies are off." %}</strong>
-    {% trans "If this is the real site and not a test, choose how often below and save." %}</p>
+    <p><strong>{% trans "This site comes from a copy, so it makes no copies for now." %}</strong>
+    {% trans "Only the real site should make them. If this is a test, leave it so." %}</p>
+    <p><a href="{% url 'backups_end_pause' %}">{% trans "This is the real site: start the copies again" %}</a></p>
 </div>
 {% elif is_off %}
 <div class="help-block help-warning">
@@ -77,7 +78,7 @@
         {{ number }} copies are in another place, or were made with an earlier key.
     {% endblocktrans %}
     {% blocktrans trimmed with keep=backup_settings.keep %}
-        When there are {{ keep }} good copies in the cloud, the site deletes the ones on the server and the ones of an earlier key. It does not touch the ones in another bucket: delete those yourself at the service.
+        When there are {{ keep }} good copies in the cloud, the site deletes the ones on the server and the ones of an earlier key. It never touches the ones in another bucket or the ones that another server made: delete those yourself at the service.
     {% endblocktrans %}</p>
 </div>
 {% endif %}

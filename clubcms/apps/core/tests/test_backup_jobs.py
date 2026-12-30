@@ -356,6 +356,29 @@ def test_the_copies_in_the_cloud_stay_when_the_new_ones_are_on_the_server(in_the
     assert set(service.files) == before
 
 
+def test_a_restored_site_does_nothing_by_itself(admins, mailoutbox):
+    copy()
+    waiting = jobs.start()
+    OrmQ.objects.all().delete()
+    before = (places.local_store().copies(), BackupRun.objects.count())
+    change(last_check=None, active_since=timezone.now() - timedelta(days=90))
+    BackupRun.objects.filter(state=State.DONE).update(created_at=timezone.now() - timedelta(days=90))
+
+    installation.pause()
+
+    with pytest.raises(jobs.Paused):
+        jobs.start(admins)
+    jobs.nightly()
+    assert jobs.run(waiting.pk) == jobs.check() == "nothing to do"
+    assert not alerts.is_overdue(BackupSettings.load())
+    assert (places.local_store().copies(), BackupRun.objects.count()) == before
+    assert not OrmQ.objects.exists() and mailoutbox == []
+
+    installation.end_pause()
+    waiting.delete()
+    assert copy().is_good
+
+
 # ── Two sites with the same keys ───────────────────────────────────────────
 
 

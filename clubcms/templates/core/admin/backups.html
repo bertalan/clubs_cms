@@ -27,7 +27,7 @@
             {% include "core/admin/backups_status.html" %}
         </div>
         <div id="backups-start">
-            {% if not active %}
+            {% if not active and not is_paused %}
             <form action="{% url 'backups_start' %}" method="post">
                 {% csrf_token %}
                 <button type="submit" class="button">{% trans "Make a copy now" %}</button>

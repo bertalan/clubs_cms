@@ -192,14 +192,14 @@ class BackupProblemsPanel(Component):
     def get_context_data(self, parent_context):
         if not parent_context["request"].user.is_superuser:
             return {}
-        from apps.core.backups import alerts
+        from apps.core.backups import alerts, installation
         from apps.core.backups.models import BackupSettings
 
         settings = BackupSettings.load()
         return {
             "failing_since": settings.failing_since,
             "is_overdue": alerts.is_overdue(settings),
-            "is_paused": settings.paused_by_restore,
+            "is_paused": installation.is_paused(),
         }
 
 
@@ -215,6 +215,7 @@ def register_backups_urls():
     return [
         path("backups/", views.BackupsView.as_view(), name="backups"),
         path("backups/start/", views.StartBackupView.as_view(), name="backups_start"),
+        path("backups/real-site/", views.EndPauseView.as_view(), name="backups_end_pause"),
         path("backups/key/", views.NewKeyView.as_view(), name="backups_new_key"),
         path("backups/key/confirm/", views.ConfirmKeyView.as_view(), name="backups_confirm_key"),
     ]
@@ -231,6 +232,10 @@ def register_backups_menu_item():
 def register_backups_log(actions):
     actions.register_action(
         "backups.recovery_key", _("Change the recovery key"), _("New recovery key of the backups")
+    )
+    actions.register_action(
+        "backups.end_pause", _("Start the backups again after a restore"),
+        _("The backups can start again after a restore"),
     )
 
 

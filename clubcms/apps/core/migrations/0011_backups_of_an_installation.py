@@ -8,6 +8,10 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.RemoveField(
+            model_name='backupsettings',
+            name='paused_by_restore',
+        ),
         migrations.AddField(
             model_name='backuprun',
             name='installation',

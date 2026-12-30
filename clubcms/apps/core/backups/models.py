@@ -82,8 +82,6 @@ class BackupSettings(models.Model):
     last_check = models.DateTimeField(null=True, blank=True, editable=False)
     # Names at the destination. The next copy sends them again.
     damaged_files = models.JSONField(default=list, editable=False)
-    # A restored site may be only a test: it must not touch the copies of the real one.
-    paused_by_restore = models.BooleanField(default=False, editable=False)
     failing_since = models.DateTimeField(null=True, blank=True, editable=False)
     failure_told = models.BooleanField(default=False, editable=False)
 
@@ -156,6 +154,11 @@ class BackupRun(models.Model):
 
     def __str__(self):
         return self.copy_id or f"{self.created_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def folder(self):
+        """Where a person finds it at the service."""
+        return "/".join(filter(None, [self.place, self.key_name, self.installation]))
 
     @property
     def is_active(self):

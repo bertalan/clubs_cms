@@ -4,7 +4,7 @@
     {% icon name="warning" %}
     <p><strong>{% trans "The backups of the site need you" %}</strong></p>
     {% if is_paused %}
-    <p>{% trans "This site comes from a copy, so the automatic copies are off." %}</p>
+    <p>{% trans "This site comes from a copy, so it makes no copies for now." %}</p>
     {% elif failing_since %}
     <p>{% blocktrans trimmed with moment=failing_since|date:"SHORT_DATETIME_FORMAT" %}
         No copy has worked since {{ moment }}.

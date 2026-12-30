@@ -12,6 +12,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
 from apps.core.administrators import email_administrators
+from apps.core.backups import installation
 from apps.core.backups.models import BackupRun, BackupSettings
 from apps.core.backups.places import place_of
 
@@ -39,7 +40,7 @@ def last_good_copy(settings):
 
 
 def is_overdue(settings):
-    if settings.frequency == Frequency.OFF:
+    if settings.frequency == Frequency.OFF or installation.is_paused():
         return False
     last = last_good_copy(settings)
     since = max(settings.active_since, last.created_at) if last else settings.active_since
