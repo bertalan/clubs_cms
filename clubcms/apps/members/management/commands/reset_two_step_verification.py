@@ -48,5 +48,5 @@ class Command(BaseCommand):
         self.stdout.write(
             "The person gets an email about it."
             if sent
-            else "The email to the person did not leave: tell them yourself."
+            else "The email could not be sent: tell them yourself."
         )

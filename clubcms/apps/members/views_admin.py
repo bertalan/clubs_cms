@@ -42,6 +42,6 @@ class ResetTwoStepView(WagtailAdminTemplateMixin, TemplateView):
         else:
             messages.warning(
                 request,
-                _("Two-step verification of %(name)s was reset, but the email did not leave: tell the person yourself.") % name,
+                _("Two-step verification of %(name)s was reset, but the email could not be sent: tell the person yourself.") % name,
             )
         return redirect("clubusers:edit", self.person.pk)

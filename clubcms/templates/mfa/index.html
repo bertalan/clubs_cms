@@ -14,7 +14,7 @@
 <p class="two-step__notice">{{ two_step.against }}</p>
 {% elif two_step.is_required and not two_step.is_on %}
 <p class="two-step__notice">
-    {% trans "Your account can enter the admin area, so it needs the second step. Choose an app or a passkey, then you go on to the page that you asked for." %}
+    {% trans "Your account can enter the admin area, so it needs the second step. Choose an app or a passkey, then you continue to the page that you asked for." %}
 </p>
 {% endif %}
 
@@ -52,6 +52,6 @@
 {% endif %}
 
 {% if two_step.is_on and two_step.next %}
-<p class="two-step__next"><a href="{{ two_step.next }}" class="btn btn-primary btn-block">{% trans "Go on" %}</a></p>
+<p class="two-step__next"><a href="{{ two_step.next }}" class="btn btn-primary btn-block">{% trans "Continue" %}</a></p>
 {% endif %}
 {% endblock %}

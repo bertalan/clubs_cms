@@ -20,7 +20,7 @@
 </div>
 {% url "mfa_index" as two_step_index %}
 <p class="two-step__next">
-    <a href="{{ two_step.next|default:two_step_index }}" class="btn btn-primary btn-block">{% trans "I have saved them, go on" %}</a>
+    <a href="{{ two_step.next|default:two_step_index }}" class="btn btn-primary btn-block">{% trans "I have saved them, continue" %}</a>
 </p>
 {% else %}
 <p>
