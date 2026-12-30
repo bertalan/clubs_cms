@@ -4,7 +4,7 @@ slug    = "terra"
 version = "1.0.0"
 author  = "ClubCMS"
 license = "MIT"
-modes = ["light"]
+modes = ["light", "dark"]
 
 [label]
 en = "Terra"
@@ -45,11 +45,11 @@ on-brand       = "#FFFFFF"
 action         = "#4A7C59"
 on-action      = "#FFFFFF"
 action-hover   = "{brand}"
-link           = "#4A7C59"
+link           = "#3C6E4C"
 link-hover     = "{brand}"
 accent         = "#F2C94C"
-accent-text    = "#F2C94C"
-focus          = "#F2C94C"
+accent-text    = "#AB4201"
+focus          = "#AB4201"
 success-bg     = "#E8F2E8"
 success-fg     = "#1A4A1A"
 success-border = "#4A7C59"
@@ -65,9 +65,50 @@ info-border    = "#4A7C59"
 nav-fg         = "#E0E2E0"
 nav-fg-active  = "{accent}"
 footer-fg      = "#D5D8D5"
-footer-muted   = "#969D96"
+footer-muted   = "#9BA29B"
 footer-link    = "#C0C4C0"
 hero-overlay   = "#2D5016E0"
+
+[tokens.dark]
+bg              = "#1A1F1A"
+surface         = "#252D25"
+surface-muted   = "#202720"
+text            = "#E0DDD5"
+text-muted      = "#A8A393"
+heading         = "#E0DDD5"
+border          = "#FFFFFF33"
+brand           = "#2D3B2D"
+on-brand        = "#FFFFFF"
+action          = "#4A7C59"
+on-action       = "#FFFFFF"
+action-hover    = "#3C6E4C"
+on-action-hover = "#FFFFFF"
+link            = "#7FB891"
+link-hover      = "#B5DBC0"
+accent          = "#F2C94C"
+accent-text     = "#F2C94C"
+focus           = "#F2C94C"
+nav-bg          = "#2D3B2D"
+nav-fg          = "#E0E2E0"
+nav-fg-active   = "#F2C94C"
+nav-border      = "#2D3B2D"
+footer-bg       = "#121612"
+footer-fg       = "#D5D8D5"
+footer-muted    = "#9BA29B"
+footer-link     = "#C0C4C0"
+hero-overlay    = "#2D5016E0"
+success-bg      = "#2C3D2F"
+success-fg      = "#88C488"
+success-border  = "#4A7C59"
+warning-bg      = "#44442B"
+warning-fg      = "#E8C858"
+warning-border  = "#8A7530"
+error-bg        = "#453A2A"
+error-fg        = "#E8A880"
+error-border    = "#8A4020"
+info-bg         = "#2C3D2F"
+info-fg         = "#A0D0A8"
+info-border     = "#4A7C59"
 
 [scheme]
 brand  = "primary"
@@ -83,15 +124,3 @@ section-edge = "slant"
 [migration]
 stack      = "legacy"
 legacy_css = "css/themes/terra/main.css"
-# Contrast below the minimum today. The list can only get shorter.
-known_contrast = [
-  "light: link on bg",
-  "light: link on surface",
-  "light: accent-text on bg",
-  "light: accent-text on surface",
-  "light: accent-text on surface-muted",
-  "light: footer-muted on footer-bg",
-  "light: focus on bg",
-  "light: focus on surface",
-  "light: focus on surface-muted",
-]
