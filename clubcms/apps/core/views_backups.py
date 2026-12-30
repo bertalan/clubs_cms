@@ -135,9 +135,11 @@ def _name_of(settings):
 
 def _other_places(settings):
     """Without the old ones on this server, which have a list of their own."""
-    return _not_former(
-        BackupRun.objects.filter(state=BackupRun.State.DONE, deleted_at=None)
-    ).exclude(**places.place_of(settings))
+    here = places.place_of(settings)
+    if not here["installation"]:
+        return BackupRun.objects.none()  # the site cannot tell now
+    runs = BackupRun.objects.filter(state=BackupRun.State.DONE, deleted_at=None)
+    return _not_former(runs).exclude(**here)
 
 
 def _not_former(runs):

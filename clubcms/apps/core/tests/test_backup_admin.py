@@ -433,10 +433,16 @@ def test_only_the_answer_ends_the_pause(paused):
 
 def test_the_pages_open_when_the_folder_is_of_another_user(admin, out_of_reach):  # noqa: F811
     reason = "a command typed as root"
+    BackupRun.objects.create(
+        state="done", destination="local", installation="site-00112233aabb", copy_id="x",
+        size=1, sent=1,
+    )
     assert admin.get(reverse("wagtailadmin_home")).status_code == 200
     html = page(admin)
     question = admin.get(reverse("backups_end_pause"))
     assert question.status_code in (200, 302)
+    # The site does not know its name now, so it does not say that a copy is of somebody else.
+    assert "delete those yourself" not in words(html) and "Another server" not in words(html)
 
     if installation.is_out_of_reach():
         assert question.url == reverse("backups")
@@ -445,7 +451,7 @@ def test_the_pages_open_when_the_folder_is_of_another_user(admin, out_of_reach):
         assert reverse("backups_start") not in html
         response = admin.post(reverse("backups_start"), follow=True)
         assert reason in words(response.content.decode())
-        assert not BackupRun.objects.exists()
+        assert BackupRun.objects.count() == 1
     response = admin.post(reverse("backups_end_pause"), {"is_real": "on"})
     assert response.url == reverse("backups")
     response = admin.post(reverse("backups"), {**values(), "test": "1"}, follow=True)
