@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from io import StringIO
@@ -47,6 +47,7 @@ logger = logging.getLogger(__name__)
 
 ACTION = wipe.NOTES
 LANGUAGES = ("en", "it")  # the first one is the main language of the site
+FOLDER = "clubcms-demo-reload-"  # of the files that a reload needs for some seconds
 
 # A request that waited longer is dropped: the site may have changed in the meantime.
 MAX_WAIT = timedelta(hours=1)
@@ -73,8 +74,13 @@ class Problem(models.TextChoices):
         "changed. Check that it is running, then try again."
     )
     PAYMENTS = "payments", _(
-        "Live payments are switched on, so nothing was changed. A demo takes only test "
-        "payments: switch them off in the Payment settings, then try again."
+        "The site has live payments switched on, or their keys, so nothing was changed. A "
+        "demo takes only test payments: switch the live ones off and delete their keys in "
+        "the Payment settings, then try again."
+    )
+    ELSEWHERE = "elsewhere", _(
+        "Nobody asked for this reload on the site with its present address and settings, so "
+        "nothing was changed."
     )
     BACKUP = "backup", _("The copy of the database failed, so nothing was changed.")
     LOAD = "load", _("The load failed. The site is the same as before.")
@@ -110,7 +116,8 @@ class Status:
 def _note(run, state, user=None, **data):
     # Deleting the home page deletes the site too, but the notes stay.
     site = Site.objects.order_by("-is_default_site").first() or Site(pk=0, hostname="-")
-    log(site, ACTION, user=user, uuid=run, data={"state": state.value, **data})
+    data = {"state": state.value, "address": automatic.address(), **data}
+    log(site, ACTION, user=user, uuid=run, data=data)
 
 
 def _last_note():
@@ -143,10 +150,21 @@ def _is_alive(note):
     )
 
 
+def _last_done():
+    notes = ModelLogEntry.objects.filter(action=ACTION, data__state=State.DONE.value)
+    return notes.order_by("-timestamp").first()
+
+
 def last_complete():
     """When the last reload that worked ended, or None."""
-    notes = ModelLogEntry.objects.filter(action=ACTION, data__state=State.DONE.value)
-    return notes.order_by("-timestamp").values_list("timestamp", flat=True).first()
+    note = _last_done()
+    return note and note.timestamp
+
+
+def last_address():
+    """The site of the last reload that worked: empty if it did not write it, or None."""
+    note = _last_done()
+    return note and note.data.get("address", "")
 
 
 def is_running():
@@ -244,6 +262,11 @@ def _claim(run_id):
         problem = _refusal()
         if not problem and note.timestamp < timezone.now() - MAX_WAIT:
             problem = Problem.LATE
+        # The database can be a copy, and the queue is in it. Without a user the schedule
+        # asked, and by now somebody can have turned it off.
+        is_here = note.data.get("address") == automatic.address()
+        if not problem and not (is_here and (note.user_id or automatic.is_armed())):
+            problem = Problem.ELSEWHERE
         if problem:
             _note(run_id, State.FAILED, problem=problem.value)
             return None
@@ -288,7 +311,8 @@ def _reload(run_id, stdout, style, by_hand=False):
             details["backup"] = backup_database().name
             problem = Problem.LOAD
             _note(run_id, State.LOADING, **details)
-        with tempfile.TemporaryDirectory() as folder:
+        _delete_old_folders()
+        with tempfile.TemporaryDirectory(prefix=FOLDER) as folder:
             call_command("build_demo_db", output_dir=folder, stdout=stdout)
             files = [Path(folder) / f"demo_{language}.sqlite3" for language in LANGUAGES]
             with transaction.atomic():
@@ -333,6 +357,14 @@ def _reload(run_id, stdout, style, by_hand=False):
     if state == State.DONE:
         cache.clear()
     return state
+
+
+def _delete_old_folders():
+    """A reload that was killed leaves its folder. Another site can be using a new one."""
+    for folder in Path(tempfile.gettempdir()).glob(f"{FOLDER}*"):
+        with suppress(OSError):
+            if folder.stat().st_mtime < time.time() - 86400:
+                shutil.rmtree(folder)
 
 
 def _delete_files(wiped_at):

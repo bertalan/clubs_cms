@@ -1,5 +1,7 @@
 """The demo site that reloads itself, and the two locks that keep a real club out of it."""
 
+import os
+import tempfile
 from datetime import timedelta
 from io import StringIO
 
@@ -171,7 +173,15 @@ def test_the_checks_of_the_setting(settings, minutes, demo, found):
 
 @pytest.mark.parametrize(
     "live",
-    [{"payment_mode": "live"}, {"stripe_live_enabled": True}, {"paypal_live_enabled": True}],
+    [
+        {"payment_mode": "live"},
+        {"stripe_live_enabled": True},
+        {"paypal_live_enabled": True},
+        # Typed, and not switched on: the reload would delete them
+        {"stripe_live_secret_key": "sk_live_1"},
+        {"stripe_live_webhook_secret": "whsec_1"},
+        {"paypal_live_secret": "secret"},
+    ],
 )
 def test_with_live_payments_nothing_is_deleted(admin, armed, live):
     PaymentSettings.objects.create(site=Site.objects.get(), **live)
@@ -187,10 +197,18 @@ def test_with_live_payments_nothing_is_deleted(admin, armed, live):
     assert str(Problem.PAYMENTS.label) in admin.get(reverse("reload_demo")).content.decode()
 
 
+def test_the_test_keys_do_not_stop_it(armed):
+    PaymentSettings.objects.create(
+        site=Site.objects.get(), stripe_test_enabled=True, stripe_test_secret_key="sk_test_1"
+    )
+
+    assert not automatic.live_payments()
+
+
 def test_the_command_refuses_live_payments_too(quick_load):
     PaymentSettings.objects.create(site=Site.objects.get(), payment_mode="live")
 
-    with pytest.raises(CommandError, match="Live payments"):
+    with pytest.raises(CommandError, match="live payments"):
         call_command("reload_demo", "--apply", stdout=StringIO())
 
     assert FAQ.objects.exists()
@@ -221,6 +239,22 @@ def test_the_first_reload_by_hand_makes_a_copy_and_the_second_none(superuser, ar
     assert reload.run(*queue(superuser)) == State.DONE
 
     assert copies() == {"mine.sql.gz"}
+
+
+def test_the_folder_of_a_killed_reload_goes(armed, tmp_path, monkeypatch):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    old, new = tmp_path / f"{reload.FOLDER}old", tmp_path / f"{reload.FOLDER}new"
+    other = tmp_path / "other"
+    for folder in (old, new, other):
+        folder.mkdir()
+        (folder / "demo_en.sqlite3").touch()
+    for folder in (old, other):
+        os.utime(folder, (0, 0))
+
+    assert reload.run(*queue(None)) == State.DONE
+
+    assert not old.exists()
+    assert new.exists() and other.exists()  # another site can be using them
 
 
 def test_two_reloads_never_wait_together(armed):
@@ -255,6 +289,15 @@ def test_after_two_missed_turns_nobody_promises_a_time(armed):
     age(minutes=61)
     assert automatic.is_late()
     assert automatic.next_run() is None
+
+
+@pytest.mark.parametrize("seconds, is_known", [(-60, True), (100, True), (150, False)])
+def test_after_a_missed_turn_nobody_promises_the_next_one(armed, seconds, is_known):
+    """The worker that moves the time is late by half a minute at most, or it is dead."""
+    moment = timezone.now() - timedelta(seconds=seconds)
+    Schedule.objects.filter(name=automatic.NAME).update(next_run=moment)
+
+    assert automatic.next_run() == (moment if is_known else None)
 
 
 # ── What a superuser sees ──────────────────────────────────────────────────
@@ -312,7 +355,9 @@ def test_a_form_gets_an_answer_at_once(client, monkeypatch):
 
     assert response.status_code == 503
     assert response["Retry-After"] == "60"
-    assert "was not saved" in response.content.decode()
+    assert "was not saved" in response.text
+    # The session ends with the reload: to send it again is not enough.
+    assert "copy your text" in response.text and "enter again" in response.text
     assert client.get(reverse("account_login")).status_code == 200
 
 
