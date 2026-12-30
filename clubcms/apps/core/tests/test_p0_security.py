@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from django.conf import settings
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory, TestCase, override_settings
@@ -37,6 +38,15 @@ def test_default_cache_is_shared_database_cache():
         settings.CACHES["default"]["BACKEND"]
         == "django.core.cache.backends.db.DatabaseCache"
     )
+
+
+@pytest.mark.django_db
+def test_cache_keeps_live_counters_when_it_grows():
+    """Django's default drops live entries, in key order, above 300 of them."""
+    cache.set("a-counter", 1)
+    for n in range(301):
+        cache.set(f"b-{n}", 1)
+    assert cache.get("a-counter") == 1
 
 
 def test_deploy_creates_cache_table():
@@ -103,6 +113,17 @@ class TestGetClientIp(TestCase):
     def test_invalid_real_ip_falls_back(self):
         request = self.rf.get("/", REMOTE_ADDR="127.0.0.1", HTTP_X_REAL_IP="nope")
         self.assertEqual(get_client_ip(request), "127.0.0.1")
+
+    @override_settings(TRUSTED_PROXY_IPS=["nginx", "172.30.57.0/24", "2001:db8::/32"])
+    def test_proxy_in_a_trusted_network(self):
+        for proxy, expected in [
+            ("172.30.57.10", "203.0.113.9"),
+            ("2001:db8::1", "203.0.113.9"),
+            ("172.30.58.10", "172.30.58.10"),
+            ("127.0.0.1", "127.0.0.1"),
+        ]:
+            request = self.rf.get("/", REMOTE_ADDR=proxy, HTTP_X_REAL_IP="203.0.113.9")
+            self.assertEqual(get_client_ip(request), expected)
 
 
 # ---------------------------------------------------------------------------

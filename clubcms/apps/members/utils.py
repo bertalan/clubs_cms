@@ -1,18 +1,17 @@
 """
 Utility functions for the members app.
 
-Handles card number generation, QR code creation (vCard format),
-and barcode generation for membership cards.
-
-Optional dependencies:
-- qrcode: for QR code image generation
-- python-barcode: for barcode image generation
+Handles card number generation and the QR code (vCard format) and barcode
+images of membership cards. The images hold personal data: they are built in
+memory for each request and never saved under MEDIA_ROOT, which is public.
 """
 
-import os
-from datetime import date
+from io import BytesIO
 
-from django.conf import settings
+import barcode
+import qrcode
+from barcode.errors import BarcodeError
+from barcode.writer import ImageWriter
 from django.utils import timezone
 
 
@@ -55,12 +54,20 @@ def generate_card_number(user):
     return f"{year_str}-{new_seq:04d}"
 
 
-def _ensure_dir(path):
-    """Create directory if it does not exist."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+def card_name(user):
+    """
+    Return the name on the card. Never the username: partner clubs see the card.
+    """
+    return user.get_full_name() or user.display_name or user.card_number or ""
 
 
-def build_vcard(user):
+def _vcard_escape(value):
+    """Escape a vCard 3.0 value; line breaks would start a new property."""
+    value = " ".join(str(value).split())
+    return value.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+
+
+def build_vcard(user, club_name):
     """
     Build a vCard 3.0 string with ONLY non-sensitive data.
 
@@ -69,20 +76,22 @@ def build_vcard(user):
 
     Args:
         user: ClubUser instance.
+        club_name: name of the club that issued the card.
 
     Returns:
         str: vCard formatted string.
     """
-    club_name = getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS")
+    first_name = _vcard_escape(user.first_name)
+    last_name = _vcard_escape(user.last_name)
     lines = [
         "BEGIN:VCARD",
         "VERSION:3.0",
-        f"FN:{user.get_full_name() or user.username}",
-        f"N:{user.last_name};{user.first_name};;;",
-        f"ORG:{club_name}",
+        f"FN:{_vcard_escape(card_name(user))}",
+        f"N:{last_name};{first_name};;;",
+        f"ORG:{_vcard_escape(club_name)}",
     ]
     if user.card_number:
-        lines.append(f"NOTE:Card {user.card_number}")
+        lines.append(f"NOTE:Card {_vcard_escape(user.card_number)}")
     if user.membership_expiry:
         exp = user.membership_expiry.strftime("%Y-%m-%d")
         lines.append(f"X-EXPIRY:{exp}")
@@ -90,74 +99,43 @@ def build_vcard(user):
     return "\n".join(lines)
 
 
-def generate_qr_code(user):
+def card_qr_png(user, club_name, *, border=4, **colors):
     """
-    Generate a QR code image from the user's vCard data.
+    Return the QR code of the user's vCard as PNG bytes.
 
-    The QR code is saved to media/members/qr/<card_number>.png.
-    Returns the relative path from MEDIA_ROOT, or None if the
-    qrcode library is not installed.
-
-    Args:
-        user: ClubUser instance with card_number set.
-
-    Returns:
-        str or None: Relative media path to the QR image, or None.
+    ``colors`` takes the ``fill_color`` and ``back_color`` of the qrcode library.
     """
-    try:
-        import qrcode
-    except ImportError:
-        return None
+    code = qrcode.QRCode(
+        error_correction=qrcode.constants.ERROR_CORRECT_M, border=border
+    )
+    code.add_data(build_vcard(user, club_name))
+    buffer = BytesIO()
+    code.make_image(**colors).save(buffer, format="PNG")
+    return buffer.getvalue()
 
+
+def has_barcode(user):
+    """
+    Tell whether ``card_barcode_png`` can draw the user's card number.
+
+    Cheap: python-barcode checks the characters without drawing anything.
+    """
     if not user.card_number:
-        return None
-
-    vcard = build_vcard(user)
-
-    safe_filename = user.card_number.replace("/", "-").replace("\\", "-")
-    relative_path = os.path.join("members", "qr", f"{safe_filename}.png")
-    full_path = os.path.join(settings.MEDIA_ROOT, relative_path)
-    _ensure_dir(full_path)
-
-    img = qrcode.make(vcard, error_correction=qrcode.constants.ERROR_CORRECT_M)
-    img.save(full_path)
-
-    return relative_path
-
-
-def generate_barcode(user):
-    """
-    Generate a Code128 barcode image from the user's card number.
-
-    The barcode is saved to media/members/barcode/<card_number>.png.
-    Returns the relative path from MEDIA_ROOT, or None if the
-    python-barcode library is not installed.
-
-    Args:
-        user: ClubUser instance with card_number set.
-
-    Returns:
-        str or None: Relative media path to the barcode image, or None.
-    """
+        return False
     try:
-        import barcode
-        from barcode.writer import ImageWriter
-    except ImportError:
-        return None
+        barcode.get("code128", user.card_number)
+    except BarcodeError:
+        return False
+    return True
 
-    if not user.card_number:
-        return None
 
-    safe_filename = user.card_number.replace("/", "-").replace("\\", "-")
-    relative_path = os.path.join("members", "barcode", safe_filename)
-    full_path = os.path.join(settings.MEDIA_ROOT, relative_path)
-    _ensure_dir(full_path + ".png")  # ensure parent dir exists
+def card_barcode_png(user):
+    """
+    Return the Code128 barcode of the user's card number as PNG bytes.
 
-    code128 = barcode.get("code128", user.card_number, writer=ImageWriter())
-    # barcode library appends the extension automatically
-    saved_path = code128.save(full_path)
-
-    # Return relative path with extension
-    if saved_path:
-        return os.path.relpath(saved_path, settings.MEDIA_ROOT)
-    return relative_path + ".png"
+    Raises ``BarcodeError`` if the card number holds characters that Code128
+    cannot encode.
+    """
+    buffer = BytesIO()
+    barcode.get("code128", user.card_number, writer=ImageWriter()).write(buffer)
+    return buffer.getvalue()

@@ -12,6 +12,9 @@ own tests (or use ``pytestmark = pytest.mark.django_db`` at module level).
 from datetime import date, timedelta
 
 import pytest
+from django.test import override_settings
+from django.utils import translation
+from django.utils.translation import trans_real
 
 from apps.factories import (
     ClubUserFactory,
@@ -23,6 +26,23 @@ from apps.factories import (
     NavbarItemFactory,
     ProductFactory,
 )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def temporary_media_root(tmp_path_factory):
+    """Keep every file written by the tests out of the real media folders."""
+    with override_settings(
+        MEDIA_ROOT=tmp_path_factory.mktemp("media"),
+        PRIVATE_MEDIA_ROOT=tmp_path_factory.mktemp("private_media"),
+    ):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def default_language():
+    """A request leaves its language active: the next test starts from the default one."""
+    yield
+    translation.deactivate()
 
 
 # ---------------------------------------------------------------------------
@@ -147,3 +167,25 @@ def navbar_with_items(db):
     )
 
     return navbar
+
+
+# ---------------------------------------------------------------------------
+# Translation fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def add_translations(monkeypatch):
+    """
+    Add translations to a catalog for one test.
+
+    For strings that are not in the catalogs yet, or to keep a test free from
+    the wording of the catalogs.
+    """
+
+    def add(language, messages):
+        catalog = trans_real.translation(language)._catalog._catalogs[0]
+        for source, text in messages.items():
+            monkeypatch.setitem(catalog, source, text)
+
+    return add

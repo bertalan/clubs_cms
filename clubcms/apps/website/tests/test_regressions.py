@@ -28,7 +28,7 @@ class TestVerifyMemberViewPost(TestCase):
             is_staff=True,
         )
 
-    def test_post_unknown_card_renders_not_found(self):
+    def test_post_unknown_card_renders_failed(self):
         self.client.force_login(self.staff)
         response = self.client.post(
             reverse("website:verify_member"),
@@ -40,8 +40,9 @@ class TestVerifyMemberViewPost(TestCase):
             REMOTE_ADDR="203.0.113.7",
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["result"], "not_found")
+        self.assertEqual(response.context["result"], "failed")
         log = VerificationLog.objects.get(card_number="DOES-NOT-EXIST")
+        self.assertEqual(log.result, "not_found")
         self.assertEqual(log.ip_address, "203.0.113.7")
 
 

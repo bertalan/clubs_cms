@@ -3,7 +3,7 @@
 <div id="place-map"
      style="height: {{ height }}; width: 100%; border-radius: var(--radius-md, 8px);"
      role="img"
-     aria-label="{% trans 'Mappa del luogo' %}"
+     aria-label="{% trans 'Place map' %}"
      tabindex="-1">
 </div>
 
@@ -36,19 +36,17 @@
         var lng = {{ place.longitude|escapejs }};
         L.marker([lat, lng])
             .addTo(map)
-            .bindPopup("{{ place.title|escapejs }}");
+            .bindPopup("{{ place.title|force_escape|escapejs }}");
         map.setView([lat, lng], 15);
     {% elif geojson %}
         var geojsonData = JSON.parse('{{ geojson|escapejs }}');
         if (geojsonData.features && geojsonData.features.length) {
             var layer = L.geoJSON(geojsonData, {
                 onEachFeature: function(feature, layer) {
-                    var name = feature.properties.name || '';
-                    var url = feature.properties.url || '#';
-                    var safeUrl = url.replace(/[^a-zA-Z0-9\-._~:/?#\[\]@!$&'()*+,;=%]/g, '');
-                    layer.bindPopup(
-                        '<a href="' + safeUrl + '">' + name + '</a>'
-                    );
+                    var link = document.createElement('a');
+                    link.href = feature.properties.url || '#';
+                    link.textContent = feature.properties.name || '';
+                    layer.bindPopup(link);
                 }
             }).addTo(map);
             map.fitBounds(layer.getBounds().pad(0.1));

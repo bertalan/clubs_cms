@@ -3,14 +3,20 @@ Views for the website app.
 
 Provides views for:
 - Partner member verification (VerifyMemberView)
+- Preview of a photo waiting for approval (photo_upload_preview)
 
 Newsletter views are now served by NewsletterPage (RoutablePageMixin)
 in apps.website.models.newsletter.
 """
 
+import logging
+import re
+
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import HttpResponseForbidden
-from django.shortcuts import redirect, render
+from django.db import transaction
+from django.db.models import Q
+from django.http import Http404, HttpResponse, HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import FormView
@@ -18,7 +24,10 @@ from django.views.generic import FormView
 from apps.core.http import get_client_ip
 from apps.website.forms import VerificationForm
 from apps.website.models.partners import PartnerPage
+from apps.website.models.uploads import PhotoUpload
 from apps.website.models.verification import VerificationLog
+
+logger = logging.getLogger(__name__)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -45,11 +54,15 @@ class VerifyMemberView(LoginRequiredMixin, FormView):
             login_url = getattr(django_settings, "LOGIN_URL", "/accounts/login/")
             return redirect(f"{login_url}?next={request.path}")
 
-        # Check that the user is a partner owner or staff
+        # Partner owners with a partnership valid today, or staff.
+        # Page.owner is not the partner: it is who created the page.
         if not request.user.is_staff:
-            is_partner_owner = PartnerPage.objects.filter(
-                owner=request.user
-            ).live().exists()
+            today = timezone.localdate()
+            is_partner_owner = PartnerPage.objects.live().filter(
+                Q(partnership_start=None) | Q(partnership_start__lte=today),
+                Q(partnership_end=None) | Q(partnership_end__gte=today),
+                partner_owner=request.user,
+            ).exists()
             if not is_partner_owner:
                 return HttpResponseForbidden(
                     _("Access denied. Only partner owners and staff "
@@ -98,124 +111,119 @@ class VerifyMemberView(LoginRequiredMixin, FormView):
 
         return True, ""
 
-    def form_valid(self, request_form):
-        user = self.request.user
+    @transaction.atomic
+    def _attempt(self, user, data):
+        """
+        Check and log one attempt. Returns (result, member, message).
 
-        # Rate limit check
-        allowed, message = self._check_rate_limit(user)
-        if not allowed:
-            return render(
-                self.request,
-                "website/verification/verify_result.html",
-                {
-                    "result": "rate_limited",
-                    "message": message,
-                },
-            )
-
-        card_number = request_form.cleaned_data["card_number"]
-        v_type = request_form.cleaned_data["verification_type"]
-        v_value = request_form.cleaned_data["verification_value"]
-        ip_address = get_client_ip(self.request)
-
-        # Look up the member by card number
+        The limits count the log, so parallel requests must not read it before
+        the others have written: each user makes one attempt at a time.
+        """
         from apps.members.models import ClubUser
 
-        try:
-            member = ClubUser.objects.get(card_number=card_number)
-        except ClubUser.DoesNotExist:
-            VerificationLog.objects.create(
-                partner=user,
-                card_number=card_number,
-                verification_type=v_type,
-                result="not_found",
-                ip_address=ip_address,
-            )
-            return render(
-                self.request,
-                "website/verification/verify_result.html",
-                {
-                    "result": "not_found",
-                    "message": _("No member found with this card number."),
-                },
-            )
+        ClubUser.objects.select_for_update().get(pk=user.pk)
+        allowed, message = self._check_rate_limit(user)
+        if not allowed:
+            return "rate_limited", None, message
 
-        # Check if membership is expired
-        if not member.is_active_member:
-            VerificationLog.objects.create(
-                partner=user,
-                card_number=card_number,
-                verification_type=v_type,
-                result="expired",
-                ip_address=ip_address,
-            )
-            return render(
-                self.request,
-                "website/verification/verify_result.html",
-                {
-                    "result": "expired",
-                    "message": _("This member's membership has expired."),
-                },
-            )
-
-        # Verify the secondary factor
-        match = False
-        if v_type == "display_name":
-            match = (
-                member.display_name.strip().lower()
-                == v_value.strip().lower()
-            )
-        elif v_type == "city":
-            match = (
-                member.city.strip().lower()
-                == v_value.strip().lower()
-            )
-        elif v_type == "phone":
-            # Normalize phone: strip spaces, dashes, dots
-            import re
-
-            normalize = lambda p: re.sub(r"[\s\-\.\(\)]", "", p)
-            match = normalize(member.phone) == normalize(v_value)
-
-        if match:
-            VerificationLog.objects.create(
-                partner=user,
-                card_number=card_number,
-                verification_type=v_type,
-                result="success",
-                ip_address=ip_address,
-            )
-            # Return ONLY safe information: display_name, valid_until,
-            # member_since. NEVER expose real name, email, full phone,
-            # or address.
-            return render(
-                self.request,
-                "website/verification/verify_result.html",
-                {
-                    "result": "success",
-                    "message": _("Member verified successfully."),
-                    "member_display_name": member.display_name or _("N/A"),
-                    "member_valid_until": member.membership_expiry,
-                    "member_since": member.membership_date,
-                },
-            )
+        # Look up the member by card number
+        member = ClubUser.objects.filter(card_number=data["card_number"]).first()
+        if member is None:
+            result = "not_found"
+        elif not self._second_factor_matches(
+            member, data["verification_type"], data["verification_value"]
+        ):
+            result = "wrong_data"
+        elif not member.is_active_member:
+            result = "expired"
         else:
-            VerificationLog.objects.create(
-                partner=user,
-                card_number=card_number,
-                verification_type=v_type,
-                result="wrong_data",
-                ip_address=ip_address,
-            )
-            return render(
-                self.request,
-                "website/verification/verify_result.html",
-                {
-                    "result": "wrong_data",
-                    "message": _(
-                        "Verification failed. The provided information "
-                        "does not match our records."
-                    ),
-                },
-            )
+            result = "success"
 
+        VerificationLog.objects.create(
+            partner=user,
+            card_number=data["card_number"],
+            verification_type=data["verification_type"],
+            result=result,
+            ip_address=get_client_ip(self.request),
+        )
+        return result, member, ""
+
+    def form_valid(self, request_form):
+        result, member, message = self._attempt(self.request.user, request_form.cleaned_data)
+
+        if result == "rate_limited":
+            context = {"result": result, "message": message}
+        elif result == "success":
+            # Nothing else about the member may be added here.
+            context = {
+                "result": result,
+                "message": _("Member verified successfully."),
+                "member_display_name": member.display_name or _("N/A"),
+                "member_valid_until": member.membership_expiry,
+            }
+        elif result == "expired":
+            context = {
+                "result": result,
+                "message": _("This member's membership has expired."),
+            }
+        else:
+            # One answer for both cases, or it would tell which cards exist.
+            context = {
+                "result": "failed",
+                "message": _(
+                    "Verification failed. The provided information "
+                    "does not match our records."
+                ),
+            }
+        return render(
+            self.request, "website/verification/verify_result.html", context
+        )
+
+    @staticmethod
+    def _second_factor_matches(member, v_type, v_value):
+        def normalize(value):
+            if v_type == "phone":
+                return re.sub(r"[\s\-\.\(\)]", "", value)
+            return value.strip().lower()
+
+        # v_type is one of the form choices, each the name of a member field.
+        expected = normalize(getattr(member, v_type))
+        # An empty field never matches: "-" would normalize to it.
+        return bool(expected) and expected == normalize(v_value)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 2. Preview of a photo waiting for approval
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def photo_upload_preview(request, pk):
+    """
+    Send a small copy of a pending photo to its author and to the moderators.
+
+    Used by the gallery page and, for cover images, by the Wagtail admin.
+    """
+    with transaction.atomic():
+        upload = get_object_or_404(
+            PhotoUpload.objects.pending().select_for_update(), pk=pk
+        )
+        if upload.uploaded_by_id != request.user.pk and not upload.can_be_moderated_by(
+            request.user
+        ):
+            raise Http404
+        if not upload.source_file:
+            raise Http404
+        try:
+            content = upload.read_preview()
+        except Exception:  # missing, or damaged, which raises many different errors
+            logger.warning("No preview for photo upload %s", pk, exc_info=True)
+            raise Http404
+
+    return HttpResponse(
+        content,
+        content_type="image/webp",
+        headers={
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

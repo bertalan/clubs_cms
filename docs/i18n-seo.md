@@ -1,0 +1,155 @@
+# Languages and SEO
+
+The site speaks English, Italian, German, French and Spanish. `LANGUAGES` in
+[`settings/base.py`](../clubcms/clubcms/settings/base.py) is the list, and
+`WAGTAIL_CONTENT_LANGUAGES` uses the same one.
+
+Two kinds of text need a translation, and each has its own procedure:
+
+- interface text, written in the code, goes in the `.po` catalogues
+- page content, written by editors, goes through wagtail-localize in the admin
+
+## Interface text
+
+English is the source language. Write every string in English and mark it:
+
+- in a template, `{% trans "Register" %}` or `{% blocktrans %}`
+- in Python, `_("Register")`; use `gettext_lazy` for models, forms and blocks
+
+The catalogues are `clubcms/locale/<language>/LC_MESSAGES/django.po`. Leave `msgstr`
+empty in the English catalogue: Django then shows the source string.
+
+### After you change a string
+
+1. Extract the strings. From `clubcms/`:
+
+   ```bash
+   make makemessages
+   ```
+
+2. Find what is missing. The `fuzzy` entries are guesses made by gettext and Django does
+   not show them: correct each one and remove the `fuzzy` mark.
+
+   ```bash
+   docker compose exec web msgfmt --statistics -o /dev/null locale/de/LC_MESSAGES/django.po
+   docker compose exec web msgattrib --untranslated --no-obsolete locale/de/LC_MESSAGES/django.po
+   docker compose exec web msgattrib --only-fuzzy --no-obsolete locale/de/LC_MESSAGES/django.po
+   ```
+
+3. Edit the Italian, German, French and Spanish catalogues. Keep the placeholders, such
+   as `%(name)s`, exactly as they are in the source.
+4. Compile. The `.mo` files are in the repository, so commit them with the `.po` files.
+
+   ```bash
+   make compilemessages
+   ```
+
+5. Run the catalogue tests.
+
+   ```bash
+   docker compose exec web pytest apps/core/tests/test_catalog_integrity.py apps/core/tests/test_translated_catalogs.py apps/core/tests/test_i18n_coverage.py -q
+   ```
+
+The tests find broken entries, `fuzzy` marks, wrong labels on the most important buttons
+and large gaps. They pass with a few missing translations, so check the numbers from step 2
+as well. No test can tell that a guess is wrong: read each one before you remove its mark.
+
+## Page content
+
+Each language has its own page tree. In the Wagtail admin:
+
+1. Publish the page in one language.
+2. Choose "Translate this page" and pick the languages.
+3. Open the new page, translate each segment, then publish it.
+4. After a change to the original, choose "Sync translated pages" on it. The translated
+   pages then show which segments are new.
+
+The user needs the "submit translation" permission.
+[What is translated](content-model.md#what-is-translated) lists the fields that change
+with the language and those that stay the same.
+
+A page that has no translation in a language has no address in that language.
+
+### Privacy of the translations
+
+Wagtail stores the privacy of a page on one page and applies it to the pages below. Our
+code repeats it on the translations:
+
+- A restriction on the original page reaches its translations, the existing and the new
+  ones, and follows when staff change or remove it.
+- A restriction that staff set on a translation is never changed. When it differs from the
+  one of the original, Wagtail asks for both.
+- A restriction set only on a translation does not reach the original.
+- Staff can open one translation in its privacy settings. It is restricted again when they
+  next save the privacy of the original.
+
+`python manage.py restrict_translations` lists the translations more public than their
+original page. With `--apply` it restricts them.
+
+It never changes the pages on these lines. Check them by hand, and restrict them in the
+admin if they must not be public:
+
+- `original more public, not changed`: a translation is restricted and its original is not.
+- `to check by hand, original not known`: a version of a restricted page is more public, and
+  nothing in the database says which of the two is the original.
+
+## Addresses
+
+Every page address starts with the language code, English included. The slug of a page is
+translated by the editor. The sub-routes that belong to a page class, such as `register/`,
+are the same in all languages.
+
+The fixed addresses in `urls.py` are translated through the catalogues when they are
+wrapped in `_()`. Italian is the only language with translated segments today, for example
+`/it/eventi/calendario.ics`. If you change one of these translations, the links in emails
+already sent stop working.
+
+## What the pages tell search engines
+
+[`templates/includes/seo_head.html`](../clubcms/templates/includes/seo_head.html) writes
+the tags of every page: title and description for social networks, `hreflang` links to
+the live translations, canonical address, breadcrumbs, feeds and structured data. The code
+is in [`seo_tags.py`](../clubcms/apps/core/templatetags/seo_tags.py) and
+[`seo.py`](../clubcms/apps/core/seo.py).
+
+| Page | Structured data |
+|---|---|
+| `HomePage` | `Organization` |
+| `NewsPage` | `Article` |
+| `EventDetailPage`, partner event | `Event` |
+| `ContactPage` | `ContactPage` |
+| `NewsIndexPage`, `EventsPage` | `ItemList` |
+| `PlacePage`, `RoutePage` | Types from [`places/schema.py`](../clubcms/apps/places/schema.py) |
+| Any other page | `WebPage` |
+
+The `faq` block adds `FAQPage` markup wherever an editor uses it.
+
+These options are in the SEO tab of the site settings:
+
+- "Allow search engine indexing": when it is off, `robots.txt` asks every crawler to stay
+  out and every page carries `noindex`. Turn it off on a test site.
+- "Allow AI bot crawling": when it is off, `robots.txt` asks the known AI crawlers to stay
+  out.
+- "Additional robots.txt rules" are added to the file as they are.
+- "Canonical domain" replaces the domain of the request in the canonical address.
+
+## Sitemap and feeds
+
+`/sitemap.xml` lists the live public pages of every language. Each entry names its
+translations, and `x-default` is the English version.
+
+| Feed | Address | Contents |
+|---|---|---|
+| News, RSS and Atom | `/<language>/feed/rss/`, `/<language>/feed/atom/` | The 20 latest news |
+| Events, RSS | `/<language>/feed/events/rss/` | The next 20 events |
+
+## Installable site (PWA)
+
+The site offers itself as an app when the PWA name is set in the site settings.
+`/manifest.json` takes the name and colours from there. The icons are the files in
+[`static/pwa/`](../clubcms/static/pwa/).
+
+The service worker, `/sw.js`, stores static files and the offline page, and nothing else.
+To make browsers drop the old files, change `CACHE_NAME` in
+[`apps/core/views.py`](../clubcms/apps/core/views.py). The service worker also displays
+the push notifications.

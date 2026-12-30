@@ -18,7 +18,7 @@ charset-normalizer==3.5.2
 croniter==6.2.4
 cryptography==50.0.2
 defusedxml==0.7.1
-django-allauth==65.20.1
+django-allauth==65.23.4
 django-debug-toolbar==8.0.0
 django-filter==26.2
 django-modelcluster==6.5
@@ -32,7 +32,7 @@ django-stubs-ext==6.1.2
 django-taggit==6.1.0
 django-tasks==0.12.0
 django-treebeard==5.3.1
-Django==6.1.2
+Django==6.1.4
 djangorestframework==3.18.3
 draftjs_exporter==7.3.1
 et_xmlfile==2.0.0
@@ -86,7 +86,7 @@ typing-inspection==0.4.4
 typing_extensions==4.16.0
 urllib3==2.8.0
 wagtail-localize==1.14.5
-wagtail==8.0.1
+wagtail==8.0.2
 webencodings==0.6.1
 whitenoise==6.12.0
 Willow==1.12.0

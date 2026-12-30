@@ -4,16 +4,66 @@ Signal handlers for the website app.
 Auto-newsletter: when a NewsPage is published, create a SentNewsletter
 with StreamField body and queue it for async sending to all subscribers.
 Also triggers the notification system for registered users.
+
+Cover images: publishing a contribution approves the image its author sent.
 """
 
 import json
 import logging
 
 from django.conf import settings
-from django.utils.html import strip_tags
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
+from django.utils.html import escape, strip_tags
 from django.utils.translation import gettext as _
 
 logger = logging.getLogger(__name__)
+
+
+@receiver(post_delete, sender="website.PhotoUpload")
+def delete_private_photo(sender, instance, **kwargs):
+    """Also runs when the upload goes away together with its user."""
+    instance.discard_files()
+
+
+def approve_pending_cover(sender, instance, revision, **kwargs):
+    """
+    Wagtail ``page_published`` handler: the author's cover image goes public.
+
+    A signal, because workflows and scheduled publishing do not pass through
+    the page editor. A cover image chosen by the staff takes precedence. If the
+    file cannot be used, the page goes live without it and the cover stays pending.
+    """
+    from wagtail.log_actions import get_active_log_context
+
+    from apps.website.models.uploads import PhotoUpload
+
+    if not instance.live:  # only scheduled: Wagtail sends the signal then too
+        return
+
+    with transaction.atomic():
+        covers = PhotoUpload.objects.pending().filter(page=instance.pk)
+        upload = covers.select_for_update().first()
+        if upload is None:
+            return
+        if instance.cover_image_id:
+            upload.reject(_("Rejected by moderator."))
+            return
+
+        try:
+            upload.approve(get_active_log_context().user)
+        except ValidationError as error:
+            logger.error("Cover image of page %s: %s", instance.pk, error.messages[0])
+            return
+        instance.cover_image = upload.image
+        instance.save(update_fields=["cover_image"])
+        # The editor starts from a revision, and aliases copy ``revision``.
+        for item in [revision, *instance.revisions.filter(pk__gt=revision.pk)]:
+            if item.as_object().cover_image_id is None:
+                item.content["cover_image"] = upload.image_id
+                item.save(update_fields=["content"])
 
 
 def on_news_page_published(sender, instance, **kwargs):
@@ -26,6 +76,9 @@ def on_news_page_published(sender, instance, **kwargs):
     from apps.website.models.pages import NewsPage
 
     if not isinstance(instance, NewsPage):
+        return
+    # The newsletter and its archive reach people who cannot open the page.
+    if instance.get_view_restrictions():
         return
 
     from apps.website.models.newsletter import NewsletterCategory, SentNewsletter
@@ -49,7 +102,7 @@ def on_news_page_published(sender, instance, **kwargs):
     page_url = f"{base_url}{instance.url}" if instance.url else ""
 
     body_data = []
-    body_data.append({"type": "text", "value": f"<p>{intro}</p>"})
+    body_data.append({"type": "text", "value": f"<p>{escape(intro)}</p>"})
     if page_url:
         body_data.append({
             "type": "button",

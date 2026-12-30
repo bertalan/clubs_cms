@@ -85,6 +85,13 @@
                     </fieldset>
                 </div>
 
+                <div class="page-upload__field">
+                    <label for="{{ form.keep_position.id_for_label }}">
+                        {{ form.keep_position }} {{ form.keep_position.label }}
+                    </label>
+                    <p class="page-upload__help" id="{{ form.keep_position.id_for_label }}_helptext">{{ form.keep_position.help_text }}</p>
+                </div>
+
                 <div class="page-upload__actions">
                     <button type="submit" class="page-upload__submit-btn">
                         {% trans "Upload Photos" %}

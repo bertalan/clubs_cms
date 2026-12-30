@@ -45,7 +45,7 @@
                     <button type="button"
                             class="btn btn--sm page-payment__copy-btn"
                             aria-label="{% trans 'Copy payment reference' %}"
-                            onclick="navigator.clipboard.writeText('{{ registration.payment_reference }}').then(function(){var b=event.currentTarget;b.textContent='{% trans "Copied!" %}';setTimeout(function(){b.textContent='{% trans "Copy" %}'},2000)})">
+                            onclick="navigator.clipboard.writeText('{{ registration.payment_reference|escapejs }}').then(function(){var b=event.currentTarget;b.textContent='{% filter escapejs %}{% trans "Copied!" %}{% endfilter %}';setTimeout(function(){b.textContent='{% filter escapejs %}{% trans "Copy" %}{% endfilter %}'},2000)})">
                         {% trans "Copy" %}
                     </button>
                 </dd>

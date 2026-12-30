@@ -19,12 +19,19 @@ from django.utils import timezone as dj_tz
 
 from apps.federation.api.security import build_signed_request
 from apps.federation.models import ExternalEvent, ExternalEventInterest, FederatedClub
-from apps.federation.utils import sanitize_html
+from apps.federation.utils import sanitize_html, web_address
 
 logger = logging.getLogger(__name__)
 
 # Timeout for outbound HTTP requests (seconds)
 HTTP_TIMEOUT = 30
+
+# What a partner can write freely, or point at another site. When one of these
+# changes, an event that staff approved by hand waits for them again.
+REVIEWED_FIELDS = (
+    "event_name", "description", "location_name", "location_address",
+    "image_url", "detail_url",
+)
 
 
 
@@ -139,15 +146,25 @@ def sync_club_events(club_id):
             "location_lon": event_data.get("location_lon"),
             "description": description,
             "event_status": event_data.get("event_status", "EventScheduled"),
-            "image_url": event_data.get("image_url", "")[:200],
-            "detail_url": event_data.get("detail_url", "")[:200],
-            "is_approved": club.auto_import,
+            "image_url": web_address(event_data.get("image_url"))[:200],
+            "detail_url": web_address(event_data.get("detail_url"))[:200],
         }
+
+        # Staff approved what they read. Dates and status pass without them: a
+        # visitor must know at once that an event is moved or cancelled.
+        if not club.auto_import:
+            saved = ExternalEvent.objects.filter(
+                source_club=club, external_id=external_id
+            ).first()
+            if saved and any(getattr(saved, name) != defaults[name] for name in REVIEWED_FIELDS):
+                defaults["is_approved"] = False
 
         _, created = ExternalEvent.objects.update_or_create(
             source_club=club,
             external_id=external_id,
             defaults=defaults,
+            # Staff may change the approval later: only a new event gets it here.
+            create_defaults={**defaults, "is_approved": club.auto_import},
         )
 
         if created:

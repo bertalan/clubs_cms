@@ -1,0 +1,57 @@
+# Federation
+
+Clubs that run ClubCMS can show each other's events. Federation is off until the owner sets
+`FEDERATION_ENABLED`, `FEDERATION_OUR_CLUB_CODE` and `FEDERATION_OUR_CLUB_NAME` in the
+environment. While it is off, the API has no address and no synchronisation runs.
+
+## What clubs exchange
+
+- Events that are live and public.
+- For each event, how many people are interested, going or maybe going.
+
+Names, email addresses, comments and any other data about a member stay on the member's own
+site. This is a [decision](../decisions/federation-no-personal-data.md), and any new API
+field must respect it.
+
+## Connecting a club
+
+Each club issues the credentials that the other club uses to read its events, so the two
+directions are independent. The federation section of the Wagtail admin has a step-by-step
+guide. A partner club works only when it is both approved and active.
+
+| Setting on the partner club | Effect |
+|---|---|
+| Share our events | The partner can read our events |
+| Automatic import | Its events appear on our site as soon as they arrive. When it is off, staff approve each one |
+
+Staff can approve an imported event, withdraw the approval or hide it. The next
+synchronisation updates the details of the event and keeps these decisions, with one
+exception. When automatic import is off and the partner changes the name, description,
+venue, address, image or link, the event leaves the site and waits for a new approval.
+A new date or a cancellation appears at once.
+
+The worker synchronises every hour. To do it by hand:
+
+```bash
+python manage.py sync_federation --dry-run
+python manage.py sync_federation --club <code>
+python manage.py sync_federation --cleanup
+```
+
+`--dry-run` lists the clubs that a synchronisation would contact. `--cleanup` also deletes
+old imported events.
+`python manage.py help sync_federation` lists every option.
+
+## Who can do what
+
+| Action | Visitor | User | Active member | Staff |
+|---|---|---|---|---|
+| Read the page that explains the federation | yes | yes | yes | yes |
+| See partner events | no | yes | yes | yes |
+| Declare interest and write comments | no | no | yes | only if active member |
+| Delete a comment | no | their own | their own | their own, or any in the admin |
+| Approve clubs and events, synchronise | no | no | no | in the admin, with permission |
+
+A registration for a partner event takes place on the partner's site.
+
+Not complete: the interest totals that partners send are stored and not shown on the pages.

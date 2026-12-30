@@ -9,7 +9,7 @@ Template access: snippets assigned via SiteSettings are available as
     {{ settings.website.SiteSettings.footer }}
     {{ settings.website.SiteSettings.color_scheme }}
 
-See 42-SNIPPETS.md for full documentation.
+See docs/content-model.md for how pages use them.
 """
 
 from django.db import models

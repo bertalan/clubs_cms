@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags %}
+{% load i18n wagtailcore_tags wagtailroutablepage_tags website_tags %}
 
 {% block body_class %}page-moderation{% endblock %}
 
@@ -19,23 +19,29 @@
         <div class="page-moderation__grid">
             {% for upload in uploads %}
             <div class="moderation-card" id="upload-{{ upload.pk }}">
-                {% image upload.image fill-300x200 as thumb %}
+                {% if upload.source_file %}
                 <div class="moderation-card__image">
-                    <img src="{{ thumb.url }}"
-                         alt="{{ upload.image.title }}"
+                    <img src="{% routablepageurl page 'photo_preview' pk=upload.pk %}"
+                         alt="{{ upload.title }}"
                          loading="lazy"
-                         width="{{ thumb.width }}"
-                         height="{{ thumb.height }}">
+                         width="300">
                 </div>
+                {% endif %}
                 <div class="moderation-card__info">
-                    <h3 class="moderation-card__title">{{ upload.image.title }}</h3>
+                    <h3 class="moderation-card__title">{{ upload.title }}</h3>
 
                     <p class="moderation-card__meta">
-                        {% blocktrans with name=upload.uploaded_by.display_name|default:upload.uploaded_by.username %}Uploaded by: {{ name }}{% endblocktrans %}
+                        {% blocktrans with name=upload.uploaded_by|visible_name:request.user %}Uploaded by: {{ name }}{% endblocktrans %}
                     </p>
                     <p class="moderation-card__meta">
                         {% blocktrans with date=upload.uploaded_at|date:"F j, Y H:i" %}Date: {{ date }}{% endblocktrans %}
                     </p>
+
+                    {% with position=upload|position_for:request.user %}{% if position %}
+                    <p class="moderation-card__meta">
+                        {% blocktrans %}Place: {{ position }}{% endblocktrans %}
+                    </p>
+                    {% endif %}{% endwith %}
 
                     {% if upload.event %}
                     <p class="moderation-card__meta">
@@ -54,6 +60,12 @@
                 </div>
 
                 <div class="moderation-card__actions">
+                    {% if upload.page %}
+                    <p class="moderation-card__meta">
+                        {% trans "Cover image of a contribution. It is approved when its page is published." %}
+                        <a href="{% url 'wagtailadmin_pages:edit' upload.page_id %}">{% trans "Open the page in the admin" %}</a>
+                    </p>
+                    {% else %}
                     <form method="post"
                           action="{% routablepageurl page 'approve_photo' pk=upload.pk %}"
                           class="moderation-card__form moderation-card__form--approve">
@@ -62,6 +74,7 @@
                             {% trans "Approve" %}
                         </button>
                     </form>
+                    {% endif %}
 
                     <form method="post"
                           action="{% routablepageurl page 'reject_photo' pk=upload.pk %}"

@@ -6,12 +6,14 @@ GuestRegistrationForm for non-logged-in visitors.
 """
 
 from django import forms
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _, gettext
 
 from apps.core.antispam import AntispamMixin
 from apps.core.forms_helpers import _apply_wcag_attrs
 from apps.events.models import EventRegistration
+from apps.events.utils import MAX_GUESTS
 
 
 def _privacy_url():
@@ -37,6 +39,10 @@ class EventRegistrationForm(forms.ModelForm):
 
     Includes optional passenger/companion fields and a required
     accept_terms checkbox (not persisted to the model).
+
+    The passenger is always typed by hand. The link to a member
+    (passenger_member) is set only in the admin: a list or a search here
+    would tell who is registered on the site.
     """
 
     accept_terms = forms.BooleanField(
@@ -52,8 +58,6 @@ class EventRegistrationForm(forms.ModelForm):
             "guest_names",
             "notes",
             "has_passenger",
-            "passenger_is_member",
-            "passenger_member",
             "passenger_first_name",
             "passenger_last_name",
             "passenger_email",
@@ -67,8 +71,6 @@ class EventRegistrationForm(forms.ModelForm):
             "guest_names": _("Guest names"),
             "notes": _("Notes"),
             "has_passenger": _("I have a passenger / companion"),
-            "passenger_is_member": _("Passenger is a club member"),
-            "passenger_member": _("Select member"),
             "passenger_first_name": _("Passenger first name"),
             "passenger_last_name": _("Passenger last name"),
             "passenger_email": _("Passenger email"),
@@ -94,13 +96,6 @@ class EventRegistrationForm(forms.ModelForm):
                 "Check this if someone will ride with you as a passenger on "
                 "your motorcycle."
             ),
-            "passenger_is_member": _(
-                "If your passenger is already a club member, enable this to "
-                "select them from the list."
-            ),
-            "passenger_member": _(
-                "Start typing a name to search registered members."
-            ),
             "passenger_first_name": _("Example: Marco"),
             "passenger_last_name": _("Example: Verdi"),
             "passenger_email": _("Example: marco.verdi@email.com"),
@@ -120,7 +115,7 @@ class EventRegistrationForm(forms.ModelForm):
         widgets = {
             "guests": forms.NumberInput(attrs={
                 "min": "0",
-                "max": "20",
+                "max": str(MAX_GUESTS),
                 "placeholder": "0",
             }),
             "guest_names": forms.Textarea(attrs={
@@ -160,10 +155,14 @@ class EventRegistrationForm(forms.ModelForm):
             % {"url": url}
         )
 
+        # The browser limits are not enough: -1 guests would make the total 0
+        self.fields["guests"].validators += [
+            MinValueValidator(0),
+            MaxValueValidator(MAX_GUESTS),
+        ]
+
         # Passenger fields are not required by default
         passenger_fields = [
-            "passenger_is_member",
-            "passenger_member",
             "passenger_first_name",
             "passenger_last_name",
             "passenger_email",
@@ -184,24 +183,16 @@ class EventRegistrationForm(forms.ModelForm):
         has_passenger = cleaned_data.get("has_passenger", False)
 
         if has_passenger:
-            is_member = cleaned_data.get("passenger_is_member", False)
-            if is_member:
-                if not cleaned_data.get("passenger_member"):
-                    self.add_error(
-                        "passenger_member",
-                        _("Please select the member who will be your passenger."),
-                    )
-            else:
-                if not cleaned_data.get("passenger_first_name"):
-                    self.add_error(
-                        "passenger_first_name",
-                        _("Passenger first name is required."),
-                    )
-                if not cleaned_data.get("passenger_last_name"):
-                    self.add_error(
-                        "passenger_last_name",
-                        _("Passenger last name is required."),
-                    )
+            if not cleaned_data.get("passenger_first_name"):
+                self.add_error(
+                    "passenger_first_name",
+                    _("Passenger first name is required."),
+                )
+            if not cleaned_data.get("passenger_last_name"):
+                self.add_error(
+                    "passenger_last_name",
+                    _("Passenger last name is required."),
+                )
 
         return cleaned_data
 
@@ -249,13 +240,6 @@ class GuestRegistrationForm(AntispamMixin, EventRegistrationForm):
             "last_name",
             "email",
         ] + EventRegistrationForm.Meta.fields
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # Guest users must not see club member names (privacy).
-        # Remove the member-selection fields entirely.
-        self.fields.pop("passenger_is_member", None)
-        self.fields.pop("passenger_member", None)
 
     def clean_email(self):
         email = self.cleaned_data.get("email", "").strip()

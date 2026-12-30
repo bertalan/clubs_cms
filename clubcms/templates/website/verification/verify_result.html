@@ -26,18 +26,7 @@
                     <dt>{% trans "Valid Until" %}</dt>
                     <dd>{{ member_valid_until|date:"F j, Y" }}</dd>
                     {% endif %}
-
-                    {% if member_since %}
-                    <dt>{% trans "Member Since" %}</dt>
-                    <dd>{{ member_since|date:"F j, Y" }}</dd>
-                    {% endif %}
                 </dl>
-            </div>
-
-            {% elif result == "not_found" %}
-            <div class="page-verification-result__status page-verification-result__status--error" role="alert">
-                <h2>{% trans "Not Found" %}</h2>
-                <p>{{ message }}</p>
             </div>
 
             {% elif result == "expired" %}
@@ -46,7 +35,7 @@
                 <p>{{ message }}</p>
             </div>
 
-            {% elif result == "wrong_data" %}
+            {% elif result == "failed" %}
             <div class="page-verification-result__status page-verification-result__status--error" role="alert">
                 <h2>{% trans "Verification Failed" %}</h2>
                 <p>{{ message }}</p>

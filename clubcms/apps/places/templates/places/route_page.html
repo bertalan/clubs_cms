@@ -33,22 +33,22 @@
         </header>
 
         {# Metadati percorso #}
-        <div class="page-route-detail__meta" role="list" aria-label="{% trans 'Dettagli percorso' %}">
+        <div class="page-route-detail__meta" role="list" aria-label="{% trans 'Route details' %}">
             {% if page.distance_km %}
                 <span class="page-route-detail__meta-item" role="listitem">
                     <i class="fa-solid fa-road" aria-hidden="true"></i>
-                    <strong>{% trans "Distanza" %}:</strong> {{ page.distance_km }} km
+                    <strong>{% trans "Distance" %}:</strong> {{ page.distance_km }} km
                 </span>
             {% endif %}
             {% if page.estimated_duration %}
                 <span class="page-route-detail__meta-item" role="listitem">
                     <i class="fa-solid fa-clock" aria-hidden="true"></i>
-                    <strong>{% trans "Durata" %}:</strong> {{ page.get_duration_display }}
+                    <strong>{% trans "Duration" %}:</strong> {{ page.get_duration_display }}
                 </span>
             {% endif %}
             <span class="page-route-detail__meta-item" role="listitem">
                 <i class="fa-solid fa-mountain" aria-hidden="true"></i>
-                <strong>{% trans "Difficoltà" %}:</strong>
+                <strong>{% trans "Difficulty" %}:</strong>
                 <span class="page-route-detail__difficulty" data-level="{{ page.difficulty }}">
                     {{ page.get_difficulty_display }}
                 </span>
@@ -63,10 +63,10 @@
         {% endif %}
 
         {# Tappe #}
-        <section class="page-route-detail__stops" aria-label="{% trans 'Tappe del percorso' %}">
-            <h2>{% trans "Tappe" %}</h2>
+        <section class="page-route-detail__stops" aria-label="{% trans 'Route stops' %}">
+            <h2>{% trans "Stops" %}</h2>
             <ol class="page-route-detail__stops-list">
-                {% for stop in page.get_ordered_stops %}
+                {% for stop in stops %}
                     <li class="page-route-detail__stop-item">
                         <a href="{% pageurl stop.place %}">{{ stop.place.title }}</a>
                         {% if stop.note %}
@@ -82,7 +82,7 @@
             <div class="page-route-detail__download">
                 <a href="{{ page.gpx_file.url }}" class="btn" download>
                     <i class="fa-solid fa-download" aria-hidden="true"></i>
-                    {% trans "Scarica traccia GPX" %}
+                    {% trans "Download GPX track" %}
                 </a>
             </div>
         {% endif %}

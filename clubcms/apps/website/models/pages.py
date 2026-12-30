@@ -1,14 +1,16 @@
 """
 Wagtail Page models for the Club CMS website.
 
-All page models follow the hierarchy defined in 10-PAGE-MODELS.md.
+The page hierarchy is described in docs/content-model.md.
 Template convention: website/pages/{model_name_snake_case}.html
 """
 
 from django.conf import settings
+from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
-from django.db import models
+from django.db import models, transaction
+from django.http import Http404
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.text import slugify
@@ -34,7 +36,9 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 # ---------------------------------------------------------------------------
 # StreamField block imports from apps.website.blocks (created by AG-3)
 # ---------------------------------------------------------------------------
+from apps.core.page_access import visible_pages
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
+from apps.website.panels import PendingCoverPanel
 
 
 # ---------------------------------------------------------------------------
@@ -444,7 +448,7 @@ class NewsIndexPage(Page):
         context = super().get_context(request, *args, **kwargs)
 
         all_news = (
-            NewsPage.objects.live()
+            visible_pages(NewsPage.objects.all(), request)
             .descendant_of(self)
             .order_by("-display_date", "-first_published_at")
         )
@@ -562,6 +566,7 @@ class NewsPage(Page):
             ],
             heading=_("Article metadata"),
         ),
+        PendingCoverPanel(),
         FieldPanel("cover_image"),
         FieldPanel("intro"),
         FieldPanel("body"),
@@ -580,7 +585,8 @@ class NewsPage(Page):
         index.SearchField("intro"),
         index.SearchField("body"),
         index.RelatedFields("category", [index.SearchField("name")]),
-        index.RelatedFields("author", [index.SearchField("get_full_name")]),
+        # Not the full name: a public search would tell who is behind a display name
+        index.RelatedFields("author", [index.SearchField("get_visible_name")]),
     ]
 
     class Meta:
@@ -650,7 +656,7 @@ class EventsPage(Page):
         now = timezone.now()
 
         events_qs = (
-            EventDetailPage.objects.live()
+            visible_pages(EventDetailPage.objects.all(), request)
             .descendant_of(self)
         )
 
@@ -662,11 +668,6 @@ class EventsPage(Page):
         else:
             events_qs = events_qs.filter(start_date__gte=now).order_by("start_date")
 
-        # Text search
-        search_query = request.GET.get("q", "").strip()
-        if search_query:
-            events_qs = events_qs.search(search_query)
-
         # Filtering
         category_slug = request.GET.get("category")
         tag = request.GET.get("tag")
@@ -675,6 +676,13 @@ class EventsPage(Page):
             events_qs = events_qs.filter(category__slug=category_slug)
         if tag:
             events_qs = events_qs.filter(tags__slug=tag)
+
+        # Text search: last, because its results cannot be filtered. It accepts
+        # only filters on indexed fields, so the ones above become a list of ids.
+        search_query = request.GET.get("q", "").strip()
+        if search_query:
+            found = list(events_qs.values_list("pk", flat=True))
+            events_qs = EventDetailPage.objects.filter(pk__in=found).search(search_query)
 
         # Pagination
         paginator = Paginator(events_qs, 12)
@@ -922,6 +930,7 @@ class EventDetailPage(RoutablePageMixin, Page):
 
     # --- Panels ---
     content_panels = Page.content_panels + [
+        PendingCoverPanel(),
         FieldPanel("cover_image"),
         FieldPanel("intro"),
         MultiFieldPanel(
@@ -1210,7 +1219,7 @@ class EventDetailPage(RoutablePageMixin, Page):
         Includes a server-side debounce (1 second) to prevent spamming.
         """
         from django.core.cache import cache
-        from django.http import Http404, JsonResponse
+        from django.http import JsonResponse
         from django.shortcuts import redirect
 
         from apps.events.models import EventFavorite
@@ -1250,7 +1259,7 @@ class EventDetailPage(RoutablePageMixin, Page):
     @route(r"^ics/$", name="event_ics")
     def event_ics_view(self, request):
         """Export this event as an ICS file download."""
-        from django.http import Http404, HttpResponse
+        from django.http import HttpResponse
 
         from apps.events.utils import generate_single_ics
 
@@ -1499,6 +1508,7 @@ class EventsAreaPage(RoutablePageMixin, Page):
         qs = (
             EventFavorite.objects.filter(
                 user=request.user,
+                event__in=visible_pages(EventDetailPage.objects.all(), request),
                 event__start_date__gte=now,
             )
             .select_related("event")
@@ -1541,6 +1551,7 @@ class EventsAreaPage(RoutablePageMixin, Page):
         qs = (
             EventFavorite.objects.filter(
                 user=request.user,
+                event__in=visible_pages(EventDetailPage.objects.all(), request),
                 event__start_date__lt=now,
             )
             .select_related("event")
@@ -1921,8 +1932,9 @@ class GalleryPage(RoutablePageMixin, Page):
         related_name="+",
         verbose_name=_("Root collection"),
         help_text=_(
-            "Each sub-collection with at least one image becomes an album. "
-            "If empty, the main Root collection is used."
+            "Choose a collection: each of its sub-collections with at least "
+            "one image becomes a public album. If empty, the gallery has no "
+            "albums."
         ),
     )
     body = StreamField(
@@ -1960,44 +1972,47 @@ class GalleryPage(RoutablePageMixin, Page):
 
         ImageModel = get_image_model()
 
-        # Determine root; fall back to the global root collection.
-        root = self.root_collection or Collection.objects.filter(depth=1).first()
-
+        # Without a chosen collection there are no albums: falling back to Root
+        # would publish every collection of the site.
+        root = self.root_collection
+        children = root.get_children() if root else Collection.objects.none()
         albums = []
-        if root:
-            children = root.get_children()
-            for child in children:
-                images = ImageModel.objects.filter(collection=child)
-                if images.exists():
-                    albums.append(
-                        {
-                            "id": child.pk,
-                            "name": child.name,
-                            "collection": child,
-                            "cover_image": images.first(),
-                            "image_count": images.count(),
-                        }
-                    )
+        for child in children:
+            images = ImageModel.objects.filter(collection=child)
+            if images.exists():
+                albums.append(
+                    {
+                        "id": child.pk,
+                        "name": child.name,
+                        "collection": child,
+                        "cover_image": images.first(),
+                        "image_count": images.count(),
+                    }
+                )
 
         # If a specific album was requested via GET param, show its images
         album_id = request.GET.get("album")
         album = None
         photos = None
         if album_id:
+            # Only children of the chosen collection are albums: the images of
+            # any other collection were not meant for the gallery.
             try:
-                album = Collection.objects.get(pk=album_id)
-                all_images = ImageModel.objects.filter(collection=album)
-                paginator = Paginator(all_images, 24)
-                page_number = request.GET.get("page")
-                try:
-                    photos = paginator.page(page_number)
-                except PageNotAnInteger:
-                    photos = paginator.page(1)
-                except EmptyPage:
-                    photos = paginator.page(paginator.num_pages)
-                context["paginator"] = paginator
-            except Collection.DoesNotExist:
-                pass
+                album = children.get(pk=int(album_id))
+            except (ValueError, Collection.DoesNotExist):
+                raise Http404
+            all_images = ImageModel.objects.filter(collection=album).order_by(
+                "-created_at", "pk"
+            )
+            paginator = Paginator(all_images, 24)
+            page_number = request.GET.get("page")
+            try:
+                photos = paginator.page(page_number)
+            except PageNotAnInteger:
+                photos = paginator.page(1)
+            except EmptyPage:
+                photos = paginator.page(paginator.num_pages)
+            context["paginator"] = paginator
 
         context["albums"] = albums
         context["album"] = album
@@ -2018,7 +2033,6 @@ class GalleryPage(RoutablePageMixin, Page):
         from apps.members.decorators import active_member_required
         from apps.website.forms import PhotoUploadForm
         from apps.website.models.uploads import PhotoUpload
-        from wagtail.images import get_image_model
 
         if not request.user.is_authenticated:
             from django.conf import settings as django_settings
@@ -2038,33 +2052,32 @@ class GalleryPage(RoutablePageMixin, Page):
                   "gallery upload privileges.")
             )
 
-        ImageModel = get_image_model()
-
         if request.method == "POST":
-            form = PhotoUploadForm(request.POST, request.FILES)
+            form = PhotoUploadForm(request.POST, request.FILES, request=request)
             if form.is_valid():
-                files = form.cleaned_data["photos"]
+                files = zip(
+                    form.cleaned_data["photos"],
+                    form.cleaned_data["photo_files"],
+                    form.cleaned_data["positions"],
+                )
                 title_prefix = form.cleaned_data.get("title_prefix", "")
                 event = form.cleaned_data.get("event")
                 tags = form.cleaned_data.get("tags", [])
 
                 uploads_created = 0
-                for i, f in enumerate(files):
+                for i, (f, photo_file, position) in enumerate(files):
                     if title_prefix:
                         title = f"{title_prefix} - {i + 1}"
                     else:
                         name_part = f.name.rsplit(".", 1)[0] if "." in f.name else f.name
                         title = name_part
 
-                    image = ImageModel(
-                        title=title,
-                        file=f,
-                        uploaded_by_user=request.user,
-                    )
-                    image.save()
-
+                    latitude, longitude = position or (None, None)
                     upload = PhotoUpload.objects.create(
-                        image=image,
+                        title=title,
+                        file=photo_file,
+                        latitude=latitude,
+                        longitude=longitude,
                         uploaded_by=request.user,
                         event=event,
                     )
@@ -2077,14 +2090,14 @@ class GalleryPage(RoutablePageMixin, Page):
                     request,
                     "website/uploads/upload_photo.html",
                     {
-                        "form": PhotoUploadForm(),
+                        "form": PhotoUploadForm(request=request),
                         "success": True,
                         "uploads_count": uploads_created,
                         "page": self,
                     },
                 )
         else:
-            form = PhotoUploadForm()
+            form = PhotoUploadForm(request=request)
 
         from django.shortcuts import render
         return render(
@@ -2111,7 +2124,10 @@ class GalleryPage(RoutablePageMixin, Page):
 
         uploads_qs = PhotoUpload.objects.filter(
             uploaded_by=request.user
-        ).select_related("image", "event").order_by("-uploaded_at")
+        ).select_related("image", "event", "page").order_by(
+            # The photos with a question for the author come first.
+            models.F("position_confirm_by").asc(nulls_last=True), "-uploaded_at"
+        )
 
         paginator = Paginator(uploads_qs, 20)
         page_number = request.GET.get("page")
@@ -2132,6 +2148,51 @@ class GalleryPage(RoutablePageMixin, Page):
                 "page": self,
             },
         )
+
+    # ------------------------------------------------------------------
+    # Route: keep or delete the place of a photo (its author, POST)
+    # ------------------------------------------------------------------
+
+    @route(r"^uploads/(?P<pk>\d+)/position/$", name="photo_position")
+    def photo_position_view(self, request, pk):
+        from django.contrib.auth.views import redirect_to_login
+        from django.http import HttpResponseBadRequest, HttpResponseNotAllowed
+        from django.shortcuts import get_object_or_404, redirect
+
+        from apps.website.models.uploads import PhotoUpload
+
+        my_uploads = self.url + self.reverse_subpage("my_uploads")
+        if not request.user.is_authenticated:
+            return redirect_to_login(my_uploads)
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+
+        upload = get_object_or_404(PhotoUpload, pk=pk, uploaded_by=request.user)
+        action = request.POST.get("action")
+        if action == "keep":
+            if upload.position_for(request.user):
+                upload.position_confirm_by = None
+                upload.save(update_fields=["position_confirm_by"])
+                messages.success(request, _("The place of the photo is kept."))
+            else:
+                messages.error(request, _("The place of the photo was already deleted."))
+        elif action == "delete":
+            upload.discard_position()
+            upload.save(update_fields=upload.POSITION_FIELDS)
+            messages.success(request, _("The place of the photo was deleted."))
+        else:
+            return HttpResponseBadRequest()
+        return redirect(my_uploads)
+
+    # ------------------------------------------------------------------
+    # Route: preview of a pending photo (its owner and staff)
+    # ------------------------------------------------------------------
+
+    @route(r"^uploads/(?P<pk>\d+)/preview/$", name="photo_preview")
+    def photo_preview_view(self, request, pk):
+        from apps.website.views import photo_upload_preview
+
+        return photo_upload_preview(request, pk)
 
     # ------------------------------------------------------------------
     # Route: moderation queue (staff only)
@@ -2155,11 +2216,8 @@ class GalleryPage(RoutablePageMixin, Page):
                 _("Access denied. Staff only.")
             )
 
-        uploads_qs = PhotoUpload.objects.filter(
-            is_approved=False,
-            rejection_reason="",
-        ).select_related(
-            "image", "uploaded_by", "event"
+        uploads_qs = PhotoUpload.objects.pending().select_related(
+            "image", "uploaded_by", "event", "page"
         ).order_by("-uploaded_at")
 
         paginator = Paginator(uploads_qs, 30)
@@ -2189,7 +2247,7 @@ class GalleryPage(RoutablePageMixin, Page):
     @route(r"^moderation/approve/(?P<pk>\d+)/$", name="approve_photo")
     def approve_photo_view(self, request, pk):
         from django.http import HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
-        from django.shortcuts import get_object_or_404, redirect
+        from django.shortcuts import get_object_or_404
 
         from apps.website.models.uploads import PhotoUpload
 
@@ -2199,21 +2257,26 @@ class GalleryPage(RoutablePageMixin, Page):
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
 
-        upload = get_object_or_404(PhotoUpload, pk=pk)
-
-        upload.is_approved = True
-        upload.approved_by = request.user
-        upload.approved_at = timezone.now()
-        upload.rejection_reason = ""
-        upload.save(update_fields=[
-            "is_approved",
-            "approved_by",
-            "approved_at",
-            "rejection_reason",
-        ])
+        error = None
+        try:
+            # The lock makes a second click, or another moderator, wait and get 404.
+            with transaction.atomic():
+                # A cover image is approved together with its page.
+                upload = get_object_or_404(
+                    PhotoUpload.objects.pending().filter(page=None).select_for_update(),
+                    pk=pk,
+                )
+                upload.approve(request.user)
+        except ValidationError as exc:
+            error = exc.messages[0]
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            if error:
+                return JsonResponse({"status": "error", "pk": pk, "error": error}, status=409)
             return JsonResponse({"status": "approved", "pk": pk})
+
+        if error:
+            messages.error(request, error)
 
         from django.http import HttpResponseRedirect
         return HttpResponseRedirect(
@@ -2237,15 +2300,16 @@ class GalleryPage(RoutablePageMixin, Page):
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
 
-        upload = get_object_or_404(PhotoUpload, pk=pk)
         reason = request.POST.get("reason", "").strip()
 
         if not reason:
             reason = _("Rejected by moderator.")
 
-        upload.is_approved = False
-        upload.rejection_reason = reason
-        upload.save(update_fields=["is_approved", "rejection_reason"])
+        with transaction.atomic():
+            upload = get_object_or_404(
+                PhotoUpload.objects.pending().select_for_update(), pk=pk
+            )
+            upload.reject(reason)
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({

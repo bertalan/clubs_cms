@@ -6,19 +6,27 @@ they serve non-HTML responses.  All HTML member-area views have been
 migrated to MembersAreaPage (RoutablePageMixin) in models.py.
 """
 
-import os
-
-from django.conf import settings
+from barcode.errors import BarcodeError
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import View
+from django.views.decorators.cache import cache_control
+
+from apps.members.utils import card_barcode_png, card_name, card_qr_png
+from apps.website.models import SiteSettings
 
 
 # ---------------------------------------------------------------------------
 
 
-class CardPDFView(LoginRequiredMixin, View):
+@method_decorator(cache_control(private=True, no_store=True), name="dispatch")
+class CardView(LoginRequiredMixin, View):
+    """Base for the card files: personal data, for the owner only, never stored."""
+
+
+class CardPDFView(CardView):
     """
     Download a PDF version of the membership card.
 
@@ -39,7 +47,6 @@ class CardPDFView(LoginRequiredMixin, View):
             from reportlab.lib.units import mm
             from reportlab.pdfgen import canvas
             from reportlab.lib.utils import ImageReader
-            import qrcode
 
             # Credit card size: 85.6 x 53.98 mm (ISO/IEC 7810 ID-1)
             CARD_WIDTH = 85.6 * mm
@@ -50,9 +57,8 @@ class CardPDFView(LoginRequiredMixin, View):
             p = canvas.Canvas(buffer, pagesize=pagesize)
 
             # Get club settings
-            from apps.website.models import SiteSettings
             site_settings = SiteSettings.for_request(request)
-            club_name = site_settings.site_name or getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS")
+            club_name = site_settings.resolved_site_name
             club_phone = site_settings.phone or ""
             club_email = site_settings.email or ""
             club_address = site_settings.address or ""
@@ -79,7 +85,7 @@ class CardPDFView(LoginRequiredMixin, View):
             # Member name
             p.setFillColor(colors.white)
             p.setFont("Helvetica-Bold", 12)
-            member_name = user.get_full_name() or user.username
+            member_name = card_name(user)
             p.drawString(5*mm, CARD_HEIGHT - 18*mm, member_name)
 
             # Card number
@@ -108,19 +114,13 @@ class CardPDFView(LoginRequiredMixin, View):
                 p.drawString(30*mm, CARD_HEIGHT - 38*mm, "-")
 
             # QR Code
-            qr = qrcode.QRCode(version=1, box_size=10, border=1)
-            qr_data = user.get_qr_data() if hasattr(user, 'get_qr_data') else f"CARD:{user.card_number}"
-            qr.add_data(qr_data)
-            qr.make(fit=True)
-            qr_img = qr.make_image(fill_color="white", back_color="#1a1a1a")
-            
-            qr_buffer = BytesIO()
-            qr_img.save(qr_buffer, format='PNG')
-            qr_buffer.seek(0)
-            
+            qr_png = card_qr_png(
+                user, club_name, border=1, fill_color="white", back_color="#1a1a1a"
+            )
+
             qr_size = 18*mm
             p.drawImage(
-                ImageReader(qr_buffer),
+                ImageReader(BytesIO(qr_png)),
                 CARD_WIDTH - qr_size - 4*mm,
                 4*mm,
                 width=qr_size,
@@ -195,11 +195,9 @@ class CardPDFView(LoginRequiredMixin, View):
             )
         except ImportError as e:
             # Fallback: plain text card
-            from django.http import HttpResponse
-
             content = (
                 str(_("Membership Card")) + "\n"
-                + str(_("Name:")) + f" {user.get_full_name() or user.username}\n"
+                + str(_("Name:")) + f" {card_name(user)}\n"
                 + str(_("Card:")) + f" {user.card_number}\n"
             )
             if user.membership_expiry:
@@ -218,7 +216,7 @@ class CardPDFView(LoginRequiredMixin, View):
 # ---------------------------------------------------------------------------
 
 
-class QRCodeView(LoginRequiredMixin, View):
+class QRCodeView(CardView):
     """Serve the QR code image for the logged-in user's card."""
 
     def get(self, request, *args, **kwargs):
@@ -226,23 +224,8 @@ class QRCodeView(LoginRequiredMixin, View):
         if not user.card_number:
             raise Http404(_("No membership card available."))
 
-        safe_name = user.card_number.replace("/", "-").replace("\\", "-")
-        qr_path = os.path.join(settings.MEDIA_ROOT, "members", "qr", f"{safe_name}.png")
-
-        if not os.path.exists(qr_path):
-            # Try to generate on the fly
-            from apps.members.utils import generate_qr_code
-
-            result = generate_qr_code(user)
-            if result is None:
-                raise Http404(_("QR code generation not available."))
-            qr_path = os.path.join(settings.MEDIA_ROOT, result)
-
-        resolved = os.path.abspath(qr_path)
-        if not resolved.startswith(os.path.abspath(settings.MEDIA_ROOT)):
-            raise Http404()
-        fh = open(resolved, "rb")
-        return FileResponse(fh, content_type="image/png")
+        club_name = SiteSettings.for_request(request).resolved_site_name
+        return HttpResponse(card_qr_png(user, club_name), content_type="image/png")
 
 
 # ---------------------------------------------------------------------------
@@ -250,7 +233,7 @@ class QRCodeView(LoginRequiredMixin, View):
 # ---------------------------------------------------------------------------
 
 
-class BarcodeView(LoginRequiredMixin, View):
+class BarcodeView(CardView):
     """Serve the barcode image for the logged-in user's card."""
 
     def get(self, request, *args, **kwargs):
@@ -258,21 +241,8 @@ class BarcodeView(LoginRequiredMixin, View):
         if not user.card_number:
             raise Http404(_("No membership card available."))
 
-        safe_name = user.card_number.replace("/", "-").replace("\\", "-")
-        barcode_path = os.path.join(
-            settings.MEDIA_ROOT, "members", "barcode", f"{safe_name}.png"
-        )
-
-        if not os.path.exists(barcode_path):
-            from apps.members.utils import generate_barcode
-
-            result = generate_barcode(user)
-            if result is None:
-                raise Http404(_("Barcode generation not available."))
-            barcode_path = os.path.join(settings.MEDIA_ROOT, result)
-
-        resolved = os.path.abspath(barcode_path)
-        if not resolved.startswith(os.path.abspath(settings.MEDIA_ROOT)):
-            raise Http404()
-        fh = open(resolved, "rb")
-        return FileResponse(fh, content_type="image/png")
+        try:
+            png = card_barcode_png(user)
+        except BarcodeError:
+            raise Http404(_("Barcode generation not available."))
+        return HttpResponse(png, content_type="image/png")

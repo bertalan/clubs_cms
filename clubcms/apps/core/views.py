@@ -107,9 +107,10 @@ class PWAServiceWorkerView(View):
 
         sw_js = """
 // ClubCMS Service Worker
-const CACHE_NAME = 'clubcms-v1';
+// Change the name to delete what earlier versions stored on members' devices.
+const CACHE_NAME = 'static-v2';
 const OFFLINE_URL = '/offline/';
-const STATIC_ASSETS = [];
+const STATIC_BASE = new URL(__STATIC_URL__, self.location.origin).href;
 
 // Install: cache offline page
 self.addEventListener('install', event => {
@@ -141,8 +142,9 @@ self.addEventListener('fetch', event => {
     // Skip non-GET requests
     if (request.method !== 'GET') return;
 
-    // Static assets: cache-first
-    if (request.url.match(/\\.(css|js|woff2?|ttf|eot|png|jpg|jpeg|gif|svg|webp|ico)$/)) {
+    // Static assets: cache-first. Nothing else may be stored: pages, /media/
+    // and the member area hold personal data.
+    if (request.url.startsWith(STATIC_BASE) && request.url.match(/\\.(css|js|woff2?|ttf|eot|png|jpg|jpeg|gif|svg|webp|ico)$/)) {
         event.respondWith(
             caches.match(request).then(cached => {
                 if (cached) return cached;
@@ -199,7 +201,9 @@ self.addEventListener('notificationclick', event => {
         })
     );
 });
-""".replace("__PWA_NOTIFICATION_TITLE__", json.dumps(notification_title))
+""".replace("__PWA_NOTIFICATION_TITLE__", json.dumps(notification_title)).replace(
+            "__STATIC_URL__", json.dumps(settings.STATIC_URL)
+        )
         return HttpResponse(
             sw_js.strip(),
             content_type="application/javascript",

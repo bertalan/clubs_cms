@@ -9,6 +9,8 @@ Also defines MembersAreaPage — a RoutablePageMixin page that serves
 all member-account views (profile, card, directory, etc.) as sub-routes.
 """
 
+import secrets
+
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -21,6 +23,33 @@ from wagtail.fields import RichTextField
 from wagtail.models import Page
 
 
+def new_profile_code():
+    """64 random bits: short enough to share, too many to guess or walk through."""
+    return secrets.token_hex(8)
+
+
+class RandomProfileCode(models.Func):
+    """
+    ``new_profile_code()`` made by the database.
+
+    It gives a code to the members already there when the column is added, and to
+    those created by a process that does not know the column, as the previous
+    release does between the migration and the restart. The first and the last
+    eight digits of a version 4 UUID are all random.
+    """
+
+    template = "LEFT(GEN_RANDOM_UUID()::text, 8) || RIGHT(GEN_RANDOM_UUID()::text, 8)"
+    output_field = models.CharField()
+
+    def as_sqlite(self, compiler, connection, **extra_context):
+        return self.as_sql(
+            compiler,
+            connection,
+            template="LOWER(HEX(RANDOMBLOB(8)))",
+            **extra_context,
+        )
+
+
 class ClubUser(AbstractUser):
     """
     Extended user model for motorcycle club members.
@@ -29,6 +58,16 @@ class ClubUser(AbstractUser):
     preferences, and mutual aid availability on top of Django's
     built-in AbstractUser.
     """
+
+    # Address of the public profile. Random, because the username would tell who
+    # is behind a display name. Not editable, so no form can set it.
+    profile_code = models.CharField(
+        max_length=16,
+        unique=True,
+        editable=False,
+        default=new_profile_code,
+        db_default=RandomProfileCode(),
+    )
 
     # ---- Display name system ----
     display_name = models.CharField(
@@ -483,24 +522,6 @@ class ClubUser(AbstractUser):
         self.save()
         return True
 
-    def get_qr_data(self):
-        """
-        Return vCard data for QR code generation.
-        """
-        from django.utils import timezone
-        
-        expiry_str = self.membership_expiry.strftime("%d/%m/%Y") if self.membership_expiry else ""
-        
-        vcard = f"""BEGIN:VCARD
-VERSION:3.0
-FN:{self.get_full_name()}
-ORG:Moto Club Aquile Rosse
-TEL:{self.phone or self.mobile or ''}
-EMAIL:{self.email}
-NOTE:Card: {self.card_number} - Expires: {expiry_str}
-END:VCARD"""
-        return vcard
-
 
 # ---------------------------------------------------------------------------
 # MembershipRequest — Request to purchase a membership product
@@ -660,7 +681,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
         /directory/             — member directory (login required)
         /membership-request/<id>/ — request a product (login required)
         /membership-requests/   — user's request history (login required)
-        /<username>/            — public profile (public)
+        /<profile_code>/        — public profile (public)
     """
 
     intro = RichTextField(
@@ -760,14 +781,14 @@ class MembersAreaPage(RoutablePageMixin, Page):
         if redir:
             return redir
 
-        import os
-
-        from django.conf import settings
+        from apps.members.utils import has_barcode
+        from apps.website.models.settings import SiteSettings
 
         user = request.user
         ctx = {
             "user": user,
-            "club_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
+            "has_barcode": has_barcode(user),
+            "club_name": SiteSettings.for_request(request).resolved_site_name,
             "page": self,
         }
 
@@ -785,18 +806,6 @@ class MembersAreaPage(RoutablePageMixin, Page):
         ctx["available_products"] = Product.objects.filter(
             is_active=True, locale=locale
         ).order_by("order")
-
-        # QR code and barcode images
-        if user.card_number:
-            safe_name = user.card_number.replace("/", "-").replace("\\", "-")
-            qr_path = os.path.join("members", "qr", f"{safe_name}.png")
-            barcode_path = os.path.join("members", "barcode", f"{safe_name}.png")
-            qr_full = os.path.join(settings.MEDIA_ROOT, qr_path)
-            barcode_full = os.path.join(settings.MEDIA_ROOT, barcode_path)
-            if os.path.exists(qr_full):
-                ctx["qr_url"] = settings.MEDIA_URL + qr_path
-            if os.path.exists(barcode_full):
-                ctx["barcode_url"] = settings.MEDIA_URL + barcode_path
 
         # Membership request status for banner
         from datetime import timedelta
@@ -1177,13 +1186,13 @@ class MembersAreaPage(RoutablePageMixin, Page):
     # Public profile (no login required)
     # ------------------------------------------------------------------
 
-    @route(r"^(?P<username>[\w.@+-]+)/$", name="public_profile")
-    def public_profile_view(self, request, username):
+    @route(r"^(?P<code>[0-9a-f]{16})/$", name="public_profile")
+    def public_profile_view(self, request, code):
         from django.http import Http404
 
         try:
             member = ClubUser.objects.get(
-                username=username, public_profile=True, is_active=True
+                profile_code=code, public_profile=True, is_active=True
             )
         except ClubUser.DoesNotExist:
             raise Http404

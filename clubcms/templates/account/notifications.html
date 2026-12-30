@@ -118,8 +118,8 @@
     if (!pushBlock) return;
     pushBlock.hidden = false;
 
-    var VAPID_KEY = '{{ vapid_public_key|default:"" }}';
-    if (!VAPID_KEY) { statusEl.textContent = '{% trans "Push not configured on server" %}'; return; }
+    var VAPID_KEY = '{{ vapid_public_key|default:""|escapejs }}';
+    if (!VAPID_KEY) { statusEl.textContent = '{% filter escapejs %}{% trans "Push not configured on server" %}{% endfilter %}'; return; }
 
     function urlBase64ToUint8Array(base64String) {
         var padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -137,12 +137,12 @@
 
     function updateUI(subscription) {
         if (subscription) {
-            statusEl.textContent = '{% trans "Push notifications active" %}';
+            statusEl.textContent = '{% filter escapejs %}{% trans "Push notifications active" %}{% endfilter %}';
             statusEl.className = 'push-status push-status--active';
             enableBtn.hidden = true;
             disableBtn.hidden = false;
         } else {
-            statusEl.textContent = '{% trans "Push notifications disabled" %}';
+            statusEl.textContent = '{% filter escapejs %}{% trans "Push notifications disabled" %}{% endfilter %}';
             statusEl.className = 'push-status push-status--inactive';
             enableBtn.hidden = false;
             disableBtn.hidden = true;
@@ -157,7 +157,7 @@
         enableBtn.disabled = true;
         Notification.requestPermission().then(function(permission) {
             if (permission !== 'granted') {
-                statusEl.textContent = '{% trans "Permission denied by browser" %}';
+                statusEl.textContent = '{% filter escapejs %}{% trans "Permission denied by browser" %}{% endfilter %}';
                 statusEl.className = 'push-status push-status--inactive';
                 enableBtn.disabled = false;
                 return;
@@ -174,7 +174,7 @@
                         body: JSON.stringify({ endpoint: data.endpoint, keys: data.keys })
                     }).then(function() { updateUI(sub); });
                 }).catch(function() {
-                    statusEl.textContent = '{% trans "Subscription failed" %}';
+                    statusEl.textContent = '{% filter escapejs %}{% trans "Subscription failed" %}{% endfilter %}';
                     enableBtn.disabled = false;
                 });
             });

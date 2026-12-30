@@ -17,11 +17,11 @@
         </header>
 
         {# Filtri per tipo #}
-        <nav class="page-places__filters" aria-label="{% trans 'Filtra per tipo di luogo' %}">
+        <nav class="page-places__filters" aria-label="{% trans 'Filter by place type' %}">
             <a href="{{ page.url }}"
                class="btn btn--sm {% if not active_type %}btn--active{% endif %}"
                {% if not active_type %}aria-current="true"{% endif %}>
-                {% trans "Tutti" %}
+                {% trans "All" %}
             </a>
             {% for value, label in place_types %}
                 <a href="{{ page.url }}?type={{ value }}"
@@ -40,7 +40,7 @@
             {% for place in places %}
                 {% include "places/includes/place_card.html" with place=place %}
             {% empty %}
-                <p class="page-places__empty">{% trans "Nessun luogo trovato." %}</p>
+                <p class="page-places__empty">{% trans "No places found." %}</p>
             {% endfor %}
         </div>
     </div>

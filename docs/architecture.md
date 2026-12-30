@@ -1,0 +1,164 @@
+# Architecture
+
+ClubCMS is one Django project with a Wagtail site inside it. It serves the public
+pages of a motorcycle club, the members area and the admin. A second process runs
+the background tasks. PostgreSQL stores the data, the task queue and the cache.
+
+To install the project, read [INSTALL.md](../INSTALL.md). To run it in production,
+read [operations.md](operations.md).
+
+## Apps
+
+The apps live in [`clubcms/apps/`](../clubcms/apps/).
+
+| App | What it owns |
+|---|---|
+| `core` | Search page, member contributions, demo content, SEO tags, sitemap, feeds, `robots.txt`, PWA files, health check, spam checks for public forms, image helpers, private file storage |
+| `website` | Most page types, StreamField blocks, snippets, site settings, partners and card verification, gallery and photo uploads, newsletter |
+| `members` | The user model, membership requests, the members area, the membership card, sign-in forms |
+| `events` | Registrations, price tiers, favourites, payments, calendar files, the Stripe webhook |
+| `federation` | Partner clubs, imported events, interest and comments on them, the API between clubs, synchronisation |
+| `notifications` | Notification queue, push subscriptions, unsubscribe links, notification history |
+| `mutual_aid` | Helper list, contact privacy settings, help requests |
+| `places` | Places, routes and their stops, map widget |
+
+The event page is `EventDetailPage` in `website`. The registrations that belong to it
+are in `events`. The [content model](content-model.md) lists every page type.
+
+## How a request is served
+
+[`clubcms/clubcms/urls.py`](../clubcms/clubcms/urls.py) holds all the routes, in two groups.
+
+Addresses without a language prefix:
+
+- `admin/` is the Wagtail admin, `django-admin/` the Django admin
+- `documents/`, `i18n/` (language switch), `health/`
+- `robots.txt`, `sitemap.xml`, `manifest.json`, `sw.js`, `offline/`
+- `api/federation/`, only when `FEDERATION_ENABLED` is true
+
+Every page address starts with a language code, for example `/en/` or `/it/`. The root
+`/` redirects to a language. Under the prefix, Django tries the fixed views
+first and Wagtail last. The Wagtail route matches anything, so a new view must be
+listed above it.
+
+Interactive sections, such as the members area or event registration, are Wagtail
+pages with sub-routes (`RoutablePageMixin`). They keep the menu, the address and the
+translations of a normal page. Plain Django views remain for files, webhooks and JSON.
+The reasons are in the [decision record](decisions/routable-pages.md).
+
+## Settings
+
+`DJANGO_SETTINGS_MODULE` chooses one of the modules in
+[`clubcms/clubcms/settings/`](../clubcms/clubcms/settings/):
+
+- `base.py` holds what every environment shares
+- `dev.py` turns on `DEBUG` and prints email to the console
+- `prod.py` needs a `SECRET_KEY`, forces HTTPS and sends email through SMTP
+
+Secrets and addresses come from environment variables. The names are in
+[`.env.example`](../clubcms/.env.example) and
+[`.env.prod.example`](../clubcms/.env.prod.example).
+
+Options that an editor may change, such as the theme, the logo or the payment
+providers, are in the Wagtail admin. See [site settings](content-model.md#site-settings).
+
+## Users and permissions
+
+The user model is `members.ClubUser`. Always refer to it with `get_user_model()` or
+`settings.AUTH_USER_MODEL`. It holds the profile, the card, the notification
+preferences and the privacy choices of the member.
+
+Two rules for every view:
+
+- A view that shows personal data requires sign-in and checks that the data belongs to
+  the user who asks.
+- To print a name, call `ClubUser.get_visible_name(viewer=request.user)`. The method
+  applies the choices of the member and the role of the viewer.
+
+The roles, and what each one can do, are in [features](features/README.md#roles).
+
+## Background tasks
+
+Django-Q2 runs the tasks and keeps its queue in PostgreSQL. Production needs a worker
+next to the web process:
+
+```bash
+python manage.py qcluster
+```
+
+[`docker-compose.prod.yml`](../clubcms/docker-compose.prod.yml) starts it as the
+`qcluster` service. The development stack does not start a worker.
+
+`migrate` creates these schedules:
+
+| Schedule | How often | Condition |
+|---|---|---|
+| `send-scheduled-newsletters` | every 5 minutes | always |
+| `delete-unconfirmed-photo-positions` | daily | always |
+| `federation-sync-events` | hourly | federation enabled |
+| `federation-sync-interests` | hourly | federation enabled |
+
+The next `migrate` removes the two federation schedules when federation is off.
+
+## Cache
+
+The cache is a PostgreSQL table named `django_cache`. `python manage.py createcachetable`
+creates it, and [`entrypoint.sh`](../clubcms/entrypoint.sh) runs the command when the
+container starts.
+
+All web workers and the task worker read the same table. Any state that two processes
+must agree on goes in this cache or in a model. Never keep it in a module variable or in
+`LocMemCache`, because each process has its own copy of those.
+
+## Media
+
+- Public media is in `MEDIA_ROOT`. The web server serves it at `/media/`.
+- Private media is in `PRIVATE_MEDIA_ROOT`, outside the web server. It has no address: a
+  view checks who is asking and sends the file. Use
+  [`PrivateMediaStorage`](../clubcms/apps/core/storage.py) for it.
+
+Photos and cover images that wait for approval are private. The PDF, QR code and barcode of
+a membership card are built in memory at each request.
+
+## Styles
+
+The CSS has three levels, loaded in this order by
+[`templates/base.html`](../clubcms/templates/base.html):
+
+1. [`static/css/base.css`](../clubcms/static/css/base.css): layout, typography, buttons,
+   forms
+2. `static/css/themes/<name>/main.css`: the look of one theme (`velocity`, `heritage`,
+   `terra`, `zen`, `clubs`, `tricolore`)
+3. `:root` variables written by the server from the `ColorScheme` snippet
+
+A structural change goes in `base.css`. A change of look goes in all six themes and in
+dark mode. A new theme contract is planned: see the
+[decision record](decisions/independent-themes.md).
+
+## External services
+
+| Service | Used for | When |
+|---|---|---|
+| SMTP server | All email | Production |
+| Stripe, PayPal | Event payments | If enabled in the payment settings |
+| Browser push services | Push notifications | If the VAPID keys are set |
+| Partner clubs | Events and interest totals | If federation is enabled |
+| OpenStreetMap, Nominatim | Map tiles and address search | Pages with a map |
+| cdnjs, unpkg | Icons and the Leaflet map library | Public pages |
+| Google Fonts | Fonts | Themes `heritage`, `tricolore`, `velocity`, `zen` |
+| Cloudflare Turnstile, hCaptcha | Captcha widget | If chosen in the site settings |
+| Video sites | Embedded videos | Pages with a video block |
+| LoremFlickr | Demo images | Only while loading the demo content |
+
+## Tests
+
+Each app keeps its tests in `clubcms/apps/<app>/tests/`. Shared factories are in
+[`apps/factories.py`](../clubcms/apps/factories.py), shared fixtures in
+[`apps/conftest.py`](../clubcms/apps/conftest.py).
+
+```bash
+docker compose -f clubcms/docker-compose.yml exec web pytest apps/ -q
+bash clubcms/scripts/ci.sh
+```
+
+The second command runs every check of the project. GitHub Actions runs the same script.

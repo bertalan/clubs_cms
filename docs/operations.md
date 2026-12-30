@@ -1,0 +1,200 @@
+# Operations
+
+How to configure, update, back up and check a ClubCMS site. For the first installation see [INSTALL.md](../INSTALL.md).
+
+Commands start from the `clubcms/` folder. In production with Docker, a management command runs as `docker compose -f docker-compose.prod.yml exec web python manage.py <command>`.
+
+## Settings
+
+The site reads its settings from environment variables. [`.env.prod.example`](../clubcms/.env.prod.example) is the file to copy; keep the real `.env` out of Git and readable only by its owner.
+
+| Variable | Meaning |
+|---|---|
+| `DJANGO_SETTINGS_MODULE` | `clubcms.settings.prod` in production |
+| `SECRET_KEY` | Long random text that signs sessions and links. A new value logs everybody out |
+| `ALLOWED_HOSTS` | Domains of the site, separated by commas. The first one is the main domain |
+| `CSRF_TRUSTED_ORIGINS` | The same domains with `https://` |
+| `DATABASE_URL` | `postgres://user:password@host:port/name`, or the same with `postgresql://`. Any other address stops the site. Percent-encode special characters in the user and the password: `@` is `%40`, `:` is `%3A`, `/` is `%2F` and `%` is `%25` |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD` | Mail server. The connection uses STARTTLS, on port 587 unless you change it |
+| `DEFAULT_FROM_EMAIL` | Sender of every email. Without it the sender is `noreply@` and the main domain, and `check` prints a warning |
+| `WAGTAILADMIN_BASE_URL` | Public address of the site, used for the links in emails |
+
+These are optional:
+
+| Variable | Meaning |
+|---|---|
+| `TRUSTED_PROXY_IPS` | Addresses or networks (`10.0.0.0/24`) of the web servers in front of the application, as the application sees them, separated by commas. Default: `127.0.0.1` and `::1`. With an empty list all visitors share the same rate limits. `check` reports an empty list and any value it cannot read |
+| `PRIVATE_MEDIA_ROOT` | Folder for the files without a public address. Default: `private_media/` next to `manage.py`. `check` gives an error if it is inside `media/` or `staticfiles/` |
+| `MEMBER_EMAIL_LANGUAGE` | Language of the notification emails for members who have not chosen one: `en`, `it`, `de`, `fr` or `es`. Default: `en`. `check` gives an error for any other value |
+| `FEDERATION_ENABLED` | `true` turns on the exchange of events with other clubs |
+| `FEDERATION_OUR_CLUB_CODE`, `FEDERATION_OUR_CLUB_NAME` | Code and name that identify this club to its partners |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_ADMIN_EMAIL` | Keys and contact for browser push messages |
+
+`docker-compose.prod.yml` also reads `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `DOMAIN` from `.env`, and sets `TRUSTED_PROXY_IPS` itself.
+
+Theme, contacts and search engine options are in the admin, under Settings > Site Settings. Payment providers are under Settings > Payment settings.
+
+[`prod.py`](../clubcms/clubcms/settings/prod.py) sends browsers an HSTS header for one year that covers all subdomains. Before the first start, check that every subdomain of the domain works over HTTPS.
+
+## Update a site
+
+With Docker, run [`deploy/deploy.sh`](../clubcms/deploy/deploy.sh) on the server, from the `clubcms/` folder:
+
+```bash
+./deploy/deploy.sh            # lists the steps, changes nothing
+./deploy/deploy.sh --apply    # deploys
+```
+
+With `--apply` the script does this:
+
+1. Back up the database. If the backup is not valid, stop before any change.
+2. Pull the code. Only a fast-forward is accepted.
+3. Build the image `clubcms-app`, which the site and the worker share. The image of the running site stays as `clubcms-app:previous`.
+4. Run `migrate`, `collectstatic` and `compilemessages`.
+5. Start the services with the new image and wait until `web` passes its health check.
+
+If step 4 or 5 fails, the script prints the last lines of the log, starts the earlier image with its static files and exits with an error. The database keeps the new migrations. If the earlier version does not work with them, restore the copy made in step 1, as described in [Backup and restore](#backup-and-restore).
+
+Try the script on a test machine before you use it on a real site. When `deploy/nginx.conf` has changed, restart nginx yourself:
+
+```bash
+docker compose -f docker-compose.prod.yml restart nginx
+```
+
+To go back to the earlier version after a deploy that worked:
+
+```bash
+docker tag clubcms-app:previous clubcms-app
+docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
+docker compose -f docker-compose.prod.yml up -d --wait
+```
+
+Without Docker the order is the same: back up, pull, `pip install -r requirements.lock`, `migrate`, `createcachetable`, `collectstatic --noinput`, `configure_sites`, `compilemessages`, `check`, then restart gunicorn and the worker together. Changes to the web server file and to the systemd units need a manual copy, a syntax test and a reload.
+
+What the commands are for:
+
+- `migrate` updates the database and creates the periodic jobs of the worker. With Docker it also runs each time a container starts.
+- `createcachetable` creates the cache table. The cache is in the database because all the processes must share it: it holds the counters of the rate limits.
+- `collectstatic` copies CSS and JavaScript to `staticfiles/`. Restart the application afterwards, because it reads the list of files only once.
+- `compilemessages` builds the `.mo` files from the translations.
+- `configure_sites` writes the main domain in the database. Pass `--domain=` to choose another one.
+
+### Once, after the update to Django 6.1.4
+
+A site that was already online needs these steps once, in this order. A new site does not.
+
+1. Run `restrict_translations` and read the list of translations more public than their original page. Then run it with `--apply` to restrict them. It comes first because visitors can read those pages until then. The command does not change the pages that it lists as `original more public, not changed` or `to check by hand, original not known`: decide about each of them. See [Privacy of the translations](i18n-seo.md#privacy-of-the-translations).
+2. Save the media folder, in a place that only you can read. Steps 4 and 5 delete files, and a database backup does not contain them. Step 4 also saves photos again, at quality 90 and at most 4096 pixels wide or high: this copy is the only way back to the original files.
+3. Run `rebuild_references_index`, then `update_index`.
+4. Run `clean_photo_uploads` and read the list. Then run it with `--apply`: photos and cover images waiting for approval move to the private folder, the images of rejected photos are deleted, and all the other images with a GPS position in their file lose it. A photo to hide or delete that is used elsewhere on the site stays, and the list says where. The authors of photos with a position receive one email, and have 90 days to [keep or delete it](features/contributions.md#where-a-photo-was-taken).
+5. Run `remove_card_files` and read the list of old membership card images. Then run it with `--apply`. The site now draws the cards at each request.
+6. Clear the cache: `python manage.py shell -c "from django.core.cache import cache; cache.clear()"`.
+7. In the admin, edit every Gallery page, translations included, and choose the Root collection. Without it the page shows no albums.
+8. Check the photos on the site, then delete the copy of step 2. It still holds the photos that wait for approval and the files with a GPS position.
+
+Run the commands as the user of the application, because new files belong to the user who runs them. The Docker command at the top of this page already does. Without Docker, use the user, the group and the `.env` file of the gunicorn service, never root:
+
+```bash
+systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.env \
+    -p WorkingDirectory=/path/to/clubcms /path/to/venv/bin/python manage.py <command>
+```
+
+## Background worker
+
+`python manage.py qcluster` must always run next to the web process, with the same settings, code and media folders. It sends the newsletters and runs the periodic jobs:
+
+| Job | Frequency |
+|---|---|
+| Newsletters with a date | 5 minutes |
+| Deletion of the photo positions that their authors did not confirm | 1 day |
+| Events and interest counts of partner clubs, if federation is on | 1 hour |
+
+Superusers see the queue and the failed jobs in the admin, under Settings > Maintenance. Restart the worker after every update, because it keeps the old code in memory.
+
+Pages with a publication or expiry date need one more job, which the worker does not run. Start `publish_scheduled` from cron, for example every hour.
+
+## Backup and restore
+
+[`deploy/backup.sh`](../clubcms/deploy/backup.sh) saves the database of the Docker installation in `backups/`, checks that the copy is complete and deletes copies older than 30 days. The deploy script calls it too. For a copy every night, add this line to cron:
+
+```text
+0 3 * * * cd /path/to/clubcms && ./deploy/backup.sh
+```
+
+If you changed `POSTGRES_USER` or `POSTGRES_DB` in `.env`, export them before you run the script.
+
+For installations without Docker, `clubcms/deploy/` also has a monthly backup script with a systemd service and timer. It keeps the last three copies, apart from the ones made at each update.
+
+A database copy holds personal data and the site settings: protect it like a password and keep one outside the server. Data deleted on the site stays in the older copies: the position of a photo, for example, up to three more months in the monthly ones. It does not contain:
+
+- uploaded images and documents (`media/`);
+- private files (`PRIVATE_MEDIA_ROOT`);
+- the `.env` file;
+- the TLS certificates and the web server configuration.
+
+Save the files of the Docker installation with:
+
+```bash
+mkdir -p backups
+(umask 077; docker compose -f docker-compose.prod.yml exec -T web \
+    tar czf - media private_media > backups/files_$(date +%Y%m%d).tar.gz)
+```
+
+`backup.sh` does not delete these archives. To restore, use the same version of the code as the backup or a newer one. This replaces the current database, so make a copy of it first:
+
+```bash
+docker compose -f docker-compose.prod.yml stop web qcluster
+docker compose -f docker-compose.prod.yml exec -T db dropdb --force -U clubcms clubcms
+docker compose -f docker-compose.prod.yml exec -T db createdb -U clubcms clubcms
+gunzip -c backups/db_DATE.sql.gz | docker compose -f docker-compose.prod.yml \
+    exec -T db psql -U clubcms -q -v ON_ERROR_STOP=1 clubcms
+docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml exec -T web tar xzf - < backups/files_DATE.tar.gz
+```
+
+Try a restore on another machine from time to time.
+
+## Web server
+
+Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server must:
+
+- redirect HTTP to HTTPS and pass every request that is not a file to gunicorn, which must not be reachable from outside;
+- set `Host`, `X-Forwarded-Proto` and `X-Real-IP` itself, replacing the values sent by the visitor. `X-Real-IP` counts only if the address of the web server is in `TRUSTED_PROXY_IPS`;
+- serve `/static/` from `staticfiles/` and `/media/` from `media/`, with the headers of the example. In production Django does not serve `/media/`;
+- accept requests of 20 MB, as in the example. One photo can be 10 MB.
+
+`/health/` answers 200 when the application runs. Like every page, it answers only to a domain in `ALLOWED_HOSTS` over HTTPS. A check that skips the web server must send `Host` and `X-Forwarded-Proto: https` itself, as the one in `docker-compose.prod.yml` does.
+
+`PRIVATE_MEDIA_ROOT` must be outside `media/` and outside every folder the web server reads. Only the application and the worker need access to it. If you change the path on a running site, move the files first.
+
+## Useful commands
+
+| Command | Use |
+|---|---|
+| `check --deploy` | Check the production settings |
+| `publish_scheduled` | Publish and expire pages at their date |
+| `sync_federation --dry-run` | List the partner clubs that a sync would contact |
+| `clearsessions` | Delete expired sessions |
+| `update_index` | Rebuild the search index |
+| `rebuild_references_index` | Rebuild the list of where images and documents are used |
+| `restrict_translations`, `clean_photo_uploads`, `remove_card_files` | [Once, after the update to Django 6.1.4](#once-after-the-update-to-django-614) |
+| `fixtree` | Repair the page tree |
+| `build_demo_db`, `load_demo` | Demo content, never on a real site: see [INSTALL.md](../INSTALL.md#demo-content) |
+
+## Tests
+
+[`scripts/ci.sh`](../clubcms/scripts/ci.sh) runs the same checks on your computer and on GitHub Actions: deploy script syntax, Ruff, Django checks for development and production, missing migrations, translation files, links in the documentation, and all the tests. It uses the running development containers, or starts them and stops them at the end.
+
+```bash
+bash scripts/ci.sh
+docker compose exec web pytest apps/events/ -q --tb=short    # one app
+```
+
+## Dependencies
+
+`requirements.txt` has the accepted ranges, the same as `pyproject.toml`. `requirements.lock` has the exact versions, and it is the file every installation uses. To update:
+
+1. Change the range in both files, if needed.
+2. Run `bash scripts/lock.sh`. It needs Docker Compose and writes a new `requirements.lock`.
+3. Rebuild with `docker compose up -d --build` and run `scripts/ci.sh`.
+4. Commit the files together.

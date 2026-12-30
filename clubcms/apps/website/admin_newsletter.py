@@ -109,6 +109,13 @@ class SendActionColumn(Column):
             _("Send"),
         )
 
+    def get_cell_context_data(self, instance, parent_context):
+        context = super().get_cell_context_data(instance, parent_context)
+        if instance.status not in ("sent", "scheduled"):
+            if not context["request"].user.has_perm("website.change_sentnewsletter"):
+                context["value"] = self.empty_value_display
+        return context
+
 
 class SentNewsletterViewSet(ModelViewSet):
     """Admin viewset for composing and tracking newsletters."""

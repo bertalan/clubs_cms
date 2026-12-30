@@ -71,18 +71,20 @@ DATA = {
         # Slug references used by the loader for image assignment
         "slug_about": "about-us",
         "slug_contact": "contact",
-        "slug_event_mandello": "season-opener-mandello-2026",
-        "slug_event_pisa": "moto-lands-pisa-2026",
-        "slug_event_orobie": "orobie-tour-2026",
-        "slug_event_franciacorta": "franciacorta-track-day-2026",
-        "slug_event_children": "ride-for-children-2026",
-        "slug_event_garda": "moto-rally-garda-2026",
-        "slug_news_kickoff": "2026-season-kickoff",
+        "slug_event_mandello": "season-opener-mandello",
+        "slug_event_pisa": "moto-lands-pisa-rally",
+        "slug_event_orobie": "orobie-tour",
+        "slug_event_franciacorta": "franciacorta-track-day",
+        "slug_event_children": "ride-for-children",
+        "slug_event_garda": "moto-rally-garda",
+        "slug_event_taleggio": "taleggio-valley-ride",
+        "slug_event_safety": "safe-riding-course",
+        "slug_news_kickoff": "season-kickoff",
         "slug_news_pisa": "moto-lands-pisa",
         "slug_news_bayern": "spring-franken-bayern-treffen",
         "slug_news_workshop": "workshop-bergamo-partnership",
         "slug_news_seasonal": "seasonal-motorcycle-prep",
-        "slug_news_assembly": "2026-annual-assembly",
+        "slug_news_assembly": "annual-assembly",
     },
 
     # ==================================================================
@@ -169,14 +171,14 @@ DATA = {
     # ==================================================================
     "press_releases": [
         {
-            "title": "Moto Club Aquile Rosse announces the 2026 events calendar",
-            "pub_date": "2026-01-28",
-            "body": "<p>Moto Club Aquile Rosse ASD of Bergamo has presented the official events calendar for the 2026 season, featuring over 50 appointments including rallies, tours, track days and charitable initiatives.</p><p>Press contact: press@aquilerosse.it</p>",
+            "title": "Moto Club Aquile Rosse announces the new events calendar",
+            "pub_date": "-12",
+            "body": "<p>Moto Club Aquile Rosse ASD of Bergamo has presented the official events calendar for the new season, featuring over 50 appointments including rallies, tours, track days and charitable initiatives.</p><p>Press contact: press@aquilerosse.it</p>",
             "is_archived": False,
         },
         {
-            "title": "Ride for Children 2025: \u20ac8,500 raised for Paediatrics",
-            "pub_date": "2025-10-15",
+            "title": "Ride for Children: \u20ac8,500 raised for Paediatrics",
+            "pub_date": "-290",
             "body": "<p>The 11th edition of the Ride for Children concluded with great success. The event drew more than 200 riders and raised \u20ac8,500, donated entirely to the Paediatrics ward of Papa Giovanni XXIII Hospital in Bergamo.</p>",
             "is_archived": False,
         },
@@ -328,16 +330,16 @@ DATA = {
 
         # ---- News Articles ----
         {
-            "slug": "2026-season-kickoff",
+            "slug": "season-kickoff",
             "page_type": "news",
             "parent_slug": "news",
             "translation_key": TK["news_kickoff"],
-            "title": "Season Opener 2026: Back to Mandello!",
+            "title": "Season Opener: Back to Mandello!",
             "fields": {
                 "intro": "The traditional season-opening rally returns to Mandello del Lario with surprises in store for all motorcycle enthusiasts.",
                 "display_date": "-3",
                 "category": "club-news",
-                "body": [_rt("<p>As every year, the riding season kicks off with the traditional <strong>Season Opener</strong> at Mandello del Lario.</p><p>The event features a packed programme: from the lakeside parade to guided tours of the motorcycle museum, culminating in a club dinner at Ristorante Il Griso.</p><h3>Programme</h3><ul><li>09:00 \u2013 Meet at Piazza Garibaldi</li><li>10:30 \u2013 Parade along Lake Como</li><li>12:30 \u2013 Club lunch</li><li>15:00 \u2013 Motorcycle museum visit</li><li>18:00 \u2013 Aperitif and prize-giving</li></ul><p>Moto Club Aquile Rosse will attend with a delegation of 30 members. Registrations are open until 15 March.</p>")],
+                "body": [_rt("<p>As every year, the riding season kicks off with the traditional <strong>Season Opener</strong> at Mandello del Lario.</p><p>The event features a packed programme: from the lakeside parade to guided tours of the motorcycle museum, culminating in a club dinner at Ristorante Il Griso.</p><h3>Programme</h3><ul><li>09:00 \u2013 Meet at Piazza Garibaldi</li><li>10:30 \u2013 Parade along Lake Como</li><li>12:30 \u2013 Club lunch</li><li>15:00 \u2013 Motorcycle museum visit</li><li>18:00 \u2013 Aperitif and prize-giving</li></ul><p>Moto Club Aquile Rosse will attend with a delegation of 30 members. Registrations close one week before the rally.</p>")],
             },
         },
         {
@@ -350,7 +352,7 @@ DATA = {
                 "intro": "A new motorcycle rally is born at Pontedera, in the land of Piaggio and just a stone\u2019s throw from the Leaning Tower.",
                 "display_date": "-7",
                 "category": "motorcycle-world",
-                "body": [_rt("<p>Exciting news from the Italian rally scene: the <strong>1st Moto Lands of Pisa</strong> has been announced, to be held at Pontedera (PI) in spring 2026.</p><p>Organised by Moto Club Terre di Pisa, it promises a weekend steeped in Tuscan motorcycling culture: guided rides through the Pisan hills, tastings of local produce and a static display in the historic town centre.</p><p>Our club is already planning a group trip. Interested members should contact events manager Davide Marchetti.</p>")],
+                "body": [_rt("<p>Exciting news from the Italian rally scene: the <strong>1st Moto Lands of Pisa</strong> has been announced, to be held at Pontedera (PI) in the coming months.</p><p>Organised by Moto Club Terre di Pisa, it promises a weekend steeped in Tuscan motorcycling culture: guided rides through the Pisan hills, tastings of local produce and a static display in the historic town centre.</p><p>Our club is already planning a group trip. Interested members should contact events manager Davide Marchetti.</p>")],
             },
         },
         {
@@ -358,7 +360,7 @@ DATA = {
             "page_type": "news",
             "parent_slug": "news",
             "translation_key": TK["news_bayern"],
-            "title": "Recap: Spring Franken Bayern Treffen 2026",
+            "title": "Recap: Spring Franken Bayern Treffen",
             "fields": {
                 "intro": "Eight club members took part in the spring rally in Bavaria. Here is the story of their adventure.",
                 "display_date": "-14",
@@ -393,16 +395,16 @@ DATA = {
             },
         },
         {
-            "slug": "2026-annual-assembly",
+            "slug": "annual-assembly",
             "page_type": "news",
             "parent_slug": "news",
             "translation_key": TK["news_assembly"],
-            "title": "2026 Annual General Meeting: Accounts Approved",
+            "title": "Annual General Meeting: Accounts Approved",
             "fields": {
                 "intro": "The annual general meeting unanimously approved the financial statements and the events programme for the coming year.",
                 "display_date": "-45",
                 "category": "club-news",
-                "body": [_rt("<p>Last Saturday the annual general meeting was held at the club premises.</p><p>With 142 of the 258 eligible members present, the AGM unanimously approved the 2025 financial statements and the 2026 budget.</p><h3>Key Points</h3><ul><li>Existing board confirmed for the 2026\u20132027 term</li><li>Events calendar approved with 52 scheduled outings</li><li>New partnerships agreed with 3 affiliated workshops</li><li>Launch of the federation programme</li><li>Purchase of a defibrillator for the clubhouse</li></ul>")],
+                "body": [_rt("<p>Last Saturday the annual general meeting was held at the club premises.</p><p>With 142 of the 258 eligible members present, the AGM unanimously approved the financial statements of the past year and the budget for the new one.</p><h3>Key Points</h3><ul><li>Existing board confirmed for the next two years</li><li>Events calendar approved with 52 scheduled outings</li><li>New partnerships agreed with 3 affiliated workshops</li><li>Launch of the federation programme</li><li>Purchase of a defibrillator for the clubhouse</li></ul>")],
             },
         },
 
@@ -420,11 +422,11 @@ DATA = {
 
         # ---- Event Details ----
         {
-            "slug": "season-opener-mandello-2026",
+            "slug": "season-opener-mandello",
             "page_type": "event",
             "parent_slug": "events",
             "translation_key": TK["event_mandello"],
-            "title": "Season Opener 2026 \u2013 Mandello del Lario",
+            "title": "Season Opener \u2013 Mandello del Lario",
             "fields": {
                 "intro": "The traditional season-opening rally in Mandello del Lario.",
                 "start_date": "+30",
@@ -439,11 +441,11 @@ DATA = {
                 "early_bird_discount": 20,
                 "early_bird_deadline": "+15",
                 "member_discount_percent": 10,
-                "body": [_rt("<p>Join us for the <strong>Season Opener 2026</strong>, the rally that officially marks the start of the riding season on the shores of Lake Como.</p><h3>What\u2019s Included</h3><ul><li>Scenic parade along Lake Como</li><li>Club lunch (included in the fee)</li><li>Motorcycle museum visit</li><li>Commemorative gift</li></ul>")],
+                "body": [_rt("<p>Join us for the <strong>Season Opener</strong>, the rally that officially marks the start of the riding season on the shores of Lake Como.</p><h3>What\u2019s Included</h3><ul><li>Scenic parade along Lake Como</li><li>Club lunch (included in the fee)</li><li>Motorcycle museum visit</li><li>Commemorative gift</li></ul>")],
             },
         },
         {
-            "slug": "moto-lands-pisa-2026",
+            "slug": "moto-lands-pisa-rally",
             "page_type": "event",
             "parent_slug": "events",
             "translation_key": TK["event_pisa"],
@@ -466,7 +468,7 @@ DATA = {
             },
         },
         {
-            "slug": "orobie-tour-2026",
+            "slug": "orobie-tour",
             "page_type": "event",
             "parent_slug": "events",
             "translation_key": TK["event_orobie"],
@@ -488,7 +490,7 @@ DATA = {
             },
         },
         {
-            "slug": "franciacorta-track-day-2026",
+            "slug": "franciacorta-track-day",
             "page_type": "event",
             "parent_slug": "events",
             "translation_key": TK["event_franciacorta"],
@@ -511,7 +513,7 @@ DATA = {
             },
         },
         {
-            "slug": "ride-for-children-2026",
+            "slug": "ride-for-children",
             "page_type": "event",
             "parent_slug": "events",
             "translation_key": TK["event_children"],
@@ -533,11 +535,11 @@ DATA = {
             },
         },
         {
-            "slug": "moto-rally-garda-2026",
+            "slug": "moto-rally-garda",
             "page_type": "event",
             "parent_slug": "events",
             "translation_key": TK["event_garda"],
-            "title": "Moto Rally Garda 2026",
+            "title": "Moto Rally Garda",
             "fields": {
                 "intro": "Motorcycle rally on Lake Garda with parade and live music.",
                 "start_date": "+90",
@@ -553,6 +555,51 @@ DATA = {
                 "early_bird_deadline": "+60",
                 "member_discount_percent": 5,
                 "body": [_rt("<p>The <strong>Moto Rally Garda</strong> is one of the largest motorcycle gatherings in northern Italy.</p><p>Four days of bikes, music, food trucks and the famous Thunder Parade along the lakeshore.</p>")],
+            },
+        },
+
+        {
+            "slug": "taleggio-valley-ride",
+            "page_type": "event",
+            "parent_slug": "events",
+            "translation_key": TK["event_taleggio"],
+            "title": "Taleggio Valley Ride",
+            "fields": {
+                "intro": "A day on the bends of Val Taleggio, with a visit to a cheese cellar.",
+                "start_date": "-24",
+                "end_date": "-24",
+                "location_name": "Club Headquarters, Bergamo",
+                "location_address": "Via Borgo Palazzo 22, 24121 Bergamo",
+                "location_coordinates": "45.6983,9.6773",
+                "category": "touring",
+                "registration_open": False,
+                "max_attendees": 35,
+                "base_fee": "18.00",
+                "early_bird_discount": 0,
+                "member_discount_percent": 50,
+                "body": [_rt("<p>A club day out of about 90 km through the gorge that leads to <strong>Val Taleggio</strong>.</p><p>Departure from the clubhouse at 09:00. Route: Bergamo \u2192 San Pellegrino Terme \u2192 San Giovanni Bianco \u2192 Val Taleggio \u2192 Forcella di Bura \u2192 Brembilla \u2192 Bergamo.</p><p>The fee includes the cellar visit, a cheese tasting and lunch at a farm in the valley.</p>")],
+            },
+        },
+        {
+            "slug": "safe-riding-course",
+            "page_type": "event",
+            "parent_slug": "events",
+            "translation_key": TK["event_safety"],
+            "title": "Safe Riding Course",
+            "fields": {
+                "intro": "A day of theory and practice with Francesca Moretti, instructor and vice president of the club.",
+                "start_date": "-52",
+                "end_date": "-52",
+                "location_name": "Club Headquarters, Bergamo",
+                "location_address": "Via Borgo Palazzo 22, 24121 Bergamo",
+                "location_coordinates": "45.6983,9.6773",
+                "category": "social-meeting",
+                "registration_open": False,
+                "max_attendees": 20,
+                "base_fee": "35.00",
+                "early_bird_discount": 0,
+                "member_discount_percent": 40,
+                "body": [_rt("<p>The <strong>Safe Riding Course</strong> is for new riders and for those who get back on the bike after a long break.</p><ul><li>One hour of theory in the clubhouse</li><li>Emergency braking and obstacle avoidance</li><li>Balance and turns at low speed</li><li>A short ride on open roads with the instructor</li></ul><p>Bring your own bike, with tyres in good condition, and full protective clothing.</p>")],
             },
         },
 
@@ -611,7 +658,7 @@ DATA = {
             "title": "Transparency",
             "fields": {
                 "intro": "<p>In compliance with regulations governing amateur sports associations, we publish the club\u2019s official documents.</p>",
-                "body": [_rt("<h2>Club Documents</h2><p>The articles of association, financial statements and AGM minutes are available for inspection by members and supervisory bodies.</p><h3>Articles of Association</h3><p>Approved at the founding meeting on 15 March 1987, last updated 20 January 2024.</p><h3>Financial Statements</h3><ul><li>2025 Annual Accounts \u2013 Approved 25/01/2026</li><li>2024 Annual Accounts \u2013 Approved 28/01/2025</li></ul>")],
+                "body": [_rt("<h2>Club Documents</h2><p>The articles of association, financial statements and AGM minutes are available for inspection by members and supervisory bodies.</p><h3>Articles of Association</h3><p>Approved at the founding meeting on 15 March 1987, last updated 20 January 2024.</p><h3>Financial Statements</h3><ul><li>Accounts of the last financial year, approved by the general meeting</li><li>Accounts of the year before, approved by the general meeting</li></ul>")],
             },
         },
 
@@ -1025,7 +1072,7 @@ DATA = {
         "map_default_center": "45.6983,9.6773",
         "map_default_zoom": "12",
         "footer_description": "<p>Moto Club Aquile Rosse ASD \u2013 Passion, adventure and brotherhood on two wheels since 1987.</p>",
-        "copyright_text": "\u00a9 2026 Moto Club Aquile Rosse ASD. All rights reserved.",
+        "copyright_text": "\u00a9 Moto Club Aquile Rosse ASD. All rights reserved.",
     },
 
     # ==================================================================
@@ -1040,7 +1087,7 @@ DATA = {
             "fiscal_code": "BNCMRC85C15A794X",
             "city": "Bergamo", "province": "BG", "postal_code": "24121",
             "address": "Via Roma 10", "card_number": "AQR-2024-001",
-            "membership_date": "2019-01-15", "membership_expiry": "2026-12-31",
+            "membership_date": "2019-01-15", "membership_expiry": "+330",
             "bio": "Motorcycle rider since 1998. Passionate about V7s and mountain roads. Hobby mechanic, always ready to lend a hand.",
             "aid_available": True, "aid_radius_km": 30,
             "aid_location_city": "Bergamo", "aid_coordinates": "45.6983,9.6773",
@@ -1056,7 +1103,7 @@ DATA = {
             "fiscal_code": "FRRGLI90L62F205Y",
             "city": "Seriate", "province": "BG", "postal_code": "24068",
             "address": "Via Nazionale 45", "card_number": "AQR-2024-002",
-            "membership_date": "2021-03-01", "membership_expiry": "2026-12-31",
+            "membership_date": "2021-03-01", "membership_expiry": "+210",
             "bio": "Nurse and rider. First-aid certified, always carry an emergency kit on the bike.",
             "aid_available": True, "aid_radius_km": 50,
             "aid_location_city": "Seriate", "aid_coordinates": "45.6847,9.7267",
@@ -1072,7 +1119,7 @@ DATA = {
             "fiscal_code": "RSSLSN75S08E507Z",
             "city": "Lecco", "province": "LC", "postal_code": "23900",
             "address": "Corso Matteotti 88", "card_number": "AQR-2024-003",
-            "membership_date": "1987-03-15", "membership_expiry": "2026-12-31",
+            "membership_date": "1987-03-15", "membership_expiry": "+290",
             "bio": "Founding member. Former motorcycle mechanic at Mandello. Have an equipped van for bike transport. Ride a V85 TT.",
             "aid_available": True, "aid_radius_km": 100,
             "aid_location_city": "Lecco", "aid_coordinates": "45.8566,9.3977",
@@ -1088,7 +1135,7 @@ DATA = {
             "fiscal_code": "FNTCHR88E70B157W",
             "city": "Treviglio", "province": "BG", "postal_code": "24047",
             "address": "Via Cavour 12", "card_number": "AQR-2024-004",
-            "membership_date": "2020-06-01", "membership_expiry": "2026-12-31",
+            "membership_date": "2020-06-01", "membership_expiry": "+30",
             "bio": "Accountant and club treasurer. Passionate about long-distance two-wheel touring. Often ride solo to Alpine passes.",
             "aid_available": True, "aid_radius_km": 25,
             "aid_location_city": "Treviglio", "aid_coordinates": "45.5200,9.5900",
@@ -1104,7 +1151,7 @@ DATA = {
             "fiscal_code": "CLMRRT70P03A794V",
             "city": "Bergamo", "province": "BG", "postal_code": "24122",
             "address": "Via Borgo Palazzo 22", "card_number": "AQR-2024-005",
-            "membership_date": "2015-01-01", "membership_expiry": "2026-12-31",
+            "membership_date": "2015-01-01", "membership_expiry": "+150",
             "bio": "Club president. 40 years in the saddle, vintage motorcycle collector. Organise the annual club tours on hand-picked routes.",
             "aid_available": True, "aid_radius_km": 40,
             "aid_location_city": "Bergamo", "aid_coordinates": "45.6983,9.6773",
@@ -1138,23 +1185,23 @@ DATA = {
     # EXTERNAL EVENTS
     # ==================================================================
     "external_events": [
-        {"club_short_code": "MANDELLO", "external_id": "mandello-apertura-2026", "event_name": "Season Opener 2026 \u2013 Mandello", "start_days_offset": 28, "end_days_offset": 29, "location_name": "Piazza Garibaldi, Mandello del Lario", "location_address": "23826 Mandello del Lario LC", "location_lat": 45.9167, "location_lon": 9.3167, "description": "Traditional season opener at Mandello del Lario. Lakeside parade, museum visit and club dinner.", "detail_url": "https://motoclubmandello.it/eventi/avviamento-2026", "is_approved": True},
-        {"club_short_code": "MANDELLO", "external_id": "mandello-open-day", "event_name": "Open Day Mandello", "start_days_offset": 50, "end_days_offset": 50, "location_name": "Centro storico Mandello", "location_address": "Via Parodi 57, 23826 Mandello del Lario LC", "location_lat": 45.9200, "location_lon": 9.3200, "description": "Open doors at the historic Mandello factory. Guided tours of the production line and museum.", "detail_url": "https://motoclubmandello.it/eventi/open-day-2026", "is_approved": True},
-        {"club_short_code": "PISA", "external_id": "pisa-lands-2026", "event_name": "1st Moto Lands of Pisa", "start_days_offset": 58, "end_days_offset": 60, "location_name": "Pontedera, Centro Storico", "location_address": "56025 Pontedera PI", "location_lat": 43.6631, "location_lon": 10.6322, "description": "First motorcycle rally in the land of Pontedera. Pisan hill tours, Piaggio Museum visit, tastings.", "detail_url": "https://mcterre-pisa.it/eventi/lands-of-pisa-2026", "is_approved": True},
+        {"club_short_code": "MANDELLO", "external_id": "mandello-apertura", "event_name": "Season Opener \u2013 Mandello", "start_days_offset": 28, "end_days_offset": 29, "location_name": "Piazza Garibaldi, Mandello del Lario", "location_address": "23826 Mandello del Lario LC", "location_lat": 45.9167, "location_lon": 9.3167, "description": "Traditional season opener at Mandello del Lario. Lakeside parade, museum visit and club dinner.", "detail_url": "https://motoclubmandello.it/eventi/avviamento", "is_approved": True},
+        {"club_short_code": "MANDELLO", "external_id": "mandello-open-day", "event_name": "Open Day Mandello", "start_days_offset": 50, "end_days_offset": 50, "location_name": "Centro storico Mandello", "location_address": "Via Parodi 57, 23826 Mandello del Lario LC", "location_lat": 45.9200, "location_lon": 9.3200, "description": "Open doors at the historic Mandello factory. Guided tours of the production line and museum.", "detail_url": "https://motoclubmandello.it/eventi/open-day", "is_approved": True},
+        {"club_short_code": "PISA", "external_id": "pisa-lands", "event_name": "1st Moto Lands of Pisa", "start_days_offset": 58, "end_days_offset": 60, "location_name": "Pontedera, Centro Storico", "location_address": "56025 Pontedera PI", "location_lat": 43.6631, "location_lon": 10.6322, "description": "First motorcycle rally in the land of Pontedera. Pisan hill tours, Piaggio Museum visit, tastings.", "detail_url": "https://mcterre-pisa.it/eventi/lands-of-pisa", "is_approved": True},
     ],
 
     "event_interests": [
-        {"username": "demo_marco",      "event_external_id": "mandello-apertura-2026", "interest_level": "going"},
-        {"username": "demo_giulia",     "event_external_id": "mandello-apertura-2026", "interest_level": "going"},
-        {"username": "demo_alessandro", "event_external_id": "mandello-apertura-2026", "interest_level": "going"},
+        {"username": "demo_marco",      "event_external_id": "mandello-apertura", "interest_level": "going"},
+        {"username": "demo_giulia",     "event_external_id": "mandello-apertura", "interest_level": "going"},
+        {"username": "demo_alessandro", "event_external_id": "mandello-apertura", "interest_level": "going"},
         {"username": "demo_roberto",    "event_external_id": "mandello-open-day",      "interest_level": "interested"},
-        {"username": "demo_marco",      "event_external_id": "pisa-lands-2026",        "interest_level": "maybe"},
-        {"username": "demo_chiara",     "event_external_id": "pisa-lands-2026",        "interest_level": "interested"},
+        {"username": "demo_marco",      "event_external_id": "pisa-lands",        "interest_level": "maybe"},
+        {"username": "demo_chiara",     "event_external_id": "pisa-lands",        "interest_level": "interested"},
     ],
 
     "event_comments": [
-        {"username": "demo_marco",      "event_external_id": "mandello-apertura-2026", "content": "We\u2019ll be there with 4 bikes from Bergamo! Who\u2019s joining the group?"},
-        {"username": "demo_giulia",     "event_external_id": "mandello-apertura-2026", "content": "Count me in! Shall we ride together Saturday morning?"},
+        {"username": "demo_marco",      "event_external_id": "mandello-apertura", "content": "We\u2019ll be there with 4 bikes from Bergamo! Who\u2019s joining the group?"},
+        {"username": "demo_giulia",     "event_external_id": "mandello-apertura", "content": "Count me in! Shall we ride together Saturday morning?"},
         {"username": "demo_alessandro", "event_external_id": "mandello-open-day",      "content": "The Open Day is always a unique experience. Highly recommended."},
     ],
 
@@ -1169,12 +1216,12 @@ DATA = {
     # NOTIFICATIONS
     # ==================================================================
     "notifications": [
-        {"notification_type": "event_reminder", "recipient_username": "demo_marco",  "channel": "in_app", "title": "Reminder: Orobie Tour in 3 days", "body": "The Orobie Tour is scheduled for Saturday. Meeting at 8:30 at the clubhouse.", "url_type": "page", "url_ref": "orobie-tour-2026", "status": "sent", "sent_hours_ago": 2},
-        {"notification_type": "event_reminder", "recipient_username": "demo_giulia", "channel": "in_app", "title": "Reminder: Orobie Tour in 3 days", "body": "The Orobie Tour is scheduled for Saturday. Meeting at 8:30 at the clubhouse.", "url_type": "page", "url_ref": "orobie-tour-2026", "status": "sent", "sent_hours_ago": 2},
-        {"notification_type": "event_reminder", "recipient_username": "demo_marco",  "channel": "in_app", "title": "Giulia replied to your comment", "body": "Giulia F. replied to your comment on \u20182026 Season Kick-off\u2019.", "url_type": "page", "url_ref": "2026-season-kickoff", "status": "sent", "sent_hours_ago": 12},
+        {"notification_type": "event_reminder", "recipient_username": "demo_marco",  "channel": "in_app", "title": "Reminder: Orobie Tour in 3 days", "body": "The Orobie Tour is scheduled for Saturday. Meeting at 8:30 at the clubhouse.", "url_type": "page", "url_ref": "orobie-tour", "status": "sent", "sent_hours_ago": 2},
+        {"notification_type": "event_reminder", "recipient_username": "demo_giulia", "channel": "in_app", "title": "Reminder: Orobie Tour in 3 days", "body": "The Orobie Tour is scheduled for Saturday. Meeting at 8:30 at the clubhouse.", "url_type": "page", "url_ref": "orobie-tour", "status": "sent", "sent_hours_ago": 2},
+        {"notification_type": "event_reminder", "recipient_username": "demo_marco",  "channel": "in_app", "title": "Giulia replied to your comment", "body": "Giulia F. replied to your comment on \u2018Season Opener: Back to Mandello!\u2019.", "url_type": "page", "url_ref": "season-kickoff", "status": "sent", "sent_hours_ago": 12},
         {"notification_type": "membership_expiring", "recipient_username": "demo_giulia", "channel": "email", "title": "Your membership request has been approved!", "body": "Your Standard Membership Card request has been approved. The digital card is available in your profile.", "url_type": "page", "url_ref": "members", "status": "sent", "sent_hours_ago": 120},
         {"notification_type": "aid_request", "recipient_username": "demo_alessandro", "channel": "in_app", "title": "New roadside assistance request near you", "body": "Roberto C. needs motorcycle transport from Mandello del Lario. Distance: ~25 km.", "url_type": "page", "url_ref": "mutual-aid", "status": "sent", "sent_hours_ago": 36},
-        {"notification_type": "event_published", "recipient_username": "demo_chiara", "channel": "in_app", "title": "New event: Franciacorta Track Day", "body": "A new event has been published: Track Day at Franciacorta Circuit. Registrations are open!", "url_type": "page", "url_ref": "franciacorta-track-day-2026", "status": "pending", "sent_hours_ago": 0},
+        {"notification_type": "event_published", "recipient_username": "demo_chiara", "channel": "in_app", "title": "New event: Franciacorta Track Day", "body": "A new event has been published: Track Day at Franciacorta Circuit. Registrations are open!", "url_type": "page", "url_ref": "franciacorta-track-day", "status": "pending", "sent_hours_ago": 0},
         {"notification_type": "event_published", "recipient_username": "demo_roberto", "channel": "in_app", "title": "Your proposal has been approved", "body": "Your proposal \u20185-day Sardinia Tour\u2019 has been approved and published.", "url_type": "page", "url_ref": "contributions", "status": "sent", "sent_hours_ago": 24},
     ],
 
@@ -1182,36 +1229,38 @@ DATA = {
     # EVENT REGISTRATIONS
     # ==================================================================
     "event_registrations": [
-        {"username": "demo_marco",      "event_slug": "season-opener-mandello-2026", "status": "confirmed", "guests": 0, "notes": "", "days_ago": 10},
-        {"username": "demo_giulia",     "event_slug": "season-opener-mandello-2026", "status": "confirmed", "guests": 0, "notes": "", "days_ago": 8},
-        {"username": "demo_alessandro", "event_slug": "season-opener-mandello-2026", "status": "registered","guests": 0, "notes": "", "days_ago": 5},
-        {"username": "demo_roberto",    "event_slug": "season-opener-mandello-2026", "status": "confirmed", "guests": 1, "notes": "", "days_ago": 12},
-        {"username": "demo_marco",      "event_slug": "moto-lands-pisa-2026",        "status": "registered","guests": 0, "notes": "", "days_ago": 3},
-        {"username": "demo_alessandro", "event_slug": "moto-lands-pisa-2026",        "status": "confirmed", "guests": 0, "notes": "", "days_ago": 7},
-        {"username": "demo_giulia",     "event_slug": "orobie-tour-2026",            "status": "confirmed", "guests": 0, "notes": "", "days_ago": 2},
-        {"username": "demo_chiara",     "event_slug": "orobie-tour-2026",            "status": "confirmed", "guests": 0, "notes": "", "days_ago": 4},
-        {"username": "demo_roberto",    "event_slug": "orobie-tour-2026",            "status": "confirmed", "guests": 0, "notes": "", "days_ago": 6},
-        {"username": "demo_marco",      "event_slug": "franciacorta-track-day-2026", "status": "confirmed", "guests": 0, "notes": "", "days_ago": 1},
-        {"username": "demo_chiara",     "event_slug": "franciacorta-track-day-2026", "status": "waitlist",  "guests": 0, "notes": "", "days_ago": 1},
+        {"username": "demo_marco",      "event_slug": "season-opener-mandello", "status": "confirmed", "guests": 0, "notes": "", "days_ago": 10},
+        {"username": "demo_giulia",     "event_slug": "season-opener-mandello", "status": "confirmed", "guests": 0, "notes": "", "days_ago": 8},
+        {"username": "demo_alessandro", "event_slug": "season-opener-mandello", "status": "registered","guests": 0, "notes": "", "days_ago": 5},
+        {"username": "demo_roberto",    "event_slug": "season-opener-mandello", "status": "confirmed", "guests": 1, "notes": "", "days_ago": 12},
+        {"username": "demo_marco",      "event_slug": "moto-lands-pisa-rally",        "status": "registered","guests": 0, "notes": "", "days_ago": 3},
+        {"username": "demo_alessandro", "event_slug": "moto-lands-pisa-rally",        "status": "confirmed", "guests": 0, "notes": "", "days_ago": 7},
+        {"username": "demo_giulia",     "event_slug": "orobie-tour",            "status": "confirmed", "guests": 0, "notes": "", "days_ago": 2},
+        {"username": "demo_chiara",     "event_slug": "orobie-tour",            "status": "confirmed", "guests": 0, "notes": "", "days_ago": 4},
+        {"username": "demo_roberto",    "event_slug": "orobie-tour",            "status": "confirmed", "guests": 0, "notes": "", "days_ago": 6},
+        {"username": "demo_marco",      "event_slug": "franciacorta-track-day", "status": "confirmed", "guests": 0, "notes": "", "days_ago": 1},
+        {"username": "demo_chiara",     "event_slug": "franciacorta-track-day", "status": "waitlist",  "guests": 0, "notes": "", "days_ago": 1},
     ],
 
     # ==================================================================
     # EVENT FAVORITES
     # ==================================================================
     "event_favorites": [
-        {"username": "demo_marco",      "event_slug": "season-opener-mandello-2026"},
-        {"username": "demo_marco",      "event_slug": "orobie-tour-2026"},
-        {"username": "demo_marco",      "event_slug": "ride-for-children-2026"},
-        {"username": "demo_giulia",     "event_slug": "season-opener-mandello-2026"},
-        {"username": "demo_giulia",     "event_slug": "moto-lands-pisa-2026"},
-        {"username": "demo_giulia",     "event_slug": "ride-for-children-2026"},
-        {"username": "demo_alessandro", "event_slug": "season-opener-mandello-2026"},
-        {"username": "demo_alessandro", "event_slug": "franciacorta-track-day-2026"},
-        {"username": "demo_chiara",     "event_slug": "orobie-tour-2026"},
-        {"username": "demo_chiara",     "event_slug": "moto-rally-garda-2026"},
-        {"username": "demo_roberto",    "event_slug": "season-opener-mandello-2026"},
-        {"username": "demo_roberto",    "event_slug": "ride-for-children-2026"},
-        {"username": "demo_roberto",    "event_slug": "moto-rally-garda-2026"},
+        {"username": "demo_marco",      "event_slug": "season-opener-mandello"},
+        {"username": "demo_marco",      "event_slug": "orobie-tour"},
+        {"username": "demo_marco",      "event_slug": "ride-for-children"},
+        {"username": "demo_marco",      "event_slug": "taleggio-valley-ride"},
+        {"username": "demo_giulia",     "event_slug": "safe-riding-course"},
+        {"username": "demo_giulia",     "event_slug": "season-opener-mandello"},
+        {"username": "demo_giulia",     "event_slug": "moto-lands-pisa-rally"},
+        {"username": "demo_giulia",     "event_slug": "ride-for-children"},
+        {"username": "demo_alessandro", "event_slug": "season-opener-mandello"},
+        {"username": "demo_alessandro", "event_slug": "franciacorta-track-day"},
+        {"username": "demo_chiara",     "event_slug": "orobie-tour"},
+        {"username": "demo_chiara",     "event_slug": "moto-rally-garda"},
+        {"username": "demo_roberto",    "event_slug": "season-opener-mandello"},
+        {"username": "demo_roberto",    "event_slug": "ride-for-children"},
+        {"username": "demo_roberto",    "event_slug": "moto-rally-garda"},
     ],
 
     # ==================================================================
@@ -1220,8 +1269,8 @@ DATA = {
     "contributions": [
         {"username": "demo_marco", "contribution_type": "story", "title": "My first ride with the club", "body": "It was a Saturday in April 2019 when I went on my first ride with the club. I didn\u2019t know anyone, I was nervous. But all it took was stopping at the first caf\u00e9 to realise these were my people. Since that day I have never missed a ride.", "status": "approved"},
         {"username": "demo_giulia", "contribution_type": "story", "title": "The Stelvio solo: fear and wonder", "body": "Last year I decided to tackle the Stelvio on my own. 48 hairpins, sudden fog, and halfway up a rear tyre pressure drop. I called mutual aid and in 30 minutes Alessandro was there with the van. That is what this club is about.", "status": "approved"},
-        {"username": "demo_roberto", "contribution_type": "proposal", "title": "Proposal: 5-day Sardinia Tour", "body": "I propose a 5-day tour in Sardinia for September 2026. Route: Olbia \u2192 Costa Smeralda \u2192 Barbagia \u2192 Cagliari \u2192 Oristano \u2192 Alghero \u2192 Porto Torres. I have already contacted 3 biker-friendly B&Bs. Estimated budget: \u20ac600 per person (ferry, accommodation, breakfasts).", "status": "approved"},
-        {"username": "demo_chiara", "contribution_type": "announcement", "title": "Membership renewal: deadline 31 March", "body": "Reminder: the deadline for renewing your 2026 membership card is 31 March. Members who renew before 15 March get a 10% discount. Renew online from your profile or in person at the clubhouse during opening hours.", "status": "approved"},
+        {"username": "demo_roberto", "contribution_type": "proposal", "title": "Proposal: 5-day Sardinia Tour", "body": "I propose a 5-day tour in Sardinia for next September. Route: Olbia \u2192 Costa Smeralda \u2192 Barbagia \u2192 Cagliari \u2192 Oristano \u2192 Alghero \u2192 Porto Torres. I have already contacted 3 biker-friendly B&Bs. Estimated budget: \u20ac600 per person (ferry, accommodation, breakfasts).", "status": "approved"},
+        {"username": "demo_chiara", "contribution_type": "announcement", "title": "Membership renewal: deadline 31 March", "body": "Reminder: the deadline for renewing your membership card is 31 March. Members who renew before 15 March get a 10% discount. Renew online from your profile or in person at the clubhouse during opening hours.", "status": "approved"},
         {"username": "demo_alessandro", "contribution_type": "story", "title": "40 years in the saddle: my collection", "body": "I started collecting motorcycles in 1987, the year the club was founded. Today my garage holds 7 bikes: a Le Mans III from \u201981, a Stornello Sport from \u201968, a V7 Classic, a California 1400, a V85 TT, a V100 Mandello and a Griso 1200. Each one has a story.", "status": "pending"},
     ],
 
@@ -1263,10 +1312,10 @@ DATA = {
     # ==================================================================
     "activity_log": [
         {"username": "demo_marco",      "activity_type": "login",          "description": "",                                           "days_ago": 0},
-        {"username": "demo_marco",      "activity_type": "register",       "description": "Registered for Season Opener 2026",           "days_ago": 1},
+        {"username": "demo_marco",      "activity_type": "register",       "description": "Registered for Season Opener",           "days_ago": 1},
         {"username": "demo_giulia",     "activity_type": "login",          "description": "",                                           "days_ago": 0},
         {"username": "demo_giulia",     "activity_type": "profile_update", "description": "Profile updated",                             "days_ago": 2},
-        {"username": "demo_alessandro", "activity_type": "comment",        "description": "Commented on Season Opener 2026",              "days_ago": 3},
+        {"username": "demo_alessandro", "activity_type": "comment",        "description": "Commented on Season Opener",              "days_ago": 3},
         {"username": "demo_chiara",     "activity_type": "login",          "description": "",                                           "days_ago": 1},
         {"username": "demo_roberto",    "activity_type": "login",          "description": "",                                           "days_ago": 0},
         {"username": "demo_roberto",    "activity_type": "reaction",       "description": "Reacted to 1st Moto Lands of Pisa",           "days_ago": 4},

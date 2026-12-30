@@ -6,6 +6,8 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.antispam import AntispamMixin
+from apps.core.images import clean_photo, read_position, validate_photo
+from apps.core.page_access import visible_pages
 from apps.website.models.snippets import PhotoTag
 from apps.website.models.pages import EventDetailPage
 
@@ -77,35 +79,7 @@ class MultiFileField(forms.FileField):
         return result
 
 
-# 10 MB limit
-MAX_UPLOAD_SIZE = 10 * 1024 * 1024
-ALLOWED_MIME_TYPES = {
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-}
 MAX_BATCH_SIZE = 20
-
-_PIL_FORMAT_TO_MIME = {
-    "JPEG": "image/jpeg",
-    "PNG": "image/png",
-    "WEBP": "image/webp",
-}
-
-
-def _detect_image_mime(uploaded_file):
-    """Return the MIME type detected by Pillow, or None if not an image."""
-    from PIL import Image
-
-    try:
-        uploaded_file.seek(0)
-        with Image.open(uploaded_file) as img:
-            img.verify()
-            return _PIL_FORMAT_TO_MIME.get(img.format)
-    except Exception:  # not an image, truncated, decompression bomb, ...
-        return None
-    finally:
-        uploaded_file.seek(0)
 
 
 class PhotoUploadForm(forms.Form):
@@ -131,7 +105,7 @@ class PhotoUploadForm(forms.Form):
         }),
     )
     event = forms.ModelChoiceField(
-        queryset=EventDetailPage.objects.live().order_by("-start_date"),
+        queryset=EventDetailPage.objects.none(),
         required=False,
         label=_("Event"),
         help_text=_("Optionally link photos to an event."),
@@ -143,6 +117,22 @@ class PhotoUploadForm(forms.Form):
         label=_("Tags"),
         widget=forms.CheckboxSelectMultiple,
     )
+    keep_position = forms.BooleanField(
+        required=False,
+        label=_("Keep the place where these photos were taken"),
+        help_text=_(
+            "Only you and the photo moderators see it, and you can delete it at "
+            "any time from your uploads. If you do not tick this box, the place "
+            "is not stored."
+        ),
+    )
+
+    def __init__(self, *args, request=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if request is not None:
+            self.fields["event"].queryset = visible_pages(
+                EventDetailPage.objects.order_by("-start_date"), request
+            )
 
     def clean_photos(self):
         files = self.cleaned_data.get("photos", [])
@@ -154,29 +144,24 @@ class PhotoUploadForm(forms.Form):
             )
 
         for f in files:
-            # Size check
-            if f.size > MAX_UPLOAD_SIZE:
-                raise forms.ValidationError(
-                    _(
-                        "File '%(name)s' exceeds the maximum size of 10 MB."
-                    ),
-                    params={"name": f.name},
-                )
-
-            # Format from the file content only: never trust the declared
-            # content type or the extension.
-            mime_type = _detect_image_mime(f)
-
-            if mime_type not in ALLOWED_MIME_TYPES:
-                raise forms.ValidationError(
-                    _(
-                        "File '%(name)s' is not an allowed format. "
-                        "Only JPG, PNG, and WebP are accepted."
-                    ),
-                    params={"name": f.name},
-                )
+            validate_photo(f)
 
         return files
+
+    def clean(self):
+        cleaned_data = super().clean()
+        # The files to store, in the same order as "photos". Made here because
+        # a damaged photo is only found by reading all of it.
+        photos = cleaned_data.get("photos", [])
+        keep_position = cleaned_data.get("keep_position")
+        try:
+            cleaned_data["photo_files"] = [clean_photo(f) for f in photos]
+            cleaned_data["positions"] = [
+                read_position(f) if keep_position else None for f in photos
+            ]
+        except forms.ValidationError as error:
+            self.add_error("photos", error)
+        return cleaned_data
 
 
 # ---------------------------------------------------------------------------

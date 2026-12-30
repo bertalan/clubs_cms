@@ -5,7 +5,9 @@ Common settings shared across all environments.
 
 import os
 from pathlib import Path
+from urllib.parse import unquote
 
+from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse_lazy
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -15,6 +17,38 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 def env_list(name, default=""):
     """Comma-separated env var as a list, without empty items."""
     return [v.strip() for v in os.environ.get(name, default).split(",") if v.strip()]
+
+
+def database_from_url(url):
+    """
+    The database at postgres://user:password@host:port/name.
+
+    Special characters may be percent-encoded. An empty address means a local
+    SQLite file; any other one is an error, because the site would start empty.
+    """
+    if not url:
+        return {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    if not url.startswith(("postgres://", "postgresql://")):
+        # Without the value: it may hold a password.
+        raise ImproperlyConfigured(
+            "DATABASE_URL must start with postgres:// or postgresql://"
+        )
+    # Not urlsplit(): it cuts a password that has "#", "?" or "/" in it.
+    credentials, _, address = url.partition("://")[2].rpartition("@")
+    user, _, password = credentials.partition(":")
+    host_port, _, name = address.partition("/")
+    host, _, port = host_port.partition(":")
+    return {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": unquote(name) or "clubcms",
+        "USER": unquote(user),
+        "PASSWORD": unquote(password),
+        "HOST": host,
+        "PORT": port or "5432",
+    }
 
 
 # SECURITY WARNING: keep the secret key used in production secret!
@@ -98,6 +132,7 @@ TEMPLATES = [
             "context_processors": [
                 "django.template.context_processors.debug",
                 "django.template.context_processors.request",
+                "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "wagtail.contrib.settings.context_processors.settings",
@@ -117,31 +152,7 @@ DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgres://postgres:postgres@db:5432/clubcms"
 )
 
-# Parse DATABASE_URL
-_db_url = DATABASE_URL
-if _db_url.startswith("postgres://"):
-    _db_url_parts = _db_url.replace("postgres://", "").split("@")
-    _user_pass = _db_url_parts[0].split(":")
-    _host_db = _db_url_parts[1].split("/")
-    _host_port = _host_db[0].split(":")
-
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": _host_db[1] if len(_host_db) > 1 else "clubcms",
-            "USER": _user_pass[0],
-            "PASSWORD": _user_pass[1] if len(_user_pass) > 1 else "",
-            "HOST": _host_port[0],
-            "PORT": _host_port[1] if len(_host_port) > 1 else "5432",
-        }
-    }
-else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
-        }
-    }
+DATABASES = {"default": database_from_url(DATABASE_URL)}
 
 # --------------------------------------------------------------------------
 # Custom user model
@@ -193,6 +204,7 @@ try:
     SITE_ID = 1
 
     # allauth configuration
+    ACCOUNT_ADAPTER = "apps.members.adapter.AccountAdapter"
     ACCOUNT_LOGIN_METHODS = {"email", "username"}
     ACCOUNT_SIGNUP_FIELDS = [
         "email*",
@@ -244,6 +256,12 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Files without a public URL, such as photos waiting for approval. Keep this
+# folder outside MEDIA_ROOT and outside everything the web server serves.
+PRIVATE_MEDIA_ROOT = Path(
+    os.environ.get("PRIVATE_MEDIA_ROOT") or BASE_DIR / "private_media"
+)
+
 # --------------------------------------------------------------------------
 # Default primary key field type
 # --------------------------------------------------------------------------
@@ -254,7 +272,21 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Wagtail settings
 # --------------------------------------------------------------------------
 
+# Largest photo that a member can send, in pixels: enough for the "50 megapixels"
+# of phones and cameras. Formats that need more memory have a lower limit, a part of
+# this one: see apps/core/images.py. Measured at the limits, one photo needs 100 MB
+# as a camera JPEG and at most 330 MB in any other format.
+PHOTO_MAX_PIXELS = 52_000_000
+# The images of the staff have the same limits and lose their metadata in the same
+# way. Before that, Wagtail checks this limit and decodes them at full size: up to
+# 390 MB as JPEG or PNG and 770 MB as WebP. Its own default is 128 million.
+WAGTAILIMAGES_MAX_IMAGE_PIXELS = PHOTO_MAX_PIXELS
+WAGTAILIMAGES_IMAGE_FORM_BASE = "apps.core.image_forms.CleanImageForm"
+# The formats that this form can clean, and GIF. Not AVIF, which Wagtail takes too.
+WAGTAILIMAGES_EXTENSIONS = ["gif", "jpg", "jpeg", "png", "webp"]
+
 WAGTAIL_SITE_NAME = "Club CMS"
+WAGTAILADMIN_USER_LOGIN_FORM = "apps.members.login_forms.WagtailAdminLoginForm"
 WAGTAILADMIN_BASE_URL = os.environ.get(
     "WAGTAILADMIN_BASE_URL", "http://localhost:8000"
 )
@@ -267,6 +299,8 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = os.environ.get(
     "DEFAULT_FROM_EMAIL", "noreply@example.com"
 )
+# Emails to members who have not chosen a language: one of LANGUAGES.
+MEMBER_EMAIL_LANGUAGE = os.environ.get("MEMBER_EMAIL_LANGUAGE") or LANGUAGE_CODE
 
 # --------------------------------------------------------------------------
 # Federation settings
@@ -334,7 +368,8 @@ SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 # webhook endpoint should use the same version in the Stripe dashboard.
 STRIPE_API_VERSION = "2026-09-30.endive"
 
-# Reverse proxies allowed to set X-Real-IP (see apps.core.http.get_client_ip).
+# Reverse proxies allowed to set X-Real-IP, as addresses or networks (10.0.0.0/24).
+# See apps.core.http.get_client_ip.
 TRUSTED_PROXY_IPS = env_list("TRUSTED_PROXY_IPS", "127.0.0.1,::1")
 
 # --------------------------------------------------------------------------
@@ -347,5 +382,7 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "django_cache",
+        # Above this, live entries go too, limit counters included (default 300).
+        "OPTIONS": {"MAX_ENTRIES": 10_000},
     }
 }

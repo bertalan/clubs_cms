@@ -30,11 +30,12 @@ superuser:
 collectstatic:
 	docker compose exec web python manage.py collectstatic --noinput
 
+# Replaces the content of the site. "make demo" only lists it, "make demo APPLY=1" does it.
 demo:
 	docker compose exec web python manage.py build_demo_db
-	docker compose exec web python manage.py load_demo --lang en --primary --flush
-	docker compose exec web python manage.py load_demo --lang it
-	docker compose exec web python manage.py collectstatic --noinput
+	docker compose exec web python manage.py load_demo --lang en --primary --flush $(if $(APPLY),--apply)
+	$(if $(APPLY),docker compose exec web python manage.py load_demo --lang it)
+	$(if $(APPLY),docker compose exec web python manage.py collectstatic --noinput)
 
 makemessages:
 	docker compose exec web python manage.py makemessages -l it -l en -l de -l fr -l es

@@ -13,6 +13,7 @@ from django.contrib.syndication.views import Feed
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.feedgenerator import Atom1Feed
+from django.utils.html import escape
 from django.utils.translation import gettext_lazy as _
 
 
@@ -36,7 +37,12 @@ def _site_name():
 
 
 class BrowsableFeed(Feed):
-    """Feed base class that serves application/xml so browsers render inline."""
+    """
+    Feed base class that serves application/xml so browsers render inline.
+
+    Readers show titles and descriptions as HTML, and members write them:
+    subclasses return them escaped.
+    """
 
     def __call__(self, request, *args, **kwargs):
         response = super().__call__(request, *args, **kwargs)
@@ -82,10 +88,10 @@ class LatestNewsFeed(BrowsableFeed):
             return []
 
     def item_title(self, item):
-        return item.title
+        return escape(item.title)
 
     def item_description(self, item):
-        return getattr(item, "intro", "") or getattr(item, "search_description", "") or ""
+        return escape(getattr(item, "intro", "") or getattr(item, "search_description", ""))
 
     def item_pubdate(self, item):
         display_date = getattr(item, "display_date", None)
@@ -100,10 +106,7 @@ class LatestNewsFeed(BrowsableFeed):
         return item.url
 
     def item_author_name(self, item):
-        author = getattr(item, "author", None)
-        if author and hasattr(author, "get_full_name"):
-            return author.get_full_name() or str(author)
-        return ""
+        return item.author.get_visible_name() if item.author else ""
 
     def item_categories(self, item):
         categories = []
@@ -125,6 +128,10 @@ class LatestNewsAtomFeed(LatestNewsFeed):
 
     def subtitle(self):
         return str(_("Latest news and articles"))
+
+    def item_title(self, item):
+        # Atom titles are plain text, not HTML
+        return item.title
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -167,7 +174,7 @@ class UpcomingEventsFeed(BrowsableFeed):
             return []
 
     def item_title(self, item):
-        return item.title
+        return escape(item.title)
 
     def item_description(self, item):
         parts = []
@@ -180,7 +187,7 @@ class UpcomingEventsFeed(BrowsableFeed):
         start = getattr(item, "start_date", None)
         if start:
             parts.append(f"Date: {start.strftime('%d/%m/%Y %H:%M')}")
-        return " | ".join(parts) if parts else ""
+        return escape(" | ".join(parts))
 
     def item_pubdate(self, item):
         return getattr(item, "first_published_at", None)

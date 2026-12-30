@@ -1,6 +1,9 @@
 services:
   web:
     build: .
+    # The worker runs this image too. deploy.sh keeps the one before as
+    # clubcms-app:previous.
+    image: clubcms-app
     command: >-
       gunicorn clubcms.wsgi:application
       --bind 0.0.0.0:8000
@@ -12,9 +15,15 @@ services:
       - .env
     environment:
       - DJANGO_SETTINGS_MODULE=clubcms.settings.prod
+      # The nginx address below: without it all visitors share the login limits.
+      - TRUSTED_PROXY_IPS=172.30.57.10
+    networks:
+      - default
+      - proxy
     volumes:
       - static_data:/app/staticfiles
       - media_data:/app/media
+      - private_media_data:/app/private_media
     expose:
       - "8000"
     depends_on:
@@ -22,18 +31,29 @@ services:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
+      # The headers that nginx sends: Django answers only to its own domain
+      # and only over HTTPS.
       test:
-        [
-          "CMD-SHELL",
-          "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health/', timeout=5)\"",
-        ]
+        - CMD
+        - python
+        - -c
+        - |
+          import os, urllib.request
+          domain = os.environ["ALLOWED_HOSTS"].split(",")[0].strip().lstrip("*.") or "localhost"
+          urllib.request.urlopen(
+              urllib.request.Request(
+                  "http://localhost:8000/health/",
+                  headers={"Host": domain, "X-Forwarded-Proto": "https"},
+              ),
+              timeout=5,
+          )
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 30s
 
   qcluster:
-    build: .
+    image: clubcms-app
     command: python manage.py qcluster
     env_file:
       - .env
@@ -41,6 +61,7 @@ services:
       - DJANGO_SETTINGS_MODULE=clubcms.settings.prod
     volumes:
       - media_data:/app/media
+      - private_media_data:/app/private_media
     depends_on:
       db:
         condition: service_healthy
@@ -72,6 +93,9 @@ services:
         condition: service_healthy
     environment:
       - DOMAIN=${DOMAIN:-localhost}
+    networks:
+      proxy:
+        ipv4_address: 172.30.57.10
     ports:
       - "80:80"
       - "443:443"
@@ -87,5 +111,16 @@ volumes:
   postgres16_data:
   static_data:
   media_data:
+  private_media_data:
   letsencrypt_data:
   certbot_webroot:
+
+networks:
+  # Only nginx and web. The other containers get an address from ip_range, so
+  # none of them can take the one of nginx.
+  proxy:
+    ipam:
+      config:
+        - subnet: 172.30.57.0/24
+          ip_range: 172.30.57.128/25
+          gateway: 172.30.57.1

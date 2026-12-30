@@ -121,6 +121,31 @@ class TestPWAServiceWorker(TestCase):
         content = resp.content.decode()
         self.assertIn("/offline/", content)
 
+    def test_sw_caches_only_static_files(self):
+        """Pages, /media/ and the member area hold personal data."""
+        content = self.client.get("/sw.js").content.decode()
+        self.assertIn('new URL("/static/", self.location.origin)', content)
+        condition = (
+            "if (request.url.startsWith(STATIC_BASE) && request.url.match("
+            r"/\.(css|js|woff2?|ttf|eot|png|jpg|jpeg|gif|svg|webp|ico)$/)) {"
+        )
+        self.assertIn(condition, content)
+        # The only write is inside that branch, which ends before the pages.
+        self.assertEqual(content.count("cache.put("), 1)
+        branch = content.split(condition)[1].split("// HTML pages")[0]
+        self.assertIn("cache.put(", branch)
+        self.assertEqual(content.count(".addAll("), 1)
+        self.assertIn("cache.addAll([OFFLINE_URL])", content)
+
+    def test_sw_cache_name_drops_the_old_cache(self):
+        """The first version stored card images: its cache must be deleted."""
+        content = self.client.get("/sw.js").content.decode()
+        self.assertNotIn("clubcms-v1", content)
+        self.assertIn(
+            "keys.filter(key => key !== CACHE_NAME) .map(key => caches.delete(key))",
+            " ".join(content.split()),
+        )
+
     def test_sw_contains_push_handler(self):
         resp = self.client.get("/sw.js")
         content = resp.content.decode()

@@ -9,12 +9,17 @@ Usage in tests::
     product = ProductFactory(grants_vote=True, price=Decimal("99.00"))
 """
 
+import io
 from datetime import date, timedelta
 from decimal import Decimal
 
 import factory
 from django.contrib.auth import get_user_model
+from django.utils import timezone
+from PIL import ExifTags, Image, ImageCms, PngImagePlugin
+from wagtail.images import get_image_model
 
+from apps.federation.models import ExternalEvent, FederatedClub
 from apps.website.models.snippets import (
     ColorScheme,
     Footer,
@@ -24,6 +29,7 @@ from apps.website.models.snippets import (
     NavbarItem,
     Product,
 )
+from apps.website.models.uploads import PhotoUpload
 
 User = get_user_model()
 
@@ -158,3 +164,101 @@ class FooterSocialLinkFactory(factory.django.DjangoModelFactory):
     platform = "facebook"
     url = "https://facebook.com/example"
     sort_order = factory.Sequence(lambda n: n)
+
+
+# ---------------------------------------------------------------------------
+# Images
+# ---------------------------------------------------------------------------
+
+
+class ImageFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = get_image_model()
+
+    title = factory.Sequence(lambda n: f"Image {n}")
+    file = factory.django.ImageField(width=40, height=30, color="navy")
+
+
+class PhotoUploadFactory(factory.django.DjangoModelFactory):
+    """A photo waiting for approval. Older rows: ``file=None, image=ImageFactory()``."""
+
+    class Meta:
+        model = PhotoUpload
+
+    title = factory.Sequence(lambda n: f"Photo {n}")
+    uploaded_by = factory.SubFactory(ClubUserFactory)
+    file = factory.django.ImageField(width=40, height=30, color="navy")
+
+
+# ---------------------------------------------------------------------------
+# Federation
+# ---------------------------------------------------------------------------
+
+
+class FederatedClubFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = FederatedClub
+
+    name = factory.Sequence(lambda n: f"Partner {n}")
+    short_code = factory.Sequence(lambda n: f"PARTNER{n}")
+    base_url = "https://partner.example"
+    is_active = True
+    is_approved = True
+
+
+class ExternalEventFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = ExternalEvent
+
+    source_club = factory.SubFactory(FederatedClubFactory)
+    external_id = factory.Sequence(lambda n: f"event-{n}")
+    event_name = factory.Sequence(lambda n: f"Partner event {n}")
+    start_date = factory.LazyFunction(lambda: timezone.now() + timedelta(days=7))
+
+
+# ---------------------------------------------------------------------------
+# Photo files
+# ---------------------------------------------------------------------------
+
+
+def tagged_photo(fmt="JPEG"):
+    """
+    Return the bytes of a photo with everything a camera or an editor can add.
+
+    40x20, red on the left and blue on the right, with orientation 6: shown the
+    right way up it is 20x40, red at the top. It carries a GPS position, XMP, a
+    comment and an ICC profile.
+    """
+    img = Image.new("RGB", (40, 20), "blue")
+    img.paste("red", (0, 0, 20, 20))
+
+    exif = Image.Exif()
+    exif[ExifTags.Base.Orientation] = 6
+    exif[ExifTags.Base.Make] = "Tagged Camera"
+    exif.get_ifd(ExifTags.IFD.GPSInfo).update(
+        {
+            ExifTags.GPS.GPSLatitudeRef: "N",
+            ExifTags.GPS.GPSLatitude: (45.0, 30.0, 0.0),
+            ExifTags.GPS.GPSLongitudeRef: "E",
+            ExifTags.GPS.GPSLongitude: (9.0, 15.0, 0.0),
+        }
+    )
+    xmp = b'<x:xmpmeta xmlns:x="adobe:ns:meta/" exif:GPSLatitude="45,30.0N"/>'
+    options = {
+        "exif": exif,
+        "icc_profile": ImageCms.ImageCmsProfile(
+            ImageCms.createProfile("sRGB")
+        ).tobytes(),
+    }
+    if fmt == "PNG":
+        options["pnginfo"] = PngImagePlugin.PngInfo()
+        options["pnginfo"].add_itxt("XML:com.adobe.xmp", xmp.decode())
+        options["pnginfo"].add_text("Comment", "tagged comment")
+    else:
+        options["xmp"] = xmp
+        if fmt == "JPEG":
+            options["comment"] = b"tagged comment"
+
+    buf = io.BytesIO()
+    img.save(buf, format=fmt, **options)
+    return buf.getvalue()

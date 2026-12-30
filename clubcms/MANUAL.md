@@ -3,7 +3,7 @@
 ## Table of Contents
 
 1. [Getting Started](#1-getting-started)
-2. [Docker Setup](#2-docker-setup)
+2. [Installation](#2-installation)
 3. [Admin Panel Overview](#3-admin-panel-overview)
 4. [Site Settings](#4-site-settings)
 5. [Managing Pages](#5-managing-pages)
@@ -34,93 +34,11 @@ ClubCMS is a content management system built on Wagtail 8 and Django 6.1, design
 - **5 languages**: Italian, English, German, French, Spanish
 - **SEO**: JSON-LD structured data, sitemaps, RSS feeds
 
-### Prerequisites
-
-- Docker and Docker Compose
-- A modern web browser
-
-### Quick Start
-
-```bash
-cd clubcms/
-docker compose up -d
-
-# Build the demo fixture, then load it as the primary language
-docker compose exec web python manage.py build_demo_db --lang en
-docker compose exec web python manage.py load_demo --lang en --primary --flush
-
-# Optionally add Italian pages alongside English
-docker compose exec web python manage.py build_demo_db --lang it
-docker compose exec web python manage.py load_demo --lang it
-```
-
-Then visit:
-- **Site**: http://localhost:8888/
-- **Admin**: http://localhost:8888/admin/
-- **Login**: `admin` / `admin1234`
-
 ---
 
-## 2. Docker Setup
+## 2. Installation
 
-### Starting the Application
-
-```bash
-# Build and start containers
-docker compose up -d
-
-# View logs
-docker compose logs -f web
-
-# Stop containers
-docker compose down
-
-# Rebuild after code changes
-docker compose up -d --build
-```
-
-### Environment Variables
-
-The `docker-compose.yml` defines these environment variables:
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `DJANGO_SETTINGS_MODULE` | Settings module | `clubcms.settings.dev` |
-| `DATABASE_URL` | PostgreSQL connection string | `postgres://postgres:postgres@db:5432/clubcms` |
-| `SECRET_KEY` | Django secret key | Dev-only key (change in production!) |
-
-### Database Operations
-
-```bash
-# Run migrations
-docker compose exec web python manage.py migrate
-
-# Create a superuser
-docker compose exec web python manage.py createsuperuser
-
-# Access the database shell
-docker compose exec db psql -U postgres clubcms
-
-# Backup the database
-docker compose exec db pg_dump -U postgres clubcms > backup.sql
-```
-
-### Local Development (without Docker)
-
-```bash
-# Create virtual environment
-python -m venv .venv
-source .venv/bin/activate  # Linux/macOS
-# .venv\Scripts\activate   # Windows
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run with SQLite (automatic when DATABASE_URL is not set)
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
-```
+See [INSTALL.md](../INSTALL.md) for development and production, and [docs/operations.md](../docs/operations.md) for settings, updates and backups.
 
 ---
 
@@ -365,9 +283,9 @@ Both combined:  base_fee * (1 - early_bird/100) * (1 - member/100)
 The Gallery page displays images organized by **Wagtail Collections** (albums).
 
 1. Go to **Settings → Collections**
-2. Create sub-collections under Root (e.g., "Raduno 2024", "Track Day Franciacorta")
-3. Upload images to the desired collection via **Images → Add images**
-4. Edit the Gallery page and optionally set a **Root collection** to limit which albums are shown
+2. Create a collection for the gallery (e.g., "Gallery") and, inside it, one collection for each album (e.g., "Raduno 2024", "Track Day Franciacorta")
+3. Upload images to the desired album via **Images → Add images**
+4. Edit the Gallery page and choose the gallery collection as **Root collection**: without it the page shows no albums
 
 ### Image Upload from Admin
 
@@ -581,10 +499,10 @@ Fixtures are written to `fixtures/demo/demo_<lang>.sqlite3`.
 
 ```bash
 # English-primary site (clean start)
-docker compose exec web python manage.py load_demo --lang en --primary --flush
+docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
 
 # Italian-primary site (clean start)
-docker compose exec web python manage.py load_demo --lang it --primary --flush
+docker compose exec web python manage.py load_demo --lang it --primary --flush --apply
 
 # Add a second language to an existing site (does NOT overwrite)
 docker compose exec web python manage.py load_demo --lang it
@@ -595,7 +513,8 @@ docker compose exec web python manage.py load_demo --lang en
 |------|--------|
 | `--lang XX` | Language code. Fixtures available: `en`, `it` |
 | `--primary` | Set this language as default, create Site + root page + all shared (non-translatable) snippets |
-| `--flush` | Wipe existing demo content before loading |
+| `--flush` | List the content that would be deleted (all pages, settings, registrations and more, not only the demo) and what would be loaded |
+| `--flush --apply` | Delete that content, then load |
 
 **Default behaviour (no `--primary`)**: adds pages as a secondary
 language.  Non-translatable data (categories, FAQs, testimonials,
@@ -616,7 +535,7 @@ Each fixture contains:
 - 5 demo members with mutual-aid profiles
 - Federation: 3 partner clubs, external events, interests, comments
 - Notifications, contributions, comments, reactions
-- 21 demo images (downloaded from LoremFlickr on first load)
+- 21 demo images (downloaded from LoremFlickr on the first load; later loads use them again, and if the service refuses the pages have no photos)
 
 All slugs and URLs are native to the fixture language
 (e.g. `/en/news/` vs `/it/notizie/`).
@@ -651,7 +570,7 @@ Event data is inspired by real motorcycle club events from Northern Italy:
 **Site shows "Welcome to Wagtail" instead of demo content:**
 ```bash
 docker compose exec web python manage.py build_demo_db --lang en
-docker compose exec web python manage.py load_demo --lang en --primary --flush
+docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
 ```
 
 **Database migrations out of sync:**
@@ -676,7 +595,7 @@ docker compose up -d
 docker compose exec web python manage.py migrate
 docker compose exec web python manage.py createsuperuser
 docker compose exec web python manage.py build_demo_db --lang en
-docker compose exec web python manage.py load_demo --lang en --primary --flush
+docker compose exec web python manage.py load_demo --lang en --primary --flush --apply
 ```
 
 ### Checking System Health
@@ -693,16 +612,7 @@ docker compose logs -f web
 docker compose logs -f db
 ```
 
-### Production Deployment
-
-For production, update `docker-compose.yml`:
-
-1. Use `clubcms.settings.prod` instead of `dev`
-2. Set a strong `SECRET_KEY` (use `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`)
-3. Set `ALLOWED_HOSTS` to your domain
-4. Use `gunicorn` instead of `runserver`
-5. Enable HTTPS with a reverse proxy (nginx, Caddy, Traefik)
-6. Set up email backend for notifications (SMTP, SES, etc.)
+These commands are for the development site. For a site in production see [Operations](../docs/operations.md): settings, updates, backups and the steps to run once after an update.
 
 ---
 
@@ -713,12 +623,17 @@ For production, update `docker-compose.yml`:
 | `build_demo_db --lang en` | Build English demo SQLite fixture |
 | `build_demo_db --lang it` | Build Italian demo SQLite fixture |
 | `build_demo_db` | Build all available language fixtures |
-| `load_demo --lang en --primary --flush` | Load English demo as primary (clean start) |
-| `load_demo --lang it --primary --flush` | Load Italian demo as primary (clean start) |
+| `load_demo --lang en --primary --flush --apply` | Load English demo as primary (clean start) |
+| `load_demo --lang it --primary --flush --apply` | Load Italian demo as primary (clean start) |
 | `load_demo --lang it` | Add Italian pages to existing site |
 | `load_demo --lang en` | Add English pages to existing site |
 | `createsuperuser` | Create admin user |
 | `migrate` | Apply database migrations |
 | `collectstatic` | Collect static files for production |
 | `fixtree` | Fix Wagtail page tree inconsistencies |
+| `rebuild_references_index` | Rebuild the list of where images and documents are used |
+| `update_index` | Rebuild the search index |
+| `restrict_translations` | List the translations more public than their original page; `--apply` restricts them |
+| `clean_photo_uploads` | List the uploaded photos to move to the private folder or remove, and the images with a GPS position to clean; `--apply` does it |
+| `remove_card_files` | List the old membership card images; `--apply` removes them |
 | `sync_federation` | Sync events with federated partner clubs |

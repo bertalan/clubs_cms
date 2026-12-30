@@ -1,0 +1,12 @@
+[Unit]
+Description=ClubCMS monthly database backup (clubs.betabi.it)
+After=network.target pgsql.service
+
+[Service]
+Type=oneshot
+User=clubcms
+Group=www
+UMask=0077
+EnvironmentFile=/www/wwwroot/clubs.betabi.it/.env
+ExecStart=/usr/local/sbin/clubcms-monthly-backup
+Nice=10

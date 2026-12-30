@@ -2,7 +2,7 @@
 DemoLoader — reads a per-language SQLite fixture and populates ClubCMS.
 
 Usage (via management command):
-    python manage.py load_demo --lang en --primary --flush
+    python manage.py load_demo --lang en --primary --flush --apply
     python manage.py load_demo --lang it
 """
 from __future__ import annotations
@@ -17,8 +17,10 @@ from decimal import Decimal
 from pathlib import Path
 
 import requests as http_requests
+from django.contrib.admin.utils import NestedObjects
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.images import ImageFile
+from django.db import DEFAULT_DB_ALIAS
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -171,8 +173,8 @@ class DemoLoader:
 
     # ---- public API -------------------------------------------------------
 
-    def load(self, *, primary: bool = False, flush: bool = False):
-        """Run the full import pipeline."""
+    def load(self, *, primary: bool = False, flush: bool = False, dry_run: bool = False):
+        """Run the full import pipeline. With dry_run, list what a flush and load would do."""
         if not self.db_path.exists():
             self.stdout.write(self.style.ERROR(
                 f"Fixture not found: {self.db_path}"
@@ -185,6 +187,9 @@ class DemoLoader:
 
         try:
             self.lang = self._meta("language")
+            if dry_run:
+                self._show_plan()
+                return
             self.stdout.write(f"\nLoading demo data for '{self.lang}'...")
 
             if flush:
@@ -268,32 +273,92 @@ class DemoLoader:
     def _rows(self, table: str) -> list[sqlite3.Row]:
         return self.conn.execute(f"SELECT * FROM [{table}]").fetchall()
 
+    def _to_flush(self):
+        """What a flush deletes, in order. Not only demo content: whole tables and page trees."""
+        return [
+            NotificationQueue.objects.all(),
+            FederatedClub.objects.all(),
+            MembershipRequest.objects.all(),
+            Activity.objects.all(),
+            Reaction.objects.all(),
+            Comment.objects.all(),
+            Contribution.objects.all(),
+            ContributionPage.objects.all(),
+            EventRegistration.objects.all(),
+            EventFavorite.objects.all(),
+            # The load uses the other demo photos again: the service that gave them may refuse.
+            Image.objects.filter(file__startswith="original_images/demo_").exclude(
+                title__in=[f"Demo: {row['key']}" for row in self._rows("images")]
+            ),
+            ClubUser.objects.filter(username__startswith="demo_"),
+            AidRequest.objects.filter(requester_name__startswith="Demo:"),
+            RouteStop.objects.all(),
+            PlaceGalleryImage.objects.all(),
+            PlaceTag.objects.all(),
+            *(
+                model.objects.all()
+                for model in [
+                    HomePage, PlaceIndexPage, SiteSettings, ColorScheme,
+                    Navbar, Footer, NewsCategory, EventCategory, PartnerCategory,
+                    Product, Testimonial, FAQ, PhotoTag, PressRelease,
+                    BrandAsset, AidSkill,
+                ]
+            ),
+        ]
+
     def _flush(self):
-        """Remove all demo-created content."""
+        """Remove the content of the site."""
         self.stdout.write("Flushing existing content...")
-        NotificationQueue.objects.all().delete()
-        FederatedClub.objects.all().delete()
-        MembershipRequest.objects.all().delete()
-        Activity.objects.all().delete()
-        Reaction.objects.all().delete()
-        Comment.objects.all().delete()
-        Contribution.objects.all().delete()
-        ContributionPage.objects.all().delete()
-        EventRegistration.objects.all().delete()
-        EventFavorite.objects.all().delete()
-        Image.objects.filter(file__startswith="original_images/demo_").delete()
-        ClubUser.objects.filter(username__startswith="demo_").delete()
-        AidRequest.objects.filter(requester_name__startswith="Demo:").delete()
-        RouteStop.objects.all().delete()
-        PlaceGalleryImage.objects.all().delete()
-        PlaceTag.objects.all().delete()
-        for model in [
-            HomePage, PlaceIndexPage, SiteSettings, ColorScheme,
-            Navbar, Footer, NewsCategory, EventCategory, PartnerCategory,
-            Product, Testimonial, FAQ, PhotoTag, PressRelease,
-            BrandAsset, AidSkill,
-        ]:
-            model.objects.all().delete()
+        for queryset in self._to_flush():
+            queryset.delete()
+
+    def _welcome_pages(self):
+        """The first page of a new Wagtail site, which a primary load removes."""
+        return Page.objects.filter(depth=2, slug="home").exclude(
+            content_type__model="homepage"
+        )
+
+    def _show_plan(self):
+        """List what a flush and load would delete and create. It only reads."""
+        # The class behind the admin's "are you sure?" page: it follows the links to other rows.
+        collector = NestedObjects(using=DEFAULT_DB_ALIAS)
+        querysets = self._to_flush()
+        if self.primary:
+            querysets.append(self._welcome_pages())
+        for queryset in querysets:
+            if issubclass(queryset.model, Page):
+                # The pages below a page go with it, but no foreign key says so.
+                for page in queryset:
+                    collector.collect(page.get_descendants(inclusive=True))
+            else:
+                collector.collect(queryset)
+
+        self.stdout.write(
+            "\nDRY RUN. With --apply it would delete, with the files of the images:"
+        )
+        deleted = {
+            model._meta.label: len(rows)
+            for model, rows in collector.model_objs.items()
+            if not model._meta.auto_created
+        }
+        for label in sorted(deleted):
+            self.stdout.write(f"  {deleted[label]:>6}  {label}")
+        if not deleted:
+            self.stdout.write("  nothing, the site is empty")
+
+        self.stdout.write(
+            f"\nThen it would load for '{self.lang}', with images from loremflickr.com:"
+        )
+        tables = self.conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name NOT IN ('meta', 'sqlite_sequence') ORDER BY name"
+        )
+        for (table,) in tables.fetchall():
+            if rows := self._rows(table):
+                self.stdout.write(f"  {len(rows):>6}  {table}")
+        self.stdout.write(
+            "\nNothing was changed. To delete and load, run it again with --apply."
+        )
 
     # ---- snippets & categories -------------------------------------------
 
@@ -436,7 +501,7 @@ class DemoLoader:
             _, created = PressRelease.objects.get_or_create(
                 title=row["title"],
                 defaults={
-                    "date": date.fromisoformat(row["pub_date"]),
+                    "date": self._parse_date(row["pub_date"]),
                     "body": row["body"],
                     "is_archived": bool(row["is_archived"]),
                 },
@@ -514,10 +579,7 @@ class DemoLoader:
         pages_data = ordered
 
         if primary:
-            # Remove Wagtail default welcome page
-            Page.objects.filter(depth=2, slug="home").exclude(
-                content_type__model="homepage"
-            ).delete()
+            self._welcome_pages().delete()
             Page.fix_tree()
             root = Page.objects.filter(depth=1).first()
 
@@ -909,7 +971,12 @@ class DemoLoader:
             "event_children": self._meta("slug_event_children"),
             "event_garda": self._meta("slug_event_garda"),
         }
-        for img_key, slug in event_map.items():
+        # The past events reuse the image of a similar one
+        past_event_map = {
+            "event_orobie": self._meta("slug_event_taleggio"),
+            "event_franciacorta": self._meta("slug_event_safety"),
+        }
+        for img_key, slug in [*event_map.items(), *past_event_map.items()]:
             if img_key in self.images and slug in self.created_pages:
                 page = self.created_pages[slug]
                 if hasattr(page, "cover_image") and not page.cover_image:
@@ -967,7 +1034,7 @@ class DemoLoader:
             # Convert dates
             for df in ("birth_date", "membership_date", "membership_expiry"):
                 if data[df]:
-                    data[df] = date.fromisoformat(data[df])
+                    data[df] = self._parse_date(data[df])
             # Convert booleans
             for bf in (
                 "aid_available", "show_in_directory",

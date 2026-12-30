@@ -10,6 +10,7 @@ import functools
 
 from django.http import HttpResponseForbidden
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
 
 
 def active_member_required(view_func):
@@ -30,7 +31,7 @@ def active_member_required(view_func):
 
         if not getattr(request.user, "is_active_member", False):
             return HttpResponseForbidden(
-                "Access denied. Active membership is required."
+                _("Access denied. Active membership is required.")
             )
 
         return view_func(request, *args, **kwargs)

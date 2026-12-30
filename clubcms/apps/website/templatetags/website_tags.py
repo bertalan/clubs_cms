@@ -10,6 +10,8 @@ from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.utils.translation import get_language, gettext, override
 
+from apps.core.page_access import visible_pages
+
 register = template.Library()
 
 
@@ -120,8 +122,14 @@ def localize_internal_url(value):
     return _localized_internal_url(value)
 
 
-@register.simple_tag
-def upcoming_events(count=3):
+@register.simple_tag(takes_context=True, name="visible_pages")
+def visible_pages_tag(context, pages):
+    """Return the published pages of a queryset that the visitor could open."""
+    return visible_pages(pages, context.get("request"))
+
+
+@register.simple_tag(takes_context=True)
+def upcoming_events(context, count=3):
     """Return up to `count` upcoming (future) events, ordered by start_date."""
     from apps.website.models import EventDetailPage
     from wagtail.models import Locale
@@ -131,14 +139,17 @@ def upcoming_events(count=3):
     except (LookupError, Locale.DoesNotExist):
         locale = None
 
-    qs = EventDetailPage.objects.live().filter(start_date__gte=timezone.now())
+    qs = visible_pages(
+        EventDetailPage.objects.filter(start_date__gte=timezone.now()),
+        context.get("request"),
+    )
     if locale:
         qs = qs.filter(locale=locale)
     return list(qs.order_by("start_date")[:count])
 
 
-@register.simple_tag
-def homepage_partners(count=6):
+@register.simple_tag(takes_context=True)
+def homepage_partners(context, count=6):
     """Return up to `count` active partners marked for homepage display."""
     from apps.website.models import PartnerPage
     from wagtail.models import Locale
@@ -148,7 +159,7 @@ def homepage_partners(count=6):
     except (LookupError, Locale.DoesNotExist):
         locale = None
 
-    base_qs = PartnerPage.objects.live()
+    base_qs = visible_pages(PartnerPage.objects.all(), context.get("request"))
     if locale:
         base_qs = base_qs.filter(locale=locale)
 
@@ -216,3 +227,9 @@ def visible_name(user, viewer=None):
     if hasattr(user, "get_visible_name"):
         return user.get_visible_name(viewer=viewer)
     return getattr(user, "username", "")
+
+
+@register.filter
+def position_for(upload, viewer):
+    """Where a photo was taken, if ``viewer`` may know (``PhotoUpload.position_for``)."""
+    return upload.position_for(viewer)
