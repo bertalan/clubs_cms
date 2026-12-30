@@ -19,7 +19,7 @@ import sys
 import tarfile
 from urllib.parse import unquote
 
-CHECKED = re.compile(r"(README|INSTALL|clubcms/(MANUAL|themes/README)|docs/.+)\.md")
+CHECKED = re.compile(r"(README|INSTALL|SECURITY|clubcms/(MANUAL|themes/README)|docs/.+)\.md")
 
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
 INLINE_CODE = re.compile(r"(`+)(?!`).+?(?<!`)\1(?!`)")

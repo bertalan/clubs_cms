@@ -304,6 +304,11 @@
   opacity: 0.6;
 }
 
+.search-result__note {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+
 .search-result__excerpt {
   color: var(--color-text-muted, #555);
   font-size: 0.95rem;

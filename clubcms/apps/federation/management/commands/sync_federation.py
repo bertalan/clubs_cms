@@ -5,15 +5,18 @@ Usage:
     python manage.py sync_federation
     python manage.py sync_federation --club=partnercode
     python manage.py sync_federation --dry-run
-    python manage.py sync_federation --cleanup
+    python manage.py sync_federation --cleanup            # counts the old events
+    python manage.py sync_federation --cleanup --apply    # deletes them
     python manage.py sync_federation --interests
 """
 
 from django.core.management.base import BaseCommand
+from django.template.defaultfilters import pluralize
 
 from apps.federation.models import FederatedClub
 from apps.federation.sync.tasks import (
     cleanup_past_events,
+    past_events,
     sync_all_clubs,
     sync_club_events,
     sync_interest_counts,
@@ -37,7 +40,14 @@ class Command(BaseCommand):
         parser.add_argument(
             "--cleanup",
             action="store_true",
-            help="Clean up external events older than 90 days",
+            help=(
+                "Delete the old events of the partners. Without --apply it only counts them"
+            ),
+        )
+        parser.add_argument(
+            "--apply",
+            action="store_true",
+            help="Really do what --cleanup counts. Without --cleanup it has no effect",
         )
         parser.add_argument(
             "--interests",
@@ -60,17 +70,12 @@ class Command(BaseCommand):
 
         # Cleanup mode
         if do_cleanup:
-            if dry_run:
-                from datetime import timedelta
-
-                from django.utils import timezone
-
-                from apps.federation.models import ExternalEvent
-
-                cutoff = timezone.now() - timedelta(days=cleanup_days)
-                count = ExternalEvent.objects.filter(start_date__lt=cutoff).count()
+            if dry_run or not options["apply"]:
+                count = past_events(cleanup_days).count()
                 self.stdout.write(
-                    f"[DRY RUN] Would delete {count} events older than {cleanup_days} days"
+                    f"DRY RUN. With --apply it would delete {count} partner "
+                    f"event{pluralize(count)} older than {cleanup_days} days.\n"
+                    "Nothing was changed."
                 )
             else:
                 deleted = cleanup_past_events(days=cleanup_days)

@@ -15,6 +15,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import models, transaction
 from django.shortcuts import redirect, render
+from django.urls import NoReverseMatch
 from django.utils.decorators import method_decorator
 from django.utils.html import linebreaks
 from django.utils.text import slugify
@@ -23,10 +24,11 @@ from django.utils.translation import gettext_lazy as _
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel
 from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
-from wagtail.models import Page
+from wagtail.models import Locale, Page
 
 from apps.core.page_access import visible_pages
 from apps.core.translation_privacy import RestrictionCopy  # noqa: F401
+from apps.core.vulnerabilities import LibraryVulnerability  # noqa: F401
 from apps.members.decorators import active_member_required
 from apps.website.blocks import BODY_BLOCKS
 
@@ -470,7 +472,9 @@ class SearchPage(RoutablePageMixin, Page):
         try:
             from apps.federation.models import ExternalEvent
 
-            qs = ExternalEvent.objects.filter(is_approved=True, is_hidden=False)
+            qs = ExternalEvent.objects.filter(
+                is_approved=True, is_hidden=False
+            ).select_related("source_club")
             if query:
                 from django.db.models import Q
 
@@ -483,6 +487,32 @@ class SearchPage(RoutablePageMixin, Page):
             return list(qs)
         except Exception:
             return []
+
+    @staticmethod
+    def _link_partner_events(results, request):
+        """
+        Give the partner events in *results* the address of their page on this site.
+
+        Everybody finds the events, but that page asks for an account. A site
+        without the federation page leads to the page of the partner.
+        """
+        events = [item for item in results if hasattr(item, "event_name")]
+        if not events:
+            return
+        from apps.federation.models import FederationInfoPage
+
+        pages = visible_pages(FederationInfoPage.objects.all(), request)
+        page = pages.filter(locale=Locale.get_active()).first() or pages.first()
+        if page is None:
+            return
+        for event in events:
+            try:
+                path = page.reverse_subpage(
+                    "event_detail", args=[event.source_club.short_code, event.pk]
+                )
+            except NoReverseMatch:
+                continue  # a club code with a space, which the admin accepts
+            event.page_url = page.url + path
 
     # ── geo filtering ─────────────────────────────────────────────────
 
@@ -538,6 +568,7 @@ class SearchPage(RoutablePageMixin, Page):
             page_obj = paginator.page(1)
         except EmptyPage:
             page_obj = paginator.page(paginator.num_pages)
+        self._link_partner_events(page_obj, request)
 
         context.update(
             {

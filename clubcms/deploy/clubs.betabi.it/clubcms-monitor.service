@@ -1,0 +1,14 @@
+[Unit]
+Description=ClubCMS check that the site works (clubs.betabi.it)
+# No link to the other services: this one must run when they are down.
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+# The count of the answers stays in memory: a full disk does not stop the emails.
+RuntimeDirectory=clubcms-monitor
+RuntimeDirectoryPreserve=yes
+EnvironmentFile=/www/wwwroot/clubs.betabi.it/.env
+UnsetEnvironment=SECRET_KEY DATABASE_URL
+ExecStart=/usr/bin/python3 -I /usr/local/sbin/clubcms-monitor --apply
+TimeoutStartSec=90

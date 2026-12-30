@@ -1,4 +1,4 @@
-{% load i18n wagtailcore_tags wagtailimages_tags wagtailsettings_tags seo_tags website_tags %}
+{% load i18n wagtailcore_tags wagtailimages_tags wagtailsettings_tags seo_tags theme_tags website_tags %}
 
 {% with footer=settings.website.SiteSettings.footer %}
 {% with site=settings.website.SiteSettings %}
@@ -164,22 +164,7 @@
                 {% endif %}
             </p>
 
-            <div class="theme-switcher">
-                <label class="theme-switcher__label" for="theme-switcher-select">
-                    <i class="fa-solid fa-palette theme-switcher__icon" aria-hidden="true"></i>
-                    <span>{% trans "Theme" %}</span>
-                </label>
-                <span class="theme-switcher__select-wrapper">
-                    <select id="theme-switcher-select" class="theme-switcher__select" aria-label="{% trans 'Select theme' %}">
-                        <option value="velocity">Velocity</option>
-                        <option value="heritage">Heritage</option>
-                        <option value="zen">Zen</option>
-                        <option value="terra">Terra</option>
-                        <option value="tricolore">Tricolore</option>
-                        <option value="clubs">Clubs</option>
-                    </select>
-                </span>
-            </div>
+            {% theme_menu %}
         </div>
     </div>
 </footer>

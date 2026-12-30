@@ -173,7 +173,7 @@ up() {
     if [ -n "$NEW_DATABASE" ]; then
         echo "The database is empty. For demo content (downloads photos):"
         echo "  $DEV manage load_demo --lang it --primary --flush --apply"
-        echo "  $DEV manage load_demo --lang en"
+        echo "  $DEV manage load_demo --lang en --apply"
     fi
 }
 

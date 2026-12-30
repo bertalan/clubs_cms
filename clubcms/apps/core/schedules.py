@@ -111,6 +111,12 @@ JOBS = {
     "delete-held-photos": Job(
         "apps.core.held_photos.delete_old_held_photos", at=time(3, 20)
     ),
+    "library-vulnerabilities": Job(
+        "apps.core.vulnerabilities.check_libraries",
+        at=time(5),
+        weekday=MONDAY,
+        setting="VULNERABILITY_CHECK",
+    ),
     "federation-sync-events": Job(
         "apps.federation.sync.tasks.sync_all_clubs",
         minutes=60,

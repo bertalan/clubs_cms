@@ -6,15 +6,18 @@ complete standalone site.  Load one language as primary, then
 optionally add more.
 
 Usage:
+    # What it would delete and load. Nothing changes without --apply:
+    python manage.py load_demo --lang en --primary --flush
+
     # Fresh English site:
     python manage.py load_demo --lang en --primary --flush --apply
 
     # Add Italian pages to existing site:
-    python manage.py load_demo --lang it
+    python manage.py load_demo --lang it --apply
 
     # Fresh Italian-primary site, then add English:
     python manage.py load_demo --lang it --primary --flush --apply
-    python manage.py load_demo --lang en
+    python manage.py load_demo --lang en --apply
 """
 
 from pathlib import Path
@@ -48,14 +51,13 @@ class Command(BaseCommand):
             action="store_true",
             help=(
                 "Delete the content of the site before loading: all pages, settings, "
-                "registrations, partner clubs and more, not only the demo. "
-                "Without --apply it only lists what it would delete and load."
+                "registrations, partner clubs and more, not only the demo."
             ),
         )
         parser.add_argument(
             "--apply",
             action="store_true",
-            help="Really do what --flush lists. Without --flush it has no effect.",
+            help="Really do it. Without it the command only lists what it would do.",
         )
 
     def handle(self, *args, **options):
@@ -68,5 +70,5 @@ class Command(BaseCommand):
         loader.load(
             primary=options["primary"],
             flush=options["flush"],
-            dry_run=options["flush"] and not options["apply"],
+            dry_run=not options["apply"],
         )

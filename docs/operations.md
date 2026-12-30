@@ -17,6 +17,7 @@ The site reads its settings from environment variables. [`.env.prod.example`](..
 | `DATABASE_URL` | `postgres://user:password@host:port/name`, or the same with `postgresql://`. Any other address stops the site. Percent-encode special characters in the user and the password: `@` is `%40`, `:` is `%3A`, `/` is `%2F` and `%` is `%25` |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD` | Mail server. The connection uses STARTTLS, on port 587 unless you change it |
 | `DEFAULT_FROM_EMAIL` | Sender of every email. Without it the sender is `noreply@` and the main domain, and `check` prints a warning |
+| `MONITOR_EMAIL`, `MONITOR_URL` | Who gets an email [when the site does not work](#know-when-the-site-does-not-work), separated by commas, and the address to ask. Without the second one it is `/health/` on the main domain |
 | `WAGTAILADMIN_BASE_URL` | Public address of the site, used for the links in emails |
 
 These are optional:
@@ -27,7 +28,8 @@ These are optional:
 | `PRIVATE_MEDIA_ROOT` | Folder for the files without a public address. Default: `private_media/` next to `manage.py`. `check` gives an error if it is inside `media/` or `staticfiles/` |
 | `MEMBER_EMAIL_LANGUAGE` | Language of the notification emails for members who have not chosen one: `en`, `it`, `de`, `fr` or `es`. Default: `en`. `check` gives an error for any other value |
 | `NOTIFICATION_MAX_AGE_HOURS` | Age in hours after which a waiting notification or newsletter is no longer sent. Default: `48`. `check` gives an error for 0 or less |
-| `DEMO_SITE` | `true` lets superusers [replace the whole site with demo data](#demo-site). Default: off. Never on a site with real members |
+| `DEMO_SITE` | `true` lets superusers [replace the whole site with demo data](#demo-site) and shows visitors the theme menu. Default: off. Never on a site with real members |
+| `VULNERABILITY_CHECK` | `false` turns off the [weekly check of the installed libraries](#known-vulnerabilities). Default: on |
 | `FEDERATION_ENABLED` | `true` turns on the exchange of events with other clubs |
 | `FEDERATION_OUR_CLUB_CODE`, `FEDERATION_OUR_CLUB_NAME` | Code and name that identify this club to its partners |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_ADMIN_EMAIL` | Keys and contact for browser push messages |
@@ -126,6 +128,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Deletion of the push devices that are no longer valid or received nothing for 90 days | every day at 03:10 |
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
+| Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
 | Events and interest counts of partner clubs, if federation is on | every hour |
 | Deletion of partner events that began more than 90 days ago, if federation is on | every day at 03:30 |
 
@@ -143,7 +146,9 @@ Earlier versions needed `publish_scheduled` in cron. The worker runs it now, so 
 
 ## Demo site
 
-On a site where people try ClubCMS, set `DEMO_SITE=true` and restart the application and the worker. Superusers then find **Settings > Reload the demo data**, which puts the demo back as new. The page lists what will be deleted and asks for the name of the site. The same from the command line:
+On a site where people try ClubCMS, set `DEMO_SITE=true` and restart the application and the worker. Superusers then find **Settings > Reload the demo data**, which puts the demo back as new. Visitors find a menu in the footer to try the themes: the choice stays in their browser and does not change the site. Without `DEMO_SITE` there is no menu, and an old choice has no effect.
+
+The reload page lists what will be deleted and asks for the name of the site. The same from the command line:
 
 ```bash
 python manage.py reload_demo            # lists what it would delete and load
@@ -221,9 +226,46 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 - serve `/static/` from `staticfiles/` and `/media/` from `media/`, with the headers of the example. In production Django does not serve `/media/`;
 - accept requests of 20 MB, as in the example. One photo can be 10 MB.
 
-`/health/` answers 200 when the application runs. Like every page, it answers only to a domain in `ALLOWED_HOSTS` over HTTPS. A check that skips the web server must send `Host` and `X-Forwarded-Proto: https` itself, as the one in `docker-compose.prod.yml` does.
+`/health/` answers 200 when the application runs and the database answers, and 503 when the database does not. The reason is only in the log of the application. Like every page, it answers only to a domain in `ALLOWED_HOSTS` over HTTPS. A check that skips the web server must send `Host` and `X-Forwarded-Proto: https` itself, as the one in `docker-compose.prod.yml` does.
 
 `PRIVATE_MEDIA_ROOT` must be outside `media/` and outside every folder the web server reads. Only the application and the worker need access to it. If you change the path on a running site, move the files first.
+
+## Known vulnerabilities
+
+Every Monday the worker asks [OSV](https://osv.dev), a public database, if the libraries of the site have known vulnerabilities. It sends only the names in `requirements.lock` and the versions installed on the server. OSV also sees the IP address of the server, as every service does. Packages added by hand are not checked.
+
+A new vulnerability goes by email to every active superuser, once. The home page of the admin shows it to superusers until the library is updated. The email and the page give the version with the fix, if there is one: to get it, [update the site](#update-a-site).
+
+If OSV does not answer, the log of the worker has a warning, nothing else changes and the check runs again a week later. The site never says that there are no vulnerabilities.
+
+The check is on by default, because the sites that need it most are those that nobody follows. To turn it off, set `VULNERABILITY_CHECK=false` and restart the worker.
+
+[`vulnerability-exceptions.txt`](../clubcms/vulnerability-exceptions.txt) lists the vulnerabilities that do not count, with the reason. The sites and `ci.sh` read the same file.
+
+## Know when the site does not work
+
+[`deploy/site-monitor.py`](../clubcms/deploy/site-monitor.py) asks `/health/` every two minutes and writes to `MONITOR_EMAIL`: one email after three failures in a row, and one after three good answers in a row. It has its own systemd service and timer and does not use the site, the database, the worker or the installed packages, so it works when they are down. The question goes through the web server of the same machine, and the certificate must be valid for the domain.
+
+If the whole server stops, or loses its connection, nobody sends the email. Only a check from another machine can see that.
+
+To install it, copy the units from `deploy/clubs.betabi.it/`, change the path of `.env` in the service, and run as root from the `clubcms/` folder:
+
+```bash
+install -m 755 deploy/site-monitor.py /usr/local/sbin/clubcms-monitor
+install -m 644 clubcms-monitor.service clubcms-monitor.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now clubcms-monitor.timer
+```
+
+Then send yourself a test email, with the settings of the service:
+
+```bash
+systemd-run --quiet --wait --pipe -p DynamicUser=yes -p EnvironmentFile=/path/to/.env \
+    /usr/bin/python3 -I /usr/local/sbin/clubcms-monitor --test-email
+journalctl -u clubcms-monitor -n 20    # the last answers
+```
+
+Without options the script asks once, prints the answer and sends nothing. The emails are in English. The count of the answers stays in memory, so that a full disk does not stop the emails: after a restart of the server it begins again. To stop the emails during a long maintenance, run `systemctl stop clubcms-monitor.timer`, and `start` afterwards.
 
 ## Useful commands
 
@@ -260,4 +302,4 @@ bash scripts/dev.sh test apps/events/ -q --tb=short    # one app
 3. Rebuild with `bash scripts/dev.sh up` and run `scripts/ci.sh`.
 4. Commit the files together.
 
-When the check for vulnerabilities fails, `bash scripts/lock.sh <package>` installs the fixed version. If there is none and the site does not use the part with the problem, add `--ignore-vuln <ID>` to the command in `ci.sh` with the reason, and remove it when a fixed version comes out.
+When the check for vulnerabilities fails, `bash scripts/lock.sh <package>` installs the fixed version. If there is none and the site does not use the part with the problem, add the identifier and the reason to `vulnerability-exceptions.txt`, and remove the line when a fixed version comes out.

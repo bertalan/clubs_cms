@@ -3,7 +3,7 @@ DemoLoader — reads a per-language SQLite fixture and populates ClubCMS.
 
 Usage (via management command):
     python manage.py load_demo --lang en --primary --flush --apply
-    python manage.py load_demo --lang it
+    python manage.py load_demo --lang it --apply
 """
 from __future__ import annotations
 
@@ -182,7 +182,7 @@ class DemoLoader:
 
     def load(self, *, primary: bool = False, flush: bool = False, dry_run: bool = False):
         """
-        Run the full import pipeline. With dry_run, list what a flush and load would do.
+        Run the full import pipeline. With dry_run, only list what it would do.
 
         Nobody hears about the demo content: no newsletter, no notification. Returns
         whether the content is there.
@@ -207,7 +207,7 @@ class DemoLoader:
         try:
             self.lang = self._meta("language")
             if dry_run:
-                self._show_plan()
+                self._show_plan(flush=flush)
                 return False
             self.stdout.write(f"\nLoading demo data for '{self.lang}'...")
 
@@ -347,10 +347,10 @@ class DemoLoader:
         finally:
             self.conn.close()
 
-    def _rows_to_delete(self, *, primary: bool):
+    def _rows_to_delete(self, *, primary: bool, flush: bool = True):
         # The class behind the admin's "are you sure?" page: it follows the links to other rows.
         collector = NestedObjects(using=DEFAULT_DB_ALIAS)
-        querysets = self._to_flush()
+        querysets = self._to_flush() if flush else []
         if primary:
             querysets.append(self._welcome_pages())
         for queryset in querysets:
@@ -366,22 +366,24 @@ class DemoLoader:
             if not model._meta.auto_created
         }
 
-    def _show_plan(self):
-        """List what a flush and load would delete and create. It only reads."""
-        self.stdout.write(
-            "\nDRY RUN. With --apply it would delete, with the files of the images:"
-        )
+    def _show_plan(self, *, flush: bool):
+        """List what a load would delete and create. It only reads."""
         deleted = {
             model._meta.label: count
-            for model, count in self._rows_to_delete(primary=self.primary).items()
+            for model, count in self._rows_to_delete(
+                primary=self.primary, flush=flush
+            ).items()
         }
-        for label in sorted(deleted):
-            self.stdout.write(f"  {deleted[label]:>6}  {label}")
-        if not deleted:
-            self.stdout.write("  nothing, the site is empty")
+        self.stdout.write("\nDRY RUN. This is what it would do with --apply.")
+        if flush or deleted:
+            self.stdout.write("\nIt would delete, with the files of the images:")
+            for label in sorted(deleted):
+                self.stdout.write(f"  {deleted[label]:>6}  {label}")
+            if not deleted:
+                self.stdout.write("  nothing, the site is empty")
 
         self.stdout.write(
-            f"\nThen it would load for '{self.lang}', with images from loremflickr.com:"
+            f"\nIt would load for '{self.lang}', with images from loremflickr.com:"
         )
         tables = self.conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' "
@@ -391,7 +393,7 @@ class DemoLoader:
             if rows := self._rows(table):
                 self.stdout.write(f"  {len(rows):>6}  {table}")
         self.stdout.write(
-            "\nNothing was changed. To delete and load, run it again with --apply."
+            "\nNothing was changed. To do it, run the command again with --apply."
         )
 
     # ---- snippets & categories -------------------------------------------

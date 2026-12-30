@@ -78,9 +78,6 @@
     {# Footer #}
     {% include "includes/footer.html" %}
 
-    {# Theme Switcher #}
-    <script src="{% static 'js/theme-switcher.js' %}"></script>
-
     {# PWA service worker + install prompt #}
     {% if settings.website.SiteSettings.pwa_name %}
     <script>

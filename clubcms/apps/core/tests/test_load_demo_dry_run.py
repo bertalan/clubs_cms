@@ -1,4 +1,4 @@
-"""``load_demo --flush`` deletes the site: without --apply it only says so."""
+"""``load_demo`` changes the site only with --apply: without it, it says what it would do."""
 
 import re
 import sqlite3
@@ -41,7 +41,7 @@ def demo_file(db):
 @pytest.fixture()
 def site(demo_file):
     """A site with content of its own beside the demo."""
-    load_demo("--primary")
+    load_demo("--primary", "--apply")
     FAQ.objects.create(question="Old question", answer="Old answer")
     ExternalEventFactory()
     EventRegistration.objects.create(
@@ -111,7 +111,35 @@ def test_flush_with_apply_replaces_the_content(site):
     assert SiteSettings.objects.count() == 1
 
 
-def test_without_flush_it_loads_at_once(demo_file):
-    load_demo("--primary")
+@pytest.mark.parametrize("options", [[], ["--primary"]])
+def test_a_load_without_apply_only_reads(demo_file, options):
+    before = rows()
+
+    with CaptureQueriesContext(connection) as queries:
+        output = load_demo(*options)
+
+    assert [q["sql"] for q in queries if not q["sql"].startswith("SELECT")] == []
+    assert rows() == before
+    assert re.search(r"^ +[1-9]\d*  pages$", output, re.M)
+    assert "Nothing was changed" in output
+    assert "--apply" in output
+
+
+def test_a_load_without_flush_deletes_only_the_first_page_of_wagtail(site):
+    assert "would delete" not in load_demo("--primary")
+
+    first = Page.objects.get(depth=1).add_child(instance=Page(title="Welcome", slug="home-2"))
+    Page.objects.filter(pk=first.pk).update(slug="home")
+
+    deleted, _ = load_demo("--primary").split("would load")
+    assert dict(re.findall(r"^ +\d+  (\w+)\.(\w+)$", deleted, re.M)) == {
+        "wagtailcore": "Page",
+        "wagtailsearch": "IndexEntry",  # its line in the search index
+    }
+    assert "would delete" not in load_demo()
+
+
+def test_with_apply_it_loads(demo_file):
+    load_demo("--primary", "--apply")
 
     assert HomePage.objects.exists()
