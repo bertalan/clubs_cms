@@ -298,6 +298,20 @@ table {
   color: inherit;
 }
 
+/* A call to action with a photo, in any style: the photo fills it, with a dark layer
+   that keeps white text readable even on a white sky */
+section.block-cta[style*="background-image"] {
+  --color-focus-ring: #fff;
+  background-position: center;
+  background-size: cover;
+  box-shadow: inset 0 0 0 100vmax rgba(0, 0, 0, 0.6);
+}
+
+section.block-cta[style*="background-image"] .block-cta__title,
+section.block-cta[style*="background-image"] .block-cta__text {
+  color: #fff;
+}
+
 /* --------------------------------------------------------------------------
    3. Reduced Motion
    -------------------------------------------------------------------------- */
