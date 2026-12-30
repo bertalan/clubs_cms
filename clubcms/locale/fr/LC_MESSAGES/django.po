@@ -2161,6 +2161,101 @@ msgstr "Décidé par notre club"
 msgid "Imported from the partner"
 msgstr "Importé du partenaire"
 
+#: apps/members/card/content.py
+msgid "Austria"
+msgstr "Autriche"
+
+#: apps/members/card/content.py
+msgid "Belgium"
+msgstr "Belgique"
+
+#: apps/members/card/content.py
+msgid "France"
+msgstr "France"
+
+#: apps/members/card/content.py
+msgid "Germany"
+msgstr "Allemagne"
+
+#: apps/members/card/content.py
+msgid "Italy"
+msgstr "Italie"
+
+#: apps/members/card/content.py
+msgid "Spain"
+msgstr "Espagne"
+
+#: apps/members/card/content.py
+msgid "Switzerland"
+msgstr "Suisse"
+
+#: apps/members/card/content.py
+msgid "United Kingdom"
+msgstr "Royaume-Uni"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Suspended"
+msgstr "Suspendue"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Terminated"
+msgstr "Résiliée"
+
+#: apps/members/card/content.py
+msgid "Valid until"
+msgstr "Valable jusqu'au"
+
+#: apps/members/card/content.py
+msgid "This card is not valid"
+msgstr "Cette carte n'est pas valable"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Not valid"
+msgstr "Non valable"
+
+#: apps/members/card/content.py
+msgid "The expiry date is missing"
+msgstr "La date d'expiration manque"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Expired"
+msgstr "Expirée"
+
+#: apps/members/card/drawing.py
+#, python-format
+msgid "Membership card of %(name)s, %(club)s"
+msgstr "Carte de membre de %(name)s, %(club)s"
+
+#: apps/members/card/drawing.py
+msgid "Membership card no."
+msgstr "Carte de membre n°"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Scan with a phone to read name, club and card number."
+msgstr ""
+"À scanner avec un téléphone pour lire le nom, le club et le numéro de carte."
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "QR code with the name, the club, the card number and the expiry date"
+msgstr ""
+"Code QR avec le nom, le club, le numéro de carte et la date d'expiration"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Card number for barcode readers"
+msgstr "Numéro de carte pour les lecteurs de codes-barres"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Barcode with the card number"
+msgstr "Code-barres avec le numéro de carte"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Club contacts"
+msgstr "Contacts du club"
+
 #: apps/members/admin.py:27 apps/members/apps.py:8
 #: templates/website/pages/event_detail_page.html:110
 msgid "Members"
@@ -2963,43 +3058,11 @@ msgstr ""
 msgid "No membership card available."
 msgstr "Aucune carte de membre disponible."
 
-#: apps/members/views.py:83
-msgid "MEMBERSHIP CARD"
-msgstr "CARTE DE MEMBRE"
-
-#: apps/members/views.py:101
-msgid "MEMBER SINCE"
-msgstr "MEMBRE DEPUIS"
-
-#: apps/members/views.py:102
-msgid "EXPIRES"
-msgstr "EXPIRE LE"
-
-#: apps/members/views.py:176
-msgid "Tel:"
-msgstr "Tél. :"
-
-#: apps/members/views.py:184
-msgid "This card remains property of the club. Present upon request."
-msgstr "Cette carte reste la propriété du club. À présenter sur demande."
-
 #: apps/members/views.py:199 templates/account/card.html:6
 #: templates/account/card.html:13 templates/account/directory_closed.html:20
 #: templates/includes/footer.html:110
 msgid "Membership Card"
 msgstr "Carte de Membre"
-
-#: apps/members/views.py:200
-msgid "Name:"
-msgstr "Nom :"
-
-#: apps/members/views.py:201
-msgid "Card:"
-msgstr "Carte :"
-
-#: apps/members/views.py:204
-msgid "Expires:"
-msgstr "Expire le :"
 
 #: apps/members/views.py:247
 msgid "Barcode generation not available."
@@ -8900,14 +8963,6 @@ msgstr "Détails"
 msgid "Digital membership card"
 msgstr "Carte de membre numérique"
 
-#: templates/account/card.html:98
-msgid "QR Code for membership verification"
-msgstr "QR Code pour la vérification de l'adhésion"
-
-#: templates/account/card.html:102
-msgid "Barcode for membership verification"
-msgstr "Code-barres pour la vérification de l'adhésion"
-
 #: templates/account/card.html:108
 msgid "Card actions"
 msgstr "Actions sur la carte"
@@ -8988,6 +9043,14 @@ msgstr "%(percent)s%% de réduction sur les événements"
 #: templates/website/pages/membership_plans_page.html:55
 msgid "Request this membership"
 msgstr "Demander cette adhésion"
+
+#: templates/account/card.html
+msgid ""
+"The PDF has the size of a credit card, front and back, and says the same as "
+"this page."
+msgstr ""
+"Le PDF a le format d'une carte de crédit, recto et verso, et contient les "
+"mêmes informations que cette page."
 
 #: templates/account/directory.html:6 templates/account/directory.html:14
 #: templates/account/directory_closed.html:6
