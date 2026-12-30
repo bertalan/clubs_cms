@@ -409,7 +409,7 @@ def test_the_site_is_replaced(
     assert OrmQ.objects.count() == 1
     html = admin.get(url).content.decode()
     assert "copy.sql.gz" in html
-    assert status.data["photos"] == 20
+    assert status.data["photos"] == 21
     assert superuser.email not in html
 
 

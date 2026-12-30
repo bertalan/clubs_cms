@@ -64,8 +64,9 @@ def _faq_block(title, items):
 
 IMAGES = [
     {"key": "hero_homepage", "description": "Mountain road with many hairpin bends on a green slope, under low clouds"},
-    {"key": "hero_about", "description": "Touring motorcycles parked at a viewpoint, with riders looking at the mountains"},
-    {"key": "event_mandello", "description": "Village with a bell tower on the shore of Lake Como, seen from the water"},
+    {"key": "hero_about", "description": "Motorcycles parked in a row on an open space in the mountains, with some riders in helmets and wooded slopes behind"},
+    {"key": "hero_contact", "description": "Motorcycles parked by the road on a lakefront, opposite a restaurant"},
+    {"key": "event_mandello", "description": "Lake Como between the mountains in the evening light, seen from above"},
     {"key": "event_pisa", "description": "Motorcycles parked along both sides of a village street, under the trees"},
     {"key": "event_orobie", "description": "A motorcyclist on a bend of a mountain road, among fir trees and autumn woods"},
     {"key": "event_franciacorta", "description": "Rider with a green, white and red helmet, leaning into a bend on a red sports motorcycle"},
@@ -73,7 +74,7 @@ IMAGES = [
     {"key": "event_garda", "description": "Tiled roofs of a village on Lake Garda, below a rocky mountain"},
     {"key": "news_mandello", "description": "Red Moto Guzzi V50 with a fairing, hard cases and a helmet on the rack, parked near other motorcycles"},
     {"key": "news_pisa", "description": "Old red scooter on a stone pavement, next to a green railing"},
-    {"key": "news_bayern", "description": "Two lines of motorcycles on a motorway between green banks"},
+    {"key": "news_bayern", "description": "Five motorcyclists one behind the other on a bend, among hills of dry grass"},
     {"key": "news_officina", "description": "Spanners of many sizes hanging from hooks on a metal wall"},
     {"key": "news_manutenzione", "description": "Two hands with a screwdriver at work on a motorcycle"},
     {"key": "news_assemblea", "description": "Empty meeting room with rows of wooden tables and brown chairs"},
@@ -92,7 +93,6 @@ CREDITS_WORDS = {
     "licence": "Licence",
     "source": "Original",
     "changes": "Changes: cropped and resized",
-    "blurred": "number plates blurred",
     "free": "Photos in the public domain",
     "by": "by",
     "Public domain, released by the author": "released by the author",

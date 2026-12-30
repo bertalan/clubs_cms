@@ -50,9 +50,10 @@ def _authors(images, words):
         if not photo["source"]:
             drawings.append(licence)
         elif photo["licence"].startswith("CC BY"):
-            changes = words["changes"]
-            if "plates blurred" in photo["changes"]:
-                changes += f", {words['blurred']}"
+            changes = [words["changes"]]
+            for change in photo["changes"].split("; "):
+                if change.endswith(" blurred"):
+                    changes.append(words.get(change, change))
             source = _link(photo["source"], urlsplit(photo["source"]).hostname)
             asked.append(
                 f"<h3>{escape(photo['title'])}</h3>"
@@ -60,7 +61,7 @@ def _authors(images, words):
                 f"<ul><li>{words['author']}: {author}</li>"
                 f"<li>{words['licence']}: {licence}</li>"
                 f"<li>{words['source']}: {source}</li>"
-                f"<li>{changes}</li></ul>"
+                f"<li>{', '.join(changes)}</li></ul>"
             )
         else:
             title = _link(photo["source"], photo["title"])

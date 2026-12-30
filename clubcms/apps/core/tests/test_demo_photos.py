@@ -75,8 +75,8 @@ def old_site(fixtures, django_capture_on_commit_callbacks):
     """A demo site with photos of an earlier version, and with images that a person uploaded."""
     with django_capture_on_commit_callbacks(execute=True):
         load_both()
-        image("Demo: hero_contact", "demo_0a1b2c3d.jpg")
-        ContactPage.objects.update(hero_image=Image.objects.get(title="Demo: hero_contact"))
+        # A photo that the demo has no more, on a page that has another one now
+        ContactPage.objects.update(hero_image=image("Demo: old_garage", "demo_0a1b2c3d.jpg"))
         for key in ("hero_homepage", "event_pisa"):
             old = Image.objects.get(title=f"Demo: {key}")
             Path(old.file.path).unlink()
@@ -139,7 +139,7 @@ def test_a_load_from_scratch_needs_no_network(fixtures, no_network):
 
     images = Image.objects.all()
     assert {image.title for image in images} == {f"Demo: {key}" for key in photos.read_credits()}
-    assert images.count() == 20
+    assert images.count() == 21
     described = {row["key"]: row["description"] for row in data_en.DATA["images"]}
     for photo in images:
         key = photo.title.removeprefix("Demo: ")
@@ -147,13 +147,16 @@ def test_a_load_from_scratch_needs_no_network(fixtures, no_network):
         assert photo.file.open().read() == photos.photo_path(key).read_bytes()
         assert photo.file_hash and photo.file_size
     # Every page is public with its photo, and an editor who opens it finds the photo
-    for model in (HomePage, AboutPage, NewsPage, EventDetailPage, PartnerPage, RoutePage):
+    for model in (
+        HomePage, AboutPage, ContactPage, NewsPage, EventDetailPage, PartnerPage, RoutePage
+    ):
+        field = "hero_image" if model in (HomePage, ContactPage) else "cover_image"
         pages = model.objects.all()
         assert {page.locale.language_code for page in pages} == {"en", "it"}
         for page in pages:
             assert page.live and not page.has_unpublished_changes, page
             for version in (page, page.get_latest_revision_as_object()):
-                assert getattr(version, "hero_image" if model is HomePage else "cover_image"), page
+                assert getattr(version, field), page
     assert ClubUser.objects.exclude(photo=None).count() == 5
 
 
@@ -190,16 +193,16 @@ def test_old_photos_are_replaced_and_uploads_are_not(
         assert photo.pk == ids[photo.title]
         assert not photo.renditions.exists()
     assert HomePage.objects.first().hero_image.title == "Demo: hero_homepage"
-    # The photo that the demo no longer has
-    assert not Image.objects.filter(title="Demo: hero_contact").exists()
-    assert not ContactPage.objects.exclude(hero_image=None).exists()
+    # The photo that the demo no longer has gives its place to the right one
+    assert not Image.objects.filter(title="Demo: old_garage").exists()
+    assert {page.hero_image.title for page in ContactPage.objects.all()} == {"Demo: hero_contact"}
     # What people uploaded, also with a name like ours
     for upload in uploads:
         assert list(Image.objects.filter(pk=upload[0]["id"]).values()) == upload
         assert files()[upload[0]["file"]] == before[upload[0]["file"]]
     # Nothing is left of the old photos
     assert not [name for name in files() if "4e5f6a7b" in name or "0a1b2c3d" in name]
-    assert len(files()) == 20 + 2
+    assert len(files()) == 21 + 2
 
 
 @pytest.mark.parametrize("options", [[], ["--primary", "--flush"]], ids=["load", "new load"])
@@ -209,17 +212,36 @@ def test_the_dry_run_says_which_photos_it_would_replace(old_site, options):
     output = load_demo(*options)
 
     _, plan = output.split("Photos: ")
-    assert plan.startswith("0 to add, 3 to replace, 17 already there")
+    assert plan.startswith("0 to add, 3 to replace, 18 already there")
     listed = set(re.findall(r"^ +replace  (\w+)$", plan, re.M))
     assert listed == {"hero_homepage", "event_pisa", "news_pisa"}
-    assert re.search(r"^ +1  wagtailimages\.Image$", output, re.M)  # hero_contact
+    assert re.search(r"^ +1  wagtailimages\.Image$", output, re.M)  # old_garage
     assert list(Image.objects.values()) == images
     assert files() == before
 
 
 def test_the_dry_run_of_an_empty_site_adds_all_the_photos(fixtures):
-    assert "Photos: 20 to add, 0 to replace, 0 already there" in load_demo("--primary", "--flush")
+    assert "Photos: 21 to add, 0 to replace, 0 already there" in load_demo("--primary", "--flush")
     assert not Image.objects.exists()
+
+
+def test_a_load_brings_a_photo_to_a_site_that_had_none_for_that_page(fixtures):
+    """An earlier version of the demo had no photo for the contact page, and removed the old one."""
+    load_both()
+    for page in ContactPage.objects.all():
+        page.hero_image = None
+        page.save_revision().publish()
+    Image.objects.get(title="Demo: hero_contact").delete()
+
+    assert "Photos: 1 to add, 0 to replace, 20 already there" in load_demo()
+    load_both()
+
+    photo = Image.objects.get(title="Demo: hero_contact")
+    assert photo.file.open().read() == photos.photo_path("hero_contact").read_bytes()
+    assert ContactPage.objects.count() == 2
+    for page in ContactPage.objects.all():
+        assert page.live
+        assert page.hero_image == page.get_latest_revision_as_object().hero_image == photo
 
 
 # ── The page with the credits ──────────────────────────────────────────────
@@ -244,13 +266,14 @@ def test_the_credits_page_names_the_authors(fixtures, client, data, url):
         if credit["licence"].startswith("CC BY"):
             asked += 1
         assert re.search(rf'<img src="/media/[^>]+ alt="{re.escape(descriptions[key])}"', page)
-    assert asked == 5
-    changed, blurred = {
-        "en": ("Changes: cropped and resized", "number plates blurred"),
-        "it": ("Modifiche: ritagliata e ridimensionata", "targhe sfocate"),
+    assert asked == 6
+    changed, plates, faces = {
+        "en": ("Changes: cropped and resized", "number plates blurred", "faces blurred"),
+        "it": ("Modifiche: ritagliata e ridimensionata", "targhe sfocate", "volti sfocati"),
     }[data["meta"]["language"]]
-    assert page.count(changed) == 5
-    assert page.count(blurred) == 1
+    assert page.count(changed) == 6
+    assert page.count(plates) == 1
+    assert page.count(faces) == 3
 
 
 def test_the_footer_leads_to_the_credits(fixtures, client):
@@ -327,12 +350,15 @@ def test_a_load_does_not_put_back_online_a_page_without_photo(fixtures):
     assert page.get_latest_revision_as_object().cover_image
 
 
-# ── The contact page, which has no photo ───────────────────────────────────
+# ── The contact page, whose photo is only for the social networks ──────────
 
 
+@pytest.mark.parametrize("photo", [True, False], ids=["photo", "no photo"])
 @pytest.mark.parametrize("url", ["/en/contact/", "/it/contatti/"])
-def test_the_contact_page_needs_no_photo(fixtures, client, url):
+def test_the_contact_page_works_with_and_without_its_photo(fixtures, client, url, photo):
     load_both("--flush")
+    if not photo:
+        ContactPage.objects.update(hero_image=None)
 
     response = client.get(url)
 
@@ -342,7 +368,7 @@ def test_the_contact_page_needs_no_photo(fixtures, client, url):
     main = page[page.index("<main") : page.index("</main>")]
     assert "<img" not in main
     assert 'src=""' not in page
-    assert "og:image" not in page
+    assert ("og:image" in page) is photo
 
 
 # ── What screen readers say ────────────────────────────────────────────────

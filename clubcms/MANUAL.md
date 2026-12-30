@@ -570,7 +570,7 @@ Each fixture contains:
 - 5 demo members with mutual-aid profiles
 - Federation: 3 partner clubs, external events, interests, comments
 - Notifications, contributions, comments, reactions
-- 20 photos from `apps/core/demo/photos/`, and a "Photo Credits" page, linked in the footer, that names their authors
+- 21 photos from `apps/core/demo/photos/`, and a "Photo Credits" page, linked in the footer, that names their authors
 
 All slugs and URLs are native to the fixture language
 (e.g. `/en/news/` vs `/it/notizie/`).
