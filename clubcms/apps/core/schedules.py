@@ -102,6 +102,9 @@ JOBS = {
     "cleanup-contact-messages": Job(
         "apps.website.services_contact.delete_old_messages", at=time(3, 5)
     ),
+    "cleanup-push-devices": Job(
+        "apps.notifications.tasks.cleanup_inactive_subscriptions", at=time(3, 10)
+    ),
     "delete-unconfirmed-photo-positions": Job(
         "apps.website.services_photos.delete_expired_positions", at=time(3, 15)
     ),

@@ -123,6 +123,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Weekly digest of the notifications | Monday at 07:00 |
 | Deletion of notifications older than 90 days | every day at 03:00 |
 | Deletion of the copies of contact form messages older than 90 days | every day at 03:05 |
+| Deletion of the push devices that are no longer valid or received nothing for 90 days | every day at 03:10 |
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Events and interest counts of partner clubs, if federation is on | every hour |
 | Deletion of partner events that began more than 90 days ago, if federation is on | every day at 03:30 |

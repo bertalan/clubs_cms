@@ -934,6 +934,11 @@ class MembersAreaPage(RoutablePageMixin, Page):
                 "form": form,
                 "page": self,
                 "vapid_public_key": vapid.get("VAPID_PUBLIC_KEY", ""),
+                "push_devices": list(
+                    user.push_subscriptions.filter(is_active=True).values_list(
+                        "endpoint", flat=True
+                    )
+                ),
             },
         )
 

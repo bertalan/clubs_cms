@@ -31,6 +31,11 @@ Every notification email has an unsubscribe link that works without signing in. 
 only their own history. Push needs the VAPID keys in the environment and the consent of the
 browser.
 
+Every day the site deletes the devices that the push service reports as no longer valid, and
+those that received nothing for 90 days. This includes the devices of a club that sent no push
+for 90 days. Nobody is told: the member sees "Push notifications disabled" in the notification
+settings and can turn the device on again there.
+
 ### Adding a notification
 
 1. Add the type to `NOTIFICATION_TYPE_CHOICES`.

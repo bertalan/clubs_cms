@@ -106,6 +106,7 @@
 {% endblock %}
 
 {% block extra_js %}
+{{ push_devices|json_script:"push-devices" }}
 <script>
 (function() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
@@ -149,8 +150,14 @@
         }
     }
 
+    // The site deletes the devices that are idle for 90 days, and the browser does not
+    // know it. Then the member sees "disabled" and can turn the device on again.
+    var knownDevices = JSON.parse(document.getElementById('push-devices').textContent);
+
     navigator.serviceWorker.ready.then(function(reg) {
-        reg.pushManager.getSubscription().then(updateUI);
+        reg.pushManager.getSubscription().then(function(sub) {
+            updateUI(sub && knownDevices.indexOf(sub.endpoint) !== -1 ? sub : null);
+        });
     });
 
     enableBtn.addEventListener('click', function() {
