@@ -17,6 +17,7 @@ The site reads its settings from environment variables. [`.env.prod.example`](..
 | `DATABASE_URL` | `postgres://user:password@host:port/name`, or the same with `postgresql://`. Any other address stops the site. Percent-encode special characters in the user and the password: `@` is `%40`, `:` is `%3A`, `/` is `%2F` and `%` is `%25` |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD` | Mail server. The connection uses STARTTLS, on port 587 unless you change it |
 | `DEFAULT_FROM_EMAIL` | Sender of every email. Without it the sender is `noreply@` and the main domain, and `check` prints a warning |
+| `MONITOR_EMAIL`, `MONITOR_URL` | Who gets an email [when the site does not work](#know-when-the-site-does-not-work), separated by commas, and the address to ask. Without the second one it is `/health/` on the main domain |
 | `WAGTAILADMIN_BASE_URL` | Public address of the site, used for the links in emails |
 
 These are optional:
@@ -226,6 +227,31 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 `/health/` answers 200 when the application runs and the database answers, and 503 when the database does not. The reason is only in the log of the application. Like every page, it answers only to a domain in `ALLOWED_HOSTS` over HTTPS. A check that skips the web server must send `Host` and `X-Forwarded-Proto: https` itself, as the one in `docker-compose.prod.yml` does.
 
 `PRIVATE_MEDIA_ROOT` must be outside `media/` and outside every folder the web server reads. Only the application and the worker need access to it. If you change the path on a running site, move the files first.
+
+## Know when the site does not work
+
+[`deploy/site-monitor.py`](../clubcms/deploy/site-monitor.py) asks `/health/` every two minutes and writes to `MONITOR_EMAIL`: one email after three failures in a row, and one after three good answers in a row. It has its own systemd service and timer and does not use the site, the database, the worker or the installed packages, so it works when they are down. The question goes through the web server of the same machine, and the certificate must be valid for the domain.
+
+If the whole server stops, or loses its connection, nobody sends the email. Only a check from another machine can see that.
+
+To install it, copy the units from `deploy/clubs.betabi.it/`, change the path of `.env` in the service, and run as root from the `clubcms/` folder:
+
+```bash
+install -m 755 deploy/site-monitor.py /usr/local/sbin/clubcms-monitor
+install -m 644 clubcms-monitor.service clubcms-monitor.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now clubcms-monitor.timer
+```
+
+Then send yourself a test email, with the settings of the service:
+
+```bash
+systemd-run --quiet --wait --pipe -p DynamicUser=yes -p EnvironmentFile=/path/to/.env \
+    /usr/bin/python3 -I /usr/local/sbin/clubcms-monitor --test-email
+journalctl -u clubcms-monitor -n 20    # the last answers
+```
+
+Without options the script asks once, prints the answer and sends nothing. The emails are in English. The count of the answers stays in memory, so that a full disk does not stop the emails: after a restart of the server it begins again. To stop the emails during a long maintenance, run `systemctl stop clubcms-monitor.timer`, and `start` afterwards.
 
 ## Useful commands
 
