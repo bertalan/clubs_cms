@@ -87,6 +87,8 @@ CLOSED = {
     "account_reset_password_done",
     "account_reset_password_from_key",
     "account_reset_password_from_key_done",
+    "socialaccount_signup",
+    "socialaccount_connections",
 }
 
 

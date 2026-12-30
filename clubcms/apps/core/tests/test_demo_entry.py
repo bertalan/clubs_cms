@@ -1,6 +1,7 @@
 """A visitor of a demo site enters as a member without registering."""
 
 from datetime import timedelta
+from importlib import import_module
 
 import pytest
 from django.contrib.auth.models import Group, Permission
@@ -8,7 +9,6 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.core.demo import views
 from apps.factories import ClubUserFactory
 
 pytestmark = pytest.mark.django_db
@@ -122,7 +122,55 @@ def test_nobody_locks_the_others_out(client, marco):
     assert who(other) == str(marco.pk)
 
 
-@pytest.mark.parametrize("name", sorted(views.CLOSED))
+# Every page of allauth. A new one of a later version must be in one of the two lists.
+CLOSED = {
+    "account_signup",
+    "account_email",
+    "account_change_password",
+    "account_set_password",
+    "account_reset_password",
+    "account_reset_password_done",
+    "account_reset_password_from_key",
+    "account_reset_password_from_key_done",
+    "socialaccount_signup",
+    "socialaccount_connections",
+}
+OPEN = {
+    "account_login",
+    "account_logout",
+    "account_inactive",
+    # They ask again for the password that the visitors do not have.
+    "account_reauthenticate",
+    "account_request_reauthentication_code",
+    "account_confirm_reauthentication_code",
+    # They need a key or a code from an email, and none leaves.
+    "account_email_verification_sent",
+    "account_confirm_email",
+    "account_confirm_login_code",
+    # Only a text
+    "socialaccount_login_cancelled",
+    "socialaccount_login_error",
+    # Old addresses that lead to the pages above
+    "social/login/cancelled/",
+    "social/login/error/",
+    "social/signup/",
+    "social/connections/",
+}
+
+
+def names(patterns):
+    for pattern in patterns:
+        if hasattr(pattern, "url_patterns"):
+            yield from names(pattern.url_patterns)
+        else:
+            yield pattern.name or str(pattern.pattern)
+
+
+def test_every_page_of_allauth_is_closed_or_open_on_purpose():
+    assert set(names(import_module("allauth.urls").urlpatterns)) == CLOSED | OPEN
+
+
+@pytest.mark.parametrize("name", sorted(CLOSED))
 @pytest.mark.parametrize("method", ["get", "post"])
 @pytest.mark.parametrize("is_inside", [True, False])
 def test_the_pages_that_take_an_account_are_closed(client, marco, name, method, is_inside):
