@@ -22,7 +22,8 @@ def email_administrators(about, compose):
 
     sent = False
     host = urlsplit(settings.WAGTAILADMIN_BASE_URL).hostname
-    for user in get_user_model().objects.filter(is_active=True, is_superuser=True):
+    people = get_user_model().objects.filter(is_active=True, is_superuser=True)
+    for user in people.order_by("pk"):
         if not user.email:
             continue
         with override(get_email_language(user)):
