@@ -6,6 +6,7 @@ Access in templates via ``{{ settings.website.SiteSettings }}``.
 """
 
 from django.conf import settings as django_settings
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -259,8 +260,12 @@ class SiteSettings(BaseSiteSetting):
         default="honeypot",
         verbose_name=_("CAPTCHA provider"),
         help_text=_(
-            "Used on the newsletter subscribe and unsubscribe forms. "
-            "Honeypot needs no keys."
+            "An extra check on the contact form and on the newsletter subscription. "
+            "Turnstile and hCaptcha are external services: they receive the IP address "
+            "of everyone who opens one of these two pages, so write it in your privacy "
+            "policy. If the service does not answer, the protections of the site "
+            "decide alone. They are always on: a hidden field, a minimum time and, on "
+            "the contact form, a limit of messages."
         ),
     )
     captcha_site_key = models.CharField(
@@ -629,6 +634,24 @@ class SiteSettings(BaseSiteSetting):
     def clean(self):
         super().clean()
         check_typed_colours(self, ("pwa_theme_color", "pwa_background_color"))
+        self._check_captcha_keys()
+
+    def _check_captcha_keys(self):
+        from apps.website import captcha
+
+        if self.captcha_provider not in captcha.PROVIDERS:
+            return
+        missing = {
+            name: _("Turnstile and hCaptcha need this key.")
+            for name in ("captcha_site_key", "captcha_secret_key")
+            if not getattr(self, name)
+        }
+        if missing:
+            raise ValidationError(missing)
+        if captcha.Captcha(self).has_wrong_keys():
+            raise ValidationError(
+                {"captcha_secret_key": _("The service does not know this key.")}
+            )
 
 
 # ═══════════════════════════════════════════════════════════════════════════

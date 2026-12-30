@@ -343,28 +343,6 @@ class NewsletterPage(RoutablePageMixin, Page):
         verbose_name_plural = _("Newsletter pages")
 
     # ------------------------------------------------------------------
-    # Helpers
-    # ------------------------------------------------------------------
-
-    @staticmethod
-    def _get_captcha_context():
-        """Return captcha provider/key from SiteSettings for templates."""
-        from apps.website.models.settings import SiteSettings
-        from wagtail.models import Site
-
-        site = Site.objects.filter(is_default_site=True).first()
-        if not site:
-            return {}
-        try:
-            ss = SiteSettings.for_site(site)
-        except Exception:
-            return {}
-        return {
-            "captcha_provider": ss.captcha_provider,
-            "captcha_site_key": ss.captcha_site_key,
-        }
-
-    # ------------------------------------------------------------------
     # Route: archive (index)  — default serve
     # ------------------------------------------------------------------
 
@@ -410,10 +388,15 @@ class NewsletterPage(RoutablePageMixin, Page):
     @route(r"^subscribe/$", name="subscribe")
     def subscribe_view(self, request):
         from django.contrib import messages as msg_framework
+        from apps.website import captcha
         from apps.website.forms import NewsletterSubscribeForm
 
-        if request.method == "POST":
-            form = NewsletterSubscribeForm(request.POST)
+        check = captcha.for_request(request)
+        # The sign-up box of the other pages sends only the address. The checks are
+        # here, so the other pages load no external script.
+        from_box = request.method == "POST" and "form_ts" not in request.POST
+        if request.method == "POST" and not from_box:
+            form = NewsletterSubscribeForm(request.POST, captcha=check)
             if form.is_valid():
                 email = form.cleaned_data["email"]
                 categories = form.cleaned_data.get("categories", [])
@@ -438,14 +421,11 @@ class NewsletterPage(RoutablePageMixin, Page):
 
                 msg_framework.success(request, _("Thanks for subscribing!"))
                 return redirect(self.url + self.reverse_subpage("subscribe"))
+        else:
+            initial = {"email": request.POST.get("email", "")}
+            form = NewsletterSubscribeForm(initial=initial, captcha=check)
 
-            ctx = {"form": form, "page": self}
-            ctx.update(self._get_captcha_context())
-            return render(request, "website/newsletter_subscribe.html", ctx)
-
-        form = NewsletterSubscribeForm()
-        ctx = {"form": form, "page": self}
-        ctx.update(self._get_captcha_context())
+        ctx = {"form": form, "page": self, "from_box": from_box}
         return render(request, "website/newsletter_subscribe.html", ctx)
 
     # ------------------------------------------------------------------
@@ -473,13 +453,10 @@ class NewsletterPage(RoutablePageMixin, Page):
                 )
                 return redirect(self.url + self.reverse_subpage("unsubscribe"))
 
-            ctx = {"form": form, "page": self}
-            ctx.update(self._get_captcha_context())
-            return render(request, "website/newsletter_unsubscribe.html", ctx)
+        else:
+            form = NewsletterUnsubscribeForm()
 
-        form = NewsletterUnsubscribeForm()
         ctx = {"form": form, "page": self}
-        ctx.update(self._get_captcha_context())
         return render(request, "website/newsletter_unsubscribe.html", ctx)
 
     # ------------------------------------------------------------------

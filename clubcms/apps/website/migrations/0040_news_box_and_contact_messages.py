@@ -59,6 +59,11 @@ class Migration(migrations.Migration):
                 'default_permissions': ('view', 'delete'),
             },
         ),
+        migrations.AlterField(
+            model_name='sitesettings',
+            name='captcha_provider',
+            field=models.CharField(choices=[('honeypot', 'Honeypot (no external service)'), ('turnstile', 'Cloudflare Turnstile'), ('hcaptcha', 'hCaptcha')], default='honeypot', help_text='An extra check on the contact form and on the newsletter subscription. Turnstile and hCaptcha are external services: they receive the IP address of everyone who opens one of these two pages, so write it in your privacy policy. If the service does not answer, the protections of the site decide alone. They are always on: a hidden field, a minimum time and, on the contact form, a limit of messages.', max_length=20, verbose_name='CAPTCHA provider'),
+        ),
         migrations.RunPython(
             remember_the_news_online, migrations.RunPython.noop
         ),

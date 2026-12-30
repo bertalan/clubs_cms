@@ -2457,6 +2457,7 @@ class ContactPage(Page):
     ]
 
     def get_context(self, request, *args, **kwargs):
+        from apps.website import captcha
         from apps.website.forms import ContactForm
         from apps.website.services_contact import KEEP_DAYS, get_recipient
 
@@ -2465,7 +2466,7 @@ class ContactPage(Page):
         if request.user.is_authenticated:
             initial["name"] = request.user.get_full_name()
             initial["email"] = request.user.email
-        context["form"] = ContactForm(initial=initial)
+        context["form"] = ContactForm(initial=initial, captcha=captcha.for_request(request))
         context["form_success"] = "sent" in request.GET
         # After an error the form stays, so that nobody loses what they wrote.
         context["form_available"] = request.method == "POST" or bool(
@@ -2482,10 +2483,11 @@ class ContactPage(Page):
         if request.method != "POST":
             return super().serve(request, *args, **kwargs)
 
+        from apps.website import captcha
         from apps.website.forms import ContactForm
         from apps.website.services_contact import send_contact_message, within_limit
 
-        form = ContactForm(request.POST)
+        form = ContactForm(request.POST, captcha=captcha.for_request(request))
         # A bot must not learn that it was recognised.
         sent = form.has_error(NON_FIELD_ERRORS, "spam_honeypot")
         if not sent and form.is_valid():

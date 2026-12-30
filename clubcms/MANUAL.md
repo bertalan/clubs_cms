@@ -128,8 +128,25 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 - Progressive Web App configuration (name, icons, colors)
 
 ### Forms Tab
-- **CAPTCHA provider** (newsletter forms only): `Honeypot` (default, no external service), `Cloudflare Turnstile`, or `hCaptcha`
-- Site key and secret key for external providers
+- **CAPTCHA provider**: `Honeypot` (default, no external service), `Cloudflare Turnstile` or
+  `hCaptcha`. It works on the contact form and on the newsletter subscription.
+- **Site key** and **secret key**: copy both from the dashboard of the service, after you add
+  the domain of the site there. When you save, the site asks the service about the secret key.
+  hCaptcha does not report a wrong one at this point, so send yourself a message from the
+  contact page after every change of the keys.
+
+Turnstile and hCaptcha are external services. The browser of everyone who opens the contact
+page or the subscription page contacts them, so they receive the visitor's IP address, also if
+the visitor sends nothing. Say so in your privacy policy before you turn one on. Our server
+does not send them the address or the text of the form. The sign-up box on the other pages
+loads nothing external: it leads to the subscription page.
+
+The protections of the site stay on in every case: a hidden field, a minimum time of three
+seconds and, on the contact form, five messages an hour for each address. If the external
+service does not answer or refuses the secret key, the form works with these protections
+alone, and the server log has an error. A visitor who does not pass the check, or has
+JavaScript turned off, reads a message and can contact the club in another way, so keep a
+phone number or an address on the contact page. Unsubscribing never asks for the check.
 
 ### Map Tab
 - **Routing service**: OpenStreetMap (default), Google Maps, or Mapbox

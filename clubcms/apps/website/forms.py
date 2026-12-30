@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.core.antispam import AntispamMixin
 from apps.core.images import clean_photo, read_position, validate_photo
 from apps.core.page_access import visible_pages
+from apps.website.captcha import CaptchaMixin
 from apps.website.models.snippets import PhotoTag
 from apps.website.models.pages import EventDetailPage
 
@@ -171,7 +172,7 @@ class PhotoUploadForm(forms.Form):
 # ---------------------------------------------------------------------------
 
 
-class NewsletterSubscribeForm(AntispamMixin, forms.Form):
+class NewsletterSubscribeForm(CaptchaMixin, AntispamMixin, forms.Form):
     """Subscribe to newsletter — public, no login required."""
 
     email = forms.EmailField(
@@ -232,7 +233,7 @@ class MessageField(forms.CharField):
         return super().to_python(value).replace("\r\n", "\n")
 
 
-class ContactForm(AntispamMixin, forms.Form):
+class ContactForm(CaptchaMixin, AntispamMixin, forms.Form):
     """Message to the club: public, no login required."""
 
     name = SingleLineField(
