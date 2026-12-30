@@ -368,21 +368,43 @@ class LatePayment(models.Model):
         ("kept", _("No refund")),
     ]
 
-    provider = models.CharField(max_length=20, choices=PAYMENT_PROVIDER_CHOICES)
-    session_id = models.CharField(max_length=255)
-    payment_id = models.CharField(max_length=255, blank=True)
-    amount = models.DecimalField(max_digits=8, decimal_places=2, null=True)
+    provider = models.CharField(
+        max_length=20,
+        choices=PAYMENT_PROVIDER_CHOICES,
+        verbose_name=_("Payment provider"),
+    )
+    session_id = models.CharField(
+        max_length=255, verbose_name=_("Payment session ID")
+    )
+    payment_id = models.CharField(
+        max_length=255, blank=True, verbose_name=_("Payment ID")
+    )
+    amount = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, verbose_name=_("Amount")
+    )
     registration = models.ForeignKey(
         EventRegistration,
         on_delete=models.SET_NULL,
         null=True,
         related_name="late_payments",
+        verbose_name=_("Registration"),
     )
-    event_title = models.CharField(max_length=255, blank=True)
-    reason = models.CharField(max_length=20, choices=REASON_CHOICES)
-    received_at = models.DateTimeField(auto_now_add=True)
-    decision = models.CharField(max_length=20, choices=DECISION_CHOICES, blank=True)
-    decided_at = models.DateTimeField(null=True)
+    event_title = models.CharField(
+        max_length=255, blank=True, verbose_name=_("Event")
+    )
+    reason = models.CharField(
+        max_length=20, choices=REASON_CHOICES, verbose_name=_("Reason")
+    )
+    received_at = models.DateTimeField(
+        auto_now_add=True, verbose_name=_("Received at")
+    )
+    decision = models.CharField(
+        max_length=20,
+        choices=DECISION_CHOICES,
+        blank=True,
+        verbose_name=_("Decision"),
+    )
+    decided_at = models.DateTimeField(null=True, verbose_name=_("Decided at"))
 
     objects = LatePaymentQuerySet.as_manager()
 
