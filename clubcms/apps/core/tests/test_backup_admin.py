@@ -14,7 +14,7 @@ from apps.core.backups import installation, jobs, recovery_key
 from apps.core.backups.models import BackupRun, BackupSettings, Destination
 from apps.core.backups.problems import Problem
 from apps.core.tests.backup_fixtures import (  # noqa: F401
-    RECOVERY_KEY, quick_dump, service, site,
+    RECOVERY_KEY, out_of_reach, quick_dump, service, site,
 )
 from apps.core.tests.fake_s3 import BUCKET, KEY_ID, REGION, SECRET
 from apps.factories import ClubUserFactory
@@ -429,6 +429,27 @@ def test_only_the_answer_ends_the_pause(paused):
     assert ModelLogEntry.objects.filter(action="backups.end_pause").count() == 1
     jobs.nightly()
     assert BackupRun.objects.count() == 1
+
+
+def test_the_pages_open_when_the_folder_is_of_another_user(admin, out_of_reach):  # noqa: F811
+    reason = "a command typed as root"
+    assert admin.get(reverse("wagtailadmin_home")).status_code == 200
+    html = page(admin)
+    question = admin.get(reverse("backups_end_pause"))
+    assert question.status_code in (200, 302)
+
+    if installation.is_out_of_reach():
+        assert question.url == reverse("backups")
+        assert reason in words(html) and "This site comes from a copy" not in words(html)
+        assert reason in words(admin.get(reverse("wagtailadmin_home")).content.decode())
+        assert reverse("backups_start") not in html
+        response = admin.post(reverse("backups_start"), follow=True)
+        assert reason in words(response.content.decode())
+        assert not BackupRun.objects.exists()
+    response = admin.post(reverse("backups_end_pause"), {"is_real": "on"})
+    assert response.url == reverse("backups")
+    response = admin.post(reverse("backups"), {**values(), "test": "1"}, follow=True)
+    assert "The settings are saved" in words(response.content.decode())
 
 
 def test_there_is_no_question_without_a_restore(admin):

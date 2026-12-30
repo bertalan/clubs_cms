@@ -8,7 +8,8 @@ from django.db import ProgrammingError, connection, connections
 
 from apps.core.backups import cleaning, installation
 from apps.core.backups.store import Store, backups_folder, folder_name
-from apps.core.tests.backup_fixtures import local, site  # noqa: F401
+from apps.core.backups.problems import BackupError, Problem
+from apps.core.tests.backup_fixtures import local, out_of_reach, site  # noqa: F401
 from apps.core.tests.test_backup_restore import another_database
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("site")]
@@ -120,3 +121,19 @@ def test_the_pause_remembers_the_site_before_the_first_restore():
     assert installation.way_back() == ""
     installation.pause(second)
     assert installation.way_back() == second
+
+
+@pytest.mark.parametrize("out_of_reach", ["folder"], indirect=True)
+def test_without_an_answer_the_copies_are_paused(out_of_reach):  # noqa: F811
+    assert installation.is_paused() and installation.is_out_of_reach()
+
+    out_of_reach()
+
+    assert not installation.is_paused() and not installation.is_out_of_reach()
+
+
+def test_a_folder_of_another_user_is_explained(out_of_reach):  # noqa: F811
+    with pytest.raises(BackupError) as error:
+        installation.name()
+
+    assert error.value.problem == Problem.OWNER

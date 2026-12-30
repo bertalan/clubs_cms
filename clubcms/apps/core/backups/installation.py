@@ -93,7 +93,24 @@ def way_back():
 
 
 def is_paused():
-    return _pause_file().exists()
+    """Also when the site cannot know: no copy is better than the one of a test."""
+    return _is_there(_pause_file()) is not False
+
+
+def is_out_of_reach():
+    """Whether the folder is closed to the site, for example because root made it."""
+    return _is_there(_pause_file()) is None
+
+
+def _is_there(path):
+    """Or None if nobody can say."""
+    try:
+        path.stat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        return None
+    return True
 
 
 def end_pause():

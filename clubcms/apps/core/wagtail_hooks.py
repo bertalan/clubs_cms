@@ -194,12 +194,14 @@ class BackupProblemsPanel(Component):
             return {}
         from apps.core.backups import alerts, installation
         from apps.core.backups.models import BackupSettings
+        from apps.core.backups.problems import Problem
 
         settings = BackupSettings.load()
         return {
             "failing_since": settings.failing_since,
             "is_overdue": alerts.is_overdue(settings),
             "is_paused": installation.is_paused(),
+            "out_of_reach": installation.is_out_of_reach() and Problem.OWNER.label,
         }
 
 

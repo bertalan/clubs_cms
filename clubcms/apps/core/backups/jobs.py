@@ -49,6 +49,8 @@ class Paused(Exception):
 
 def start(user=None):
     """Queue a copy for the worker. Raise ``AlreadyRunning`` or ``Paused`` if it may not start."""
+    if installation.is_out_of_reach():
+        raise BackupError(Problem.OWNER)
     if installation.is_paused():
         raise Paused
     settings = BackupSettings.load()
@@ -86,9 +88,12 @@ def close_interrupted(settings):
 
 def nightly():
     """The periodic job: start what is due."""
+    settings = BackupSettings.load()
+    if installation.is_out_of_reach():
+        _nobody_can_start(settings)
+        return
     if installation.is_paused():
         return
-    settings = BackupSettings.load()
     close_interrupted(settings)
     if copy_is_due(settings):
         try:
@@ -102,10 +107,22 @@ def nightly():
         )
 
 
+def _nobody_can_start(settings):
+    """A failed copy like the others, so the page and the email say it."""
+    if settings.frequency != Frequency.OFF:
+        _finish(BackupRun(**places.place_of(settings)), State.FAILED, problem=Problem.OWNER)
+        alerts.failed(settings, Problem.OWNER)
+
+
 def copy_is_due(settings):
-    """One good copy for each day, week from Monday, or month: so a failure comes again."""
+    """
+    One good copy for each day, week from Monday, or month. After a failure the next night
+    tries again, so the administrators do not read for a month that something is wrong.
+    """
     if settings.frequency == Frequency.OFF:
         return False
+    if settings.failing_since:
+        return True
     last = alerts.last_good_copy(settings)
     if last is None:
         return True

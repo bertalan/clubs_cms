@@ -1,5 +1,10 @@
 """A site with a few files, and the places where its copies go."""
 
+import os
+import shutil
+import tempfile
+from pathlib import Path
+
 import pytest
 
 from apps.core.backups import database
@@ -32,6 +37,38 @@ def site(settings, tmp_path):
     backups_folder().mkdir()
     (backups_folder() / "demo_reload_20260101_000000.sql.gz").write_bytes(b"old")
     return tmp_path / "site"
+
+
+@pytest.fixture(params=["folder", "number"])
+def out_of_reach(request, settings):
+    """
+    The folder of the backups, or only the file with the number, is of another user: a
+    command typed as root made it. Root can open everything, so a test run by root goes on
+    as nobody, in a folder of its own because the ones of pytest are closed to the others.
+    """
+    home = Path(tempfile.mkdtemp())
+    home.chmod(0o755)
+    settings.MEDIA_ROOT, settings.PRIVATE_MEDIA_ROOT = home / "media", home / "private"
+    settings.MEDIA_ROOT.mkdir()
+    backups_folder().mkdir(parents=True)
+    number = backups_folder() / "installation"
+    number.write_text("0" * 32)
+    closed = number if request.param == "number" else backups_folder()
+    closed.chmod(0)
+    is_root = os.geteuid() == 0
+    if is_root:
+        if request.param == "number":
+            os.chown(backups_folder(), 65534, 65534)
+        os.seteuid(65534)
+
+    def give_back():
+        if is_root:
+            os.seteuid(0)
+        closed.chmod(0o700)
+
+    yield give_back
+    give_back()
+    shutil.rmtree(home)
 
 
 @pytest.fixture()

@@ -18,7 +18,7 @@ from apps.core.backups.models import BackupRun, BackupSettings, Destination
 from apps.core.backups.problems import BackupError, Problem
 from apps.core.schedules import JOBS
 from apps.core.tests.backup_fixtures import (  # noqa: F401
-    FILES, RECOVERY_KEY, quick_dump, service, site,
+    FILES, RECOVERY_KEY, out_of_reach, quick_dump, service, site,
 )
 from apps.core.tests.fake_s3 import BUCKET, KEY_ID, REGION, SECRET
 from apps.core.tests.test_backup_restore import another_server
@@ -416,6 +416,35 @@ def test_a_restored_site_does_nothing_by_itself(admins, mailoutbox):
     installation.end_pause()
     waiting.delete()
     assert copy().is_good
+
+
+@pytest.mark.parametrize("out_of_reach", ["folder"], indirect=True)
+def test_a_folder_of_another_user_is_told_like_a_failed_copy(
+    out_of_reach, admins, mailoutbox, monkeypatch  # noqa: F811
+):
+    change(frequency="off")
+    jobs.nightly()
+    assert not BackupRun.objects.exists() and mailoutbox == []
+
+    change(frequency="weekly")
+    BackupRun.objects.create(
+        state=State.DONE, destination="local", installation="site-00112233aabb", copy_id="good",
+    )
+    jobs.nightly(), jobs.nightly()
+
+    failed = BackupRun.objects.filter(state=State.FAILED)
+    assert [run.problem for run in failed] == [Problem.OWNER] * 2
+    assert all(run.finished_at for run in failed)
+    assert not OrmQ.objects.exists()
+    assert len(mailoutbox) == 1
+    assert "a command typed as root" in mailoutbox[0].body
+    assert "The last good copy is of" in mailoutbox[0].body
+
+    out_of_reach()
+    monkeypatch.setattr(installation, "name", lambda: "site-00112233aabb")
+    jobs.nightly()
+    assert jobs.run(BackupRun.objects.get(state=State.WAITING).pk) == State.DONE
+    assert len(mailoutbox) == 2 and "works again" in mailoutbox[1].subject
 
 
 # ── Two sites with the same keys ───────────────────────────────────────────

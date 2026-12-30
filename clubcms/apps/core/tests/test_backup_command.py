@@ -341,6 +341,7 @@ def test_a_new_server_from_the_cloud(old, new, cloud, service, settings, tmp_pat
     saved.save(using=old)
     copy_id = engine.make_copy(cloud, using=old).manifest.copy_id
     server = another_server(settings, tmp_path)
+    (server / "private").mkdir(parents=True)
     settings.SECRET_KEY = "the key of the new server " * 3
     place = in_the_cloud(service)
 
@@ -436,12 +437,27 @@ def test_not_without_the_programs(refused, monkeypatch, tmp_path):
     assert "Not installed: psql" in refused()
 
 
-def test_not_as_root_for_the_files_of_somebody_else(refused, site):  # noqa: F811
-    if os.geteuid() != 0:
-        pytest.skip("the image runs the tests as root")
-    os.chown(site / "media", 33, 33)
+@pytest.mark.skipif(os.geteuid() != 0, reason="the image runs the tests as root")
+@pytest.mark.parametrize("args", [("list",), ("check", "latest"), ("restore", "latest")])
+@pytest.mark.parametrize(
+    ("whose", "uid", "name"),
+    [("media", 33, "www-data"), ("private", 33, "www-data"), ("private/backups", 4321, "4321")],
+)
+def test_not_as_root_for_the_files_of_somebody_else(site, args, whose, uid, name):  # noqa: F811
+    """Not to read either: also the list writes, and the site cannot open what root wrote."""
+    before = sorted(path.name for path in site.rglob("*"))
+    os.chown(site / whose, uid, uid)
 
-    assert "as the user of the site (www-data)" in refused()
+    assert f"as the user of the site ({name})" in fails(*args)
+    assert sorted(path.name for path in site.rglob("*")) == before
+
+
+@pytest.mark.skipif(os.geteuid() != 0, reason="the image runs the tests as root")
+def test_root_does_not_make_the_private_folder(settings, tmp_path):
+    settings.PRIVATE_MEDIA_ROOT = tmp_path / "new/private"
+
+    assert "as the user of the site, not as root" in fails("list")
+    assert not (tmp_path / "new").exists()
 
 
 def test_not_while_a_copy_is_at_work(refused):

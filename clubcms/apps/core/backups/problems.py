@@ -27,6 +27,11 @@ class Problem(models.TextChoices):
         "The background worker did not start within an hour, so no copy was made. Check "
         "that it is running, then try again."
     )
+    OWNER = "owner", _(
+        "The site cannot open or change one of its own folders on the server. Usually a "
+        "command typed as root made it, so it belongs to root. The person who runs the "
+        "server can give it back to the site: see docs/backups.md."
+    )
     OTHER = "other", _("Something unexpected happened.")
 
     # At the service

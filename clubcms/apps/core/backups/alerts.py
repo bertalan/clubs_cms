@@ -30,8 +30,11 @@ WORKER_SILENCE = timedelta(minutes=20)
 
 def good_copies(settings):
     """The good copies in the place in use, the newest first."""
+    place = place_of(settings)
+    if not place["installation"]:
+        del place["installation"]  # the site cannot read its own name now
     return BackupRun.objects.filter(
-        **place_of(settings), state=BackupRun.State.DONE, deleted_at=None, check_problem=""
+        **place, state=BackupRun.State.DONE, deleted_at=None, check_problem=""
     )
 
 

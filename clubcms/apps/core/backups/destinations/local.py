@@ -22,11 +22,12 @@ def disk_errors():
     try:
         yield
     except OSError as error:
-        full = error.errno in (errno.ENOSPC, errno.EDQUOT)
+        problem = {
+            errno.ENOSPC: Problem.DISK, errno.EDQUOT: Problem.DISK,
+            errno.EACCES: Problem.OWNER, errno.EPERM: Problem.OWNER,
+        }.get(error.errno, Problem.OTHER)
         # Without the path: it is not for the page of the admin.
-        raise BackupError(
-            Problem.DISK if full else Problem.OTHER, errno.errorcode.get(error.errno, "OSError")
-        ) from error
+        raise BackupError(problem, errno.errorcode.get(error.errno, "OSError")) from error
 
 
 def room(folder):
@@ -87,7 +88,9 @@ class LocalFolder(Destination):
 
     def fetch(self, name):
         path = self._path(name)
-        if not path.is_file():
+        with disk_errors():
+            there = path.is_file()
+        if not there:
             raise BackupError(Problem.MISSING, name)
         with disk_errors(), open(path, "rb") as file:
             while block := file.read(BLOCK):
@@ -116,6 +119,6 @@ class LocalFolder(Destination):
 
     def _disk(self):
         folder = self.folder
-        while not folder.exists():
+        while not os.path.exists(folder):  # also False for a folder that is closed to the site
             folder = folder.parent
         return folder

@@ -15,7 +15,12 @@
 </div>
 {% endif %}
 
-{% if is_paused %}
+{% if out_of_reach %}
+<div class="help-block help-critical">
+    {% icon name="warning" %}
+    <p><strong>{% trans "The site makes no copies for now." %}</strong> {{ out_of_reach }}</p>
+</div>
+{% elif is_paused %}
 <div class="help-block help-warning">
     {% icon name="warning" %}
     <p><strong>{% trans "This site comes from a copy, so it makes no copies for now." %}</strong>

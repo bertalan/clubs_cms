@@ -102,7 +102,6 @@ class BackupsView(ForSuperusers, WagtailAdminTemplateMixin, FormView):
         settings = BackupSettings.load()
         jobs.close_interrupted(settings)
         latest = BackupRun.objects.select_related("user")[:ROWS]
-        local = places.local_store().destination
         return super().get_context_data(
             backup_settings=settings,
             is_local=settings.destination == Destination.LOCAL,
@@ -112,12 +111,13 @@ class BackupsView(ForSuperusers, WagtailAdminTemplateMixin, FormView):
             last_run=BackupRun.objects.exclude(state__in=BackupRun.ACTIVE).first(),
             is_overdue=alerts.is_overdue(settings),
             is_paused=installation.is_paused(),
+            out_of_reach=installation.is_out_of_reach() and Problem.OWNER.label,
             this_installation=places.place_of(settings)["installation"],
             worker_is_silent=alerts.worker_is_silent(),
             other_places=_other_places(settings).count(),
             unreadable=is_unreadable(settings.s3_secret) or is_unreadable(settings.recovery_key),
             key_name=places.place_of(settings)["key_name"] or _name_of(settings),
-            free_space=local.free_space(),
+            free_space=places.folders_of_this_server()[0].free_space(),
             runs=latest,
             **kwargs,
         )
@@ -151,6 +151,8 @@ class StartBackupView(ForSuperusers, View):
                     "real one."
                 ),
             )
+        except BackupError as error:
+            messages.error(request, error.problem.label)
         return redirect(INDEX)
 
 
@@ -167,7 +169,9 @@ class EndPauseView(ForSuperusers, WagtailAdminTemplateMixin, FormView):
         return _below_the_index(self)
 
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_superuser and not installation.is_paused():
+        if request.user.is_superuser and (
+            not installation.is_paused() or installation.is_out_of_reach()
+        ):
             return redirect(INDEX)
         return super().dispatch(request, *args, **kwargs)
 
@@ -176,11 +180,15 @@ class EndPauseView(ForSuperusers, WagtailAdminTemplateMixin, FormView):
         return super().form_invalid(form)
 
     def form_valid(self, form):
+        try:
+            installation.end_pause()
+        except BackupError as error:
+            messages.error(self.request, error.problem.label)
+            return redirect(INDEX)
         settings = BackupSettings.load()
         # The wait for the next copy begins now.
         settings.active_since = timezone.now()
         settings.save(update_fields=["active_since"])
-        installation.end_pause()
         log(instance=settings, action=END_PAUSE_ACTION, user=self.request.user)
         messages.success(self.request, _("The site can make copies again."))
         return super().form_valid(form)
@@ -188,11 +196,12 @@ class EndPauseView(ForSuperusers, WagtailAdminTemplateMixin, FormView):
     def get_context_data(self, **kwargs):
         settings = BackupSettings.load()
         copies = BackupRun.objects.filter(state=BackupRun.State.DONE, deleted_at=None)
-        elsewhere = copies.exclude(installation=installation.name())
+        mine = places.place_of(settings)["installation"]
+        elsewhere = copies.exclude(installation=mine)
         return super().get_context_data(
             backup_settings=settings,
             is_off=settings.frequency == BackupSettings.Frequency.OFF,
-            made_here=copies.filter(installation=installation.name()).exists(),
+            made_here=copies.filter(installation=mine).exists(),
             made_elsewhere=elsewhere.exists(),
             folders=sorted({run.folder for run in elsewhere.filter(destination=Destination.S3)}),
             **kwargs,

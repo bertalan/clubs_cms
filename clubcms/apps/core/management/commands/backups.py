@@ -27,6 +27,7 @@ from apps.core.backups import (
     cleaning, database, engine, installation, places, recovery_key, restore, sources,
 )
 from apps.core.backups.problems import BackupError
+from apps.core.backups.store import backups_folder
 
 VARIABLES = {"secret key": "BACKUP_S3_SECRET", "recovery key": "BACKUP_RECOVERY_KEY"}
 PLACES = ("settings", "server", "before-restore", "s3", "folder")
@@ -89,6 +90,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, action, **options):
+        self._refuse_root()
         try:
             source = self._source(options)
             getattr(self, f"_{action}")(source, options)
@@ -119,6 +121,26 @@ class Command(BaseCommand):
         except BackupError as error:
             detail = f" ({error.detail})" if error.detail else ""
             raise CommandError(f"{error.problem.label}{detail}") from error
+
+    def _refuse_root(self):
+        """The site cannot open what root writes, and also the list writes something."""
+        if os.geteuid() != 0:
+            return
+        private = Path(settings.PRIVATE_MEDIA_ROOT)
+        for folder in (Path(settings.MEDIA_ROOT), private, backups_folder()):
+            if folder.exists() and (owner := folder.stat().st_uid):
+                try:
+                    name = pwd.getpwuid(owner).pw_name
+                except KeyError:  # a user of another machine, or of the server around a container
+                    name = owner
+                raise CommandError(
+                    f"Run this command as the user of the site ({name}), not as root."
+                )
+        if not private.exists():
+            raise CommandError(
+                "Run this command as the user of the site, not as root. If the site itself runs "
+                f"as root, make the folder {private} first."
+            )
 
     def _source(self, options):
         place = options["place"]
@@ -248,13 +270,6 @@ class Command(BaseCommand):
             raise CommandError(
                 f"Not installed: {', '.join(missing)}. They are in the PostgreSQL client package."
             )
-        # Files of root would be out of reach for the site.
-        owner = Path(settings.MEDIA_ROOT)
-        while not owner.exists():
-            owner = owner.parent
-        if os.geteuid() == 0 and owner.stat().st_uid != 0:
-            name = pwd.getpwuid(owner.stat().st_uid).pw_name
-            raise CommandError(f"Run this command as the user of the site ({name}), not as root.")
         self._check_that_nobody_is_connected(using)
 
     def _check_that_nobody_is_connected(self, using):
