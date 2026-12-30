@@ -14,6 +14,8 @@ from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.generic import TemplateView
 
+from apps.core.theming.resolver import for_settings
+
 
 # ───────────────────────────────────────────────────────────────────────────
 # Health Check
@@ -67,8 +69,7 @@ class PWAManifestView(View):
             "orientation": "portrait-primary",
             "lang": request.LANGUAGE_CODE if hasattr(request, "LANGUAGE_CODE") else "en",
             "categories": ["social"],
-            "background_color": getattr(site_settings, "pwa_background_color", "#ffffff"),
-            "theme_color": getattr(site_settings, "pwa_theme_color", "#0F172A"),
+            **for_settings(site_settings).app_colours,
             "prefer_related_applications": False,
             "icons": [
                 {

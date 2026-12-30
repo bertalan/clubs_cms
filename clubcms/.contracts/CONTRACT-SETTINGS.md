@@ -30,7 +30,7 @@ LANGUAGE_CODE = "it"
 - Backend: Django templates (NOT Jinja2)
 - DIRS: `[BASE_DIR / "templates"]`
 - APP_DIRS: True
-- Context processors: debug, request, auth, messages, wagtail.settings, apps.core.context_processors.theme_context
+- Context processors: debug, request, auth, messages, wagtail.settings
 
 ## STATIC / MEDIA
 - STATIC_URL: /static/

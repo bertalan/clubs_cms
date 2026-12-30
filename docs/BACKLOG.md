@@ -13,7 +13,7 @@ The packages are listed in the order in which they will be done. Each one is rel
 
 ## 3. Theme foundation, simplification, privacy
 
-- **PK-05 Theme foundation.** Each theme becomes a folder with a manifest. A theme page in the admin lists, previews and selects the themes, and turns them on or off. Checks for accessibility (WCAG 2.2, level AA) start with this package and stay in every release.
+- **PK-05 Theme foundation.** A theme page in the admin lists, previews and selects the themes, and turns them on or off. Checks for accessibility (WCAG 2.2, level AA) start with this package and stay in every release.
 - **PK-06 Simplification.** Unused blocks, fields and models go away. Every model is managed from the Wagtail admin.
 - **PK-07 Privacy tools.** More options for clubs and members.
 

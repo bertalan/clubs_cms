@@ -140,7 +140,6 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "wagtail.contrib.settings.context_processors.settings",
-                "apps.core.context_processors.theme_context",
             ],
         },
     },
@@ -255,6 +254,15 @@ LOCALE_PATHS = [BASE_DIR / "locale"]
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+
+# --------------------------------------------------------------------------
+# Themes. See docs/themes.md.
+# --------------------------------------------------------------------------
+
+# Each folder holds one subfolder for each theme.
+THEME_DIRS = [BASE_DIR / "themes"]
+# In place of a theme that is missing or has errors.
+FALLBACK_THEME = "velocity"
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"

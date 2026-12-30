@@ -14,7 +14,6 @@ from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.models import Site
 
 from apps.core.demo import reload
-from apps.core.demo.loader import DemoLoader
 from apps.website.models import SiteSettings
 
 
@@ -88,6 +87,6 @@ class ReloadDemoView(WagtailAdminTemplateMixin, FormView):
         if not status or not status.is_active:
             context["rows"] = sorted(
                 (str(capfirst(model._meta.verbose_name_plural)), count)
-                for model, count in DemoLoader.rows_to_delete(primary=True).items()
+                for model, count in reload.rows_to_delete().items()
             )
         return context

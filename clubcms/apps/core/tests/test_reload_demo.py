@@ -397,12 +397,37 @@ def test_the_site_is_replaced(
     assert IndexEntry.objects.filter(object_id=str(page.pk)).exists()
     assert ReferenceIndex.objects.filter(base_content_type__model="page").exists()
     assert cache.get("old") is None
+    # No translation is more public than its original page
+    out = StringIO()
+    call_command("restrict_translations", stdout=out)
+    assert "Translations to restrict: 0" in out.getvalue()
+    assert "by hand" not in out.getvalue()
     # Nothing left to send, and the same superuser is still inside
     assert OrmQ.objects.count() == 1
     html = admin.get(url).content.decode()
     assert "copy.sql.gz" in html
     assert status.data["photos_missing"] == 1
     assert superuser.email not in html
+
+
+def test_card_images_of_earlier_versions_go_away(superuser, demo_site, no_backup, monkeypatch, settings, tmp_path):
+    """They have names and numbers of members. Only after the load, because a file does not come back."""
+    settings.MEDIA_ROOT = tmp_path
+    card = tmp_path / "members/qr/AQR-2026-0001.png"
+    card.parent.mkdir(parents=True)
+    card.touch()
+
+    def load(self, **options):
+        assert card.exists()
+        return True
+
+    monkeypatch.setattr(loader.DemoLoader, "load", load)
+    monkeypatch.setattr(loader.DemoLoader, "fetch_photos", lambda self, seconds: {})
+    monkeypatch.setattr(reload, "call_after_the_load", lambda stdout: None)
+
+    assert reload.run(*queue(superuser)) == State.DONE
+
+    assert not card.exists()
 
 
 @pytest.mark.parametrize("step", ["flush", "language", "command"])

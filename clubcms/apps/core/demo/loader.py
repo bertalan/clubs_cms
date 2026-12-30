@@ -167,6 +167,7 @@ class DemoLoader:
         self.style = style
         self.photos: dict[str, bytes | None] | None = photos
         self.new_files: list = []
+        self.missing_photos = 0
         self.conn: sqlite3.Connection | None = None
         self.locale: Locale | None = None
         self.lang: str = ""
@@ -292,8 +293,7 @@ class DemoLoader:
     def _rows(self, table: str) -> list[sqlite3.Row]:
         return self.conn.execute(f"SELECT * FROM [{table}]").fetchall()
 
-    @staticmethod
-    def _to_flush():
+    def _to_flush(self):
         """What a flush deletes, in order. Not only demo content: whole tables and page trees."""
         return [
             NotificationQueue.objects.all(),
@@ -306,7 +306,10 @@ class DemoLoader:
             ContributionPage.objects.all(),
             EventRegistration.objects.all(),
             EventFavorite.objects.all(),
-            Image.objects.filter(file__startswith="original_images/demo_"),
+            # The load uses the other demo photos again: the service that gave them may refuse.
+            Image.objects.filter(file__startswith="original_images/demo_").exclude(
+                title__in=[f"Demo: {row['key']}" for row in self._rows("images")]
+            ),
             # Never a superuser: somebody must be able to enter the site afterwards.
             ClubUser.objects.filter(username__startswith="demo_", is_superuser=False),
             AidRequest.objects.filter(requester_name__startswith="Demo:"),
@@ -330,21 +333,26 @@ class DemoLoader:
         for queryset in self._to_flush():
             queryset.delete()
 
-    @staticmethod
-    def _welcome_pages():
+    def _welcome_pages(self):
         """The first page of a new Wagtail site, which a primary load removes."""
         return Page.objects.filter(depth=2, slug="home").exclude(
             content_type__model="homepage"
         )
 
-    @classmethod
-    def rows_to_delete(cls, *, primary: bool):
-        """How many rows of each model a flush and load would delete. It only reads."""
+    def rows_to_delete(self) -> dict[type, int]:
+        """How many rows of each model a new main site would delete. It only reads."""
+        self._connect()
+        try:
+            return self._rows_to_delete(primary=True)
+        finally:
+            self.conn.close()
+
+    def _rows_to_delete(self, *, primary: bool):
         # The class behind the admin's "are you sure?" page: it follows the links to other rows.
         collector = NestedObjects(using=DEFAULT_DB_ALIAS)
-        querysets = cls._to_flush()
+        querysets = self._to_flush()
         if primary:
-            querysets.append(cls._welcome_pages())
+            querysets.append(self._welcome_pages())
         for queryset in querysets:
             if issubclass(queryset.model, Page):
                 # The pages below a page go with it, but no foreign key says so.
@@ -365,7 +373,7 @@ class DemoLoader:
         )
         deleted = {
             model._meta.label: count
-            for model, count in self.rows_to_delete(primary=self.primary).items()
+            for model, count in self._rows_to_delete(primary=self.primary).items()
         }
         for label in sorted(deleted):
             self.stdout.write(f"  {deleted[label]:>6}  {label}")
@@ -930,7 +938,7 @@ class DemoLoader:
 
     def fetch_photos(self, seconds: float) -> dict[str, bytes | None]:
         """
-        Download the demo photos without touching the site.
+        Download the demo photos that the site does not have, without changing it.
 
         For a load inside a transaction, which must be short. A photo that does not
         arrive is None, and after ``seconds`` no other download starts.
@@ -940,6 +948,8 @@ class DemoLoader:
         photos = {}
         try:
             for row in self._rows("images"):
+                if self._existing_photo(row["key"]):
+                    continue
                 photos[row["key"]] = None
                 if monotonic() > deadline:
                     self.stdout.write(f"  No time left for {row['key']}")
@@ -952,6 +962,10 @@ class DemoLoader:
         finally:
             self.conn.close()
         return photos
+
+    @staticmethod
+    def _existing_photo(key: str) -> Image | None:
+        return Image.objects.filter(title__startswith=f"Demo: {key}").first()
 
     @staticmethod
     def _download(row) -> bytes:
@@ -974,9 +988,7 @@ class DemoLoader:
         for row in self._rows("images"):
             key = row["key"]
             # Skip if already downloaded
-            existing = Image.objects.filter(
-                title__startswith=f"Demo: {key}"
-            ).first()
+            existing = self._existing_photo(key)
             if existing:
                 images[key] = existing
                 continue
@@ -998,6 +1010,7 @@ class DemoLoader:
                 self.stdout.write(f"  Downloaded: {key}")
             except Exception as e:
                 self.stdout.write(f"  Failed to download {key}: {e}")
+        self.missing_photos = len(self._rows("images")) - len(images)
         return images
 
     def _assign_page_images(self):

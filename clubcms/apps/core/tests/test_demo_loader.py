@@ -4,6 +4,7 @@ import io
 from types import SimpleNamespace
 
 import pytest
+from django.conf import settings
 from django.core import mail
 from django.core.management import call_command
 from django_q.models import OrmQ
@@ -12,8 +13,10 @@ from PIL import Image as PILImage
 from wagtail.images.models import Image
 
 from apps.core.demo import loader
+from apps.core.demo.loader import DemoLoader
 from apps.factories import (
     ClubUserFactory,
+    ImageFactory,
     NewsletterFactory,
     NewsletterSubscriptionFactory,
 )
@@ -124,6 +127,20 @@ def test_a_superuser_with_a_demo_name_stays(load_demo):
 
     assert ClubUser.objects.filter(pk=admin.pk, is_superuser=True).exists()
     assert not ClubUser.objects.filter(username="demo_somebody").exists()
+
+
+def test_only_the_photos_that_are_not_there_are_downloaded(answers):
+    call_command("build_demo_db", lang="en", verbosity=0)
+    ImageFactory(title="Demo: event_garda")
+    answers["motorcycle,racetrack"] = ConnectionError("401: bot check")
+
+    photos = DemoLoader(
+        settings.BASE_DIR / "fixtures/demo/demo_en.sqlite3", io.StringIO(), None
+    ).fetch_photos(seconds=60)
+
+    assert "event_garda" not in photos
+    assert photos["event_franciacorta"] is None
+    assert photos["event_pisa"] == photo()
 
 
 @pytest.mark.parametrize(

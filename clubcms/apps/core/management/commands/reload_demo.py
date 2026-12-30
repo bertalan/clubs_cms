@@ -11,9 +11,8 @@ import tempfile
 from pathlib import Path
 
 from django.conf import settings
-from django.core.management.base import BaseCommand, CommandError
-
 from django.core.management import call_command
+from django.core.management.base import BaseCommand, CommandError
 
 from apps.core.demo import reload
 from apps.core.demo.loader import DemoLoader
@@ -42,9 +41,16 @@ class Command(BaseCommand):
             state = reload.run_now(self.stdout, self.style)
         except reload.AlreadyRunning:
             raise CommandError("A reload is already waiting or running.")
+        status = reload.last_reload()
         if state != reload.State.DONE:
-            raise CommandError(str(reload.last_reload().problem.label))
-        self.stdout.write(self.style.SUCCESS("The site has new demo data."))
+            raise CommandError(str(status.problem.label))
+        self.stdout.write(
+            self.style.SUCCESS(
+                "The site has new demo data: {pages} pages, {members} members, "
+                "{photos} photos, {photos_missing} photos not downloaded. "
+                "Copy of the database before the reload: {backup}".format(**status.data)
+            )
+        )
 
     def _show_plan(self):
         folder = Path(settings.PRIVATE_MEDIA_ROOT) / "backups"
@@ -55,5 +61,6 @@ class Command(BaseCommand):
             DemoLoader(
                 Path(demo) / f"demo_{language}.sqlite3", self.stdout, self.style
             ).load(primary=True, flush=True, dry_run=True)
+        call_command("remove_card_files", stdout=self.stdout)
         if not settings.DEMO_SITE:
             self.stdout.write("--apply also needs DEMO_SITE=True, which is not set here.")

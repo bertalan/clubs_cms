@@ -23,6 +23,8 @@ from wagtail.fields import RichTextField
 from wagtail.models import Orderable, TranslatableMixin, Locale
 from wagtail.snippets.models import register_snippet
 
+from apps.core.theming.colour import check_typed_colours, typed_colour
+
 
 # ---------------------------------------------------------------------------
 # 1. ColorScheme
@@ -34,8 +36,8 @@ class ColorScheme(models.Model):
     """
     Reusable colour palette that can be assigned to a site via SiteSettings.
 
-    Editors create named schemes; the active one is injected as CSS custom
-    properties through the ``get_css_variables()`` helper.
+    Editors create named schemes; ``apps.core.theming.resolver`` applies the
+    active one to the theme of the site.
     """
 
     name = models.CharField(
@@ -108,17 +110,24 @@ class ColorScheme(models.Model):
     def __str__(self) -> str:
         return self.name
 
-    def get_css_variables(self) -> dict[str, str]:
-        """Return a mapping of CSS custom-property names to hex values."""
-        return {
-            "--color-primary": self.primary,
-            "--color-secondary": self.secondary,
-            "--color-accent": self.accent,
-            "--color-surface": self.surface,
-            "--color-surface-alt": self.surface_alt,
-            "--color-text-primary": self.text_primary,
-            "--color-text-muted": self.text_muted,
-        }
+    COLOUR_FIELDS = (
+        "primary",
+        "secondary",
+        "accent",
+        "surface",
+        "surface_alt",
+        "text_primary",
+        "text_muted",
+    )
+
+    def colours(self) -> dict[str, str]:
+        """The colours by field, as #RRGGBB. Leaves out what is not a colour."""
+        found = {name: typed_colour(getattr(self, name)) for name in self.COLOUR_FIELDS}
+        return {name: colour for name, colour in found.items() if colour}
+
+    def clean(self):
+        super().clean()
+        check_typed_colours(self, self.COLOUR_FIELDS)
 
 
 # ---------------------------------------------------------------------------

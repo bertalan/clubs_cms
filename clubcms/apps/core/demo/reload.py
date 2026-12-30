@@ -254,6 +254,7 @@ def _reload(run_id, stdout, style):
             call_command("build_demo_db", output_dir=folder, stdout=stdout)
             files = [Path(folder) / f"demo_{language}.sqlite3" for language in LANGUAGES]
             # Before the transaction, which locks the rows that it deletes.
+            # The service often refuses programs: a missing photo is no error.
             photos = DemoLoader(files[0], stdout, style).fetch_photos(PHOTO_SECONDS)
             with transaction.atomic():
                 for file in files:
@@ -263,10 +264,13 @@ def _reload(run_id, stdout, style):
                     if not loader.load(primary=main, flush=main):
                         raise RuntimeError(f"No home page in {file.name}")
                 call_after_the_load(stdout)
-                _note(run_id, State.DONE, **details, **_result(photos))
+                _note(run_id, State.DONE, **details, **_result(loader))
+        # They delete or read files, which do not come back with a rollback.
+        call_command("clean_photo_uploads", stdout=stdout)
+        call_command("remove_card_files", "--apply", stdout=stdout)
     except BaseException as error:
         logger.exception("Reload of the demo data: %s", problem.name)
-        # After the commit only the deletion of old files can fail.
+        # After the commit only the work on the files can fail.
         if _last_note().data["state"] != State.DONE:
             for file in new_files:
                 file.storage.delete(file.name)
@@ -288,18 +292,31 @@ def _reload(run_id, stdout, style):
 
 def call_after_the_load(stdout):
     """What a new site needs. The flush made the site again, with the address of a new one."""
-    for command in ("configure_sites", "rebuild_references_index", "update_index"):
+    for command in (
+        "configure_sites",
+        "restrict_translations",  # only a check: it lists nothing
+        "rebuild_references_index",
+        "update_index",
+    ):
         call_command(command, stdout=stdout, stderr=stdout)
 
 
-def _result(photos):
+def rows_to_delete():
+    """How many rows of each model a reload deletes, as in the dry run of ``load_demo``."""
+    with tempfile.TemporaryDirectory() as folder:
+        call_command("build_demo_db", lang=LANGUAGES[0], output_dir=folder, stdout=StringIO())
+        file = Path(folder) / f"demo_{LANGUAGES[0]}.sqlite3"
+        return DemoLoader(file, StringIO(), no_style()).rows_to_delete()
+
+
+def _result(loader):
     return {
         "pages": Page.objects.filter(depth__gt=1).count(),
         "members": ClubUser.objects.filter(
             username__startswith="demo_", is_superuser=False
         ).count(),
-        "photos": sum(bool(photo) for photo in photos.values()),
-        "photos_missing": sum(not photo for photo in photos.values()),
+        "photos": len(loader.images),
+        "photos_missing": loader.missing_photos,
     }
 
 

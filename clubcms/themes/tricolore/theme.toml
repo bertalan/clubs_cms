@@ -1,0 +1,100 @@
+# The values that the stylesheet of this theme uses today.
+contract = 1
+slug    = "tricolore"
+version = "1.0.0"
+author  = "ClubCMS"
+license = "MIT"
+modes = ["light"]
+
+[label]
+en = "Tricolore"
+
+[description]
+en = "Italian flag colours on white, with bold headings and round cards"
+it = "I colori della bandiera su bianco, titoli marcati e schede arrotondate"
+
+[tokens]
+font-body      = "'Montserrat', system-ui, -apple-system, sans-serif"
+font-heading   = "{font-body}"
+heading-weight = "900"
+heading-case   = "none"
+label-case     = "none"
+radius-s       = "4px"
+radius-m       = "12px"
+radius-control = "4px"
+radius-round   = "50%"
+border-width   = "1px"
+shadow-1       = "0 4px 20px #00000014"
+shadow-2       = "0 12px 40px #00000026"
+motion         = "300ms"
+hover-lift     = "-8px"
+section-pad    = "4rem"
+content-max    = "1200px"
+hero-height    = "70vh"
+
+[tokens.light]
+bg              = "#F4F5F0"
+surface         = "#FFFFFF"
+surface-muted   = "#FAFAFA"
+text            = "#1A1A1A"
+text-muted      = "#666666"
+heading         = "{text}"
+border          = "#0000004D"
+brand           = "#009246"
+on-brand        = "#FFFFFF"
+action          = "#FFFFFF"
+on-action       = "{brand}"
+action-hover    = "#C9A227"
+on-action-hover = "#FFFFFF"
+link            = "{brand}"
+link-hover      = "#CE2B37"
+accent          = "#CE2B37"
+accent-text     = "{brand}"
+focus           = "#7A6310"
+success-bg      = "#F0FDF4"
+success-fg      = "#166534"
+success-border  = "#22C55E"
+warning-bg      = "#FFF8E8"
+warning-fg      = "#92400E"
+warning-border  = "#C9A227"
+error-bg        = "#FDF0F0"
+error-fg        = "#991B1B"
+error-border    = "#CE2B37"
+info-bg         = "#EBF5EB"
+info-fg         = "#065F46"
+info-border     = "#009246"
+nav-bg          = "{surface}"
+nav-fg          = "{text-muted}"
+nav-fg-active   = "#CE2B37"
+nav-border      = "{surface}"
+footer-bg       = "{text}"
+footer-fg       = "#BABABA"
+footer-muted    = "#8C8C8C"
+footer-link     = "#BABABA"
+hero-overlay    = "#009246E0"
+
+[scheme]
+brand  = "primary"
+action = "primary"
+accent = "secondary"
+
+[variants]
+nav  = "sticky"
+hero = "band-start"
+
+# Until the theme moves to the common stylesheet.
+[migration]
+stack      = "legacy"
+legacy_css = "css/themes/tricolore/main.css"
+# Contrast below the minimum today. The list can only get shorter.
+known_contrast = [
+  "light: link on bg",
+  "light: link on surface",
+  "light: link on surface-muted",
+  "light: accent-text on bg",
+  "light: accent-text on surface",
+  "light: accent-text on surface-muted",
+  "light: on-brand on brand",
+  "light: on-action on action",
+  "light: on-action-hover on action-hover",
+]
