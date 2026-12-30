@@ -1,0 +1,82 @@
+/* The page of the backups in the admin. Colours from Wagtail, light and dark. */
+
+.backups {
+  max-width: 56rem;
+}
+
+.backups section {
+  margin-block-end: 2.5rem;
+}
+
+.backups__cloud {
+  margin-block: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--w-color-border-field-default);
+  border-radius: 0.375rem;
+}
+
+.backups__cloud legend {
+  padding-inline: 0.5rem;
+  font-weight: 700;
+}
+
+.backups__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.backups__table {
+  overflow-x: auto;
+}
+
+.backups__table table {
+  min-width: 40rem;
+}
+
+.backups__place {
+  overflow-wrap: anywhere;
+}
+
+/* The page of the recovery key, which people print. */
+.backups__sheet {
+  padding: 1rem;
+  border: 2px solid var(--w-color-border-field-default);
+  border-radius: 0.375rem;
+}
+
+.backups__key code {
+  font-size: 1.5rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.backups__sheet dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+}
+
+.backups__sheet dt {
+  font-weight: 700;
+}
+
+.backups__sheet dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .sidebar,
+  .w-slim-header,
+  .backups__no-print,
+  .messages {
+    display: none !important;
+  }
+
+  .backups__sheet,
+  .backups__sheet * {
+    color: #000 !important;
+    background: #fff !important;
+  }
+}

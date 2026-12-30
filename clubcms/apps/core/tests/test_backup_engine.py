@@ -471,6 +471,15 @@ def test_what_is_not_of_this_engine_stays(store, five, service):  # noqa: F811
         assert all((store.destination.folder / name).exists() for name in others)
 
 
+def test_a_damaged_copy_stays_until_there_are_enough_good_ones(store):  # noqa: F811
+    damaged = make(store).manifest.copy_id
+    first, second = make(store).manifest.copy_id, make(store).manifest.copy_id
+
+    assert cleaning.delete_old(store, second, keep=3, damaged={damaged}) == []
+    assert cleaning.delete_old(store, second, keep=2, damaged={damaged}) == [damaged]
+    assert store.copies() == [second, first]
+
+
 def test_parts_of_an_interrupted_copy_go_away(store, five):  # noqa: F811
     store.put("copies/20260101T120000Z-abcdef/database.dump", [b"half"], 4)
 

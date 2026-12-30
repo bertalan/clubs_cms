@@ -1,0 +1,83 @@
+{% load i18n wagtailadmin_tags %}
+{% if active %}
+<div class="help-block help-info">
+    {% icon name="history" %}
+    <p><strong>{% trans "A copy is at work:" %} {% if active.step %}{{ active.get_step_display }}{% else %}{{ active.get_state_display }}{% endif %}</strong></p>
+    <p>{% trans "The first copy can take hours, the next ones send only what is new. You can close this page." %}</p>
+    <p><a href="{% url 'backups' %}">{% trans "Check again now" %}</a></p>
+</div>
+{% elif last_run.state == "failed" %}
+<div class="help-block help-critical">
+    {% icon name="warning" %}
+    <p><strong>{% trans "The last copy did not work." %}</strong> ({{ last_run.finished_at|date:"SHORT_DATETIME_FORMAT" }})</p>
+    <p>{{ last_run.problem_text }}{% if last_run.detail %} (<code>{{ last_run.detail }}</code>){% endif %}</p>
+    <p>{% trans "The details are in the log of the background worker." %}</p>
+</div>
+{% endif %}
+
+{% if last_good %}
+<div class="help-block {% if is_overdue %}help-warning{% else %}help-info{% endif %}">
+    {% if is_overdue %}{% icon name="warning" %}{% else %}{% icon name="success" %}{% endif %}
+    <p><strong>{% blocktrans trimmed with moment=last_good.created_at|date:"SHORT_DATETIME_FORMAT" size=last_good.size|filesizeformat %}
+        Last good copy: {{ moment }}, {{ size }}.
+    {% endblocktrans %}</strong></p>
+    {% if is_overdue %}<p>{% trans "It is older than it should be: the automatic copies have missed their time." %}</p>{% endif %}
+</div>
+{% else %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% trans "There is no good copy in the place that you chose." %}</strong></p>
+    {% if is_overdue %}<p>{% trans "The automatic copies have missed their time." %}</p>{% endif %}
+</div>
+{% endif %}
+
+{% if backup_settings.paused_by_restore %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% trans "This site comes from a copy, so the automatic copies are off." %}</strong>
+    {% trans "If this is the real site and not a test, choose how often below and save." %}</p>
+</div>
+{% elif is_off %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p>{% trans "The automatic copies are off. Choose how often, below, to turn them on." %}</p>
+</div>
+{% endif %}
+
+{% if worker_is_silent %}
+<div class="help-block help-critical">
+    {% icon name="warning" %}
+    <p><strong>{% trans "The background worker is not running." %}</strong>
+    {% trans "Without it no copy starts, and the site sends no notifications. Ask the person who runs the server to start it." %}</p>
+</div>
+{% endif %}
+
+{% if unreadable %}
+<div class="help-block help-critical">
+    {% icon name="warning" %}
+    <p>{% trans "The site can no longer read a key saved on this page, because the SECRET_KEY of the server has changed. Type the secret key again, or create a new recovery key." %}</p>
+</div>
+{% endif %}
+
+{% if is_local %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% trans "The copies are on this same server: if it breaks, or somebody deletes it, they are lost with the site." %}</strong>
+    {% trans "They help only after a mistake. For a real backup choose the cloud storage." %}</p>
+    <p>{% blocktrans trimmed with space=free_space|filesizeformat %}Free space on the disk: {{ space }}.{% endblocktrans %}</p>
+</div>
+{% endif %}
+
+{% if other_places %}
+<div class="help-block help-info">
+    {% icon name="help" %}
+    <p>{% blocktrans trimmed count number=other_places %}
+        {{ number }} copy is in another place, or was made with an earlier key.
+    {% plural %}
+        {{ number }} copies are in another place, or were made with an earlier key.
+    {% endblocktrans %}
+    {% blocktrans trimmed with keep=backup_settings.keep %}
+        When there are {{ keep }} good copies in the cloud, the site deletes the ones on the server and the ones of an earlier key. It does not touch the ones in another bucket: delete those yourself at the service.
+    {% endblocktrans %}</p>
+</div>
+{% endif %}

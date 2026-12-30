@@ -1,0 +1,17 @@
+{% load i18n wagtailadmin_tags %}
+{% if failing_since or is_overdue or is_paused %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% trans "The backups of the site need you" %}</strong></p>
+    {% if is_paused %}
+    <p>{% trans "This site comes from a copy, so the automatic copies are off." %}</p>
+    {% elif failing_since %}
+    <p>{% blocktrans trimmed with moment=failing_since|date:"SHORT_DATETIME_FORMAT" %}
+        No copy has worked since {{ moment }}.
+    {% endblocktrans %}</p>
+    {% else %}
+    <p>{% trans "The last good copy is older than it should be." %}</p>
+    {% endif %}
+    <p><a href="{% url 'backups' %}">{% trans "Open the page of the backups" %}</a></p>
+</div>
+{% endif %}

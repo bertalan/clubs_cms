@@ -46,7 +46,9 @@ def backups_folder():
 
 
 def new_copy_id():
-    return f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}-{token_hex(3)}"
+    """The order of the names is the order in time: the microseconds come before chance."""
+    now = datetime.now(UTC)
+    return f"{now:%Y%m%dT%H%M%SZ}-{now.microsecond:05x}{token_hex(1)[0]}"
 
 
 def moment_of(copy_id):

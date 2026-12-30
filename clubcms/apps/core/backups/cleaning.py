@@ -21,8 +21,10 @@ def delete_old(store, current, keep, damaged=()):
         raise BackupError(Problem.MISSING, "manifest.json")
     good = [copy_id for copy_id in copies if copy_id not in damaged and copy_id != current]
     kept = {current, *good[: keep - 1]}
-    # A damaged copy may still be better than nothing, until it is older than the good ones.
-    kept |= {copy_id for copy_id in copies if copy_id in damaged and copy_id > min(kept)}
+    # A damaged copy is better than nothing, and the next copy can repair its files. It goes
+    # when there are enough good ones and all of them are newer.
+    limit = min(kept) if len(kept) >= keep else ""
+    kept |= {copy_id for copy_id in copies if copy_id in damaged and copy_id > limit}
     old = [copy_id for copy_id in copies if copy_id not in kept]
     for copy_id in old:
         store.delete(store.manifest_name(copy_id))
