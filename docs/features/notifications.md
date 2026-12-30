@@ -51,10 +51,14 @@ settings and can turn the device on again there.
 
 ## Newsletter
 
-Anyone can subscribe on the newsletter page and choose the categories. Editors write a
-newsletter in the admin with the [email blocks](../content-model.md#streamfield-blocks) and
-leave it as a draft, send it or schedule it. The [worker](../architecture.md#background-tasks)
-sends it.
+Anyone can subscribe on the newsletter page and choose the categories. The sign-up box of the
+other pages leads there. An address has one subscription, also if it is written with other
+capital letters: earlier versions could have two, and the update merged them. Whoever had
+unsubscribed with one of the two spellings stays unsubscribed.
+
+Editors write a newsletter in the admin with the
+[email blocks](../content-model.md#streamfield-blocks) and leave it as a draft, send it or
+schedule it. The [worker](../architecture.md#background-tasks) sends it.
 
 The first run writes down the recipients in `NewsletterDelivery`, with the status Sending for
 the newsletter. A run lasts up to 30 seconds, and every 5 minutes the periodic job goes on

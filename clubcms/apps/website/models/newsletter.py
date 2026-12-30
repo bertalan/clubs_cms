@@ -11,6 +11,7 @@ Newsletter models.
 
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -74,10 +75,9 @@ class NewsletterCategory(models.Model):
 class NewsletterSubscription(models.Model):
     """Stores a newsletter email subscription."""
 
-    email = models.EmailField(
-        unique=True,
-        verbose_name=_("Email address"),
-    )
+    # As the person wrote it. The same address with other capitals is the same person:
+    # look it up with ``email__iexact``.
+    email = models.EmailField(verbose_name=_("Email address"))
     is_active = models.BooleanField(
         default=True,
         verbose_name=_("Active"),
@@ -112,6 +112,13 @@ class NewsletterSubscription(models.Model):
         verbose_name = _("Newsletter subscription")
         verbose_name_plural = _("Newsletter subscriptions")
         ordering = ["-subscribed_at"]
+        constraints = [
+            models.UniqueConstraint(
+                Lower("email"),
+                name="one_newsletter_subscription_per_address",
+                violation_error_message=_("This address is already subscribed."),
+            )
+        ]
 
     def __str__(self):
         status = "active" if self.is_active else "inactive"
@@ -362,7 +369,7 @@ class NewsletterPage(RoutablePageMixin, Page):
         is_subscriber = False
         if request.user.is_authenticated:
             is_subscriber = NewsletterSubscription.objects.filter(
-                email=request.user.email, is_active=True
+                email__iexact=request.user.email, is_active=True
             ).exists()
 
         if not is_subscriber:
@@ -401,8 +408,8 @@ class NewsletterPage(RoutablePageMixin, Page):
                 email = form.cleaned_data["email"]
                 categories = form.cleaned_data.get("categories", [])
                 sub, created = NewsletterSubscription.objects.get_or_create(
-                    email=email,
-                    defaults={"ip_address": get_client_ip(request)},
+                    email__iexact=email,
+                    defaults={"email": email, "ip_address": get_client_ip(request)},
                 )
                 if not created and not sub.is_active:
                     sub.is_active = True
@@ -474,7 +481,7 @@ class NewsletterPage(RoutablePageMixin, Page):
             is_subscriber = False
             if request.user.is_authenticated:
                 is_subscriber = NewsletterSubscription.objects.filter(
-                    email=request.user.email, is_active=True
+                    email__iexact=request.user.email, is_active=True
                 ).exists()
             if not is_subscriber:
                 raise Http404
