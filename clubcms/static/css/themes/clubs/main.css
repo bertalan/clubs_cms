@@ -220,15 +220,13 @@ a:hover {
    5. Navigation
    -------------------------------------------------------------------------- */
 /* The navigation is fixed: see .demo-bar in base.css */
-body {
+/* The header stays on the screen: see base.css */
+:root {
   --header-position: sticky;
+  --header-room: calc(var(--header-height, 8rem) + 1rem);
 }
+
 .site-nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
   background: rgba(10, 10, 10, 0.95);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -341,11 +339,6 @@ body {
   }
 }
 
-/* Nav spacer for fixed nav */
-.nav-spacer {
-  height: 72px;
-}
-
 /* --------------------------------------------------------------------------
    6. Footer
    -------------------------------------------------------------------------- */
@@ -456,15 +449,12 @@ body {
   color: #fff;
 }
 
-.block-hero-slider__slide {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0.8s ease;
+.block-hero-slider {
+  --slider-bottom: 2.5rem;
 }
 
-.block-hero-slider__slide.active {
-  opacity: 1;
+.block-hero-slider__slide {
+  transition: opacity 0.8s ease;
 }
 
 .block-hero-slider__slide img,
@@ -572,19 +562,7 @@ body {
   justify-content: flex-start;
 }
 
-.block-hero-slider__arrows {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-inline: 1.5rem;
-  pointer-events: none;
-}
-
 .block-hero-slider__arrow {
-  pointer-events: all;
   width: 48px;
   height: 48px;
   background: rgba(255, 255, 255, 0.1);
@@ -602,7 +580,6 @@ body {
 }
 
 .block-hero-slider__dots {
-  bottom: 2.5rem;
   gap: 1.3125rem;
 }
 
@@ -2250,13 +2227,7 @@ body {
   --clubs-border: 1px solid rgba(0, 0, 0, 0.1);
 }
 
-/* The outline of what is on a coloured band or on a photo */
-.block-hero-slider,
-.block-hero-banner,
-.block-hero-video {
-  --color-focus-ring: #FFFFFF;
-}
-
+/* The outline of what is on a coloured band */
 .page-home__spotlight-cta,
 .page-contact__cta-card,
 .block-cta[data-style="primary"],

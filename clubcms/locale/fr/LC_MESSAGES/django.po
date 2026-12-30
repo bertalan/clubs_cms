@@ -12387,6 +12387,14 @@ msgstr ""
 msgid "Try as a member"
 msgstr "Essayer en tant que membre"
 
+#: templates/website/blocks/hero_slider_block.html
+msgid "Pause the slides"
+msgstr "Mettre les diapositives en pause"
+
+#: templates/website/blocks/hero_slider_block.html
+msgid "Play the slides"
+msgstr "Faire défiler les diapositives"
+
 #~ msgid ""
 #~ "Used on the newsletter subscribe and unsubscribe forms. Honeypot needs no "
 #~ "keys."

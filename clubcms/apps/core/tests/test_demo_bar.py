@@ -10,8 +10,6 @@ from django.utils import timezone
 from apps.core.demo import automatic
 from apps.factories import ClubUserFactory
 
-from .css_page import CSS
-
 pytestmark = pytest.mark.django_db
 
 UNKNOWN = "Everything you write can be deleted at any time."
@@ -72,15 +70,6 @@ def test_the_bar_promises_nothing_that_nobody_can_keep(client):
     """Before the first reload by hand, or when the worker does not run."""
     assert UNKNOWN in bar(client)
     assert "data-demo-next" not in bar(client)
-
-
-@pytest.mark.parametrize("css", sorted((CSS / "themes").glob("*/main.css")), ids=lambda p: p.parent.name)
-def test_a_fixed_navigation_does_not_cover_the_bar(css):
-    """See .demo-bar in base.css. How it looks needs a browser."""
-    text = css.read_text()
-    [navigation] = re.findall(r"^\.site-nav \{(.*?)\}", text, re.S | re.M)[:1]
-
-    assert ("position: fixed" in navigation) == ("--header-position: sticky" in text)
 
 
 def test_other_sites_have_no_bar_and_no_note(demo, client, next_run):

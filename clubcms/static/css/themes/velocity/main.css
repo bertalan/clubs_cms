@@ -192,15 +192,13 @@ a:hover {
    5. Navigation
    -------------------------------------------------------------------------- */
 /* The navigation is fixed: see .demo-bar in base.css */
-body {
+/* The header stays on the screen: see base.css */
+:root {
   --header-position: sticky;
+  --header-room: calc(var(--header-height, 8rem) + 1rem);
 }
+
 .site-nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
   background: color-mix(in srgb, var(--color-primary) 95%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -306,11 +304,6 @@ body {
   }
 }
 
-/* Nav spacer to push content below fixed nav */
-.nav-spacer {
-  height: 72px;
-}
-
 /* --------------------------------------------------------------------------
    6. Footer
    -------------------------------------------------------------------------- */
@@ -410,14 +403,7 @@ body {
 .block-hero-slider { min-height: 80vh; }
 
 .block-hero-slider__slide {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
   transition: opacity 0.8s ease;
-}
-
-.block-hero-slider__slide.active {
-  opacity: 1;
 }
 
 .block-hero-slider__slide img,
@@ -820,23 +806,11 @@ body {
   background: var(--color-surface-alt);
 }
 
-.block-hero-slider__arrows {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-inline: 1rem;
-  pointer-events: none;
-}
-
 .block-hero-slider__arrow {
-  pointer-events: all;
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--color-text-inverse) 15%, transparent);
+  background: color-mix(in srgb, var(--color-photo-veil) 60%, transparent);
   backdrop-filter: blur(4px);
   border: none;
   color: var(--color-text-inverse);
@@ -850,8 +824,11 @@ body {
   color: var(--color-on-secondary);
 }
 
+.block-hero-slider__pause {
+  border-radius: 50%;
+}
+
 .block-hero-slider__dots {
-  bottom: 2rem;
   gap: 0.75rem;
 }
 
@@ -1993,12 +1970,6 @@ body {
 }
 
 /* The outline of what is on a coloured band */
-.block-hero-slider,
-.block-hero-banner,
-.block-hero-video {
-  --color-focus-ring: #FFFFFF;
-}
-
 .page-home__spotlight-cta,
 .block-cta[data-style="primary"],
 .block-cta[data-style="gradient"],
@@ -2051,8 +2022,6 @@ body {
 
 .block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-accent-band)); color: var(--color-on-primary); }
 .block-cta[data-style="gradient"] .btn { background: var(--color-text-inverse); color: var(--color-primary); }
-
-.nav-spacer { height: var(--nav-height, 70px); }
 
 /* ==========================================================================
    Events & News — Velocity Overrides

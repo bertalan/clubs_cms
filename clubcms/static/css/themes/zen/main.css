@@ -404,14 +404,7 @@ a:hover {
 }
 
 .block-hero-slider__slide {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
   transition: opacity 1s ease;
-}
-
-.block-hero-slider__slide.active {
-  opacity: 1;
 }
 
 .block-hero-slider__slide img,
@@ -788,19 +781,7 @@ a:hover {
   }
 }
 
-.block-hero-slider__arrows {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-inline: 1rem;
-  pointer-events: none;
-}
-
 .block-hero-slider__arrow {
-  pointer-events: all;
   width: 36px;
   height: 36px;
   border-radius: 0;
@@ -817,8 +798,6 @@ a:hover {
 }
 
 .block-hero-slider__dots {
-  bottom: 2rem;
-  justify-content: flex-start;
   gap: 1rem;
 }
 
@@ -837,12 +816,6 @@ a:hover {
   width: 20px;
   background: var(--color-primary-ink);
   border-color: var(--color-primary-ink);
-}
-
-.block-hero-slider__dot:focus-visible,
-.block-hero-slider__arrow:focus-visible {
-  opacity: 1;
-  outline-color: var(--color-text-primary);
 }
 
 /* Hero Countdown */

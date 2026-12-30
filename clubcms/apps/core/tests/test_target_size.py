@@ -38,6 +38,15 @@ def test_the_dots_of_the_slider_have_a_target_around_them(slug):
 
 
 @every_theme
+def test_the_other_buttons_of_the_slider_are_large_enough(slug):
+    page = Page(slug, "light", SLIDER_SAMPLE)
+
+    for button in page.soup.select(".block-hero-slider__pause, .block-hero-slider__arrow"):
+        for side in ("width", "height"):
+            assert pixels(page.property(button, side)) >= SMALLEST_TARGET
+
+
+@every_theme
 def test_the_targets_of_two_dots_do_not_overlap(slug):
     """From the centre of a dot to the next, on its line and on the one below."""
     page = Page(slug, "light", SLIDER_SAMPLE)
@@ -56,10 +65,18 @@ def test_many_dots_go_on_more_lines(slug):
     row = page.soup.select_one(".block-hero-slider__dots")
 
     assert page.property(row, "flex-wrap") == "wrap"
-    # The empty part of the row does not take the clicks of what is below.
-    assert page.property(row, "pointer-events") == "none"
-    for dot in row.select("button"):
-        assert page.property(dot, "pointer-events") == "auto"
+
+
+@every_theme
+def test_only_the_buttons_of_the_slider_take_the_clicks(slug):
+    """The boxes they are in lie on the text of the slide."""
+    page = Page(slug, "light", SLIDER_SAMPLE)
+
+    for part in ("controls", "dots", "arrows"):
+        box = page.soup.select_one(f".block-hero-slider__{part}")
+        assert page.property(box, "pointer-events") == "none"
+    for button in page.soup.select("button"):
+        assert page.property(button, "pointer-events") == "auto"
 
 
 @every_theme

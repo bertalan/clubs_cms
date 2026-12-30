@@ -6,6 +6,8 @@ stylesheets use the values of the manifest, and every text and every focus outli
 a sample page is easy to see, in light and in dark mode.
 """
 
+import re
+
 import pytest
 
 from apps.core.theming import registry, resolver
@@ -581,13 +583,28 @@ SLIDER_SAMPLE = """
     <div class="block-hero-slider__slide active">
       <img src="photo.jpg"><div class="block-hero-slider__overlay"></div>
     </div>
-    <div class="block-hero-slider__dots">
-      <button class="block-hero-slider__dot active"></button>
-      <button class="block-hero-slider__dot"></button>
+    <div class="block-hero-slider__controls">
+      <button class="block-hero-slider__pause"></button>
+      <div class="block-hero-slider__dots">
+        <button class="block-hero-slider__dot active"></button>
+        <button class="block-hero-slider__dot"></button>
+      </div>
+    </div>
+    <div class="block-hero-slider__arrows">
+      <button class="block-hero-slider__arrow"></button>
     </div>
   </section>
 </main></body></html>
 """
+HERO_BUTTONS = "".join(
+    f"""
+  <section class="block-hero-{hero}"><div class="block-hero-{hero}__content">
+    <a href="#" class="btn btn-primary">Join</a>
+    <a href="#" class="btn btn-secondary">Events</a>
+    <a href="#" class="btn btn-outline-light">Photos</a>
+  </div></section>"""
+    for hero in ("slider", "banner", "video", "countdown")
+)
 LINKS = """
 <html><body><main>
   <p><a href="#">Read more</a></p>
@@ -789,6 +806,59 @@ def test_the_dots_of_the_slider_are_visible_on_any_photo(slug, scheme):
         for photo in photos:
             best = max(ratio(over(line, photo), photo) for line in lines or page.fills(dot))
             assert best >= UI_MINIMUM, name_of(dot)
+
+
+@every_theme
+@every_mode
+def test_the_focus_in_a_hero_is_visible_on_any_photo(slug, mode):
+    """
+    The line of the focus has a dark one on each side, whatever the photo is.
+
+    The dark one is a shadow, which starts at the edge of the button and goes past the
+    line of the focus.
+    """
+    page = Page(slug, mode, SLIDER_SAMPLE.replace("</main>", f"{HERO_BUTTONS}</main>"), "focus")
+    buttons = page.soup.select("a, button")
+
+    assert len(buttons) == 16
+    for button in buttons:
+        [line] = colours(page.property(button, "outline-color"))
+        shadow = page.property(button, "box-shadow")
+        spread = float(re.fullmatch(r"0 0 0 ([\d.]+)px .+", shadow)[1])
+        offset, width = (
+            float(re.search(r"([\d.]+)px", page.property(button, name))[1])
+            for name in ("outline-offset", "outline")
+        )
+        assert spread > offset + width, name_of(button)
+        for photo in ("#FFFFFF", "#000000"):
+            around = over(colours(shadow)[0], (*parse(photo)[:3], 1))
+            assert ratio(line, around) >= UI_MINIMUM, name_of(button)
+
+
+@every_theme
+def test_the_pause_button_is_visible_on_any_photo(slug):
+    """Its icon and its border are light, on a dark disc."""
+    page = Page(slug, "light", SLIDER_SAMPLE)
+    pause = page.soup.select_one(".block-hero-slider__pause")
+    [border] = colours(page.property(pause, "border"))
+    [icon] = colours(page.property(pause, "color"))
+
+    for photo in ("#FFFFFF", "#000000"):
+        disc = over(page.fills(pause)[0], (*parse(photo)[:3], 1))
+        for light in (border, icon):
+            assert ratio(light, disc) >= UI_MINIMUM
+
+
+@every_theme
+@every_mode
+def test_the_arrows_of_the_slider_are_visible_on_any_photo(slug, mode):
+    page = Page(slug, mode, SLIDER_SAMPLE)
+    arrow = page.soup.select_one(".block-hero-slider__arrow")
+    _, photos = dots_and_photo(page)
+
+    for photo in photos:
+        disc = over(page.fills(arrow)[0], photo) if page.fills(arrow) else photo
+        assert ratio(page.texts(arrow)[0], disc) >= UI_MINIMUM
 
 
 @every_theme
