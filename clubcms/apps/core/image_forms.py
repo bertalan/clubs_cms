@@ -12,7 +12,12 @@ from django.utils.translation import gettext_lazy as _
 from wagtail.images.fields import WagtailImageField
 from wagtail.images.forms import BaseImageForm
 
-from apps.core.held_photos import HeldPhotosInput, HoldPhotoMixin
+from apps.core.held_photos import (
+    HeldPhotosInput,
+    HoldPhotoMixin,
+    delete_used,
+    hold_for,
+)
 
 
 class CleanImageField(HoldPhotoMixin, WagtailImageField):
@@ -72,3 +77,10 @@ class CleanImageForm(BaseImageForm):
             self.fields["file"] = CleanImageField(
                 label=field.label, widget=HeldPhotosInput(field.widget.attrs)
             )
+            hold_for(self, kwargs.get("user"))
+
+    def save(self, commit=True):
+        image = super().save(commit)
+        if commit:
+            delete_used(self)
+        return image

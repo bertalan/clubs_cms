@@ -2062,6 +2062,7 @@ class GalleryPage(RoutablePageMixin, Page):
         from django.contrib.auth.decorators import login_required
         from django.http import HttpResponseForbidden
 
+        from apps.core.held_photos import delete_used
         from apps.members.decorators import active_member_required
         from apps.website.forms import PhotoUploadForm
         from apps.website.models.uploads import PhotoUpload
@@ -2116,6 +2117,7 @@ class GalleryPage(RoutablePageMixin, Page):
                     if tags:
                         upload.tags.set(tags)
                     uploads_created += 1
+                delete_used(form)
 
                 from django.shortcuts import render
                 return render(

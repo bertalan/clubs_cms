@@ -107,6 +107,35 @@ def question(client, url, active_member, small_limit):
     )
 
 
+def _held_files():
+    folder = Path(django_settings.PRIVATE_MEDIA_ROOT) / "held_photos"
+    return list(folder.iterdir())
+
+
+@pytest.mark.parametrize("choice", ["go", "stop"])
+def test_the_photos_on_hold_are_deleted_after_the_answer(client, url, question, choice):
+    assert len(_held_files()) == 3
+
+    client.post(url, {"photos-held": _tokens(question), "photos-choice-1": choice})
+
+    assert PhotoUpload.objects.exists()
+    assert not _held_files()
+
+
+def test_a_photo_that_was_refused_does_not_come_back(client, url, question):
+    """Another field is wrong: the page asks again, without the refused photo."""
+    answer = {"photos-held": _tokens(question), "photos-choice-1": "stop"}
+
+    response = client.post(url, {**answer, "title_prefix": "x" * 200})
+
+    assert not PhotoUpload.objects.exists()
+    assert QUESTION not in response.content.decode()
+    left = _tokens(response)
+    assert len(left) == len(_held_files()) == 2
+    client.post(url, {"photos-held": left})
+    assert {upload.title for upload in PhotoUpload.objects.all()} == {"lake", "hill"}
+
+
 def test_nothing_is_sent_before_the_answer(question):
     html = question.content.decode()
 
@@ -212,6 +241,7 @@ def test_a_cover_that_loses_something_asks_first(
     upload = PhotoUpload.objects.get()
     assert upload.page.title == "Trip" and _pictures(upload) == ("AVIF", 1)
     assert "wave" not in upload.file.name
+    assert not _held_files()
 
 
 def test_the_page_can_be_sent_without_that_cover(
@@ -228,6 +258,7 @@ def test_the_page_can_be_sent_without_that_cover(
 
     assert NewsPage.objects.get().title == "Trip"
     assert not PhotoUpload.objects.exists()
+    assert not _held_files()
 
 
 def test_an_animated_cover_is_kept_whole(client, news_url, active_member):

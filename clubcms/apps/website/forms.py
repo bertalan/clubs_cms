@@ -13,6 +13,7 @@ from apps.core.held_photos import (
     HeldPhoto,
     HeldPhotosInput,
     clean_or_reduce,
+    hold_for,
     undecided_error,
 )
 from apps.core.images import PHOTO_MIME_TYPES, read_position, validate_photo
@@ -144,6 +145,7 @@ class PhotoUploadForm(forms.Form):
     def __init__(self, *args, request=None, **kwargs):
         super().__init__(*args, **kwargs)
         if request is not None:
+            hold_for(self, request.user)
             self.fields["event"].queryset = visible_pages(
                 EventDetailPage.objects.order_by("-start_date"), request
             )
@@ -189,8 +191,9 @@ class PhotoUploadForm(forms.Form):
         positions = [read_position(f) if keep_position else None for f in photos]
         cleaned = [clean_or_reduce(f) for f in photos]
         if any(loss for _file, loss in cleaned):
-            self.fields["photos"].widget.held = [
-                HeldPhoto.store(file, photo.name, loss, position)
+            widget = self.fields["photos"].widget
+            widget.held = [
+                HeldPhoto.store(file, photo.name, loss, position, widget.owner)
                 for photo, (file, loss), position in zip(photos, cleaned, positions)
             ]
             raise undecided_error()

@@ -4,7 +4,9 @@ Photos that wait for the answer of the person who sends them.
 A photo that can only be used with a loss is never published without asking. A
 browser does not send a file twice by itself, so the site keeps what it would use,
 already without metadata, in the private storage. The page holds a signed
-reference to it and works without JavaScript. A daily job deletes the old files.
+reference to it, only for that person, and works without JavaScript. The file is
+deleted when it is refused, replaced or used: for the last one, whoever saves a form
+calls ``delete_used``. A daily job deletes the files without an answer.
 """
 
 from dataclasses import dataclass
@@ -49,25 +51,32 @@ class HeldPhoto:
     loss: str = ""  # a key of LOSSES, or "" if nothing is lost
     position: tuple | None = None  # only if the person asked to keep it
     choice: str = ""
+    owner: int | None = None  # the user who sent it
 
     @classmethod
-    def store(cls, photo, name, loss="", position=None):
+    def store(cls, photo, name, loss="", position=None, owner=None):
         path = PrivateMediaStorage().save(f"{FOLDER}/{photo.name}", photo)
-        return cls(path, name, loss, position)
+        return cls(path, name, loss, position, owner=owner)
 
     @classmethod
-    def from_token(cls, token, choice=""):
+    def from_token(cls, token, choice="", owner=None):
         try:
-            path, name, loss, position = signing.loads(token, salt=SALT, max_age=MAX_AGE)
-        except signing.BadSignature:  # changed, or too old
+            path, name, loss, position, sender = signing.loads(
+                token, salt=SALT, max_age=MAX_AGE
+            )
+        except (signing.BadSignature, ValueError):  # changed, too old, or an old version
+            return cls("", "", choice=choice)
+        if sender != owner:
             return cls("", "", choice=choice)
         position = position and tuple(Decimal(value) for value in position)
-        return cls(path, name, loss, position, choice)
+        return cls(path, name, loss, position, choice, owner)
 
     @property
     def token(self):
         position = self.position and [str(value) for value in self.position]
-        return signing.dumps([self.path, self.name, self.loss, position], salt=SALT)
+        return signing.dumps(
+            [self.path, self.name, self.loss, position, self.owner], salt=SALT
+        )
 
     @property
     def notice(self):
@@ -84,6 +93,24 @@ class HeldPhoto:
                 _("The file is no longer on hold. Choose it again."), code="expired"
             ) from None
         return File(photo.file, name=name or Path(self.path).name)
+
+    def delete(self):
+        if self.path:
+            PrivateMediaStorage().delete(self.path)
+
+
+def hold_for(form, user):
+    """Bind to *user* the photos that this form puts on hold, or takes back."""
+    for field in form.fields.values():
+        if isinstance(field.widget, HeldPhotosInput):
+            field.widget.owner = user.pk if user else None
+
+
+def delete_used(form):
+    """To call after the photos of a valid form are stored in their place."""
+    for field in form.fields.values():
+        for photo in getattr(field.widget, "held", ()):
+            photo.delete()
 
 
 def clean_or_reduce(photo):
@@ -109,19 +136,31 @@ class HeldPhotosInput(forms.FileInput):
     """A file input that also shows the photos on hold, with a question for each."""
 
     held = ()
+    owner = None
 
     def value_from_datadict(self, data, files, name):
-        """Return the new files, or else the photos on hold with the answers."""
+        """
+        Return the new files, or else the photos on hold with the answers.
+
+        The files on hold that are refused or replaced are deleted here: nobody can ask
+        for them again, whatever happens to the rest of the form.
+        """
         value = super().value_from_datadict(data, files, name)
-        if value or not hasattr(data, "getlist"):
+        if not hasattr(data, "getlist"):
             return value
         tokens = data.getlist(f"{name}-held")
         if not tokens:
             return value
-        self.held = [
-            HeldPhoto.from_token(token, data.get(f"{name}-choice-{number}", ""))
+        held = [
+            HeldPhoto.from_token(token, data.get(f"{name}-choice-{number}", ""), self.owner)
             for number, token in enumerate(tokens)
         ]
+        for photo in held:
+            if value or photo.choice == STOP:
+                photo.delete()
+        if value:
+            return value
+        self.held = held
         return self.held if self.allow_multiple_selected else self.held[0]
 
     def use_required_attribute(self, initial):
@@ -130,7 +169,7 @@ class HeldPhotosInput(forms.FileInput):
     def render(self, name, value, attrs=None, renderer=None):
         html = super().render(name, value, attrs, renderer)
         # Without a path the reference was not valid: there is nothing to show.
-        held = [photo for photo in self.held if photo.path]
+        held = [photo for photo in self.held if photo.path and photo.choice != STOP]
         if not held:
             return html
         context = {
@@ -164,7 +203,9 @@ class HoldPhotoMixin:
         cleaned, loss = clean_or_reduce(photo)
         if not loss:
             return cleaned
-        self.widget.held = [HeldPhoto.store(cleaned, photo.name, loss)]
+        self.widget.held = [
+            HeldPhoto.store(cleaned, photo.name, loss, owner=self.widget.owner)
+        ]
         raise undecided_error()
 
 

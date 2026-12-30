@@ -772,6 +772,8 @@ class ContributionsPage(RoutablePageMixin, Page):
         self, request, form, page_type, type_info, PageModel, ParentModel,
     ):
         """Build the correct page model instance and save as draft."""
+        from apps.core.held_photos import delete_used
+
         data = form.cleaned_data
 
         if page_type == "story":
@@ -846,6 +848,7 @@ class ContributionsPage(RoutablePageMixin, Page):
                     uploaded_by=request.user,
                     page=instance,
                 )
+        delete_used(form)
         messages.success(
             request,
             _("Your submission has been received and is awaiting moderation."),
