@@ -89,6 +89,7 @@ What stays and what goes:
 | Portrait | Deleted, unless it is used elsewhere or staff put it in a collection |
 | Published articles and approved photos | They stay on the site, without the author |
 | Newsletter subscription | It stays: it is a choice of its own, and each email has a link to unsubscribe |
+| History in the two admins | The entries about the account are deleted. The ones about its comments, requests and the like stay without their title, which names the person |
 | Backups | A copy made before keeps the data until it is deleted |
 
 ## The card

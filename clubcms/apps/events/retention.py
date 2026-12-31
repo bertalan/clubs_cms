@@ -16,7 +16,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.core.retention import add_months, log_of
+from apps.core.retention import add_months, forget_titles
 from apps.events.models import EventRegistration
 
 logger = logging.getLogger(__name__)
@@ -81,6 +81,6 @@ def forget_people(registrations):
     rows = EventRegistration.objects.filter(
         pk__in=list(registrations.values_list("pk", flat=True))
     )
-    log_of(rows).update(label="")
+    forget_titles(rows)
     rows.exclude(FOR_THE_ACCOUNTS).delete()
     rows.update(user=None, passenger_member=None, **dict.fromkeys(PERSON_FIELDS, ""))

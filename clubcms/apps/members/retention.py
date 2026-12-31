@@ -19,7 +19,7 @@ from time import monotonic
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import CASCADE, Exists, OuterRef
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -29,7 +29,7 @@ from django.utils.translation import override
 from django_q.tasks import async_task
 from wagtail.models import Site
 
-from apps.core.retention import add_months, log_of
+from apps.core.retention import LOGS, add_months, forget_names, forget_titles, log_of
 from apps.events.models import EventRegistration
 from apps.events.retention import PASSENGER_FIELDS, forget_people
 from apps.members.models import ClubUser, MembersAreaPage, MembershipRequest
@@ -273,25 +273,44 @@ def _delete(planned, today):
 
 def _erase(member):
     """Delete the account. The database deletes what belongs to it, except what is here."""
+    _forget_in_the_logs(member)
     forget_people(EventRegistration.objects.filter(user=member))
-    requests = MembershipRequest.objects.filter(user=member)
-    asked_for_help = AidRequest.objects.filter(requester_user=member)
-    for rows in (requests, asked_for_help):
-        # The admin log keeps the name of the person in the title of each row.
-        log_of(rows).update(label="")
-    log_of(ClubUser.objects.filter(pk=member.pk)).delete()
     # The accounts of the club need them.
-    requests.filter(status="approved").update(user=None, notes="", admin_notes="")
+    MembershipRequest.objects.filter(user=member, status="approved").update(
+        user=None, notes="", admin_notes=""
+    )
 
     # Written by somebody else, or sent to somebody else.
     EventRegistration.objects.filter(passenger_member=member).update(
         **dict.fromkeys(PASSENGER_FIELDS, "")
     )
-    asked_for_help.delete()
+    AidRequest.objects.filter(requester_user=member).delete()
 
     # The portrait, unless the site shows it elsewhere or staff put it in a collection.
     photo = member.photo
     is_only_here = photo and not other_uses(photo, member)
     member.delete()
     if is_only_here:
+        forget_titles(type(photo).objects.filter(pk=photo.pk))
         photo.delete()
+
+
+def _forget_in_the_logs(member):
+    """
+    The admins log the title of every row that staff changed, and the title of what belongs
+    to a person almost always names the person: "Comment by Ada R.".
+    """
+    names = {member.username, member.email, member.display_name, member.get_full_name()}
+    if member.first_name:
+        names.add(str(member))
+        # As it was before the person chose a display name.
+        names.add(str(ClubUser(first_name=member.first_name, last_name=member.last_name)))
+    names.discard("")
+    for relation in ClubUser._meta.related_objects:
+        model = relation.related_model
+        # Not what the person approved or wrote as staff: those rows are not about them.
+        if relation.on_delete is CASCADE or model is AidRequest:
+            forget_titles(model._base_manager.filter(**{relation.field.name: member}))
+            forget_names(model, names)
+    for log, _title in LOGS:
+        log_of(ClubUser.objects.filter(pk=member.pk), log).delete()
