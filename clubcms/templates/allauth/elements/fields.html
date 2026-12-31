@@ -1,0 +1,21 @@
+{# The fields as on the login page. The ids of the help and of the errors are those that Django writes in aria-describedby #}
+{% with form=attrs.form %}
+{% include "includes/form_errors.html" %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% for field in form.visible_fields %}
+<div class="form-group{% if field.errors %} has-error{% endif %}">
+    <label for="{{ field.id_for_label }}">
+        {{ field.label }}
+        {% if field.field.required %}<span class="required" aria-hidden="true">*</span>{% endif %}
+    </label>
+    {{ field }}
+    {% if field.help_text %}
+    {# A div: the help of a new password is a list #}
+    <div class="form-help-text" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>
+    {% endif %}
+    {% if field.errors %}
+    <span class="form-error" id="{{ field.auto_id }}_error">{{ field.errors|join:" " }}</span>
+    {% endif %}
+</div>
+{% endfor %}
+{% endwith %}

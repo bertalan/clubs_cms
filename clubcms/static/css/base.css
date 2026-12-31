@@ -4414,7 +4414,7 @@ input[type="file"] {
   gap: 0.5rem;
 }
 
-.form-check input[type="checkbox"] {
+.form-check input:is([type="checkbox"], [type="radio"]) {
   width: 20px;
   height: 20px;
   margin-top: 0.15rem;
@@ -4767,23 +4767,6 @@ input[type="file"] {
   padding: 2rem;
   box-shadow: 0 2px 8px rgba(0,0,0,0.06);
 }
-
-/* Fallback for allauth pages that pass through the layout chain
-   without an explicit .auth-container wrapper (e.g. password_reset_done,
-   account_inactive). body.page-auth is set by allauth/layouts/base.html. */
-.page-auth #main-content:not(:has(.auth-container)) {
-  max-width: 480px;
-  margin: 3rem auto;
-  padding: 2rem;
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, rgba(0,0,0,0.08));
-  border-radius: var(--radius-md, 8px);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-}
-.page-auth #main-content:not(:has(.auth-container)) h1 {
-  font-size: 1.5rem;
-  margin-bottom: 0.5rem;
-}
 .auth-card h1 {
   font-size: 1.5rem;
   margin-bottom: 0.5rem;
@@ -4800,8 +4783,37 @@ input[type="file"] {
   color: var(--color-text-muted, #666);
 }
 .auth-switch a {
+  display: inline-block;
+  line-height: 1.5rem; /* room for a finger */
   color: var(--color-primary-ink);
   font-weight: 600;
+}
+.auth-heading {
+  margin: 2rem 0 1rem;
+  font-size: 1.125rem;
+}
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.auth-card hr {
+  margin-top: 1.5rem;
+}
+.auth-card .form-help-text a {
+  display: inline-block;
+  line-height: 1.5rem;
+  text-decoration: underline;
+}
+/* The rules for a new password */
+.auth-card .form-help-text ul {
+  padding-left: 1.125rem;
+  list-style: disc;
+}
+/* An address is one long word */
+.auth-card .form-check label {
+  overflow-wrap: anywhere;
 }
 
 /* Signup CTA box on login page */
@@ -8597,6 +8609,7 @@ main .page-payment .container {
    Two-step verification (templates/mfa/)
    Text and lines take the colors of the card around them, in every theme.
    -------------------------------------------------------------------------- */
+.auth-subtitle a,
 .two-step a:not(.btn) {
   color: inherit;
   text-decoration: underline;
