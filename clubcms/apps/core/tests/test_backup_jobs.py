@@ -16,6 +16,7 @@ from apps.core.backups import alerts, engine, installation, jobs, places, recove
 from apps.core.backups.destinations import s3
 from apps.core.backups.models import BackupRun, BackupSettings, Destination
 from apps.core.backups.problems import BackupError, Problem
+from apps.core.backups.store import backups_folder
 from apps.core.schedules import JOBS
 from apps.core.tests.backup_fixtures import (  # noqa: F401
     FILES, RECOVERY_KEY, out_of_reach, quick_dump, service, site,
@@ -106,6 +107,10 @@ def test_a_job_delivered_twice_works_once():
 
 def test_nothing_starts_while_another_process_works():
     run = jobs.start()
+    half = "copies/20260101T000000Z-abcdef/database.dump"
+    places.local_store().put(half, [b"half"], 4)
+    work = backups_folder() / f"work-{installation.name()}-abc"
+    work.mkdir()
     options = connection.get_connection_params()
     names = ("host", "port", "user", "password", "dbname")
     with psycopg.connect(**{name: options[name] for name in names}, autocommit=True) as other:
@@ -113,6 +118,7 @@ def test_nothing_starts_while_another_process_works():
 
         assert jobs.run(run.pk) == "nothing to do"
         assert jobs.check() == "nothing to do"
+        assert half in places.local_store().sizes() and work.exists()  # of the other one
         BackupRun.objects.all().delete()
         with pytest.raises(jobs.AlreadyRunning):
             jobs.start()

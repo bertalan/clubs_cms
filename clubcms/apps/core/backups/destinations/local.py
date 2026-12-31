@@ -111,12 +111,17 @@ class LocalFolder(Destination):
                     break
                 folder.rmdir()
 
-    def clean(self):
-        """Remove what a run that was killed left behind. Only while nobody else writes."""
+    def clean(self, mine, before):
+        """
+        Remove what runs that were killed left behind. Only while nobody else writes in the
+        folder ``mine``. In the others somebody may, so there only what has not changed since
+        ``before``.
+        """
         with disk_errors():
             for path in self.folder.rglob(f"*{PARTIAL}"):
                 with suppress(OSError):
-                    path.unlink()
+                    if path.is_relative_to(self.folder / mine) or path.stat().st_mtime < before:
+                        path.unlink()
 
     def room(self):
         return room(self._disk(), self.reserve)

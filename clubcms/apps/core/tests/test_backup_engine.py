@@ -6,11 +6,14 @@ import os
 import shutil
 import socket
 import stat
+import time
 from collections import namedtuple
 
 import pytest
 
-from apps.core.backups import cleaning, database, engine, files, recovery_key
+from apps.core.backups import (
+    cleaning, database, engine, files, installation, jobs, places, recovery_key,
+)
 from apps.core.backups.deadline import Deadline
 from apps.core.backups.destinations.local import LocalFolder
 from apps.core.backups.problems import BackupError, Problem
@@ -276,14 +279,88 @@ def test_a_copy_that_takes_too_long_stops(cloud):  # noqa: F811
     assert work_folders() == []
 
 
+def leave(path, hours=0):
+    """What a run leaves when it is killed, so many hours ago."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"personal data")
+    for changed in (path, path.parent):
+        os.utime(changed, times=(time.time() - hours * 3600,) * 2)
+    return path
+
+
 def test_a_work_folder_left_by_a_killed_run_goes_away():
-    (backups_folder() / "work-old").mkdir()
-    (backups_folder() / "work-old" / "database.dump").write_bytes(b"personal data")
+    leave(backups_folder() / f"work-{installation.name()}-abc" / "database.dump")
 
     with engine.alone() as mine:
         assert mine
         assert work_folders() == []
     assert (backups_folder() / "demo_reload_20260101_000000.sql.gz").exists()
+
+
+@pytest.mark.parametrize("hours", [0, 11, 13])
+def test_the_work_of_another_installation_stays_until_it_is_surely_over(hours):
+    """Two sites can share the folder, and each one sees only its own lock."""
+    other = "site-0123456789ab"
+    left = [
+        leave(backups_folder() / f"work-{other}-abc/database.dump", hours),
+        leave(backups_folder() / "work-abc/database.dump", hours),  # of an earlier version
+        *(
+            leave(place.folder / other / "copies/20260101T000000Z-abcdef/database.dump.1.partial", hours)
+            for place in places.folders_of_this_server()
+        ),
+    ]
+
+    with engine.alone():
+        pass
+
+    assert [path.exists() for path in left] == [hours < 12] * 4
+    assert engine.SURELY_OVER > jobs.JOB_SECONDS
+
+
+def test_a_work_folder_says_whose_it_is():
+    with engine.work_folder() as folder:
+        assert folder.name.startswith(f"work-{installation.name()}-")
+
+
+def killed_every_night(store, monkeypatch, nights):  # noqa: F811
+    """Each run sends the database, and dies before it can clean up."""
+    def die(*args):
+        raise SystemExit
+
+    with monkeypatch.context() as patch:
+        patch.setattr(engine, "_discard", lambda *args: None)
+        patch.setattr(engine, "wrong_sizes", die)
+        for night in nights:
+            patch.setattr(engine, "new_copy_id", lambda: f"202601{night:02}T000000Z-abcdef")  # noqa: B023
+            with pytest.raises(SystemExit):
+                make(store)
+
+
+def test_a_run_killed_every_night_leaves_one_half_copy_and_not_one_a_night(store, monkeypatch):  # noqa: F811
+    good = make(store).manifest.copy_id
+    other = Store(store.destination, "site-0123456789ab", store.key)
+    other.put("copies/20260101T000000Z-abcdef/database.dump", [b"half"], 4)
+
+    killed_every_night(store, monkeypatch, range(1, 5))
+
+    assert set(store.sizes("copies/")) == {
+        store.manifest_name(good), store.database_name(good),
+        "copies/20260104T000000Z-abcdef/database.dump",
+    }
+    assert engine.check_copy(store, good) == set()
+    assert other.sizes()  # another installation can be at work now
+
+
+def test_a_half_copy_that_stays_does_not_stop_the_next_one(store, monkeypatch):  # noqa: F811
+    killed_every_night(store, monkeypatch, [1])
+
+    def refuse(name):
+        raise BackupError(Problem.NOT_ALLOWED)
+
+    monkeypatch.setattr(store, "delete", refuse)
+
+    copy_id = make(store).manifest.copy_id
+    assert store.copies() == [copy_id]
 
 
 def test_a_file_that_goes_away_during_the_copy_is_left_out(local, monkeypatch):  # noqa: F811

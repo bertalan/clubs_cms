@@ -48,6 +48,19 @@ def delete_old(store, current, keep, damaged=(), protected=()):
     return old
 
 
+def delete_halves(store, sizes):
+    """
+    Delete the databases without a list, which runs that were killed left there.
+
+    ``delete_old`` comes only after a good copy. Without this, a server that stops every run
+    would keep one more database each night. The files stay, because the next copy needs them.
+    """
+    for name in sizes:
+        copy, _slash, part = name.rpartition("/")
+        if part == "database.dump" and f"{copy}/manifest.json" not in sizes:
+            store.delete(name)
+
+
 def delete_all(destination, installation, key_name=""):
     """Delete what an installation made with an earlier key, or without one. First the lists."""
     folder = folder_name(installation, key_name)
