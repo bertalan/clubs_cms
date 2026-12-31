@@ -23,6 +23,7 @@ from apps.core.http import get_client_ip
 from apps.website.functions import NEWSLETTER, is_on
 from apps.website.models.jobs import LastRun
 from apps.website.models.newsletter import KEEP_DAYS, NewsletterSubscription
+from apps.website.models.settings import club_name
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +59,7 @@ def ask_to_confirm(request, email, categories):
         if subscription.confirmed_at is None:
             subscription.confirm_by = timezone.now() + timedelta(days=KEEP_DAYS)
             subscription.save(update_fields=["confirm_by"])
-    return _send_link(subscription, categories)
+    return _send_link(request, subscription, categories)
 
 
 def _locked(request, email):
@@ -127,9 +128,9 @@ def unsubscribe_account(user):
         NewsletterSubscription.unsubscribe(email__iexact=user.email)
 
 
-def _send_link(subscription, categories):
+def _send_link(request, subscription, categories):
     """Sent now and not through the queue, so the visitor knows about a failure."""
-    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS")
+    site_name = club_name(request)
     message = EmailMessage(
         subject=_("Confirm your subscription to the newsletter of %(site)s")
         % {"site": site_name},

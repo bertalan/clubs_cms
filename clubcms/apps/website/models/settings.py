@@ -21,6 +21,7 @@ from wagtail.admin.panels import (
 )
 from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from wagtail.fields import RichTextField
+from wagtail.models import Site
 
 from apps.core.secret_field import SecretField, is_unreadable
 from apps.core.theming.colour import check_typed_colours
@@ -44,6 +45,18 @@ MAP_ROUTING_CHOICES = [
     ("google", _("Google Maps")),
     ("mapbox", _("Mapbox")),
 ]
+
+
+def club_name(request=None):
+    """
+    The name that people read in the emails. The jobs of the worker have no request: then
+    the default site decides.
+    """
+    if request:
+        site = Site.find_for_request(request)
+    else:
+        site = Site.objects.filter(is_default_site=True).first()
+    return (SiteSettings.for_site(site) if site else SiteSettings()).resolved_site_name
 
 
 class SiteSettingsForm(WagtailAdminModelForm):

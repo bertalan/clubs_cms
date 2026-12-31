@@ -14,6 +14,8 @@ from allauth.mfa.adapter import get_adapter as get_mfa_adapter
 from allauth.mfa.models import Authenticator
 from allauth.mfa.utils import is_mfa_enabled
 from cryptography.fernet import InvalidToken
+from django.contrib.sites.models import Site
+from django.contrib.sites.shortcuts import get_current_site
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
@@ -83,6 +85,20 @@ class AccountAdapter(DefaultAccountAdapter):
             # The passkey first, then the recovery codes.
             methods.reverse()
         return methods
+
+    def format_email_subject(self, subject):
+        return f"[{get_mfa_adapter()._get_site_name()}] {subject}"
+
+    def send_mail(self, template_prefix, email, context):
+        """
+        The templates of allauth read the name of the club in ``current_site``, a table of
+        Django that no page of the admin shows.
+        """
+        site = Site(
+            domain=get_current_site(self.request).domain,
+            name=get_mfa_adapter()._get_site_name(),
+        )
+        super().send_mail(template_prefix, email, {"current_site": site, **context})
 
     def send_notification_mail(self, template_prefix, user, context=None, email=None):
         """

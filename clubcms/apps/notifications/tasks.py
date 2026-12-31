@@ -19,6 +19,8 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext, gettext_noop, override
 from django_q.tasks import async_task
 
+from apps.website.models.settings import club_name
+
 from .models import STAFF_TASK, NotificationQueue, PushSubscription
 from .services import (
     build_digest_html,
@@ -238,9 +240,8 @@ def _digest_email(user, notifications, subject, connection):
     with override(get_email_language(user)):
         html_body = build_digest_html(user, notifications)
         subject = gettext(subject).format(date=date_format(timezone.localdate()))
-    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS")
     msg = EmailMultiAlternatives(
-        subject=f"[{site_name}] {subject}",
+        subject=f"[{club_name()}] {subject}",
         body="\n".join(f"- {n.title}: {n.body}" for n in notifications),
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[user.email],

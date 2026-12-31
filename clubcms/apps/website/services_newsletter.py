@@ -26,6 +26,7 @@ from apps.website.models.newsletter import (
     NewsletterSubscription,
     SentNewsletter,
 )
+from apps.website.models.settings import club_name
 
 logger = logging.getLogger(__name__)
 
@@ -214,7 +215,7 @@ def _prepare_email(newsletter):
         "context": {
             "subject": newsletter.subject,
             "body_html": render_newsletter_body_html(newsletter, base_url=base_url),
-            "site_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
+            "site_name": club_name(),
             "base_url": base_url,
         },
     }

@@ -25,6 +25,7 @@ from apps.mutual_aid.models import MutualAidPage
 from apps.notifications.services import get_email_language
 from apps.website.functions import MUTUAL_AID, is_on
 from apps.website.models import SiteSettings
+from apps.website.models.settings import club_name
 from apps.website.services_contact import mail_errors_logged
 
 logger = logging.getLogger(__name__)
@@ -102,7 +103,7 @@ def _email_for(helper, page, club_email, connection):
         body = render_to_string(
             "mutual_aid/emails/open_requests_question.txt",
             {
-                "site_name": settings.WAGTAIL_SITE_NAME,
+                "site_name": club_name(),
                 "link": page.full_url + page.reverse_subpage("open_requests"),
             },
         )
