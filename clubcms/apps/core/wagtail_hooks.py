@@ -11,7 +11,7 @@ from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.templatetags.static import static
 from django.urls import path, reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
@@ -291,12 +291,27 @@ def admin_iconpicker_css():
 
 @hooks.register("insert_global_admin_js")
 def admin_iconpicker_js():
+    texts = {
+        "choose": gettext("Choose icon"),
+        "clear": gettext("Clear icon"),
+        "search": gettext("Search icons…"),
+        "empty": gettext("No icons found"),
+        "transport": gettext("Transport"),
+        "events": gettext("Events"),
+        "people": gettext("People"),
+        "social": gettext("Social"),
+        "location": gettext("Location"),
+        "food": gettext("Food & Drink"),
+        "aid": gettext("Aid & Medical"),
+        "tools": gettext("Tools"),
+        "media": gettext("Media"),
+        "commerce": gettext("Commerce"),
+        "weather": gettext("Weather"),
+        "objects": gettext("Objects"),
+        "outlined": gettext("Outlined"),
+    }
     return format_html(
-        '<script src="{src}" data-msg-choose="{choose}" data-msg-clear="{clear}"'
-        ' data-msg-search="{search}" data-msg-empty="{empty}"></script>',
-        src=static("js/admin_iconpicker.js"),
-        choose=gettext("Choose icon"),
-        clear=gettext("Clear icon"),
-        search=gettext("Search icons…"),
-        empty=gettext("No icons found"),
+        '<script src="{}"{}></script>',
+        static("js/admin_iconpicker.js"),
+        format_html_join("", ' data-msg-{}="{}"', texts.items()),
     )

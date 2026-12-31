@@ -70,7 +70,7 @@
                         {% endif %}
                         <div class="album-card__content">
                             <h2 class="album-card__title">{{ collection.name }}</h2>
-                            <span class="album-card__count">{{ collection.image_count }} photo{{ collection.image_count|pluralize }}</span>
+                            <span class="album-card__count">{% blocktrans count count=collection.image_count %}{{ count }} photo{% plural %}{{ count }} photos{% endblocktrans %}</span>
                         </div>
                     </a>
                 </article>

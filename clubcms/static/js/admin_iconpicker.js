@@ -15,28 +15,28 @@
 
   /* ── Categorized FA 6 icon set (curated for club/event/social context) ── */
   var CATEGORIES = [
-    { label: 'Transport', icons: [
+    { label: messages.msgTransport, icons: [
       'fa-solid fa-motorcycle', 'fa-solid fa-car', 'fa-solid fa-car-side',
       'fa-solid fa-van-shuttle', 'fa-solid fa-truck', 'fa-solid fa-bicycle',
       'fa-solid fa-bus', 'fa-solid fa-plane', 'fa-solid fa-ship',
       'fa-solid fa-helicopter', 'fa-solid fa-gas-pump', 'fa-solid fa-road',
       'fa-solid fa-route', 'fa-solid fa-gauge-high', 'fa-solid fa-trailer',
     ]},
-    { label: 'Events', icons: [
+    { label: messages.msgEvents, icons: [
       'fa-solid fa-calendar', 'fa-solid fa-calendar-days', 'fa-solid fa-calendar-check',
       'fa-solid fa-clock', 'fa-solid fa-trophy', 'fa-solid fa-medal',
       'fa-solid fa-award', 'fa-solid fa-flag', 'fa-solid fa-flag-checkered',
       'fa-solid fa-champagne-glasses', 'fa-solid fa-cake-candles',
       'fa-solid fa-gift', 'fa-solid fa-ticket', 'fa-solid fa-star',
     ]},
-    { label: 'People', icons: [
+    { label: messages.msgPeople, icons: [
       'fa-solid fa-users', 'fa-solid fa-user', 'fa-solid fa-user-group',
       'fa-solid fa-people-group', 'fa-solid fa-handshake',
       'fa-solid fa-comments', 'fa-solid fa-comment', 'fa-solid fa-envelope',
       'fa-solid fa-phone', 'fa-solid fa-share-nodes', 'fa-solid fa-bullhorn',
       'fa-solid fa-bell', 'fa-solid fa-at', 'fa-solid fa-hashtag',
     ]},
-    { label: 'Social', icons: [
+    { label: messages.msgSocial, icons: [
       'fa-brands fa-facebook', 'fa-brands fa-instagram', 'fa-brands fa-x-twitter',
       'fa-brands fa-youtube', 'fa-brands fa-tiktok', 'fa-brands fa-whatsapp',
       'fa-brands fa-telegram', 'fa-brands fa-linkedin', 'fa-brands fa-discord',
@@ -44,46 +44,46 @@
       'fa-brands fa-pinterest', 'fa-brands fa-reddit', 'fa-brands fa-threads',
       'fa-brands fa-mastodon', 'fa-brands fa-spotify',
     ]},
-    { label: 'Location', icons: [
+    { label: messages.msgLocation, icons: [
       'fa-solid fa-location-dot', 'fa-solid fa-map', 'fa-solid fa-map-pin',
       'fa-solid fa-map-location-dot', 'fa-solid fa-compass',
       'fa-solid fa-mountain', 'fa-solid fa-mountain-sun', 'fa-solid fa-tree',
       'fa-solid fa-earth-europe', 'fa-solid fa-globe',
     ]},
-    { label: 'Food & Drink', icons: [
+    { label: messages.msgFood, icons: [
       'fa-solid fa-utensils', 'fa-solid fa-mug-hot', 'fa-solid fa-wine-glass',
       'fa-solid fa-beer-mug-empty', 'fa-solid fa-pizza-slice',
       'fa-solid fa-burger', 'fa-solid fa-ice-cream',
     ]},
-    { label: 'Aid & Medical', icons: [
+    { label: messages.msgAid, icons: [
       'fa-solid fa-hand-holding-heart', 'fa-solid fa-heart',
       'fa-solid fa-kit-medical', 'fa-solid fa-stethoscope',
       'fa-solid fa-bandage', 'fa-solid fa-suitcase-medical',
       'fa-solid fa-wheelchair', 'fa-solid fa-cross',
       'fa-solid fa-circle-plus', 'fa-solid fa-life-ring',
     ]},
-    { label: 'Tools', icons: [
+    { label: messages.msgTools, icons: [
       'fa-solid fa-wrench', 'fa-solid fa-screwdriver-wrench',
       'fa-solid fa-gears', 'fa-solid fa-gear', 'fa-solid fa-hammer',
       'fa-solid fa-toolbox', 'fa-solid fa-bolt',
     ]},
-    { label: 'Media', icons: [
+    { label: messages.msgMedia, icons: [
       'fa-solid fa-camera', 'fa-solid fa-image', 'fa-solid fa-images',
       'fa-solid fa-video', 'fa-solid fa-music', 'fa-solid fa-newspaper',
       'fa-solid fa-podcast', 'fa-solid fa-microphone',
       'fa-solid fa-photo-film', 'fa-solid fa-film',
     ]},
-    { label: 'Commerce', icons: [
+    { label: messages.msgCommerce, icons: [
       'fa-solid fa-shop', 'fa-solid fa-cart-shopping', 'fa-solid fa-tag',
       'fa-solid fa-tags', 'fa-solid fa-money-bill', 'fa-solid fa-credit-card',
       'fa-solid fa-euro-sign', 'fa-solid fa-receipt', 'fa-solid fa-barcode',
     ]},
-    { label: 'Weather', icons: [
+    { label: messages.msgWeather, icons: [
       'fa-solid fa-sun', 'fa-solid fa-cloud', 'fa-solid fa-cloud-sun',
       'fa-solid fa-umbrella', 'fa-solid fa-snowflake',
       'fa-solid fa-temperature-high', 'fa-solid fa-wind',
     ]},
-    { label: 'Objects', icons: [
+    { label: messages.msgObjects, icons: [
       'fa-solid fa-house', 'fa-solid fa-building', 'fa-solid fa-tent',
       'fa-solid fa-campground', 'fa-solid fa-fire',
       'fa-solid fa-shield', 'fa-solid fa-lock', 'fa-solid fa-key',
@@ -100,7 +100,7 @@
       'fa-solid fa-chevron-right', 'fa-solid fa-chevron-left',
       'fa-solid fa-angles-right', 'fa-solid fa-angles-left',
     ]},
-    { label: 'Outlined', icons: [
+    { label: messages.msgOutlined, icons: [
       'fa-regular fa-heart', 'fa-regular fa-star', 'fa-regular fa-bell',
       'fa-regular fa-calendar', 'fa-regular fa-clock', 'fa-regular fa-envelope',
       'fa-regular fa-comment', 'fa-regular fa-image', 'fa-regular fa-user',

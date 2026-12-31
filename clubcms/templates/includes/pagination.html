@@ -23,7 +23,7 @@
             </li>
             {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
             <li class="pagination__item">
-                <a href="?{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}{% if request.GET.tag %}tag={{ request.GET.tag }}&{% endif %}{% if request.GET.show %}show={{ request.GET.show }}&{% endif %}page={{ num }}" class="pagination__link" aria-label="Page {{ num }}">
+                <a href="?{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}{% if request.GET.tag %}tag={{ request.GET.tag }}&{% endif %}{% if request.GET.show %}show={{ request.GET.show }}&{% endif %}page={{ num }}" class="pagination__link" aria-label="{% blocktrans with number=num %}Page {{ number }}{% endblocktrans %}">
                     {{ num }}
                 </a>
             </li>
