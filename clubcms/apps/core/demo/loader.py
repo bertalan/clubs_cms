@@ -58,6 +58,7 @@ from apps.places.models import (
 )
 from apps.core.demo.photos import photo_path
 from apps.core.demo.schema import PRODUCT_TRANSLATION_KEYS, TRANSLATION_KEYS
+from apps.website import functions
 from apps.website.models import (
     AboutPage,
     AidSkill,
@@ -83,6 +84,7 @@ from apps.website.models import (
     PartnerCategory,
     PartnerIndexPage,
     PartnerPage,
+    PaymentSettings,
     PhotoTag,
     PressPage,
     PressRelease,
@@ -980,8 +982,19 @@ class DemoLoader:
         settings.youtube_url = s.get("youtube_url", "")
         settings.map_default_center = s.get("map_default_center", "")
         settings.map_default_zoom = int(s.get("map_default_zoom", "12"))
+        # The demo shows every function. On a new site they are off.
+        for function in functions.ALL:
+            setattr(settings, function, True)
         settings.save()
         self.stdout.write("  Updated SiteSettings")
+
+        # Online payments need keys, which are not part of the demo.
+        payments = PaymentSettings.for_site(site)
+        if payments.stripe_test_secret_key:
+            payments.stripe_test_enabled = True
+        if payments.paypal_test_secret:
+            payments.paypal_test_enabled = True
+        payments.save(update_fields=["stripe_test_enabled", "paypal_test_enabled"])
 
     # ---- images ----------------------------------------------------------
 
