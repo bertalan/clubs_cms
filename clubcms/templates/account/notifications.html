@@ -6,7 +6,8 @@
 {% block title %}{% trans "Notification Preferences" %} | {{ block.super }}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "Notification Preferences" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
 <section class="page-notification-prefs" aria-labelledby="notif-prefs-heading">
     <div class="container container--narrow">
         <header class="page-notification-prefs__header">

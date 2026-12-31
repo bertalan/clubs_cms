@@ -64,6 +64,7 @@ def expected(area, title):
         ("membership-requests/", "My Membership Requests"),
         ("membership-request/{product}/", "Request Membership"),
         ("request/{request}/", "Request Detail"),
+        ("notifications/preferences/", "Notification Preferences"),
         ("{profile}/", "Tom & Ada"),
     ],
 )
