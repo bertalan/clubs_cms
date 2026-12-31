@@ -141,6 +141,7 @@ def test_owner_of_an_unpublished_page_gets_403(client, url, owner, partner):
     "kind, value",
     [
         ("display_name", "bikerone"),
+        ("display_name", " secretfirst  Secretlast "),  # as the card says it
         ("city", " alessandria "),
         ("phone", "+390131555777"),
     ],
@@ -157,6 +158,19 @@ def test_success_shows_only_display_name_and_expiry(verify, member, kind, value)
     ]
     assert [text for text in hidden if text.lower() in html.lower()] == []
     assert "member_since" not in response.context
+
+
+@pytest.mark.parametrize("value", ["Secretfirst", "Secretlast", "secret_username", "CARD-777"])
+def test_a_part_of_the_name_is_not_enough(verify, member, value):
+    assert verify(kind="display_name", value=value).context["result"] == "failed"
+
+
+def test_a_member_without_names_has_no_name_to_match(verify, member):
+    member.first_name = member.last_name = member.display_name = ""
+    member.save()
+
+    for value in ("-", "CARD-777", "secret_username"):
+        assert verify(kind="display_name", value=value).context["result"] == "failed"
 
 
 def test_unknown_card_and_wrong_data_give_the_same_answer(verify, member):

@@ -20,6 +20,7 @@ from django.utils.html import strip_tags
 from django.utils.timezone import localtime
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.mail import with_email_note
 from apps.events.models import EventRegistration
 
 logger = logging.getLogger(__name__)
@@ -43,10 +44,10 @@ def on_registration_created(sender, instance, created, **kwargs):
         return
 
     if instance.status == "waitlist":
-        body = _(
+        body = with_email_note(_(
             "There are not enough places left for {event} on {date}: you are on the "
             "waiting list. We will write to you if a place becomes free."
-        )
+        ))
     else:
         body = _("You are registered for {event} on {date}.")
 

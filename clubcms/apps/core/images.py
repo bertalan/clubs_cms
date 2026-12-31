@@ -19,6 +19,7 @@ from filetype.types.image import Apng
 from PIL import ExifTags, Image, ImageOps
 
 from apps.core import image_metadata
+from apps.core.demo import uploads
 
 # 10 MB limit
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024
@@ -168,6 +169,9 @@ def clean_photo(uploaded_file, first_picture_only=False):
     the pixels, turned the right way up and within MAX_SIDE, and the ICC profile
     are written again.
 
+    On a demo site a visitor can only leave a small photo: see ``uploads``. Then an
+    AVIF or a GIF without movement is written again too, if it is large.
+
     Raises ValidationError if the file cannot be read or has too many pixels, and
     PictureLoss if it cannot be kept whole. In that case ``first_picture_only``
     returns its first picture, written again: only with the consent of the person
@@ -175,26 +179,88 @@ def clean_photo(uploaded_file, first_picture_only=False):
     """
     img_format, animated = _check_header(uploaded_file)
     extension = _FORMATS[img_format][1]
+    visit = uploads.current_visit()
     copied = animated or img_format in _COPIED_FORMATS
     if copied and not first_picture_only:
-        return _copy_without_metadata(uploaded_file, img_format, animated)
+        photo = _copy_without_metadata(uploaded_file, img_format, animated)
+        if not visit or _is_small_enough(photo):
+            return photo
+        if animated:
+            raise uploads.animation_too_large(uploaded_file.name)
     try:
         with Image.open(uploaded_file) as img:
+            size = img.size
+            max_side = MAX_SIDE_AVIF if img_format == "AVIF" else MAX_SIDE
             # First of all, because every other step needs memory for the pixels.
-            _shrink(img, MAX_SIDE_AVIF if img_format == "AVIF" else MAX_SIDE)
+            _shrink(img, uploads.photo_box(*size) if visit else (max_side, max_side))
+            is_smaller = img.size != size
             if copied:
                 img = img.copy()  # Pillow would write an animation again
             ImageOps.exif_transpose(img, in_place=True)
             icc_profile = img.info.get("icc_profile")
             # Pillow writes some of these values again, such as the JPEG comment.
             img.info = {k: v for k, v in img.info.items() if k == "transparency"}
-            # On disk, because a member can send 20 photos at a time.
-            photo = NamedTemporaryFile(suffix=extension)
-            img.save(photo, format=img_format, quality=90, icc_profile=icc_profile)
+            for number, (picture, quality) in enumerate(_attempts(img, img_format)):
+                photo = _new_file(extension)
+                picture.save(
+                    photo.file, format=img_format, quality=quality, icc_profile=icc_profile
+                )
+                if not visit or _is_small_enough(photo):
+                    break
+            else:
+                raise uploads.photo_still_too_large(uploaded_file.name)
+    except uploads.UploadRefused:
+        raise
     except Exception as exc:  # damaged files raise many different errors
         raise _format_error(uploaded_file) from exc
+    if visit and (is_smaller or number):
+        visit.has_smaller_photo = True
     photo.seek(0)
-    return File(photo, name=f"{secrets.token_hex(16)}{extension}")
+    return photo
+
+
+def _new_file(extension):
+    """
+    On disk, because a member can send 20 photos at a time. Not on a demo site, where
+    nothing of a visitor may stay on the disk when the process is killed.
+    """
+    file = io.BytesIO() if uploads.current_visit() else NamedTemporaryFile(suffix=extension)
+    return File(file, name=f"{secrets.token_hex(16)}{extension}")
+
+
+def _attempts(img, img_format):
+    """The picture as it is, then lighter and lighter: only a demo site goes on."""
+    yield img, 90
+    if img_format == "PNG":
+        colours = "RGBA" if img.has_transparency_data else "RGB"
+        yield img.convert(colours).quantize(), 90
+    elif img_format != "GIF":
+        yield from ((img, quality) for quality in (75, 55, 35))
+
+
+def _is_small_enough(photo):
+    with Image.open(photo) as img:
+        size = img.size
+    photo.seek(0)
+    return uploads.is_small_enough(photo, size)
+
+
+def make_smaller(file):
+    """For a demo site: return any other file than a large photo as it is."""
+    try:
+        with Image.open(file) as img:
+            if img.format not in _FORMATS or uploads.is_small_enough(file, img.size):
+                return file
+    except Exception:  # not a picture
+        return file
+    finally:
+        file.seek(0)
+    try:
+        return clean_photo(file)
+    except uploads.UploadRefused:
+        raise
+    except ValidationError as error:
+        raise uploads.photo_still_too_large(file.name) from error
 
 
 def _copy_without_metadata(uploaded_file, img_format, animated):
@@ -221,20 +287,19 @@ def _copy_without_metadata(uploaded_file, img_format, animated):
         raise PictureLoss(loss, uploaded_file.name) from exc
     finally:
         uploaded_file.seek(0)
-    extension = _FORMATS[img_format][1]
-    photo = NamedTemporaryFile(suffix=extension)
+    photo = _new_file(_FORMATS[img_format][1])
     photo.write(content)
     photo.seek(0)
-    return File(photo, name=f"{secrets.token_hex(16)}{extension}")
+    return photo
 
 
-def _shrink(img, max_side):
-    scale = max(img.size) / max_side
+def _shrink(img, box):
+    scale = max(img.width / box[0], img.height / box[1])
     if scale > 1:
         # For a JPEG: decode it at 1/2, 1/4 or 1/8, if that leaves at least 90% of
         # the wanted size. A photo 8160 pixels wide becomes 4080.
         img.draft(None, tuple(max(1, int(side / scale * 0.9)) for side in img.size))
-        img.thumbnail((max_side, max_side))
+        img.thumbnail(box)
 
 
 def clean_public_image(image):

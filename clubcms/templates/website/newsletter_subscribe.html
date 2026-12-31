@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailroutablepage_tags %}
 
 {% block title %}{% trans "Newsletter" %}{% endblock %}
 
@@ -13,7 +13,7 @@
         <header class="page-newsletter__header">
             <h1 class="page-newsletter__title">{% trans "Stay Updated" %}</h1>
             <div class="page-newsletter__intro">
-                <p>{% trans "Subscribe to our newsletter to receive the latest news, upcoming events, and club updates directly in your inbox." %}</p>
+                <p>{% trans "Subscribe to our newsletter to receive the latest news, upcoming events, and club updates directly in your inbox." %} {% email_note %}</p>
             </div>
         </header>
 

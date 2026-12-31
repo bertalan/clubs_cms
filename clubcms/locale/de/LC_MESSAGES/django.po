@@ -3115,43 +3115,11 @@ msgstr ""
 msgid "No membership card available."
 msgstr "Keine Mitgliedskarte verfügbar."
 
-#: apps/members/views.py:83
-msgid "MEMBERSHIP CARD"
-msgstr "MITGLIEDSKARTE"
-
-#: apps/members/views.py:101
-msgid "MEMBER SINCE"
-msgstr "MITGLIED SEIT"
-
-#: apps/members/views.py:102
-msgid "EXPIRES"
-msgstr "GÜLTIG BIS"
-
-#: apps/members/views.py:176
-msgid "Tel:"
-msgstr "Tel.:"
-
-#: apps/members/views.py:184
-msgid "This card remains property of the club. Present upon request."
-msgstr "Diese Karte bleibt Eigentum des Clubs. Bitte auf Verlangen vorzeigen."
-
 #: apps/members/views.py:199 templates/account/card.html:6
 #: templates/account/card.html:13 templates/account/directory_closed.html:20
 #: templates/includes/footer.html:110
 msgid "Membership Card"
 msgstr "Mitgliedskarte"
-
-#: apps/members/views.py:200
-msgid "Name:"
-msgstr "Name:"
-
-#: apps/members/views.py:201
-msgid "Card:"
-msgstr "Karte:"
-
-#: apps/members/views.py:204
-msgid "Expires:"
-msgstr "Gültig bis:"
 
 #: apps/members/views.py:247
 msgid "Barcode generation not available."
@@ -4674,14 +4642,6 @@ msgstr "Hat Vorrang vor dem externen Link."
 msgid "External link"
 msgstr "Externer Link"
 
-#: apps/website/blocks/content.py:72 apps/website/blocks/content.py:167
-#: apps/website/blocks/hero.py:71 apps/website/blocks/hero.py:176
-#: apps/website/blocks/hero.py:195 apps/website/blocks/hero.py:341
-msgid "Used only when no page is selected. Opens in a new tab."
-msgstr ""
-"Wird nur verwendet, wenn keine Seite ausgewählt ist. Öffnet sich in einem "
-"neuen Tab."
-
 #: apps/website/blocks/content.py:77
 msgid "Read more"
 msgstr "Weiterlesen"
@@ -5217,10 +5177,6 @@ msgstr "Erscheint als Aufzählung, ein Punkt pro Leistung."
 #: apps/website/blocks/content.py:887
 msgid "Choose plan"
 msgstr "Tarif wählen"
-
-#: apps/website/blocks/content.py:902
-msgid "Used only when no page is selected."
-msgstr "Wird nur verwendet, wenn keine Seite ausgewählt ist."
 
 #: apps/website/blocks/content.py:907
 msgid "Recommended plan"
@@ -6356,15 +6312,6 @@ msgstr "Hero-Bereich"
 msgid "Call-to-action buttons"
 msgstr "Handlungsaufforderungs-Schaltflächen"
 
-#: apps/website/models/pages.py:200
-msgid ""
-"A button appears only when its text is filled in. It opens the chosen page "
-"or, if no page is chosen, the external URL in a new tab."
-msgstr ""
-"Eine Schaltfläche erscheint nur, wenn ihr Text ausgefüllt ist. Sie öffnet "
-"die gewählte Seite oder, wenn keine Seite gewählt ist, die externe URL in "
-"einem neuen Tab."
-
 #: apps/website/models/pages.py:209
 msgid "Featured content"
 msgstr "Hervorgehobener Inhalt"
@@ -6916,14 +6863,6 @@ msgstr "Vom Moderator abgelehnt."
 msgid "Hero image"
 msgstr "Hero-Bild"
 
-#: apps/website/models/pages.py:2395
-msgid ""
-"Not shown on the contact page. Used only as the preview image when the page "
-"is shared on social media."
-msgstr ""
-"Erscheint nicht auf der Kontaktseite. Dient nur als Vorschaubild, wenn die "
-"Seite in sozialen Medien geteilt wird."
-
 #: apps/website/models/pages.py:2412
 msgid "Contact us"
 msgstr "Kontaktieren Sie uns"
@@ -6989,10 +6928,6 @@ msgstr "Wenn leer, lautet die Schaltfläche „Mehr erfahren“."
 #: apps/website/models/pages.py:2460
 msgid "Membership button link"
 msgstr "Link der Mitgliedschafts-Schaltfläche"
-
-#: apps/website/models/pages.py:2461
-msgid "Without a link, the box shows no button."
-msgstr "Ohne Link zeigt der Kasten keine Schaltfläche."
 
 #: apps/website/models/pages.py:2489
 msgid "Membership box"
@@ -8211,12 +8146,6 @@ msgstr "Verlinkte Seite"
 msgid "External URL"
 msgstr "Externe URL"
 
-#: apps/website/models/snippets.py:223
-msgid "Full address starting with https://. Used only when no page is chosen."
-msgstr ""
-"Vollständige Adresse, beginnend mit https://. Wird nur verwendet, wenn keine"
-" Seite gewählt ist."
-
 #: apps/website/models/snippets.py:227
 msgid "Open in new tab"
 msgstr "In neuem Tab öffnen"
@@ -8294,14 +8223,6 @@ msgstr "Fußzeile"
 #: apps/website/models/snippets.py:315
 msgid "footers"
 msgstr "Fußzeilen"
-
-#: apps/website/models/snippets.py:346
-msgid ""
-"Full address starting with https://. Used only when no page is chosen, and "
-"it opens in a new tab."
-msgstr ""
-"Vollständige Adresse, beginnend mit https://. Wird nur verwendet, wenn keine"
-" Seite gewählt ist, und öffnet sich in einem neuen Tab."
 
 #: apps/website/models/snippets.py:376
 msgid "Full profile address, for example https://www.instagram.com/yourclub."
@@ -9028,14 +8949,6 @@ msgstr "Details"
 msgid "Digital membership card"
 msgstr "Digitale Mitgliedskarte"
 
-#: templates/account/card.html:98
-msgid "QR Code for membership verification"
-msgstr "QR-Code zur Mitgliedschaftsverifizierung"
-
-#: templates/account/card.html:102
-msgid "Barcode for membership verification"
-msgstr "Barcode zur Mitgliedschaftsverifizierung"
-
 #: templates/account/card.html:108
 msgid "Card actions"
 msgstr "Kartenaktionen"
@@ -9054,7 +8967,7 @@ msgstr "QR-Code"
 
 #: templates/account/card.html:119
 msgid "Download barcode image"
-msgstr "Barcode als Bild herunterladen"
+msgstr "Strichcode als Bild herunterladen"
 
 #: templates/account/card.html:120
 msgid "Barcode"
@@ -10012,13 +9925,6 @@ msgstr "Jetzt erneut prüfen"
 msgid "Loaded: %(pages)s pages, %(members)s members, %(photos)s photos."
 msgstr "Geladen: %(pages)s Seiten, %(members)s Mitglieder, %(photos)s Fotos."
 
-#: templates/core/admin/reload_demo.html:35
-#, python-format
-msgid "%(missing)s photo could not be downloaded."
-msgid_plural "%(missing)s photos could not be downloaded."
-msgstr[0] "%(missing)s Foto konnte nicht heruntergeladen werden."
-msgstr[1] "%(missing)s Fotos konnten nicht heruntergeladen werden."
-
 #: templates/core/admin/reload_demo.html:41
 msgid "Copy of the database:"
 msgstr "Kopie der Datenbank:"
@@ -10030,35 +9936,6 @@ msgstr "Neuladen starten"
 #: templates/core/admin/reload_demo.html:52
 msgid "This replaces the whole site."
 msgstr "Dieser Vorgang ersetzt die gesamte Website."
-
-#: templates/core/admin/reload_demo.html:53
-msgid ""
-"Everything in the list below is deleted, also what you wrote yourself. Then "
-"the demo is loaded again, in English and Italian. Superusers keep their "
-"access."
-msgstr ""
-"Alles, was in der Liste unten steht, wird gelöscht, auch das, was Sie selbst"
-" geschrieben haben. Danach wird die Demo neu geladen, auf Englisch und "
-"Italienisch. Superuser behalten ihren Zugang."
-
-#: templates/core/admin/reload_demo.html:54
-msgid ""
-"The demo photos already on the site stay. Old images of membership cards, "
-"made by earlier versions of the software, are deleted."
-msgstr ""
-"Die Demofotos, die schon auf der Website sind, bleiben erhalten. Alte Bilder"
-" von Mitgliedskarten, die frühere Versionen der Software erstellt haben, "
-"werden gelöscht."
-
-#: templates/core/admin/reload_demo.html:55
-msgid ""
-"A copy of the database is saved first. If that fails, nothing is deleted. "
-"The copy does not contain the image files, so deleted images cannot be "
-"recovered."
-msgstr ""
-"Zuerst wird eine Kopie der Datenbank gespeichert. Schlägt das fehl, wird "
-"nichts gelöscht. Die Kopie enthält die Bilddateien nicht, gelöschte Bilder "
-"lassen sich also nicht wiederherstellen."
 
 #: templates/core/admin/reload_demo.html:59
 msgid "What will be deleted"
@@ -14037,6 +13914,678 @@ msgstr "Video anzeigen"
 #: templates/wagtailembeds/embed_frontend.html:9
 msgid "Show the content"
 msgstr "Inhalt anzeigen"
+
+#: apps/website/models/pages.py:2395
+msgid ""
+"Shown at the top of the page, cropped to 1200 x 500 pixels. Also used as the"
+" preview image when the page is shared on social media."
+msgstr ""
+"Erscheint oben auf der Seite, zugeschnitten auf 1200 x 500 Pixel. Dient auch"
+" als Vorschaubild, wenn die Seite in sozialen Medien geteilt wird."
+
+#: apps/core/demo/middleware.py:57
+#, python-format
+msgid "This text is too long. The limit is %(limit)s characters."
+msgstr "Dieser Text ist zu lang. Erlaubt sind %(limit)s Zeichen."
+
+#: apps/core/demo/middleware.py:62
+msgid "You sent many forms in a short time. Wait ten minutes."
+msgstr ""
+"Sie haben in kurzer Zeit viele Formulare gesendet. Warten Sie zehn Minuten."
+
+#: apps/core/demo/reload.py:361
+msgid ""
+"The demo site has new data, but some files that visitors sent are still on "
+"the disk of the server: the site could not delete them."
+msgstr ""
+"Die Demo-Website hat neue Daten, aber einige Dateien von Besuchern liegen "
+"noch auf der Festplatte des Servers: Die Website konnte sie nicht löschen."
+
+#: apps/core/demo/reload.py:365
+msgid ""
+"Every reload tries again. If this goes on, look at the log of the background"
+" worker and at the permissions of the media folders. You will not get this "
+"email again while the problem stays: see the home page of the admin."
+msgstr ""
+"Jedes Neuladen versucht es erneut. Wenn das so bleibt, sehen Sie im "
+"Protokoll des Hintergrund-Workers nach und prüfen Sie die Rechte der "
+"Medienordner. Solange das Problem besteht, erhalten Sie diese E-Mail nicht "
+"noch einmal: Den Stand zeigt die Startseite des Adminbereichs."
+
+#: apps/core/demo/reload.py:371
+msgid "The demo site could not delete some files"
+msgstr "Die Demo-Website konnte einige Dateien nicht löschen"
+
+#: apps/core/demo/uploads.py:59
+#, python-format
+msgid ""
+"This demo site made your photo smaller: it keeps at most %(size)s pixels."
+msgstr ""
+"Diese Demo-Website hat Ihr Foto verkleinert: Sie behält höchstens %(size)s "
+"Pixel."
+
+#: apps/core/demo/uploads.py:115
+msgid "Try again after the next reload of the demo."
+msgstr "Versuchen Sie es nach dem nächsten Neuladen der Demo erneut."
+
+#: apps/core/demo/uploads.py:118
+#, python-format
+msgid "Everything is deleted in %(minutes)d minute: try again then."
+msgid_plural "Everything is deleted in %(minutes)d minutes: try again then."
+msgstr[0] ""
+"In %(minutes)d Minute wird alles gelöscht: Versuchen Sie es dann erneut."
+msgstr[1] ""
+"In %(minutes)d Minuten wird alles gelöscht: Versuchen Sie es dann erneut."
+
+#: apps/core/demo/uploads.py:126
+#, python-format
+msgid ""
+"'%(name)s' is too large: on this demo site a photo can be up to %(max)d MB."
+msgstr ""
+"'%(name)s' ist zu groß: Auf dieser Demo-Website darf ein Foto höchstens "
+"%(max)d MB haben."
+
+#: apps/core/demo/uploads.py:130
+#, python-format
+msgid ""
+"'%(name)s' is too large: on this demo site a file that is not a photo can be"
+" up to %(max)d MB."
+msgstr ""
+"'%(name)s' ist zu groß: Auf dieser Demo-Website darf eine Datei, die kein "
+"Foto ist, höchstens %(max)d MB haben."
+
+#: apps/core/demo/uploads.py:139
+#, python-format
+msgid ""
+"'%(name)s' is too large, also after this site made it smaller. Choose "
+"another photo."
+msgstr ""
+"'%(name)s' ist zu groß, auch nachdem die Website das Foto verkleinert hat. "
+"Wählen Sie ein anderes Foto."
+
+#: apps/core/demo/uploads.py:148
+#, python-format
+msgid ""
+"The animation '%(name)s' is too large: on this demo site it can be up to "
+"%(max)d MB and %(size)s pixels."
+msgstr ""
+"Die Animation '%(name)s' ist zu groß: Auf dieser Demo-Website darf sie "
+"höchstens %(max)d MB und %(size)s Pixel haben."
+
+#: apps/core/demo/uploads.py:164
+#, python-format
+msgid ""
+"On this demo site photos can be up to %(max)d MB. For safety we keep only a "
+"smaller copy, at most %(size)s pixels."
+msgstr ""
+"Auf dieser Demo-Website dürfen Fotos höchstens %(max)d MB haben. Zur "
+"Sicherheit behalten wir nur eine kleinere Kopie mit höchstens %(size)s "
+"Pixeln."
+
+#: apps/core/demo/uploads.py:174
+#, python-format
+msgid "On this demo site a file can be up to %(max)d MB."
+msgstr "Auf dieser Demo-Website darf eine Datei höchstens %(max)d MB haben."
+
+#: apps/core/demo/uploads.py:214
+msgid "The disk of this demo site is almost full, so it takes no files now."
+msgstr ""
+"Die Festplatte dieser Demo-Website ist fast voll, deshalb nimmt sie im "
+"Moment keine Dateien an."
+
+#: apps/core/demo/uploads.py:217
+#, python-format
+msgid ""
+"The visitors of this demo site can keep %(max)d MB of files in all, and "
+"there is no more room for this one."
+msgstr ""
+"Alle Besucher dieser Demo-Website zusammen können %(max)d MB an Dateien "
+"ablegen, und für diese Datei ist kein Platz mehr."
+
+#: apps/core/demo/uploads.py:310
+#, python-format
+msgid "On this demo site you can send %(max)d file at a time."
+msgid_plural "On this demo site you can send %(max)d files at a time."
+msgstr[0] ""
+"Auf dieser Demo-Website können Sie %(max)d Datei auf einmal senden."
+msgstr[1] ""
+"Auf dieser Demo-Website können Sie %(max)d Dateien auf einmal senden."
+
+#: apps/core/demo/views.py:66
+msgid "The demo members are not there now. Try again in some minutes."
+msgstr ""
+"Die Demo-Mitglieder sind gerade nicht da. Versuchen Sie es in einigen "
+"Minuten erneut."
+
+#: apps/core/mail.py:66
+msgid "(This is a demo: it sends no emails.)"
+msgstr "(Dies ist eine Demo: Sie verschickt keine E-Mails.)"
+
+#: apps/website/forms.py:150
+#, python-format
+msgid "At most %(max)d photos at a time (JPG, PNG, WebP, AVIF or GIF)."
+msgstr "Höchstens %(max)d Fotos auf einmal (JPG, PNG, WebP, AVIF oder GIF)."
+
+#: templates/core/admin/demo_automatic.html:4
+msgid ""
+"The automatic reload is off. To turn it on, set DEMO_RESET_MINUTES in the "
+"environment of the site, then update the site."
+msgstr ""
+"Das automatische Neuladen ist ausgeschaltet. Um es einzuschalten, setzen Sie"
+" DEMO_RESET_MINUTES in der Umgebung der Website und aktualisieren Sie dann "
+"die Website."
+
+#: templates/core/admin/demo_automatic.html:14
+msgid "The automatic reload waits for a first reload by hand."
+msgstr "Das automatische Neuladen wartet auf ein erstes Neuladen von Hand."
+
+#: templates/core/admin/demo_automatic.html:15
+#, python-format
+msgid ""
+"After it, the site deletes everything and loads the demo again every "
+"%(minutes)s minute."
+msgid_plural ""
+"After it, the site deletes everything and loads the demo again every "
+"%(minutes)s minutes."
+msgstr[0] ""
+"Danach löscht die Website alle %(minutes)s Minute alles und lädt die Demo "
+"neu."
+msgstr[1] ""
+"Danach löscht die Website alle %(minutes)s Minuten alles und lädt die Demo "
+"neu."
+
+#: templates/core/admin/demo_automatic.html:24
+msgid "The automatic reload does not work."
+msgstr "Das automatische Neuladen funktioniert nicht."
+
+#: templates/core/admin/demo_automatic.html:25
+#, python-format
+msgid ""
+"The last complete one was on %(date)s: what visitors wrote since then is "
+"still on the site. Check that the background worker is running."
+msgstr ""
+"Das letzte vollständige war am %(date)s: Was Besucher seitdem geschrieben "
+"haben, ist noch auf der Website. Prüfen Sie, ob der Hintergrund-Worker "
+"läuft."
+
+#: templates/core/admin/demo_panel.html:4 templates/includes/demo_bar.html:3
+msgid "Demo site"
+msgstr "Demo-Website"
+
+#: templates/core/admin/demo_panel.html:5
+#, python-format
+msgid "The files of the visitors take %(used)s of %(total)s MB."
+msgstr "Die Dateien der Besucher belegen %(used)s von %(total)s MB."
+
+#: templates/core/admin/demo_panel.html:16
+msgid "The last reload was not completed."
+msgstr "Das letzte Neuladen wurde nicht abgeschlossen."
+
+#: templates/core/admin/demo_panel.html:22
+#: templates/core/admin/reload_demo.html:35
+msgid ""
+"Some files that visitors sent are still on the disk: the site could not "
+"delete them. The next reload tries again."
+msgstr ""
+"Einige Dateien von Besuchern liegen noch auf der Festplatte: Die Website "
+"konnte sie nicht löschen. Das nächste Neuladen versucht es erneut."
+
+#: templates/core/admin/demo_panel.html:28
+msgid ""
+"The visitors do not know whom to ask about their data. Set DEMO_CONTACT in "
+"the environment of the site, then update the site."
+msgstr ""
+"Die Besucher wissen nicht, wen sie nach ihren Daten fragen können. Setzen "
+"Sie DEMO_CONTACT in der Umgebung der Website und aktualisieren Sie dann die "
+"Website."
+
+#: templates/core/admin/demo_panel.html:29 templates/includes/demo_bar.html:4
+msgid "What this site records"
+msgstr "Was diese Website speichert"
+
+#: templates/core/admin/reload_demo.html:44
+msgid "Automatic reload"
+msgstr "Automatisches Neuladen"
+
+#: templates/core/admin/reload_demo.html:54
+msgid ""
+"Pages, members, messages, photos, documents and settings are deleted, also "
+"what you wrote yourself. Then the demo is loaded again, in English and "
+"Italian."
+msgstr ""
+"Seiten, Mitglieder, Nachrichten, Fotos, Dokumente und Einstellungen werden "
+"gelöscht, auch was Sie selbst geschrieben haben. Dann wird die Demo auf "
+"Englisch und Italienisch neu geladen."
+
+#: templates/core/admin/reload_demo.html:55
+msgid ""
+"Only the superusers with their login stay, and the test keys of Stripe and "
+"PayPal."
+msgstr ""
+"Es bleiben nur die Superuser mit ihrem Login und die Testschlüssel von "
+"Stripe und PayPal."
+
+#: templates/core/admin/reload_demo.html:57
+msgid ""
+"No copy of the database is saved, because it would hold what visitors wrote."
+" What is deleted cannot be recovered."
+msgstr ""
+"Es wird keine Kopie der Datenbank gespeichert, weil sie enthalten würde, was"
+" Besucher geschrieben haben. Was gelöscht ist, lässt sich nicht "
+"wiederherstellen."
+
+#: templates/core/admin/reload_demo.html:59
+msgid ""
+"A copy of the database is saved first. If that fails, nothing is deleted. "
+"The copy does not contain the uploaded files, so they cannot be recovered."
+msgstr ""
+"Zuerst wird eine Kopie der Datenbank gespeichert. Wenn das nicht gelingt, "
+"wird nichts gelöscht. Die Kopie enthält die hochgeladenen Dateien nicht, sie"
+" lassen sich also nicht wiederherstellen."
+
+#: templates/core/admin/reload_demo.html:60
+msgid "The first automatic reload deletes this copy."
+msgstr "Das erste automatische Neuladen löscht diese Kopie."
+
+#: templates/core/demo_busy.html:4 templates/core/demo_busy.html:9
+msgid "The demo is reloading"
+msgstr "Die Demo wird gerade neu geladen"
+
+#: templates/core/demo_closed.html:4 templates/core/demo_closed.html:9
+msgid "Not on the demo site"
+msgstr "Nicht auf der Demo-Website"
+
+#: templates/core/demo_closed.html:10
+msgid ""
+"Here nobody can create an account, or change the email address and the "
+"password of one."
+msgstr ""
+"Hier kann niemand ein Konto anlegen oder die E-Mail-Adresse und das Passwort"
+" eines Kontos ändern."
+
+#: templates/core/demo_privacy.html:4 templates/core/demo_privacy.html:8
+msgid "What this demo site records"
+msgstr "Was diese Demo-Website speichert"
+
+#: templates/core/demo_privacy.html:9
+msgid ""
+"This site shows a program for motorcycle clubs. The club, its members and "
+"its events are invented."
+msgstr ""
+"Diese Website zeigt ein Programm für Motorradclubs. Der Club, seine "
+"Mitglieder und seine Veranstaltungen sind erfunden."
+
+#: templates/core/demo_privacy.html:11
+msgid "What you write"
+msgstr "Was Sie schreiben"
+
+#: templates/core/demo_privacy.html:12
+msgid ""
+"The site keeps what you write and the files you send, like the site of a "
+"real club. The other visitors can read some of it, because all of you use "
+"the same demo member. Do not write real names, addresses or passwords."
+msgstr ""
+"Die Website behält, was Sie schreiben und welche Dateien Sie senden, wie die"
+" Website eines echten Clubs. Die anderen Besucher können einen Teil davon "
+"lesen, weil alle dasselbe Demo-Mitglied verwenden. Schreiben Sie keine "
+"echten Namen, Adressen oder Passwörter."
+
+#: templates/core/demo_privacy.html:14
+#, python-format
+msgid ""
+"Every %(minutes)s minute the site deletes everything and loads the demo "
+"again. The program makes no copy before that."
+msgid_plural ""
+"Every %(minutes)s minutes the site deletes everything and loads the demo "
+"again. The program makes no copy before that."
+msgstr[0] ""
+"Alle %(minutes)s Minute löscht die Website alles und lädt die Demo neu. Das "
+"Programm macht vorher keine Kopie."
+msgstr[1] ""
+"Alle %(minutes)s Minuten löscht die Website alles und lädt die Demo neu. Das"
+" Programm macht vorher keine Kopie."
+
+#: templates/core/demo_privacy.html:20
+msgid ""
+"It stays until the person who runs this site loads the demo again, and "
+"nobody can say now when that is."
+msgstr ""
+"Es bleibt, bis der Betreiber dieser Website die Demo neu lädt, und im Moment"
+" kann niemand sagen, wann das ist."
+
+#: templates/core/demo_privacy.html:23
+msgid "Cookies and addresses"
+msgstr "Cookies und Adressen"
+
+#: templates/core/demo_privacy.html:24
+msgid ""
+"The site sets cookies for your login, for the safety of the forms and for "
+"the language. Your browser also remembers the theme that you choose."
+msgstr ""
+"Die Website setzt Cookies für Ihren Login, für die Sicherheit der Formulare "
+"und für die Sprache. Ihr Browser merkt sich außerdem das Design, das Sie "
+"wählen."
+
+#: templates/core/demo_privacy.html:25
+msgid ""
+"When you send a form the site notes your IP address, to stop people who send"
+" too many. These notes are deleted together with what you write."
+msgstr ""
+"Wenn Sie ein Formular senden, notiert die Website Ihre IP-Adresse, um zu "
+"bremsen, wer zu viele sendet. Diese Notizen werden zusammen mit dem "
+"gelöscht, was Sie schreiben."
+
+#: templates/core/demo_privacy.html:26
+msgid ""
+"The pages load some files, such as icons and maps, from the servers of "
+"others, which see your IP address."
+msgstr ""
+"Die Seiten laden einige Dateien, zum Beispiel Symbole und Karten, von "
+"fremden Servern, die Ihre IP-Adresse sehen."
+
+#: templates/core/demo_privacy.html:28
+msgid "What this program cannot delete"
+msgstr "Was dieses Programm nicht löschen kann"
+
+#: templates/core/demo_privacy.html:29
+msgid ""
+"The server that hosts the site can keep logs with your IP address and the "
+"pages that you open, and backup copies. They are outside this program, so a "
+"reload does not delete them. Ask the person who runs the site how long they "
+"stay."
+msgstr ""
+"Der Server, auf dem die Website läuft, kann Protokolle mit Ihrer IP-Adresse "
+"und den geöffneten Seiten sowie Sicherungskopien aufbewahren. Sie liegen "
+"außerhalb dieses Programms, ein Neuladen löscht sie also nicht. Fragen Sie "
+"den Betreiber der Website, wie lange sie bleiben."
+
+#: templates/core/demo_privacy.html:31
+msgid "Whom to ask"
+msgstr "Wen Sie fragen können"
+
+#: templates/core/demo_privacy.html:33
+msgid "This site is run by:"
+msgstr "Betreiber dieser Website:"
+
+#: templates/core/demo_privacy.html:35
+msgid "The person who runs this site has not given a contact yet."
+msgstr "Der Betreiber dieser Website hat noch keinen Kontakt angegeben."
+
+#: templates/core/demo_refused.html:4 templates/core/demo_refused.html:9
+msgid "Nothing was saved"
+msgstr "Es wurde nichts gespeichert"
+
+#: templates/core/demo_refused.html:11
+msgid "Go back in your browser to find the form again."
+msgstr "Gehen Sie im Browser zurück, um das Formular wiederzufinden."
+
+#: templates/includes/demo_bar.html:4
+msgid "Demo site."
+msgstr "Demo-Website."
+
+#: templates/includes/demo_countdown.html:3
+msgid "Everything you write is deleted in 1 minute."
+msgstr "Alles, was Sie schreiben, wird in 1 Minute gelöscht."
+
+#: templates/includes/demo_countdown.html:3
+#, python-brace-format
+msgid "Everything you write is deleted in {minutes} minutes."
+msgstr "Alles, was Sie schreiben, wird in {minutes} Minuten gelöscht."
+
+#: templates/includes/demo_countdown.html:3
+#, python-format
+msgid "Everything you write is deleted at %(time)s."
+msgstr "Alles, was Sie schreiben, wird um %(time)s gelöscht."
+
+#: templates/includes/demo_countdown.html:3
+msgid "Everything you write can be deleted at any time."
+msgstr "Alles, was Sie schreiben, kann jederzeit gelöscht werden."
+
+#: templates/includes/demo_enter.html:4
+msgid ""
+"This is a demo site: look around as a member, without an account and without"
+" a password. You share the member with the other visitors, who can read what"
+" you write."
+msgstr ""
+"Dies ist eine Demo-Website: Sehen Sie sich als Mitglied um, ohne Konto und "
+"ohne Passwort. Sie teilen sich das Mitglied mit den anderen Besuchern, die "
+"lesen können, was Sie schreiben."
+
+#: templates/includes/demo_enter.html:8
+msgid "Try as a member"
+msgstr "Als Mitglied ausprobieren"
+
+#: templates/website/blocks/hero_slider_block.html
+msgid "Pause the slides"
+msgstr "Slides anhalten"
+
+#: templates/website/blocks/hero_slider_block.html
+msgid "Play the slides"
+msgstr "Slides abspielen"
+
+#: apps/core/demo/reload.py:77
+msgid ""
+"The site has live payments switched on, or their keys, so nothing was "
+"changed. A demo takes only test payments: switch the live ones off and "
+"delete their keys in the Payment settings, then try again."
+msgstr ""
+"Auf der Website sind Live-Zahlungen eingeschaltet oder deren Schlüssel "
+"eingetragen, deshalb wurde nichts geändert. Eine Demo nimmt nur "
+"Testzahlungen an: Schalten Sie die Live-Zahlungen in den "
+"Zahlungseinstellungen aus, löschen Sie ihre Schlüssel und versuchen Sie es "
+"dann erneut."
+
+#: apps/core/demo/reload.py:82
+msgid ""
+"Nobody asked for this reload on the site with its present address and "
+"settings, so nothing was changed."
+msgstr ""
+"Niemand hat dieses Neuladen auf der Website mit ihrer jetzigen Adresse und "
+"ihren jetzigen Einstellungen angefordert, deshalb wurde nichts geändert."
+
+#: apps/notifications/views.py:130
+msgid "A demo site sends no push notifications."
+msgstr "Eine Demo-Website verschickt keine Push-Benachrichtigungen."
+
+#: templates/core/admin/demo_automatic.html:8
+msgid ""
+"The automatic reload does not run while the site has live payments switched "
+"on, or their keys."
+msgstr ""
+"Das automatische Neuladen läuft nicht, solange auf der Website Live-"
+"Zahlungen eingeschaltet oder deren Schlüssel eingetragen sind."
+
+#: templates/core/admin/demo_automatic.html:9
+msgid ""
+"This lock protects the site of a real club from a mistake. On a demo, switch"
+" them off and delete the keys in the Payment settings."
+msgstr ""
+"Diese Sperre schützt die Website eines echten Clubs vor einem Versehen. "
+"Schalten Sie Live-Zahlungen auf einer Demo in den Zahlungseinstellungen aus "
+"und löschen Sie die Schlüssel."
+
+#: templates/core/admin/demo_automatic.html:14
+msgid "The automatic reload is off."
+msgstr "Das automatische Neuladen ist ausgeschaltet."
+
+#: templates/core/admin/demo_automatic.html:15
+msgid ""
+"The last reload was for another address, or came from an earlier version of "
+"the program. If this is the site of a club, remove DEMO_SITE and "
+"DEMO_RESET_MINUTES from its environment, then update the site. If it is a "
+"demo, reload the data once by hand."
+msgstr ""
+"Das letzte Neuladen galt einer anderen Adresse oder kam von einer früheren "
+"Version des Programms. Wenn dies die Website eines Clubs ist, entfernen Sie "
+"DEMO_SITE und DEMO_RESET_MINUTES aus ihrer Umgebung und aktualisieren Sie "
+"dann die Website. Wenn es eine Demo ist, laden Sie die Daten einmal von Hand"
+" neu."
+
+#: templates/core/demo_busy.html:10
+msgid ""
+"What you sent was not saved. Go back in your browser and copy your text. The"
+" reload ends your visit as a member: wait a minute, enter again and paste "
+"the text."
+msgstr ""
+"Was Sie gesendet haben, wurde nicht gespeichert. Gehen Sie im Browser zurück"
+" und kopieren Sie Ihren Text. Das Neuladen beendet Ihren Besuch als "
+"Mitglied: Warten Sie eine Minute, treten Sie erneut ein und fügen Sie den "
+"Text ein."
+
+#: apps/members/card/content.py
+msgid "Austria"
+msgstr "Österreich"
+
+#: apps/members/card/content.py
+msgid "Belgium"
+msgstr "Belgien"
+
+#: apps/members/card/content.py
+msgid "France"
+msgstr "Frankreich"
+
+#: apps/members/card/content.py
+msgid "Germany"
+msgstr "Deutschland"
+
+#: apps/members/card/content.py
+msgid "Italy"
+msgstr "Italien"
+
+#: apps/members/card/content.py
+msgid "Spain"
+msgstr "Spanien"
+
+#: apps/members/card/content.py
+msgid "Switzerland"
+msgstr "Schweiz"
+
+#: apps/members/card/content.py
+msgid "United Kingdom"
+msgstr "Vereinigtes Königreich"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Suspended"
+msgstr "Gesperrt"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Terminated"
+msgstr "Beendet"
+
+#: apps/members/card/content.py
+msgid "Valid until"
+msgstr "Gültig bis"
+
+#: apps/members/card/content.py
+msgid "This card is not valid"
+msgstr "Diese Karte ist nicht gültig"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Not valid"
+msgstr "Ungültig"
+
+#: apps/members/card/content.py
+msgid "The expiry date is missing"
+msgstr "Das Ablaufdatum fehlt"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Expired"
+msgstr "Abgelaufen"
+
+#: apps/members/card/drawing.py
+#, python-format
+msgid "Membership card of %(name)s, %(club)s"
+msgstr "Mitgliedskarte von %(name)s, %(club)s"
+
+#: apps/members/card/drawing.py
+msgid "Membership card no."
+msgstr "Mitgliedskarte Nr."
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Scan with a phone to read name, club and card number."
+msgstr "Mit dem Handy scannen, um Name, Club und Kartennummer zu lesen."
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "QR code with the name, the club, the card number and the expiry date"
+msgstr "QR-Code mit Name, Club, Kartennummer und Ablaufdatum"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Card number for barcode readers"
+msgstr "Kartennummer für Strichcodeleser"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Barcode with the card number"
+msgstr "Strichcode mit der Kartennummer"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Club contacts"
+msgstr "Kontakt zum Club"
+
+#: templates/account/card.html
+msgid ""
+"The PDF has the size of a credit card, front and back, and says the same as "
+"this page."
+msgstr ""
+"Das PDF ist so groß wie eine Kreditkarte, mit Vorder- und Rückseite, und "
+"enthält dieselben Angaben wie diese Seite."
+
+#: apps/website/links.py:18
+msgid ""
+"Used only when no page is chosen. For a page of this site, choose the page "
+"instead: the link follows it if its address changes. The address of another "
+"site starts with https:// and opens in a new tab. An address of this site "
+"starts with /, for example /events/."
+msgstr ""
+"Wird nur verwendet, wenn keine Seite ausgewählt ist. Wählen Sie für eine "
+"Seite dieser Website lieber die Seite aus: Der Link stimmt dann auch, wenn "
+"sich ihre Adresse ändert. Die Adresse einer anderen Website beginnt mit "
+"https:// und öffnet sich in einem neuen Tab. Eine Adresse dieser Website "
+"beginnt mit /, zum Beispiel /veranstaltungen/."
+
+#: apps/website/links.py:24
+msgid ""
+"This address does not work here. Write https://example.com for another site,"
+" /events/ for a page of this site or #contacts for a point of the same page,"
+" without spaces."
+msgstr ""
+"Diese Adresse funktioniert hier nicht. Schreiben Sie https://example.com für"
+" eine andere Website, /veranstaltungen/ für eine Seite dieser Website oder "
+"#kontakt für eine Stelle auf derselben Seite, ohne Leerzeichen."
+
+#: apps/website/models/pages.py:204
+msgid ""
+"A button appears only when its text is filled in. It opens the chosen page "
+"or, if no page is chosen, the external URL."
+msgstr ""
+"Eine Schaltfläche erscheint nur, wenn ihr Text ausgefüllt ist. Sie öffnet "
+"die gewählte Seite oder, wenn keine Seite gewählt ist, die externe URL."
+
+#: apps/website/models/pages.py:2467
+msgid ""
+"An address of this site starts with /, for example /become-a-member/. The "
+"address of another site starts with https://. Without a link, the box shows "
+"no button."
+msgstr ""
+"Eine Adresse dieser Website beginnt mit /, zum Beispiel /mitglied-werden/. "
+"Die Adresse einer anderen Website beginnt mit https://. Ohne Link zeigt der "
+"Kasten keine Schaltfläche."
+
+#: apps/website/models/snippets.py:224
+msgid ""
+"Used only when no page is chosen. For a page of this site, choose the page "
+"instead: the link follows it if its address changes. The address of another "
+"site starts with https://. An address of this site starts with /, for "
+"example /events/."
+msgstr ""
+"Wird nur verwendet, wenn keine Seite ausgewählt ist. Wählen Sie für eine "
+"Seite dieser Website lieber die Seite aus: Der Link stimmt dann auch, wenn "
+"sich ihre Adresse ändert. Die Adresse einer anderen Website beginnt mit "
+"https://. Eine Adresse dieser Website beginnt mit /, zum Beispiel "
+"/veranstaltungen/."
 
 #~ msgid "Velocity"
 #~ msgstr "Velocity"

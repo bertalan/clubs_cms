@@ -9,6 +9,7 @@ limit of its own, and only one works at a time, also with the command line.
 import logging
 from datetime import timedelta
 
+from django.conf import settings as site_settings
 from django.db import transaction
 from django.utils import timezone
 from django_q.models import OrmQ
@@ -87,7 +88,12 @@ def close_interrupted(settings):
 
 
 def nightly():
-    """The periodic job: start what is due."""
+    """
+    The periodic job: start what is due. Nothing on a demo site: the copies would keep what
+    the visitors wrote, which a reload deletes.
+    """
+    if site_settings.DEMO_SITE:
+        return
     settings = BackupSettings.load()
     if installation.is_out_of_reach():
         _nobody_can_start(settings)

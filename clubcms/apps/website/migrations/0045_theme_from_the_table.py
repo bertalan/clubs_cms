@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('website', '0042_photoalbum'),
+        ('website', '0044_links_without_domain'),
     ]
 
     operations = [

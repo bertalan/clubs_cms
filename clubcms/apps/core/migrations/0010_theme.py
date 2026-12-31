@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0008_library_vulnerability'),
+        ('core', '0009_links_without_domain'),
     ]
 
     operations = [

@@ -21,7 +21,7 @@
                 {% if plan.cta_link %}
                 <a class="block-pricing__cta btn" href="{% pageurl plan.cta_link %}">{{ plan.cta_text }}</a>
                 {% elif plan.cta_url %}
-                <a class="block-pricing__cta btn" href="{{ plan.cta_url }}">{{ plan.cta_text }}</a>
+                <a {% link_attrs plan.cta_url %} class="block-pricing__cta btn">{{ plan.cta_text }}</a>
                 {% endif %}
             </div>
             {% endfor %}

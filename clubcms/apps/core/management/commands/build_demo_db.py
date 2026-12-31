@@ -8,6 +8,7 @@ Usage:
     python manage.py build_demo_db          # builds both
 """
 
+import json
 import sqlite3
 from pathlib import Path
 
@@ -164,14 +165,17 @@ class Command(BaseCommand):
 
         for row in data.get("images", []):
             conn.execute(
-                "INSERT INTO images VALUES (?,?,?,?,?)",
-                (row["key"], row["width"], row["height"],
-                 row["keywords"], row.get("description", "")),
+                "INSERT INTO images VALUES (?,?)", (row["key"], row["description"])
+            )
+
+        for row in data.get("gallery_albums", []):
+            conn.execute(
+                "INSERT INTO gallery_albums VALUES (?,?)",
+                (row["name"], json.dumps(row["photos"])),
             )
 
         # pages
         for row in data.get("pages", []):
-            import json
             fields = row.get("fields", {})
             conn.execute(
                 "INSERT INTO pages VALUES (?,?,?,?,?,?)",

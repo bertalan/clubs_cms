@@ -43,7 +43,7 @@ def last_good_copy(settings):
 
 
 def is_overdue(settings):
-    if settings.frequency == Frequency.OFF or installation.is_paused():
+    if site_settings.DEMO_SITE or settings.frequency == Frequency.OFF or installation.is_paused():
         return False
     last = last_good_copy(settings)
     since = max(settings.active_since, last.created_at) if last else settings.active_since
@@ -66,9 +66,7 @@ def failed(settings, problem):
     settings.failing_since = settings.failing_since or timezone.now()
     if not settings.failure_told:
         last = last_good_copy(settings)
-        settings.failure_told = email_administrators(
-            "the backups", lambda: _failure_email(problem, last)
-        )
+        settings.failure_told = _tell(lambda: _failure_email(problem, last))
     settings.save(update_fields=["failing_since", "failure_told"])
 
 
@@ -77,7 +75,12 @@ def worked(settings):
     settings.failing_since, settings.failure_told = None, False
     settings.save(update_fields=["failing_since", "failure_told"])
     if told:
-        email_administrators("the backups", _recovery_email)
+        _tell(_recovery_email)
+
+
+def _tell(compose):
+    """Not on a demo site, which makes a copy only when somebody asks for it by hand."""
+    return not site_settings.DEMO_SITE and email_administrators("the backups", compose)
 
 
 def _failure_email(problem, last):

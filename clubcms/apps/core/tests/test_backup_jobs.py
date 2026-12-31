@@ -238,6 +238,24 @@ def test_a_failed_copy_is_due_again_the_next_night(monkeypatch):
     assert OrmQ.objects.get().task["func"] == "apps.core.backups.jobs.run"
 
 
+def test_a_demo_site_makes_no_copy_by_itself_and_tells_nobody(
+    settings, admins, monkeypatch, mailoutbox
+):
+    """The copies would keep what the visitors wrote, and the site sends no emails."""
+    settings.DEMO_SITE = True
+    long_ago = timezone.now() - timedelta(days=90)
+    change(active_since=long_ago)
+
+    jobs.nightly()
+
+    assert not OrmQ.objects.exists() and not BackupRun.objects.exists()
+    assert not alerts.is_overdue(BackupSettings.load())
+
+    fail(monkeypatch)
+    assert copy().state == State.FAILED  # by hand
+    assert mailoutbox == []
+
+
 # ── Who is told ────────────────────────────────────────────────────────────
 
 

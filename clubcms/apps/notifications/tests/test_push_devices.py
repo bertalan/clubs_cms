@@ -3,8 +3,10 @@
 import json
 import re
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
+from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.module_loading import import_string
@@ -13,7 +15,8 @@ from wagtail.models import Page, Site
 from apps.core.schedules import JOBS
 from apps.factories import ClubUserFactory
 from apps.members.models import MembersAreaPage
-from apps.notifications.models import PushSubscription
+from apps.notifications.models import NotificationQueue, PushSubscription
+from apps.notifications.services import send_push_notification
 from apps.website.models import HomePage
 
 pytestmark = pytest.mark.django_db
@@ -79,19 +82,99 @@ def test_a_device_registered_again_is_not_idle(client, member):
     assert PushSubscription.objects.get().is_active
 
 
-def test_the_settings_page_knows_which_devices_the_site_still_has(client, member):
-    """The browser does not know that its device was deleted: it would show it as on."""
+@pytest.fixture
+def preferences():
+    """The address of the page with the preferences."""
     root = Page.objects.get(depth=1)
     home = root.add_child(instance=HomePage(title="Home", slug="push-home"))
     Site.objects.filter(is_default_site=True).update(root_page=home)
     Site.clear_site_root_paths_cache()
     area = home.add_child(instance=MembersAreaPage(title="Members", slug="members"))
+    return area.url + "notifications/preferences/"
+
+
+def test_the_settings_page_knows_which_devices_the_site_still_has(client, member, preferences):
+    """The browser does not know that its device was deleted: it would show it as on."""
     device(member, registered=1)
     device(member, registered=1, endpoint="https://push.example.com/2", is_active=False)
     device(ClubUserFactory(), registered=1, endpoint="https://push.example.com/3")
     client.force_login(member)
 
-    html = client.get(area.url + "notifications/preferences/").content.decode()
+    html = client.get(preferences).content.decode()
 
     [known] = re.findall(r'<script id="push-devices"[^>]*>(.*?)</script>', html)
     assert json.loads(known) == [ENDPOINT]
+
+
+@pytest.mark.parametrize("name", ["push_subscribe", "push_unsubscribe"])
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"data": {"endpoint": ENDPOINT}},  # a form, not JSON
+        {"data": "[1]", "content_type": "application/json"},
+        {"data": "{", "content_type": "application/json"},
+    ],
+)
+def test_what_is_not_a_json_object_is_refused(member, name, body):
+    client = Client(enforce_csrf_checks=True)
+    client.force_login(member)
+    client.cookies["csrftoken"] = token = "a" * 32
+
+    answer = client.post(
+        reverse(f"notifications:{name}"), headers={"x-csrftoken": token}, **body
+    )
+
+    assert answer.status_code == 400
+
+
+# ── A demo site: nothing leaves it ─────────────────────────────────────────
+
+
+@pytest.fixture
+def keys(settings):
+    settings.WEBPUSH_SETTINGS = {
+        "VAPID_PUBLIC_KEY": "public", "VAPID_PRIVATE_KEY": "x", "VAPID_ADMIN_EMAIL": "a@b.c"
+    }
+
+
+@pytest.mark.parametrize("is_demo", [True, False])
+def test_a_demo_sends_no_push(settings, keys, member, is_demo):
+    settings.DEMO_SITE = is_demo
+    device(member, registered=1)
+    entry = NotificationQueue.objects.create(
+        recipient=member, notification_type="news_published", channel="push", title="New"
+    )
+
+    with patch("pywebpush.webpush") as webpush:
+        send_push_notification(entry)
+
+    assert webpush.called is not is_demo
+    assert entry.status == ("skipped" if is_demo else "sent")
+
+
+@pytest.mark.parametrize("is_demo", [True, False])
+def test_a_demo_does_not_offer_push(settings, keys, client, member, preferences, is_demo):
+    settings.DEMO_SITE = is_demo
+    client.force_login(member)
+
+    html = client.get(preferences).text
+    answer = client.post(
+        reverse("notifications:push_subscribe"),
+        {"endpoint": ENDPOINT, "keys": {"p256dh": "k", "auth": "a"}},
+        content_type="application/json",
+    )
+
+    assert ('id="push-subscription-block"' in html) is not is_demo
+    assert ('name="push_notifications"' in html) is not is_demo
+    assert answer.status_code == (403 if is_demo else 200)
+    assert PushSubscription.objects.exists() is not is_demo
+
+
+def test_the_preferences_of_a_demo_can_be_saved(settings, client, member, preferences):
+    settings.DEMO_SITE = True
+    client.force_login(member)
+
+    assert client.post(preferences, {"digest_frequency": "daily"}).status_code == 302
+
+    member.refresh_from_db()
+    assert member.digest_frequency == "daily"

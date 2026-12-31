@@ -75,38 +75,50 @@
                 <span class="membership-card__type">{% trans "Member" %}</span>
             </div>
             <div class="membership-card__body">
-                <p class="membership-card__member-name">{{ user.get_full_name }}</p>
-                <p class="membership-card__number" aria-label="{% trans 'Card number' %}">{{ user.card_number }}</p>
-                <div class="membership-card__dates">
+                <p class="membership-card__member-name">{{ card_name }}</p>
+                {# The same words as the PDF: apps/members/card/content.py #}
+                {% if validity.warning %}
+                <p class="membership-card__warning">
+                    <strong class="membership-card__warning-word">{{ validity.warning }}</strong>
+                    {% if not validity.label %}{{ validity.value }}{% endif %}
+                </p>
+                {% endif %}
+                <dl class="membership-card__data">
+                    {% if validity.label %}
+                    <div class="membership-card__item membership-card__item--main">
+                        <dt class="membership-card__label">{{ validity.label }}</dt>
+                        <dd class="membership-card__value"><time datetime="{{ user.membership_expiry|date:'Y-m-d' }}">{{ validity.value }}</time></dd>
+                    </div>
+                    {% endif %}
+                    <div class="membership-card__item">
+                        <dt class="membership-card__label">{% trans "Card number" %}</dt>
+                        <dd class="membership-card__value membership-card__value--number">{{ user.card_number }}</dd>
+                    </div>
                     {% if user.membership_date %}
-                    <div class="membership-card__date-group">
-                        <span class="membership-card__date-label">{% trans "Member since" %}</span>
-                        <time class="membership-card__date-value" datetime="{{ user.membership_date|date:'Y-m-d' }}">{{ user.membership_date }}</time>
+                    <div class="membership-card__item">
+                        <dt class="membership-card__label">{% trans "Member since" %}</dt>
+                        <dd class="membership-card__value"><time datetime="{{ user.membership_date|date:'Y-m-d' }}">{{ user.membership_date }}</time></dd>
                     </div>
                     {% endif %}
-                    {% if user.membership_expiry %}
-                    <div class="membership-card__date-group">
-                        <span class="membership-card__date-label">{% trans "Expires" %}</span>
-                        <time class="membership-card__date-value" datetime="{{ user.membership_expiry|date:'Y-m-d' }}">{{ user.membership_expiry }}</time>
-                    </div>
-                    {% endif %}
-                </div>
+                </dl>
             </div>
-            <div class="membership-card__footer">
-                {# Served by views that require login, never from /media/ #}
-                <div class="membership-card__qr">
-                    <img src="{% url 'account:card_qr' %}" alt="{% trans 'QR Code for membership verification' %}" width="56" height="56">
-                </div>
+            {# Served by views that require login, never from /media/ #}
+            <div class="membership-card__codes">
+                <figure class="membership-card__code">
+                    <img src="{% url 'account:card_qr' %}" alt="{% trans 'QR code with the name, the club, the card number and the expiry date' %}" width="200" height="200">
+                    <figcaption class="membership-card__caption">{% trans "Scan with a phone to read name, club and card number." %}</figcaption>
+                </figure>
                 {% if has_barcode %}
-                <div class="membership-card__barcode">
-                    <img src="{% url 'account:card_barcode' %}" alt="{% trans 'Barcode for membership verification' %}" width="180" height="48">
-                </div>
+                <figure class="membership-card__code">
+                    <img src="{% url 'account:card_barcode' %}" alt="{% trans 'Barcode with the card number' %}">
+                    <figcaption class="membership-card__caption">{% trans "Card number for barcode readers" %}</figcaption>
+                </figure>
                 {% endif %}
             </div>
         </article>
 
         <nav class="membership-card__actions" aria-label="{% trans 'Card actions' %}">
-            <a href="{% url 'account:card_pdf' %}" class="btn btn--primary" download>{# stays Django URL — binary file #}
+            <a href="{% url 'account:card_pdf' %}" class="btn btn--primary" aria-describedby="card-pdf-note" download>{# stays Django URL — binary file #}
                 <svg class="btn__icon" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
@@ -121,6 +133,18 @@
             </a>
             {% endif %}
         </nav>
+        <p id="card-pdf-note" class="page-card__note">{% trans "The PDF has the size of a credit card, front and back, and says the same as this page." %}</p>
+
+        {% if club_address or club.phone or club.email %}
+        <section class="page-card__contacts" aria-labelledby="club-contacts-heading">
+            <h2 id="club-contacts-heading" class="page-card__contacts-title">{% trans "Club contacts" %}</h2>
+            <address>
+                {% for line in club_address %}{{ line }}<br>{% endfor %}
+                {% if club.phone %}<a href="tel:{{ club.phone }}">{{ club.phone }}</a><br>{% endif %}
+                {% if club.email %}<a href="mailto:{{ club.email }}">{{ club.email }}</a>{% endif %}
+            </address>
+        </section>
+        {% endif %}
         </div>
 
         {# ---- User's Current Products ---- #}

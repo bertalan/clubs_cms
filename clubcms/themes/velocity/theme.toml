@@ -68,13 +68,13 @@ brand           = "#0F172A"
 on-brand        = "#FFFFFF"
 action          = "#F59E0B"
 on-action       = "{brand}"
-action-hover    = "#764ED1"
+action-hover    = "#7047C9"
 on-action-hover = "#FFFFFF"
-link            = "#8B5CF6"
-link-hover      = "#F59E0B"
+link            = "#8453ED"
+link-hover      = "#A16709"
 accent          = "#F59E0B"
-accent-text     = "#F59E0B"
-focus           = "#8B5CF6"
+accent-text     = "#A16709"
+focus           = "#8453ED"
 success-bg      = "#F0FDF4"
 success-fg      = "#065F46"
 success-border  = "#16A34A"
@@ -107,15 +107,3 @@ hero = "band-start"
 [migration]
 stack      = "legacy"
 legacy_css = "css/themes/velocity/main.css"
-# Contrast below the minimum today. The list can only get shorter.
-known_contrast = [
-  "light: link on bg",
-  "light: link on surface",
-  "light: link on surface-muted",
-  "light: link-hover on bg",
-  "light: link-hover on surface",
-  "light: link-hover on surface-muted",
-  "light: accent-text on bg",
-  "light: accent-text on surface",
-  "light: accent-text on surface-muted",
-]

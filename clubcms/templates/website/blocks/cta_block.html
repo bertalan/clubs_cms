@@ -1,4 +1,4 @@
-{% load wagtailcore_tags wagtailimages_tags %}
+{% load wagtailcore_tags wagtailimages_tags website_tags %}
 
 <section class="block-cta" data-style="{{ self.background_style|default:'primary' }}"
     {% if self.background_image %}
@@ -14,7 +14,7 @@
             {% if self.button_link %}
             <a href="{% pageurl self.button_link %}" class="btn btn-primary">{{ self.button_text }}</a>
             {% elif self.button_url %}
-            <a href="{{ self.button_url }}" class="btn btn-primary" target="_blank" rel="noopener noreferrer">{{ self.button_text }}</a>
+            <a {% link_attrs self.button_url %} class="btn btn-primary">{{ self.button_text }}</a>
             {% endif %}
         {% endif %}
     </div>

@@ -6,7 +6,7 @@
             <div class="place-card__image">
                 {% image place.cover_image fill-400x250 as thumb %}
                 <img src="{{ thumb.url }}"
-                     alt="{{ place.cover_image.title }}"
+                     alt="{{ place.title }}"
                      width="{{ thumb.width }}"
                      height="{{ thumb.height }}"
                      loading="lazy">

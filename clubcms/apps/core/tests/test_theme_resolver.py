@@ -14,6 +14,13 @@ from wagtail.models import Site
 
 from apps.core import checks
 from apps.core.theming import registry, resolver, sync
+from apps.core.theming.colour import (
+    TEXT_MINIMUM,
+    UI_MINIMUM,
+    contrast,
+    lowest_contrast,
+)
+from apps.core.theming.contract import SAMPLE_SCHEMES
 from apps.core.theming.models import Theme
 from apps.factories import ClubUserFactory, ColorSchemeFactory
 from apps.website.models import SiteSettings
@@ -144,7 +151,8 @@ def test_the_club_colours_replace_the_same_variables_as_before(client, site_sett
 
     head = head_of(client)
 
-    assert re.findall(r"(--[\w-]+): ([^;]+);", head) == [
+    variables = re.findall(r"(--[\w-]+): ([^;]+);", head)
+    assert [pair for pair in variables if not pair[0].startswith("--club-")] == [
         ("--color-primary", "#B91C1C"),
         ("--color-secondary", "#F59E0B"),
         ("--color-accent", "#1e40af"),
@@ -155,6 +163,54 @@ def test_the_club_colours_replace_the_same_variables_as_before(client, site_sett
     ]
     # The colours of the club win because they come after the stylesheet.
     assert head.index("main.css") < head.index("<style>")
+
+
+@pytest.mark.parametrize("scheme", SAMPLE_SCHEMES.values(), ids=SAMPLE_SCHEMES)
+@pytest.mark.parametrize("slug", INSTALLED)
+def test_the_club_colours_bring_a_readable_text(site_settings, slug, scheme):
+    mode, colours = scheme
+    save(
+        site_settings,
+        theme=slug,
+        color_scheme=ColorSchemeFactory(**colours, is_dark_mode=mode == "dark"),
+    )
+
+    css = resolver.for_settings(site_settings).scheme_css
+
+    pages = (colours["surface"], colours["surface_alt"])
+    for field in ("primary", "secondary", "accent"):
+        assert css[f"--club-{field}"] == colours[field]
+        assert contrast(css[f"--club-on-{field}"], colours[field]) >= TEXT_MINIMUM
+        assert lowest_contrast(css[f"--club-{field}-ink"], pages) >= TEXT_MINIMUM
+    # In the header and the footer, and on the header that is always black.
+    for name in ("secondary-on-primary", "accent-on-primary"):
+        assert contrast(css[f"--club-{name}"], colours["primary"]) >= TEXT_MINIMUM
+    assert contrast(css["--club-secondary-on-black"], "#0A0A0A") >= TEXT_MINIMUM
+    # White text on a photo that the main colour veils, but does not hide.
+    assert contrast(css["--club-photo-veil"], "#FFFFFF") >= 9
+    # A gradient has the same text from the main colour to the accent.
+    assert contrast(css["--club-on-primary"], css["--club-accent-band"]) >= TEXT_MINIMUM
+    assert lowest_contrast(css["--club-border-control"], pages) >= UI_MINIMUM
+    # Open, removed, about to expire, from another club.
+    for state in ("success", "danger", "warning", "federated"):
+        assert lowest_contrast(css[f"--club-{state}-ink"], pages) >= TEXT_MINIMUM
+    # A theme that is only dark can have a club with a light page, and the other way round.
+    assert css["--club-color-scheme"] == mode
+    assert css["--club-text"] == colours["text_primary"]
+    assert css["--club-text-muted"] == colours["text_muted"]
+
+
+def test_a_state_keeps_its_colour_where_it_can_be_read():
+    theme = registry.installed().themes["velocity"]
+
+    inks = [
+        resolver.ActiveTheme(theme, None, {"surface": page, "surface_alt": page}, False)
+        .scheme_css["--club-success-ink"]
+        for page in ("#FFFFFF", "#0A0A0A")
+    ]
+
+    assert inks[0] == resolver.STATE_INKS["success"][0]
+    assert inks[1] == resolver.STATE_INKS["success"][1]
 
 
 def test_a_new_theme_with_its_own_stylesheet_works(client, site_settings, make_theme):

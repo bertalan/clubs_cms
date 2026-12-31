@@ -1,0 +1,31 @@
+"""What the pages of a demo site say more than the ones of a club."""
+
+from django import template
+from django.conf import settings
+
+from apps.core.mail import email_note
+
+register = template.Library()
+
+# After a text that promises an email.
+register.simple_tag(email_note, name="email_note")
+
+
+@register.simple_tag
+def is_demo_site():
+    return settings.DEMO_SITE
+
+
+@register.filter
+def photo_caption(image):
+    """Its title. A photo of the demo has a technical one, so its description instead."""
+    is_technical = image.title.startswith("Demo: ") and image.description
+    return image.description if is_technical else image.title
+
+
+@register.inclusion_tag("includes/demo_bar.html")
+def demo_bar():
+    """The bar at the top of every page of a demo site. On any other site it is empty."""
+    from apps.core.demo import automatic
+
+    return {"is_demo_site": True, **automatic.countdown()} if settings.DEMO_SITE else {}

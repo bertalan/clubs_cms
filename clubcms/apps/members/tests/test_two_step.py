@@ -516,6 +516,17 @@ def test_the_other_staff_of_a_demo_site_need_it(client, settings, boss):
     assert client.get(HOME).url == reverse("mfa_index")
 
 
+def test_a_form_with_files_does_not_skip_it_on_a_demo_site(client, settings, boss):
+    """The middleware of the demo runs the view of such a form by itself."""
+    settings.DEMO_SITE = True
+    client.force_login(boss)
+
+    response = client.post(reverse("wagtailadmin_explore_root"), {"field": "text"})
+
+    assert response.request["CONTENT_TYPE"].startswith("multipart")
+    assert response.status_code == 302 and response.url == reverse("mfa_index")
+
+
 # ── Recovery codes ─────────────────────────────────────────────────────────
 
 

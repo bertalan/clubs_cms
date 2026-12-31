@@ -1,8 +1,10 @@
 """A member who has not written a name is shown with a neutral label."""
 
 import re
+from datetime import timedelta
 
 import pytest
+from django.utils import timezone
 from wagtail.models import Page
 
 from apps.factories import ClubUserFactory
@@ -17,6 +19,8 @@ def nameless(**fields):
         email="secret@example.org",
         card_number="SECRET-1",
         show_in_directory=True,
+        card_status="active",
+        membership_expiry=timezone.localdate() + timedelta(days=99),
         **{"first_name": "", "last_name": "", "display_name": "", **fields},
     )
 

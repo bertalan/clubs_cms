@@ -193,12 +193,15 @@ class VerifyMemberView(LoginRequiredMixin, FormView):
         def normalize(value):
             if v_type == "phone":
                 return re.sub(r"[\s\-\.\(\)]", "", value)
-            return value.strip().lower()
+            return " ".join(value.split()).lower()
 
         # v_type is one of the form choices, each the name of a member field.
-        expected = normalize(getattr(member, v_type))
+        expected = [getattr(member, v_type)]
+        if v_type == "display_name":
+            # The card shows the full name. Not card_name(), which can be the card number.
+            expected.append(member.get_full_name())
         # An empty field never matches: "-" would normalize to it.
-        return bool(expected) and expected == normalize(v_value)
+        return normalize(v_value) in {normalize(value) for value in expected} - {""}
 
 
 # ═══════════════════════════════════════════════════════════════════════════

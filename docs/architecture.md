@@ -183,7 +183,6 @@ change together.
 | Sites of partner clubs | Images of their events, logos | After "Show the images" |
 | The services in the tracking code of the club | Statistics | Every page, if the club has filled in that field |
 | wagtail.org | Notice of a new version of Wagtail | When a superuser opens the first page of the admin |
-| LoremFlickr | Demo images | Only while loading the demo content |
 
 ### What a page loads
 

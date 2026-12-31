@@ -39,8 +39,11 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 # ---------------------------------------------------------------------------
 # StreamField block imports from apps.website.blocks (created by AG-3)
 # ---------------------------------------------------------------------------
+from apps.core.demo import automatic
+from apps.core.mail import with_email_note
 from apps.core.page_access import visible_pages
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
+from apps.website.links import LINK_HELP, LinkField
 from apps.website.panels import OriginalEventPanel, PendingCoverPanel
 
 
@@ -126,9 +129,10 @@ class HomePage(Page):
         related_name="+",
         verbose_name=_("Primary button page"),
     )
-    primary_cta_url = models.URLField(
+    primary_cta_url = LinkField(
         blank=True,
         verbose_name=_("Primary button external URL"),
+        help_text=LINK_HELP,
     )
     secondary_cta_text = models.CharField(
         max_length=120,
@@ -143,9 +147,10 @@ class HomePage(Page):
         related_name="+",
         verbose_name=_("Secondary button page"),
     )
-    secondary_cta_url = models.URLField(
+    secondary_cta_url = LinkField(
         blank=True,
         verbose_name=_("Secondary button external URL"),
+        help_text=LINK_HELP,
     )
 
     # --- StreamField body ---
@@ -198,7 +203,7 @@ class HomePage(Page):
             heading=_("Call-to-action buttons"),
             help_text=_(
                 "A button appears only when its text is filled in. It opens the chosen "
-                "page or, if no page is chosen, the external URL in a new tab."
+                "page or, if no page is chosen, the external URL."
             ),
         ),
         FieldPanel("body"),
@@ -1396,10 +1401,10 @@ class EventDetailPage(RoutablePageMixin, Page):
         if registration.status == "waitlist":
             messages.info(
                 request,
-                _(
+                with_email_note(_(
                     "There are not enough places left: you are on the waiting list. "
                     "We will write to you if a place becomes free."
-                ),
+                )),
             )
 
         # Redirect to payment choice for paid events
@@ -2408,8 +2413,8 @@ class ContactPage(Page):
         related_name="+",
         verbose_name=_("Hero image"),
         help_text=_(
-            "Not shown on the contact page. Used only as the preview image "
-            "when the page is shared on social media."
+            "Shown at the top of the page, cropped to 1200 x 500 pixels. "
+            "Also used as the preview image when the page is shared on social media."
         ),
     )
     hero_badge = models.CharField(
@@ -2471,10 +2476,14 @@ class ContactPage(Page):
         verbose_name=_("Membership button text"),
         help_text=_("If empty, the button says Learn more."),
     )
-    membership_cta_url = models.URLField(
+    membership_cta_url = LinkField(
         blank=True,
         verbose_name=_("Membership button link"),
-        help_text=_("Without a link, the box shows no button."),
+        help_text=_(
+            "An address of this site starts with /, for example /become-a-member/. The "
+            "address of another site starts with https://. Without a link, the box shows "
+            "no button."
+        ),
     )
 
     # --- Wagtail config ---
@@ -2537,7 +2546,8 @@ class ContactPage(Page):
         context["form_available"] = request.method == "POST" or bool(
             get_recipient(request)
         )
-        context["keep_days"] = KEEP_DAYS
+        if not automatic.minutes():  # a demo site deletes the messages much earlier
+            context["keep_days"] = KEEP_DAYS
         privacy_pages = visible_pages(PrivacyPage.objects.all(), request)
         context["privacy_page"] = (
             privacy_pages.filter(locale=self.locale).first() or privacy_pages.first()

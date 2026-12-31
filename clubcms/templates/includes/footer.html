@@ -71,7 +71,7 @@
                             {% if item.link_page %}
                                 <a href="{% pageurl item.link_page.localized %}">{{ item.link_page.localized.title }}</a>
                             {% elif item.link_url %}
-                                <a href="{{ item.link_url|localize_internal_url }}" target="_blank" rel="noopener noreferrer">{{ item.label|translate_label }}</a>
+                                <a {% link_attrs item.link_url %}>{{ item.label|translate_label }}</a>
                             {% endif %}
                         </li>
                         {% endfor %}

@@ -7,7 +7,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('website', '0043_theme_from_the_table'),
+        ('website', '0045_theme_from_the_table'),
     ]
 
     operations = [

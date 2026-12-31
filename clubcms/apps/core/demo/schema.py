@@ -36,6 +36,7 @@ TRANSLATION_KEYS = {
     "contact": _tk("contact"),
     "privacy": _tk("privacy"),
     "transparency": _tk("transparency"),
+    "photo_credits": _tk("photo_credits"),
     "press": _tk("press"),
     "membership_plans": _tk("membership_plans"),
     "federation": _tk("federation"),
@@ -165,10 +166,12 @@ CREATE TABLE IF NOT EXISTS aid_skills (
 
 CREATE TABLE IF NOT EXISTS images (
     key         TEXT PRIMARY KEY,
-    width       INTEGER NOT NULL,
-    height      INTEGER NOT NULL,
-    keywords    TEXT NOT NULL,
-    description TEXT DEFAULT ''
+    description TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS gallery_albums (
+    name   TEXT PRIMARY KEY,
+    photos TEXT NOT NULL    -- JSON list of the keys of the images
 );
 
 CREATE TABLE IF NOT EXISTS pages (

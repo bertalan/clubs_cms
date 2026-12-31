@@ -30,7 +30,7 @@ These are optional:
 | `NOTIFICATION_MAX_AGE_HOURS` | Age in hours after which a waiting notification or newsletter is no longer sent. Default: `48`. `check` gives an error for 0 or less |
 | `STAFF_TWO_STEP` | Whether who can enter the admin needs [two-step verification](#two-step-verification): `required`, `optional`, or the day from which it is required, such as `2027-02-28`. Default: `required`. `check` gives an error for any other value, and until you correct it the site requires it |
 | `SECRET_KEY_FALLBACKS` | Earlier values of `SECRET_KEY`, separated by commas. Sessions, links, two-step secrets and saved keys made with them stay valid |
-| `DEMO_SITE` | `true` lets superusers [replace the whole site with demo data](#demo-site) and shows visitors the theme menu. Default: off. Never on a site with real members |
+| `DEMO_SITE` | `true` lets superusers [replace the whole site with demo data](#demo-site) and shows visitors the theme menu. Default: off. Never on a site with real members. [Demo site](#demo-site) has the other variables that begin with `DEMO_` |
 | `VULNERABILITY_CHECK` | `false` turns off the [weekly check of the installed libraries](#known-vulnerabilities). Default: on |
 | `FEDERATION_ENABLED` | `true` turns on the exchange of events with other clubs |
 | `FEDERATION_OUR_CLUB_CODE`, `FEDERATION_OUR_CLUB_NAME` | Code and name that identify this club to its partners |
@@ -156,6 +156,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
 | Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
 | Events and interest counts of partner clubs, if federation is on | every hour |
+| New load of the demo, only on a [demo site that reloads itself](#a-demo-that-reloads-itself) | every `DEMO_RESET_MINUTES` |
 | Deletion of partner events that began more than 90 days ago, if federation is on | every day at 03:30 |
 
 The times follow `TIME_ZONE`. The list is in [`schedules.py`](../clubcms/apps/core/schedules.py), and every `migrate` copies it to the database. A change made by hand to these schedules lasts until the next `migrate`. After a stop of the worker, each job that missed its time runs once.
@@ -253,7 +254,18 @@ If a key cannot be read with the present `SECRET_KEY`, the command stops, change
 
 ## Demo site
 
-On a site where people try ClubCMS, set `DEMO_SITE=true` and restart the application and the worker. Superusers then find **Settings > Reload the demo data**, which puts the demo back as new. Visitors find a menu in the footer to try the themes: the choice stays in their browser and does not change the site. Without `DEMO_SITE` there is no menu, and an old choice has no effect.
+On a site where people try ClubCMS, set `DEMO_SITE=true`, run `migrate` and restart the application and the worker. Superusers then find **Settings > Reload the demo data**, which puts the demo back as new. Visitors find a menu in the footer to try the themes: the choice stays in their browser and does not change the site. Without `DEMO_SITE` there is no menu, and an old choice has no effect.
+
+On a demo site:
+
+- The button **Try as a member**, on the login page, lets a visitor in without an account. All the visitors use the same demo member, who cannot enter the admin.
+- Nobody can sign up, or change the email address and the password of an account. Superusers can. One who forgot the password needs `python manage.py changepassword USERNAME` on the server, because the link to reset it would arrive by email.
+- The site sends no push messages, also with the `VAPID_` keys, and members cannot turn them on.
+- The site sends no emails, and its pages say so. Only superusers get some: about [known vulnerabilities](#known-vulnerabilities), and about files that a reload could not delete. `deploy/site-monitor.py` is a separate program and still writes to `MONITOR_EMAIL`.
+- The site makes no [backups](backups.md) by itself, also if their page has a schedule, and sends no email about them. A superuser can still make one by hand. That copy has what visitors wrote, and a reload does not delete it.
+- A bar at the top of every page leads to a note about what the site records. Set `DEMO_CONTACT` to an email address, a web address or a name: the note tells visitors to ask there. While it is empty the admin reminds superusers.
+
+### Reload the demo data
 
 The reload page lists what will be deleted and asks for the name of the site. The same from the command line:
 
@@ -264,12 +276,16 @@ python manage.py reload_demo --apply    # does it at once, without the worker
 
 What happens, one reload at a time:
 
-1. A copy of the database goes to `backups/` inside `PRIVATE_MEDIA_ROOT`. If it fails, nothing is deleted. The copy needs `pg_dump`, which is in the Docker image; without Docker it must be in the `PATH` of the worker, in the version of the server or a newer one. Only the last three copies stay.
-2. The photos that are not on the site yet are downloaded, for at most 5 minutes. The service often refuses: the demo then has fewer photos, and the page says how many are missing.
-3. The content is deleted and loaded again in English and Italian, in one database transaction. Visitors see the old site until the end. If anything fails, the database goes back to the old site by itself, without the copy.
-4. The domain is written again as `configure_sites` does, and the indexes are rebuilt. Old images of membership cards are deleted and the cache is cleared.
+1. If the site does not reload itself, a copy of the database goes to `backups/` inside `PRIVATE_MEDIA_ROOT`. If it fails, nothing is deleted. The copy needs `pg_dump`, which is in the Docker image; without Docker it must be in the `PATH` of the worker, in the version of the server or a newer one. Only the last three copies stay.
+2. Everything is deleted, and the demo is loaded again in English and Italian, in one database transaction. Visitors see the old site until the end. Who sends a form in the meantime is asked to try again in a minute. If anything fails, the database goes back to the old site by itself, without the copy.
+3. The domain is written again as `configure_sites` does, and the indexes are rebuilt.
+4. Every file in `MEDIA_ROOT` and `PRIVATE_MEDIA_ROOT` that is not of the new demo is deleted, with the folders that remain empty, and the cache is cleared.
 
-Superusers keep their access. The accounts of the demo members are made again, with the password in `DEMO_MEMBER_PASSWORD` if the worker has it. Nobody receives newsletters or notifications about the demo content.
+These stay: the superusers with their access and their two-step verification, the themes with the ones that are on, the settings and the list of the [backups](backups.md), the groups and what they can do, the test keys of the payment services, the background jobs, the warnings about the libraries, the notes about the last 20 reloads, and the demo photos, unless the software has newer ones. A site with live payments switched on, or with live keys in the Payment settings, refuses the reload.
+
+The accounts of the demo members are made again, with the password in `DEMO_MEMBER_PASSWORD` if the worker has it. Nobody receives newsletters or notifications about the demo content.
+
+If a file cannot be deleted, the home page of the admin says so, superusers get one email, and the next reload tries again. Look at the permissions of the two folders.
 
 The page shows the progress and the result, and each step is in Reports > Site history. The details of an error are in the log of the worker. A request that the worker did not take within an hour is dropped.
 
@@ -280,7 +296,42 @@ docker compose -f docker-compose.prod.yml cp \
     web:/app/private_media/backups/demo_reload_DATE.sql.gz backups/
 ```
 
-The copy does not have the image files. The demo photos stay on the site during a reload, so they are still there after a restore.
+The copy does not have the image files. If the reload replaced demo photos, the old files are gone and after a restore those images are broken. `python manage.py load_demo --lang en --apply`, without `--flush`, gives them the new photos. It also adds the demo pages that are missing.
+
+### A demo that reloads itself
+
+With `DEMO_RESET_MINUTES=30` the site does the same reload every 30 minutes, so what visitors write does not stay. To turn it on:
+
+1. Set the variable, run `migrate` and restart the application and the worker.
+2. Reload the demo data once from the admin, with the name of the site. Until then nothing starts: the variable alone, copied by mistake to the site of a club, deletes nothing. The command `reload_demo` does not turn it on.
+
+The reload by hand turns it on for this site only, with its exact list of `ALLOWED_HOSTS`. If the list changes, or the database goes to a site with another one, nothing starts, and the admin says so until a superuser reloads by hand there. A copy with the same list looks like the same site. Before a club starts from a copy of a demo, remove `DEMO_SITE` and `DEMO_RESET_MINUTES` from its `.env`.
+
+The bar and the home page of the admin say how many minutes are left. When a reload is more than two minutes late, or two turns go by without a complete one, both stop promising a time and the admin shows a warning: check that the worker is running. The worker can start a reload up to half a minute late.
+
+These reloads make no copy of the database, and they delete the copies of earlier reloads, because those have what visitors wrote. Superusers stay logged in, members do not.
+
+After you change the variable, run `migrate` and restart the application and the worker.
+
+To stop, remove the variable and do the same. A restart of the application, or `migrate`, is enough to stop the reloads: it cancels them in the database, where the worker looks before each one. Until you do one of the two, the site goes on deleting everything, so put no real data on it before that. A reload that is already running ends its work. The worker needs its restart too, because until then it sends no emails. To start again, a superuser must reload by hand another time.
+
+A reload does not touch what is outside the program: the logs of the web server, and the copies made by `deploy/backup.sh` or by the monthly script. Those copies have what visitors wrote, so on a demo turn them off, and keep the logs for a few days only. The note for visitors says that they exist, and tells them to ask the contact how long they stay.
+
+### Limits for visitors
+
+A demo site limits what people send, so that nobody can fill the disk between two reloads. The limits on files are for everyone who uses the site, superusers too. The work of the site itself has none. `check` gives an error for a value it cannot use.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DEMO_PHOTO_MAX_MB` | 8 | Largest photo that a visitor can send |
+| `DEMO_PHOTO_WIDTH`, `DEMO_PHOTO_HEIGHT` | 1920, 1080 | The site keeps a copy of the photo within these pixels, or the opposite for a vertical photo, and never the original |
+| `DEMO_UPLOAD_MAX_MB` | 2 | Largest file of any other kind, and largest copy of a photo |
+| `DEMO_UPLOAD_MAX_FILES` | 2 | Files in one form |
+| `DEMO_UPLOAD_TOTAL_MB` | 50 | Space for the files of all the visitors between two reloads |
+
+When the disk has less than 1 GB free, or less than a tenth of its size, the site takes no files at all. A form has at most 100,000 characters, and one address can send 300 forms in ten minutes; superusers do not have these two limits. The home page of the admin shows how much space the files take.
+
+The web server must accept requests of `DEMO_PHOTO_MAX_MB` times `DEMO_UPLOAD_MAX_FILES`. The nginx files in `clubcms/deploy/` accept 20 MB.
 
 ## Backup and restore
 
@@ -373,7 +424,7 @@ The check is on by default, because the sites that need it most are those that n
 
 If the whole server stops, or loses its connection, nobody sends the email. Only a check from another machine can see that.
 
-To install it, copy the units from `deploy/clubs.betabi.it/`, change the path of `.env` in the service, and run as root from the `clubcms/` folder:
+To install it, copy the units from `deploy/clubs.betabi.it/`, change the path of `.env`, the user and the group in the service, and run as root from the `clubcms/` folder:
 
 ```bash
 install -m 755 deploy/site-monitor.py /usr/local/sbin/clubcms-monitor
@@ -382,11 +433,14 @@ systemctl daemon-reload
 systemctl enable --now clubcms-monitor.timer
 ```
 
-The service copies from `.env` only the settings it needs, at each start, to `/run/clubcms-monitor.env`. Start it once, then send yourself a test email with the same settings:
+The service runs as the user of the application, and can write only in its own folder in `/run`. Do not change it to `DynamicUser=yes`: some servers load a library into every program that fails with temporary users, and the check would not start.
+
+At each start, root copies the settings that the service needs, and no others, from `.env` to `/run/clubcms-monitor.env`, which only root can read. Start the service once, then send yourself a test email with the same settings, user and group:
 
 ```bash
 systemctl start clubcms-monitor
-systemd-run --quiet --wait --pipe -p DynamicUser=yes -p EnvironmentFile=/run/clubcms-monitor.env \
+systemd-run --quiet --wait --pipe --uid=clubcms --gid=www \
+    -p EnvironmentFile=/run/clubcms-monitor.env \
     /usr/bin/python3 -I /usr/local/sbin/clubcms-monitor --test-email
 journalctl -u clubcms-monitor -n 20    # the last answers
 ```
@@ -407,7 +461,7 @@ Without options the script asks once, prints the answer and sends nothing. The e
 | `fixtree` | Repair the page tree |
 | `backups list`, `backups check`, `backups restore` | [Copies of the site](backups.md#restore): list them, check one, restore one |
 | `build_demo_db`, `load_demo` | Demo content, never on a real site: see [INSTALL.md](../INSTALL.md#demo-content) |
-| `reload_demo` | Put a [demo site](#demo-site) back as new |
+| `reload_demo` | Put a [demo site](#reload-the-demo-data) back as new |
 | `reset_two_step_verification` | Let in a person [who has lost the phone and the recovery codes](#when-somebody-cannot-get-in) |
 
 ## Tests

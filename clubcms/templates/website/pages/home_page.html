@@ -32,7 +32,7 @@
                             {{ page.primary_cta_text }}
                         </a>
                     {% elif page.primary_cta_url %}
-                        <a href="{{ page.primary_cta_url }}" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+                        <a {% link_attrs page.primary_cta_url %} class="btn btn-primary">
                             {{ page.primary_cta_text }}
                         </a>
                     {% endif %}
@@ -44,7 +44,7 @@
                             {{ page.secondary_cta_text }}
                         </a>
                     {% elif page.secondary_cta_url %}
-                        <a href="{{ page.secondary_cta_url }}" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+                        <a {% link_attrs page.secondary_cta_url %} class="btn btn-secondary">
                             {{ page.secondary_cta_text }}
                         </a>
                     {% endif %}
@@ -126,7 +126,7 @@
                         {% image partner.logo fill-200x120 as p_logo %}
                         <img src="{{ p_logo.url }}" alt="" class="home-partners__logo" loading="lazy" width="{{ p_logo.width }}" height="{{ p_logo.height }}">
                     {% else %}
-                        <span class="home-partners__card-initial">{{ partner.title|truncatewords:1|truncatechars:1 }}</span>
+                        <span class="home-partners__card-initial" aria-hidden="true">{{ partner.title|first|upper }}</span>
                     {% endif %}
                 </div>
                 <div class="home-partners__card-info">
@@ -194,7 +194,7 @@
                                     {% if intro.cta.value.button_link %}
                                     <a href="{% pageurl intro.cta.value.button_link %}" class="btn btn-primary page-home__spotlight-cta-button">{{ intro.cta.value.button_text }}</a>
                                     {% elif intro.cta.value.button_url %}
-                                    <a href="{{ intro.cta.value.button_url }}" class="btn btn-primary page-home__spotlight-cta-button" target="_blank" rel="noopener noreferrer">{{ intro.cta.value.button_text }}</a>
+                                    <a {% link_attrs intro.cta.value.button_url %} class="btn btn-primary page-home__spotlight-cta-button">{{ intro.cta.value.button_text }}</a>
                                     {% endif %}
                                 {% endif %}
                             </div>

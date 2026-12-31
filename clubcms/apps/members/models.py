@@ -22,6 +22,8 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField
 from wagtail.models import Page
 
+from apps.core.mail import with_email_note
+
 
 def new_profile_code():
     """64 random bits: short enough to share, too many to guess or walk through."""
@@ -818,14 +820,21 @@ class MembersAreaPage(RoutablePageMixin, Page):
         if redir:
             return redir
 
-        from apps.members.utils import has_barcode
+        from apps.members.card.content import card_validity, club_address
+        from apps.members.utils import card_name, has_barcode
         from apps.website.models.settings import SiteSettings
 
         user = request.user
+        club = SiteSettings.for_request(request)
+        # Everything that the PDF says: this page is its accessible alternative.
         ctx = {
             "user": user,
+            "card_name": card_name(user),
+            "validity": card_validity(user),
             "has_barcode": has_barcode(user),
-            "club_name": SiteSettings.for_request(request).resolved_site_name,
+            "club": club,
+            "club_name": club.resolved_site_name,
+            "club_address": club_address(club),
             "page": self,
         }
 
@@ -937,6 +946,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
             context_overrides={
                 "form": form,
                 "page": self,
+                "push_is_off": django_settings.DEMO_SITE,
                 "vapid_public_key": vapid.get("VAPID_PUBLIC_KEY", ""),
                 "push_devices": list(
                     user.push_subscriptions.filter(is_active=True).values_list(
@@ -1004,9 +1014,14 @@ class MembersAreaPage(RoutablePageMixin, Page):
             return response
 
         from django.core.paginator import Paginator
+        from django.utils import timezone
 
+        # The same rule as `is_active_member`: who renews is listed again.
         qs = ClubUser.objects.filter(
-            show_in_directory=True, is_active=True
+            show_in_directory=True,
+            is_active=True,
+            card_status="active",
+            membership_expiry__gte=timezone.localdate(),
         ).order_by("last_name", "first_name")
 
         paginator = Paginator(qs, 30)
@@ -1076,10 +1091,10 @@ class MembersAreaPage(RoutablePageMixin, Page):
             )
             messages.success(
                 request,
-                _(
+                with_email_note(_(
                     "Your membership request has been submitted! "
                     "The club will contact you shortly."
-                ),
+                )),
             )
             return redirect(card_url)
 

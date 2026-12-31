@@ -5,7 +5,6 @@ import sqlite3
 from contextlib import closing
 from io import StringIO
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 from django.apps import apps
@@ -23,8 +22,7 @@ from apps.website.models import FAQ, EventDetailPage, HomePage, SiteSettings
 
 def load_demo(*args):
     out = StringIO()
-    with patch.object(DemoLoader, "_download_images", return_value={}):
-        call_command("load_demo", "--lang", "en", *args, stdout=out)
+    call_command("load_demo", "--lang", "en", *args, stdout=out)
     return out.getvalue()
 
 

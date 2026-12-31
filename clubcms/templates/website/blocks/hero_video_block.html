@@ -1,4 +1,4 @@
-{% load i18n wagtailcore_tags wagtailimages_tags on_click_tags %}
+{% load i18n wagtailcore_tags wagtailimages_tags on_click_tags website_tags %}
 {% other_site self.video_url as video_site %}
 {% firstof block.id "hero-video" as video_group %}
 
@@ -35,7 +35,7 @@
                     {% if self.cta_link %}
                     <a href="{% pageurl self.cta_link %}" class="btn btn-outline-light">{{ self.cta_text }}</a>
                     {% elif self.cta_url %}
-                    <a href="{{ self.cta_url }}" class="btn btn-outline-light" target="_blank" rel="noopener noreferrer">{{ self.cta_text }}</a>
+                    <a {% link_attrs self.cta_url %} class="btn btn-outline-light">{{ self.cta_text }}</a>
                     {% endif %}
                 </div>
                 {% endif %}

@@ -49,11 +49,11 @@ on-brand       = "#FFFFFF"
 action         = "#C41E3A"
 on-action      = "#FFFFFF"
 action-hover   = "#E02547"
-link           = "#C41E3A"
-link-hover     = "#E02547"
+link           = "#E84656"
+link-hover     = "#FF6F7F"
 accent         = "#C41E3A"
-accent-text    = "#C41E3A"
-focus          = "#C41E3A"
+accent-text    = "#E84656"
+focus          = "#E84656"
 success-bg     = "{surface}"
 success-fg     = "{text}"
 success-border = "#22C55E"
@@ -85,16 +85,3 @@ events = "rows"
 [migration]
 stack      = "legacy"
 legacy_css = "css/themes/clubs/main.css"
-# Contrast below the minimum today. The list can only get shorter.
-known_contrast = [
-  "dark: link on bg",
-  "dark: link on surface",
-  "dark: link on surface-muted",
-  "dark: link-hover on bg",
-  "dark: link-hover on surface",
-  "dark: link-hover on surface-muted",
-  "dark: accent-text on bg",
-  "dark: accent-text on surface",
-  "dark: accent-text on surface-muted",
-  "dark: focus on surface",
-]

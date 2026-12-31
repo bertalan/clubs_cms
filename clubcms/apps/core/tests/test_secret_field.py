@@ -248,8 +248,8 @@ def test_a_revision_would_hold_it_encrypted(payments):
 # ---------------------------------------------------------------------------
 
 MIGRATIONS = [
-    ("website", "0043_theme_from_the_table", "0044_encrypt_saved_keys"),
-    ("federation", "0011_approval_after_a_change", "0012_encrypt_partner_secrets"),
+    ("website", "0045_theme_from_the_table", "0046_encrypt_saved_keys"),
+    ("federation", "0012_links_without_domain", "0013_encrypt_partner_secrets"),
 ]
 
 

@@ -386,7 +386,7 @@ Create and manage navigation menus:
 2. Add/edit a navbar
 3. Add **Menu items** with:
    - Label (display text)
-   - Link page (internal) or External URL
+   - Link page (internal) or External URL: the address of another site, or one of this site that starts with `/`. Prefer the page, because the link follows it if its address changes
    - Is CTA (render as a button)
 4. Assign the navbar in **Settings → Site Settings → Navigation**
 
@@ -595,7 +595,8 @@ Each fixture contains:
 - 5 demo members with mutual-aid profiles
 - Federation: 3 partner clubs, external events, interests, comments
 - Notifications, contributions, comments, reactions
-- 21 demo images (downloaded from LoremFlickr on the first load; later loads use them again, and if the service refuses the pages have no photos)
+- 21 photos from `apps/core/demo/photos/`, and a "Photo Credits" page, linked in the footer, that names their authors
+- 3 albums in the gallery, made of these photos
 
 All slugs and URLs are native to the fixture language
 (e.g. `/en/news/` vs `/it/notizie/`).
@@ -607,6 +608,8 @@ apps/core/demo/
 ├── schema.py        # SQLite table definitions + deterministic UUIDs
 ├── data_en.py       # Complete English data dictionary
 ├── data_it.py       # Complete Italian data dictionary
+├── photos/          # The photos and credits.csv: author, licence, source, changes
+├── photos.py        # Reads the credits and writes the page that shows them
 └── loader.py        # DemoLoader: reads .sqlite3 → populates Django/Wagtail
 
 apps/core/management/commands/
@@ -686,7 +689,7 @@ These commands are for the development site. For a site in production see [Opera
 | `load_demo --lang it --primary --flush --apply` | Load Italian demo as primary (clean start) |
 | `load_demo --lang it --apply` | Add Italian pages to existing site |
 | `load_demo --lang en --apply` | Add English pages to existing site |
-| `reload_demo` | List what a [reload of a demo site](../docs/operations.md#demo-site) deletes; `--apply` does it, with a backup first |
+| `reload_demo` | List what a [reload of a demo site](../docs/operations.md#demo-site) deletes; `--apply` does it, with a backup first unless the site reloads itself |
 | `createsuperuser` | Create admin user |
 | `migrate` | Apply database migrations |
 | `collectstatic` | Collect static files for production |

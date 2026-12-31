@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailroutablepage_tags %}
 
 {% block body_class %}page-membership-request{% endblock %}
 
@@ -41,7 +41,7 @@
             </div>
 
             <div class="page-card__no-card">
-                <p class="page-card__no-card-text">{% trans "After submitting your request, the club administration will review it and contact you with payment instructions." %}</p>
+                <p class="page-card__no-card-text">{% trans "After submitting your request, the club administration will review it and contact you with payment instructions." %} {% email_note %}</p>
             </div>
 
             <form method="post" class="membership-request-form">

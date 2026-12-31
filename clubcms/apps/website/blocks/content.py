@@ -25,6 +25,7 @@ from wagtail.images.blocks import ImageChooserBlock
 from wagtail.models import Page
 
 from apps.core.page_access import visible_pages
+from apps.website.links import LinkBlock
 
 from .common import BlockSettings
 
@@ -66,10 +67,9 @@ class CardBlock(StructBlock):
         label=_("Link to page"),
         help_text=_("Takes priority over the external link."),
     )
-    link_url = URLBlock(
+    link_url = LinkBlock(
         required=False,
         label=_("External link"),
-        help_text=_("Used only when no page is selected. Opens in a new tab."),
     )
     link_text = CharBlock(
         max_length=120,
@@ -161,10 +161,9 @@ class CTABlock(StructBlock):
         label=_("Button link to page"),
         help_text=_("Takes priority over the external link."),
     )
-    button_url = URLBlock(
+    button_url = LinkBlock(
         required=False,
         label=_("Button external link"),
-        help_text=_("Used only when no page is selected. Opens in a new tab."),
     )
     background_style = ChoiceBlock(
         choices=[
@@ -896,10 +895,9 @@ class PricingPlanBlock(StructBlock):
         label=_("Button link to page"),
         help_text=_("Takes priority over the external link."),
     )
-    cta_url = URLBlock(
+    cta_url = LinkBlock(
         required=False,
         label=_("Button external link"),
-        help_text=_("Used only when no page is selected."),
     )
     highlighted = BooleanBlock(
         default=False,

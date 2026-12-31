@@ -17,15 +17,16 @@ from django.db import connection
 from django.urls import reverse
 from django.utils import timezone
 from django_q.models import OrmQ
-from wagtail.models import ModelLogEntry, Page, ReferenceIndex, Site
+from wagtail.images.models import Image
+from wagtail.models import Collection, ModelLogEntry, Page, ReferenceIndex, Site
 from wagtail.search.models import IndexEntry
 
 from apps.core import locks
-from apps.core.demo import loader, reload
+from apps.core.demo import loader, reload, wipe
 from apps.core.demo.reload import Problem, State
-from apps.core.tests.test_demo_loader import answers, photo  # noqa: F401 (fixture)
+from apps.core.tests.test_demo_photos import image as demo_photo
 from apps.factories import ClubUserFactory
-from apps.website.models import FAQ, HomePage, SiteSettings
+from apps.website.models import FAQ, GalleryPage, HomePage, SiteSettings
 
 pytestmark = pytest.mark.django_db
 
@@ -380,9 +381,8 @@ def test_nothing_starts_without_a_backup(
 
 
 def test_the_site_is_replaced(
-    admin, superuser, demo_site, url, answers, no_backup, django_capture_on_commit_callbacks  # noqa: F811
+    admin, superuser, demo_site, url, no_backup, django_capture_on_commit_callbacks
 ):
-    answers["motorcycle,racetrack"] = ConnectionError("no network")
     run = queue(superuser)
     cache.set("old", "value")
 
@@ -394,6 +394,10 @@ def test_the_site_is_replaced(
     assert states() == [State.QUEUED, State.BACKUP, State.LOADING, State.DONE]
     assert not FAQ.objects.filter(question="Old question").exists()
     assert set(HomePage.objects.values_list("locale__language_code", flat=True)) == {"en", "it"}
+    # The two galleries show the albums of the demo, without a choice in the admin
+    roots = GalleryPage.objects.values_list("root_collection", flat=True)
+    assert len(roots) == 2 and len(set(roots)) == 1
+    assert Image.objects.filter(collection__in=Collection.objects.get(pk=roots[0]).get_children())
     # configure_sites ran after the flush, which makes the site again
     site = Site.objects.get(is_default_site=True)
     assert (site.hostname, site.port) == ("demo.example.com", 443)
@@ -408,11 +412,29 @@ def test_the_site_is_replaced(
     assert "Translations to restrict: 0" in out.getvalue()
     assert "by hand" not in out.getvalue()
     # Nothing left to send, and the same superuser is still inside
-    assert OrmQ.objects.count() == 1
+    assert not OrmQ.objects.exists()
     html = admin.get(url).content.decode()
     assert "copy.sql.gz" in html
-    assert status.data["photos_missing"] == 1
+    assert status.data["photos"] == 21
     assert superuser.email not in html
+
+
+def test_every_reload_makes_the_same_albums(superuser, demo_site, no_backup):
+    def albums():
+        [root] = {page.root_collection for page in GalleryPage.objects.all()}
+        photos = Image.objects.filter(collection__in=root.get_children())
+        assert Collection.objects.count() == 2 + root.get_children().count()
+        return {photo.title: photo.collection.name for photo in photos}
+
+    call_command("reload_demo", "--apply", stdout=StringIO())
+    first = albums()
+    # What a visitor who can enter the admin may do
+    GalleryPage.objects.update(root_collection=Collection.objects.last())
+    Image.objects.update(collection=Collection.get_first_root_node())
+
+    call_command("reload_demo", "--apply", stdout=StringIO())
+
+    assert first and albums() == first
 
 
 def test_card_images_of_earlier_versions_go_away(superuser, demo_site, no_backup, monkeypatch, settings, tmp_path):
@@ -427,7 +449,6 @@ def test_card_images_of_earlier_versions_go_away(superuser, demo_site, no_backup
         return True
 
     monkeypatch.setattr(loader.DemoLoader, "load", load)
-    monkeypatch.setattr(loader.DemoLoader, "fetch_photos", lambda self, seconds: {})
     monkeypatch.setattr(reload, "call_after_the_load", lambda stdout: None)
 
     assert reload.run(*queue(superuser)) == State.DONE
@@ -437,11 +458,13 @@ def test_card_images_of_earlier_versions_go_away(superuser, demo_site, no_backup
 
 @pytest.mark.parametrize("step", ["flush", "language", "command"])
 def test_after_a_failed_load_the_site_is_the_same(
-    admin, superuser, demo_site, url, answers, no_backup, monkeypatch, step  # noqa: F811
+    admin, superuser, demo_site, url, no_backup, monkeypatch, step
 ):
     def fail(*args, **kwargs):
         raise ValueError("Key (email)=(member@example.com) already exists")
 
+    # The load replaces it, but only the end of the transaction may delete the old file
+    demo_photo("Demo: hero_homepage", "demo_4e5f6a7b.jpg")
     target = {
         "flush": (loader.DemoLoader, "_load_categories"),
         "language": (loader.DemoLoader, "_load_route_stops"),
@@ -468,7 +491,17 @@ def test_after_a_failed_load_the_site_is_the_same(
     assert 'id="id_site_name"' in html
 
 
-def test_the_timeout_of_the_worker_is_a_failed_load(superuser, demo_site, answers, no_backup, monkeypatch):  # noqa: F811
+def test_the_page_says_that_some_files_are_left(admin, superuser, demo_site, url, no_backup, monkeypatch):
+    monkeypatch.setattr(loader.DemoLoader, "load", lambda self, **options: True)
+    monkeypatch.setattr(reload, "call_after_the_load", lambda stdout: None)
+    monkeypatch.setattr(wipe, "wipe_files", lambda before: 3)
+
+    assert reload.run(*queue(superuser)) == State.DONE
+
+    assert "Some files that visitors sent are still on the disk" in admin.get(url).text
+
+
+def test_the_timeout_of_the_worker_is_a_failed_load(superuser, demo_site, no_backup, monkeypatch):
     from django_q.exceptions import TimeoutException
 
     def slow(*args, **kwargs):
@@ -507,7 +540,7 @@ def test_the_command_needs_the_setting(demo_site, settings):
     assert FAQ.objects.filter(question="Old question").exists()
 
 
-def test_the_command_reloads_at_once(superuser, demo_site, answers, no_backup):  # noqa: F811
+def test_the_command_reloads_at_once(superuser, demo_site, no_backup):
     call_command("reload_demo", "--apply", stdout=StringIO())
 
     assert states() == [State.BACKUP, State.LOADING, State.DONE]

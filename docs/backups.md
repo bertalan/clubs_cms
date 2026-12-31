@@ -2,7 +2,7 @@
 
 The site makes copies of itself and can send them to a cloud storage. Superusers choose where and how often, in the admin, under Settings > Backups. The background worker makes the copies, so [it must run](operations.md#background-worker).
 
-A new site makes one copy every week and keeps four, on its own disk. Those copies help after a mistake, and are lost with the server. For a real backup, send them outside.
+A new site makes one copy every week and keeps four, on its own disk. Those copies help after a mistake, and are lost with the server. For a real backup, send them outside. A [demo site](operations.md#demo-site) makes none by itself.
 
 Other copies exist too: [which one to use when](operations.md#backup-and-restore).
 

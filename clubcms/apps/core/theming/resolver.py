@@ -15,15 +15,42 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 
 from . import models
-from .colour import typed_colour
+from .colour import (
+    BLACK,
+    UI_MINIMUM,
+    WHITE,
+    contrast,
+    mix,
+    readable,
+    text_on,
+    typed_colour,
+)
 from .manifest import Theme, load
-from .tokens import checked_css
+from .tokens import PAGE_BACKGROUNDS, checked_css
 
 logger = logging.getLogger(__name__)
 
 STARTER = Path(__file__).parent / "starter"
 # In the session of the person who tries a theme.
 TRIAL_KEY = "theme_on_trial"
+
+# The fields of ColorScheme that fill buttons and bands, and that also write.
+SCHEME_FILLS = ("primary", "secondary", "accent")
+# What stays light in dark mode: the white buttons and the membership card.
+PAPER = (WHITE, "#F5EFE6")
+# Of white text on the veil of a photo. More than for a text on the page, because the
+# veil lets some of the photo through.
+VEIL_MINIMUM = 9
+# The header of the theme clubs and the rows of its menus: the club cannot change them.
+BLACK_HEADER = ("#0A0A0A", "#1A1A1A", "#252525")
+# What a state writes, on a light and on a dark page. A club does not choose these, but
+# its page can be light in a theme that is dark, or grey enough to need another tone.
+STATE_INKS = {
+    "success": ("#047F38", "#22C55E"),
+    "danger": ("#D32F2F", "#F87171"),
+    "warning": ("#92400E", "#FBBF24"),
+    "federated": ("#A65200", "#FFB74D"),
+}
 
 
 @dataclass(frozen=True)
@@ -74,13 +101,62 @@ class ActiveTheme:
 
     @property
     def scheme_css(self) -> dict[str, str]:
-        """The variables that the club's colours replace in the current CSS."""
-        return checked_css(
-            {
-                f"--color-{field.replace('_', '-')}": colour
-                for field, colour in self.scheme.items()
-            }
-        )
+        """
+        The variables that the club's colours replace in the current CSS.
+
+        The stylesheets have their own text for each colour that fills something,
+        and a darker or lighter version for when that colour writes on the page. For
+        the colours of a club they are computed here: ``--club-on-primary`` and
+        ``--club-primary-ink``. ``--club-primary-on-white`` is for what is white
+        or cream in light and in dark mode, ``--club-photo-veil`` for the veil of a
+        photo under white text, ``--club-secondary-on-primary`` and
+        ``--club-accent-on-primary`` for the header and the footer,
+        ``--club-accent-band`` for the end of a gradient under the same text,
+        ``--club-secondary-on-black`` for a header that is always black, and
+        ``--club-border-control`` for the borders of the fields.
+
+        A theme may be made for a dark page only, and the page of the club be light:
+        ``--club-color-scheme`` says which one it is, ``--club-text`` and
+        ``--club-text-muted`` are the texts of the club for where a theme has its own,
+        and ``--club-success-ink`` and the like write the states of STATE_INKS.
+        """
+        variables = {
+            f"--color-{field.replace('_', '-')}": colour
+            for field, colour in self.scheme.items()
+        }
+        page = [self.colours[name] for name in PAGE_BACKGROUNDS] if self.scheme else []
+        # The row of a list under the pointer has a light tint.
+        rows = [mix(one, text_on(one), 0.05) for one in page]
+        for field in SCHEME_FILLS:
+            if colour := self.scheme.get(field):
+                variables[f"--club-{field}"] = colour
+                variables[f"--club-on-{field}"] = text_on(colour)
+                variables[f"--club-{field}-ink"] = readable(colour, page + rows)
+        if primary := self.scheme.get("primary"):
+            variables["--club-primary-on-white"] = readable(primary, PAPER)
+            variables["--club-photo-veil"] = readable(primary, [WHITE], VEIL_MINIMUM)
+            # The rows of a menu and the round links are a little lighter or darker.
+            band = [primary, mix(primary, WHITE, 0.15), mix(primary, BLACK, 0.05)]
+            for field in ("secondary", "accent"):
+                if colour := self.scheme.get(field):
+                    variables[f"--club-{field}-on-primary"] = readable(colour, band)
+            if accent := self.scheme.get("accent"):
+                variables["--club-accent-band"] = readable(accent, [text_on(primary)])
+        if secondary := self.scheme.get("secondary"):
+            variables["--club-secondary-on-black"] = readable(secondary, BLACK_HEADER)
+        if text := self.scheme.get("text_primary"):
+            variables["--club-text"] = text
+            variables["--club-border-control"] = readable(
+                mix(page[0], text, 0.45), page, UI_MINIMUM
+            )
+        if muted := self.scheme.get("text_muted"):
+            variables["--club-text-muted"] = muted
+        if page:
+            is_dark = contrast(WHITE, page[0]) > contrast(BLACK, page[0])
+            variables["--club-color-scheme"] = "dark" if is_dark else "light"
+            for state, inks in STATE_INKS.items():
+                variables[f"--club-{state}-ink"] = readable(inks[is_dark], page + rows)
+        return checked_css(variables)
 
 
 def for_request(request) -> ActiveTheme:

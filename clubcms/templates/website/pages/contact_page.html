@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags wagtail_cache wagtailsettings_tags i18n %}
+{% load demo_tags wagtailcore_tags wagtailimages_tags wagtail_cache wagtailsettings_tags i18n website_tags %}
 
 {% block body_class %}page-contact{% endblock %}
 
@@ -17,6 +17,14 @@
             {% endif %}
         </header>
 
+        {# Decoration only: an image has one description for all the languages. #}
+        {% if page.hero_image %}
+        <div class="page-contact__cover">
+            {% image page.hero_image fill-1200x500 as cover_img %}
+            <img src="{{ cover_img.url }}" alt="" class="page-contact__cover-image" width="{{ cover_img.width }}" height="{{ cover_img.height }}">
+        </div>
+        {% endif %}
+
         <div class="page-contact__layout">
             {# Contact form #}
             <section class="page-contact__form-section" aria-label="{% trans 'Contact form' %}">
@@ -27,6 +35,7 @@
                         {% else %}
                             <p>{% trans "Thank you for your message. We will get back to you shortly." %}</p>
                         {% endif %}
+                        {% email_note as note %}{% if note %}<p>{{ note }}</p>{% endif %}
                     </div>
                 {% else %}
                     {% if page.form_title %}
@@ -67,9 +76,9 @@
                         {% include "website/includes/captcha.html" with captcha=form.captcha css_class="page-contact__captcha" %}
 
                         <p class="page-contact__privacy">
-                            {% blocktrans trimmed %}
+                            {% if keep_days %}{% blocktrans trimmed %}
                             We keep a copy of your message for {{ keep_days }} days, then we delete it.
-                            {% endblocktrans %}
+                            {% endblocktrans %}{% endif %}
                             {% if privacy_page %}
                             {% pageurl privacy_page as privacy_url %}
                             {% blocktrans trimmed %}
@@ -179,7 +188,7 @@
                     <p class="page-contact__cta-price">{{ page.membership_price }}</p>
                     {% endif %}
                     {% if page.membership_cta_url %}
-                    <a href="{{ page.membership_cta_url }}" class="page-contact__cta-btn">
+                    <a {% link_attrs page.membership_cta_url %} class="page-contact__cta-btn">
                         {{ page.membership_cta_text|default:_("Learn More") }}
                     </a>
                     {% endif %}

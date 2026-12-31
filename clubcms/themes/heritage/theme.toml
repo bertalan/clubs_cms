@@ -4,7 +4,7 @@ slug    = "heritage"
 version = "1.0.0"
 author  = "ClubCMS"
 license = "MIT"
-modes = ["light"]
+modes = ["light", "dark"]
 
 [label]
 en = "Heritage"
@@ -67,9 +67,9 @@ action         = "#D4AF37"
 on-action      = "{brand}"
 action-hover   = "#E5C44A"
 link           = "#8B1538"
-link-hover     = "#D4AF37"
+link-hover     = "#8B6F09"
 accent         = "#D4AF37"
-accent-text    = "#D4AF37"
+accent-text    = "#8B6F09"
 focus          = "#5E1028"
 success-bg     = "#F0F8F0"
 success-fg     = "#1A4A1A"
@@ -86,9 +86,50 @@ info-border    = "#BFCFE0"
 nav-fg         = "#DDE1E7"
 nav-fg-active  = "{accent}"
 footer-fg      = "#DDE1E7"
-footer-muted   = "#8E9CAF"
+footer-muted   = "#96A4B7"
 footer-link    = "#C7CED7"
 hero-overlay   = "#1E3A5FB3"
+
+[tokens.dark]
+bg              = "#1A2332"
+surface         = "#243447"
+surface-muted   = "#1F2B3C"
+text            = "#F0E6D3"
+text-muted      = "#B8AB93"
+heading         = "#F0E6D3"
+border          = "#F0E6D340"
+brand           = "#1E3A5F"
+on-brand        = "#FFFFFF"
+action          = "#D4AF37"
+on-action       = "#1E3A5F"
+action-hover    = "#E5C44A"
+on-action-hover = "#1E3A5F"
+link            = "#D4AF37"
+link-hover      = "#F2DC8C"
+accent          = "#D4AF37"
+accent-text     = "#D4AF37"
+focus           = "#E5C44A"
+nav-bg          = "#1E3A5F"
+nav-fg          = "#DDE1E7"
+nav-fg-active   = "#D4AF37"
+nav-border      = "#D4AF37"
+footer-bg       = "#121A26"
+footer-fg       = "#DDE1E7"
+footer-muted    = "#96A4B7"
+footer-link     = "#C7CED7"
+hero-overlay    = "#1E3A5FB3"
+success-bg      = "#213B39"
+success-fg      = "#88C488"
+success-border  = "#2A5A2A"
+warning-bg      = "#393932"
+warning-fg      = "#E8C888"
+warning-border  = "#6B5A30"
+error-bg        = "#432B43"
+error-fg        = "#E8A0B0"
+error-border    = "#6B2040"
+info-bg         = "#22364E"
+info-fg         = "#A0C4E8"
+info-border     = "#3A5F7F"
 
 [scheme]
 brand  = "primary"
@@ -103,13 +144,3 @@ hero = "band"
 [migration]
 stack      = "legacy"
 legacy_css = "css/themes/heritage/main.css"
-# Contrast below the minimum today. The list can only get shorter.
-known_contrast = [
-  "light: link-hover on bg",
-  "light: link-hover on surface",
-  "light: link-hover on surface-muted",
-  "light: accent-text on bg",
-  "light: accent-text on surface",
-  "light: accent-text on surface-muted",
-  "light: footer-muted on footer-bg",
-]

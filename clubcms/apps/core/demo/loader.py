@@ -10,26 +10,25 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import sqlite3
 import uuid
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
-from time import monotonic
 
-import requests as http_requests
 from django.contrib.admin.utils import NestedObjects
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.images import ImageFile
-from django.db import DEFAULT_DB_ALIAS
+from django.db import DEFAULT_DB_ALIAS, transaction
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import override
-from PIL import Image as PILImage
 
 from wagtail.images.models import Image
-from wagtail.models import Locale, Page, Site
+from wagtail.models import Collection, Locale, Page, Site
 
 from apps.core.models import Activity, Comment, Contribution, ContributionPage, Reaction
 from apps.events.models import EventFavorite, EventRegistration
@@ -57,7 +56,8 @@ from apps.places.models import (
     RoutePage,
     RouteStop,
 )
-from apps.core.demo.schema import PRODUCT_TRANSLATION_KEYS
+from apps.core.demo.photos import photo_path
+from apps.core.demo.schema import PRODUCT_TRANSLATION_KEYS, TRANSLATION_KEYS
 from apps.website.models import (
     AboutPage,
     AidSkill,
@@ -94,8 +94,6 @@ from apps.website.models import (
 )
 
 # ---- constants -----------------------------------------------------------
-
-LOREMFLICKR = "https://loremflickr.com/{w}/{h}/{keywords}"
 
 PAGE_TYPE_MAP: dict[str, type] = {
     "home": HomePage,
@@ -144,6 +142,8 @@ TIMEDELTA_FIELDS = {
     "estimated_duration",  # stored as minutes integer
 }
 
+# Only the admin shows this name. The same in every language, so that a load finds it again.
+GALLERY_COLLECTION = "Demo gallery"
 
 
 def demo_member_password():
@@ -160,14 +160,11 @@ def demo_member_password():
 class DemoLoader:
     """Reads a per-language SQLite fixture and populates the CMS."""
 
-    def __init__(self, db_path: str | Path, stdout, style, photos=None):
-        """``photos`` is the result of ``fetch_photos``. Without it the load downloads them."""
+    def __init__(self, db_path: str | Path, stdout, style):
         self.db_path = Path(db_path)
         self.stdout = stdout
         self.style = style
-        self.photos: dict[str, bytes | None] | None = photos
         self.new_files: list = []
-        self.missing_photos = 0
         self.conn: sqlite3.Connection | None = None
         self.locale: Locale | None = None
         self.lang: str = ""
@@ -230,21 +227,23 @@ class DemoLoader:
             self._load_aid_skills()
             self._load_place_tags()
 
-            # 2. Pages
+            # 2. Photos, which the text of a page can show
+            self.images = self._load_images()
+
+            # 3. Pages
             home = self._create_pages(primary=primary)
             if not home:
                 return False
 
-            # 3. Navigation
+            # 4. Navigation
             navbar = self._load_navbar(home)
             footer = self._load_footer(home)
 
-            # 4. Site settings
+            # 5. Site settings
             self._load_site_settings(home, navbar, footer, primary=primary)
 
-            # 5. Images
-            self.images = self._download_images()
             self._assign_page_images()
+            self._load_gallery()
 
             # 6. Members
             members = self._load_members()
@@ -306,10 +305,8 @@ class DemoLoader:
             ContributionPage.objects.all(),
             EventRegistration.objects.all(),
             EventFavorite.objects.all(),
-            # The load uses the other demo photos again: the service that gave them may refuse.
-            Image.objects.filter(file__startswith="original_images/demo_").exclude(
-                title__in=[f"Demo: {row['key']}" for row in self._rows("images")]
-            ),
+            # The others stay, and the load puts the right photo in them.
+            self._unused_photos(),
             # Never a superuser: somebody must be able to enter the site afterwards.
             ClubUser.objects.filter(username__startswith="demo_", is_superuser=False),
             AidRequest.objects.filter(requester_name__startswith="Demo:"),
@@ -339,18 +336,19 @@ class DemoLoader:
             content_type__model="homepage"
         )
 
-    def rows_to_delete(self) -> dict[type, int]:
-        """How many rows of each model a new main site would delete. It only reads."""
+    def show_content(self):
+        """List what a load would create. It only reads."""
         self._connect()
         try:
-            return self._rows_to_delete(primary=True)
+            self.lang = self._meta("language")
+            self._show_content()
         finally:
             self.conn.close()
 
     def _rows_to_delete(self, *, primary: bool, flush: bool = True):
         # The class behind the admin's "are you sure?" page: it follows the links to other rows.
         collector = NestedObjects(using=DEFAULT_DB_ALIAS)
-        querysets = self._to_flush() if flush else []
+        querysets = self._to_flush() if flush else [self._retired_photos()]
         if primary:
             querysets.append(self._welcome_pages())
         for queryset in querysets:
@@ -381,9 +379,11 @@ class DemoLoader:
                 self.stdout.write(f"  {deleted[label]:>6}  {label}")
             if not deleted:
                 self.stdout.write("  nothing, the site is empty")
+        self._show_content()
 
+    def _show_content(self):
         self.stdout.write(
-            f"\nIt would load for '{self.lang}', with images from loremflickr.com:"
+            f"\nIt would load for '{self.lang}':"
         )
         tables = self.conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' "
@@ -392,6 +392,7 @@ class DemoLoader:
         for (table,) in tables.fetchall():
             if rows := self._rows(table):
                 self.stdout.write(f"  {len(rows):>6}  {table}")
+        self._show_photo_plan()
         self.stdout.write(
             "\nNothing was changed. To do it, run the command again with --apply."
         )
@@ -619,8 +620,13 @@ class DemoLoader:
             Page.fix_tree()
             root = Page.objects.filter(depth=1).first()
 
+        before = set(Page.objects.values_list("pk", flat=True))
         for row in pages_data:
             self._create_single_page(row, root, primary=primary)
+        for row in pages_data:
+            page = self.created_pages.get(row["slug"])
+            if page and page.pk not in before and "{page:" in (row["fields"] or ""):
+                self._link_page(page, row)
 
         home = self.created_pages.get("home")
         if not home:
@@ -660,11 +666,15 @@ class DemoLoader:
             existing = model.objects.filter(
                 locale=self.locale, translation_key=uuid.UUID(tk)
             ).first()
+        fields = json.loads(self._with_ids(row["fields"])) if row["fields"] else {}
         if existing:
             self.created_pages[slug] = existing
+            if tk == TRANSLATION_KEYS["photo_credits"]:
+                # The photos on the site can be new, and this page must name their authors
+                existing.body = fields["body"]
+                existing.save_revision().publish()
             return
 
-        fields = json.loads(row["fields"]) if row["fields"] else {}
         resolved = self._resolve_fields(model, fields)
         if model is NewsPage:
             # It fills the newsletter archive. Nothing leaves during a load.
@@ -725,6 +735,26 @@ class DemoLoader:
                 tag = PlaceTag.objects.filter(name=tag_name).first()
                 if tag:
                     page.tags.add(tag)
+
+    def _with_ids(self, fields: str) -> str:
+        """
+        Write the ids, which the data cannot know, in place of the keys of the images and
+        the addresses of the pages. A page that is not there yet is null: see _link_page.
+        """
+        fields = re.sub(
+            r'"\{photo:(\w+)\}"', lambda match: str(self.images[match[1]].pk), fields
+        )
+        ids = {slug: str(page.pk) for slug, page in self.created_pages.items()}
+        return re.sub(r'"\{page:([\w-]+)\}"', lambda match: ids.get(match[1], "null"), fields)
+
+    def _link_page(self, page: Page, row: sqlite3.Row):
+        """Choose the pages of its buttons, now that all of them are there."""
+        page = type(page).objects.get(pk=page.pk)
+        fields = json.loads(self._with_ids(row["fields"]))
+        for name, value in self._resolve_fields(type(page), fields).items():
+            setattr(page, name, value)
+        page.save_revision().publish()
+        self.created_pages[row["slug"]] = page
 
     def _resolve_fields(
         self, model: type, fields: dict
@@ -844,8 +874,9 @@ class DemoLoader:
         return navbar
 
     def _load_footer(self, home: HomePage) -> Footer:
-        if Footer.objects.exists():
-            return Footer.objects.first()
+        if footer := Footer.objects.first():
+            self._link_credits(footer)
+            return footer
 
         # Read footer settings from site_settings table
         s = {r["key"]: r["value"] for r in self._rows("site_settings")}
@@ -881,6 +912,19 @@ class DemoLoader:
 
         self.stdout.write("  Created Footer with menu items and social links")
         return footer
+
+    def _link_credits(self, footer: Footer):
+        """An older footer does not lead to the authors of the photos."""
+        page = self._resolve_page_by_slug(self._meta("slug_photo_credits"))
+        if page and not footer.menu_items.filter(
+            link_page__translation_key=page.translation_key
+        ).exists():
+            FooterMenuItem.objects.create(
+                footer=footer,
+                sort_order=footer.menu_items.count(),
+                label=page.title,
+                link_page=page,
+            )
 
     def _resolve_page_by_slug(self, slug: str):
         """Find a page by slug in created_pages or DB."""
@@ -941,162 +985,154 @@ class DemoLoader:
 
     # ---- images ----------------------------------------------------------
 
-    def fetch_photos(self, seconds: float) -> dict[str, bytes | None]:
-        """
-        Download the demo photos that the site does not have, without changing it.
-
-        For a load inside a transaction, which must be short. A photo that does not
-        arrive is None, and after ``seconds`` no other download starts.
-        """
-        self._connect()
-        deadline = monotonic() + seconds
-        photos = {}
-        try:
-            for row in self._rows("images"):
-                if self._existing_photo(row["key"]):
-                    continue
-                photos[row["key"]] = None
-                if monotonic() > deadline:
-                    self.stdout.write(f"  No time left for {row['key']}")
-                    continue
-                try:
-                    photos[row["key"]] = self._download(row)
-                    self.stdout.write(f"  Downloaded: {row['key']}")
-                except Exception as e:
-                    self.stdout.write(f"  Failed to download {row['key']}: {e}")
-        finally:
-            self.conn.close()
-        return photos
-
     @staticmethod
-    def _existing_photo(key: str) -> Image | None:
-        return Image.objects.filter(title__startswith=f"Demo: {key}").first()
+    def loaded_photos():
+        """
+        The images made by a load, of this version or of an older one.
 
-    @staticmethod
-    def _download(row) -> bytes:
-        """One photo from LoremFlickr. An answer that is not an image is an error."""
-        url = LOREMFLICKR.format(
-            w=row["width"],
-            h=row["height"],
-            keywords=row["keywords"],
+        The name of the file tells them apart: 8 random digits that no upload has.
+        """
+        return Image.objects.filter(file__regex=r"^original_images/demo_[0-9a-f]{8}[._]")
+
+    def _unused_photos(self):
+        """Loaded photos that are not in the data any more."""
+        return self.loaded_photos().exclude(
+            title__in=[f"Demo: {row['key']}" for row in self._rows("images")]
         )
-        resp = http_requests.get(url, timeout=30, allow_redirects=True)
-        resp.raise_for_status()
-        with PILImage.open(io.BytesIO(resp.content)) as image:
-            image.verify()
-        return resp.content
 
-    def _download_images(self) -> dict[str, Image]:
-        """Create the demo images, from ``photos`` or from LoremFlickr."""
-        self.stdout.write("\nDownloading demo images...")
-        images = {}
+    def _retired_photos(self):
+        """What a load without flush deletes: not a photo that somebody gave another title."""
+        return self._unused_photos().filter(title__startswith="Demo: ")
+
+    def _photos_on_site(self):
+        """For each row of the data: the image on the site, or None, and whether it is right."""
         for row in self._rows("images"):
-            key = row["key"]
-            # Skip if already downloaded
-            existing = self._existing_photo(key)
-            if existing:
-                images[key] = existing
-                continue
-            if self.photos is not None and not self.photos.get(key):
-                continue
-            try:
-                content = self._download(row) if self.photos is None else self.photos[key]
-                fname = f"demo_{uuid.uuid4().hex[:8]}.jpg"
-                image_file = ImageFile(io.BytesIO(content), name=fname)
-                img = Image(
-                    title=f"Demo: {key}",
-                    file=image_file,
-                    width=row["width"],
-                    height=row["height"],
-                )
-                self.new_files.append(img.file)
-                img.save()
-                images[key] = img
-                self.stdout.write(f"  Downloaded: {key}")
-            except Exception as e:
-                self.stdout.write(f"  Failed to download {key}: {e}")
-        self.missing_photos = len(self._rows("images")) - len(images)
+            image = self.loaded_photos().filter(title=f"Demo: {row['key']}").first()
+            yield row, image, bool(image) and self.is_right(image, row["key"])
+
+    @staticmethod
+    def is_right(image: Image, key: str) -> bool:
+        try:
+            with image.file.open("rb") as file:
+                return file.read() == photo_path(key).read_bytes()
+        except FileNotFoundError:
+            return False
+
+    def _load_images(self) -> dict[str, Image]:
+        """Put the demo photos on the site. The ones that are already there stay."""
+        self.stdout.write("\nLoading demo photos...")
+        self._retired_photos().delete()
+        images = {}
+        for row, image, right in list(self._photos_on_site()):
+            if not right:
+                self.stdout.write(f"  {'Replaced' if image else 'Added'}: {row['key']}")
+                image = self._save_photo(row, image or Image(title=f"Demo: {row['key']}"))
+            images[row["key"]] = image
         return images
 
+    def _save_photo(self, row: sqlite3.Row, image: Image) -> Image:
+        """Give the image its file. One that is on the site keeps its id, so its pages keep it."""
+        old_file = image.file.name
+        content = io.BytesIO(photo_path(row["key"]).read_bytes())
+        # The same steps as the Wagtail form when the staff choose a new file.
+        image.file = ImageFile(content, name=f"demo_{uuid.uuid4().hex[:8]}.jpg")
+        image._set_image_file_metadata()
+        image.set_focal_point(None)
+        image.description = row["description"]
+        self.new_files.append(image.file)
+        image.save()
+        image.renditions.all().delete()
+        if old_file:
+            transaction.on_commit(partial(image.file.storage.delete, old_file))
+        return image
+
+    def _show_photo_plan(self):
+        photos = list(self._photos_on_site())
+        replaced = [row["key"] for row, image, right in photos if image and not right]
+        added = sum(image is None for row, image, right in photos)
+        self.stdout.write(
+            f"\nPhotos: {added} to add, {len(replaced)} to replace, "
+            f"{len(photos) - added - len(replaced)} already there"
+        )
+        for key in replaced:
+            self.stdout.write(f"  replace  {key}")
+
     def _assign_page_images(self):
-        """Assign downloaded images to pages (hero, cover, etc.)."""
-        # Map image keys to page slugs for hero_image
-        HERO_MAP = {
-            "hero_homepage": "home",
-            "hero_contact": self._meta("slug_contact"),
+        """Give a photo to the pages that have none."""
+        photos = {
+            "home": "hero_homepage",
+            self._meta("slug_about"): "hero_about",
+            self._meta("slug_contact"): "hero_contact",
+            self._meta("slug_event_mandello"): "event_mandello",
+            self._meta("slug_event_pisa"): "event_pisa",
+            self._meta("slug_event_orobie"): "event_orobie",
+            self._meta("slug_event_franciacorta"): "event_franciacorta",
+            self._meta("slug_event_children"): "event_children",
+            self._meta("slug_event_garda"): "event_garda",
+            # The past events have the photo of a similar one
+            self._meta("slug_event_taleggio"): "event_orobie",
+            self._meta("slug_event_safety"): "event_franciacorta",
+            self._meta("slug_news_kickoff"): "news_mandello",
+            self._meta("slug_news_pisa"): "news_pisa",
+            self._meta("slug_news_bayern"): "news_bayern",
+            self._meta("slug_news_workshop"): "news_officina",
+            self._meta("slug_news_seasonal"): "news_manutenzione",
+            self._meta("slug_news_assembly"): "news_assemblea",
         }
-        for img_key, page_slug in HERO_MAP.items():
-            if img_key in self.images and page_slug in self.created_pages:
-                page = self.created_pages[page_slug]
-                if hasattr(page, "hero_image") and not page.hero_image:
-                    page.hero_image = self.images[img_key]
-                    page.save()
-
-        # About page: hero_image + cover_image
-        about_slug = self._meta("slug_about")
-        if "hero_about" in self.images and about_slug in self.created_pages:
-            page = self.created_pages[about_slug]
-            if hasattr(page, "hero_image") and not page.hero_image:
-                page.hero_image = self.images["hero_about"]
-            if hasattr(page, "cover_image") and not page.cover_image:
-                page.cover_image = self.images["hero_about"]
-            page.save()
-
-        # Event images → cover_image
-        event_map = {
-            "event_mandello": self._meta("slug_event_mandello"),
-            "event_pisa": self._meta("slug_event_pisa"),
-            "event_orobie": self._meta("slug_event_orobie"),
-            "event_franciacorta": self._meta("slug_event_franciacorta"),
-            "event_children": self._meta("slug_event_children"),
-            "event_garda": self._meta("slug_event_garda"),
-        }
-        # The past events reuse the image of a similar one
-        past_event_map = {
-            "event_orobie": self._meta("slug_event_taleggio"),
-            "event_franciacorta": self._meta("slug_event_safety"),
-        }
-        for img_key, slug in [*event_map.items(), *past_event_map.items()]:
-            if img_key in self.images and slug in self.created_pages:
-                page = self.created_pages[slug]
-                if hasattr(page, "cover_image") and not page.cover_image:
-                    page.cover_image = self.images[img_key]
-                    page.save()
-
-        # News images → cover_image
-        news_map = {
-            "news_mandello": self._meta("slug_news_kickoff"),
-            "news_pisa": self._meta("slug_news_pisa"),
-            "news_bayern": self._meta("slug_news_bayern"),
-            "news_officina": self._meta("slug_news_workshop"),
-            "news_manutenzione": self._meta("slug_news_seasonal"),
-            "news_assemblea": self._meta("slug_news_assembly"),
-        }
-        for img_key, slug in news_map.items():
-            if img_key in self.images and slug in self.created_pages:
-                page = self.created_pages[slug]
-                if hasattr(page, "cover_image") and not page.cover_image:
-                    page.cover_image = self.images[img_key]
-                    page.save()
-
-        # Partner pages → cover_image (reuse partner_bgmoto for all)
-        if "partner_bgmoto" in self.images:
-            for slug, page in self.created_pages.items():
-                if isinstance(page, PartnerPage):
-                    if hasattr(page, "cover_image") and not page.cover_image:
-                        page.cover_image = self.images["partner_bgmoto"]
-                        page.save()
-
-        # Route pages → cover_image (reuse an event image)
-        fallback_img = self.images.get("event_garda")
-        if fallback_img:
-            for slug, page in self.created_pages.items():
-                if isinstance(page, RoutePage):
-                    if hasattr(page, "cover_image") and not page.cover_image:
-                        page.cover_image = fallback_img
-                        page.save()
+        for slug, page in self.created_pages.items():
+            if isinstance(page, PartnerPage):
+                key = "partner_bgmoto"
+            elif isinstance(page, RoutePage):
+                key = "event_garda"
+            else:
+                key = photos.get(slug)
+            field = "hero_image" if hasattr(page, "hero_image") else "cover_image"
+            if key in self.images and not getattr(page, field):
+                setattr(page, field, self.images[key])
+                # A page that this load translated still says that it is a draft
+                page.refresh_from_db(fields=["live"])
+                revision = page.save_revision()
+                if page.live:
+                    revision.publish()
 
         self.stdout.write("  Assigned images to pages")
+
+    def _load_gallery(self):
+        """
+        Give a root collection to the gallery pages without one, which show no albums.
+
+        The languages share it, because a photo is in one collection only. So the names of
+        the albums are in the language loaded first. A collection that somebody chose stays.
+        """
+        pages = GalleryPage.objects.filter(translation_key=TRANSLATION_KEYS["gallery"])
+        empty = list(pages.filter(root_collection=None))
+        if not empty:
+            return
+        chosen = pages.exclude(root_collection=None).first()
+        root = chosen.root_collection if chosen else self._make_albums()
+        for page in empty:
+            page.root_collection = root
+            revision = page.save_revision()
+            if page.live:
+                revision.publish()
+        self.stdout.write("  Chose the albums of the gallery")
+
+    def _make_albums(self) -> Collection:
+        """Put the photos in the albums, and return the collection that holds these."""
+        root = self._get_collection(Collection.get_first_root_node(), GALLERY_COLLECTION)
+        for row in self._rows("gallery_albums"):
+            album = self._get_collection(root, row["name"])
+            for key in json.loads(row["photos"]):
+                image = self.images[key]
+                image.collection = album
+                image.save(update_fields=["collection"])
+        return root
+
+    @staticmethod
+    def _get_collection(parent: Collection, name: str) -> Collection:
+        """The one of an earlier load, or a new one: a flush does not delete collections."""
+        old = parent.get_children().filter(name=name).first()
+        return old or parent.add_child(instance=Collection(name=name))
 
     # ---- members ---------------------------------------------------------
 

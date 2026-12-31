@@ -5,8 +5,9 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.mail import send_mail
 from django.utils.translation import override
+
+from apps.core.mail import SuperuserEmail
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ def email_administrators(about, compose):
         with override(get_email_language(user)):
             subject, text = compose()
         try:
-            send_mail(f"[{host}] {subject}", text, settings.DEFAULT_FROM_EMAIL, [user.email])
+            SuperuserEmail(f"[{host}] {subject}", text, to=[user.email]).send()
             sent = True
         except Exception as error:
             # Without the text: a mail server can repeat the address in it.

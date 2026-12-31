@@ -401,6 +401,13 @@ def send_push_notification(notification):
 
     Respects the rate limit of 3 pushes per user per hour.
     """
+    # A visitor can register any address, and nothing leaves a demo site.
+    if settings.DEMO_SITE:
+        notification.status = "skipped"
+        notification.error_message = "A demo site sends no push notifications"
+        notification.save(update_fields=["status", "error_message"])
+        return False
+
     user = notification.recipient
 
     # Rate limit: max 3 push/hour

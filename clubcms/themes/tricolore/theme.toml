@@ -4,7 +4,7 @@ slug    = "tricolore"
 version = "1.0.0"
 author  = "ClubCMS"
 license = "MIT"
-modes = ["light"]
+modes = ["light", "dark"]
 
 [label]
 en = "Tricolore"
@@ -55,12 +55,12 @@ text            = "#1A1A1A"
 text-muted      = "#666666"
 heading         = "{text}"
 border          = "#0000004D"
-brand           = "#009246"
+brand           = "#08813E"
 on-brand        = "#FFFFFF"
 action          = "#FFFFFF"
 on-action       = "{brand}"
 action-hover    = "#C9A227"
-on-action-hover = "#FFFFFF"
+on-action-hover = "#1A1A1A"
 link            = "{brand}"
 link-hover      = "#CE2B37"
 accent          = "#CE2B37"
@@ -77,7 +77,7 @@ error-fg        = "#991B1B"
 error-border    = "#CE2B37"
 info-bg         = "#EBF5EB"
 info-fg         = "#065F46"
-info-border     = "#009246"
+info-border     = "{brand}"
 nav-bg          = "{surface}"
 nav-fg          = "{text-muted}"
 nav-fg-active   = "#CE2B37"
@@ -86,7 +86,48 @@ footer-bg       = "{text}"
 footer-fg       = "#BABABA"
 footer-muted    = "#8C8C8C"
 footer-link     = "#BABABA"
-hero-overlay    = "#009246E0"
+hero-overlay    = "#08813EE0"
+
+[tokens.dark]
+bg              = "#1A1A1A"
+surface         = "#252525"
+surface-muted   = "#202020"
+text            = "#F0F0E8"
+text-muted      = "#A6A69C"
+heading         = "#F0F0E8"
+border          = "#FFFFFF26"
+brand           = "#08813E"
+on-brand        = "#FFFFFF"
+action          = "#FFFFFF"
+on-action       = "#08813E"
+action-hover    = "#C9A227"
+on-action-hover = "#1A1A1A"
+link            = "#4CC07D"
+link-hover      = "#F27C86"
+accent          = "#CE2B37"
+accent-text     = "#4CC07D"
+focus           = "#E3BC45"
+nav-bg          = "#1A1A1A"
+nav-fg          = "#BABABA"
+nav-fg-active   = "#F27C86"
+nav-border      = "#1A1A1A"
+footer-bg       = "#111111"
+footer-fg       = "#BABABA"
+footer-muted    = "#8C8C8C"
+footer-link     = "#BABABA"
+hero-overlay    = "#08813EE0"
+success-bg      = "#253D2E"
+success-fg      = "#86EFAC"
+success-border  = "#22C55E"
+warning-bg      = "#3E3825"
+warning-fg      = "#E8C858"
+warning-border  = "#C9A227"
+error-bg        = "#3E2628"
+error-fg        = "#F0A0AC"
+error-border    = "#CE2B37"
+info-bg         = "#1F352A"
+info-fg         = "#66C488"
+info-border     = "#009246"
 
 [scheme]
 brand  = "primary"
@@ -101,15 +142,3 @@ hero = "band-start"
 [migration]
 stack      = "legacy"
 legacy_css = "css/themes/tricolore/main.css"
-# Contrast below the minimum today. The list can only get shorter.
-known_contrast = [
-  "light: link on bg",
-  "light: link on surface",
-  "light: link on surface-muted",
-  "light: accent-text on bg",
-  "light: accent-text on surface",
-  "light: accent-text on surface-muted",
-  "light: on-brand on brand",
-  "light: on-action on action",
-  "light: on-action-hover on action-hover",
-]

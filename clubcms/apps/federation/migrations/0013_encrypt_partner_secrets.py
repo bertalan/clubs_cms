@@ -8,7 +8,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('federation', '0011_approval_after_a_change'),
+        ('federation', '0012_links_without_domain'),
     ]
 
     operations = [

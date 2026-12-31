@@ -16,6 +16,8 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from io import StringIO
@@ -27,25 +29,29 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.color import no_style
 from django.db import connection, models, transaction
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django_q.models import OrmQ
 from django_q.tasks import async_task
 from wagtail.log_actions import log
 from wagtail.models import ModelLogEntry, Page, Site
 
+from apps.core.administrators import email_administrators
+from apps.core.demo import automatic, wipe
 from apps.core.demo.loader import DemoLoader
 from apps.core.locks import RELOAD_RUN, RELOAD_START, if_free, is_locked, one_at_a_time
 from apps.members.models import ClubUser
 
 logger = logging.getLogger(__name__)
 
-ACTION = "demo.reload"
+ACTION = wipe.NOTES
 LANGUAGES = ("en", "it")  # the first one is the main language of the site
+FOLDER = "clubcms-demo-reload-"  # of the files that a reload needs for some seconds
 
 # A request that waited longer is dropped: the site may have changed in the meantime.
 MAX_WAIT = timedelta(hours=1)
-PHOTO_SECONDS = 5 * 60
 JOB_SECONDS = 30 * 60
 KEPT_BACKUPS = 3
 
@@ -63,6 +69,15 @@ class Problem(models.TextChoices):
     LATE = "late", _(
         "The background worker did not start within an hour, so nothing was "
         "changed. Check that it is running, then try again."
+    )
+    PAYMENTS = "payments", _(
+        "The site has live payments switched on, or their keys, so nothing was changed. A "
+        "demo takes only test payments: switch the live ones off and delete their keys in "
+        "the Payment settings, then try again."
+    )
+    ELSEWHERE = "elsewhere", _(
+        "Nobody asked for this reload on the site with its present address and settings, so "
+        "nothing was changed."
     )
     BACKUP = "backup", _("The copy of the database failed, so nothing was changed.")
     LOAD = "load", _("The load failed. The site is the same as before.")
@@ -98,7 +113,8 @@ class Status:
 def _note(run, state, user=None, **data):
     # Deleting the home page deletes the site too, but the notes stay.
     site = Site.objects.order_by("-is_default_site").first() or Site(pk=0, hostname="-")
-    log(site, ACTION, user=user, uuid=run, data={"state": state.value, **data})
+    data = {"state": state.value, "address": automatic.address(), **data}
+    log(site, ACTION, user=user, uuid=run, data=data)
 
 
 def _last_note():
@@ -119,6 +135,27 @@ def _is_alive(note):
     )
 
 
+def _last_done():
+    notes = ModelLogEntry.objects.filter(action=ACTION, data__state=State.DONE.value)
+    return notes.order_by("-timestamp").first()
+
+
+def last_complete():
+    """When the last reload that worked ended, or None."""
+    note = _last_done()
+    return note and note.timestamp
+
+
+def last_address():
+    """The site of the last reload that worked: empty if it did not write it, or None."""
+    note = _last_done()
+    return note and note.data.get("address", "")
+
+
+def is_running():
+    return is_locked(RELOAD_RUN)
+
+
 def last_reload():
     """The last reload, or None. One whose worker died counts as failed."""
     note = _last_note()
@@ -137,7 +174,11 @@ def last_reload():
 
 
 def start(user):
-    """Queue a reload for the worker. Raises ``AlreadyRunning``."""
+    """
+    Queue a reload for the worker. Raises ``AlreadyRunning``.
+
+    With a user, who typed the name of the site, it also turns on the automatic reload.
+    """
     with one_at_a_time(RELOAD_START):
         last = last_reload()
         if is_locked(RELOAD_RUN) or (last and last.is_active):
@@ -162,26 +203,42 @@ def run(run_id):
     that it began is written before the backup.
     """
     with if_free(RELOAD_RUN) as mine:
-        if not mine or not _claim(run_id):
+        request = _claim(run_id) if mine else None
+        if not request:
             return "nothing to do"
-        return _reload(run_id, StringIO(), no_style())
+        return _reload(run_id, StringIO(), no_style(), by_hand=request.user_id is not None)
 
 
 def _claim(run_id):
+    """The note of the request, or None if there is nothing to do."""
     with one_at_a_time(RELOAD_START):
         note = _last_note()
         if note is None or str(note.uuid) != run_id or note.data["state"] != State.QUEUED:
-            return False
-        problem = None
-        if not settings.DEMO_SITE:
-            problem = Problem.OFF
-        elif note.timestamp < timezone.now() - MAX_WAIT:
+            return None
+        problem = _refusal()
+        if not problem and note.timestamp < timezone.now() - MAX_WAIT:
             problem = Problem.LATE
+        # The database can be a copy, and the queue is in it. Without a user the schedule
+        # asked, and by now somebody can have turned it off.
+        is_here = note.data.get("address") == automatic.address()
+        if not problem and not (is_here and (note.user_id or automatic.is_armed())):
+            problem = Problem.ELSEWHERE
         if problem:
             _note(run_id, State.FAILED, problem=problem.value)
-            return False
-        _note(run_id, State.BACKUP)
-        return True
+            return None
+        _note(run_id, _first_step())
+        return note
+
+
+def _refusal():
+    if not settings.DEMO_SITE:
+        return Problem.OFF
+    return Problem.PAYMENTS if automatic.live_payments() else None
+
+
+def _first_step():
+    """No copy once the site reloads itself: it would keep what the visitors wrote."""
+    return State.LOADING if automatic.is_armed() else State.BACKUP
 
 
 def run_now(stdout, style):
@@ -192,37 +249,50 @@ def run_now(stdout, style):
             last = last_reload()
             if not mine or (last and last.is_active):
                 raise AlreadyRunning
-            _note(run_id, State.BACKUP)
+            if problem := _refusal():
+                _note(run_id, State.FAILED, problem=problem.value)
+                return State.FAILED
+            _note(run_id, _first_step())
         return _reload(run_id, stdout, style)
 
 
 # ── The work ───────────────────────────────────────────────────────────────
 
 
-def _reload(run_id, stdout, style):
-    problem, details, new_files = Problem.BACKUP, {}, []
+def _reload(run_id, stdout, style, by_hand=False):
+    problem, details, new_files = Problem.LOAD, {}, []
     try:
-        details["backup"] = backup_database().name
-        problem = Problem.LOAD
-        _note(run_id, State.LOADING, **details)
-        with tempfile.TemporaryDirectory() as folder:
+        if _last_note().data["state"] == State.BACKUP:
+            problem = Problem.BACKUP
+            details["backup"] = backup_database().name
+            problem = Problem.LOAD
+            _note(run_id, State.LOADING, **details)
+        _delete_old_folders()
+        with tempfile.TemporaryDirectory(prefix=FOLDER) as folder:
             call_command("build_demo_db", output_dir=folder, stdout=stdout)
             files = [Path(folder) / f"demo_{language}.sqlite3" for language in LANGUAGES]
-            # Before the transaction, which locks the rows that it deletes.
-            # The service often refuses programs: a missing photo is no error.
-            photos = DemoLoader(files[0], stdout, style).fetch_photos(PHOTO_SECONDS)
             with transaction.atomic():
+                wipe.wipe_database()
+                wiped_at = time.time()
                 for file in files:
-                    loader = DemoLoader(file, stdout, style, photos)
+                    loader = DemoLoader(file, stdout, style)
                     loader.new_files = new_files
-                    main = file == files[0]
-                    if not loader.load(primary=main, flush=main):
+                    if not loader.load(primary=file == files[0]):
                         raise RuntimeError(f"No home page in {file.name}")
                 call_after_the_load(stdout)
-                _note(run_id, State.DONE, **details, **_result(loader))
-        # They delete or read files, which do not come back with a rollback.
-        call_command("clean_photo_uploads", stdout=stdout)
-        call_command("remove_card_files", "--apply", stdout=stdout)
+                done = {**details, **_result(loader)}
+                _note(run_id, State.DONE, **done)
+                if by_hand:
+                    automatic.arm()
+        # After the commit, because a file does not come back with a rollback.
+        if left := _delete_files(wiped_at):
+            is_new = not _files_left_before(run_id)
+            _note(run_id, State.DONE, **done, files_left=left)
+            if is_new:
+                email_administrators("the files of the demo", _email_about_files)
+        if "backup" not in details:
+            for copy in (Path(settings.PRIVATE_MEDIA_ROOT) / wipe.BACKUPS).glob("demo_reload_*"):
+                copy.unlink()
     except BaseException as error:
         logger.exception("Reload of the demo data: %s", problem.name)
         # After the commit only the work on the files can fail.
@@ -245,8 +315,53 @@ def _reload(run_id, stdout, style):
     return state
 
 
+def _delete_old_folders():
+    """A reload that was killed leaves its folder. Another site can be using a new one."""
+    for folder in Path(tempfile.gettempdir()).glob(f"{FOLDER}*"):
+        with suppress(OSError):
+            if folder.stat().st_mtime < time.time() - 86400:
+                shutil.rmtree(folder)
+
+
+def _delete_files(wiped_at):
+    """Return how many files of the visitors are still there, or True if nobody knows."""
+    try:
+        left = wipe.wipe_files(before=wiped_at)
+    except Exception:
+        logger.exception("Reload of the demo data: the files were not deleted")
+        return True
+    if left:
+        logger.error("Reload of the demo data: %s files not deleted", left)
+    return left
+
+
+def _files_left_before(run_id):
+    """Whether the previous reload has already told about its files."""
+    notes = ModelLogEntry.objects.filter(action=ACTION, data__state=State.DONE.value)
+    last = notes.exclude(uuid=run_id).order_by("-timestamp", "-pk").first()
+    return bool(last and last.data.get("files_left"))
+
+
+def _email_about_files():
+    site = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
+    text = [
+        gettext(
+            "The demo site has new data, but some files that visitors sent are still on "
+            "the disk of the server: the site could not delete them."
+        ),
+        gettext(
+            "Every reload tries again. If this goes on, look at the log of the background "
+            "worker and at the permissions of the media folders. You will not get this "
+            "email again while the problem stays: see the home page of the admin."
+        ),
+        f"{site}{reverse('reload_demo')}",
+    ]
+    subject = gettext("The demo site could not delete some files")
+    return subject, "\n\n".join(text)
+
+
 def call_after_the_load(stdout):
-    """What a new site needs. The flush made the site again, with the address of a new one."""
+    """What a new site needs."""
     for command in (
         "configure_sites",
         "restrict_translations",  # only a check: it lists nothing
@@ -256,14 +371,6 @@ def call_after_the_load(stdout):
         call_command(command, stdout=stdout, stderr=stdout)
 
 
-def rows_to_delete():
-    """How many rows of each model a reload deletes, as in the dry run of ``load_demo``."""
-    with tempfile.TemporaryDirectory() as folder:
-        call_command("build_demo_db", lang=LANGUAGES[0], output_dir=folder, stdout=StringIO())
-        file = Path(folder) / f"demo_{LANGUAGES[0]}.sqlite3"
-        return DemoLoader(file, StringIO(), no_style()).rows_to_delete()
-
-
 def _result(loader):
     return {
         "pages": Page.objects.filter(depth__gt=1).count(),
@@ -271,7 +378,6 @@ def _result(loader):
             username__startswith="demo_", is_superuser=False
         ).count(),
         "photos": len(loader.images),
-        "photos_missing": loader.missing_photos,
     }
 
 
@@ -283,7 +389,7 @@ def backup_database():
     web server never serves it. Only the last copies made here stay.
     """
     database = connection.settings_dict
-    folder = Path(settings.PRIVATE_MEDIA_ROOT) / "backups"
+    folder = Path(settings.PRIVATE_MEDIA_ROOT) / wipe.BACKUPS
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     for unfinished in folder.glob("demo_reload_*.partial"):  # of a killed worker
         unfinished.unlink()

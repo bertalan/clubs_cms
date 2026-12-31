@@ -28,6 +28,30 @@ member inactive, whatever the expiry date says.
   the email address, phone, tax code, home address or date of birth.
 - The site builds these files in memory at each request.
 
+The PDF has the size of a credit card, front and back. The card page says everything that
+the PDF says.
+
+| Side | What it says, in this order |
+|---|---|
+| Front | The member's name, the validity, the club, the card number, the join date. The logo of the club if it can be read on white |
+| Back | The QR code and the barcode, each with a label, then the address, phone and email address of the club |
+
+A card in order shows "Valid until" and the date. Any other card shows a word first:
+
+| Word | When |
+|---|---|
+| Suspended, Terminated | Staff changed the status of the card. The reason is never on the card |
+| Expired | The expiry date is over |
+| Not valid | The member has no expiry date |
+
+The band has the main colour of the theme, or of the colour scheme of the club. Its text is
+black or white, whichever reads better.
+
+The PDF has tags, a language, a title and alternatives for the pictures, so a screen reader
+can read it. In December 2026 the validator veraPDF found no error against PDF/UA-1. Names in
+Latin, Greek and Cyrillic letters are printed as they are. Names in other scripts are written
+in Latin letters. An SVG logo is left out.
+
 Partners check a card with the [verification page](partners.md#checking-a-membership).
 
 ## What other people see
@@ -36,7 +60,7 @@ Three choices in the member's privacy settings, all off by default:
 
 | Choice | Effect when on |
 |---|---|
-| Member directory | Active members and staff find the member in the directory: visible name, photo, city, member since |
+| Member directory | Active members and staff find the member in the directory: visible name, photo, city, member since. A member whose card is expired or suspended is not listed until the renewal |
 | Public profile | Anyone can open the profile page: visible name, city and province, bio, member since, active membership |
 | Real name | Active members see the full name in place of the display name |
 
@@ -51,6 +75,10 @@ rule is `ClubUser.can_see_directory`.
   read the products directly.
 - Any new page about members uses `get_visible_name()` and respects the three choices.
 - A new personal field stays out of the QR code, the directory and the public profile.
+- The PDF of the card is in `apps/members/card/`. Write every text with `fit()`, which
+  measures it, and draw inside `tag()` or `decoration()`. The tests fail when two texts
+  overlap, a text is smaller than 6 points or a drawing has no tag.
+- What you add to the PDF goes on the card page too.
 
 Not complete: a product can give the right to vote, and the card shows it. The site has no
 online voting.

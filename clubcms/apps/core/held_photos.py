@@ -22,6 +22,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.demo import uploads
 from apps.core.images import (
     LOSSES,
     PHOTO_MIME_TYPES,
@@ -213,6 +214,10 @@ class PhotoField(HoldPhotoMixin, forms.FileField):
     """One photo of a member, cleaned."""
 
     widget = HeldPhotosInput
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.help_text = uploads.help_for_photos(self.help_text)
 
     def widget_attrs(self, widget):
         return {**super().widget_attrs(widget), "accept": ",".join(PHOTO_MIME_TYPES)}

@@ -52,7 +52,7 @@
                                             {{ child.link_page.localized.title }}
                                         </a>
                                     {% elif child.link_url %}
-                                        <a href="{{ child.link_url|localize_internal_url }}"
+                                        <a href="{% link_href child.link_url %}"
                                            role="menuitem"
                                            {% if child.open_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>
                                             {{ child.label|translate_label }}
@@ -72,7 +72,7 @@
                                 {{ item.link_page.localized.title }}
                             </a>
                         {% elif item.link_url %}
-                            <a href="{{ item.link_url|localize_internal_url }}"
+                            <a href="{% link_href item.link_url %}"
                                class="{% if item.is_cta %}site-nav__cta{% endif %}"
                                {% if item.open_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>
                                 {{ item.label|translate_label }}
@@ -218,13 +218,18 @@
         </div>
     </div>
 </nav>
-<div class="nav-spacer"></div>
 {% endwith %}
 
 {# Dropdown and mobile navigation JavaScript #}
 <script>
 (function() {
     'use strict';
+
+    // --- The room for a header that stays on the screen (see base.css) ---
+    var header = document.querySelector('.site-nav').parentElement;
+    new ResizeObserver(function() {
+        document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px');
+    }).observe(header);
 
     // --- Dropdown toggle ---
     document.querySelectorAll('.site-nav__dropdown-toggle').forEach(function(btn) {

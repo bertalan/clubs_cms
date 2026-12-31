@@ -12,6 +12,7 @@ from django.utils.translation import gettext_lazy as _, gettext
 
 from apps.core.antispam import AntispamMixin
 from apps.core.forms_helpers import _apply_wcag_attrs
+from apps.core.mail import with_email_note
 from apps.events.models import EventRegistration
 from apps.events.utils import MAX_GUESTS
 
@@ -230,7 +231,7 @@ class GuestRegistrationForm(AntispamMixin, EventRegistrationForm):
     email = forms.EmailField(
         required=True,
         label=_("Email"),
-        help_text=_("We will send your registration confirmation here."),
+        help_text=with_email_note(_("We will send your registration confirmation here.")),
         widget=forms.EmailInput(attrs={"placeholder": "maria.rossi@example.com"}),
     )
 
