@@ -12,7 +12,7 @@
 
     <p>{% trans "Set your availability for the mutual aid network. When enabled, other members in need can see you are available to help within your specified radius." %}</p>
 
-    {% if form.errors %}
+    {% if form.errors or contacts.errors %}
     <div class="alert alert-error" role="alert">
         <p>{% trans "Please correct the errors below." %}</p>
     </div>
@@ -52,6 +52,15 @@
 
         {# Notes #}
         {% include "includes/_form_field.html" with field=form.aid_notes %}
+
+        {# What the members read: AidPrivacySettings #}
+        <fieldset class="register-fieldset" aria-describedby="aid-contacts-readers">
+            <legend class="register-fieldset__legend">{% trans "What members can see about you" %}</legend>
+            <p id="aid-contacts-readers">{% trans "While you offer help, the active members and the staff of the club can see what you turn on here. Visitors and partner clubs never see it." %}</p>
+            {% for field in contacts %}
+            {% include "includes/_form_field.html" with field=field %}
+            {% endfor %}
+        </fieldset>
 
         <button type="submit" class="btn btn-primary">{% trans "Save Availability" %}</button>
     </form>

@@ -35,7 +35,7 @@
     {# Helper summary card #}
     <div class="helper-detail__profile">
         <div class="helper-detail__header">
-            {% if helper.photo %}
+            {% if privacy.show_photo_on_aid and helper.photo %}
                 {% image helper.photo fill-80x80 as photo_img %}
                 <img src="{{ photo_img.url }}" alt="{{ helper.get_visible_name }}" class="helper-detail__avatar">
             {% endif %}

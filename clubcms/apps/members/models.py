@@ -476,6 +476,9 @@ class ClubUser(AbstractUser):
         return _("Accepted on %(day)s") % {"day": date_format(self.aid_open_since)}
 
     def clear_aid_data(self):
+        from apps.mutual_aid.models import AidPrivacySettings
+
+        AidPrivacySettings.objects.filter(user=self).delete()
         names = (
             "aid_available", "aid_radius_km", "aid_location_city", "aid_coordinates",
             "aid_notes", "aid_open_since", "aid_question_due", "aid_question_sent_on",
@@ -1113,18 +1116,24 @@ class MembersAreaPage(RoutablePageMixin, Page):
                 request, template="account/aid_off.html", context_overrides={"page": self}
             )
 
-        if request.method == "POST":
-            form = AidAvailabilityForm(request.POST, instance=user)
-            if form.is_valid():
+        from apps.mutual_aid.forms import AidPrivacyForm
+        from apps.mutual_aid.models import AidPrivacySettings
+
+        data = request.POST if request.method == "POST" else None
+        form = AidAvailabilityForm(data, instance=user)
+        # Always the row of who is logged in: nothing in the request chooses it
+        choices, _created = AidPrivacySettings.objects.get_or_create(user=user)
+        contacts = AidPrivacyForm(data, instance=choices)
+        if all([form.is_valid(), contacts.is_valid()]):
+            with transaction.atomic():
                 form.save()
-                messages.success(request, _("Mutual aid availability saved."))
-                from django.shortcuts import redirect
+                contacts.save()
+            messages.success(request, _("Mutual aid availability saved."))
+            from django.shortcuts import redirect
 
-                return redirect(self.url + self.reverse_subpage("aid"))
-        else:
-            form = AidAvailabilityForm(instance=user)
+            return redirect(self.url + self.reverse_subpage("aid"))
 
-        ctx = {"form": form, "page": self}
+        ctx = {"form": form, "contacts": contacts, "page": self}
         coords = user.aid_coordinates
         if coords and "," in coords:
             parts = coords.split(",", 1)
