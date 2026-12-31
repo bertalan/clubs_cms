@@ -44,12 +44,27 @@ def _generate_user_token(user):
     Uses HMAC-SHA256 of user PK with SECRET_KEY so the token is
     stable but not guessable.
     """
-    secret = getattr(settings, "SECRET_KEY", "")
+    return _token_with(settings.SECRET_KEY, user)
+
+
+def _token_with(key, user):
     return hmac.new(
-        secret.encode(),
+        key.encode(),
         str(user.pk).encode(),
         hashlib.sha256,
     ).hexdigest()[:32]
+
+
+def _is_user_token(user, token):
+    """
+    Whether the token was made with SECRET_KEY, or with an earlier value that is still in
+    SECRET_KEY_FALLBACKS: a calendar app keeps its address for years.
+    """
+    keys = [settings.SECRET_KEY, *settings.SECRET_KEY_FALLBACKS]
+    # A list, so all the keys are compared: the time does not say which one was right.
+    return any([
+        hmac.compare_digest(token.encode(), _token_with(key, user).encode()) for key in keys
+    ])
 
 
 class MyEventsICSView(View):
@@ -81,8 +96,7 @@ class MyEventsICSView(View):
             except (User.DoesNotExist, ValueError):
                 raise Http404
 
-            expected_token = _generate_user_token(user)
-            if not hmac.compare_digest(token, expected_token):
+            if not _is_user_token(user, token):
                 raise Http404
             # The privacy settings of the events are checked against the owner.
             request.user = user
