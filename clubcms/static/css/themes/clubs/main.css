@@ -2247,9 +2247,6 @@ html.dark-mode {
   /* Already dark by default — no variable changes needed */
 }
 
-@media (prefers-color-scheme: dark) {
-  html:not(.light-mode) { /* Already dark by default */ }
-}
 
 .site-footer__tricolore,
 .tricolore-ribbon { display: none; }

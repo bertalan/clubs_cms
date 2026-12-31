@@ -2093,9 +2093,6 @@ a:hover {
    Theme Interchangeability Fallbacks
    Ensures selectors from other themes don't break when this theme is active.
 =========================================================================== */
-@media (prefers-color-scheme: dark) {
-  html:not(.light-mode) { /* theme .dark-mode vars apply automatically */ }
-}
 
 .site-footer__brand { display: block; font-weight: 700; margin-bottom: 0.5rem; }
 .site-footer__tricolore,

@@ -1968,9 +1968,6 @@ a:hover {
 /* ===========================================================================
    Theme Interchangeability Fallbacks
 =========================================================================== */
-@media (prefers-color-scheme: dark) {
-  html:not(.light-mode) { /* theme .dark-mode vars apply */ }
-}
 
 .nav-spacer { display: none; }
 .site-footer__brand { display: block; font-weight: 700; margin-bottom: 0.5rem; }

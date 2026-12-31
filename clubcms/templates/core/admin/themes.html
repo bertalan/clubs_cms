@@ -30,15 +30,15 @@
             {% endblocktrans %}</p>
         </div>
         {% endif %}
-        {% if item.weak %}
+        {% for colours, spots in item.weak %}
         <div class="help-block help-warning">
             {% icon name="warning" %}
-            <p>{% blocktrans trimmed with colours=item.scheme theme=item.shown %}
+            <p>{% blocktrans trimmed with theme=item.shown %}
                 The colours “{{ colours }}” make some texts hard to read with the theme “{{ theme }}”:
             {% endblocktrans %}</p>
-            <ul>{% for spot in item.weak %}<li>{{ spot }}</li>{% endfor %}</ul>
+            <ul>{% for spot in spots %}<li>{{ spot }}</li>{% endfor %}</ul>
         </div>
-        {% endif %}
+        {% endfor %}
         {% endfor %}
     </section>
 

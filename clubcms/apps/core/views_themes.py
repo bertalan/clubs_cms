@@ -54,8 +54,7 @@ class ThemesView(WagtailAdminTemplateMixin, TemplateView):
                     "choices": theme_choices(settings.theme),
                     "problem": active.problem,
                     "shown": active.label,
-                    "scheme": settings.color_scheme,
-                    "weak": readability.of_club(active),
+                    "weak": readability.by_scheme(active),
                 }
             )
         cards = [

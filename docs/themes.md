@@ -118,6 +118,26 @@ scheme, and it stays on the page of the themes. The calculation is in
 [`readability.py`](../clubcms/apps/core/theming/readability.py) and follows the manifest,
 so a colour that only the old stylesheet has is not checked.
 
+## Light, dark and automatic
+
+In the site settings a club chooses the light version, the dark one or "Automatic". With
+"Automatic" the phone or the computer of each visitor decides, without a script.
+
+A colour scheme is made for one version: its "Dark mode" says which one. With a scheme,
+"Light" and "Dark" follow it. With "Automatic" each scheme colours its own version, and a
+version without a scheme keeps the colours of the theme.
+
+In the old stylesheets a dark rule starts with `.dark-mode`, and a rule for the light version
+only with `html:not(.dark-mode)`. Write each rule once, and never write
+`prefers-color-scheme`: a club that chooses the light version would get a dark piece. From
+`css/base.css` the site makes `css/base.auto.css`, where the same rules ask the device, and
+does the same for the stylesheet of each theme. The code is in
+[`automatic.py`](../clubcms/apps/core/theming/automatic.py). `collectstatic` writes these
+files with the others.
+
+The membership card, the emails and the installed app are the same for every visitor. With
+"Automatic" the card and the app use the colours of the light version.
+
 ## The stylesheet of a theme
 
 Try the tokens, the variants and the tones first. For decoration that they cannot express, a

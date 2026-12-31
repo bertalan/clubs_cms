@@ -969,7 +969,8 @@ class DemoLoader:
         settings.tagline = s.get("tagline", "")
         settings.description = s.get("description", "")
         settings.theme = s.get("theme", "velocity")
-        settings.color_scheme = None
+        settings.appearance = "light"
+        settings.color_scheme = settings.color_scheme_dark = None
         settings.navbar = navbar
         settings.footer = footer
         settings.phone = s.get("phone", "")

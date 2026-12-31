@@ -977,5 +977,19 @@ def test_the_stylesheet_has_the_colours_of_the_manifest(slug):
 
 
 @every_theme
+@every_mode
+def test_an_automatic_page_has_the_colours_of_the_fixed_one(slug, mode):
+    """
+    So everything that is checked here holds for a site that follows the device too.
+
+    One sample is enough: test_theme_automatic.py compares all the rules.
+    """
+    fixed, automatic = Page(slug, mode, SAMPLE), Page(slug, mode, SAMPLE, automatic=True)
+
+    for one, other in zip(fixed.soup.find_all(True), automatic.soup.find_all(True)):
+        assert fixed.style(one) == automatic.style(other), name_of(one)
+
+
+@every_theme
 def test_no_known_failure_is_left(slug):
     assert registry.installed().themes[slug].known_contrast == ()

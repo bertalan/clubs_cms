@@ -115,7 +115,9 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
   - `Zen` - Minimal, clean layout
   - `Clubs` - Bold, club-oriented
   - `Tricolore` - Italian tricolor accent
+- **Light or dark**: `Light`, `Dark` or `Automatic`. With `Automatic` the phone or the computer of each visitor decides. With a colour scheme, `Light` and `Dark` follow the **Dark mode** of the scheme
 - **Colour scheme**: Select a predefined color palette
+- **Colour scheme of the dark version**: Only for `Automatic`, the palette for visitors in dark mode. Leave empty to keep the dark colours of the theme
 
 ### Branding Tab
 - **Logo**: Main site logo
@@ -406,7 +408,7 @@ Create and manage footers:
 Create custom color palettes:
 1. Go to **Snippets → Colour schemes**
 2. Define colors: primary, secondary, accent, surface, text
-3. Toggle dark mode if needed
+3. Turn on **Dark mode** if the background is dark
 4. Assign in **Settings → Site Settings → Theme**
 
 ### Other Snippets
