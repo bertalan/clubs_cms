@@ -951,8 +951,8 @@ class MembersAreaPage(RoutablePageMixin, Page):
             "page": self,
         }
 
-        # User's products
-        ctx["user_products"] = user.held_products
+        # User's products: in the language of the page, each one once
+        ctx["user_products"] = list(dict.fromkeys(p.localized for p in user.held_products))
 
         # Available products for purchase
         from apps.website.models.snippets import Product
@@ -1210,8 +1210,8 @@ class MembersAreaPage(RoutablePageMixin, Page):
         user = request.user
         card_url = self.url + self.reverse_subpage("card")
 
-        # Already has this product
-        if product in user.held_products:
+        # Already has this product, maybe in another language
+        if user.held_products.filter(translation_key=product.translation_key).exists():
             messages.info(request, _("You already have this membership."))
             return redirect(card_url)
 

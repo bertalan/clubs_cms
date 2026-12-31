@@ -97,6 +97,60 @@ def test_another_plan_is_always_free(client, area, plans_page, plan, fields):
 
 
 # ---------------------------------------------------------------------------
+# The same plan in another language
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def italian():
+    return Locale.objects.get_or_create(language_code="it")[0]
+
+
+@pytest.fixture
+def italian_pages(area, plans_page, italian):
+    pages = [page.copy_for_translation(italian, copy_parents=True) for page in (area, plans_page)]
+    for page in pages:
+        page.save_revision().publish()
+    return [Page.objects.get(pk=page.pk).specific for page in pages]
+
+
+@pytest.fixture
+def italian_plan(plan, italian):
+    translation = plan.copy_for_translation(italian)
+    translation.name = "Socio ordinario"
+    translation.save()
+    return translation
+
+
+@pytest.mark.parametrize("both_rows", [False, True])
+def test_a_plan_is_held_in_every_language(client, italian_pages, plan, italian_plan, both_rows):
+    member = member_with(plan, membership_expiry=in_days(100))
+    if both_rows:
+        member.products.add(italian_plan)
+    client.force_login(member)
+
+    assert pages_with_the_button(client, *italian_pages, italian_plan) == [False, False]
+    assert not ask(client, italian_pages[0], italian_plan)
+    card = client.get(f"{italian_pages[0].url}card/").text
+    # Once among the plans of the member and once among those of the club.
+    assert card.count(">Socio ordinario</h3>") == 2
+    assert plan.name not in card
+
+
+def test_who_left_can_ask_in_every_language(client, italian_pages, plan, italian_plan):
+    client.force_login(member_with(plan, membership_expiry=in_days(-1)))
+
+    assert pages_with_the_button(client, *italian_pages, italian_plan) == [True, True]
+    assert ask(client, italian_pages[0], italian_plan)
+
+
+def test_a_plan_without_a_translation_keeps_its_name(client, italian_pages, plan):
+    client.force_login(member_with(plan, membership_expiry=in_days(100)))
+
+    assert client.get(f"{italian_pages[0].url}card/").text.count(f">{plan.name}</h3>") == 1
+
+
+# ---------------------------------------------------------------------------
 # The approval
 # ---------------------------------------------------------------------------
 

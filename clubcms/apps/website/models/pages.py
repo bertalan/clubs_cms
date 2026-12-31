@@ -2819,8 +2819,9 @@ class MembershipPlansPage(Page):
             is_active=True, locale=self.locale
         ).order_by("order")
         if request.user.is_authenticated:
+            held = request.user.held_products.values("translation_key")
             context["user_products"] = {
-                p.pk for p in request.user.held_products
+                p.pk for p in context["products"].filter(translation_key__in=held)
             }
         else:
             context["user_products"] = set()
