@@ -2,8 +2,9 @@
 What stays of the registrations when an event is over.
 
 The notes go in the first night: they are for the organisers, and can say something about
-health. Guests without an account go ``GUEST_MONTHS`` after the event. The accounts of the
-club need the payments, so those rows stay, without the person.
+health. ``PEOPLE_MONTHS`` after the event go the guests without an account, and the contacts of
+the passengers. The accounts of the club need the payments, so those rows stay, without the
+person.
 
 The registrations of somebody with an account go with the account: see
 apps/members/retention.py, which uses ``forget_people`` too.
@@ -21,7 +22,7 @@ from apps.events.models import EventRegistration
 
 logger = logging.getLogger(__name__)
 
-GUEST_MONTHS = 12
+PEOPLE_MONTHS = 12
 BATCH = 200
 
 PASSENGER_FIELDS = [
@@ -50,19 +51,25 @@ def clean_past_registrations():
     # An update sends no message to the person.
     notes = _over_before(today).exclude(notes="").update(notes="")
 
+    old = _over_before(add_months(today, -PEOPLE_MONTHS))
+    # Only what was written about the passenger. A link to a member goes with that account.
+    empty = dict.fromkeys(PASSENGER_FIELDS, "")
+    passengers = old.exclude(user=None).exclude(**empty).update(**empty)
+
     guests = 0
-    old = (
-        _over_before(add_months(today, -GUEST_MONTHS))
-        .filter(user=None)
-        .exclude(FOR_THE_ACCOUNTS & WITHOUT_A_PERSON)
-    )
-    while pks := list(old.values_list("pk", flat=True)[:BATCH]):
+    left = old.filter(user=None).exclude(FOR_THE_ACCOUNTS & WITHOUT_A_PERSON)
+    while pks := list(left.values_list("pk", flat=True)[:BATCH]):
         with transaction.atomic():
             forget_people(EventRegistration.objects.filter(pk__in=pks))
         guests += len(pks)
 
-    logger.info("Past registrations: %s notes emptied, %s guests deleted", notes, guests)
-    return {"notes": notes, "guests": guests}
+    logger.info(
+        "Past registrations: %s notes and %s passengers emptied, %s guests deleted",
+        notes,
+        passengers,
+        guests,
+    )
+    return {"notes": notes, "guests": guests, "passengers": passengers}
 
 
 def _over_before(day):

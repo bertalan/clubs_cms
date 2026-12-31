@@ -1,8 +1,10 @@
-"""After an event the notes go, and a year later the guests without an account."""
+"""After an event the notes go, and a year later the guests and the passengers."""
 
 from datetime import datetime, time, timedelta
 
 import pytest
+from django.apps import apps
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.module_loading import import_string
 from wagtail.log_actions import log
@@ -10,7 +12,9 @@ from wagtail.models import Locale, ModelLogEntry
 
 from apps.core.schedules import JOBS
 from apps.events.models import EventRegistration, LatePayment
+from apps.events.tests.test_seats import form_data
 from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
+from apps.members.models import ClubUser
 
 pytestmark = pytest.mark.django_db
 
@@ -78,7 +82,7 @@ def notes_of(registration):
 def test_the_notes_go_when_the_event_is_over(start, end, empty):
     registration = EventRegistrationFactory(event=an_event(start, end), notes="peanuts")
 
-    assert run() == {"notes": int(empty), "guests": 0}
+    assert run()["notes"] == int(empty)
 
     assert notes_of(registration) == ("" if empty else "peanuts")
 
@@ -107,7 +111,7 @@ def test_an_event_is_over_when_it_is_over_in_every_language():
     postponed.save()
     member, guest = EventRegistrationFactory(event=event, notes="peanuts"), a_guest(event)
 
-    assert run() == {"notes": 0, "guests": 0}
+    assert run() == {"notes": 0, "guests": 0, "passengers": 0}
 
     assert notes_of(member) == notes_of(guest) == "peanuts"
 
@@ -128,15 +132,6 @@ def test_a_guest_goes_12_months_after_the_event(start, end, there):
     assert run()["guests"] == int(not there)
 
     assert EventRegistration.objects.filter(pk=guest.pk).exists() is there
-
-
-def test_who_has_an_account_is_not_a_guest():
-    registration = a_guest(an_event(-900), user=ClubUserFactory())
-
-    assert run() == {"notes": 1, "guests": 0}
-
-    registration.refresh_from_db()
-    assert (registration.first_name, registration.passenger_phone) == ("Ada", "333 111")
 
 
 @pytest.mark.parametrize(
@@ -163,7 +158,7 @@ def test_the_payment_of_a_guest_stays_without_the_person(payment):
     late = LatePayment.objects.create(provider="stripe", session_id="cs_2", registration=guest)
     log(guest, "wagtail.edit")
 
-    assert run() == {"notes": 1, "guests": 1}
+    assert run() == {"notes": 1, "guests": 1, "passengers": 0}
 
     row = EventRegistration.objects.filter(pk=guest.pk).values().get()
     assert (row["payment_reference"], row["payment_session_id"]) == ("EVT-1", "cs_1")
@@ -178,7 +173,7 @@ def test_the_payment_of_a_guest_stays_without_the_person(payment):
     passenger.refresh_from_db()
 
     # The next night there is nothing left to do.
-    assert run() == {"notes": 0, "guests": 0}
+    assert run() == {"notes": 0, "guests": 0, "passengers": 0}
 
 
 def test_the_log_of_the_admin_forgets_a_deleted_guest(caplog, mailoutbox):
@@ -204,6 +199,132 @@ def test_many_guests_go_in_one_night(monkeypatch):
     assert run()["guests"] == 4
 
     assert EventRegistration.objects.count() == 1
+
+
+# ---------------------------------------------------------------------------
+# The passengers of who has an account
+# ---------------------------------------------------------------------------
+
+PASSENGER = {
+    "passenger_first_name": "Zelda",
+    "passenger_last_name": "Quux",
+    "passenger_email": "zelda@example.org",
+    "passenger_phone": "+39 555 777",
+    "passenger_emergency_contact": "Mum of Zelda +39 555 777",
+}
+
+
+def of_a_member(event, **fields):
+    """The passenger is not a member, and the notes have already been emptied."""
+    return a_guest(event, **{"user": ClubUserFactory(), "notes": "", **PASSENGER, **fields})
+
+
+def row_of(registration):
+    return EventRegistration.objects.filter(pk=registration.pk).values().get()
+
+
+@pytest.mark.parametrize(
+    "payment",
+    [
+        {},
+        {
+            "payment_status": "paid", "payment_provider": "stripe", "payment_id": "pi_123",
+            "payment_session_id": "cs_1", "payment_reference": "EVT-1", "payment_amount": 25,
+        },
+    ],
+    ids=["free", "paid"],
+)  # fmt: skip
+def test_the_contacts_of_a_passenger_go_and_the_rest_stays(payment, mailoutbox):
+    linked = ClubUserFactory()
+    registration = of_a_member(an_event(-380), passenger_member=linked, **payment)
+    before = row_of(registration)
+    accounts = list(ClubUser.objects.order_by("pk").values())
+    mailoutbox.clear()
+
+    assert run() == {"notes": 0, "guests": 0, "passengers": 1}
+
+    after = row_of(registration)
+    assert after == {**before, **dict.fromkeys(PASSENGER, "")}
+    assert (after["guests"], after["has_passenger"]) == (1, True)
+    assert (after["first_name"], after["passenger_member_id"]) == ("Ada", linked.pk)
+    assert list(ClubUser.objects.order_by("pk").values()) == accounts
+    assert not mailoutbox
+    # The next night there is nothing left to do.
+    assert run() == {"notes": 0, "guests": 0, "passengers": 0}
+
+
+@pytest.mark.parametrize("name", PASSENGER)
+def test_each_contact_goes_also_alone(name):
+    others = {other: "" for other in PASSENGER if other != name}
+    registration = of_a_member(an_event(-900), **others)
+
+    assert run()["passengers"] == 1
+
+    assert row_of(registration)[name] == ""
+
+
+@pytest.mark.parametrize(
+    "start, end",
+    [(30, None), (0, None), (-360, None), (-364, None), (-380, -360), (-900, 5)],
+    ids=["coming", "today", "this year", "almost a year ago", "ended this year", "going on"],
+)
+def test_the_contacts_of_a_passenger_stay_for_12_months(start, end):
+    registration = of_a_member(an_event(start, end), payment_amount=25)
+    before = row_of(registration)
+
+    assert run() == {"notes": 0, "guests": 0, "passengers": 0}
+
+    assert row_of(registration) == before
+
+
+def test_the_contacts_of_a_passenger_stay_while_one_language_is_not_over():
+    event = an_event(-400)
+    italian, _created = Locale.objects.get_or_create(language_code="it")
+    postponed = event.copy_for_translation(italian, copy_parents=True)
+    postponed.start_date = MIDNIGHT + timedelta(days=20)
+    postponed.save()
+    registration = of_a_member(event)
+
+    assert run()["passengers"] == 0
+
+    assert row_of(registration)["passenger_phone"] == PASSENGER["passenger_phone"]
+
+
+def where_the_passenger_is():
+    """Every table of the site with a name or a contact of the passenger."""
+    words = ("Zelda", "Quux", "zelda@example.org", "555 777")
+    return {
+        model._meta.label
+        for model in apps.get_models()
+        if any(word in str(list(model._base_manager.values())) for word in words)
+    }
+
+
+def test_no_other_table_has_a_copy_of_the_passenger(client):
+    """From the public form to the panel of staff, with a price and a cancellation."""
+    event = EventPageFactory(base_fee=25, max_attendees=10)
+    client.force_login(ClubUserFactory())
+    data = {**form_data(has_passenger=True), **PASSENGER}
+    assert client.post(event.url + "register/", data).status_code == 302
+    registration = EventRegistration.objects.get()
+
+    client.force_login(ClubUserFactory(is_staff=True, is_superuser=True))
+    address = reverse("eventregistrations:edit", args=[registration.pk])
+    form = client.get(address).context["form"]
+    # A browser does not send empty choices and unchecked boxes.
+    values = {field.html_name: field.value() for field in form}
+    data = {k: v for k, v in values.items() if v is not None and v is not False}
+    assert client.post(address, {**data, "status": "cancelled"}).status_code == 302
+    assert ModelLogEntry.objects.filter(object_id=str(registration.pk)).exists()
+    assert where_the_passenger_is() == {"events.EventRegistration"}
+
+    event.start_date = MIDNIGHT - timedelta(days=380)
+    event.save()
+    assert run()["passengers"] == 1
+
+    assert where_the_passenger_is() == set()
+    registration.refresh_from_db()
+    assert (registration.has_passenger, registration.payment_amount) == (True, 50)
 
 
 def test_the_job_runs_every_day():
