@@ -472,8 +472,10 @@ def test_the_update_starts_to_count():
 
 
 @pytest.fixture
-def late(in_threads):
+def late(in_threads, monkeypatch):
     """An address that the daily job is about to delete, visible to other connections."""
+    # The switch of this test is in a transaction that the other connections wait for.
+    monkeypatch.setattr("apps.website.services_subscription.is_on", lambda function: True)
     in_threads(lambda: ran(1))
     in_threads(lambda: pending("parallel@example.org", days_left=0))
     yield NewsletterSubscription.objects.get(email="parallel@example.org")

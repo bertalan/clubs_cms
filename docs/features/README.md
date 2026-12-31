@@ -34,10 +34,12 @@ While a function is off:
 - Its jobs send nothing, and the admin menu hides its section. Editors can still prepare its
   page and see the preview.
 - What it has saved stays, and works again when the club switches it on. Only the jobs that
-  delete old data go on: help requests, partner events, and newsletter addresses that nobody
-  confirmed. To delete the rest, do it in the admin before switching the function off.
+  delete old help requests and old partner events go on. To delete the rest, do it in the
+  admin before switching the function off.
 - Who is subscribed to the newsletter can always leave it, but nobody can confirm an address.
-  The site still records an online payment that a member had already started.
+  So the days to confirm do not pass: the job that deletes the addresses waits, and moves the
+  dates when the newsletter is on again.
+- The site still records an online payment that a member had already started.
 - A partner club that asks where our members help on the road gets an error while roadside
   assistance or the exchange is off, and the areas of the partners leave our site.
 
