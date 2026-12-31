@@ -10,15 +10,16 @@ from apps.core.tests.test_theme_contrast import every_theme
 from apps.factories import ClubUserFactory, ContactPageFactory, FederatedClubFactory
 from apps.members.models import MembersAreaPage
 from apps.mutual_aid.models import AidPrivacySettings, MutualAidPage
+from apps.mutual_aid.tests.test_areas import LECCO, add_helpers
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 TITLES = ("h1", "h2", "h3")
+CONTROLS = ("input", "select", "textarea", "button")
 SIDES = ("top", "right", "bottom", "left")
 # Which of the values of ``margin`` is the one of each side, by how many they are.
 SHORTHAND = {1: (0, 0, 0, 0), 2: (0, 1, 0, 1), 3: (0, 1, 2, 1), 4: (0, 1, 2, 3)}
 NOT_DRAWN = "script, style, template, [hidden], input[type=hidden]"
-NOT_IN_THE_FLOW = ("flex", "inline-flex", "grid")
 
 
 def is_block(element):
@@ -57,15 +58,25 @@ def drawn(element):
 
 def has_space(page, element, side):
     """On that side, also with the space of the last (or first) thing inside it."""
-    if any(
-        not re.match(r"0\D*$", edges(page, element, kind)[side])
-        for kind in ("margin", "padding")
-    ):
+    # The space inside a control is inside its border.
+    control = element.name in CONTROLS or "btn" in element.get("class", [])
+    kinds = ("margin",) if control else ("margin", "padding")
+    if any(not re.match(r"0\D*$", edges(page, element, kind)[side]) for kind in kinds):
         return True
     inside = drawn(element)
-    if not inside or element.name in (*TITLES, "p") or "btn" in element.get("class", []):
+    if control or not inside or element.name in (*TITLES, "p"):
         return False
     return has_space(page, inside[0 if side == "top" else -1], side)
+
+
+def has_a_gap(page, element):
+    """It makes the space itself, or what is inside it goes from left to right."""
+    if "flex" not in (display := page.property(element, "display") or "") and display != "grid":
+        return False
+    return bool(
+        page.property(element, "gap")
+        or ("flex" in display and page.property(element, "flex-direction") != "column")
+    )
 
 
 def touching(page):
@@ -74,7 +85,7 @@ def touching(page):
     for parent in page.soup.main.find_all(True):
         if parent.find_parent(hidden=True) or parent.has_attr("hidden"):
             continue
-        if page.property(parent, "display") in NOT_IN_THE_FLOW:
+        if has_a_gap(page, parent):
             continue
         inside = drawn(parent)
         for above, below in zip(inside, inside[1:], strict=False):
@@ -112,40 +123,51 @@ def area(home):
 def look(client):
     """The pairs that touch on the page at an address, in a theme."""
 
-    def look(address, theme):
+    def look(address, theme, *parts):
         response = client.get(address)
         assert response.status_code == 200
         page = Page(theme, "light", response.content.decode())
         assert page.soup.main.h1
+        for part in parts:
+            assert page.soup.main.select(part), part
         return touching(page)
 
     return look
 
 
 @every_theme
-def test_the_contact_page(look, slug):
-    assert look(ContactPageFactory().url, slug) == []
+def test_the_contact_page(look, switch, slug):
+    # Without the address of the club there is no form.
+    switch(email="club@example.org")
+
+    assert look(ContactPageFactory().url, slug, ".page-contact__field-row") == []
 
 
 @every_theme
 def test_the_open_help_form(look, home, slug):
-    page = home.add_child(instance=MutualAidPage(title="Mutual aid", slug="ask-for-help"))
+    page = home.add_child(instance=MutualAidPage(title="Mutual aid", slug="ask-for-help", enable_federation=True))
+    add_helpers(3, city="Lecco", position=LECCO)
     FederatedClubFactory(is_approved=True, aid_areas=[{"area": "Lecco", "members": 3}])
 
-    assert look(page.url + page.reverse_subpage("ask_for_help"), slug) == []
+    assert look(
+        page.url + page.reverse_subpage("ask_for_help"),
+        slug,
+        ".page-contact__field-row",
+        ".aid-partners",
+    ) == []
 
 
 @every_theme
 @pytest.mark.parametrize("address", ["profile/", "privacy/", "aid/", "notifications/preferences/"])
 def test_the_pages_of_the_member(look, area, member, address, slug):
-    assert look(area.url + address, slug) == []
+    assert look(area.url + address, slug, "form") == []
 
 
 @every_theme
 def test_the_help_page_without_the_function(look, area, member, switch, slug):
     switch(mutual_aid_enabled=False)
 
-    assert look(area.url + "aid/", slug) == []
+    assert look(area.url + "aid/", slug, ".request-detail-info") == []
 
 
 @every_theme
