@@ -3,12 +3,15 @@
 import re
 import time
 from datetime import timedelta
+from importlib import import_module
+from threading import Event
 
 import pytest
+from django.apps import apps
 from django.contrib.auth.models import Permission
 from django.contrib.messages import get_messages
 from django.core.mail import EmailMessage
-from django.db import connection
+from django.db import connection, transaction
 from django.db.migrations.loader import MigrationLoader
 from django.test import Client
 from django.urls import reverse
@@ -23,8 +26,10 @@ from apps.factories import (
     NewsletterFactory,
     NewsletterSubscriptionFactory,
 )
+from apps.members.forms import PrivacySettingsForm, RegistrationForm
 from apps.website.models import (
     HomePage,
+    LastRun,
     NewsletterCategory,
     NewsletterDelivery,
     NewsletterPage,
@@ -37,6 +42,7 @@ pytestmark = pytest.mark.django_db
 ADDRESS = "ada@example.org"
 BEFORE = "0050_remove_right_to_vote"
 NAME = "0051_newsletter_confirmation"
+LAST_RUN = "0055_lastrun"
 
 
 @pytest.fixture
@@ -62,6 +68,19 @@ def subscribe(client, page, settings):
         return response.status_code, response.get("Location"), messages
 
     return _subscribe
+
+
+def ran(days):
+    """The daily job ran some days ago."""
+    LastRun.objects.update_or_create(
+        job="newsletter-addresses", defaults={"at": timezone.now() - timedelta(days=days)}
+    )
+
+
+@pytest.fixture(autouse=True)
+def job_ran_yesterday(request):
+    if "in_threads" not in request.fixturenames:  # it would wait for this transaction
+        ran(1)
 
 
 def link_in(email):
@@ -193,6 +212,33 @@ def test_the_topics_count_only_after_the_confirmation(client, subscribe, mailout
     assert list(subscription.categories.all()) == [events]
 
 
+def test_who_confirms_knows_which_topics_change(client, subscribe, mailoutbox):
+    """A stranger can choose the topics in the form, the owner of the address decides."""
+    news, events, rides = (
+        NewsletterCategory.objects.create(name=name, slug=name)
+        for name in ("Club news", "Events", "Rides & more")
+    )
+    subscription = NewsletterSubscriptionFactory(email=ADDRESS)
+    subscription.categories.set([news])
+
+    subscribe(categories=[events.pk, rides.pk])
+    subscribe()
+
+    chosen, without_a_choice = mailoutbox
+    assert "Topics: Events, Rides & more" in chosen.body
+    assert "Topics" not in without_a_choice.body
+    # The page can tell more than the email: only the owner of the address opens it.
+    html = client.get(link_in(chosen)).content.decode()
+    assert "Topics: Events, Rides &amp; more" in html
+    assert "They replace the ones you have now: Club news" in html
+    html = client.get(link_in(without_a_choice)).content.decode()
+    assert "Topics: Club news" in html
+    assert "They replace" not in html
+
+    client.post(link_in(without_a_choice))
+    assert list(subscription.categories.all()) == [news]
+
+
 def test_without_a_choice_a_new_subscriber_gets_the_default_topics(
     client, subscribe, mailoutbox
 ):
@@ -296,6 +342,19 @@ def test_an_address_gets_a_few_emails_a_day_whoever_asks(subscribe, mailoutbox):
     assert len(mailoutbox) == 4
 
 
+def test_an_address_gets_six_emails_in_thirty_days(subscribe, mailoutbox, monkeypatch):
+    now, days = time.time, [0]
+    monkeypatch.setattr(time, "time", lambda: now() + days[0] * 86400)
+
+    def ask(day):
+        days[0] = day
+        answers = [subscribe(ip=f"203.0.113.{number}") for number in range(4)]
+        assert all(answer == answers[0] and answer[0] == 302 for answer in answers)
+        return len(mailoutbox)
+
+    assert [ask(day) for day in (0, 2, 4, 20, 31)] == [3, 6, 6, 6, 9]
+
+
 def test_a_visitor_can_ask_five_times_an_hour(subscribe, mailoutbox):
     for number in range(5):
         assert subscribe(f"rider{number}@example.org")[0] == 302
@@ -356,6 +415,111 @@ def test_the_daily_job_deletes_who_did_not_confirm(caplog):
     assert job.at and job.weekday is None
     assert set(NewsletterSubscription.objects.all()) == set(kept)
     assert "@example.org" not in caplog.text
+
+
+def days_left(subscription):
+    subscription.refresh_from_db()
+    left = subscription.confirm_by - timezone.now() + timedelta(minutes=1)
+    return left.days
+
+
+@pytest.mark.parametrize("off, expected", [(40, [30, 30, 30]), (10, [7, 15, 30])])
+def test_the_days_while_the_site_is_off_do_not_count(off, expected):
+    """Also after an old copy of the database is restored."""
+    job = import_string(JOBS["cleanup-newsletter-addresses"].func)
+    overdue = from_before("before@example.org", days_left=-3)
+    waiting = pending("pending@example.org", days_left=5)
+    recent = pending("recent@example.org", days_left=29)  # asked while the worker was off
+    left = NewsletterSubscriptionFactory(is_active=False, confirmed_at=None)
+    ran(off)
+
+    assert job() == {"deleted": 0}
+    assert [days_left(row) for row in (overdue, waiting, recent)] == expected
+
+    # The dates move once.
+    assert job() == {"deleted": 0}
+    assert [days_left(row) for row in (overdue, waiting, recent)] == expected
+    left.refresh_from_db()
+    assert left.confirm_by is None
+
+
+def test_without_a_known_run_nobody_is_deleted_at_once():
+    overdue = from_before(days_left=-3)
+    LastRun.objects.all().delete()
+
+    assert import_string(JOBS["cleanup-newsletter-addresses"].func)() == {"deleted": 0}
+
+    assert days_left(overdue) == 27
+
+
+@pytest.mark.parametrize("form", [RegistrationForm, PrivacySettingsForm])
+def test_the_box_of_the_account_promises_no_newsletter(form):
+    """It subscribes nobody: only the newsletter page does."""
+    text = str(form().fields["newsletter"].help_text)
+
+    assert "does not subscribe you" in text
+    assert "newsletter page" in text
+
+
+def test_the_update_starts_to_count():
+    """The site can also be off between the update and the first run."""
+    LastRun.objects.all().delete()
+    migration = import_module(f"apps.website.migrations.{LAST_RUN}")
+
+    migration.start_to_count(apps, None)
+
+    assert timezone.now() - LastRun.objects.get().at < timedelta(minutes=1)
+
+
+@pytest.fixture
+def late(in_threads):
+    """An address that the daily job is about to delete, visible to other connections."""
+    in_threads(lambda: ran(1))
+    in_threads(lambda: pending("parallel@example.org", days_left=0))
+    yield NewsletterSubscription.objects.get(email="parallel@example.org")
+    in_threads(lambda: NewsletterSubscription.objects.all().delete())
+
+
+def test_who_confirms_while_the_job_runs_stays(late, in_threads):
+    ready = Event()
+
+    def confirm():
+        with transaction.atomic():
+            NewsletterSubscription.objects.get(pk=late.pk).confirm([])
+            ready.set()
+            time.sleep(1)  # the job starts now, and must wait for the end
+
+    def job():
+        ready.wait(10)
+        return import_string(JOBS["cleanup-newsletter-addresses"].func)()
+
+    _none, result = in_threads(confirm, job)
+
+    assert result == {"deleted": 0}
+    assert NewsletterSubscription.objects.get(pk=late.pk).receives
+
+
+def test_who_confirms_while_the_address_disappears_sees_the_page(
+    client, monkeypatch, settings
+):
+    settings.WAGTAILADMIN_BASE_URL = ""
+    subscription = pending()
+    url = subscription.get_confirmation_url()
+    read = NewsletterSubscription.from_confirmation_token
+
+    def read_and_lose(pk, token):
+        found = read(pk, token)
+        NewsletterSubscription.objects.filter(pk=pk).delete()
+        return found
+
+    monkeypatch.setattr(NewsletterSubscription, "from_confirmation_token", read_and_lose)
+
+    response = client.post(url)
+
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert "This link is not valid" in html
+    assert "Subscription confirmed" not in html
 
 
 def test_a_new_request_starts_the_30_days_again(subscribe):
@@ -470,6 +634,24 @@ def test_staff_cannot_subscribe_somebody(staff):
 
     subscription = NewsletterSubscription.objects.get()
     assert (subscription.email, subscription.confirmed_at) == (ADDRESS, None)
+
+
+def test_staff_can_only_switch_a_subscription_off(staff):
+    subscription = NewsletterSubscriptionFactory(email=ADDRESS)
+    client = staff("change_newslettersubscription")
+    url = reverse("newslettersubscription:edit", args=[subscription.pk])
+
+    client.post(url, {})
+    subscription.refresh_from_db()
+    assert not subscription.is_active and subscription.unsubscribed_at
+
+    # Who left comes back only with a new confirmation.
+    left = subscription.unsubscribed_at
+    html = client.get(url).content.decode()
+    assert "Only the person can switch it on again" in html
+    client.post(url, {"is_active": "on"})
+    subscription.refresh_from_db()
+    assert not subscription.is_active and subscription.unsubscribed_at == left
 
 
 def test_the_sending_page_counts_only_who_confirmed(admin_client):

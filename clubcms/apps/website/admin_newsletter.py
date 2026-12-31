@@ -8,9 +8,11 @@ Wagtail admin ViewSets for newsletter management.
 
 from django import forms as django_forms
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
-from wagtail.admin.panels import FieldPanel, MultiFieldPanel
+from wagtail.admin.forms import WagtailAdminModelForm
+from wagtail.admin.panels import FieldPanel, MultiFieldPanel, ObjectList
 from wagtail.admin.ui.tables import Column
 from wagtail.admin.viewsets.model import ModelViewSet
 from wagtail.permission_policies import ModelPermissionPolicy
@@ -51,6 +53,26 @@ register_permission_policy(
 )
 
 
+class NewsletterSubscriptionForm(WagtailAdminModelForm):
+    """Staff can switch a subscription off. On again, only its owner can."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.was_active = self.instance.is_active
+        if not self.was_active:
+            field = self.fields["is_active"]
+            field.disabled = True  # also what a browser sends anyway does not count
+            field.help_text = _(
+                "Only the person can switch it on again: they must subscribe on the "
+                "newsletter page and confirm."
+            )
+
+    def save(self, commit=True):
+        if self.was_active and not self.instance.is_active:
+            self.instance.unsubscribed_at = timezone.now()
+        return super().save(commit)
+
+
 class NewsletterSubscriptionViewSet(ModelViewSet):
     """Admin viewset for managing newsletter subscribers."""
 
@@ -73,17 +95,20 @@ class NewsletterSubscriptionViewSet(ModelViewSet):
     ordering = ["-subscribed_at"]
     copy_view_enabled = False
     inspect_view_enabled = True
-    panels = [
-        # Another address would need another confirmation.
-        FieldPanel("email", read_only=True),
-        FieldPanel("confirmed_at", read_only=True),
-        FieldPanel("confirm_by", read_only=True),
-        FieldPanel("is_active"),
-        FieldPanel(
-            "categories",
-            widget=django_forms.CheckboxSelectMultiple,
-        ),
-    ]
+    edit_handler = ObjectList(
+        [
+            # Another address would need another confirmation.
+            FieldPanel("email", read_only=True),
+            FieldPanel("confirmed_at", read_only=True),
+            FieldPanel("confirm_by", read_only=True),
+            FieldPanel("is_active"),
+            FieldPanel(
+                "categories",
+                widget=django_forms.CheckboxSelectMultiple,
+            ),
+        ],
+        base_form_class=NewsletterSubscriptionForm,
+    )
     list_export = [
         "email",
         "is_active",

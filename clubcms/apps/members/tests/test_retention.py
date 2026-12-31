@@ -29,7 +29,7 @@ from apps.factories import (
 from apps.members import retention
 from apps.members.models import ClubUser, MembershipRequest
 from apps.mutual_aid.models import AidRequest
-from apps.website.models import PartnerPage, SiteSettings
+from apps.website.models import LastRun, PartnerPage, SiteSettings
 
 pytestmark = pytest.mark.django_db
 
@@ -39,6 +39,18 @@ TITLE = "Former members whose data will be deleted"
 
 def run():
     return import_string(JOBS["delete-former-members"].func)()
+
+
+def ran(days):
+    """The daily job ran some days ago."""
+    LastRun.objects.update_or_create(
+        job="former-members", defaults={"at": timezone.now() - timedelta(days=days)}
+    )
+
+
+@pytest.fixture(autouse=True)
+def job_ran_yesterday():
+    ran(1)
 
 
 def former(expired=400, notice=0, **fields):
@@ -136,6 +148,20 @@ def test_the_club_chooses_the_months(months):
 def test_the_months_cannot_be_zero(months, number):
     with pytest.raises(Exception, match="former_member_months"):
         months(number)
+
+
+@pytest.mark.parametrize("off, days", [(40, 30), (10, 8), (None, 27)])
+def test_the_days_while_the_site_is_off_do_not_count(off, days):
+    """Also after an old copy of the database is restored. None: no run is known."""
+    member = former(notice=-3)
+    LastRun.objects.all().delete()
+    if off:
+        ran(off)
+
+    for _twice in range(2):
+        assert run() == {"planned": 1, "deleted": 0}
+        member.refresh_from_db()
+        assert member.delete_on == TODAY + timedelta(days=days)
 
 
 # ---------------------------------------------------------------------------
@@ -237,8 +263,6 @@ def test_payments_stay_without_the_person(past_event):
         has_passenger=True,
         passenger_first_name="Bea",
         passenger_phone="333 111",
-        passenger_fiscal_code="BEA",
-        passenger_birth_date=TODAY,
         passenger_emergency_contact="Ada 333 111",
     )
     free = EventRegistrationFactory(event=past_event, user=member)
@@ -251,8 +275,8 @@ def test_payments_stay_without_the_person(past_event):
         "pi_123", 25, "REF-1",
     )  # fmt: skip
     assert (row["payment_status"], row["guests"], row["has_passenger"]) == ("paid", 1, True)
-    assert row["user_id"] is None and row["passenger_birth_date"] is None
-    for private in (*PRIVATE, "BEA", "adarossi"):
+    assert row["user_id"] is None
+    for private in (*PRIVATE, "adarossi"):
         assert private not in str(row)
         assert private not in str(list(ModelLogEntry.objects.values()))
     assert not EventRegistration.objects.filter(pk=free.pk).exists()

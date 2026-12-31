@@ -11,11 +11,15 @@ from datetime import timedelta
 from allauth.core.internal import ratelimit
 from django.conf import settings
 from django.core.mail import EmailMessage
+from django.db import transaction
+from django.db.models import F
+from django.db.models.functions import Least
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.core.http import get_client_ip
+from apps.website.models.jobs import LastRun
 from apps.website.models.newsletter import KEEP_DAYS, NewsletterSubscription
 
 logger = logging.getLogger(__name__)
@@ -23,8 +27,9 @@ logger = logging.getLogger(__name__)
 RATE_LIMITS = {
     # What one visitor can send, the same as in the contact form.
     "newsletter_subscribe": "5/h/ip",
-    # What one address can receive, whoever asks for it.
-    "newsletter_confirmation": "3/d/key",
+    # What one address can receive, whoever asks for it: a stranger must not write to
+    # somebody for ever.
+    "newsletter_confirmation": "3/d/key,6/30d/key",
 }
 
 
@@ -46,17 +51,20 @@ def ask_to_confirm(request, email, categories):
     """
     if not within_limit(request, "newsletter_confirmation", key=email.lower()):
         return True
-    subscription, _created = NewsletterSubscription.objects.get_or_create(
-        email__iexact=email,
-        defaults={
-            "email": email,
-            "is_active": False,
-            "ip_address": get_client_ip(request),
-        },
-    )
-    if subscription.confirmed_at is None:
-        subscription.confirm_by = timezone.now() + timedelta(days=KEEP_DAYS)
-        subscription.save(update_fields=["confirm_by"])
+    with transaction.atomic():
+        # Locked, or the daily job could delete it before it gets the new date.
+        locked = NewsletterSubscription.objects.select_for_update()
+        subscription, _created = locked.get_or_create(
+            email__iexact=email,
+            defaults={
+                "email": email,
+                "is_active": False,
+                "ip_address": get_client_ip(request),
+            },
+        )
+        if subscription.confirmed_at is None:
+            subscription.confirm_by = timezone.now() + timedelta(days=KEEP_DAYS)
+            subscription.save(update_fields=["confirm_by"])
     return _send_link(subscription, categories)
 
 
@@ -71,6 +79,7 @@ def _send_link(subscription, categories):
             {
                 "site_name": site_name,
                 "confirm_url": subscription.get_confirmation_url(categories),
+                "topics": ", ".join(category.name for category in categories),
                 "days": KEEP_DAYS,
             },
         ),
@@ -93,11 +102,20 @@ def _send_link(subscription, categories):
 
 def delete_unconfirmed():
     """Runs every day, see apps/core/schedules.py."""
-    expired = NewsletterSubscription.objects.filter(
-        confirmed_at=None, confirm_by__lte=timezone.now()
+    now = timezone.now()
+    waiting = NewsletterSubscription.objects.filter(
+        confirmed_at=None, confirm_by__isnull=False
     )
-    count = expired.count()
-    # The outcomes of the newsletters sent to them go too, so the total is not the count.
-    expired.delete()
+    with transaction.atomic():
+        pause = LastRun.note("newsletter-addresses")
+        if pause:
+            # Nobody has more than the full term, also who asked while the job was off.
+            limit = now + timedelta(days=KEEP_DAYS)
+            waiting.update(confirm_by=Least(F("confirm_by") + pause, limit))
+        # The lock waits for who is confirming now, and then leaves that address out.
+        expired = waiting.select_for_update().filter(confirm_by__lte=now)
+        pks = [subscription.pk for subscription in expired]
+        NewsletterSubscription.objects.filter(pk__in=pks).delete()
+    count = len(pks)
     logger.info("Newsletter addresses without a confirmation deleted: %s", count)
     return {"deleted": count}
