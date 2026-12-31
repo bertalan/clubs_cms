@@ -43,9 +43,14 @@ there: it shows what is saved and has a button that deletes it.
 The form at `ask/` needs no account. The person chooses an area and writes the request, with
 a phone number or an email address.
 
-- Every member who offers help in that area gets an email of their own, with everything the
-  person wrote. The member decides whether to answer. Who replies shows their own address:
-  the email says so. The headers of the email ask the mail programs not to send a holiday
+- Only the members who said yes to requests from people who are not members get them. The
+  answer is off for everybody until the member gives it, in the "Aid" page of the members
+  area or on the help page. The others go on helping the members, who find them in the list.
+  The site keeps the day of the yes (`ClubUser.aid_open_since`); the staff can read it and
+  cannot give it.
+- Every member who said yes and offers help in that area gets an email of their own, with
+  everything the person wrote. The member decides whether to answer. Who replies shows their
+  own address: the email says so. The headers of the email ask the mail programs not to send a holiday
   reply, which would show the address of the member.
 - Only members with a valid membership, and staff, get the email and count as available. An
   account alone is not enough, because everybody can open one.
@@ -78,6 +83,7 @@ our members help" on the page of that partner. It never receives a person. See
 `apps/mutual_aid/areas.py` makes the only public answer. It is coarse on purpose, because a
 member who is alone in an area can be recognised:
 
+- It counts only the members who said yes to requests from people who are not members.
 - The number is there from 3 members up. Below, the answer says only that some member is
   available, the same for one and for two.
 - An area is a square of a fixed grid, half a degree on each side: about 55 by 39 km in

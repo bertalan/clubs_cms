@@ -280,6 +280,16 @@ class ClubUser(AbstractUser):
             "member turns on \"Show helper notes\" in their mutual aid privacy settings."
         ),
     )
+    # The day proves the consent. Only the member gives it: not editable, so the staff
+    # cannot do it in their place.
+    aid_open_since = models.DateField(
+        null=True, blank=True, editable=False,
+        verbose_name=_("Requests from people who are not members"),
+        help_text=_(
+            "Only the member can accept them, in their roadside assistance page. "
+            "Until then only members can ask them for help."
+        ),
+    )
 
     # ---- Notification preferences ----
     email_notifications = models.BooleanField(
@@ -432,12 +442,25 @@ class ClubUser(AbstractUser):
             or self.aid_location_city
             or self.aid_coordinates
             or self.aid_notes
+            or self.aid_open_since
         )
+
+    def accept_open_requests(self, accepted):
+        """Requests from people who are not members. The caller saves."""
+        from django.utils import timezone
+
+        if accepted != bool(self.aid_open_since):
+            self.aid_open_since = timezone.localdate() if accepted else None
+
+    def get_aid_open_since_display(self):
+        if not self.aid_open_since:
+            return _("Not accepted")
+        return _("Accepted on %(day)s") % {"day": date_format(self.aid_open_since)}
 
     def clear_aid_data(self):
         names = (
             "aid_available", "aid_radius_km", "aid_location_city", "aid_coordinates",
-            "aid_notes",
+            "aid_notes", "aid_open_since",
         )  # fmt: skip
         for name in names:
             setattr(self, name, self._meta.get_field(name).get_default())

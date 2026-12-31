@@ -7425,6 +7425,9 @@ main .page-payment .container {
 .aid-grid__heading {
   margin-bottom: 1rem;
 }
+.aid-open-requests {
+  margin-bottom: 2rem;
+}
 .aid-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

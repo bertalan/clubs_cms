@@ -46,14 +46,16 @@ def is_town(text):
 
 def reachable_helpers():
     """
-    Valid members and staff who offer help and want to receive the requests. Everybody can
-    open an account, so an account alone must not receive who asks, nor be counted.
+    Valid members and staff who offer help and said yes to the requests of people who are
+    not members. The others help only the members: a stranger neither reaches nor counts
+    them. Everybody can open an account, so an account alone is not enough either.
     """
     # The same rule as ``ClubUser.is_active_member``.
     valid = Q(card_status="active", membership_expiry__gte=timezone.localdate())
     return (
         get_user_model()
         .objects.filter(aid_available=True, aid_requests=True, is_active=True)
+        .filter(aid_open_since__isnull=False)
         .filter(valid | Q(is_staff=True))
         .exclude(aid_location_city="")
         .exclude(email="")
@@ -78,7 +80,8 @@ def _today():
     area of this list: its name must find the same places, also if the members write other
     towns in the meantime. The places stay in this module, because they are not coarse.
     """
-    key = f"mutual_aid_today_{timezone.localdate()}"
+    # Not "today": the lists with that name counted also who had not said yes.
+    key = f"mutual_aid_open_{timezone.localdate()}"
     today = cache.get(key)
     # An empty list hides nobody: the first helper of a club does not wait for tomorrow.
     if not today or not today["areas"]:

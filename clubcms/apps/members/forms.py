@@ -339,6 +339,16 @@ class NotificationPreferencesForm(forms.ModelForm):
 class AidAvailabilityForm(forms.ModelForm):
     """Form for mutual-aid availability settings."""
 
+    aid_from_everybody = forms.BooleanField(
+        required=False,
+        label=_("I also accept requests from people who are not members"),
+        help_text=with_email_note(_(
+            "A stranger can then write to you with the open form of the site, without "
+            "seeing your contacts. You get the request by email and decide whether to "
+            "answer. If this is off, only members can ask you for help."
+        )),
+    )
+
     class Meta:
         model = get_user_model()
         fields = [
@@ -380,4 +390,9 @@ class AidAvailabilityForm(forms.ModelForm):
         self.fields["aid_location_city"].label = _("City")
         self.fields["aid_coordinates"].label = _("Coordinates (lat,lon)")
         self.fields["aid_notes"].label = _("Notes")
+        self.initial["aid_from_everybody"] = bool(self.instance.aid_open_since)
         _apply_wcag_attrs(self)
+
+    def save(self, commit=True):
+        self.instance.accept_open_requests(self.cleaned_data["aid_from_everybody"])
+        return super().save(commit)

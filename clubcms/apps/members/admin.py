@@ -123,6 +123,7 @@ class ClubUserViewSet(ModelViewSet):
 
     aid_panels = [
         FieldPanel("aid_available"),
+        DisplayPanel("aid_open_since"),
         FieldPanel("aid_radius_km"),
         FieldPanel("aid_location_city"),
         FieldPanel("aid_coordinates"),

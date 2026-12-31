@@ -18,6 +18,8 @@
             {% endif %}
         </header>
 
+    {% include "mutual_aid/includes/open_requests.html" %}
+
     {# ── Geo Search Bar ─────────────────────────────────────── #}
     <form class="aid-search" method="get" id="aid-search-form" role="search" aria-label="{% trans 'Search helpers by location' %}">
         <div class="aid-search__row">

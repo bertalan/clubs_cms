@@ -16,7 +16,9 @@ LECCO = "45.8566,9.3977"
 
 
 def add_helpers(number, city="Bergamo", position=BERGAMO, **fields):
-    fields = {"membership_expiry": timezone.localdate() + timedelta(days=30)} | fields
+    """Members who also accept the requests of people who are not members."""
+    today = timezone.localdate()
+    fields = {"membership_expiry": today + timedelta(days=30), "aid_open_since": today} | fields
     return [
         ClubUserFactory(
             aid_available=True, aid_location_city=city, aid_coordinates=position, **fields

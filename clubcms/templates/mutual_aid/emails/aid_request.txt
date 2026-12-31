@@ -1,4 +1,4 @@
-{% load i18n %}{% autoescape off %}{% trans "Somebody asks for help on the road through the form of the site. You get this email because you offer help in the area that this person chose." %}
+{% load i18n %}{% autoescape off %}{% trans "Somebody asks for help on the road through the form of the site. You get this email because you offer help in the area that this person chose, and you also accept requests from people who are not members. To stop, change your answer in the roadside assistance page of your account." %}
 
 {% trans "This person does not know your name or your contacts. You decide whether to answer: if you reply or call, they will see your address or your number." %}
 
