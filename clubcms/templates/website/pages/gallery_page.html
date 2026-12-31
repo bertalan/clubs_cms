@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags static i18n demo_tags %}
+{% load wagtailcore_tags wagtailimages_tags static i18n demo_tags photo_tags %}
 
 {% block body_class %}page-gallery{% endblock %}
 
@@ -28,18 +28,13 @@
                 <h2 class="page-gallery__album-title">{{ album.name|in_current_language }}</h2>
 
                 {% if photos %}
-                <div class="page-gallery__photos" data-lightbox="gallery" data-preview-label="{% trans 'Image preview' %}" data-close-label="{% trans 'Close' %}">
-                    {% for photo in photos %}
-                    <figure class="page-gallery__photo">
-                        {% image photo fill-300x300 as thumb %}
-                        {% image photo max-1600x1200 as full %}
-                        <a href="{{ full.url }}" class="page-gallery__photo-link" data-lightbox-src="{{ full.url }}" data-lightbox-caption="{{ photo|photo_caption }}">
-                            <img src="{{ thumb.url }}" alt="{{ photo|photo_caption }}" loading="lazy" width="{{ thumb.width }}" height="{{ thumb.height }}" class="page-gallery__photo-img">
-                        </a>
-                        {% if photo.title %}
-                        <figcaption class="page-gallery__photo-caption">{{ photo|photo_caption }}</figcaption>
-                        {% endif %}
-                    </figure>
+                {# The attributes say to js/photo-preview.js where the rest of the album is. #}
+                <div class="page-gallery__photos photo-grid" id="album-photos" {% include "includes/lightbox_labels.html" %}
+                     data-start="{{ photos.start_index }}" data-total="{{ paginator.count }}"
+                     {% if photos.has_previous %}data-previous-page="?album={{ album.pk }}&amp;page={{ photos.previous_page_number }}"{% endif %}
+                     {% if photos.has_next %}data-next-page="?album={{ album.pk }}&amp;page={{ photos.next_page_number }}"{% endif %}>
+                    {% for item in photos %}
+                    {% photo item caption=item|photo_caption %}
                     {% endfor %}
                 </div>
                 <script type="module" src="{% static 'js/photo-preview.js' %}"></script>

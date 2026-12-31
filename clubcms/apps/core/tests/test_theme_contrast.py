@@ -537,7 +537,15 @@ LISTS_SAMPLE = """
     <span class="page-news-detail__nav-label">Next</span>
     <span class="page-news-detail__nav-title">Lands of Pisa</span>
   </a></nav>
-  <div class="page-gallery"><a href="#" class="page-gallery__back-link">All albums</a></div>
+  <div class="page-gallery"><a href="#" class="page-gallery__back-link">All albums</a>
+    <article class="album-card"><a href="#" class="album-card__link"><div class="album-card__content">
+      <h2 class="album-card__title">Rally</h2><span class="album-card__count">12 photos</span>
+    </div></a></article>
+    <div class="photo-grid" data-lightbox><figure class="photo-grid__item">
+      <a href="#" class="photo-grid__frame"></a>
+      <figcaption class="photo-grid__caption">The bends of the pass</figcaption>
+    </figure></div>
+  </div>
   <article class="page-card"><div class="page-card__content">
     <span class="badge badge--success">Active</span>
     <span class="badge badge--warning">Expiring</span>

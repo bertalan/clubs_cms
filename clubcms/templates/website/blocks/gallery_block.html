@@ -1,25 +1,12 @@
-{% load demo_tags static i18n wagtailimages_tags %}
+{% load demo_tags static photo_tags %}
 
 <section class="block-gallery" data-cols="{{ self.columns|default:'3' }}" data-ratio="{{ self.aspect_ratio|default:'auto' }}">
     {% if self.title %}
     <h2 class="block-gallery__title">{{ self.title }}</h2>
     {% endif %}
-    <div class="block-gallery__grid" {% if self.lightbox %}data-lightbox="gallery-{{ block.id }}" data-preview-label="{% trans 'Image preview' %}" data-close-label="{% trans 'Close' %}"{% endif %}>
+    <div class="block-gallery__grid photo-grid" {% if self.lightbox %}{% include "includes/lightbox_labels.html" %}{% endif %}>
         {% for item in self.images %}
-        <figure class="block-gallery__item">
-            {% image item.image fill-400x400 as thumb %}
-            {% if self.lightbox %}
-                {% image item.image max-1600x1200 as full %}
-                <a href="{{ full.url }}" data-lightbox-src="{{ full.url }}" data-lightbox-caption="{{ item.caption|default:'' }}">
-                    <img src="{{ thumb.url }}" alt="{% firstof item.caption item.image|photo_description _('Photo') %}" loading="lazy" width="{{ thumb.width }}" height="{{ thumb.height }}">
-                </a>
-            {% else %}
-                <img src="{{ thumb.url }}" alt="{% firstof item.caption item.image|photo_description %}" loading="lazy" width="{{ thumb.width }}" height="{{ thumb.height }}">
-            {% endif %}
-            {% if item.caption %}
-            <figcaption class="block-gallery__caption">{{ item.caption }}</figcaption>
-            {% endif %}
-        </figure>
+        {% if item.image %}{% photo item.image caption=item.caption alt=item.image|photo_description shape=self.aspect_ratio opens=self.lightbox %}{% endif %}
         {% endfor %}
     </div>
     {% if self.lightbox %}<script type="module" src="{% static 'js/photo-preview.js' %}"></script>{% endif %}

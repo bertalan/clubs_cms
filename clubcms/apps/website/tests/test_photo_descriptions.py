@@ -131,4 +131,5 @@ def test_the_photos_of_a_place(parent, pictures):
             image=ImageFactory(title=FILE_NAME, description=description),
         )
 
-    assert [img["alt"] for img in pictures(place)] == ["The hut", VIEW, ""]
+    # Each photo is the only thing in its link, which needs a name.
+    assert [img["alt"] for img in pictures(place)] == ["The hut", VIEW, "Photo"]

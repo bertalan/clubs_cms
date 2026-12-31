@@ -1438,47 +1438,6 @@ a:hover {
   margin-bottom: 2rem;
 }
 
-.block-gallery__grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-}
-
-.block-gallery__item {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--velocity-radius-sm);
-  cursor: pointer;
-}
-
-.block-gallery__item img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  transition: transform var(--velocity-transition);
-}
-
-.block-gallery__item:hover img {
-  transform: scale(1.08);
-}
-
-.block-gallery__caption {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 1rem;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
-  color: var(--color-text-inverse);
-  font-size: 0.85rem;
-  transform: translateY(100%);
-  transition: transform var(--velocity-transition);
-}
-
-.block-gallery__item:hover .block-gallery__caption {
-  transform: translateY(0);
-}
-
 /* --------------------------------------------------------------------------
    17. Video Embed
    -------------------------------------------------------------------------- */
@@ -1946,10 +1905,6 @@ a:hover {
 
 .page-place-detail__map-section {
   border-radius: var(--velocity-radius);
-}
-
-.page-place-detail__gallery-item {
-  border-radius: var(--velocity-radius-sm);
 }
 
 .page-place-detail__title {
@@ -4834,4 +4789,76 @@ a:hover {
 
   .request-card,
   .request-banner__link { transition: none; transform: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Photo galleries: a dark wall of rounded photos, one of them large. The shared
+   part is in base.css.
+   -------------------------------------------------------------------------- */
+:root {
+  --lightbox-radius: var(--velocity-radius-sm);
+  --lightbox-hover: var(--color-secondary);
+  --lightbox-hover-ink: var(--color-on-secondary);
+}
+.photo-grid {
+  --photo-gap: 1rem;
+}
+.photo-grid__frame {
+  border: 1px solid var(--color-border);
+  border-radius: var(--velocity-radius-sm);
+}
+.photo-grid__item:hover .photo-grid__frame {
+  border-color: var(--color-secondary);
+  box-shadow: var(--velocity-glow);
+}
+.photo-grid__caption {
+  position: absolute;
+  inset: auto 1px 1px;
+  margin: 0;
+  padding: 2rem 0.75rem 0;
+  border-bottom: 0.625rem solid transparent;
+  border-radius: 0 0 7px 7px;
+  background: rgba(15, 23, 42, 0.85);
+  -webkit-mask-image: linear-gradient(transparent, #000 2rem);
+  mask-image: linear-gradient(transparent, #000 2rem);
+  color: #fff;
+  font-weight: 600;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .photo-grid[data-lightbox] .photo-grid__caption {
+    opacity: 0;
+    transition: opacity var(--velocity-transition);
+  }
+  .photo-grid[data-lightbox] .photo-grid__item:is(:hover, :focus-within) .photo-grid__caption {
+    opacity: 1;
+  }
+}
+/* Four columns. The third photo takes four cells or two, and the last one two, so
+   that any number of photos fills the rows and keeps the order. */
+@media (min-width: 600px) {
+  .page-gallery__photos {
+    --photo-columns: 4;
+  }
+  .page-gallery__photos > :nth-child(3):is(:nth-last-child(4n + 3), :nth-last-child(4n + 6)) {
+    grid-area: span 2 / span 2;
+    --photo-shape: auto;
+    --photo-grow: 1;
+  }
+  .page-gallery__photos > :nth-child(3):is(:nth-last-child(4n + 1), :nth-last-child(4n + 4)),
+  .page-gallery__photos > :last-child:is(:nth-child(4n + 6), :nth-child(4n + 8)) {
+    grid-column: span 2;
+    --photo-shape: auto;
+    --photo-grow: 1;
+  }
+}
+.album-card {
+  border-color: var(--color-border);
+  border-radius: var(--velocity-radius);
+  box-shadow: var(--velocity-shadow);
+  transition: all var(--velocity-transition);
+}
+.album-card:hover {
+  box-shadow: var(--velocity-shadow-lg);
+  transform: translateY(-4px);
 }

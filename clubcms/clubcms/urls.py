@@ -9,7 +9,7 @@ from django.conf import settings
 from django.conf.urls.i18n import i18n_patterns
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 
@@ -31,6 +31,7 @@ from apps.members.password_views import (
     document_password,
     page_password,
 )
+from apps.website.views import photo_version
 
 handler403 = "apps.core.views_errors.permission_denied"
 handler404 = "apps.core.views_errors.page_not_found"
@@ -64,6 +65,7 @@ urlpatterns = [
     path("documents/", include(wagtaildocs_urls)),
     # For the scripts of the pages with an address search
     path("address-search/", address_search, name="address_search"),
+    re_path(r"^images/([^/]*)/(\d*)/([^/]*)/[^/]*$", photo_version, name="photo_version"),
     # Language switcher helper
     path("i18n/", include("django.conf.urls.i18n")),
     # Answers 404 while the club has the exchange with other clubs switched off

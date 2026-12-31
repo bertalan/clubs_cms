@@ -4,8 +4,10 @@ import io
 import json
 import urllib.request
 from datetime import timedelta
+from urllib.parse import parse_qs
 
 import pytest
+from bs4 import BeautifulSoup
 from django.utils import timezone
 from wagtail.models import Page
 
@@ -211,3 +213,28 @@ def test_a_stored_link_that_runs_code_is_not_shown(client, active_member):
 
     for event in (ExternalEvent.objects.get(), ExternalEvent.objects.only("event_name").get()):
         assert (event.detail_url, event.image_url) == ("", "")
+
+
+# ---------------------------------------------------------------------------
+# The list of the events
+# ---------------------------------------------------------------------------
+
+
+def test_the_page_links_keep_the_filters(client, active_member):
+    home = Page.objects.get(depth=2)
+    page = home.add_child(
+        instance=FederationInfoPage(title="F", slug="federation-x", events_per_page=1)
+    )
+    club = FederatedClubFactory()
+    ExternalEventFactory.create_batch(3, source_club=club, event_name="Sun & sea")
+    ExternalEventFactory(event_name="Sun & sea")
+    client.force_login(active_member)
+    filters = {"club": club.short_code, "q": "Sun & sea"}
+
+    html = client.get(page.url + "events/", {**filters, "page": 2}).content
+    links = BeautifulSoup(html, "html.parser").select(".pagination a")
+
+    assert [parse_qs(link["href"].removeprefix("?")) for link in links] == [
+        {**{name: [value] for name, value in filters.items()}, "page": [number]}
+        for number in ("1", "1", "3", "3")  # previous, the pages, next
+    ]

@@ -8245,53 +8245,13 @@ main .page-payment .container {
   color: var(--color-accent-ink);
 }
 
-/* Gallery grid */
+/* Gallery */
 .page-place-detail__gallery {
   margin-top: 2.5rem;
 }
 
 .page-place-detail__gallery h2 {
   margin-bottom: 1.25rem;
-}
-
-.page-place-detail__gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
-}
-
-@media (min-width: 768px) {
-  .page-place-detail__gallery-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-.page-place-detail__gallery-item {
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.page-place-detail__gallery-item img {
-  width: 100%;
-  height: auto;
-  display: block;
-  transition: transform 0.4s ease;
-}
-
-.page-place-detail__gallery-item:hover img {
-  transform: scale(1.05);
-}
-
-.page-place-detail__gallery-item:focus-within {
-  outline: 3px solid var(--color-focus-ring, var(--color-accent, #0066FF));
-  outline-offset: 2px;
-}
-
-.page-place-detail__gallery-item figcaption {
-  padding: 0.5rem 0.75rem;
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-  background: var(--color-surface-alt);
 }
 
 /* Tags */
@@ -8767,17 +8727,185 @@ main .page-payment .container {
 }
 
 /* --------------------------------------------------------------------------
-   Photo preview (js/photo-preview.js): the same dark room in every theme, so
-   that the photo keeps its colours and the button its contrast.
+   Photo galleries (includes/photo.html): albums, gallery blocks, places.
+   A theme changes the look, never the function. To give a photo a larger cell it
+   sets the span, --photo-shape: auto and --photo-grow: 1, so that the photo fills
+   it and the row keeps the height of the square ones.
+   -------------------------------------------------------------------------- */
+.photo-grid {
+  --photo-columns: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--photo-columns), minmax(0, 1fr));
+  gap: var(--photo-gap, 0.75rem);
+}
+@media (min-width: 600px) {
+  .photo-grid {
+    --photo-columns: 3;
+  }
+}
+@media (min-width: 900px) {
+  .photo-grid {
+    --photo-columns: 4;
+  }
+}
+.photo-grid__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+.photo-grid__frame {
+  position: relative;
+  display: block;
+  flex: var(--photo-grow, 0) 0 auto;
+  aspect-ratio: var(--photo-shape, 1);
+  overflow: hidden;
+  scroll-margin-block: 1rem;
+  background: var(--color-surface-alt);
+}
+.photo-grid__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.photo-grid__item:hover .photo-grid__image {
+  transform: scale(1.05);
+}
+/* Two lines at most: the window shows the whole caption. No bottom padding, the
+   third line would show there. */
+.photo-grid__caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin: 0.5rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 599px) {
+  /* An odd number of photos leaves no empty place: the first takes the whole row */
+  .page-gallery__photos > :first-child:nth-last-child(2n + 3) {
+    --photo-shape: 2 / 1;
+    grid-column: 1 / -1;
+  }
+}
+
+/* The choices of the gallery block. On a phone the columns are always two. The photos of
+   a place are in a narrow column. */
+.block-gallery[data-cols="2"] .photo-grid,
+.page-place-detail__gallery .photo-grid {
+  --photo-columns: 2;
+}
+@media (min-width: 600px) {
+  .block-gallery[data-cols="6"] .photo-grid {
+    --photo-columns: 4;
+  }
+}
+@media (min-width: 900px) {
+  .block-gallery[data-cols="3"] .photo-grid,
+  .page-place-detail__gallery .photo-grid {
+    --photo-columns: 3;
+  }
+  .block-gallery[data-cols="4"] .photo-grid {
+    --photo-columns: 4;
+  }
+  .block-gallery[data-cols="6"] .photo-grid {
+    --photo-columns: 6;
+  }
+}
+.block-gallery[data-ratio="1x1"] .photo-grid {
+  --photo-shape: 1;
+}
+.block-gallery[data-ratio="4x3"] .photo-grid {
+  --photo-shape: 4 / 3;
+}
+.block-gallery[data-ratio="16x9"] .photo-grid {
+  --photo-shape: 16 / 9;
+}
+.block-gallery[data-ratio="3x4"] .photo-grid {
+  --photo-shape: 3 / 4;
+}
+.block-gallery[data-ratio="auto"] .photo-grid {
+  --photo-shape: auto;
+  align-items: start;
+}
+.block-gallery[data-ratio="auto"] .photo-grid__image {
+  position: static;
+  height: auto;
+}
+
+/* The albums */
+.page-gallery__back-link {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+.page-gallery__album-title {
+  margin-bottom: 1.5rem;
+}
+.album-card {
+  overflow: hidden;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.album-card__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.album-card__image {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+.album-card__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.album-card:hover .album-card__image img {
+  transform: scale(1.05);
+}
+.album-card__content {
+  padding: 1rem 1.25rem;
+}
+.album-card__title {
+  margin: 0 0 0.25rem;
+  color: var(--color-text-primary);
+  font-size: 1.25rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.album-card__count {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* --------------------------------------------------------------------------
+   Photo window (js/photo-preview.js): the same dark room in every theme, so that
+   the photos keep their colours and the buttons their contrast. A theme sets the
+   variables --lightbox-*, nothing else.
    -------------------------------------------------------------------------- */
 .lightbox {
   width: 100%;
   max-width: none;
   height: 100%;
+  height: 100dvh;
   max-height: none;
   margin: 0;
-  padding: 1rem;
+  padding: 0.75rem;
   border: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
   background: rgba(10, 10, 10, 0.95);
   color: #fff;
 }
@@ -8786,44 +8914,200 @@ main .page-payment .container {
 }
 .lightbox[open] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 0.75rem;
-  justify-items: center;
+  grid-template:
+    "close close close" auto
+    "stage stage stage" minmax(0, 1fr)
+    "caption caption caption" auto
+    "problem problem problem" auto
+    "previous counter next" auto / auto minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+/* The two buttons are as high as the photo: they stay under the pointer when a longer
+   caption moves the middle of the window. */
+@media (min-width: 700px), (orientation: landscape) {
+  .lightbox[open] {
+    grid-template:
+      ". stage close" 3rem
+      "previous stage next" minmax(0, 1fr)
+      ". stage ." 3rem
+      ". caption ." auto
+      ". problem ." auto
+      ". counter ." auto / 4rem minmax(0, 1fr) 4rem;
+  }
 }
 html:has(.lightbox[open]) {
   overflow: hidden;
 }
+.lightbox [hidden],
+.lightbox__caption:empty,
+.lightbox__problem:empty {
+  display: none;
+}
+.lightbox button {
+  display: grid;
+  place-items: center;
+  min-width: 3rem;
+  min-height: 3rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
 .lightbox__close {
+  grid-area: close;
   justify-self: end;
+  align-self: start;
+}
+.lightbox__previous {
+  grid-area: previous;
+}
+.lightbox__next {
+  grid-area: next;
+}
+.lightbox__icon {
+  display: grid;
+  place-items: center;
   width: 3rem;
   height: 3rem;
-  padding: 0;
-  border: 1px solid #fff;
-  border-radius: 50%;
+  border: var(--lightbox-button-border, 1px) solid #fff;
+  border-radius: var(--lightbox-button-radius, 50%);
   background: #0a0a0a;
-  color: #fff;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.lightbox__close .lightbox__icon::before {
+  content: "\00d7";
+  font-family: system-ui, sans-serif;
   font-size: 1.75rem;
   line-height: 1;
-  cursor: pointer;
 }
-.lightbox__close:hover {
-  background: #fff;
-  color: #0a0a0a;
+.lightbox__previous .lightbox__icon::before,
+.lightbox__next .lightbox__icon::before {
+  content: "";
+  width: 0.8rem;
+  height: 0.8rem;
+  border: solid currentColor;
+  border-width: 3px 0 0 3px;
+  transform: translateX(0.15rem) rotate(-45deg);
 }
-.lightbox__close:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
+.lightbox__next .lightbox__icon::before {
+  transform: translateX(-0.15rem) rotate(135deg);
+}
+.lightbox button[aria-disabled="true"] {
+  cursor: default;
+}
+.lightbox button[aria-disabled="true"] .lightbox__icon {
+  opacity: 0.35;
+}
+@media (hover: hover) {
+  .lightbox button:not([aria-disabled="true"]):hover .lightbox__icon {
+    background: var(--lightbox-hover, #fff);
+    color: var(--lightbox-hover-ink, #0a0a0a);
+  }
+}
+.lightbox button:focus-visible {
+  outline: none;
   box-shadow: none;
 }
+.lightbox button:focus-visible .lightbox__icon {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.lightbox__stage {
+  grid-area: stage;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  transition: translate 0.2s ease;
+}
+.lightbox__stage[data-dragged] {
+  transition: none;
+}
 .lightbox__image {
-  align-self: center;
+  grid-area: 1 / 1;
   max-width: 100%;
   max-height: 100%;
+  border: var(--lightbox-frame, 0);
+  border-radius: var(--lightbox-radius, 0);
   object-fit: contain;
 }
+/* The thumbnail, until the large photo is here */
+.lightbox__image--sketch {
+  opacity: 0.6;
+}
+/* In place of a photo that did not arrive, or over its thumbnail */
+.lightbox__missing {
+  grid-area: 1 / 1;
+  z-index: 1;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: rgba(10, 10, 10, 0.85);
+  text-align: center;
+}
+.lightbox__stage[aria-busy="true"]::after {
+  content: "";
+  grid-area: 1 / 1;
+  z-index: 1;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 4px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  background: rgba(10, 10, 10, 0.7);
+  animation: lightbox-wait 1s linear infinite;
+}
+.lightbox__image[data-from="next"] {
+  animation: lightbox-from-next 0.25s ease-out;
+}
+.lightbox__image[data-from="previous"] {
+  animation: lightbox-from-previous 0.25s ease-out;
+}
+@keyframes lightbox-wait {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes lightbox-from-next {
+  from {
+    translate: 2.5rem;
+    opacity: 0.3;
+  }
+}
+@keyframes lightbox-from-previous {
+  from {
+    translate: -2.5rem;
+    opacity: 0.3;
+  }
+}
 .lightbox__caption {
+  grid-area: caption;
+  justify-self: center;
   max-width: 60rem;
+  max-height: 40vh;
+  margin: 0;
+  overflow-y: auto;
+  color: #fff;
+  font-family: var(--lightbox-caption-font, inherit);
+  line-height: 1.45;
+  text-align: center;
+}
+.lightbox__counter {
+  grid-area: counter;
+  place-self: center;
   margin: 0;
   color: #fff;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.lightbox__problem {
+  grid-area: problem;
+  justify-self: center;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: #fff;
+  color: #991b1b;
   text-align: center;
 }
