@@ -310,6 +310,7 @@ STATES_SAMPLE = """
   </form>
   <div class="form-group">
     <label>Name <span class="required">*</span></label>
+    <button class="field-help-btn">?</button>
     <span class="form-error">Write your name.</span>
   </div>
   <div class="page-contact__success"><h2>Thank you</h2><p>We have your message.</p></div>

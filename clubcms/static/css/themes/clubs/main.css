@@ -3011,29 +3011,6 @@ html.dark-mode {
   margin-bottom: 1.5rem;
 }
 
-/* Form row to place fields side by side (name/email) */
-.page-contact__field-row {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
-}
-
-.page-contact__field-row .page-contact__field {
-  margin-bottom: 0;
-}
-
-@media (max-width: 767px) {
-  .page-contact__field-row {
-    grid-template-columns: 1fr;
-  }
-  .page-contact__field-row .page-contact__field {
-    margin-bottom: 1.5rem;
-  }
-  .page-contact__field-row .page-contact__field:last-child {
-    margin-bottom: 0;
-  }
-}
-
 .page-contact__label,
 .page-newsletter__label {
   display: block;

@@ -193,6 +193,20 @@ fieldset {
   min-width: 0;
 }
 
+/* The reset takes every margin away. In here, titles, texts, fields and buttons that
+   follow each other have space between them, without a class for each one. */
+.flow > * + * {
+  margin-top: 1rem;
+}
+
+.flow > * + :is(h2, h3) {
+  margin-top: 2rem;
+}
+
+.flow > * + section {
+  margin-top: 3rem;
+}
+
 table {
   border-collapse: collapse;
   border-spacing: 0;
@@ -2111,6 +2125,7 @@ input[type="file"] {
 .page-verification,
 .page-unsubscribe,
 .page-federation,
+.page-mutual-aid,
 .page-search,
 .page-notification-history,
 .page-notification-prefs,
@@ -3190,6 +3205,13 @@ input[type="file"] {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+/* The row makes the space */
+.page-contact__field-row .page-contact__field,
+.page-newsletter__field-row .page-newsletter__field {
+  margin-bottom: 0;
 }
 
 @media (min-width: 640px) {
@@ -3197,10 +3219,12 @@ input[type="file"] {
   .page-newsletter__field-row {
     grid-template-columns: 1fr 1fr;
   }
-  .page-contact__field-row .page-contact__field,
-  .page-newsletter__field-row .page-newsletter__field {
-    margin-bottom: 0;
-  }
+}
+
+/* Room for a finger */
+.page-contact__map-link a {
+  display: inline-block;
+  line-height: 24px;
 }
 
 /* Safety-net: bare inputs inside form fields inherit themed styling */
@@ -4387,6 +4411,10 @@ input[type="file"] {
   display: block;
 }
 
+.register-fieldset > p {
+  margin-bottom: 1rem;
+}
+
 /* --- Form label row (label + help button) --- */
 .form-label-row {
   display: flex;
@@ -4411,8 +4439,8 @@ input[type="file"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
@@ -4533,21 +4561,19 @@ input[type="file"] {
   margin-top: 0.1rem;
 }
 
-/* On a phone the help goes under the box and its label */
-@media (max-width: 640px) {
-  .form-check:has(.form-help-text) {
-    flex-wrap: wrap;
-  }
+/* The help goes under the box and its label: at their side it leaves no room for them */
+.form-check:has(.form-help-text) {
+  flex-wrap: wrap;
+}
 
-  .form-check:has(.form-help-text) label {
-    flex: 1 1 0;
-    overflow-wrap: anywhere;
-  }
+.form-check:has(.form-help-text) label {
+  flex: 1 1 0;
+  overflow-wrap: anywhere;
+}
 
-  .form-check .form-help-text {
-    flex: 1 0 100%;
-    margin-top: 0;
-  }
+.form-check .form-help-text {
+  flex: 1 0 100%;
+  margin-top: 0;
 }
 
 /* With an error, the texts go under the box and its label, each on its own line. */
@@ -4746,11 +4772,6 @@ main form :is(input, select, textarea) {
 
 .dark-mode .field-help-modal__content {
   background: var(--color-surface, #1a1a1a);
-}
-
-.dark-mode .field-help-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
 }
 
 /* Dark mode: auth form inputs */
@@ -6501,7 +6522,20 @@ main form :is(input, select, textarea) {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+}
+
+/* A browser draws a legend on the edge of its box: this puts it inside, above the rest */
+.page-privacy__legend,
+.page-notification-prefs__legend {
+  float: left;
   width: 100%;
+}
+
+.page-privacy__legend + *,
+.page-notification-prefs__legend + * {
+  clear: both;
 }
 
 .page-notification-prefs__legend-icon {
@@ -6513,15 +6547,23 @@ main form :is(input, select, textarea) {
 .page-notification-prefs__fields {
   display: flex;
   flex-direction: column;
+  gap: 1rem;
+}
+
+.page-notification-prefs__field {
+  padding: 1rem 1.25rem;
 }
 
 .page-notification-prefs__actions {
   display: flex;
+  gap: 1rem;
+  padding: 1.5rem 2rem;
 }
 
 .page-notification-prefs__submit {
   display: inline-flex;
   align-items: center;
+  padding: 0.875rem 2rem;
   cursor: pointer;
   border: none;
 }
@@ -7495,6 +7537,9 @@ main .page-payment .container {
   position: relative;
   margin-bottom: 1rem;
 }
+.form-help-text + .geocoder {
+  margin-top: 0.75rem;
+}
 .geocoder__search-row {
   display: flex;
   gap: 0.5rem;
@@ -7721,6 +7766,11 @@ main .page-payment .container {
   border: 1px solid var(--color-border, rgba(0,0,0,0.15));
   margin-bottom: 1.5rem;
   z-index: 1;
+}
+
+/* The partner clubs come after our members */
+.aid-partners {
+  margin-top: 3rem;
 }
 
 /* Helpers grid */
