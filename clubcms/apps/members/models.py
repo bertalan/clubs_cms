@@ -1432,12 +1432,16 @@ class MembersAreaPage(RoutablePageMixin, Page):
                 }
             )
 
+        # The first step that is not done is where the request is now.
+        current = next((step for step in steps if not step["done"]), None)
+
         return self.render(
             request,
             template="account/request_detail.html",
             context_overrides={
                 "membership_req": membership_req,
                 "steps": steps,
+                "current_step": current,
                 "page": self,
             },
         )

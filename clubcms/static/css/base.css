@@ -5917,7 +5917,7 @@ input[type="file"] {
 }
 
 .request-stepper__step--current .request-stepper__dot {
-  border-color: var(--color-primary, #3b82f6);
+  border-color: var(--color-primary-ink);
 }
 
 /* Detail card */

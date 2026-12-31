@@ -8,6 +8,7 @@ Tests for membership request tracking views:
 from datetime import date, timedelta
 
 import pytest
+from bs4 import BeautifulSoup
 from django.contrib.auth import get_user_model
 from django.test import Client
 from django.utils import timezone
@@ -106,6 +107,19 @@ class TestRequestDetailView:
         assert steps[0]["done"] is True  # Submitted
         assert steps[1]["done"] is False  # Under Review
         assert steps[2]["done"] is False  # Decision
+
+    def test_a_new_request_is_under_review_and_not_at_the_decision(self, client):
+        client.force_login(self.user)
+        soup = BeautifulSoup(client.get(self._url(self.req_pending.pk)).content, "html.parser")
+
+        [current] = soup.select("[aria-current=step]")
+        assert soup.select(".request-stepper__step--current") == [current]
+        assert "Under Review" in current.get_text()
+
+    def test_a_request_with_an_answer_has_no_current_step(self, client):
+        client.force_login(self.user)
+        for request in (self.req_approved, self.req_rejected, self.req_cancelled):
+            assert 'aria-current="step"' not in client.get(self._url(request.pk)).text
 
     def test_approved_stepper_all_done(self, client):
         client.force_login(self.user)
