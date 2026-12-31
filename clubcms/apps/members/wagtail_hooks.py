@@ -16,6 +16,7 @@ from wagtail.admin.auth import permission_required
 from wagtail.admin.ui.components import Component
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.log_actions import LogFormatter
+from wagtail.permissions import policy_registry
 
 from apps.members import two_step
 from apps.members.admin import clubuser_viewset, membership_request_viewset
@@ -280,6 +281,41 @@ class TwoStepSoonPanel(Component):
 @hooks.register("construct_homepage_panels")
 def add_two_step_soon(request, panels):
     panels.append(TwoStepSoonPanel())
+
+
+# ---------------------------------------------------------------------------
+# Former members
+# ---------------------------------------------------------------------------
+
+
+class FormerMembersPanel(Component):
+    """Who is about to be deleted, and when, for who manages the members."""
+
+    template_name = "admin/members/former_members.html"
+    order = 55
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        policy = policy_registry.get_by_type(ClubUser)
+        if not policy.user_has_any_permission(user, ["view", "change", "delete"]):
+            return {}
+        return {
+            "former_members": [
+                {
+                    "pk": member.pk,
+                    "name": member.get_visible_name(viewer=user),
+                    "day": member.delete_on,
+                }
+                for member in ClubUser.objects.filter(delete_on__isnull=False).order_by(
+                    "delete_on", "last_name", "first_name"
+                )
+            ]
+        }
+
+
+@hooks.register("construct_homepage_panels")
+def add_former_members(request, panels):
+    panels.append(FormerMembersPanel())
 
 
 @hooks.register("register_log_actions")

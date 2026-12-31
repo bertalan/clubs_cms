@@ -96,14 +96,17 @@ class RequestActionsPanel(Panel):
                 
                 # User information
                 user = instance.user
-                context["user"] = user
-                context["user_edit_url"] = reverse("clubusers:edit", args=[user.pk])
-                context["user_full_name"] = user.get_full_name() or user.username
-                context["user_email"] = user.email
-                context["user_has_card"] = bool(user.card_number)
-                context["user_card_number"] = user.card_number
-                context["user_membership_expiry"] = user.membership_expiry
-                context["user_is_active_member"] = user.is_active_member
+                if user:
+                    context["user"] = user
+                    context["user_edit_url"] = reverse("clubusers:edit", args=[user.pk])
+                    context["user_full_name"] = user.get_full_name() or user.username
+                    context["user_email"] = user.email
+                    context["user_has_card"] = bool(user.card_number)
+                    context["user_card_number"] = user.card_number
+                    context["user_membership_expiry"] = user.membership_expiry
+                    context["user_is_active_member"] = user.is_active_member
+                else:
+                    context["user_full_name"] = _("Former member")
                 
                 # Product information (with locale handling)
                 product = instance.product
@@ -116,7 +119,7 @@ class RequestActionsPanel(Panel):
                 context["product_is_purchasable"] = product.is_purchasable
                 
                 # Check if user already has this product
-                user_has_product = user.products.filter(
+                user_has_product = bool(user) and user.products.filter(
                     translation_key=product.translation_key
                 ).exists()
                 context["user_has_product"] = user_has_product

@@ -1,0 +1,21 @@
+{% load i18n wagtailadmin_tags %}
+{% if former_members %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% trans "Former members whose data will be deleted" %}</strong></p>
+    <p>{% blocktrans trimmed count total=former_members|length %}
+        {{ total }} person left the club long ago. On the day below the site deletes the account and the data, and nobody can bring them back. Payments stay, without the name.
+    {% plural %}
+        {{ total }} people left the club long ago. On the day next to each name the site deletes the account and the data, and nobody can bring them back. Payments stay, without the name.
+    {% endblocktrans %}</p>
+    <details{% if former_members|length <= 10 %} open{% endif %}>
+        <summary>{% trans "Who and when" %}</summary>
+        <ul>
+            {% for member in former_members %}
+            <li>{{ member.day|date:"DATE_FORMAT" }}: <a href="{% url 'clubusers:edit' member.pk %}">{{ member.name }}</a></li>
+            {% endfor %}
+        </ul>
+    </details>
+    <p>{% trans "To keep somebody, renew the membership. The number of months is in the site settings, under General." %}</p>
+</div>
+{% endif %}
