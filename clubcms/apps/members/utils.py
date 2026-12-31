@@ -7,6 +7,7 @@ memory for each request and never saved under MEDIA_ROOT, which is public.
 """
 
 import re
+from datetime import timedelta
 from io import BytesIO
 
 import barcode
@@ -15,6 +16,30 @@ from barcode.errors import BarcodeError
 from barcode.writer import ImageWriter
 from django.db import transaction
 from django.utils import timezone
+
+
+def whole_years(validity_days):
+    """The years of a plan whose length is one or more years of 365 days, otherwise 0."""
+    years, days = divmod(validity_days, 365)
+    return years if years > 0 and not days else 0
+
+
+def new_expiry(validity_days, current=None):
+    """
+    The expiry date after one more period: the only place that works it out.
+
+    The period starts from the *current* expiry date, or from today if that is over. Whole
+    years end on the same day of the year, so a leap year does not bring the date forward.
+    """
+    today = timezone.localdate()
+    start = current if current and current > today else today
+    years = whole_years(validity_days)
+    if not years:
+        return start + timedelta(days=validity_days)
+    try:
+        return start.replace(year=start.year + years)
+    except ValueError:  # February 29
+        return start.replace(year=start.year + years, day=28)
 
 
 def card_number_prefix():

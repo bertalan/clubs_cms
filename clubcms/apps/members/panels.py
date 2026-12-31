@@ -126,7 +126,7 @@ class RequestActionsPanel(Panel):
                 context["product"] = product
                 context["product_name"] = product.name
                 context["product_price"] = product.price
-                context["product_validity_days"] = product.validity_days
+                context["product_validity"] = product.validity_label
                 context["product_available_from"] = product.available_from
                 context["product_available_until"] = product.available_until
                 context["product_is_purchasable"] = product.is_purchasable

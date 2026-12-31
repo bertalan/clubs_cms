@@ -22,6 +22,11 @@ holds for a social account, if a club adds one.
    the product. If the membership is still valid, the new period starts from the current
    expiry date. A user without a card number gets one.
 
+The validity is a number of days. 365 days count as one year, 730 as two, and so on, and end on
+the same day of the year: a yearly membership that expires on 31 December always does. One that
+expires on 29 February goes on to 28 February. Any other number, 366 included, counts days. The
+date comes from one function, `new_expiry()` in `apps/members/utils.py`.
+
 A member can ask again for a product that they have from 30 days before the expiry date, the day
 of the first reminder. The number is `RENEWAL_DAYS` in `apps/members/models.py`. Before that day
 the pages say from when the renewal opens, and have no button. After the expiry date, or once
@@ -33,7 +38,7 @@ has already asked says that the club has the request. The buttons and the answer
 from the same method, `ClubUser.with_request_state()`.
 
 The expiry date is one for the whole membership, not one for each product. Who has two products
-and renews one keeps both until the new date. If staff approve two requests, the days of both
+and renews one keeps both until the new date. If staff approve two requests, the periods of both
 are added.
 
 If the card was terminated, the approval gives a new one: another number, "member since" that

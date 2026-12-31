@@ -26,6 +26,7 @@ from wagtail.models import Orderable, TranslatableMixin, Locale
 from wagtail.snippets.models import register_snippet
 
 from apps.core.theming.colour import check_typed_colours, typed_colour
+from apps.members.utils import whole_years
 from apps.website.links import LINK_HELP, LinkField
 
 
@@ -866,7 +867,8 @@ class Product(TranslatableMixin, models.Model):
         help_text=_(
             "Days added to the membership expiry when staff approve a request "
             "for this product, counted from the current expiry if still valid, "
-            "otherwise from today."
+            "otherwise from today. 365 means one year, 730 two years, and so on: "
+            "the membership then ends on the same day of the year."
         ),
     )
     available_from = models.DateField(
@@ -927,13 +929,18 @@ class Product(TranslatableMixin, models.Model):
         return self.name
 
     @property
-    def duration_label(self):
-        """How long the product lasts, to show after the price ("/ year")."""
-        if self.validity_days in (365, 366):
-            return _("year")
+    def validity_label(self):
+        """How long the product lasts, as ``new_expiry()`` counts it."""
+        if years := whole_years(self.validity_days):
+            return ngettext("%(count)d year", "%(count)d years", years) % {"count": years}
         return ngettext(
             "%(count)d day", "%(count)d days", self.validity_days
         ) % {"count": self.validity_days}
+
+    @property
+    def duration_label(self):
+        """The same, to show after the price ("/ year")."""
+        return _("year") if whole_years(self.validity_days) == 1 else self.validity_label
 
     @property
     def is_purchasable(self):

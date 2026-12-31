@@ -596,10 +596,10 @@ class ClubUser(AbstractUser):
         Issue a new membership card to the user.
         
         Generates card_number if not present, sets membership_date to today,
-        and sets expiry to validity_days from today.
+        and counts the validity from today.
         
         Args:
-            validity_days: Number of days the card is valid (default 365).
+            validity_days: Length of the membership, see ``new_expiry()``.
             force_new: If True, issues a new card number even if one exists
                        (used when re-issuing after termination).
         
@@ -607,7 +607,7 @@ class ClubUser(AbstractUser):
         """
         from django.utils import timezone
 
-        from apps.members.utils import generate_card_number
+        from apps.members.utils import generate_card_number, new_expiry
 
         # Don't re-issue if already has active card (unless forcing)
         if self.card_number and self.card_status == "active" and self.is_active_member and not force_new:
@@ -622,7 +622,7 @@ class ClubUser(AbstractUser):
         if not self.membership_date or force_new:
             self.membership_date = today
         
-        self.membership_expiry = today + timezone.timedelta(days=validity_days)
+        self.membership_expiry = new_expiry(validity_days)
         
         # Reset card status to active
         self.card_status = "active"
@@ -639,20 +639,12 @@ class ClubUser(AbstractUser):
         Extends expiry from current expiry date (if in future) or from today.
         Returns True if renewed, False if no card exists.
         """
-        from django.utils import timezone
+        from apps.members.utils import new_expiry
 
         if not self.card_number:
             return False
 
-        today = timezone.localdate()
-        
-        # Extend from current expiry if still valid, otherwise from today
-        if self.membership_expiry and self.membership_expiry > today:
-            base_date = self.membership_expiry
-        else:
-            base_date = today
-        
-        self.membership_expiry = base_date + timezone.timedelta(days=validity_days)
+        self.membership_expiry = new_expiry(validity_days, self.membership_expiry)
         self.save()
         return True
 
@@ -777,9 +769,8 @@ class MembershipRequest(models.Model):
         card. A suspended card stays suspended: only staff open it again.
         """
         from django.utils import timezone
-        from datetime import timedelta
 
-        from apps.members.utils import generate_card_number
+        from apps.members.utils import generate_card_number, new_expiry
 
         if not self._lock_if_pending():
             return False
@@ -803,12 +794,7 @@ class MembershipRequest(models.Model):
             if not self.user.membership_date:
                 self.user.membership_date = timezone.localdate()
 
-            # Extend expiry using product's validity_days
-            if self.user.membership_expiry and self.user.membership_expiry > timezone.localdate():
-                new_expiry = self.user.membership_expiry + timedelta(days=validity_days)
-            else:
-                new_expiry = timezone.localdate() + timedelta(days=validity_days)
-            self.user.membership_expiry = new_expiry
+            self.user.membership_expiry = new_expiry(validity_days, self.user.membership_expiry)
 
             self.user.save()
 
