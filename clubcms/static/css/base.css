@@ -152,9 +152,28 @@ a {
   text-decoration: none;
 }
 
+/* The very long words, such as the ones of German, break where their language wants */
+@supports (hyphenate-limit-chars: 15 5 5) {
+  :is(h1, h2, h3, h4, h5, h6, legend, .btn) {
+    hyphens: auto;
+    hyphenate-limit-chars: 15 5 5;
+  }
+
+  @media (max-width: 767px) {
+    :is(h1, h2, h3, h4, h5, h6, legend, .btn) {
+      hyphenate-limit-chars: 12 4 4;
+    }
+  }
+}
+
 ul,
 ol {
   list-style: none;
+}
+
+/* The browser makes it as wide as its longest line */
+fieldset {
+  min-width: 0;
 }
 
 table {
@@ -762,6 +781,7 @@ input[type="file"] {
   border: 2px solid transparent;
   cursor: pointer;
   transition: all 0.25s ease;
+  text-align: center;
   text-decoration: none;
   white-space: nowrap;
   min-height: 44px;
@@ -786,6 +806,21 @@ input[type="file"] {
 
 .btn--block {
   width: 100%;
+}
+
+/* A long text goes on more lines where there is no room for it on one */
+.btn-block,
+.btn--block,
+.aid-card__actions .btn {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 767px) {
+  .btn {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
 }
 
 .btn[disabled],
@@ -1730,7 +1765,7 @@ input[type="file"] {
 }
 
 .home-events__grid {
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
 }
 
 .home-partners__grid {
@@ -1800,6 +1835,7 @@ input[type="file"] {
 
 .home-partners__card-info {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
   padding: 0.85rem 1rem;
 }
@@ -1809,6 +1845,14 @@ input[type="file"] {
   font-size: 0.92rem;
   font-weight: 700;
   line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@supports (hyphenate-limit-chars: 12 4 4) {
+  .home-partners__card-name {
+    hyphens: auto;
+    hyphenate-limit-chars: 12 4 4;
+  }
 }
 
 .home-partners__card-category {
@@ -1875,13 +1919,21 @@ input[type="file"] {
     align-items: center;
   }
 
-  .home-partners__viewall {
+  /* Beside the title there is no room: it goes under it, also in the themes that
+     put it on the right */
+  .page-home__section .page-home__section-head :is(.page-home__viewall, .home-partners__viewall) {
     position: static;
     transform: none;
+    white-space: normal;
   }
 
   .home-partners__grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  }
+
+  /* A block inside a page that already has its margins */
+  .container .block-timeline > .container {
+    padding-inline: 0;
   }
 }
 
@@ -1996,6 +2048,7 @@ input[type="file"] {
 .page-my-uploads__title,
 .page-moderation__title {
   margin-bottom: 0.5rem;
+  overflow-wrap: anywhere; /* also in a header that is a grid */
 }
 
 .page-events__intro,
@@ -4119,7 +4172,9 @@ input[type="file"] {
 }
 
 .form-label-row .form-label {
+  min-width: 0;
   margin-bottom: 0;
+  overflow-wrap: anywhere;
 }
 
 .form-required {
@@ -4252,6 +4307,23 @@ input[type="file"] {
 .form-check .field-help-btn {
   margin-left: 0.25rem;
   margin-top: 0.1rem;
+}
+
+/* On a phone the help goes under the box and its label */
+@media (max-width: 640px) {
+  .form-check:has(.form-help-text) {
+    flex-wrap: wrap;
+  }
+
+  .form-check:has(.form-help-text) label {
+    flex: 1 1 0;
+    overflow-wrap: anywhere;
+  }
+
+  .form-check .form-help-text {
+    flex: 1 0 100%;
+    margin-top: 0;
+  }
 }
 
 /* With an error, the texts go under the box and its label, each on its own line. */
@@ -4615,7 +4687,7 @@ input[type="file"] {
    -------------------------------------------------------------------------- */
 .pricing-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 1.5rem;
   margin: 2rem 0;
 }
@@ -7441,7 +7513,7 @@ main .page-payment .container {
 }
 .aid-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 1.25rem;
   margin-bottom: 2rem;
 }
