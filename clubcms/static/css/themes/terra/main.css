@@ -1231,47 +1231,6 @@ a:hover {
   margin-bottom: 1.5rem;
 }
 
-.block-gallery__grid {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-}
-
-.block-gallery__item {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--terra-radius-sm);
-  border: var(--terra-border);
-}
-
-.block-gallery__item img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  transition: transform 0.4s ease;
-}
-
-.block-gallery__item:hover img {
-  transform: scale(1.05);
-}
-
-.block-gallery__caption {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 0.75rem;
-  background: rgba(45, 59, 45, 0.85);
-  color: #fff;
-  font-size: 0.8rem;
-  transform: translateY(100%);
-  transition: transform var(--terra-transition);
-}
-
-.block-gallery__item:hover .block-gallery__caption {
-  transform: translateY(0);
-}
-
 /* --------------------------------------------------------------------------
    17. Video Embed
    -------------------------------------------------------------------------- */
@@ -1723,10 +1682,6 @@ a:hover {
 
 .page-place-detail__map-section {
   border-radius: var(--terra-radius);
-}
-
-.page-place-detail__gallery-item {
-  border-radius: var(--terra-radius-sm);
 }
 
 .page-route-detail__cover-image {
@@ -4162,4 +4117,49 @@ a:hover {
 
   .page-notification-history__panel,
   .page-notification-history__link { transition: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Photo galleries: paper cards with a coloured edge and the caption on the card.
+   The shared part is in base.css.
+   -------------------------------------------------------------------------- */
+:root {
+  --lightbox-radius: 2px;
+  --lightbox-hover: var(--color-accent);
+  --lightbox-hover-ink: var(--color-on-accent);
+}
+.photo-grid__item {
+  background: var(--terra-paper);
+  border-left: 4px solid var(--color-accent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  transition: transform var(--terra-transition), box-shadow var(--terra-transition);
+}
+.photo-grid__item:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  transform: translateY(-4px);
+}
+.photo-grid__caption {
+  margin: 0.625rem 0.75rem;
+  color: var(--color-primary-ink);
+  font-weight: 600;
+}
+@media (min-width: 900px) {
+  .photo-grid {
+    --photo-gap: 1.5rem;
+  }
+}
+.album-card {
+  background: var(--terra-paper);
+  border: 0;
+  border-left: 4px solid var(--color-accent);
+  border-radius: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  transition: transform var(--terra-transition), box-shadow var(--terra-transition);
+}
+.album-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  transform: translateY(-4px);
+}
+.album-card__title {
+  color: var(--color-primary-ink);
 }
