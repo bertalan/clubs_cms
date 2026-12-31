@@ -297,14 +297,17 @@ class SiteSettings(BaseSiteSetting):
         help_text=_("Square PNG of 180 x 180 pixels, the size Apple devices expect."),
     )
     pwa_theme_color = models.CharField(
-        max_length=7, default="#0F172A", verbose_name=_("PWA theme colour"),
-        help_text=_("Colour of the browser bar on phones, as a hex code like #0F172A."),
+        max_length=7, blank=True, default="", verbose_name=_("PWA theme colour"),
+        help_text=_(
+            "Colour of the browser bar on phones, as a hex code like #0F172A. "
+            "Leave empty for the colour of the theme."
+        ),
     )
     pwa_background_color = models.CharField(
-        max_length=7, default="#FFFFFF", verbose_name=_("PWA background colour"),
+        max_length=7, blank=True, default="", verbose_name=_("PWA background colour"),
         help_text=_(
             "Colour of the splash screen while the installed app opens, "
-            "as a hex code like #FFFFFF."
+            "as a hex code like #FFFFFF. Leave empty for the colour of the theme."
         ),
     )
 
