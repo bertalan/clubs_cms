@@ -37,7 +37,7 @@
                     </span>
                     <span class="request-stepper__label">{{ step.label }}</span>
                     {% if step.date %}
-                    <time class="request-stepper__date" datetime="{{ step.date|date:'Y-m-d' }}">{{ step.date|date:"d/m/Y" }}</time>
+                    <time class="request-stepper__date" datetime="{{ step.date|date:'Y-m-d' }}">{{ step.date|date:"SHORT_DATE_FORMAT" }}</time>
                     {% endif %}
                 </li>
                 {% endfor %}
@@ -76,12 +76,12 @@
             </div>
             <div class="request-detail-info__row">
                 <dt>{% trans "Submitted" %}</dt>
-                <dd><time datetime="{{ membership_req.created_at|date:'Y-m-d' }}">{{ membership_req.created_at|date:"d/m/Y H:i" }}</time></dd>
+                <dd><time datetime="{{ membership_req.created_at|date:'Y-m-d' }}">{{ membership_req.created_at|date:"SHORT_DATETIME_FORMAT" }}</time></dd>
             </div>
             {% if membership_req.processed_at %}
             <div class="request-detail-info__row">
                 <dt>{% trans "Processed" %}</dt>
-                <dd><time datetime="{{ membership_req.processed_at|date:'Y-m-d' }}">{{ membership_req.processed_at|date:"d/m/Y H:i" }}</time></dd>
+                <dd><time datetime="{{ membership_req.processed_at|date:'Y-m-d' }}">{{ membership_req.processed_at|date:"SHORT_DATETIME_FORMAT" }}</time></dd>
             </div>
             {% endif %}
             {% if membership_req.notes %}

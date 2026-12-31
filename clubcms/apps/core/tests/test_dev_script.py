@@ -268,6 +268,15 @@ def test_the_port_of_docker_compose_can_change():
     assert '- "${CLUBCMS_PORT:-8888}:8888"' in compose
 
 
+@pytest.mark.parametrize("name", [
+    "docker-compose.yml", "docker-compose.prod.yml", "scripts/apple-container.sh",
+])
+def test_the_database_has_room_for_a_restore(name):
+    # A restore takes about 6,600 locks in one transaction. With the default, 64
+    # for each of 100 connections, any other work at the same time makes it fail.
+    assert "-c max_locks_per_transaction=256" in (BASE_DIR / name).read_text()
+
+
 def test_commands_without_arguments_refuse_them(dev):
     for command in ["up", "stop", "status", "logs"]:
         result = dev(command, "web")
@@ -351,6 +360,30 @@ def test_ci_uses_the_running_site_and_does_not_stop_it(dev):
         assert dev.calls()[-1].endswith(
             "web] [pytest] [apps/] [-q] [-p] [no:cacheprovider] [--tb=short]"
         )
+
+
+def test_ci_can_run_one_part(dev):
+    """GitHub runs the parts at the same time, the hook runs everything."""
+    result = dev("tests", "3/8", script="ci.sh", DEV_ENGINE="docker")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "CI OK" in result.stdout
+    in_web = [call for call in dev.calls() if "[exec]" in call]
+    assert in_web[-1].endswith("[pytest] [apps/] [-q] [-p] [no:cacheprovider] [--tb=short] [--group=3/8]")
+    assert not any("[ruff]" in call or "[manage.py]" in call for call in in_web)
+
+    result = dev("checks", script="ci.sh", DEV_ENGINE="docker")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert any("[ruff]" in call for call in dev.calls())
+    assert any("[pip-audit]" in call for call in dev.calls())
+    assert not any("[pytest]" in call for call in dev.calls())
+
+
+@pytest.mark.parametrize("args", [["test"], ["tests"], ["tests", ""], ["checks", "3/8"]])
+def test_ci_refuses_what_it_does_not_know(dev, args):
+    result = dev(*args, script="ci.sh", DEV_ENGINE="docker")
+    assert result.returncode == 1
+    assert "Usage" in result.stderr
+    assert dev.calls() == []
 
 
 def test_ci_starts_and_stops_a_site_that_is_not_running(dev):

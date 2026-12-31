@@ -120,7 +120,7 @@ If more than one installation made copies there, `latest` is not enough: take th
 
 - Some files of the copy are missing or damaged. The command lists them. Choose another copy, or add `--skip-damaged-files` to restore the database and all the other files.
 - The copy has migrations that the code does not know. Usually a newer version made it: install that one. If your code is the newer one and has lost an app since then, add `--accept-unknown-migrations`.
-- PostgreSQL has too few locks, because a restore is one long transaction. The command says which value `max_locks_per_transaction` needs. A server with the default settings has enough. If the same PostgreSQL server also has the databases of other sites, restore at a quiet hour: they all share the room for the locks, and while it is full they get errors too.
+- PostgreSQL has too few locks, because a restore is one long transaction. The command says which value `max_locks_per_transaction` needs. The default, 64, is enough only while nothing else uses the server. The Docker files set 256: on your own server set the same in `postgresql.conf` and restart PostgreSQL. If the same PostgreSQL server also has the databases of other sites, restore at a quiet hour: they all share the room for the locks, and while it is full they get errors too.
 - The disk is too full. A restore needs room for the database of the copy, for the files that change and for the copy of the site as it is now, and leaves 500 MB free. `--no-safety-copy` needs less space, but then there is no way back. PostgreSQL also needs room for the new database, which the command cannot check. If it runs out, the database stays as it was.
 
 ### After a restore

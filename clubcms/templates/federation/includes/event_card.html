@@ -24,7 +24,7 @@
             </a>
         </h3>
         <p class="event-card__date">
-            {{ event.start_date|date:"D, d M Y - H:i" }}
+            {{ event.start_date|date:"WEEKDAY_DATE_FORMAT" }}, {{ event.start_date|date:"TIME_FORMAT" }}
         </p>
         {% if event.location_name %}
             <p class="event-card__location">

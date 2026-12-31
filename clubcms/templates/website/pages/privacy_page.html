@@ -13,7 +13,7 @@
             <h1 class="page-privacy__title">{{ page.title }}</h1>
             {% if page.last_updated %}
             <p class="page-privacy__updated">
-                {% trans "Last updated:" %} <time datetime="{{ page.last_updated|date:'c' }}">{{ page.last_updated|date:"F j, Y" }}</time>
+                {% trans "Last updated:" %} <time datetime="{{ page.last_updated|date:'c' }}">{{ page.last_updated|date:"DATE_FORMAT" }}</time>
             </p>
             {% endif %}
         </header>

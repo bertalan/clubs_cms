@@ -136,7 +136,7 @@ def test_registration_and_unpaid_transfer(home, add_translations):
     )
     title, body = _text(member)
     assert title == "Iscritto: Winter ride"
-    assert "15 Gennaio 2099 09:30" in body
+    assert "15 gennaio 2099 09:30" in body
     NotificationQueue.objects.all().delete()
 
     expire_pending_bank_transfers()

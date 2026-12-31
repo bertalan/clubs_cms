@@ -84,7 +84,7 @@
                         <p style="margin: 0.25rem 0 0 0;">{{ card_status_reason }}</p>
                         {% if card_status_changed %}
                         <span style="font-size: 0.75rem; color: var(--w-color-text-label);">
-                            {{ card_status_changed|date:"d/m/Y H:i" }}
+                            {{ card_status_changed|date:"SHORT_DATETIME_FORMAT" }}
                         </span>
                         {% endif %}
                     </div>

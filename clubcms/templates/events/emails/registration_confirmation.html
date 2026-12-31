@@ -29,12 +29,12 @@
                 </tr>
                 <tr>
                     <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "Date" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ event.original.start_date|date:"d/m/Y H:i" }}</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ event.original.start_date|date:"DATETIME_FORMAT" }}</td>
                 </tr>
                 {% if event.original.end_date %}
                 <tr>
                     <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "End" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ event.original.end_date|date:"d/m/Y H:i" }}</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ event.original.end_date|date:"DATETIME_FORMAT" }}</td>
                 </tr>
                 {% endif %}
                 {% if event.location_name %}
@@ -64,7 +64,7 @@
             {% if registration.awaits_transfer %}
             <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 16px; margin: 16px 0;">
                 <p style="margin: 0 0 8px 0; font-weight: bold;">{% trans "Bank Transfer Payment Required" %}</p>
-                <p style="margin: 0;">{% blocktrans with ref=registration.payment_reference expires=registration.payment_expires_at|date:"d/m/Y" %}Please complete the bank transfer with reference <strong>{{ ref }}</strong> before {{ expires }}.{% endblocktrans %}</p>
+                <p style="margin: 0;">{% blocktrans with ref=registration.payment_reference expires=registration.payment_expires_at|date:"DATE_FORMAT" %}Please complete the bank transfer with reference <strong>{{ ref }}</strong> before {{ expires }}.{% endblocktrans %}</p>
             </div>
             {% endif %}
 

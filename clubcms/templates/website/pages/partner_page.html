@@ -145,12 +145,12 @@
                     <h2 class="page-partner__info-heading">{% trans "Partnership" %}</h2>
                     <div class="page-partner__info-item">
                         <span class="page-partner__info-label">{% trans "Since" %}</span>
-                        <div class="page-partner__info-value">{{ page.partnership_start|date:"F Y" }}</div>
+                        <div class="page-partner__info-value">{{ page.partnership_start|date:"YEAR_MONTH_FORMAT" }}</div>
                     </div>
                     {% if page.partnership_end %}
                     <div class="page-partner__info-item">
                         <span class="page-partner__info-label">{% trans "Until" %}</span>
-                        <div class="page-partner__info-value">{{ page.partnership_end|date:"F Y" }}</div>
+                        <div class="page-partner__info-value">{{ page.partnership_end|date:"YEAR_MONTH_FORMAT" }}</div>
                     </div>
                     {% endif %}
                 </div>

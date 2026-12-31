@@ -30,6 +30,19 @@ from apps.factories import (
     NavbarItemFactory,
     ProductFactory,
 )
+from apps.suite_groups import group, keep
+
+
+def pytest_addoption(parser):
+    parser.addoption("--group", type=group, help="run one part of the tests, for example 3/8")
+
+
+def pytest_collection_modifyitems(config, items):
+    # Without a path in apps/ this file loads too late for its option to exist.
+    chosen = config.getoption("--group", default=None)
+    if chosen:
+        items[:], others = keep(items, *chosen)
+        config.hook.pytest_deselected(items=others)
 
 
 @pytest.fixture(scope="session", autouse=True)

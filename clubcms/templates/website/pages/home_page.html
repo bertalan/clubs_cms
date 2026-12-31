@@ -85,7 +85,7 @@
                 {% endif %}
                 <div class="page-home__card-body">
                 {% if event.start_date %}
-                <p class="home-events__card-date page-home__card-meta">{{ event.start_date|date:"M j, Y" }}</p>
+                <p class="home-events__card-date page-home__card-meta">{{ event.start_date|date:"DATE_FORMAT" }}</p>
                 {% endif %}
                 <h3 class="home-events__card-title page-home__card-title">
                     <a href="{% pageurl event %}">{{ event.title }}</a>

@@ -88,7 +88,7 @@
                             </span>
                             {% if club.created_at %}
                             <span class="federation-club-card__stat">
-                                {% trans "since" %} {{ club.created_at|date:"M Y" }}
+                                {% trans "since" %} {{ club.created_at|date:"YEAR_MONTH_FORMAT" }}
                             </span>
                             {% endif %}
                         </div>

@@ -28,7 +28,7 @@
 
             <div class="page-news-detail__meta">
                 <time datetime="{{ page.display_date|date:'c' }}" class="page-news-detail__date" itemprop="datePublished">
-                    {{ page.display_date|date:"F j, Y" }}
+                    {{ page.display_date|date:"DATE_FORMAT" }}
                 </time>
 
                 {% if page.author %}

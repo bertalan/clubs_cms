@@ -24,7 +24,7 @@
 
                     {% if member_valid_until %}
                     <dt>{% trans "Valid Until" %}</dt>
-                    <dd>{{ member_valid_until|date:"F j, Y" }}</dd>
+                    <dd>{{ member_valid_until|date:"DATE_FORMAT" }}</dd>
                     {% endif %}
                 </dl>
             </div>

@@ -187,7 +187,7 @@
                 <div class="search-result__meta">
                     {% if item.start_date %}
                     <span class="search-result__date">
-                        {{ item.start_date|date:"j M Y" }}
+                        {{ item.start_date|date:"DATE_FORMAT" }}
                     </span>
                     {% endif %}
                     {% if item.location_name %}

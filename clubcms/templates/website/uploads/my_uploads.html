@@ -43,7 +43,7 @@
                     <h3 class="upload-card__title" id="upload-title-{{ upload.pk }}">{{ upload.title }}</h3>
 
                     <p class="upload-card__date">
-                        {{ upload.uploaded_at|date:"F j, Y H:i" }}
+                        {{ upload.uploaded_at|date:"DATETIME_FORMAT" }}
                     </p>
 
                     {% if upload.page %}

@@ -54,6 +54,25 @@ The tests find broken entries, `fuzzy` marks, wrong labels on the most important
 and large gaps. They pass with a few missing translations, so check the numbers from step 2
 as well. No test can tell that a guess is wrong: read each one before you remove its mark.
 
+### Dates
+
+Each language has its own order: "Dec. 9, 2026", "9 dicembre 2026", "9. Dezember 2026".
+In a template never write the order by hand (`date:"d/m/Y"`), use the name of a format:
+
+| Format | In Italian |
+|---|---|
+| `DATE_FORMAT` | 9 dicembre 2026 |
+| `WEEKDAY_DATE_FORMAT` | mercoledì 9 dicembre 2026 |
+| `DATETIME_FORMAT` | mercoledì 9 dicembre 2026 16:30 |
+| `SHORT_DATE_FORMAT`, `SHORT_DATETIME_FORMAT` | 09/12/2026, 09/12/2026 16:30 |
+| `YEAR_MONTH_FORMAT`, `TIME_FORMAT` | dicembre 2026, 16:30 |
+
+In Python use `date_format(day, "DATE_FORMAT")`, and `timezone.localtime()` first for a
+moment. The formats are those of Django, except the few in
+[`clubcms/formats/`](../clubcms/clubcms/formats/__init__.py). A new language needs a file
+there with `WEEKDAY_DATE_FORMAT`, which Django does not have. `test_dates.py` checks both
+the languages and the templates.
+
 ## Page content
 
 Each language has its own page tree. In the Wagtail admin:
