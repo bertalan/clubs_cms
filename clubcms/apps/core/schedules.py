@@ -87,6 +87,8 @@ JOBS = {
     "membership-expiry": Job(
         "apps.notifications.tasks.check_expiring_memberships", at=time(6)
     ),
+    # In the morning, after the digests: people read it, and the staff see an error.
+    "ask-helpers": Job("apps.mutual_aid.question.ask_helpers", at=time(10)),
     "bank-transfer-expiry": Job(
         "apps.events.tasks.expire_pending_bank_transfers", minutes=60
     ),

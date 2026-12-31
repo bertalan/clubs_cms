@@ -292,6 +292,17 @@ class ClubUser(AbstractUser):
             "Until then only members can ask them for help."
         ),
     )
+    # The email with that question, see apps/mutual_aid/question.py. Only for who offered
+    # help before the question was there, until they answer or the email leaves.
+    aid_question_due = models.BooleanField(default=False, db_default=False, editable=False)
+    aid_question_sent_on = models.DateField(
+        null=True, blank=True, editable=False,
+        verbose_name=_("Email about people who are not members sent on"),
+        help_text=_(
+            "The site writes only once to who offered help before it had this "
+            "question. No answer means no."
+        ),
+    )
 
     # Part of the secret address of the personal calendar, see apps/events/views.py: with
     # another number the earlier addresses stop working.
@@ -455,6 +466,7 @@ class ClubUser(AbstractUser):
         """Requests from people who are not members. The caller saves."""
         from django.utils import timezone
 
+        self.aid_question_due = False  # a no is an answer too
         if accepted != bool(self.aid_open_since):
             self.aid_open_since = timezone.localdate() if accepted else None
 
@@ -466,7 +478,7 @@ class ClubUser(AbstractUser):
     def clear_aid_data(self):
         names = (
             "aid_available", "aid_radius_km", "aid_location_city", "aid_coordinates",
-            "aid_notes", "aid_open_since",
+            "aid_notes", "aid_open_since", "aid_question_due", "aid_question_sent_on",
         )  # fmt: skip
         for name in names:
             setattr(self, name, self._meta.get_field(name).get_default())
