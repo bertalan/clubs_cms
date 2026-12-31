@@ -237,8 +237,6 @@ def test_payments_stay_without_the_person(past_event):
         has_passenger=True,
         passenger_first_name="Bea",
         passenger_phone="333 111",
-        passenger_fiscal_code="BEA",
-        passenger_birth_date=TODAY,
         passenger_emergency_contact="Ada 333 111",
     )
     free = EventRegistrationFactory(event=past_event, user=member)
@@ -251,8 +249,8 @@ def test_payments_stay_without_the_person(past_event):
         "pi_123", 25, "REF-1",
     )  # fmt: skip
     assert (row["payment_status"], row["guests"], row["has_passenger"]) == ("paid", 1, True)
-    assert row["user_id"] is None and row["passenger_birth_date"] is None
-    for private in (*PRIVATE, "BEA", "adarossi"):
+    assert row["user_id"] is None
+    for private in (*PRIVATE, "adarossi"):
         assert private not in str(row)
         assert private not in str(list(ModelLogEntry.objects.values()))
     assert not EventRegistration.objects.filter(pk=free.pk).exists()

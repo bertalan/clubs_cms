@@ -35,7 +35,6 @@ PASSENGER_FIELDS = [
     "passenger_last_name",
     "passenger_email",
     "passenger_phone",
-    "passenger_fiscal_code",
     "passenger_emergency_contact",
 ]
 PERSON_FIELDS = [
@@ -141,14 +140,13 @@ def _erase(member):
     registrations.filter(Q(payment_amount__gt=0) | ~Q(payment_id="")).update(
         user=None,
         passenger_member=None,
-        passenger_birth_date=None,
         **dict.fromkeys(PERSON_FIELDS, ""),
     )
     requests.filter(status="approved").update(user=None, notes="", admin_notes="")
 
     # Written by somebody else, or sent to somebody else.
     EventRegistration.objects.filter(passenger_member=member).update(
-        passenger_birth_date=None, **dict.fromkeys(PASSENGER_FIELDS, "")
+        **dict.fromkeys(PASSENGER_FIELDS, "")
     )
     asked_for_help.delete()
 
