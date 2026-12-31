@@ -92,7 +92,8 @@ class MyEventsICSView(View):
 
             User = get_user_model()
             try:
-                user = User.objects.get(pk=uid)
+                # A closed account cannot sign in, so its calendar stops too.
+                user = User.objects.get(pk=uid, is_active=True)
             except (User.DoesNotExist, ValueError):
                 raise Http404
 

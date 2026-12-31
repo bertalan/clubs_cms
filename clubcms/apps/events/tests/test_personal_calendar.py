@@ -59,6 +59,19 @@ def test_a_key_that_is_not_in_the_list_any_more_opens_nothing(answer, member, se
     assert answer(token_of(ClubUserFactory(), BEFORE)) == 404
 
 
+def test_the_address_of_a_closed_account_does_not_work(answer, member):
+    token = views._generate_user_token(member)
+    assert answer(token) == 200
+
+    member.is_active = False
+    member.save()
+    assert answer(token) == 404
+
+    member.is_active = True
+    member.save()
+    assert answer(token) == 200
+
+
 @pytest.mark.parametrize("token", ["x", "é" * 32, "0" * 32])
 def test_a_wrong_token_is_refused(answer, settings, token):
     settings.SECRET_KEY_FALLBACKS = [BEFORE]
