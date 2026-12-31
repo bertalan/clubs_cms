@@ -42,10 +42,12 @@ While a function is off:
   assistance or the exchange is off, and the areas of the partners leave our site.
 
 The update that brought these switches left on what a site was using: the newsletter if it
-had subscribers or newsletters, roadside assistance if it had requests or members who offer
-help, the exchange if `FEDERATION_ENABLED` was true in the environment and there were partner
-clubs. Nothing changes for Stripe and PayPal. The demo data switch the first three on, and
-Stripe or PayPal in test mode if their test keys are saved.
+had subscribers, newsletters or a published page, roadside assistance if it had requests,
+members who offer help or a published page, the exchange if `FEDERATION_ENABLED` was true in
+the environment and there were partner clubs. If the exchange stayed off and its page was
+published, `migrate` prints that the page is now hidden. Nothing changes for Stripe and
+PayPal. The demo data switch the first three on, and Stripe or PayPal in test mode if their
+test keys are saved.
 
 In the code, [`functions.py`](../../clubcms/apps/website/functions.py) says whether a
 function is on. Anything new that belongs to one of them must ask it.
