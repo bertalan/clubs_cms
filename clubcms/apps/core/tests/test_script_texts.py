@@ -136,6 +136,7 @@ WIDGET_TEXTS = {
     "Longitude": "Longitudine",
     "Enter coordinates manually": "Scrivi le coordinate",
     "Hide manual coordinates": "Nascondi le coordinate",
+    "Town not found. Write it in the City field.": "Scrivi la città",
 }
 MAP_TEXTS = {
     "Details": "Dettagli",
