@@ -1502,59 +1502,6 @@ a:hover {
   margin-bottom: 2rem;
 }
 
-.block-gallery__grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-}
-
-.block-gallery__item {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--tricolore-radius-sm);
-  cursor: pointer;
-}
-
-/* Tricolore bottom border on gallery items */
-.block-gallery__item::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, var(--tricolore-flag-green), #fff, var(--tricolore-rosso));
-  z-index: 2;
-}
-
-.block-gallery__item img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  transition: transform 0.5s ease;
-}
-
-.block-gallery__item:hover img {
-  transform: scale(1.08);
-}
-
-.block-gallery__caption {
-  position: absolute;
-  bottom: 4px;
-  left: 0;
-  right: 0;
-  padding: 1rem;
-  background: linear-gradient(transparent, rgba(26, 26, 26, 0.85));
-  color: #fff;
-  font-size: 0.85rem;
-  z-index: 1;
-  transform: translateY(100%);
-  transition: transform var(--tricolore-transition);
-}
-
-.block-gallery__item:hover .block-gallery__caption {
-  transform: translateY(0);
-}
 
 /* --------------------------------------------------------------------------
    18. Video Embed
@@ -2049,10 +1996,6 @@ a:hover {
 
 .page-place-detail__map-section {
   border-radius: var(--tricolore-radius);
-}
-
-.page-place-detail__gallery-item {
-  border-radius: var(--tricolore-radius-sm);
 }
 
 .page-place-detail__title {
@@ -4729,4 +4672,82 @@ a:hover {
 
   .page-notification-history__panel,
   .page-notification-history__link { transition: none; transform: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Photo galleries: rounded photos with the flag along the edge, one tall and one wide
+   at the start. The shared part is in base.css.
+   -------------------------------------------------------------------------- */
+:root {
+  --lightbox-radius: var(--tricolore-radius);
+  --lightbox-hover: var(--color-primary);
+  --lightbox-hover-ink: var(--color-on-primary);
+}
+.photo-grid__frame,
+.album-card {
+  border-radius: var(--tricolore-radius);
+}
+.photo-grid__frame::after,
+.album-card__image::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: linear-gradient(90deg, var(--tricolore-flag-green), #fff, var(--tricolore-rosso));
+}
+.photo-grid__caption {
+  position: absolute;
+  inset: auto 0 5px;
+  margin: 0;
+  padding: 2rem 0.75rem 0;
+  border-bottom: 0.5rem solid transparent;
+  background: rgba(0, 0, 0, 0.75);
+  -webkit-mask-image: linear-gradient(transparent, #000 2rem);
+  mask-image: linear-gradient(transparent, #000 2rem);
+  color: #fff;
+  font-weight: 600;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .photo-grid[data-lightbox] .photo-grid__caption {
+    opacity: 0;
+    transition: opacity var(--tricolore-transition);
+  }
+  .photo-grid[data-lightbox] .photo-grid__item:is(:hover, :focus-within) .photo-grid__caption {
+    opacity: 1;
+  }
+}
+/* Four columns. The first photo is tall and the second wide; other wide ones, later,
+   let any number of photos fill the rows and keep the order. */
+@media (min-width: 600px) {
+  .page-gallery__photos {
+    --photo-columns: 4;
+  }
+  .page-gallery__photos > :first-child:is(:nth-last-child(4n + 5), :nth-last-child(4n + 6), :nth-last-child(4n + 12)) {
+    grid-row: span 2;
+    --photo-shape: auto;
+    --photo-grow: 1;
+  }
+  .page-gallery__photos > :first-child:nth-last-child(4n + 3),
+  .page-gallery__photos > :nth-child(2):is(:nth-last-child(4n + 4), :nth-last-child(4n + 5), :nth-last-child(4n + 11)),
+  .page-gallery__photos > :nth-child(7):nth-last-child(4n + 6),
+  .page-gallery__photos > :last-child:is(:nth-child(4n + 5), :nth-child(4n + 12)) {
+    grid-column: span 2;
+    --photo-shape: auto;
+    --photo-grow: 1;
+  }
+}
+@media (min-width: 900px) {
+  .photo-grid {
+    --photo-gap: 1.5rem;
+  }
+}
+.album-card {
+  border: 0;
+  box-shadow: var(--tricolore-shadow);
+  transition: all var(--tricolore-transition);
+}
+.album-card:hover {
+  box-shadow: var(--tricolore-shadow-lg);
+  transform: translateY(-3px);
 }

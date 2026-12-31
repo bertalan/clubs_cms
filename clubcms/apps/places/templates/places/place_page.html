@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags i18n wagtailcore_tags wagtailimages_tags places_tags %}
+{% load demo_tags i18n static wagtailcore_tags wagtailimages_tags places_tags photo_tags %}
 
 {% block body_class %}page-place-detail{% endblock %}
 {% block title %}{{ page.title }}{% endblock %}
@@ -61,21 +61,12 @@
                 {% if gallery %}
                     <section class="page-place-detail__gallery" aria-label="{% trans 'Gallery' %}">
                         <h2>{% trans "Gallery" %}</h2>
-                        <div class="page-place-detail__gallery-grid">
+                        <div class="page-place-detail__gallery-grid photo-grid" {% include "includes/lightbox_labels.html" %}>
                             {% for item in gallery %}
-                                <figure class="page-place-detail__gallery-item">
-                                    {% image item.image fill-400x300 as thumb %}
-                                    <img src="{{ thumb.url }}"
-                                         alt="{% firstof item.caption item.image|photo_description %}"
-                                         width="{{ thumb.width }}"
-                                         height="{{ thumb.height }}"
-                                         loading="lazy">
-                                    {% if item.caption %}
-                                        <figcaption>{{ item.caption }}</figcaption>
-                                    {% endif %}
-                                </figure>
+                                {% photo item.image caption=item.caption alt=item.image|photo_description %}
                             {% endfor %}
                         </div>
+                        <script type="module" src="{% static 'js/photo-preview.js' %}"></script>
                     </section>
                 {% endif %}
                 {% endwith %}
