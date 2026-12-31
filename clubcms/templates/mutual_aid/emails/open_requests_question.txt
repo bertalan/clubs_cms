@@ -4,6 +4,8 @@ You offer help on the road to the members of {{ site_name }}. The site now also 
 
 {% trans "Do you also accept their requests? A stranger can then write to you with the form, without seeing your contacts. You get the request by email and decide whether to answer." %}
 
+{% trans "You also count, without your name, among the members who can help in your area. Visitors and partner clubs can read the name of a town if at least 3 of you wrote it, and how many you are if you are at least 3." %}
+
 {% trans "Yes, I accept them too" as button %}{% blocktrans trimmed %}
 To accept, open this page, log in and press the button "{{ button }}":
 {% endblocktrans %}
