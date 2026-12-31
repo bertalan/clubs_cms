@@ -124,9 +124,10 @@ Email address, phone and home address appear in none of these pages.
 
 The site does not ask for a tax code, an identity document, or the date and place of birth. For the
 passenger of an event it asks the name, a phone number, an email address and an emergency
-contact, and [deletes them 12 months after the event](events.md#after-the-event). Do not add a
-field for health data: the notes of a registration say to write only that there is a food
-intolerance, and to tell the details in person.
+contact, and for the extra guests their names. It [deletes them 12 months after the
+event](events.md#after-the-event). Do not add a field for health data: the notes of a
+registration say to write only that there is a food intolerance, and to tell the details in
+person.
 
 Someone who is signed in without an active membership reads why the directory is closed. The
 rule is `ClubUser.can_see_directory`.
