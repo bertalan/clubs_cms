@@ -1,6 +1,8 @@
 """The copies on this server with an earlier name of the site: whole, and not encrypted."""
 
+import os
 import re
+import shutil
 
 import pytest
 from django.contrib.auth.models import Permission
@@ -104,6 +106,144 @@ def test_other_folders_are_not_touched(moved):
     assert {"site/notes/copy.txt", f"site/{moved}/notes.txt"} <= left
     assert "demo_reload_20260101_000000.sql.gz" in left
     assert not [path for path in left if path.endswith(("manifest.json", "database.dump"))]
+
+
+# ── The copies in use, by another path ─────────────────────────────────────
+
+
+def replace_with_link(path, target):
+    if path.is_dir():
+        shutil.rmtree(path)
+    path.unlink(missing_ok=True)
+    path.symlink_to(target)
+
+
+def the_old_folder_leads_to_the_new(old, new):
+    replace_with_link(old, new)
+
+
+def by_a_relative_path(old, new):
+    replace_with_link(old, f"../{old.parent.name}/./{new.name}")
+
+
+def from_the_copies_made_before_a_restore(old, new):
+    shutil.rmtree(old)
+    replace_with_link(backups_folder() / "before-restore" / old.name, f"../site/{new.name}")
+
+
+def by_two_links(old, new):
+    elsewhere = backups_folder().parent / "elsewhere"
+    elsewhere.symlink_to(new.parent)
+    replace_with_link(old, elsewhere / new.name)
+
+
+def by_a_folder_above(old, new):
+    outside = backups_folder().parent / "outside"
+    new.rename(outside)
+    new.symlink_to(outside)
+    replace_with_link(old, f"{outside}/copies/..")
+
+
+def the_new_folder_leads_to_the_old(old, new):
+    replace_with_link(new, old)
+
+
+def a_folder_inside_the_new_one(old, new):
+    one = next((old / "copies").iterdir())
+    (new / "copies" / one.name).symlink_to(one)
+
+
+def a_link_to_the_folder_above(old, new):
+    (new / "all").symlink_to("..")
+
+
+def one_file_of_the_new_one(old, new):
+    photo = next(path for path in (new / "files").rglob("*") if path.is_file())
+    replace_with_link(photo, old / photo.relative_to(new))
+
+
+LINKS = [
+    the_old_folder_leads_to_the_new, by_a_relative_path, from_the_copies_made_before_a_restore,
+    by_two_links, by_a_folder_above, the_new_folder_leads_to_the_old, a_folder_inside_the_new_one,
+    a_link_to_the_folder_above, one_file_of_the_new_one,
+]
+
+
+@pytest.mark.parametrize("link", LINKS)
+def test_the_copies_in_use_are_not_old_ones_by_any_path(admin, moved, link):  # noqa: F811
+    copy()
+    site = backups_folder() / "site"
+    (old_safety,) = (backups_folder() / "before-restore").iterdir()
+    shutil.rmtree(old_safety)
+    link(site / moved, site / installation.name())
+    before = contents()
+
+    assert former.listed() == []
+    with pytest.raises(former.NotThere):
+        former.delete(moved)
+    admin.post(delete_page(moved))
+
+    assert contents() == before
+    store = places.local_store()
+    assert store.copies() and all(engine.check_copy(store, copy_id) == set() for copy_id in store.copies())
+
+
+def contents():
+    """Every file by every path that leads to it, one link deep."""
+    return {
+        path.as_posix(): path.read_bytes()
+        for folder in (backups_folder(), *(backups_folder() / "site").iterdir())
+        for path in folder.rglob("*") if path.is_file()
+    }
+
+
+def test_a_link_out_of_the_folder_of_the_copies_stops_the_search(moved, monkeypatch):
+    """Nobody can say where it ends, so nothing is an old copy."""
+    copy()
+    assert former.listed()
+    monkeypatch.setattr(former, "TOO_MANY_FOLDERS", 3)
+
+    assert former.listed() == []
+    with pytest.raises(BackupError):
+        former.delete(moved)
+    assert of(moved)
+
+
+def test_a_link_to_nothing_is_not_in_the_way(moved):
+    copy()
+    (backups_folder() / "site" / installation.name() / "files/zz").symlink_to("nowhere")
+
+    assert [found.installation for found in former.listed()] == [moved]
+
+
+def test_old_copies_on_another_disk_can_go(admin, moved, tmp_path):  # noqa: F811
+    """The folder with the old name is a link, but not to the copies in use."""
+    mine = copy()
+    old = backups_folder() / "site" / moved
+    old.rename(tmp_path / "disk2")
+    old.symlink_to(tmp_path / "disk2")
+
+    text = words(admin.post(delete_page(moved), follow=True).content.decode())
+
+    assert "The old copies are deleted" in text
+    assert not list((tmp_path / "disk2").iterdir())
+    assert former.listed() == []
+    assert places.local_store().copies() == [mine.copy_id]
+
+
+def test_two_names_of_one_file_are_not_in_the_way(moved):
+    """Hard links: the file stays as long as it has a name."""
+    mine = copy()
+    site = backups_folder() / "site"
+    for path in (site / installation.name() / "files").rglob("*"):
+        if path.is_file():
+            path.unlink()
+            os.link(site / moved / path.relative_to(site / installation.name()), path)
+
+    former.delete(moved)
+
+    assert not of(moved)
+    assert engine.check_copy(places.local_store(), mine.copy_id) == set()
 
 
 # ── Never by themselves ────────────────────────────────────────────────────

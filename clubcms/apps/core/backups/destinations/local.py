@@ -105,7 +105,9 @@ class LocalFolder(Destination):
         with disk_errors():
             path.unlink(missing_ok=True)
             for folder in path.parents:
-                if folder == self.folder or not folder.is_dir() or any(folder.iterdir()):
+                if folder == self.folder or folder.is_symlink() or not folder.is_dir():
+                    break
+                if any(folder.iterdir()):
                     break
                 folder.rmdir()
 
