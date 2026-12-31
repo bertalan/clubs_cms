@@ -1,4 +1,4 @@
-{% load static i18n wagtailimages_tags %}
+{% load demo_tags static i18n wagtailimages_tags %}
 
 <section class="block-gallery" data-cols="{{ self.columns|default:'3' }}" data-ratio="{{ self.aspect_ratio|default:'auto' }}">
     {% if self.title %}
@@ -11,10 +11,10 @@
             {% if self.lightbox %}
                 {% image item.image max-1600x1200 as full %}
                 <a href="{{ full.url }}" data-lightbox-src="{{ full.url }}" data-lightbox-caption="{{ item.caption|default:'' }}">
-                    <img src="{{ thumb.url }}" alt="{{ item.caption|default:item.image.title }}" loading="lazy" width="{{ thumb.width }}" height="{{ thumb.height }}">
+                    <img src="{{ thumb.url }}" alt="{% firstof item.caption item.image|photo_description _('Photo') %}" loading="lazy" width="{{ thumb.width }}" height="{{ thumb.height }}">
                 </a>
             {% else %}
-                <img src="{{ thumb.url }}" alt="{{ item.caption|default:item.image.title }}" loading="lazy" width="{{ thumb.width }}" height="{{ thumb.height }}">
+                <img src="{{ thumb.url }}" alt="{% firstof item.caption item.image|photo_description %}" loading="lazy" width="{{ thumb.width }}" height="{{ thumb.height }}">
             {% endif %}
             {% if item.caption %}
             <figcaption class="block-gallery__caption">{{ item.caption }}</figcaption>

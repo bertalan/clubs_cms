@@ -23,6 +23,15 @@ def photo_caption(image):
     return image.description if is_technical else image.title
 
 
+@register.filter
+def photo_description(image):
+    """
+    What it shows, for its alt. Empty when nobody described it: its title does not take the
+    place of the description, because it is often the name of the file.
+    """
+    return image.description
+
+
 @register.inclusion_tag("includes/demo_bar.html")
 def demo_bar():
     """The bar at the top of every page of a demo site. On any other site it is empty."""

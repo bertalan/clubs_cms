@@ -80,7 +80,7 @@
                 {% if event.cover_image %}
                 <div class="home-events__card-image page-home__card-media">
                     {% image event.cover_image fill-600x400 as evt_img %}
-                    <img src="{{ evt_img.url }}" alt="{{ event.title }}" loading="lazy" width="{{ evt_img.width }}" height="{{ evt_img.height }}">
+                    <img src="{{ evt_img.url }}" alt="" loading="lazy" width="{{ evt_img.width }}" height="{{ evt_img.height }}">
                 </div>
                 {% endif %}
                 <div class="page-home__card-body">

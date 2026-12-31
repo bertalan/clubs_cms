@@ -44,8 +44,8 @@
                 {% if post.cover_image %}
                     {% image post.cover_image fill-400x250 as card_img %}
                     <div class="news-card__image">
-                        <a href="{% pageurl post %}">
-                            <img src="{{ card_img.url }}" alt="{{ post.title }}" loading="lazy" width="{{ card_img.width }}" height="{{ card_img.height }}">
+                        <a href="{% pageurl post %}" aria-hidden="true" tabindex="-1">
+                            <img src="{{ card_img.url }}" alt="" loading="lazy" width="{{ card_img.width }}" height="{{ card_img.height }}">
                         </a>
                     </div>
                 {% endif %}
