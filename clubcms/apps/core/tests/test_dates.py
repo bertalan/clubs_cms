@@ -55,16 +55,20 @@ HOUR = timedelta(hours=1)
 
 WRITTEN = {
     "en": {
-        "DATE_FORMAT": "Dec. 9, 2099",
-        "WEEKDAY_DATE_FORMAT": "Wednesday, Dec. 9, 2099",
-        "DATETIME_FORMAT": "Dec. 9, 2099, 4:30 p.m.",
-        "YEAR_MONTH_FORMAT": "December 2099",
-        "TIME_FORMAT": "4:30 p.m.",
+        "DATE_FORMAT": "9 Dec 2099",
+        "WEEKDAY_DATE_FORMAT": "Wednesday, 9 Dec 2099",
+        "DATETIME_FORMAT": "9 Dec 2099, 16:30",
+        "SHORT_DATE_FORMAT": "9 Dec 2099",
+        "SHORT_DATETIME_FORMAT": "9 Dec 2099, 16:30",
+        "YEAR_MONTH_FORMAT": "Dec 2099",
+        "TIME_FORMAT": "16:30",
     },
     "it": {
         "DATE_FORMAT": "9 dicembre 2099",
         "WEEKDAY_DATE_FORMAT": "mercoledì 9 dicembre 2099",
         "DATETIME_FORMAT": "mercoledì 9 dicembre 2099 16:30",
+        "SHORT_DATE_FORMAT": "9 dic 2099",
+        "SHORT_DATETIME_FORMAT": "9 dic 2099, 16:30",
         "YEAR_MONTH_FORMAT": "dicembre 2099",
         "TIME_FORMAT": "16:30",
     },
@@ -72,6 +76,8 @@ WRITTEN = {
         "DATE_FORMAT": "9. Dezember 2099",
         "WEEKDAY_DATE_FORMAT": "Mittwoch, 9. Dezember 2099",
         "DATETIME_FORMAT": "9. Dezember 2099 16:30",
+        "SHORT_DATE_FORMAT": "9. Dez. 2099",
+        "SHORT_DATETIME_FORMAT": "9. Dez. 2099, 16:30",
         "YEAR_MONTH_FORMAT": "Dezember 2099",
         "TIME_FORMAT": "16:30",
     },
@@ -79,6 +85,8 @@ WRITTEN = {
         "DATE_FORMAT": "9 décembre 2099",
         "WEEKDAY_DATE_FORMAT": "mercredi 9 décembre 2099",
         "DATETIME_FORMAT": "9 décembre 2099 16:30",
+        "SHORT_DATE_FORMAT": "9 déc. 2099",
+        "SHORT_DATETIME_FORMAT": "9 déc. 2099, 16:30",
         "YEAR_MONTH_FORMAT": "décembre 2099",
         "TIME_FORMAT": "16:30",
     },
@@ -86,9 +94,21 @@ WRITTEN = {
         "DATE_FORMAT": "9 de diciembre de 2099",
         "WEEKDAY_DATE_FORMAT": "miércoles, 9 de diciembre de 2099",
         "DATETIME_FORMAT": "9 de diciembre de 2099 a las 16:30",
+        "SHORT_DATE_FORMAT": "9 dic 2099",
+        "SHORT_DATETIME_FORMAT": "9 dic 2099, 16:30",
         "YEAR_MONTH_FORMAT": "diciembre de 2099",
         "TIME_FORMAT": "16:30",
     },
+}
+
+# The months of a short date, from the CLDR (the pattern yMMMd). Never numbers: 04/03 is
+# April for some readers and March for others.
+SHORT_MONTHS = {
+    "en": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec",
+    "it": "gen feb mar apr mag giu lug ago set ott nov dic",
+    "de": "Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.",
+    "fr": "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.",
+    "es": "ene feb mar abr may jun jul ago sept oct nov dic",
 }
 
 # For machines, or the same in every language. The last one is a time with its zone.
@@ -106,6 +126,18 @@ def test_formats(language):
     with translation.override(language):
         written = {name: date_format(localtime(MOMENT), name) for name in WRITTEN[language]}
     assert written == WRITTEN[language]
+
+
+@pytest.mark.parametrize("language", WRITTEN)
+def test_the_twelve_months_of_a_short_date(language):
+    point = "." if language == "de" else ""
+    months = SHORT_MONTHS[language].split()
+    with translation.override(language):
+        written = [
+            date_format(date(2026, number, 3), "SHORT_DATE_FORMAT") for number in range(1, 13)
+        ]
+    assert written == [f"3{point} {month} 2026" for month in months]
+
 
 
 def test_italian_days_and_months_are_lowercase():

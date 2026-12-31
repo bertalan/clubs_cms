@@ -109,7 +109,7 @@ def test_a_member_without_declaration_is_not_blocked(client, user_factory):
     ("day", "text"),
     [
         (None, "No declaration"),
-        (date(2026, 12, 30), "At least 18 years old, declared on Dec. 30, 2026"),
+        (date(2026, 12, 30), "At least 18 years old, declared on 30 Dec 2026"),
     ],
 )
 @pytest.mark.parametrize("view", ["clubusers:edit", "clubusers:inspect"])

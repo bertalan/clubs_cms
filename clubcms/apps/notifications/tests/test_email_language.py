@@ -72,7 +72,7 @@ def test_digest_without_a_chosen_language_uses_the_site_default(
         send()
 
     (email,) = mailoutbox
-    assert email.subject == f"[Club CMS] {source.format(date='Dec. 29, 2026')}"
+    assert email.subject == f"[Club CMS] {source.format(date='29 Dec 2026')}"
     assert '<html lang="en">' in _html(email)
     assert "Notification digest" in _html(email)
 
