@@ -2548,10 +2548,7 @@ class ContactPage(Page):
         )
         if not automatic.minutes():  # a demo site deletes the messages much earlier
             context["keep_days"] = KEEP_DAYS
-        privacy_pages = visible_pages(PrivacyPage.objects.all(), request)
-        context["privacy_page"] = (
-            privacy_pages.filter(locale=self.locale).first() or privacy_pages.first()
-        )
+        context["privacy_page"] = PrivacyPage.for_visitor(request, self.locale)
         return context
 
     def serve(self, request, *args, **kwargs):
@@ -2632,6 +2629,12 @@ class PrivacyPage(Page):
     class Meta:
         verbose_name = _("Privacy page")
         verbose_name_plural = _("Privacy pages")
+
+    @classmethod
+    def for_visitor(cls, request, locale):
+        """The page that a form links to: in this language if there is one, or None."""
+        pages = visible_pages(cls.objects.all(), request)
+        return pages.filter(locale=locale).first() or pages.first()
 
 
 # ═══════════════════════════════════════════════════════════════════════════

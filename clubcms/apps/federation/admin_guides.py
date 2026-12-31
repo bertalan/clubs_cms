@@ -26,6 +26,12 @@ FEDERATED_CLUB_GUIDE = AdminGuide(
                     "partner reads our events. Interest counts are exchanged "
                     "as totals only."
                 ),
+                _(
+                    "If you tick \"Share where our members help\", the partner "
+                    "also shows in which areas our members offer help on the "
+                    "road, with a button that opens our site. Below 3 members "
+                    "it reads only that some member is available."
+                ),
             ),
         ),
         GuideSection(

@@ -16,7 +16,9 @@ from apps.factories import (
     NewsletterFactory,
     NewsletterSubscriptionFactory,
 )
+from apps.federation.models import FederatedClub
 from apps.members.models import ClubUser
+from apps.mutual_aid.areas import public_areas
 from apps.notifications.models import NotificationQueue
 from apps.notifications.services import create_notification
 from apps.notifications.tasks import process_notification_queue, send_daily_digest
@@ -62,6 +64,14 @@ def test_the_contact_form_of_the_demo_writes_to_nobody(load_demo):
     recipients = {*SiteSettings.objects.values_list("email", flat=True)}
     recipients |= {*Footer.objects.values_list("email", flat=True)}
     assert recipients == {"info@example.com"}
+
+
+def test_the_demo_shows_roadside_help_here_and_at_the_partners(load_demo):
+    load_demo()
+
+    areas = [row for club in FederatedClub.objects.all() for row in club.aid_areas]
+    assert {row["members"] for row in areas} == {None, 3, 4}
+    assert {"area": "Bergamo", "members": 4} in public_areas()
 
 
 def test_nobody_hears_about_the_demo(load_demo):

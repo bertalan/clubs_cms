@@ -154,8 +154,9 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Deletion of the push devices that are no longer valid or received nothing for 90 days | every day at 03:10 |
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
+| Deletion of the requests for roadside help older than 90 days | every day at 03:25 |
 | Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
-| Events and interest counts of partner clubs, if federation is on | every hour |
+| Events, interest counts and roadside help areas of partner clubs, if federation is on | every hour |
 | New load of the demo, only on a [demo site that reloads itself](#a-demo-that-reloads-itself) | every `DEMO_RESET_MINUTES` |
 | Deletion of partner events that began more than 90 days ago, if federation is on | every day at 03:30 |
 
@@ -167,7 +168,7 @@ The site never cancels a registration by itself. When a bank transfer is overdue
 
 A card or PayPal payment can arrive when the registration is already cancelled or deleted. The site keeps the payment, brings nothing back and sends staff a notice in the same way. The list of these payments opens from the notice and from the home page of the admin: refund the money on the site of the provider, then press I have refunded it, or No refund needed.
 
-The contact page tells visitors that their message is kept for 90 days, so the worker must run. A message stays longer in the backups made while it was on the site. The site has no search by email address across its data: to delete the messages of one person, search the address under Contact messages in the admin.
+The contact page and the open form of roadside help tell visitors that their message is kept for 90 days, so the worker must run. A message stays longer in the backups made while it was on the site. The site has no search by email address across its data: to delete the messages of one person, search the address under Contact messages in the admin, and the name under Mutual Aid.
 
 Superusers see the queue and the failed jobs in the admin, under Settings > Maintenance. Restart the worker after every update, because it keeps the old code in memory.
 

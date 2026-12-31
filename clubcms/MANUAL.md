@@ -146,7 +146,8 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 
 ### Forms Tab
 - **CAPTCHA provider**: `Honeypot` (default, no external service), `Cloudflare Turnstile` or
-  `hCaptcha`. It works on the contact form and on the newsletter subscription.
+  `hCaptcha`. It works on the contact form, on the open form of roadside help and on the
+  newsletter subscription.
 - **Site key** and **secret key**: copy both from the dashboard of the service, after you add
   the domain of the site there. The site does not show a saved secret key again: leave the
   field empty to keep it. When you save, the site asks the service about the secret key.

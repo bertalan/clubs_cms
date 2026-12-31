@@ -321,15 +321,10 @@ class Command(BaseCommand):
                 (row["username"], row["event_external_id"], row["content"]),
             )
 
-        for row in data.get("federated_helpers", []):
+        for row in data.get("partner_aid_areas", []):
             conn.execute(
-                "INSERT INTO federated_helpers VALUES (?,?,?,?,?,?,?,?)",
-                (
-                    row["club_short_code"], row["external_id"],
-                    row["display_name"], row.get("city", ""),
-                    row.get("latitude"), row.get("longitude"),
-                    row.get("radius_km", 0), row.get("notes", ""),
-                ),
+                "INSERT INTO partner_aid_areas VALUES (?,?,?)",
+                (row["club_short_code"], row["area"], row["members"]),
             )
 
         for row in data.get("notifications", []):

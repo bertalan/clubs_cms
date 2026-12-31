@@ -4187,9 +4187,6 @@ a:hover {
 .aid-card__distance {
   border-radius: var(--tricolore-radius-sm, 4px);
 }
-.aid-card__source-badge {
-  border-radius: var(--tricolore-radius-sm, 4px);
-}
 .aid-search__results-summary {
   border-radius: var(--tricolore-radius-sm, 4px);
 }

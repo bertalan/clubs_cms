@@ -83,7 +83,7 @@ migration and style it in `base.css` and in the six themes.
 |---|---|
 | `website` | `ColorScheme`, `Navbar`, `Footer`, `FAQ`, `Testimonial`, `NewsCategory`, `EventCategory`, `PhotoTag`, `PartnerCategory`, `PressRelease`, `BrandAsset`, `AidSkill`, `Product` |
 | `federation` | `FederatedClub`, `ExternalEvent` |
-| `mutual_aid` | `AidRequest`, `FederatedAidAccess`, `FederatedAidAccessRequest` |
+| `mutual_aid` | `AidRequest` |
 | `places` | `PlaceTag` |
 
 - `Product` is a membership type. It sets the price, how long the membership lasts and

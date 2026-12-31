@@ -1,0 +1,24 @@
+{% load i18n %}
+{# Where the members of the partner clubs can help. Never a person: the request is made on the site of their club. #}
+{% if partner_areas %}
+<section aria-labelledby="partner-aid-heading">
+    <h2 class="aid-grid__heading" id="partner-aid-heading">{% trans "Help from partner clubs" %}</h2>
+    <div class="aid-grid" role="list">
+        {% for partner in partner_areas %}
+        <article class="aid-card aid-card--federated" role="listitem">
+            <h3 class="aid-card__name">{{ partner.club }}</h3>
+            {% for sentence in partner.sentences %}
+            <p class="aid-card__notes">{{ sentence }}</p>
+            {% endfor %}
+            <div class="aid-card__actions">
+                <a href="{{ partner.url }}" class="btn btn-secondary btn--sm" rel="noopener">
+                    {% blocktrans with club=partner.club trimmed %}
+                    Ask for help on the site of {{ club }}
+                    {% endblocktrans %}
+                </a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}

@@ -1565,11 +1565,10 @@ DATA = {
         {"username": "demo_alessandro", "event_external_id": "mandello-open-day",      "content": "L\u2019Open Day è sempre un\u2019esperienza unica. Consigliatissimo."},
     ],
 
-    "federated_helpers": [
-        {"club_short_code": "MANDELLO", "external_id": "mandello-helper-01", "display_name": "Luca M.",    "city": "Mandello del Lario", "latitude": 45.9170, "longitude": 9.3170, "radius_km": 30, "notes": "Meccanico esperto, disponibile con furgone attrezzato."},
-        {"club_short_code": "MANDELLO", "external_id": "mandello-helper-02", "display_name": "Stefano B.", "city": "Lecco",              "latitude": 45.8530, "longitude": 9.3900, "radius_km": 40, "notes": "Carro attrezzi per moto. Disponibile weekend."},
-        {"club_short_code": "PISA",     "external_id": "pisa-helper-01",     "display_name": "Andrea P.",  "city": "Pontedera",           "latitude": 43.6631, "longitude": 10.6322, "radius_km": 35, "notes": "Officina mobile, riparazioni su strada."},
-        {"club_short_code": "PISA",     "external_id": "pisa-helper-02",     "display_name": "Marco T.",   "city": "Pisa",                "latitude": 43.7228, "longitude": 10.4017, "radius_km": 25, "notes": "Trasporto moto con carrello. Disponibile 24/7."},
+    "partner_aid_areas": [
+        {"club_short_code": "MANDELLO", "area": "Lecco", "members": 4},
+        {"club_short_code": "MANDELLO", "area": "Sondrio", "members": None},
+        {"club_short_code": "PISA", "area": "Pisa", "members": 3},
     ],
 
     # ==================================================================
