@@ -438,6 +438,8 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 - accept requests of 21 MB, as in the example. One photo can be 10 MB, and the photos that a member sends together 20 MB;
 - write no query string in its access log, as in the example: the address of a personal calendar holds a token that opens it.
 
+The error log of nginx has no such setting: when the application does not answer, it still holds the full address, secret codes included. `error_log /var/log/nginx/error.log crit;` in the `server` block keeps these lines out, but the log then no longer says why the application did not answer, or that a request was too large.
+
 `/health/` answers 200 when the application runs and the database answers, and 503 when the database does not. The reason is only in the log of the application. Like every page, it answers only to a domain in `ALLOWED_HOSTS` over HTTPS. A check that skips the web server must send `Host` and `X-Forwarded-Proto: https` itself, as the one in `docker-compose.prod.yml` does.
 
 `PRIVATE_MEDIA_ROOT` must be outside `media/` and outside every folder the web server reads. Only the application and the worker need access to it. If you change the path on a running site, move the files first.
