@@ -7,6 +7,7 @@ email for guest registrations.
 """
 
 import logging
+from html import unescape
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -132,7 +133,7 @@ def send_guest_email(registration, paid_amount=None):
                 "paid_amount": paid_amount,
             },
         )
-        text_body = strip_tags(html)
+        text_body = unescape(strip_tags(html))
         subject = _title(registration)
         if paid_amount:
             subject = _("Payment received: {event}").format(event=registration.event.title)

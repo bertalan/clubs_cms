@@ -22,7 +22,7 @@ from django.utils.translation import override
 from wagtail.models import Site
 
 from apps.events.models import EventRegistration, LatePayment
-from apps.events.payment import record_payment
+from apps.events.payment import record_payment, tell_payment_arrived
 from apps.factories import (
     ClubUserFactory,
     EventPageFactory,
@@ -196,6 +196,19 @@ def test_a_guest_hears_too(paid, event, pay, mailoutbox):
         assert "Registration Confirmed" not in text
         assert "Payment Reference" not in text
         assert "how to pay" not in text
+
+
+def test_the_plain_text_of_a_guest_has_no_html_codes(event, mailoutbox):
+    event.title = "Rosa's ride & lunch"
+    event.save()
+
+    tell_payment_arrived(guest(event, payment_status="paid"))
+
+    [mail] = mailoutbox
+    assert "Rosa's ride & lunch" in mail.body
+    assert not re.search(r"&#?\w+;", mail.body)
+    [(html, _)] = mail.alternatives
+    assert "Rosa&#x27;s ride &amp; lunch" in html
 
 
 @WAYS
