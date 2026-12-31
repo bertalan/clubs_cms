@@ -21,6 +21,13 @@ def publish_scheduled_pages():
     call_command("publish_scheduled")
 
 
+def delete_expired_cache():
+    """The cache in the database deletes an old row only when somebody asks for it again."""
+    table = connection.ops.quote_name(settings.CACHES["default"]["LOCATION"])
+    with connection.cursor() as cursor:
+        cursor.execute(f"DELETE FROM {table} WHERE expires < %s", [timezone.now()])
+
+
 @dataclass(frozen=True)
 class Job:
     """
@@ -130,6 +137,7 @@ JOBS = {
     "cleanup-aid-requests": Job(
         "apps.mutual_aid.services.delete_old_requests", at=time(3, 25)
     ),
+    "cleanup-cache": Job("apps.core.schedules.delete_expired_cache", at=time(3, 50)),
     "library-vulnerabilities": Job(
         "apps.core.vulnerabilities.check_libraries",
         at=time(5),

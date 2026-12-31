@@ -7,7 +7,6 @@ User-Agent that says who asks, answers kept for the next time, and no search whi
 types: https://operations.osmfoundation.org/policies/nominatim/
 """
 
-import hashlib
 import json
 import logging
 import time
@@ -17,6 +16,7 @@ from urllib.parse import quote
 import httpx
 from django.conf import settings
 from django.core.cache import cache
+from django.utils.crypto import salted_hmac
 
 from apps.core.locks import ADDRESS_TURN, one_at_a_time
 
@@ -27,7 +27,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 SERVICE = "https://nominatim.openstreetmap.org"
 MOST_PLACES = 5
 MAX_BYTES = 200_000
-KEEP_SECONDS = 7 * 24 * 60 * 60
+KEEP_SECONDS = 24 * 60 * 60
 
 # Seconds for the whole request: somebody waits, and so does a process of the site.
 # httpx counts only the time of each step, so the request runs in a thread of its own.
@@ -49,24 +49,25 @@ class NoAnswer(Exception):
 
 def find(text, language):
     """The places for a text: dictionaries with label, city, lat and lng."""
-    return _places("search", {"q": text, "limit": MOST_PLACES}, language)
+    asked = {"q": text, "limit": MOST_PLACES, "accept-language": language}
+    words = json.dumps(asked, ensure_ascii=False).casefold()
+    # Not a plain hash: who reads the table would find the text again by trying addresses
+    key = f"address:{salted_hmac(__name__, words, algorithm='sha256').hexdigest()}"
+    places = cache.get(key)
+    if places is None:
+        places = _ask("search", asked)
+        cache.set(key, places, KEEP_SECONDS)
+    return places
 
 
 def place_at(lat, lng, language):
-    """The place at a position, as a list. About 100 metres are enough to name the town."""
-    position = {"lat": round(lat, 3), "lon": round(lng, 3), "zoom": 12}
-    return _places("reverse", position, language)
+    """
+    The place at a position, as a list. About 100 metres are enough to name the town.
 
-
-def _places(path, asked, language):
-    asked = {**asked, "format": "jsonv2", "addressdetails": 1, "accept-language": language}
-    words = json.dumps([path, asked], ensure_ascii=False).casefold()
-    key = f"address:{hashlib.sha256(words.encode()).hexdigest()}"
-    places = cache.get(key)
-    if places is None:
-        places = _ask(path, asked)
-        cache.set(key, places, KEEP_SECONDS)
-    return places
+    It is not in the cache, which would say where the members of the club are.
+    """
+    asked = {"lat": round(lat, 3), "lon": round(lng, 3), "zoom": 12, "accept-language": language}
+    return _ask("reverse", asked)
 
 
 def _ask(path, asked):
@@ -101,7 +102,9 @@ def _download(path, asked):
     headers = {"User-Agent": f"ClubCMS ({site})"}
     with (
         httpx.Client(timeout=TOTAL_SECONDS, headers=headers) as client,
-        client.stream("GET", f"{SERVICE}/{path}", params=asked) as response,
+        client.stream(
+            "GET", f"{SERVICE}/{path}", params={**asked, "format": "jsonv2", "addressdetails": 1}
+        ) as response,
     ):
         if response.status_code == 400:
             return []  # a text without words, like ",,,"

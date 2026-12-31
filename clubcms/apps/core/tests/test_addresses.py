@@ -1,16 +1,24 @@
 """The address search: the site asks Nominatim, never the browser. No test uses the network."""
 
+import base64
 import json
 import logging
+import pickle
+from datetime import UTC, timedelta
 from urllib.parse import parse_qs
 
 import httpx
 import pytest
 from django.core.cache import cache
+from django.db import connection
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.module_loading import import_string
 
 from apps.core import addresses
+from apps.core.locks import ADDRESS_TURN
+from apps.core.schedules import JOBS
 from apps.factories import ClubUserFactory
 
 pytestmark = pytest.mark.django_db
@@ -267,15 +275,58 @@ def test_a_repeated_search_does_not_leave_the_site(client, member, nominatim):
     assert len(nominatim.requests) == 2
 
 
-def test_the_words_are_not_in_the_cache(client, member):
-    from django.db import connection
-
-    ask(client, q="Via Segreta 5")
-
+def saved():
+    """The table of the cache as somebody with the database reads it: key, value, expiry."""
     with connection.cursor() as cursor:
-        cursor.execute("SELECT cache_key FROM django_cache")
-        keys = " ".join(key for (key,) in cursor.fetchall())
-    assert "address" in keys and "segreta" not in keys.lower()
+        cursor.execute("SELECT cache_key, value, expires FROM django_cache")
+        return {
+            key: (pickle.loads(base64.b64decode(value)), expires)
+            for key, value, expires in cursor.fetchall()
+        }
+
+
+def test_a_position_leaves_nothing_in_the_cache(client, member, nominatim):
+    """A hash is no secret: all the positions of a region are tried in a moment."""
+    keys = []
+    for lat, lng in (("45.695123", "9.686123"), ("41.902782", "12.496366")):
+        cache.clear()
+        assert ask(client, lat=lat, lng=lng).json()["places"]
+        rows = saved()
+        keys.append(set(rows))
+        for trace in ("Bergamo", "45.69", "9.68", lat[:5], lng[:5]):
+            assert trace not in repr(rows)
+
+    assert keys[0] == keys[1]
+
+
+def test_the_key_of_a_text_needs_the_secret_of_the_site(nominatim, settings):
+    addresses.find("Via Segreta 5", "en")
+    assert "segreta" not in " ".join(saved()).lower()
+
+    settings.SECRET_KEY = "the secret of another site"
+    addresses.find("Via Segreta 5", "en")
+
+    assert len(nominatim.requests) == 2
+
+
+def test_a_text_is_kept_for_a_day(nominatim):
+    addresses.find(SEARCH, "en")
+
+    [expires] = [expires for value, expires in saved().values() if "Bergamo" in repr(value)]
+    left = expires.replace(tzinfo=UTC) - timezone.now()
+    assert timedelta(hours=23) < left <= timedelta(days=1)
+
+
+def test_the_expired_answers_are_deleted_at_night(nominatim):
+    """By itself the cache deletes an old row only when somebody asks for it again."""
+    addresses.find(SEARCH, "en")
+    with connection.cursor() as cursor:
+        cursor.execute("UPDATE django_cache SET expires = now() - interval '1 hour'")
+    cache.set("other", "still good", 60)
+
+    import_string(JOBS["cleanup-cache"].func)()
+
+    assert [value for value, expires in saved().values()] == ["still good"]
 
 
 def test_the_whole_site_asks_once_a_second(client, member, nominatim, clock):
