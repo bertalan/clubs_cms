@@ -2,8 +2,9 @@
 The colours of the installed app can be empty: then they are the ones of the theme.
 
 Until now every site was born with a dark blue and with white, whatever its theme. Those
-two values, where they still are, go away; a colour that somebody chose stays. Backwards
-the fields stay empty, and the pages use the theme.
+two values go away wherever they are, also where a club typed exactly the same: the data
+does not say who wrote them. Typed again after this migration, they stay. Every other
+colour stays. Backwards the fields stay empty, and the pages use the theme.
 """
 
 from django.db import migrations, models
