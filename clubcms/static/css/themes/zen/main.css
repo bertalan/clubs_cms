@@ -251,12 +251,12 @@ a:hover {
   border-radius: 0;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .site-nav__links { display: flex; }
   .site-nav__toggle { display: none; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .site-nav__links.open {
     background: var(--color-primary);
     border-top: var(--zen-border);

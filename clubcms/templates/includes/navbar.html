@@ -322,11 +322,25 @@
             navToggle.setAttribute('aria-expanded', 'false');
             document.body.style.overflow = '';
         }
+        // From the top of the menu to the end of the screen
+        function measureRoom() {
+            if (!navLinks.classList.contains('open')) return;
+            var room = window.innerHeight - navLinks.getBoundingClientRect().top;
+            navLinks.style.setProperty('--menu-room', Math.max(room, 120) + 'px');
+        }
         function openNav() {
             navLinks.classList.add('open');
             navToggle.setAttribute('aria-expanded', 'true');
             document.body.style.overflow = 'hidden';
+            measureRoom();
         }
+        // While it opens, it comes down a few pixels
+        navLinks.addEventListener('animationend', measureRoom);
+        // On a wider window there is no button to close it: the page would not scroll
+        window.addEventListener('resize', function() {
+            if (navLinks.classList.contains('open') && !navToggle.offsetParent) closeNav();
+            measureRoom();
+        });
         navToggle.addEventListener('click', function() {
             navLinks.classList.contains('open') ? closeNav() : openNav();
         });
@@ -343,12 +357,13 @@
                 closeNav();
             }
         });
-        // Focus trap within open mobile menu
-        navLinks.addEventListener('keydown', function(e) {
+        // Tab goes round between the button and the open menu, not to the page below.
+        // What is in a closed submenu has no box, and cannot have the focus.
+        navToggle.parentElement.addEventListener('keydown', function(e) {
             if (e.key !== 'Tab' || !navLinks.classList.contains('open')) return;
             var focusable = [navToggle].concat(
-                Array.from(navLinks.querySelectorAll('a[href], button:not([disabled]), input:not([hidden])'))
-            );
+                Array.from(navLinks.querySelectorAll('a[href], button:not([disabled]), input'))
+            ).filter(function(control) { return control.getClientRects().length; });
             var first = focusable[0];
             var last = focusable[focusable.length - 1];
             if (e.shiftKey && document.activeElement === first) {

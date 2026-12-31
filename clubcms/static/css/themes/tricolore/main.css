@@ -355,12 +355,12 @@ a:hover {
   color: var(--color-text-primary);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .site-nav__links { display: flex; }
   .site-nav__toggle { display: none; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .site-nav__links.open {
     background: var(--color-surface);
     border-top: 1px solid rgba(0, 0, 0, 0.08);

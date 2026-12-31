@@ -1221,10 +1221,34 @@ input[type="file"] {
   transform: translateY(-7px) rotate(-45deg);
 }
 
+/* The menu on one line, from 1024px: under that width it is wider than the page, and
+   the button opens it. With many entries it goes on more lines. */
+@media (min-width: 1024px) {
+  .site-nav .container {
+    gap: 1rem;
+  }
+  .site-nav .site-nav__links {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    row-gap: 0;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .site-nav .site-nav__links {
+    column-gap: 1rem;
+  }
+  .site-nav .site-nav__search,
+  .site-nav .site-nav__lang {
+    margin-left: 0;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Mobile Navigation Panel
    -------------------------------------------------------------------------- */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .site-nav .container {
     flex-wrap: wrap;
   }
@@ -1239,11 +1263,22 @@ input[type="file"] {
     width: 100%;
     order: 3;
   }
+  /* The page under it does not move, so a menu taller than the screen moves inside:
+     includes/navbar.html writes the room that there is. Its controls stop where they
+     are seen, without the room that the page leaves to the header. */
+  html:has(.site-nav__links.open) {
+    --header-room: 0px;
+  }
   .site-nav__links.open {
     display: flex;
     flex-direction: column;
     gap: 0;
-    padding: 0.75rem 0 1rem;
+    width: calc(100% + 3rem);
+    max-height: var(--menu-room, none);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-inline: -1.5rem; /* over the padding of the .container */
+    padding: 0.75rem 1.5rem 1rem;
     border-top: 1px solid rgba(128, 128, 128, 0.2);
     animation: navSlideDown 0.25s ease-out;
   }
@@ -1308,11 +1343,11 @@ input[type="file"] {
     text-align: center;
     justify-content: center;
   }
-  .site-nav__lang {
+  .site-nav .site-nav__lang {
     margin-left: 0;
     padding-top: 0.5rem;
   }
-  .site-nav__search {
+  .site-nav .site-nav__search {
     margin-top: 0.5rem;
     margin-left: 0;
     width: 100%;
@@ -1482,23 +1517,14 @@ input[type="file"] {
   border-color: var(--color-focus-ring, var(--color-accent, #0066FF));
 }
 
-/* Mobile: full-width search when open */
-@media (max-width: 767px) {
+/* On a phone the search opens under its button, inside the menu */
+@media (max-width: 1023px) {
   .site-nav__search {
-    margin-left: auto;
-  }
-  .site-nav__search.open {
-    position: static;
+    flex-wrap: wrap;
   }
   .site-nav__search-form:not([hidden]) {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    padding: 0.5rem 1rem;
-    background: var(--color-surface, #fff);
-    border-bottom: 1px solid var(--color-border, #ddd);
-    z-index: 100;
+    width: 100%;
+    padding: 0.5rem 0;
   }
   .site-nav__search-input {
     flex: 1;
