@@ -284,6 +284,13 @@ def events_area_url(route_name, *args):
 
 
 @register.filter
+def in_fours(iban):
+    """An IBAN as people read it, in groups of four, however it was written."""
+    compact = "".join(str(iban).split())
+    return " ".join(compact[i : i + 4] for i in range(0, len(compact), 4))
+
+
+@register.filter
 def visible_name(user, viewer=None):
     """
     Name of ``user`` as ``viewer`` may see it (``ClubUser.get_visible_name``).
