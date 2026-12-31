@@ -10,6 +10,7 @@
         <button type="submit" name="answer" value="no" class="btn btn-secondary">{% trans "Accept only members" %}</button>
         {% else %}
         <p>{% trans "Do you also accept requests from people who are not members? A stranger can then write to you with the open form of the site, without seeing your contacts. You get the request by email and decide whether to answer." %}{% email_note as note %}{% if note %} {{ note }}{% endif %}</p>
+        <p>{% trans "You also count, without your name, among the members who can help in your area. Visitors and partner clubs can read the name of a town if at least 3 of you wrote it, and how many you are if you are at least 3." %}</p>
         <button type="submit" name="answer" value="yes" class="btn btn-primary">{% trans "Yes, I accept them too" %}</button>
         {% endif %}
     </form>

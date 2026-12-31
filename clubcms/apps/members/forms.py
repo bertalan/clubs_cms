@@ -14,6 +14,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms_helpers import _apply_wcag_attrs
@@ -359,11 +360,20 @@ class AidAvailabilityForm(forms.ModelForm):
     aid_from_everybody = forms.BooleanField(
         required=False,
         label=_("I also accept requests from people who are not members"),
-        help_text=with_email_note(_(
-            "A stranger can then write to you with the open form of the site, without "
-            "seeing your contacts. You get the request by email and decide whether to "
-            "answer. If this is off, only members can ask you for help."
-        )),
+        help_text=format_lazy(
+            "{} {}",
+            with_email_note(_(
+                "A stranger can then write to you with the open form of the site, without "
+                "seeing your contacts. You get the request by email and decide whether to "
+                "answer. If this is off, only members can ask you for help."
+            )),
+            # The same text is in templates/mutual_aid/includes/open_requests.html.
+            _(
+                "You also count, without your name, among the members who can help in your "
+                "area. Visitors and partner clubs can read the name of a town if at least "
+                "3 of you wrote it, and how many you are if you are at least 3."
+            ),
+        ),
     )
 
     class Meta:
