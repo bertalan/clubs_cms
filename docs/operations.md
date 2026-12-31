@@ -167,6 +167,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
 | Deletion of the newsletter addresses that nobody confirmed in 30 days | every day at 03:25 |
+| Deletion of the card checks of the partners older than 90 days | every day at 03:35 |
 | Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
 | Events and interest counts of partner clubs, if federation is on | every hour |
 | New load of the demo, only on a [demo site that reloads itself](#a-demo-that-reloads-itself) | every `DEMO_RESET_MINUTES` |

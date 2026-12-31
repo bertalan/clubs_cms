@@ -107,6 +107,9 @@ JOBS = {
     "cleanup-newsletter-addresses": Job(
         "apps.website.services_subscription.delete_unconfirmed", at=time(3, 25)
     ),
+    "cleanup-card-checks": Job(
+        "apps.website.services_verification.delete_old_checks", at=time(3, 35)
+    ),
     "cleanup-push-devices": Job(
         "apps.notifications.tasks.cleanup_inactive_subscriptions", at=time(3, 10)
     ),
