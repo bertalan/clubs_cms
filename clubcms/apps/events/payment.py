@@ -340,7 +340,6 @@ def create_paypal_order(registration, payment_settings, request):
                 "experience_context": {
                     "return_url": return_url,
                     "cancel_url": cancel_url,
-                    "brand_name": "Club CMS",
                     "user_action": "PAY_NOW",
                 }
             }

@@ -19,6 +19,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms_helpers import SaveOwnFieldsMixin, _apply_wcag_attrs
 from apps.core.mail import with_email_note
+from apps.core.phones import validate_phone
 from apps.members.signup import AdultDeclarationForm
 from apps.website import functions
 from apps.website.services_subscription import (
@@ -212,6 +213,8 @@ class ProfileForm(SaveOwnFieldsMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        for name in ("phone", "mobile"):
+            self.fields[name].validators.append(validate_phone)
         _apply_wcag_attrs(self)
 
 

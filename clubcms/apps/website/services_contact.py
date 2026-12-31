@@ -25,6 +25,8 @@ logger = logging.getLogger(__name__)
 RATE_LIMITS = {
     "contact_form": "5/h/ip",
     "aid_request": "5/h/ip",
+    # From one member to the helpers of the club, one at a time until somebody can come.
+    "aid_request_to_member": "10/h/key",
     # From everybody to the members of one area.
     "aid_request_area": "10/h/key",
 }

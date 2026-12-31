@@ -43,7 +43,7 @@ from apps.federation.models import (
     FederationInfoPage,
 )
 from apps.members.models import ClubUser, MembershipRequest, MembersAreaPage
-from apps.mutual_aid.models import AidRequest, MutualAidPage
+from apps.mutual_aid.models import AidPrivacySettings, AidRequest, MutualAidPage
 from apps.notifications.models import NotificationQueue
 from apps.notifications.services import pause_notifications
 from apps.website.models.pages import EventsAreaPage
@@ -1160,6 +1160,7 @@ class DemoLoader:
 
             data = dict(row)
             image_key = data.pop("image_key", "")
+            exact_position = data.pop("aid_exact_position", False)
             # Convert dates
             for df in ("membership_date", "membership_expiry"):
                 if data[df]:
@@ -1182,6 +1183,9 @@ class DemoLoader:
             if image_key and image_key in self.images:
                 member.photo = self.images[image_key]
             member.save()
+            # Some have a pin on the helpers map, the others share only their town.
+            if exact_position:
+                AidPrivacySettings.objects.create(user=member, show_exact_location=True)
             # Verify email so allauth doesn't block login
             from allauth.account.models import EmailAddress
             EmailAddress.objects.get_or_create(

@@ -142,6 +142,7 @@ MAP_TEXTS = {
     "Details": "Dettagli",
     "Request Help": "Chiedi aiuto",
     "Your position": "La tua posizione",
+    "The map could not read the helpers. Use the list below.": "La mappa non ha i volontari",
 }
 
 

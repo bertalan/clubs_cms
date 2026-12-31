@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup
 from django.core import mail
 from django.core.management import call_command
 from django.db import connection
+from django.utils import timezone
 from django_q.models import OrmQ
 from django_q.tasks import async_task
 from wagtail.models import Site
@@ -21,6 +22,7 @@ from apps.factories import (
 from apps.federation.models import FederatedClub
 from apps.members.models import ClubUser
 from apps.mutual_aid.areas import public_areas
+from apps.mutual_aid.models import MutualAidPage
 from apps.notifications.models import NotificationQueue
 from apps.notifications.services import create_notification
 from apps.notifications.tasks import process_notification_queue, send_daily_digest
@@ -129,6 +131,24 @@ def test_the_demo_shows_roadside_help_here_and_at_the_partners(load_demo):
     areas = [row for club in FederatedClub.objects.all() for row in club.aid_areas]
     assert {row["members"] for row in areas} == {None, 3, 4}
     assert {"area": "Bergamo", "members": 4} in public_areas()
+
+
+@pytest.mark.parametrize("data", [data_en.DATA, data_it.DATA], ids=["en", "it"])
+def test_some_helpers_of_the_demo_have_a_pin_and_some_do_not(data):
+    helpers = [row for row in data["members"] if row.get("aid_available")]
+    pins = [row for row in helpers if row.get("aid_exact_position")]
+
+    assert 0 < len(pins) < len(helpers)
+    assert all(row["aid_coordinates"] for row in pins)
+
+
+def test_the_map_of_the_demo_shows_somebody(client, load_demo):
+    load_demo()
+    client.force_login(ClubUserFactory(membership_expiry=timezone.localdate()))
+    page = MutualAidPage.objects.live().first()
+
+    pins = client.get(page.url + page.reverse_subpage("helpers_api")).json()["helpers"]
+    assert {pin["city"] for pin in pins if "lat" in pin} == {"Bergamo", "Lecco"}
 
 
 def test_nobody_hears_about_the_demo(load_demo):

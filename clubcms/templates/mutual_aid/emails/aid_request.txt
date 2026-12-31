@@ -1,7 +1,8 @@
-{% load i18n %}{% autoescape off %}{% trans "Somebody asks for help on the road through the form of the site. You get this email because you offer help in the area that this person chose, and you also accept requests from people who are not members. To stop, change your answer in the roadside assistance page of your account." %}
+{% load i18n %}{% autoescape off %}{% if aid_request.helper %}{% trans "A member of the club is on the road and asks you for help. Call or reply as soon as you can, also if you cannot come: somebody else may be nearer." %}
+{% else %}{% trans "Somebody asks for help on the road through the form of the site. You get this email because you offer help in the area that this person chose, and you also accept requests from people who are not members. To stop, change your answer in the roadside assistance page of your account." %}
 
 {% trans "This person does not know your name or your contacts. You decide whether to answer: if you reply or call, they will see your address or your number." %}
-
+{% endif %}
 {% trans "Name" %}: {{ aid_request.requester_name }}
 {% if aid_request.requester_phone %}{% trans "Phone" %}: {{ aid_request.requester_phone }}
 {% endif %}{% if aid_request.requester_email %}{% trans "Email" %}: {{ aid_request.requester_email }}
@@ -12,4 +13,6 @@
 {% trans "Page" %}: {{ page_url }}
 
 {{ aid_request.description }}
-{% endautoescape %}
+{% if unsubscribe_url %}
+{% trans "Unsubscribe from these notifications" %}: {{ unsubscribe_url }}
+{% endif %}{% endautoescape %}

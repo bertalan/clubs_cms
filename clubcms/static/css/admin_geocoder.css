@@ -69,6 +69,9 @@
 .geocoder__manual-toggle:hover {
   text-decoration: underline;
 }
+.geocoder__manual-row[hidden] {
+  display: none;
+}
 .geocoder__manual-row {
   display: flex;
   gap: 1em;

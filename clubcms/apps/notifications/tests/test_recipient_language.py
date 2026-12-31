@@ -226,7 +226,11 @@ def aid_page(home):
 def test_aid_request(aid_page, client, active_member, add_translations):
     add_translations(
         "it",
-        {"{name} needs help: {issue}": "{name} chiede aiuto: {issue}", "Flat tire": "Foratura"},
+        {
+            "Request for help on the road: {issue}": "Richiesta di aiuto in strada: {issue}",
+            "Open the request to read who asks, where, and the number to call.": "Apri la richiesta.",
+            "Flat tire": "Foratura",
+        },
     )
     helper = reader("it", aid_available=True, membership_expiry=timezone.localdate())
     client.force_login(active_member)
@@ -245,7 +249,7 @@ def test_aid_request(aid_page, client, active_member, add_translations):
     )
 
     assert response.status_code == 302
-    assert _text(helper)[1] == "Ada chiede aiuto: Foratura"
+    assert _text(helper) == ("Richiesta di aiuto in strada: Foratura", "Apri la richiesta.")
 
 
 def test_news_without_introduction(home, add_translations):

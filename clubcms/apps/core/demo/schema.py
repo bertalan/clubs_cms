@@ -242,6 +242,7 @@ CREATE TABLE IF NOT EXISTS members (
     aid_radius_km     INTEGER DEFAULT 0,
     aid_location_city TEXT DEFAULT '',
     aid_coordinates   TEXT DEFAULT '',
+    aid_exact_position INTEGER DEFAULT 0,
     aid_notes         TEXT DEFAULT '',
     show_in_directory INTEGER DEFAULT 0,
     public_profile    INTEGER DEFAULT 0,

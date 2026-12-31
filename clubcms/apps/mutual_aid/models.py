@@ -5,14 +5,12 @@ Includes the Wagtail page model (MutualAidPage) with RoutablePageMixin,
 privacy settings and aid requests.
 """
 
-import logging
 import math
 import re
 import uuid
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import NON_FIELD_ERRORS
 from django.db import models
@@ -22,17 +20,17 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
+from django.views.decorators.cache import cache_control
 
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel
-from wagtail.contrib.routable_page.models import RoutablePageMixin, route
+from wagtail.contrib.routable_page.models import RoutablePageMixin, path, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
 from apps.core.exceptions import AccessDenied
+from apps.core.phones import phone_link
 from apps.mutual_aid.areas import describe, helpers_today
 from apps.website.functions import FEDERATION, MUTUAL_AID, FunctionPageMixin, is_on
-
-logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -188,14 +186,31 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
             for club in clubs.exclude(aid_areas=[]).order_by("name")
         ]
 
-    def _has_geo_search(self, request):
-        searched = self._searched(request)
-        try:
-            self._parse_float_locale(searched.get("lat", ""))
-            self._parse_float_locale(searched.get("lng", ""))
-            return True
-        except (ValueError, TypeError):
-            return False
+    def _helpers(self, request):
+        """
+        Who can help, the nearest first. The page and its map both start here: the number on
+        the page and the pins must speak of the same people.
+
+        ``pin`` is the exact position, only of who shares it. ``distance_km`` is None when
+        nobody searched near a place, or when the helper gave no position.
+        """
+        from apps.mutual_aid.geo import distance_within, parse_coordinates
+
+        lat, lng, radius = self._parse_geo_params(request)
+        helpers = []
+        for helper in helpers_today().exclude(aid_location_city="").order_by("aid_location_city"):
+            helper.shares = self._get_privacy(helper)
+            position = parse_coordinates(helper.aid_coordinates)
+            helper.pin = position if helper.shares.show_exact_location else None
+            helper.distance_km = None
+            if lat is not None and position:
+                helper.distance_km = distance_within(
+                    lat, lng, position, radius, exact=bool(helper.pin)
+                )
+                if helper.distance_km is None:
+                    continue
+            helpers.append(helper)
+        return sorted(helpers, key=lambda h: (h.distance_km is None, h.distance_km or 0))
 
     # ------------------------------------------------------------------
     # Route: landing / map  (^$)
@@ -204,57 +219,33 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     @route(r"^$")
     def map_view(self, request):
         from apps.mutual_aid.forms import GeoSearchForm
-        from apps.mutual_aid.geo import distance_within, parse_coordinates
 
         # Who needs help on the road must not stop at a login: that page has a link to it.
         if not self._is_active_member(request.user):
             return self._to_open_form(request)
 
-        is_geo = self._has_geo_search(request)
         user_lat, user_lng, radius = self._parse_geo_params(request)
-
-        # Base queryset
-        qs = helpers_today().exclude(aid_location_city="").order_by("aid_location_city")
-
-        helpers_list = list(qs)
-        privacy_of = {helper.pk: self._get_privacy(helper) for helper in helpers_list}
-        if is_geo and user_lat is not None:
-            filtered = []
-            for helper in helpers_list:
-                coords = parse_coordinates(getattr(helper, "aid_coordinates", ""))
-                if coords:
-                    exact = privacy_of[helper.pk].show_exact_location
-                    helper.distance_km = distance_within(
-                        user_lat, user_lng, coords, radius, exact
-                    )
-                    helper.distance_is_approximate = not exact
-                    if helper.distance_km is not None:
-                        filtered.append(helper)
-                else:
-                    helper.distance_km = None
-                    filtered.append(helper)
-            filtered.sort(key=lambda h: (h.distance_km is None, h.distance_km or 0))
-            helpers_list = filtered
-
-        all_helpers = []
-        for h in helpers_list:
-            privacy = privacy_of[h.pk]
-            all_helpers.append({
-                "pk": h.pk,
-                "display_name": h.get_visible_name(viewer=request.user),
-                "city": h.aid_location_city,
-                "radius_km": h.aid_radius_km,
-                "notes": h.aid_notes if privacy.show_bio_on_aid else "",
-                "distance_km": getattr(h, "distance_km", None),
-                "distance_is_approximate": getattr(h, "distance_is_approximate", False),
-            })
-        all_helpers.sort(
-            key=lambda h: (h["distance_km"] is None, h["distance_km"] or 0)
-        )
+        is_geo = user_lat is not None
+        helpers = self._helpers(request)
+        on_the_map = sum(1 for helper in helpers if helper.pin)
+        # Nobody knows if they are near: they do not count, and the page says it.
+        without_position = sum(1 for h in helpers if h.distance_km is None) if is_geo else 0
 
         context = {
-            "helpers": helpers_list,
-            "all_helpers": all_helpers,
+            "all_helpers": [
+                {
+                    "pk": h.pk,
+                    "display_name": h.get_visible_name(viewer=request.user),
+                    "city": h.aid_location_city,
+                    "radius_km": h.aid_radius_km,
+                    "notes": h.aid_notes if h.shares.show_bio_on_aid else "",
+                    "is_on_the_map": bool(h.pin),
+                    "distance_km": h.distance_km,
+                }
+                for h in helpers
+            ],
+            "on_the_map": on_the_map,
+            "only_the_town": len(helpers) - on_the_map,
             "partner_areas": self.partner_areas(request),
             "geo_form": GeoSearchForm(self._searched(request) or None),
             "search_active": is_geo,
@@ -263,7 +254,8 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
             "search_radius": radius,
             "search_location": self._searched(request).get("location", ""),
             "aid_page": self,
-            "total_count": len(helpers_list),
+            "total_count": len(helpers) - without_position,
+            "without_position": without_position,
         }
 
         return self.render(
@@ -316,8 +308,8 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     @method_decorator(login_required)
     def contact_form_view(self, request, pk):
         from apps.mutual_aid.forms import AidRequestForm
-
-        User = get_user_model()
+        from apps.mutual_aid.services import queue_request_to_member
+        from apps.website.services_contact import within_limit
 
         if not self._is_active_member(request.user):
             raise AccessDenied(_("Active membership is required."))
@@ -326,34 +318,24 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
 
         if request.method == "POST":
             form = AidRequestForm(request.POST)
+            if form.is_valid() and not within_limit(
+                request, "aid_request_to_member", key=str(request.user.pk)
+            ):
+                form.add_error(None, _(
+                    "You have sent too many messages. Please try again in an hour."
+                ))
             if form.is_valid():
                 aid_request = form.save(commit=False)
                 aid_request.helper = helper
                 aid_request.requester_user = request.user
-                aid_request.save()
-
-                try:
-                    from apps.notifications.services import create_notification
-
-                    create_notification(
-                        notification_type="mutual_aid_request",
-                        title=lambda: _("New aid request from {name}").format(
-                            name=aid_request.requester_name
-                        ),
-                        body=lambda: _("{name} needs help: {issue}").format(
-                            name=aid_request.requester_name,
-                            issue=aid_request.get_issue_type_display(),
-                        ),
-                        url=self.url + self.reverse_subpage(
-                            "helper_detail", kwargs={"pk": helper.pk}
-                        ),
-                        recipients=User.objects.filter(pk=helper.pk),
-                        content_object=aid_request,
-                    )
-                except Exception:
-                    logger.exception("Failed to send aid request notification")
-
-                messages.success(request, _("Your help request has been sent."))
+                if queue_request_to_member(aid_request, self):
+                    messages.success(request, _("Your help request has been sent."))
+                else:
+                    messages.warning(request, _(
+                        "This member does not receive messages from the site, so nobody was "
+                        "told about your request. If the page shows a phone number, call it. "
+                        "Otherwise ask somebody else."
+                    ))
                 return HttpResponseRedirect(
                     self.url + self.reverse_subpage(
                         "helper_detail", kwargs={"pk": helper.pk}
@@ -370,6 +352,30 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
             "form": form,
             "helper": helper,
             "privacy": self._get_privacy(helper),
+            "page": self,
+        })
+
+    # ------------------------------------------------------------------
+    # Route: a request from one member to another
+    # ------------------------------------------------------------------
+
+    @path("request/<uuid:pk>/", name="aid_request")
+    @method_decorator(login_required)
+    @method_decorator(cache_control(private=True, no_store=True))
+    def aid_request_view(self, request, pk):
+        """
+        The contacts and the place of who asks. Only the two people of the request read
+        them, and the staff who can already do it in the admin: for everybody else the
+        request does not exist.
+        """
+        requests = AidRequest.objects.exclude(helper=None)
+        user = request.user
+        if not any(
+            user.has_perm(f"mutual_aid.{action}_aidrequest") for action in ("view", "change")
+        ):
+            requests = requests.filter(models.Q(helper=user) | models.Q(requester_user=user))
+        return render(request, "mutual_aid/aid_request.html", {
+            "aid_request": get_object_or_404(requests, pk=pk),
             "page": self,
         })
 
@@ -457,31 +463,12 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     @route(r"^api/helpers/$", name="helpers_api")
     @method_decorator(login_required)
     def helpers_api_view(self, request):
-        from apps.mutual_aid.geo import haversine_km, parse_coordinates
-
         if not self._is_active_member(request.user):
             return JsonResponse({"error": "Active membership required"}, status=403)
 
-        searched = self._searched(request)
-        try:
-            user_lat = self._parse_float_locale(searched.get("lat", ""))
-            user_lng = self._parse_float_locale(searched.get("lng", ""))
-        except (ValueError, TypeError):
-            user_lat = user_lng = None
-        try:
-            radius = int(searched.get("radius", str(self.default_radius_km)))
-            radius = max(5, min(500, radius))
-        except (ValueError, TypeError):
-            radius = self.default_radius_km
-
-        has_geo = user_lat is not None and user_lng is not None
-
-        helpers = helpers_today().exclude(aid_location_city="")
-
         data = []
-        for helper in helpers:
-            privacy = self._get_privacy(helper)
-
+        for helper in self._helpers(request):
+            privacy = helper.shares
             helper_data = {
                 "id": helper.pk,
                 "display_name": helper.get_visible_name(viewer=request.user),
@@ -489,18 +476,10 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
                 "radius_km": helper.aid_radius_km,
                 "notes": helper.aid_notes if privacy.show_bio_on_aid else "",
             }
-
-            if privacy.show_exact_location and helper.aid_coordinates:
-                coords = parse_coordinates(helper.aid_coordinates)
-                if coords:
-                    helper_data["lat"] = coords[0]
-                    helper_data["lon"] = coords[1]
-
-                    if has_geo:
-                        dist = haversine_km(user_lat, user_lng, coords[0], coords[1])
-                        helper_data["distance_km"] = round(dist, 1)
-                        if dist > radius:
-                            continue
+            if helper.pin:
+                helper_data["lat"], helper_data["lon"] = helper.pin
+                if helper.distance_km is not None:
+                    helper_data["distance_km"] = helper.distance_km
 
             if privacy.show_photo_on_aid and helper.photo:
                 try:
@@ -510,9 +489,6 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
                     pass
 
             data.append(helper_data)
-
-        if has_geo:
-            data.sort(key=lambda h: h.get("distance_km", 99999))
 
         return JsonResponse({"helpers": data, "total": len(data)})
 
@@ -719,8 +695,8 @@ class AidRequest(models.Model):
         verbose_name=_("Status"),
         help_text=_("For the club's own tracking: changing it does not notify the helper or the requester."),
     )
-    # Empty when the request goes to one helper. The visitor does not know whether the
-    # emails left: only the staff can read it here.
+    # Empty when the helper does not want emails. Who asks in the open form does not know
+    # whether they left: only the staff can read it here.
     emails = models.CharField(
         max_length=10,
         choices=EMAILS_CHOICES,
@@ -745,3 +721,8 @@ class AidRequest(models.Model):
         """Without personal data: the log of the admin keeps it after the deletion."""
         when = timezone.localtime(self.created_at)
         return f"{self.get_issue_type_display()}, {date_format(when, 'SHORT_DATETIME_FORMAT')}"
+
+    @property
+    def phone_link(self):
+        """The address that calls who asks. Empty if they wrote no number."""
+        return phone_link(self.requester_phone)

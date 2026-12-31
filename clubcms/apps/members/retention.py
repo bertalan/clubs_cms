@@ -120,7 +120,7 @@ def _write_to(members, club_email, today, deadline):
 
 
 def _notice_for(member, club_email):
-    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS")
+    site_name = _site_settings().resolved_site_name
     with override(get_email_language(member)):
         subject = _("Your account on %(site)s will be deleted on %(day)s") % {
             "site": site_name,

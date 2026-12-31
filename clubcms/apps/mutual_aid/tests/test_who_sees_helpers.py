@@ -6,7 +6,7 @@ import pytest
 from django.utils import timezone
 from wagtail.models import Page
 
-from apps.factories import ClubUserFactory
+from apps.factories import AidRequestFactory, ClubUserFactory
 from apps.mutual_aid.models import AidPrivacySettings, AidRequest, MutualAidPage
 from apps.mutual_aid.tests.test_areas import add_helpers
 
@@ -44,9 +44,14 @@ def helper():
 
 def addresses(page, helper):
     """Every address of the page: a new route enters these tests by itself."""
+    request = helper.aid_requests_received.first() or AidRequestFactory(
+        helper=helper, requester_name="AdaRider", location="Bergamo", requester_phone="+39 333 111222"
+    )
     return {
         route.name: page.url + page.reverse_subpage(
-            route.name, kwargs={"pk": helper.pk} if route.pattern.regex.groupindex else None
+            route.name,
+            kwargs={"pk": request.pk if route.name == "aid_request" else helper.pk}
+            if route.pattern.regex.groupindex else None,
         )
         for route in page.get_subpage_urls()
     }
@@ -67,7 +72,7 @@ def test_no_address_tells_who_is_not_a_member_about_the_helpers(client, aid_page
         ):
             assert not [secret for secret in SECRETS if secret in answer.text], name
 
-    assert not AidRequest.objects.exists()
+    assert AidRequest.objects.count() == 1, "only the one of addresses()"
 
 
 @pytest.mark.parametrize("fields", NOT_MEMBERS)

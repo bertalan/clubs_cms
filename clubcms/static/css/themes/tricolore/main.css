@@ -98,6 +98,10 @@
   --color-link: var(--color-primary-ink);
   --color-link-hover: var(--color-secondary-ink);
 
+  /* The main button is green, not the red of the second colour */
+  --color-action: var(--color-primary);
+  --color-on-action: var(--color-on-primary);
+
   --footer-bg: var(--color-text-primary);
 
   /* ── Font stacks ── */

@@ -19,7 +19,9 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext, gettext_noop, override
 from django_q.tasks import async_task
 
-from .models import STAFF_TASK, NotificationQueue, PushSubscription
+from apps.website.models.settings import club_name
+
+from .models import IMMEDIATE, NotificationQueue, PushSubscription
 from .services import (
     build_digest_html,
     create_notification,
@@ -90,7 +92,7 @@ def process_notification_queue():
         Q(scheduled_for__isnull=True) | Q(scheduled_for__lte=now),
     ).exclude(
         # The digest jobs send these
-        ~Q(notification_type=STAFF_TASK),
+        ~Q(notification_type__in=IMMEDIATE),
         channel="email",
         recipient__digest_frequency__in=["daily", "weekly"],
     ).select_related("recipient").order_by("created_at")[:200]
@@ -164,7 +166,7 @@ def send_weekly_digest(user_ids=None):
 
 def _for_digests():
     return NotificationQueue.objects.filter(channel="email", status="pending").exclude(
-        notification_type=STAFF_TASK
+        notification_type__in=IMMEDIATE
     )
 
 
@@ -238,9 +240,8 @@ def _digest_email(user, notifications, subject, connection):
     with override(get_email_language(user)):
         html_body = build_digest_html(user, notifications)
         subject = gettext(subject).format(date=date_format(timezone.localdate()))
-    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS")
     msg = EmailMultiAlternatives(
-        subject=f"[{site_name}] {subject}",
+        subject=f"[{club_name()}] {subject}",
         body="\n".join(f"- {n.title}: {n.body}" for n in notifications),
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[user.email],
