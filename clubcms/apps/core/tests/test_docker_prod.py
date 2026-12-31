@@ -217,7 +217,7 @@ def _run_entrypoint(tmp_path, failing="", command=("echo", "started"), database=
     stub = tmp_path / "python"
     stub.write_text(
         f'#!/bin/bash\necho "$*" >> "{calls}"\n'
-        f'if [ "$1" = -c ]; then {database}; fi\n'
+        f'if [ "$1 $2" = "-m clubcms.database_check" ]; then {database}; fi\n'
         f'if [ "$2" = "{failing}" ]; then echo "{failing} is broken" >&2; exit 1; fi\n'
     )
     stub.chmod(0o755)

@@ -15,13 +15,7 @@ fi
 echo "Waiting for database..."
 problem=""
 for attempt in {1..60}; do
-    if message=$(python -c "
-import os, psycopg
-try:
-    psycopg.connect(os.environ['DATABASE_URL'], connect_timeout=5).close()
-except psycopg.Error as error:
-    raise SystemExit(f'  Not yet: {error}')
-" 2>&1); then
+    if message=$(python -m clubcms.database_check 2>&1); then
         break
     fi
     # Once, and not at every attempt.
