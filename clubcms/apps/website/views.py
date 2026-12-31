@@ -26,8 +26,9 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_safe
 from django.views.generic import FormView
+from PIL.Image import DecompressionBombError
 from wagtail.images import get_image_model
-from wagtail.images.models import Filter, SourceImageIOError
+from wagtail.images.models import Filter
 from wagtail.images.utils import verify_signature
 
 from apps.core.demo import reload
@@ -261,8 +262,11 @@ def photo_version(request, signature, image_id, spec):
         return HttpResponse(status=503, headers={"Retry-After": "60", "Cache-Control": "no-store"})
     try:
         response = redirect(image.get_rendition(version).url)
-    except SourceImageIOError:
-        return HttpResponse(status=410)
+    except (OSError, DecompressionBombError) as error:
+        if getattr(error, "errno", None):
+            raise  # the disk has a problem, not the photo
+        logger.warning("Photo %s is missing or damaged: %s", image.pk, error)
+        return HttpResponse(status=410, headers={"Cache-Control": "no-store"})
     response["Cache-Control"] = "public, max-age=3600"
     return response
 

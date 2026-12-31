@@ -34,6 +34,7 @@ def check_gallery(soup):
     assert grid["data-next-label"] == "Next photo"
     assert grid["data-position-label"] == "Photo {position} of {total}"
     assert grid["data-error-label"] == "More photos could not be loaded. Try again."
+    assert grid["data-missing-label"] == "This photo cannot be shown right now."
     for link in grid.select("a[data-lightbox-src]"):
         assert link["href"] == link["data-lightbox-src"], "without the script the link still works"
         assert link["data-photo"]

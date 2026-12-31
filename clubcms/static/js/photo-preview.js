@@ -181,6 +181,7 @@ function show(link, side) {
     if (current !== link || !ui.dialog.open) return;
     ui.stage.removeAttribute('aria-busy');
     if (image.naturalWidth) ui.stage.replaceChildren(image);
+    else addElement(ui.stage, 'p', 'lightbox__missing', { role: 'alert' }).textContent = grid.dataset.missingLabel;
     prepareBeside('next', link);
     prepareBeside('previous', link);
   };
@@ -196,6 +197,7 @@ function show(link, side) {
   sketch.alt = thumbnail.alt;
   sketch.src = thumbnail.currentSrc || thumbnail.src;
   sketch.dataset.from = side || '';
+  sketch.addEventListener('error', () => sketch.remove());
   delete image.dataset.from;
   ui.stage.setAttribute('aria-busy', 'true');
   ui.stage.replaceChildren(sketch);
