@@ -253,16 +253,16 @@ def newsletter_confirm(request, pk, token):
     subscription, categories = NewsletterSubscription.from_confirmation_token(
         pk, token
     )
-    if subscription:
-        context["masked_email"] = mask_email(subscription.email)
-        if request.method == "POST":
-            subscription.confirm(categories)
+    if subscription and request.method == "POST":
+        if subscription.confirm(categories):
+            context["masked_email"] = mask_email(subscription.email)
             context["done"] = True
-        else:
-            current = list(subscription.categories.all())
-            topics = subscription.topics_after(categories)
-            context["topics"] = topics
-            context["replaced"] = current if set(current) != set(topics) else []
+    elif subscription:
+        current = list(subscription.categories.all())
+        topics = subscription.topics_after(categories)
+        context["masked_email"] = mask_email(subscription.email)
+        context["topics"] = topics
+        context["replaced"] = current if set(current) != set(topics) else []
     context |= _newsletter_urls()
     return render(request, "website/newsletter_confirm.html", context)
 

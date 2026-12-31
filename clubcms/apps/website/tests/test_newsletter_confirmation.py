@@ -3,12 +3,13 @@
 import re
 import time
 from datetime import timedelta
+from threading import Event
 
 import pytest
 from django.contrib.auth.models import Permission
 from django.contrib.messages import get_messages
 from django.core.mail import EmailMessage
-from django.db import connection
+from django.db import connection, transaction
 from django.db.migrations.loader import MigrationLoader
 from django.test import Client
 from django.urls import reverse
@@ -396,6 +397,56 @@ def test_the_daily_job_deletes_who_did_not_confirm(caplog):
     assert job.at and job.weekday is None
     assert set(NewsletterSubscription.objects.all()) == set(kept)
     assert "@example.org" not in caplog.text
+
+
+@pytest.fixture
+def late(in_threads):
+    """An address that the daily job is about to delete, visible to other connections."""
+    in_threads(lambda: pending("parallel@example.org", days_left=0))
+    yield NewsletterSubscription.objects.get(email="parallel@example.org")
+    in_threads(lambda: NewsletterSubscription.objects.all().delete())
+
+
+def test_who_confirms_while_the_job_runs_stays(late, in_threads):
+    ready = Event()
+
+    def confirm():
+        with transaction.atomic():
+            NewsletterSubscription.objects.get(pk=late.pk).confirm([])
+            ready.set()
+            time.sleep(1)  # the job starts now, and must wait for the end
+
+    def job():
+        ready.wait(10)
+        return import_string(JOBS["cleanup-newsletter-addresses"].func)()
+
+    _none, result = in_threads(confirm, job)
+
+    assert result == {"deleted": 0}
+    assert NewsletterSubscription.objects.get(pk=late.pk).receives
+
+
+def test_who_confirms_while_the_address_disappears_sees_the_page(
+    client, monkeypatch, settings
+):
+    settings.WAGTAILADMIN_BASE_URL = ""
+    subscription = pending()
+    url = subscription.get_confirmation_url()
+    read = NewsletterSubscription.from_confirmation_token
+
+    def read_and_lose(pk, token):
+        found = read(pk, token)
+        NewsletterSubscription.objects.filter(pk=pk).delete()
+        return found
+
+    monkeypatch.setattr(NewsletterSubscription, "from_confirmation_token", read_and_lose)
+
+    response = client.post(url)
+
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert "This link is not valid" in html
+    assert "Subscription confirmed" not in html
 
 
 def test_a_new_request_starts_the_30_days_again(subscribe):

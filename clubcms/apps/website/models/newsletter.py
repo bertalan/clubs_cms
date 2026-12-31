@@ -244,6 +244,11 @@ class NewsletterSubscription(models.Model):
 
     @transaction.atomic
     def confirm(self, categories):
+        """Return False if the address was deleted in the meantime."""
+        # The lock makes the daily job wait, see services_subscription.
+        rows = type(self).objects.select_for_update()
+        if rows.filter(pk=self.pk).first() is None:
+            return False
         self.categories.set(self.topics_after(categories))
         self.is_active = True
         self.unsubscribed_at = None
@@ -252,6 +257,7 @@ class NewsletterSubscription(models.Model):
         self.save(
             update_fields=["is_active", "unsubscribed_at", "confirmed_at", "confirm_by"]
         )
+        return True
 
     @classmethod
     def unsubscribe(cls, **lookup):

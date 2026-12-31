@@ -11,6 +11,7 @@ from datetime import timedelta
 from allauth.core.internal import ratelimit
 from django.conf import settings
 from django.core.mail import EmailMessage
+from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -47,17 +48,20 @@ def ask_to_confirm(request, email, categories):
     """
     if not within_limit(request, "newsletter_confirmation", key=email.lower()):
         return True
-    subscription, _created = NewsletterSubscription.objects.get_or_create(
-        email__iexact=email,
-        defaults={
-            "email": email,
-            "is_active": False,
-            "ip_address": get_client_ip(request),
-        },
-    )
-    if subscription.confirmed_at is None:
-        subscription.confirm_by = timezone.now() + timedelta(days=KEEP_DAYS)
-        subscription.save(update_fields=["confirm_by"])
+    with transaction.atomic():
+        # Locked, or the daily job could delete it before it gets the new date.
+        locked = NewsletterSubscription.objects.select_for_update()
+        subscription, _created = locked.get_or_create(
+            email__iexact=email,
+            defaults={
+                "email": email,
+                "is_active": False,
+                "ip_address": get_client_ip(request),
+            },
+        )
+        if subscription.confirmed_at is None:
+            subscription.confirm_by = timezone.now() + timedelta(days=KEEP_DAYS)
+            subscription.save(update_fields=["confirm_by"])
     return _send_link(subscription, categories)
 
 
@@ -95,11 +99,13 @@ def _send_link(subscription, categories):
 
 def delete_unconfirmed():
     """Runs every day, see apps/core/schedules.py."""
-    expired = NewsletterSubscription.objects.filter(
+    # The lock waits for who is confirming now, and then leaves that address out.
+    expired = NewsletterSubscription.objects.select_for_update().filter(
         confirmed_at=None, confirm_by__lte=timezone.now()
     )
-    count = expired.count()
-    # The outcomes of the newsletters sent to them go too, so the total is not the count.
-    expired.delete()
+    with transaction.atomic():
+        pks = [subscription.pk for subscription in expired]
+        NewsletterSubscription.objects.filter(pk__in=pks).delete()
+    count = len(pks)
     logger.info("Newsletter addresses without a confirmation deleted: %s", count)
     return {"deleted": count}
