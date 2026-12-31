@@ -2007,6 +2007,8 @@ class GalleryPage(RoutablePageMixin, Page):
         context = super().get_context(request, *args, **kwargs)
         from wagtail.images import get_image_model
 
+        from apps.website.templatetags.photo_tags import ALBUM_VERSIONS
+
         ImageModel = get_image_model()
 
         # Without a chosen collection there are no albums: falling back to Root
@@ -2038,8 +2040,10 @@ class GalleryPage(RoutablePageMixin, Page):
                 album = children.get(pk=int(album_id))
             except (ValueError, Collection.DoesNotExist):
                 raise Http404
-            all_images = ImageModel.objects.filter(collection=album).order_by(
-                "-created_at", "pk"
+            all_images = (
+                ImageModel.objects.filter(collection=album)
+                .order_by("-created_at", "pk")
+                .prefetch_renditions(*ALBUM_VERSIONS)
             )
             paginator = Paginator(all_images, 24)
             page_number = request.GET.get("page")
