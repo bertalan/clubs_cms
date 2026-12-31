@@ -268,6 +268,15 @@ def test_the_port_of_docker_compose_can_change():
     assert '- "${CLUBCMS_PORT:-8888}:8888"' in compose
 
 
+@pytest.mark.parametrize("name", [
+    "docker-compose.yml", "docker-compose.prod.yml", "scripts/apple-container.sh",
+])
+def test_the_database_has_room_for_a_restore(name):
+    # A restore takes about 6,600 locks in one transaction. With the default, 64
+    # for each of 100 connections, any other work at the same time makes it fail.
+    assert "-c max_locks_per_transaction=256" in (BASE_DIR / name).read_text()
+
+
 def test_commands_without_arguments_refuse_them(dev):
     for command in ["up", "stop", "status", "logs"]:
         result = dev(command, "web")
