@@ -30,7 +30,7 @@
 
             {% if sent %}
             <div class="page-contact__success" role="status" tabindex="-1" autofocus>
-                <p>{% trans "Your request was sent to the members who can help in the area. Who can help contacts you. We cannot promise that somebody answers." %}</p>
+                <p>{% trans "We received your request. Now it goes to the members who can help in the area, and who can help contacts you. We cannot promise that somebody answers." %}</p>
                 {% email_note as note %}{% if note %}<p>{{ note }}</p>{% endif %}
             </div>
             {% elif form %}

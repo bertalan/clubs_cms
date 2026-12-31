@@ -46,11 +46,15 @@ a phone number or an email address.
   reply, which would show the address of the member.
 - Only members with a valid membership, and staff, get the email and count as available. An
   account alone is not enough, because everybody can open one.
-- The page never shows who can help, and the email never goes back to the visitor. If no
-  email leaves, the visitor reads it on the page.
-- The request leaves at once and not through the notification queue. A member who turned off
-  "Mutual aid requests" in the notifications does not receive it, and does not count as
-  available.
+- The page never shows who can help, and the email never goes back to the visitor.
+- The page says that the request was received, and the worker sends the emails. If the page
+  sent them, the time of its answer would tell how many members are in the area. The queue
+  keeps only the number of the request.
+- The staff see in the list of the requests how the emails went: Pending, Sent, Sent only to
+  some members, or Failed. After Failed nobody tries again: the staff call who asked. Pending
+  for more than a few minutes means that the worker is not running.
+- The request does not pass through the notifications. A member who turned off "Mutual aid
+  requests" there does not receive it, and does not count as available.
 - The spam checks are the ones of the contact page, and so is the limit of five requests an
   hour for each address.
 - An area receives at most ten requests an hour from everybody together, so that nobody can
