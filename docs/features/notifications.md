@@ -80,8 +80,18 @@ Whoever subscribed before the site asked for a confirmation counts as not confir
 people get no newsletter and no request to confirm, and the site deletes their addresses 30
 days after the update. Until then the home page of the admin says to whoever manages the
 newsletter how many they are and on what day they disappear. To stay, a person subscribes
-again and confirms. The box "Subscribe to newsletter" in the account of a member subscribes
-nobody by itself, and staff can change it too, so it does not count as a confirmation.
+again and confirms. The box that members ticked in their account before this update subscribed
+nobody, so it does not count: the lists start from zero.
+
+The box "Subscribe to newsletter" in the privacy settings of the account shows whether the
+address of the account receives the newsletter, and changes it:
+
+- A verified address is subscribed at once, to the default categories if it had none. The
+  link of the sign-up already proved that it belongs to the member.
+- An address that is not verified gets the usual email with the link. The box cannot show its
+  state and cannot unsubscribe it, because it could be the address of somebody else.
+- The same box in the sign-up form sends the usual email, next to the one that verifies the
+  address.
 
 Editors write a newsletter in the admin with the
 [email blocks](../content-model.md#streamfield-blocks) and leave it as a draft, send it or

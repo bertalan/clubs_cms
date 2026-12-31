@@ -11,6 +11,7 @@ Provides forms for:
 
 from django import forms
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -19,12 +20,12 @@ from apps.core.forms_helpers import _apply_wcag_attrs
 from apps.core.mail import with_email_note
 from apps.members.signup import AdultDeclarationForm
 from apps.website import functions
-
-# The box is only a note on the account: nothing reads it when a newsletter leaves.
-NEWSLETTER_HELP = with_email_note(_(
-    "This box tells the club that you are interested, but it does not subscribe you. To "
-    "receive the newsletter, subscribe on the newsletter page and confirm your address."
-))
+from apps.website.services_subscription import (
+    has_verified_address,
+    is_subscribed,
+    not_sent,
+    subscribe_account,
+)
 
 FIELDS_OF_FUNCTIONS = {
     functions.NEWSLETTER: ["newsletter"],
@@ -74,7 +75,10 @@ try:
         )
         newsletter = forms.BooleanField(
             label=_("Subscribe to newsletter"),
-            help_text=NEWSLETTER_HELP,
+            help_text=with_email_note(_(
+                "You get an email with a link: the newsletter arrives only after you "
+                "follow it and confirm."
+            )),
             required=False,
         )
 
@@ -90,8 +94,9 @@ try:
             user.first_name = self.cleaned_data["first_name"]
             user.last_name = self.cleaned_data["last_name"]
             user.display_name = self.cleaned_data.get("display_name", "")
-            user.newsletter = self.cleaned_data.get("newsletter", False)
             user.save()
+            if self.cleaned_data.get("newsletter") and not subscribe_account(request, user):
+                messages.error(request, not_sent())
             return user
 
 except ImportError:
@@ -128,15 +133,9 @@ except ImportError:
             ),
             required=True,
         )
-        newsletter = forms.BooleanField(
-            label=_("Subscribe to newsletter"),
-            help_text=NEWSLETTER_HELP,
-            required=False,
-        )
 
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
-            _drop_fields_of_functions_off(self)
             _apply_wcag_attrs(self)
 
         class Meta:
@@ -157,7 +156,6 @@ except ImportError:
             user.first_name = self.cleaned_data["first_name"]
             user.last_name = self.cleaned_data["last_name"]
             user.display_name = self.cleaned_data.get("display_name", "")
-            user.newsletter = self.cleaned_data.get("newsletter", False)
             user.adult_declared_on = timezone.localdate()
             if commit:
                 user.save()
@@ -223,7 +221,22 @@ class ProfileForm(forms.ModelForm):
 # ---------------------------------------------------------------------------
 
 class PrivacySettingsForm(forms.ModelForm):
-    """Form for privacy and directory visibility preferences."""
+    """
+    Form for privacy and directory visibility preferences.
+
+    The newsletter is not on the account: the view reads this box and changes the
+    subscription of the address.
+    """
+
+    newsletter = forms.BooleanField(
+        required=False,
+        label=_("Subscribe to newsletter"),
+        help_text=with_email_note(_(
+            "The newsletter arrives at the address of your account. Untick the box to stop."
+        )),
+        # A page left open must not subscribe again who has left in the meantime.
+        show_hidden_initial=True,
+    )
 
     class Meta:
         model = get_user_model()
@@ -231,7 +244,6 @@ class PrivacySettingsForm(forms.ModelForm):
             "show_in_directory",
             "public_profile",
             "show_real_name_to_members",
-            "newsletter",
         ]
         # Member-facing help, kept here so the model help can address staff.
         help_texts = {
@@ -246,7 +258,6 @@ class PrivacySettingsForm(forms.ModelForm):
             "show_real_name_to_members": _(
                 "When enabled, active members can see your real first and last name."
             ),
-            "newsletter": NEWSLETTER_HELP,
         }
 
     def __init__(self, *args, **kwargs):
@@ -256,7 +267,15 @@ class PrivacySettingsForm(forms.ModelForm):
         self.fields["show_real_name_to_members"].label = _(
             "Show my real name to other members"
         )
-        self.fields["newsletter"].label = _("Subscribe to newsletter")
+        self.initial["newsletter"] = is_subscribed(self.instance)
+        if not self.instance.email:
+            del self.fields["newsletter"]
+        elif not has_verified_address(self.instance):
+            self.fields["newsletter"].help_text = with_email_note(_(
+                "Your address is not verified, so this box cannot show whether it is "
+                "subscribed. If you tick it you get an email with a link: the newsletter "
+                "arrives only after you follow it and confirm."
+            ))
         _drop_fields_of_functions_off(self)
         _apply_wcag_attrs(self)
 

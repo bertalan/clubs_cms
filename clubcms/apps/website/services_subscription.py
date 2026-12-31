@@ -8,6 +8,7 @@ the address receives nothing, and after ``KEEP_DAYS`` days the site deletes it.
 import logging
 from datetime import timedelta
 
+from allauth.account.models import EmailAddress
 from allauth.core.internal import ratelimit
 from django.conf import settings
 from django.core.mail import EmailMessage
@@ -53,20 +54,77 @@ def ask_to_confirm(request, email, categories):
     if not within_limit(request, "newsletter_confirmation", key=email.lower()):
         return True
     with transaction.atomic():
-        # Locked, or the daily job could delete it before it gets the new date.
-        locked = NewsletterSubscription.objects.select_for_update()
-        subscription, _created = locked.get_or_create(
-            email__iexact=email,
-            defaults={
-                "email": email,
-                "is_active": False,
-                "ip_address": get_client_ip(request),
-            },
-        )
+        subscription = _locked(request, email)
         if subscription.confirmed_at is None:
             subscription.confirm_by = timezone.now() + timedelta(days=KEEP_DAYS)
             subscription.save(update_fields=["confirm_by"])
     return _send_link(subscription, categories)
+
+
+def _locked(request, email):
+    """The row of an address, or a new one. The daily job cannot delete it meanwhile."""
+    subscription, _created = NewsletterSubscription.objects.select_for_update().get_or_create(
+        email__iexact=email,
+        defaults={
+            "email": email,
+            "is_active": False,
+            "ip_address": get_client_ip(request),
+        },
+    )
+    return subscription
+
+
+def next_step():
+    """What the page answers after ``ask_to_confirm``."""
+    if settings.DEMO_SITE:
+        return _(
+            "This is a demo: it sends no emails, so nobody can confirm a subscription here."
+        )
+    return _(
+        "Almost done: open the email that we send you and follow the link. Until you "
+        "confirm, you receive no newsletter. If the email does not arrive, look in the "
+        "spam folder or try again tomorrow."
+    )
+
+
+def not_sent():
+    return _(
+        "The email to confirm was not sent because of a problem on our side. Please try "
+        "again later."
+    )
+
+
+def has_verified_address(user):
+    """Only then the address certainly belongs to who is signed in."""
+    return EmailAddress.objects.filter(
+        user_id=user.pk, email__iexact=user.email, verified=True
+    ).exists()
+
+
+def is_subscribed(user):
+    """
+    What the box of the account shows. An address that is not verified counts as not
+    subscribed: it can belong to somebody else, and who is subscribed is private.
+    """
+    subscribed = NewsletterSubscription.objects.receiving().filter(email__iexact=user.email)
+    return has_verified_address(user) and subscribed.exists()
+
+
+def subscribe_account(request, user):
+    """
+    The link of the sign-up already proved a verified address: no second confirmation.
+    Return False only if the email to confirm another address did not leave.
+    """
+    if not has_verified_address(user):
+        return ask_to_confirm(request, user.email, [])
+    with transaction.atomic():
+        _locked(request, user.email).confirm([])
+    return True
+
+
+def unsubscribe_account(user):
+    if has_verified_address(user):
+        NewsletterSubscription.unsubscribe(email__iexact=user.email)
 
 
 def _send_link(subscription, categories):

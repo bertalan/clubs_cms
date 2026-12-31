@@ -944,6 +944,8 @@ class MembersAreaPage(RoutablePageMixin, Page):
             if form.is_valid():
                 form.save()
                 messages.success(request, _("Privacy settings saved."))
+                if "newsletter" in form.changed_data:
+                    self._change_newsletter(request, form.cleaned_data["newsletter"])
                 from django.shortcuts import redirect
 
                 return redirect(self.url + self.reverse_subpage("privacy"))
@@ -955,6 +957,19 @@ class MembersAreaPage(RoutablePageMixin, Page):
             template="account/privacy.html",
             context_overrides={"form": form, "page": self},
         )
+
+    @staticmethod
+    def _change_newsletter(request, wanted):
+        from django.contrib import messages
+
+        from apps.website import services_subscription as newsletter
+
+        if not wanted:
+            newsletter.unsubscribe_account(request.user)
+        elif not newsletter.subscribe_account(request, request.user):
+            messages.error(request, newsletter.not_sent())
+        elif not newsletter.is_subscribed(request.user):
+            messages.info(request, newsletter.next_step())
 
     # ------------------------------------------------------------------
     # Notification preferences
