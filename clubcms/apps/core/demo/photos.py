@@ -30,8 +30,8 @@ def read_credits() -> dict[str, dict[str, str]]:
 @cache
 def _versions() -> dict[str, dict[str, str]]:
     """
-    From each description of a photo and name of an album, in any language of the data,
-    to all its versions by language.
+    From each description of a photo, name of an album and text of the footer, in any
+    language of the data, to all its versions by language.
     """
     from apps.core.demo import data_en, data_it  # they import this module
 
@@ -41,6 +41,8 @@ def _versions() -> dict[str, dict[str, str]]:
             texts[image["key"]][language] = image["description"]
         for album in data["gallery_albums"]:
             texts[tuple(album["photos"])][language] = album["name"]
+        for key in ("footer_description", "copyright_text"):
+            texts[key][language] = data["site_settings"][key]
     return {text: versions for versions in texts.values() for text in versions.values()}
 
 
@@ -48,9 +50,9 @@ def in_current_language(text: str) -> str:
     """
     The version of ``text`` for the page that shows it.
 
-    All the languages of a site share a photo and an album, so on the site each has one text
-    only. In English when the data has no version for the page, and unchanged if somebody
-    wrote it.
+    All the languages of a site share a photo, an album and the footer, so on the site each
+    has one text only. In English when the data has no version for the page, and unchanged if
+    somebody wrote it.
     """
     versions = _versions().get(text)
     return versions.get(get_language(), versions["en"]) if versions else text

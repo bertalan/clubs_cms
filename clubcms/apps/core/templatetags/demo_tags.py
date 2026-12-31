@@ -10,7 +10,7 @@ register = template.Library()
 
 # After a text that promises an email.
 register.simple_tag(email_note, name="email_note")
-# For the name of an album.
+# For the name of an album and the texts of the footer.
 register.filter("in_current_language", in_current_language)
 
 
