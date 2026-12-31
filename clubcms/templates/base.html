@@ -226,10 +226,5 @@
 
     {% include "includes/on_click_script.html" %}
     {% block extra_js %}{% endblock %}
-
-    {# Analytics tracking code — injected just before </body> #}
-    {% if settings.website.SiteSettings.tracking_code %}
-    {{ settings.website.SiteSettings.tracking_code|safe }}
-    {% endif %}
 </body>
 </html>

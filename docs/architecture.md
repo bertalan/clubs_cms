@@ -181,13 +181,12 @@ change together.
 | OSV | Known vulnerabilities of the installed libraries. It receives their names and versions, and nothing about the site | Every week, on by default |
 | YouTube and other sites | Embedded videos and posts | After "Show the video" or "Show the content" |
 | Sites of partner clubs | Images of their events, logos | After "Show the images" |
-| The services in the tracking code of the club | Statistics | Every page, if the club has filled in that field |
 | wagtail.org | Notice of a new version of Wagtail | When a superuser opens the first page of the admin |
 
 ### What a page loads
 
-Opening a page of the site contacts no other site, unless the club turns on the captcha
-or fills in the tracking code. Scripts, styles, icons and fonts are in this repository.
+Opening a page of the site contacts no other site, unless the club turns on the captcha.
+There is no field for a tracking code, so the site needs no cookie banner. Scripts, styles, icons and fonts are in this repository.
 Their versions and licences are in [THIRD-PARTY.md](../clubcms/THIRD-PARTY.md).
 
 A map, a video or an image of another site waits in a box. The box says who will see the

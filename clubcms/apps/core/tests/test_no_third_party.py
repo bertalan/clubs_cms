@@ -316,6 +316,14 @@ def test_no_template_names_a_file_of_another_site():
     assert {name: hosts for name, hosts in files.items() if hosts} == {}
 
 
+def test_no_field_of_the_settings_puts_its_own_code_in_the_pages():
+    """A snippet pasted in the admin could load anything, for every visitor."""
+    raw = re.compile(r"\{\{[^}]*SiteSettings\.[^}]*\|\s*safe\b")
+    found = {name for name, html in project_files("*.html") if raw.search(html)}
+
+    assert found == set()
+
+
 def test_the_admin_gives_no_member_to_an_avatar_service(client, db):
     """Wagtail asks Gravatar for a picture with a hash of the email of each member."""
     client.force_login(ClubUserFactory(is_staff=True, is_superuser=True))
