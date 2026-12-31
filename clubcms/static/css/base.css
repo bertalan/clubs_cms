@@ -171,13 +171,13 @@ a {
 
 /* The very long words, such as the ones of German, break where their language wants */
 @supports (hyphenate-limit-chars: 15 5 5) {
-  :is(h1, h2, h3, h4, h5, h6, legend, .btn) {
+  :is(h1, h2, h3, h4, h5, h6, legend, label, .btn) {
     hyphens: auto;
     hyphenate-limit-chars: 15 5 5;
   }
 
   @media (max-width: 767px) {
-    :is(h1, h2, h3, h4, h5, h6, legend, .btn) {
+    :is(h1, h2, h3, h4, h5, h6, legend, label, .btn) {
       hyphenate-limit-chars: 12 4 4;
     }
   }
@@ -4553,6 +4553,7 @@ input[type="file"] {
   font-weight: 600;
   font-size: 0.875rem;
   color: var(--color-text-primary, #111);
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -4568,7 +4569,6 @@ input[type="file"] {
 
 .form-check:has(.form-help-text) label {
   flex: 1 1 0;
-  overflow-wrap: anywhere;
 }
 
 .form-check .form-help-text {
@@ -4936,9 +4936,9 @@ main form :is(input, select, textarea) {
   padding-left: 1.125rem;
   list-style: disc;
 }
-/* An address is one long word */
-.auth-card .form-check label {
-  overflow-wrap: anywhere;
+/* An email address, where a hyphen at the end of a line would seem a part of it */
+.auth-card input[type="radio"] + label {
+  hyphens: manual;
 }
 
 /* Signup CTA box on login page */

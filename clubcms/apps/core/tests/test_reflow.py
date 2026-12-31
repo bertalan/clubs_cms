@@ -183,3 +183,26 @@ def test_the_text_of_a_hero_is_in_the_middle_of_its_height(slug, name):
     # Tricolore has the text on the left, the others in the middle.
     sides = "0 auto" if slug == "tricolore" else "auto"
     assert page.property(text, "margin-inline") == sides
+
+
+BOXES = """
+<html><body><main>
+  <div class="form-group form-check"><input type="checkbox"><label>Mitgliedschaftshinweise</label></div>
+  <div class="form-group form-check"><input type="checkbox"><label>Veranstaltungen</label>
+    <button class="field-help-btn">?</button><p class="form-help-text">Help</p></div>
+  <div class="auth-card"><div class="form-group form-check">
+    <input type="radio"><label class="address">vorstand@motorradfreunde.example.org</label></div></div>
+</main></body></html>
+"""
+
+
+@every_theme
+def test_a_long_word_of_a_checkbox_is_never_cut(slug):
+    """It breaks where its language wants, and in Safari where the line ends."""
+    page = Page(slug, "light", BOXES, width=PHONE)
+
+    for label in page.soup.select("label"):
+        assert page.property(label, "overflow-wrap") == "anywhere"
+        # An address would get a hyphen that is not in it.
+        hyphens = "manual" if "address" in label.get("class", []) else "auto"
+        assert page.property(label, "hyphens") == hyphens
