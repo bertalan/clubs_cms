@@ -16,8 +16,8 @@ English is the source language. Write every string in English and mark it:
 - in a template, `{% trans "Register" %}` or `{% blocktrans %}`
 - in Python, `_("Register")`; use `gettext_lazy` for models, forms and blocks
 
-The catalogues are `clubcms/locale/<language>/LC_MESSAGES/django.po`. Leave `msgstr`
-empty in the English catalogue: Django then shows the source string.
+The catalogues are `clubcms/locale/<language>/LC_MESSAGES/django.po`. In the English
+one, `msgstr` repeats the source string.
 
 ### After you change a string
 
@@ -37,7 +37,12 @@ empty in the English catalogue: Django then shows the source string.
    ```
 
 3. Edit the Italian, German, French and Spanish catalogues. Keep the placeholders, such
-   as `%(name)s`, exactly as they are in the source.
+   as `%(name)s`, exactly as they are in the source. The English one fills itself:
+
+   ```bash
+   bash scripts/dev.sh exec sh -c 'cd locale/en/LC_MESSAGES && msgattrib --clear-fuzzy --clear-previous --empty django.po | msgen -o django.po -'
+   ```
+
 4. Compile. The `.mo` files are in the repository, so commit them with the `.po` files.
 
    ```bash
@@ -51,8 +56,8 @@ empty in the English catalogue: Django then shows the source string.
    ```
 
 The tests find broken entries, `fuzzy` marks, wrong labels on the most important buttons
-and large gaps. They pass with a few missing translations, so check the numbers from step 2
-as well. No test can tell that a guess is wrong: read each one before you remove its mark.
+and every string that is not in a catalogue or has no text there. No test can tell that a
+guess is wrong: read each one before you remove its mark.
 
 ### Dates
 
