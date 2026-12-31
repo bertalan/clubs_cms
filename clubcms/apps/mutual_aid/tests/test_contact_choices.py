@@ -113,6 +113,18 @@ def test_a_choice_shows_only_its_own_detail(client, aid_page, availability_url, 
     assert read_by(active_member(), aid_page, helper) == set()
 
 
+@pytest.mark.parametrize("choices, is_there", [([], False), (["show_photo_on_aid"], True)])
+def test_the_data_of_the_map_follow_the_choice_of_the_photo(
+    client, aid_page, availability_url, helper, choices, is_there
+):
+    save(helper, availability_url, choices)
+    client.force_login(active_member())
+
+    [shown] = client.get(f"{aid_page.url}api/helpers/").json()["helpers"]
+
+    assert ("photo_url" in shown) is is_there
+
+
 @pytest.mark.parametrize("fields", [None, *NOT_MEMBERS])
 def test_who_is_not_an_active_member_never_reads_them(aid_page, availability_url, helper, fields):
     save(helper, availability_url, EVERYTHING, aid_from_everybody="on")
