@@ -85,7 +85,10 @@ class MultiFileField(forms.FileField):
 
     def clean(self, data, initial=None):
         single_clean = super().clean
-        if data and isinstance(data[0], HeldPhoto):
+        if not data:
+            single_clean(None, initial)  # an error, if the field is required
+            result = []
+        elif isinstance(data[0], HeldPhoto):
             result = data
         elif isinstance(data, (list, tuple)):
             result = [single_clean(d, initial) for d in data]
