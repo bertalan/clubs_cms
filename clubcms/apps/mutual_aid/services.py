@@ -55,6 +55,8 @@ def _email_for(helper, aid_request, page_url, connection):
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[helper.email],
         reply_to=[aid_request.requester_email] if aid_request.requester_email else None,
+        # A holiday reply would go to the visitor and show who can help.
+        headers={"Auto-Submitted": "auto-generated", "X-Auto-Response-Suppress": "All"},
         connection=connection,
     )
 

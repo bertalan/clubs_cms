@@ -178,8 +178,16 @@ def test_the_text_of_the_visitor_adds_no_header(client, url, helper, mailoutbox,
     assert "Luca" not in mail.subject
     assert set(mail.message().keys()) == {
         "Content-Type", "Content-Transfer-Encoding", "MIME-Version", "Subject", "From",
-        "To", "Reply-To", "Date", "Message-ID",
+        "To", "Reply-To", "Date", "Message-ID", "Auto-Submitted", "X-Auto-Response-Suppress",
     }  # fmt: skip
+
+
+def test_a_holiday_reply_does_not_show_the_helper(client, url, helper, mailoutbox):
+    client.post(url, request_data())
+
+    message = mailoutbox[0].message()
+    assert message["Auto-Submitted"] == "auto-generated"
+    assert message["X-Auto-Response-Suppress"] == "All"
 
 
 def test_without_an_email_there_is_no_address_for_the_reply(client, url, helper, mailoutbox):

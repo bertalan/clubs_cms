@@ -42,7 +42,8 @@ a phone number or an email address.
 
 - Every member who offers help in that area gets an email of their own, with everything the
   person wrote. The member decides whether to answer. Who replies shows their own address:
-  the email says so.
+  the email says so. The headers of the email ask the mail programs not to send a holiday
+  reply, which would show the address of the member.
 - Only members with a valid membership, and staff, get the email and count as available. An
   account alone is not enough, because everybody can open one.
 - The page never shows who can help, and the email never goes back to the visitor. If no
