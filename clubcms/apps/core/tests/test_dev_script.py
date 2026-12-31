@@ -277,6 +277,17 @@ def test_the_database_has_room_for_a_restore(name):
     assert "-c max_locks_per_transaction=256" in (BASE_DIR / name).read_text()
 
 
+@pytest.mark.parametrize("name, option", [
+    ("docker-compose.yml", "shm_size: 256mb"),
+    ("docker-compose.prod.yml", "shm_size: 256mb"),
+    ("scripts/apple-container.sh", "--shm-size 256M"),
+])
+def test_the_database_has_enough_shared_memory(name, option):
+    # Containers get 64 MB. When they are full, PostgreSQL refuses a query with
+    # "could not resize shared memory segment".
+    assert option in (BASE_DIR / name).read_text()
+
+
 def test_commands_without_arguments_refuse_them(dev):
     for command in ["up", "stop", "status", "logs"]:
         result = dev(command, "web")

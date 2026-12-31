@@ -76,8 +76,9 @@ start_db() {
             echo "Creating database..."
             # PGDATA is a subfolder because the volume root contains lost+found.
             # A restore of the backups takes thousands of locks in one transaction.
-            # A database container made before this option keeps its own settings.
-            container run -d --name $DB --network $NETWORK \
+            # Many test databases fill the 64 MB of shared memory of a container.
+            # A database container made before these options keeps its own settings.
+            container run -d --name $DB --network $NETWORK --shm-size 256M \
                 -v $PG_VOLUME:/var/lib/postgresql/data \
                 -e PGDATA=/var/lib/postgresql/data/pgdata \
                 -e POSTGRES_DB=clubcms \

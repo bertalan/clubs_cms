@@ -75,6 +75,8 @@ services:
     image: postgres:16-alpine
     # A restore of the backups takes thousands of locks in one transaction.
     command: postgres -c max_locks_per_transaction=256
+    # Docker gives 64 MB, which large queries can fill.
+    shm_size: 256mb
     env_file:
       - .env
     environment:
