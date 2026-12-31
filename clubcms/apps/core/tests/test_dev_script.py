@@ -362,15 +362,19 @@ def test_the_scripts_never_delete_data():
 # ci.sh and the Makefile
 
 
+def is_test_run(call):
+    """Whether it is `dev.sh test`, with a container and a database of its own."""
+    return "[run] [--rm]" in call and "[--entrypoint] [pytest]" in call
+
+
 def test_ci_uses_the_running_site_and_does_not_stop_it(dev):
     for name in ["docker", "container"]:
         result = dev(script="ci.sh", DEV_ENGINE=name)
         assert result.returncode == 0, result.stdout + result.stderr
         assert "CI OK" in result.stdout
-        assert not any("[up]" in call or "[stop]" in call for call in dev.calls())
-        assert dev.calls()[-1].endswith(
-            "web] [pytest] [apps/] [-q] [-p] [no:cacheprovider] [--tb=short]"
-        )
+        assert not any("[--build]" in call or "[stop]" in call for call in dev.calls())
+        assert is_test_run(dev.calls()[-1])
+        assert dev.calls()[-1].endswith("[apps/] [-q] [-p] [no:cacheprovider] [--tb=short]")
 
 
 def test_ci_can_run_one_part(dev):
@@ -378,9 +382,11 @@ def test_ci_can_run_one_part(dev):
     result = dev("tests", "3/8", script="ci.sh", DEV_ENGINE="docker")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "CI OK" in result.stdout
-    in_web = [call for call in dev.calls() if "[exec]" in call]
-    assert in_web[-1].endswith("[pytest] [apps/] [-q] [-p] [no:cacheprovider] [--tb=short] [--group=3/8]")
-    assert not any("[ruff]" in call or "[manage.py]" in call for call in in_web)
+    assert is_test_run(dev.calls()[-1])
+    assert dev.calls()[-1].endswith(
+        "[apps/] [-q] [-p] [no:cacheprovider] [--tb=short] [--group=3/8]"
+    )
+    assert not any("[ruff]" in call or "[manage.py]" in call for call in dev.calls())
 
     result = dev("checks", script="ci.sh", DEV_ENGINE="docker")
     assert result.returncode == 0, result.stdout + result.stderr
