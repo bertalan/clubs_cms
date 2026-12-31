@@ -21,7 +21,7 @@ from django_q.tasks import async_task
 
 from apps.website.models.settings import club_name
 
-from .models import STAFF_TASK, NotificationQueue, PushSubscription
+from .models import IMMEDIATE, NotificationQueue, PushSubscription
 from .services import (
     build_digest_html,
     create_notification,
@@ -92,7 +92,7 @@ def process_notification_queue():
         Q(scheduled_for__isnull=True) | Q(scheduled_for__lte=now),
     ).exclude(
         # The digest jobs send these
-        ~Q(notification_type=STAFF_TASK),
+        ~Q(notification_type__in=IMMEDIATE),
         channel="email",
         recipient__digest_frequency__in=["daily", "weekly"],
     ).select_related("recipient").order_by("created_at")[:200]
@@ -166,7 +166,7 @@ def send_weekly_digest(user_ids=None):
 
 def _for_digests():
     return NotificationQueue.objects.filter(channel="email", status="pending").exclude(
-        notification_type=STAFF_TASK
+        notification_type__in=IMMEDIATE
     )
 
 

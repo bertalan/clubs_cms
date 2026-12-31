@@ -31,6 +31,13 @@ from wagtail.models import Page
 # the person chose for the notifications, and has no unsubscribe link.
 STAFF_TASK = "staff_task"
 
+# A member is stuck on the road and asks this person. It leaves at once too, but who does not
+# want these messages gets none.
+MEMBER_ASKS_FOR_HELP = "mutual_aid_request"
+
+# Never in a digest, and not counted by the limits that hold back the news.
+IMMEDIATE = (STAFF_TASK, MEMBER_ASKS_FOR_HELP)
+
 NOTIFICATION_TYPE_CHOICES = [
     # Content notifications
     ("news_published", _("News published")),
@@ -49,7 +56,7 @@ NOTIFICATION_TYPE_CHOICES = [
     ("partner_event_cancelled", _("Partner event cancelled")),
     # Mutual-aid
     ("aid_request", _("Aid request")),
-    ("mutual_aid_request", _("Mutual aid request")),
+    (MEMBER_ASKS_FOR_HELP, _("Mutual aid request")),
     # Event registration
     ("event_registered", _("Event registration confirmed")),
     ("payment_instructions", _("Payment instructions")),
@@ -93,7 +100,7 @@ NOTIFICATION_PREFERENCE_MAP = {
     "partner_event_comment": "partner_event_comments",
     "partner_event_cancelled": "partner_events",
     "aid_request": "aid_requests",
-    "mutual_aid_request": "aid_requests",
+    MEMBER_ASKS_FOR_HELP: "aid_requests",
     "event_registered": "event_updates",
     "payment_instructions": "event_updates",
     "payment_confirmed": "event_updates",

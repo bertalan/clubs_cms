@@ -8,6 +8,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.core.antispam import AntispamMixin
 from apps.core.forms_helpers import _apply_wcag_attrs
+from apps.core.phones import validate_phone
 from apps.mutual_aid.areas import OTHER_AREAS
 from apps.mutual_aid.models import AidPrivacySettings, AidRequest
 from apps.website.captcha import CaptchaMixin
@@ -32,11 +33,18 @@ class AidRequestForm(forms.ModelForm):
             "location",
             "urgency",
         ]
+        field_classes = {
+            "requester_name": SingleLineField,
+            "requester_phone": SingleLineField,
+            "location": SingleLineField,
+            "description": MessageField,
+        }
         widgets = {
             "requester_name": forms.TextInput(attrs={
                 "placeholder": _("Your name"),
             }),
             "requester_phone": forms.TextInput(attrs={
+                "type": "tel",
                 "placeholder": _("Phone number"),
             }),
             "requester_email": forms.EmailInput(attrs={
@@ -62,7 +70,20 @@ class AidRequestForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["requester_phone"].validators.append(validate_phone)
         _apply_wcag_attrs(self)
+
+    def clean(self):
+        phone, email = (
+            self.cleaned_data.get(name) or self.has_error(name)
+            for name in ("requester_phone", "requester_email")
+        )
+        if not (phone or email):
+            self.add_error(
+                "requester_phone",
+                _("Write a phone number or an email address, so that somebody can answer you."),
+            )
+        return super().clean()
 
     def clean_description(self):
         description = self.cleaned_data.get("description", "")
@@ -124,18 +145,6 @@ class OpenAidRequestForm(CaptchaMixin, AntispamMixin, AidRequestForm):
     def clean_area(self):
         area = self.cleaned_data["area"]
         return OTHER_AREAS if area == self.OTHER else area
-
-    def clean(self):
-        phone, email = (
-            self.cleaned_data.get(name) or self.has_error(name)
-            for name in ("requester_phone", "requester_email")
-        )
-        if not (phone or email):
-            self.add_error(
-                "requester_phone",
-                _("Write a phone number or an email address, so that somebody can answer you."),
-            )
-        return super().clean()
 
 
 class AidPrivacyForm(forms.ModelForm):

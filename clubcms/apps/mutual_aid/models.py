@@ -5,14 +5,12 @@ Includes the Wagtail page model (MutualAidPage) with RoutablePageMixin,
 privacy settings and aid requests.
 """
 
-import logging
 import math
 import re
 import uuid
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import NON_FIELD_ERRORS
 from django.db import models
@@ -22,17 +20,17 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
+from django.views.decorators.cache import cache_control
 
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel
-from wagtail.contrib.routable_page.models import RoutablePageMixin, route
+from wagtail.contrib.routable_page.models import RoutablePageMixin, path, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
 from apps.core.exceptions import AccessDenied
+from apps.core.phones import phone_link
 from apps.mutual_aid.areas import describe, helpers_today
 from apps.website.functions import FEDERATION, MUTUAL_AID, FunctionPageMixin, is_on
-
-logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -316,8 +314,8 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     @method_decorator(login_required)
     def contact_form_view(self, request, pk):
         from apps.mutual_aid.forms import AidRequestForm
-
-        User = get_user_model()
+        from apps.mutual_aid.services import queue_request_to_member
+        from apps.website.services_contact import within_limit
 
         if not self._is_active_member(request.user):
             raise AccessDenied(_("Active membership is required."))
@@ -326,34 +324,24 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
 
         if request.method == "POST":
             form = AidRequestForm(request.POST)
+            if form.is_valid() and not within_limit(
+                request, "aid_request_to_member", key=str(request.user.pk)
+            ):
+                form.add_error(None, _(
+                    "You have sent too many messages. Please try again in an hour."
+                ))
             if form.is_valid():
                 aid_request = form.save(commit=False)
                 aid_request.helper = helper
                 aid_request.requester_user = request.user
-                aid_request.save()
-
-                try:
-                    from apps.notifications.services import create_notification
-
-                    create_notification(
-                        notification_type="mutual_aid_request",
-                        title=lambda: _("New aid request from {name}").format(
-                            name=aid_request.requester_name
-                        ),
-                        body=lambda: _("{name} needs help: {issue}").format(
-                            name=aid_request.requester_name,
-                            issue=aid_request.get_issue_type_display(),
-                        ),
-                        url=self.url + self.reverse_subpage(
-                            "helper_detail", kwargs={"pk": helper.pk}
-                        ),
-                        recipients=User.objects.filter(pk=helper.pk),
-                        content_object=aid_request,
-                    )
-                except Exception:
-                    logger.exception("Failed to send aid request notification")
-
-                messages.success(request, _("Your help request has been sent."))
+                if queue_request_to_member(aid_request, self):
+                    messages.success(request, _("Your help request has been sent."))
+                else:
+                    messages.warning(request, _(
+                        "This member does not receive messages from the site, so nobody was "
+                        "told about your request. If the page shows a phone number, call it. "
+                        "Otherwise ask somebody else."
+                    ))
                 return HttpResponseRedirect(
                     self.url + self.reverse_subpage(
                         "helper_detail", kwargs={"pk": helper.pk}
@@ -370,6 +358,30 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
             "form": form,
             "helper": helper,
             "privacy": self._get_privacy(helper),
+            "page": self,
+        })
+
+    # ------------------------------------------------------------------
+    # Route: a request from one member to another
+    # ------------------------------------------------------------------
+
+    @path("request/<uuid:pk>/", name="aid_request")
+    @method_decorator(login_required)
+    @method_decorator(cache_control(private=True, no_store=True))
+    def aid_request_view(self, request, pk):
+        """
+        The contacts and the place of who asks. Only the two people of the request read
+        them, and the staff who can already do it in the admin: for everybody else the
+        request does not exist.
+        """
+        requests = AidRequest.objects.exclude(helper=None)
+        user = request.user
+        if not any(
+            user.has_perm(f"mutual_aid.{action}_aidrequest") for action in ("view", "change")
+        ):
+            requests = requests.filter(models.Q(helper=user) | models.Q(requester_user=user))
+        return render(request, "mutual_aid/aid_request.html", {
+            "aid_request": get_object_or_404(requests, pk=pk),
             "page": self,
         })
 
@@ -719,8 +731,8 @@ class AidRequest(models.Model):
         verbose_name=_("Status"),
         help_text=_("For the club's own tracking: changing it does not notify the helper or the requester."),
     )
-    # Empty when the request goes to one helper. The visitor does not know whether the
-    # emails left: only the staff can read it here.
+    # Empty when the helper does not want emails. Who asks in the open form does not know
+    # whether they left: only the staff can read it here.
     emails = models.CharField(
         max_length=10,
         choices=EMAILS_CHOICES,
@@ -745,3 +757,8 @@ class AidRequest(models.Model):
         """Without personal data: the log of the admin keeps it after the deletion."""
         when = timezone.localtime(self.created_at)
         return f"{self.get_issue_type_display()}, {date_format(when, 'SHORT_DATETIME_FORMAT')}"
+
+    @property
+    def phone_link(self):
+        """The address that calls who asks. Empty if they wrote no number."""
+        return phone_link(self.requester_phone)

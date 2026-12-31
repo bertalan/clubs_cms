@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{# One request from a member to a helper. The view decides who reads it. #}
+{% load i18n wagtailroutablepage_tags website_tags %}
+
+{% block body_class %}page-helper-detail{% endblock %}
+
+{% block title %}{% trans "Request for help on the road" %} | {% trans "Mutual Aid" %}{% endblock %}
+
+{% block content %}
+{% trans "Request for help on the road" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
+<div class="helper-detail">
+    <div class="helper-detail__profile">
+        <div class="helper-detail__header">
+            <div>
+                <h1>{{ here }}</h1>
+                <div class="helper-detail__meta">
+                    <time datetime="{{ aid_request.created_at|date:'c' }}">{{ aid_request.created_at|date:"SHORT_DATETIME_FORMAT" }}</time>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if request.user != aid_request.requester_user %}
+    <div class="helper-detail__quick-actions">
+        <h2>{{ aid_request.requester_name }}</h2>
+        {% if aid_request.phone_link %}
+        <a href="{{ aid_request.phone_link }}" class="helper-detail__call-btn helper-detail__call-btn--primary">
+            <span aria-hidden="true">&#9742;</span> {% trans "Call" %} {{ aid_request.requester_phone }}
+        </a>
+        {% endif %}
+        {% if aid_request.requester_email %}
+        <a href="mailto:{{ aid_request.requester_email }}" class="btn btn-outline">{% trans "Write an email" %}</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="helper-detail__info-section">
+        <h2>{% trans "Details" %}</h2>
+        <div class="helper-detail__info-row">
+            <span class="helper-detail__info-label">{% trans "Issue type" %}</span>
+            <span class="helper-detail__info-value">{{ aid_request.get_issue_type_display }}</span>
+        </div>
+        <div class="helper-detail__info-row">
+            <span class="helper-detail__info-label">{% trans "Urgency" %}</span>
+            <span class="helper-detail__info-value">{{ aid_request.get_urgency_display }}</span>
+        </div>
+        {% if aid_request.location %}
+        <div class="helper-detail__info-row">
+            <span class="helper-detail__info-label">{% trans "Location" %}</span>
+            <span class="helper-detail__info-value">{{ aid_request.location }}</span>
+        </div>
+        {% endif %}
+        <div class="helper-detail__info-row">
+            <span class="helper-detail__info-label">{% trans "Name" %}</span>
+            <span class="helper-detail__info-value">{{ aid_request.requester_name }}</span>
+        </div>
+        {% if aid_request.requester_phone %}
+        <div class="helper-detail__info-row">
+            <span class="helper-detail__info-label">{% trans "Phone" %}</span>
+            <span class="helper-detail__info-value">{% if aid_request.phone_link %}<a href="{{ aid_request.phone_link }}">{{ aid_request.requester_phone }}</a>{% else %}{{ aid_request.requester_phone }}{% endif %}</span>
+        </div>
+        {% endif %}
+        {% if aid_request.requester_email %}
+        <div class="helper-detail__info-row">
+            <span class="helper-detail__info-label">{% trans "Email" %}</span>
+            <span class="helper-detail__info-value"><a href="mailto:{{ aid_request.requester_email }}">{{ aid_request.requester_email }}</a></span>
+        </div>
+        {% endif %}
+        <div class="helper-detail__info-row">
+            <span class="helper-detail__info-label">{% trans "Helper" %}</span>
+            <span class="helper-detail__info-value">{{ aid_request.helper|visible_name:request.user }}</span>
+        </div>
+    </div>
+
+    <div class="helper-detail__info-section">
+        <h2>{% trans "Description" %}</h2>
+        {{ aid_request.description|linebreaks }}
+    </div>
+
+    <div class="helper-detail__actions">
+        <a href="{% routablepageurl page 'map_view' %}" class="btn btn-outline">
+            {% trans "Back to map" %}
+        </a>
+    </div>
+</div>
+{% endblock %}

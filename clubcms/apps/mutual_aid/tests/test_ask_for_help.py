@@ -179,7 +179,14 @@ def test_the_email_is_in_the_language_of_the_helper(client, url, helper, add_tra
     assert worker_emails()[0].subject.startswith("Aiuto: ")
 
 
-@pytest.mark.parametrize("field", ["requester_name", "requester_phone", "location"])
+def test_a_phone_with_other_text_is_refused(client, url, helper):
+    client.post(url, request_data(requester_phone="+39 333 1234567\r\nBcc: other@example.net"))
+
+    assert not worker_emails()
+    assert not AidRequest.objects.exists()
+
+
+@pytest.mark.parametrize("field", ["requester_name", "location"])
 def test_the_text_of_the_visitor_adds_no_header(client, url, helper, field):
     client.post(url, request_data(**{field: "Luca\r\nBcc: other@example.net"}))
 

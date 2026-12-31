@@ -22,6 +22,7 @@ from wagtail.models import Locale, Page, Site
 
 from apps.events.models import EventRegistration
 from apps.federation.models import ExternalEvent, FederatedClub
+from apps.mutual_aid.models import AidRequest
 from apps.website.models.contact import ContactMessage
 from apps.website.models.newsletter import NewsletterSubscription, SentNewsletter
 from apps.website.models.pages import ContactPage, EventDetailPage, PrivacyPage
@@ -313,6 +314,15 @@ class ContactMessageFactory(factory.django.DjangoModelFactory):
     email = "ada@example.org"
     subject = "Sunday ride"
     message = "Can I join you?"
+
+
+class AidRequestFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = AidRequest
+
+    requester_name = "Luca Bianchi"
+    issue_type = "flat_tire"
+    description = "The rear tire has a hole."
 
 
 # ---------------------------------------------------------------------------

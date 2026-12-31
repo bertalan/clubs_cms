@@ -27,6 +27,7 @@ from django.utils.translation import override
 from apps.website.models.settings import club_name
 
 from .models import (
+    IMMEDIATE,
     NOTIFICATION_PREFERENCE_MAP,
     STAFF_TASK,
     NotificationQueue,
@@ -79,14 +80,14 @@ def check_user_preference(user, notification_type, channel):
 
 
 def _email_count_today(user):
-    """Emails sent to *user* in the current day, without the tasks for staff."""
+    """Emails sent to *user* in the current day, without those that cannot wait."""
     today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
     return NotificationQueue.objects.filter(
         recipient=user,
         channel="email",
         status="sent",
         sent_at__gte=today_start,
-    ).exclude(notification_type=STAFF_TASK).count()
+    ).exclude(notification_type__in=IMMEDIATE).count()
 
 
 def _push_count_last_hour(user):
@@ -190,7 +191,7 @@ def create_notification(
     for user in recipients:
         # Determine effective scheduling based on digest preference
         effective_scheduled = scheduled_for
-        if effective_scheduled is None and notification_type != STAFF_TASK:
+        if effective_scheduled is None and notification_type not in IMMEDIATE:
             digest = getattr(user, "digest_frequency", "immediate")
             if digest == "daily":
                 # Schedule for next digest window (processed by daily digest task)
@@ -336,14 +337,14 @@ def send_email_notification(notification):
     """
     Send a single email notification.
 
-    Respects the rate limit of 5 emails per user per day, except for the tasks of staff.
+    Respects the rate limit of 5 emails per user per day, except for what cannot wait.
     On success sets ``status='sent'``; on failure sets ``status='failed'``.
     """
     user = notification.recipient
 
     # Rate limit: max 5 emails/day
-    is_task = notification.notification_type == STAFF_TASK
-    if not is_task and _email_count_today(user) >= 5:
+    can_wait = notification.notification_type not in IMMEDIATE
+    if can_wait and _email_count_today(user) >= 5:
         notification.status = "skipped"
         notification.error_message = "Rate limit: max 5 emails/day exceeded"
         notification.save(update_fields=["status", "error_message"])
@@ -398,7 +399,7 @@ def send_push_notification(notification):
     """
     Send a Web Push notification via pywebpush.
 
-    Respects the rate limit of 3 pushes per user per hour.
+    Respects the rate limit of 3 pushes per user per hour, except for what cannot wait.
     """
     # A visitor can register any address, and nothing leaves a demo site.
     if settings.DEMO_SITE:
@@ -410,7 +411,8 @@ def send_push_notification(notification):
     user = notification.recipient
 
     # Rate limit: max 3 push/hour
-    if _push_count_last_hour(user) >= 3:
+    can_wait = notification.notification_type not in IMMEDIATE
+    if can_wait and _push_count_last_hour(user) >= 3:
         notification.status = "skipped"
         notification.error_message = "Rate limit: max 3 push/hour exceeded"
         notification.save(update_fields=["status", "error_message"])
