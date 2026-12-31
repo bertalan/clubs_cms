@@ -54,8 +54,9 @@ def alone():
 
 def _clear_leftovers():
     """What a killed run left on this server, where nothing is encrypted."""
-    for left in backups_folder().glob("work-*"):
-        shutil.rmtree(left, ignore_errors=True)
+    with disk_errors():
+        for left in backups_folder().glob("work-*"):
+            shutil.rmtree(left, ignore_errors=True)
     for folder in places.folders_of_this_server():
         folder.clean()
 

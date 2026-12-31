@@ -113,9 +113,10 @@ class LocalFolder(Destination):
 
     def clean(self):
         """Remove what a run that was killed left behind. Only while nobody else writes."""
-        for path in self.folder.rglob(f"*{PARTIAL}"):
-            with suppress(OSError):
-                path.unlink()
+        with disk_errors():
+            for path in self.folder.rglob(f"*{PARTIAL}"):
+                with suppress(OSError):
+                    path.unlink()
 
     def room(self):
         return room(self._disk(), self.reserve)
