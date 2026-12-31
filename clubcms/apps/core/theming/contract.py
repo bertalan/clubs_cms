@@ -51,7 +51,7 @@ SAMPLE_SCHEMES = {
         {
             "primary": "#1E293B",
             "secondary": "#F59E0B",
-            "accent": "#8B5CF6",
+            "accent": "#8453ED",
             "surface": "#0F172A",
             "surface_alt": "#1E293B",
             "text_primary": "#F1F5F9",

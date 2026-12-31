@@ -52,7 +52,7 @@ class ColorScheme(models.Model):
         max_length=7, default="#F59E0B", verbose_name=_("Secondary colour"),
     )
     accent = models.CharField(
-        max_length=7, default="#8B5CF6", verbose_name=_("Accent colour"),
+        max_length=7, default="#8453ED", verbose_name=_("Accent colour"),
     )
     surface = models.CharField(
         max_length=7, default="#F8FAFC", verbose_name=_("Surface colour"),

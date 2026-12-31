@@ -99,7 +99,7 @@ class ColorSchemeFactory(factory.django.DjangoModelFactory):
     name = factory.Sequence(lambda n: f"Scheme {n}")
     primary = "#0F172A"
     secondary = "#F59E0B"
-    accent = "#8B5CF6"
+    accent = "#8453ED"
     surface = "#F8FAFC"
     surface_alt = "#FFFFFF"
     text_primary = "#111111"
