@@ -9,9 +9,11 @@ import allauth.mfa.admin  # noqa: F401  (registers Authenticator, removed below)
 from allauth.mfa.models import Authenticator
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
+from wagtail.admin.forms import WagtailAdminModelForm
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel, TabbedInterface, ObjectList
 from wagtail.admin.viewsets.model import ModelViewSet
 
+from apps.core.forms_helpers import SaveOwnFieldsMixin
 from apps.members.models import ClubUser, MembershipRequest
 from apps.members.panels import (
     CardActionsPanel,
@@ -147,6 +149,10 @@ class ClubUserViewSet(ModelViewSet):
 clubuser_viewset = ClubUserViewSet("clubusers")
 
 
+class MembershipRequestForm(SaveOwnFieldsMixin, WagtailAdminModelForm):
+    """Writes only the response: a colleague may decide while this one writes it."""
+
+
 class MembershipRequestViewSet(ModelViewSet):
     """
     Wagtail ModelViewSet for managing membership requests.
@@ -184,24 +190,27 @@ class MembershipRequestViewSet(ModelViewSet):
     ]
     ordering = ["-created_at"]
 
-    panels = [
-        RequestActionsPanel(),
-        MultiFieldPanel(
-            [
-                FieldPanel("notes", read_only=True),
-                FieldPanel("admin_notes"),
-            ],
-            heading=_("Notes"),
-        ),
-        MultiFieldPanel(
-            [
-                FieldPanel("created_at", read_only=True),
-                FieldPanel("processed_at", read_only=True),
-                FieldPanel("processed_by", read_only=True),
-            ],
-            heading=_("Processing info"),
-        ),
-    ]
+    edit_handler = ObjectList(
+        [
+            RequestActionsPanel(),
+            MultiFieldPanel(
+                [
+                    FieldPanel("notes", read_only=True),
+                    FieldPanel("admin_notes"),
+                ],
+                heading=_("Notes"),
+            ),
+            MultiFieldPanel(
+                [
+                    FieldPanel("created_at", read_only=True),
+                    FieldPanel("processed_at", read_only=True),
+                    FieldPanel("processed_by", read_only=True),
+                ],
+                heading=_("Processing info"),
+            ),
+        ],
+        base_form_class=MembershipRequestForm,
+    )
 
 
 membership_request_viewset = MembershipRequestViewSet("membership_requests")

@@ -17,7 +17,7 @@ from django.utils import timezone
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
-from apps.core.forms_helpers import _apply_wcag_attrs
+from apps.core.forms_helpers import SaveOwnFieldsMixin, _apply_wcag_attrs
 from apps.core.mail import with_email_note
 from apps.members.signup import AdultDeclarationForm
 from apps.website import functions
@@ -167,7 +167,7 @@ except ImportError:
 # 2. Profile Form
 # ---------------------------------------------------------------------------
 
-class ProfileForm(forms.ModelForm):
+class ProfileForm(SaveOwnFieldsMixin, forms.ModelForm):
     """Form for editing personal data and address fields."""
 
     class Meta:
@@ -219,7 +219,7 @@ class ProfileForm(forms.ModelForm):
 # 3. Privacy Settings Form
 # ---------------------------------------------------------------------------
 
-class PrivacySettingsForm(forms.ModelForm):
+class PrivacySettingsForm(SaveOwnFieldsMixin, forms.ModelForm):
     """
     Form for privacy and directory visibility preferences.
 
@@ -354,8 +354,11 @@ class NotificationPreferencesForm(forms.ModelForm):
 # 5. Aid Availability Form
 # ---------------------------------------------------------------------------
 
-class AidAvailabilityForm(forms.ModelForm):
+class AidAvailabilityForm(SaveOwnFieldsMixin, forms.ModelForm):
     """Form for mutual-aid availability settings."""
+
+    # ``accept_open_requests()`` writes them from the box ``aid_from_everybody``
+    other_columns = ("aid_open_since", "aid_question_due")
 
     aid_from_everybody = forms.BooleanField(
         required=False,
