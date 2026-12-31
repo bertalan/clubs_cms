@@ -24,6 +24,7 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
+from apps.core.exceptions import AccessDenied
 from apps.core.secret_field import SecretField
 from apps.core.seo import dump_json_ld
 from apps.federation.utils import generate_public_key, generate_secret_key, web_address
@@ -695,9 +696,7 @@ class FederationInfoPage(FunctionPageMixin, RoutablePageMixin, Page):
             ))
 
         if not _is_active_member(request.user):
-            return HttpResponseForbidden(
-                _("Access denied. Active membership is required.")
-            )
+            raise AccessDenied(_("Active membership is required."))
 
         event = self._get_event(club_code, event_id)
 
@@ -735,9 +734,7 @@ class FederationInfoPage(FunctionPageMixin, RoutablePageMixin, Page):
             return HttpResponseRedirect(detail_url)
 
         if not _is_active_member(request.user):
-            return HttpResponseForbidden(
-                _("Access denied. Active membership is required.")
-            )
+            raise AccessDenied(_("Active membership is required."))
 
         event = self._get_event(club_code, event_id)
 

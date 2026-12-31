@@ -293,6 +293,25 @@ def test_the_footer_leads_to_the_credits(fixtures, client):
         assert f'href="{url}"' in footer
 
 
+@pytest.mark.parametrize("first, second", [("en", "it"), ("it", "en")])
+def test_the_footer_speaks_the_language_of_the_page(fixtures, client, first, second):
+    """The languages share one footer, with the texts of the first load."""
+    load_demo("--primary", "--flush", "--apply", lang=first)
+    load_demo("--apply", lang=second)
+
+    for language, data in LANGUAGES.items():
+        texts = data["site_settings"]
+        [home] = HomePage.objects.filter(locale__language_code=language)
+        footer = BeautifulSoup(client.get(home.url).content, "html.parser").footer
+        about = footer.select_one(".site-footer__about").decode_contents()
+        assert about.strip() == texts["footer_description"]
+        assert texts["copyright_text"] in footer.select_one(".site-footer__bottom").get_text()
+
+    Footer.objects.update(description="<p>Written by the club</p>", copyright_text="Ours")
+    footer = client.get(home.url).content.decode().split('<footer class="site-footer">')[1]
+    assert "<p>Written by the club</p>" in footer and "Ours" in footer
+
+
 def test_a_load_without_flush_brings_the_credits_to_an_older_site(fixtures, client):
     load_both()
     TransparencyPage.objects.get(slug="photo-credits").delete()

@@ -1,4 +1,4 @@
-{% load i18n wagtailcore_tags wagtailimages_tags wagtailsettings_tags seo_tags theme_tags website_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailimages_tags wagtailsettings_tags seo_tags theme_tags website_tags %}
 
 {% with footer=settings.website.SiteSettings.footer %}
 {% with site=settings.website.SiteSettings %}
@@ -10,7 +10,7 @@
             <div class="site-footer__col">
                 <h3 class="site-footer__heading">{{ site.site_name }}</h3>
                 {% if footer.description %}
-                    <div class="site-footer__about">{{ footer.description|richtext }}</div>
+                    <div class="site-footer__about">{{ footer.description|in_current_language|richtext }}</div>
                 {% elif site.tagline %}
                     <p class="site-footer__about">{{ site.tagline }}</p>
                 {% endif %}
@@ -152,7 +152,7 @@
         <div class="site-footer__bottom">
             <p>
                 {% if footer.copyright_text %}
-                    {{ footer.copyright_text }}
+                    {{ footer.copyright_text|in_current_language }}
                 {% else %}
                     &copy; {% now "Y" %} {{ site.site_name }}. {% trans "All rights reserved." %}
                 {% endif %}

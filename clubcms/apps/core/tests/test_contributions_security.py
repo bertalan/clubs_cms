@@ -89,7 +89,7 @@ def test_only_active_members_submit(client, contributions, inactive_user, path, 
     response = getattr(client, method)(f"{contributions.url}submit/{path}")
 
     assert response.status_code == 403
-    assert "Access denied. Active membership is required." in response.content.decode()
+    assert "Active membership is required." in response.content.decode()
 
 
 def test_expired_member_creates_nothing(client, contributions, active_member):

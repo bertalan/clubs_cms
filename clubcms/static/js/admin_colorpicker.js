@@ -1,6 +1,9 @@
 (function () {
   "use strict";
 
+  /* Texts in the language of the panel */
+  const messages = document.currentScript.dataset;
+
   const COLOR_HINTS = [
     "color",
     "colour",
@@ -88,7 +91,7 @@
     const picker = document.createElement("input");
     picker.type = "color";
     picker.className = "admin-colorpicker-input";
-    picker.setAttribute("aria-label", "Color picker");
+    picker.setAttribute("aria-label", messages.msgLabel);
 
     const initial = normalizeHex(input.value) || "#000000";
     picker.value = initial;

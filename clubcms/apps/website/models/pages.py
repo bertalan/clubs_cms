@@ -40,6 +40,7 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 # StreamField block imports from apps.website.blocks (created by AG-3)
 # ---------------------------------------------------------------------------
 from apps.core.demo import automatic
+from apps.core.exceptions import AccessDenied
 from apps.core.mail import with_email_note
 from apps.core.page_access import visible_pages
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
@@ -2072,7 +2073,6 @@ class GalleryPage(RoutablePageMixin, Page):
         import logging
 
         from django.contrib.auth.decorators import login_required
-        from django.http import HttpResponseForbidden
 
         from apps.core.held_photos import delete_used
         from apps.members.decorators import active_member_required
@@ -2087,14 +2087,11 @@ class GalleryPage(RoutablePageMixin, Page):
             return redirect(f"{login_url}?next={request.path}")
 
         if not getattr(request.user, "is_active_member", False):
-            return HttpResponseForbidden(
-                _("Access denied. Active membership is required.")
-            )
+            raise AccessDenied(_("Active membership is required."))
 
         if not request.user.can_upload:
-            return HttpResponseForbidden(
-                _("Access denied. Your membership does not include "
-                  "gallery upload privileges.")
+            raise AccessDenied(
+                _("Your membership does not include gallery upload privileges.")
             )
 
         if request.method == "POST":
@@ -2246,7 +2243,6 @@ class GalleryPage(RoutablePageMixin, Page):
 
     @route(r"^moderation/$", name="moderation_queue")
     def moderation_queue_view(self, request):
-        from django.http import HttpResponseForbidden
         from django.shortcuts import redirect, render
 
         from apps.members import two_step
@@ -2259,9 +2255,7 @@ class GalleryPage(RoutablePageMixin, Page):
             return redirect(f"{login_url}?next={request.path}")
 
         if not request.user.is_staff:
-            return HttpResponseForbidden(
-                _("Access denied. Staff only.")
-            )
+            raise AccessDenied(_("Staff only."))
         missing = two_step.redirect_to_missing_step(request, then=request.get_full_path())
         if missing:
             return missing
@@ -2296,14 +2290,14 @@ class GalleryPage(RoutablePageMixin, Page):
 
     @route(r"^moderation/approve/(?P<pk>\d+)/$", name="approve_photo")
     def approve_photo_view(self, request, pk):
-        from django.http import HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
+        from django.http import HttpResponseNotAllowed, JsonResponse
         from django.shortcuts import get_object_or_404
 
         from apps.members import two_step
         from apps.website.models.uploads import PhotoUpload
 
         if not request.user.is_authenticated or not request.user.is_staff:
-            return HttpResponseForbidden(_("Access denied."))
+            raise AccessDenied(_("Staff only."))
 
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
@@ -2361,14 +2355,14 @@ class GalleryPage(RoutablePageMixin, Page):
 
     @route(r"^moderation/reject/(?P<pk>\d+)/$", name="reject_photo")
     def reject_photo_view(self, request, pk):
-        from django.http import HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
+        from django.http import HttpResponseNotAllowed, JsonResponse
         from django.shortcuts import get_object_or_404
 
         from apps.members import two_step
         from apps.website.models.uploads import PhotoUpload
 
         if not request.user.is_authenticated or not request.user.is_staff:
-            return HttpResponseForbidden(_("Access denied."))
+            raise AccessDenied(_("Staff only."))
 
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])

@@ -32,6 +32,9 @@ from apps.members.password_views import (
     page_password,
 )
 
+handler403 = "apps.core.views_errors.permission_denied"
+handler404 = "apps.core.views_errors.page_not_found"
+handler429 = "apps.core.views_errors.too_many_requests"
 handler500 = "apps.core.views_errors.server_error"
 
 # Non-i18n URLs (admin, API, documents - no language prefix)
