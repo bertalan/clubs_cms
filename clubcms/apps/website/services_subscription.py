@@ -71,6 +71,7 @@ def _send_link(subscription, categories):
             {
                 "site_name": site_name,
                 "confirm_url": subscription.get_confirmation_url(categories),
+                "topics": ", ".join(category.name for category in categories),
                 "days": KEEP_DAYS,
             },
         ),

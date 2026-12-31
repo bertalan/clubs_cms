@@ -193,6 +193,33 @@ def test_the_topics_count_only_after_the_confirmation(client, subscribe, mailout
     assert list(subscription.categories.all()) == [events]
 
 
+def test_who_confirms_knows_which_topics_change(client, subscribe, mailoutbox):
+    """A stranger can choose the topics in the form, the owner of the address decides."""
+    news, events, rides = (
+        NewsletterCategory.objects.create(name=name, slug=name)
+        for name in ("Club news", "Events", "Rides & more")
+    )
+    subscription = NewsletterSubscriptionFactory(email=ADDRESS)
+    subscription.categories.set([news])
+
+    subscribe(categories=[events.pk, rides.pk])
+    subscribe()
+
+    chosen, without_a_choice = mailoutbox
+    assert "Topics: Events, Rides & more" in chosen.body
+    assert "Topics" not in without_a_choice.body
+    # The page can tell more than the email: only the owner of the address opens it.
+    html = client.get(link_in(chosen)).content.decode()
+    assert "Topics: Events, Rides &amp; more" in html
+    assert "They replace the ones you have now: Club news" in html
+    html = client.get(link_in(without_a_choice)).content.decode()
+    assert "Topics: Club news" in html
+    assert "They replace" not in html
+
+    client.post(link_in(without_a_choice))
+    assert list(subscription.categories.all()) == [news]
+
+
 def test_without_a_choice_a_new_subscriber_gets_the_default_topics(
     client, subscribe, mailoutbox
 ):

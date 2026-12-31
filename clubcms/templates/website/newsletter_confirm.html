@@ -28,6 +28,10 @@
             <p>{% blocktrans with email=masked_email trimmed %}
                 Do you want to receive our newsletter at <strong>{{ email }}</strong>?
             {% endblocktrans %}</p>
+            {% if topics %}
+            <p>{% trans "Topics" %}: {{ topics|join:", " }}{% if replaced %}<br>
+                {% trans "They replace the ones you have now" %}: {{ replaced|join:", " }}{% endif %}</p>
+            {% endif %}
             <form method="post" class="page-unsubscribe__form">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-primary page-unsubscribe__btn">

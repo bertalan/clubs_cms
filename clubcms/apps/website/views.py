@@ -258,6 +258,11 @@ def newsletter_confirm(request, pk, token):
         if request.method == "POST":
             subscription.confirm(categories)
             context["done"] = True
+        else:
+            current = list(subscription.categories.all())
+            topics = subscription.topics_after(categories)
+            context["topics"] = topics
+            context["replaced"] = current if set(current) != set(topics) else []
     context |= _newsletter_urls()
     return render(request, "website/newsletter_confirm.html", context)
 
