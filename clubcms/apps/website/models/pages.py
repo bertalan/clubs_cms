@@ -43,8 +43,9 @@ from apps.core.demo import automatic
 from apps.core.mail import with_email_note
 from apps.core.page_access import visible_pages
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
+from apps.website.functions import NEWSLETTER
 from apps.website.links import LINK_HELP, LinkField
-from apps.website.panels import OriginalEventPanel, PendingCoverPanel
+from apps.website.panels import FunctionPanel, OriginalEventPanel, PendingCoverPanel
 
 
 # ---------------------------------------------------------------------------
@@ -596,7 +597,9 @@ class NewsPage(Page):
             ],
             heading=_("Categorisation"),
         ),
-        MultiFieldPanel([FieldPanel("send_newsletter")], heading=_("Newsletter")),
+        FunctionPanel(
+            [FieldPanel("send_newsletter")], heading=_("Newsletter"), function=NEWSLETTER
+        ),
     ]
 
     promote_panels = Page.promote_panels

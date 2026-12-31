@@ -23,7 +23,7 @@ from apps.website.models import (
     NewsletterSubscription,
 )
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 BEFORE = "0040_news_box_and_contact_messages"
 NAME = "0041_newsletter_address_without_case"

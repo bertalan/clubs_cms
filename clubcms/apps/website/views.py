@@ -27,6 +27,7 @@ from apps.core.http import get_client_ip
 from apps.members import two_step
 from apps.notifications.services import mask_email
 from apps.website.forms import VerificationForm
+from apps.website.functions import NEWSLETTER, is_on
 from apps.website.models.newsletter import NewsletterPage, NewsletterSubscription
 from apps.website.models.partners import PartnerPage
 from apps.website.models.uploads import PhotoUpload
@@ -265,6 +266,7 @@ def newsletter_unsubscribe(request, pk, token):
     page = NewsletterPage.objects.live().first()
     if page and page.url:
         page = page.localized
-        for name in ("subscribe", "unsubscribe"):
-            context[f"{name}_url"] = page.url + page.reverse_subpage(name)
+        context["unsubscribe_url"] = page.url + page.reverse_subpage("unsubscribe")
+        if is_on(NEWSLETTER, request):
+            context["subscribe_url"] = page.url + page.reverse_subpage("subscribe")
     return render(request, "website/newsletter_unsubscribe_link.html", context)

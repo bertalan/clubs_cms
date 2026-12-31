@@ -16,6 +16,21 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms_helpers import _apply_wcag_attrs
 from apps.core.mail import with_email_note
+from apps.website import functions
+
+FIELDS_OF_FUNCTIONS = {
+    functions.NEWSLETTER: ["newsletter"],
+    functions.MUTUAL_AID: ["aid_requests"],
+    functions.FEDERATION: ["partner_updates", "partner_events", "partner_event_comments"],
+}
+
+
+def _drop_fields_of_functions_off(form):
+    """Ask nothing about a function that is off. What a member chose before stays saved."""
+    for function, names in FIELDS_OF_FUNCTIONS.items():
+        if not functions.is_on(function):
+            for name in names:
+                form.fields.pop(name, None)
 
 
 # ---------------------------------------------------------------------------
@@ -57,6 +72,7 @@ try:
 
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
+            _drop_fields_of_functions_off(self)
             _apply_wcag_attrs(self)
 
         def save(self, request):
@@ -110,6 +126,7 @@ except ImportError:
 
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
+            _drop_fields_of_functions_off(self)
             _apply_wcag_attrs(self)
 
         class Meta:
@@ -240,6 +257,7 @@ class PrivacySettingsForm(forms.ModelForm):
             "Show my real name to other members"
         )
         self.fields["newsletter"].label = _("Subscribe to newsletter")
+        _drop_fields_of_functions_off(self)
         _apply_wcag_attrs(self)
 
 
@@ -310,6 +328,7 @@ class NotificationPreferencesForm(forms.ModelForm):
         self.fields["digest_frequency"].label = _("Digest frequency")
         if settings.DEMO_SITE:
             del self.fields["push_notifications"]
+        _drop_fields_of_functions_off(self)
         _apply_wcag_attrs(self)
 
 

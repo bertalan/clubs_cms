@@ -19,7 +19,7 @@ from apps.factories import (
 from apps.website.models import NewsletterPage, NewsletterSubscription
 from apps.website.services_newsletter import send_newsletter
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 
 @pytest.fixture

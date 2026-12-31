@@ -25,6 +25,7 @@ from apps.website.admin_newsletter import (
     NewsletterSubscriptionViewSet,
     SentNewsletterViewSet,
 )
+from apps.website.functions import NEWSLETTER, FunctionMenuMixin
 from apps.website.models import ColorScheme, SiteSettings
 
 
@@ -96,9 +97,10 @@ def register_maintenance_menu_item():
 # ── Newsletter admin group ─────────────────────────────────────────────────
 
 
-class NewsletterViewSetGroup(ViewSetGroup):
+class NewsletterViewSetGroup(FunctionMenuMixin, ViewSetGroup):
     """Groups newsletter viewsets under a single sidebar item."""
 
+    function = NEWSLETTER
     menu_label = _("Newsletter")
     menu_icon = "mail"
     menu_order = 650

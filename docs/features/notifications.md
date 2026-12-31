@@ -51,6 +51,9 @@ settings and can turn the device on again there.
 
 ## Newsletter
 
+The newsletter works only after the club has
+[switched it on](README.md#functions-that-start-switched-off).
+
 Anyone can subscribe on the newsletter page and choose the categories. The sign-up box of the
 other pages leads there. An address has one subscription, also if it is written with other
 capital letters: earlier versions could have two, and the update merged them. Whoever had

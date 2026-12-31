@@ -20,6 +20,8 @@ from django.utils import timezone
 from django.utils.html import escape, strip_tags
 from django.utils.translation import gettext as _, override
 
+from apps.website.functions import NEWSLETTER, is_on
+
 logger = logging.getLogger(__name__)
 
 
@@ -93,7 +95,7 @@ def on_news_page_published(sender, instance, **kwargs):
     if instance.get_view_restrictions():
         return
 
-    if instance.send_newsletter:
+    if instance.send_newsletter and is_on(NEWSLETTER):
         _send_news_by_newsletter(instance)
     _notify_members_of_news(instance)
 

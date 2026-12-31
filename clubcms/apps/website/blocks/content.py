@@ -25,6 +25,7 @@ from wagtail.images.blocks import ImageChooserBlock
 from wagtail.models import Page
 
 from apps.core.page_access import visible_pages
+from apps.website.functions import NEWSLETTER, is_on
 from apps.website.links import LinkBlock
 
 from .common import BlockSettings
@@ -471,6 +472,11 @@ class NewsletterSignupBlock(StructBlock):
         label=_("Background"),
     )
     settings = BlockSettings(required=False, label=_("Advanced settings"))
+
+    def render(self, value, context=None):
+        if not is_on(NEWSLETTER, (context or {}).get("request")):
+            return ""
+        return super().render(value, context=context)
 
     def get_context(self, value, parent_context=None):
         ctx = super().get_context(value, parent_context=parent_context)
