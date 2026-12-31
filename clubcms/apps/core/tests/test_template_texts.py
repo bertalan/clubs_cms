@@ -40,7 +40,8 @@ class Texts(HTMLParser):
     def handle_starttag(self, tag, attrs):
         self.in_code = tag in ("script", "style")
         for name, value in attrs:
-            if name in READ_ALOUD:
+            # The scripts show or read aloud the data-…-label attributes.
+            if name in READ_ALOUD or name.endswith("-label"):
                 self.found.append(value or "")
 
     def handle_endtag(self, tag):
@@ -53,7 +54,10 @@ class Texts(HTMLParser):
 
 def fixed_texts(source):
     source = TRANSLATED.sub("", source)
-    texts = Texts(TAG.sub("", source)).found + FALLBACK.findall(source)
+    html = TAG.sub("", source)
+    if html.startswith("data-"):  # an included file with only the attributes of a tag
+        html = f"<div {html}>"
+    texts = Texts(html).found + FALLBACK.findall(source)
     return [" ".join(t.split()) for t in texts if WORD.search(SAME_EVERYWHERE.sub("", t))]
 
 
@@ -68,6 +72,12 @@ def test_the_search_finds_every_kind_of_fixed_text():
     """
 
     assert fixed_texts(source) == ["Label", "Text", "Hint", "Photo", "Send"]
+
+
+def test_the_search_reads_a_file_with_only_attributes():
+    source = """{% load i18n %}data-box data-close-label="{% trans 'Close' %}" data-next-label="Next" """
+
+    assert fixed_texts(source) == ["Next"]
 
 
 def test_every_text_of_the_templates_can_be_translated():
