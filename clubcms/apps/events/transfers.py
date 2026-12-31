@@ -14,6 +14,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.events.cancellations import cancel_registration, close_open_checkout
 from apps.events.models import EventRegistration
+from apps.events.payment import tell_payment_arrived
 from apps.events.staff import tell_staff
 
 
@@ -68,6 +69,7 @@ def mark_transfer_received(pk):
         registration.payment_status = "paid"
         registration.payment_provider = "bank_transfer"
         registration.save(update_fields=["payment_status", "payment_provider"])
+    tell_payment_arrived(registration)
     return True
 
 
