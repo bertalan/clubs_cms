@@ -18,7 +18,7 @@ from django.views import View
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 
-from apps.core.templatetags.theme_tags import theme_head
+from apps.core.templatetags.theme_tags import browser_bar, page_is_dark, theme_head
 from apps.core.theming.resolver import for_settings
 
 logger = logging.getLogger(__name__)
@@ -120,8 +120,10 @@ class PWAServiceWorkerView(View):
         except Exception:
             pass
 
-        look = theme_head({"request": request})
+        context = {"request": request}
+        look = theme_head(context)
         files = [look["base"], look["stylesheet"], *look["fonts"]]
+        look = [look, page_is_dark(context), browser_bar(context)]
         version = hashlib.sha256(json.dumps(look).encode()).hexdigest()[:12]
 
         sw_js = """

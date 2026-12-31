@@ -140,3 +140,13 @@ def test_a_new_look_reaches_the_phones(client, site_settings):
 
     save(site_settings, color_scheme=ColorSchemeFactory(primary="#7A1F2B"))
     assert worker(client) != first
+
+
+@pytest.mark.parametrize("change", [{"appearance": "dark"}, {"pwa_theme_color": "#123456"}])
+def test_what_is_only_in_the_page_reaches_the_phones_too(client, site_settings, change):
+    """Light and dark have the same stylesheets, and the browser bar is in none of them."""
+    save(site_settings, theme="zen", appearance="light")
+    first = worker(client)
+
+    save(site_settings, **change)
+    assert worker(client) != first
