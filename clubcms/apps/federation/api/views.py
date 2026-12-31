@@ -213,6 +213,44 @@ class FederationEventsAPIView(View):
 
 
 # ---------------------------------------------------------------------------
+# Mutual aid API
+# ---------------------------------------------------------------------------
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class FederationAidAreasAPIView(View):
+    """
+    GET /api/federation/aid-areas/
+
+    The areas where our members help: ``{"url": …, "areas": [{"area", "members"}]}``.
+    ``members`` is null below 3. It takes no parameters: a partner that could choose the
+    area would find a low number with more questions. See ``apps/mutual_aid/areas.py``.
+    """
+
+    http_method_names = ["get"]
+
+    def get(self, request):
+        club, error = _authenticate_partner(request)
+        if error:
+            return error
+
+        from apps.mutual_aid.areas import public_areas
+        from apps.mutual_aid.models import MutualAidPage
+
+        page = MutualAidPage.objects.live().public().first()
+        if not (club.share_our_helpers and page):
+            return JsonResponse(
+                {"error": "Mutual aid is not shared with this partner"}, status=403
+            )
+        return JsonResponse(
+            {
+                "url": request.build_absolute_uri(page.get_url(request)),
+                "areas": public_areas(),
+            }
+        )
+
+
+# ---------------------------------------------------------------------------
 # Interest API
 # ---------------------------------------------------------------------------
 
