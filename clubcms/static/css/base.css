@@ -371,6 +371,45 @@ section.block-cta .block-cta__text p {
   box-shadow: var(--focus-halo);
 }
 
+/* The photo grows with the text, which is in the middle. A theme with the text on the
+   left says it with --hero-text-margin. */
+.block-hero-slider .block-hero-slider__overlay,
+.block-hero-banner .block-hero-banner__overlay,
+.block-hero-video .block-hero-video__overlay {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+}
+
+.block-hero-slider__content,
+.block-hero-banner__content,
+.block-hero-video__content {
+  margin-inline: var(--hero-text-margin, auto);
+}
+
+/* A block inside a page that already has its margins */
+@media (max-width: 767px) {
+  .container :is(.block-hero-slider, .block-hero-banner, .block-hero-video) .container {
+    padding-inline: 0;
+  }
+}
+
+/* The height that the panel chooses. Without a choice, the one of the theme. */
+.block-hero-slider[data-height="50vh"] {
+  min-height: 50vh;
+}
+
+.block-hero-slider[data-height="75vh"] {
+  min-height: 75vh;
+}
+
+.block-hero-slider[data-height="100vh"] {
+  min-height: 100vh;
+}
+
 /* Slider. The slides lie on one another in one cell, so the slider is as tall as the
    tallest. The controls are hidden until js/hero-slider.js runs, and the text of a
    slide leaves them their room. A theme moves them with --slider-bottom. */
@@ -399,11 +438,6 @@ section.block-cta .block-cta__text p {
 
 .block-hero-slider__slide.active {
   opacity: 1;
-}
-
-.block-hero-slider .block-hero-slider__overlay {
-  position: relative;
-  min-width: 0;
 }
 
 .block-hero-slider:has(.block-hero-slider__controls:not([hidden])) .block-hero-slider__overlay {

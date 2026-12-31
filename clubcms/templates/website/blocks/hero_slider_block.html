@@ -1,7 +1,7 @@
 {% load i18n static wagtailcore_tags wagtailimages_tags website_tags %}
 
 {% with total=self.slides|length %}
-<section class="block-hero-slider" aria-label="{% trans 'Hero slider' %}"{% if total > 1 %}
+<section class="block-hero-slider" data-height="{{ self.height }}" aria-label="{% trans 'Hero slider' %}"{% if total > 1 %}
     data-autoplay="{{ self.autoplay|yesno:'true,false' }}"
     data-interval="{{ self.interval|default:5000|stringformat:'d' }}"{% endif %}>
 

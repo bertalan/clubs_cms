@@ -33,6 +33,11 @@ BUTTONS = """<html><body><main>
 <div class="aid-card__actions"><a class="btn card">Join</a></div>
 </main></body></html>"""
 
+HERO = """<html><body><main><section class="block-hero-{name}" data-height="{height}">
+<div class="block-hero-{name}__overlay"><div class="container">
+<div class="block-hero-{name}__content">Text</div>
+</div></div></section></main></body></html>"""
+
 
 @pytest.mark.parametrize("sheet", SHEETS)
 def test_no_column_is_wider_than_a_small_phone(sheet):
@@ -105,4 +110,22 @@ def test_tab_goes_round_in_the_open_menu():
 
 @every_theme
 @pytest.mark.parametrize("height", ["50vh", "75vh", "100vh"])
+def test_the_slider_has_the_height_that_was_chosen(slug, height):
+    page = Page(slug, "light", HERO.format(name="slider", height=height))
+
+    assert page.property(page.soup.section, "min-height") == height
+
+
 @every_theme
+@pytest.mark.parametrize("name", ["slider", "banner", "video"])
+def test_the_text_of_a_hero_is_in_the_middle_of_its_height(slug, name):
+    page = Page(slug, "light", HERO.format(name=name, height="auto"))
+    [over] = page.soup.select(f".block-hero-{name}__overlay")
+    [text] = page.soup.select(f".block-hero-{name}__content")
+
+    assert page.property(over, "display") == "grid"
+    assert page.property(over, "align-items") == "center"
+    assert page.property(over, "align-self") == "stretch"
+    # Tricolore has the text on the left, the others in the middle.
+    sides = "0 auto" if slug == "tricolore" else "auto"
+    assert page.property(text, "margin-inline") == sides

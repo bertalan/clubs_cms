@@ -493,8 +493,18 @@ a:hover {
 .block-hero-banner__actions,
 .block-hero-video__actions {
   display: flex;
+  justify-content: center;
   gap: 1rem;
   flex-wrap: wrap;
+}
+
+@media (max-width: 767px) {
+  .block-hero-slider__content,
+  .block-hero-banner__content,
+  .block-hero-video__content,
+  .block-hero-countdown__content {
+    padding: 3rem 1.25rem;
+  }
 }
 
 .page-home__hero-panel {

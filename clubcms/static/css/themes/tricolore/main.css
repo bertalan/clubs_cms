@@ -569,6 +569,7 @@ a:hover {
   z-index: 2;
   max-width: 650px;
   padding: 3rem 1.5rem;
+  --hero-text-margin: 0 auto;
 }
 
 .block-hero-slider__badge,
