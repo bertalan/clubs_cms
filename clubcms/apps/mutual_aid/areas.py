@@ -19,6 +19,7 @@ from math import floor
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -37,10 +38,16 @@ TOWN = re.compile(r"[^\W\d_][^\d,;:@/()]*")
 
 
 def reachable_helpers():
-    """Members who offer help and want to receive the requests."""
+    """
+    Valid members and staff who offer help and want to receive the requests. Everybody can
+    open an account, so an account alone must not receive who asks, nor be counted.
+    """
+    # The same rule as ``ClubUser.is_active_member``.
+    valid = Q(card_status="active", membership_expiry__gte=timezone.localdate())
     return (
         get_user_model()
         .objects.filter(aid_available=True, aid_requests=True, is_active=True)
+        .filter(valid | Q(is_staff=True))
         .exclude(aid_location_city="")
         .exclude(email="")
         .order_by("pk")

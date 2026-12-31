@@ -43,6 +43,8 @@ a phone number or an email address.
 - Every member who offers help in that area gets an email of their own, with everything the
   person wrote. The member decides whether to answer. Who replies shows their own address:
   the email says so.
+- Only members with a valid membership, and staff, get the email and count as available. An
+  account alone is not enough, because everybody can open one.
 - The page never shows who can help, and the email never goes back to the visitor. If no
   email leaves, the visitor reads it on the page.
 - The request leaves at once and not through the notification queue. A member who turned off

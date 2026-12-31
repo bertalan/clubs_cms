@@ -86,6 +86,14 @@ def test_a_visitor_without_an_account_reaches_who_can_help(client, url, helper, 
     assert "You decide whether to answer" in mail.body
 
 
+def test_an_account_without_a_membership_receives_nothing(client, url, helper, mailoutbox):
+    add_helpers(1, membership_expiry=None)
+
+    client.post(url, request_data())
+
+    assert [mail.to for mail in mailoutbox] == [[helper.email]]
+
+
 def test_nothing_of_the_helper_is_shown_to_who_asks(client, url, helper):
     pages = [
         client.get(url),

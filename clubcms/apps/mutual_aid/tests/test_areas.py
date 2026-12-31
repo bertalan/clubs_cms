@@ -1,6 +1,6 @@
 """A low number of members never leaves the site, whatever is asked and whenever."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from django.utils import timezone
@@ -16,6 +16,7 @@ LECCO = "45.8566,9.3977"
 
 
 def add_helpers(number, city="Bergamo", position=BERGAMO, **fields):
+    fields = {"membership_expiry": timezone.localdate() + timedelta(days=30)} | fields
     return [
         ClubUserFactory(
             aid_available=True, aid_location_city=city, aid_coordinates=position, **fields
@@ -130,6 +131,24 @@ def test_who_cannot_receive_a_request_is_not_counted(fields):
     add_helpers(1, **fields)
 
     assert public_areas() == [{"area": "Bergamo", "members": None}]
+
+
+@pytest.mark.parametrize("fields", [
+    {"membership_expiry": None},
+    {"membership_expiry": date(2020, 1, 1)},
+    {"card_status": "suspended"},
+])  # fmt: skip
+def test_only_a_valid_member_is_a_helper(fields):
+    """Everybody can open an account, and could then read who asks for help."""
+    add_helpers(3, **fields)
+
+    assert public_areas() == []
+
+
+def test_the_staff_can_help_without_a_membership():
+    add_helpers(3, membership_expiry=None, is_staff=True)
+
+    assert public_areas() == [{"area": "Bergamo", "members": 3}]
 
 
 def test_the_sentences():
