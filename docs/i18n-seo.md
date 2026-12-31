@@ -104,7 +104,8 @@ code repeats it on the translations:
 - A restriction on the original page reaches its translations, the existing and the new
   ones, and follows when staff change or remove it.
 - A restriction that staff set on a translation is never changed. When it differs from the
-  one of the original, Wagtail asks for both.
+  one of the original, Wagtail asks for both. The privacy dialog of the translation changes
+  the one of the staff and has a link to the original page, where the other one is.
 - A restriction set only on a translation does not reach the original.
 - Staff can open one translation in its privacy settings. It is restricted again when they
   next save the privacy of the original.
@@ -162,7 +163,8 @@ These options are in the SEO tab of the site settings:
 ## Sitemap and feeds
 
 `/sitemap.xml` lists the live public pages of every language. Each entry names its
-translations, and `x-default` is the English version.
+translations, and `x-default` is the English version, the same as in the tags of the page. A
+page without an English version has no `x-default`.
 
 | Feed | Address | Contents |
 |---|---|---|

@@ -6,6 +6,8 @@ the Wagtail admin sidebar.
 """
 
 from wagtail.admin.viewsets.model import ModelViewSet
+from wagtail.permission_policies import ModelPermissionPolicy
+from wagtail.permissions import register_permission_policy
 
 from .models import NotificationQueue, PushSubscription
 
@@ -33,6 +35,18 @@ class NotificationQueueViewSet(ModelViewSet):
     copy_view_enabled = False
 
 
+class PushSubscriptionPermissionPolicy(ModelPermissionPolicy):
+    """The browser of the member registers a device. Staff can look at it and delete it."""
+
+    def user_has_permission(self, user, action):
+        return action in ("view", "delete") and super().user_has_permission(user, action)
+
+
+register_permission_policy(
+    PushSubscription, PushSubscriptionPermissionPolicy(PushSubscription), exact_class=True
+)
+
+
 class PushSubscriptionViewSet(ModelViewSet):
     """Admin viewset for PushSubscription entries."""
 
@@ -51,4 +65,6 @@ class PushSubscriptionViewSet(ModelViewSet):
     search_fields = ["user__username", "user__email"]
     ordering = ["-created_at"]
     inspect_view_enabled = True
+    # With the address and the keys anybody could send notices to the device.
+    inspect_view_fields_exclude = ["endpoint", "p256dh_key", "auth_key"]
     copy_view_enabled = False

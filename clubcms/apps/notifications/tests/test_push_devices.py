@@ -115,6 +115,44 @@ def test_the_settings_page_knows_which_devices_the_site_still_has(client, member
     assert json.loads(known) == [ENDPOINT]
 
 
+def test_the_settings_page_takes_the_token_from_its_form(client, member, preferences):
+    """In production no script can read the cookie: CSRF_COOKIE_HTTPONLY."""
+    client.force_login(member)
+
+    html = client.get(preferences).content.decode()
+
+    assert '<input type="hidden" name="csrfmiddlewaretoken"' in html
+    assert html.count("'X-CSRFToken': csrfToken") == 2
+    assert "querySelector('[name=csrfmiddlewaretoken]')" in html
+    assert "getCookie(" not in html
+
+
+@pytest.fixture
+def staff(client):
+    client.force_login(ClubUserFactory(is_staff=True, is_superuser=True))
+    return client
+
+
+def test_staff_see_a_device_without_its_address_and_its_keys(staff, member):
+    """With them anybody could send notices to the device."""
+    row = device(member, registered=1, p256dh_key="the-first-key", auth_key="the-second-key")
+
+    for page in ("", f"inspect/{row.pk}/"):
+        html = staff.get(f"/admin/pushsubscription/{page}").content.decode()
+        assert str(member) in html or member.username in html
+        for secret in (ENDPOINT, "the-first-key", "the-second-key"):
+            assert secret not in html
+
+
+def test_staff_can_only_look_at_a_device_and_delete_it(staff, member):
+    row = device(member, registered=1)
+
+    for page in ("new/", f"edit/{row.pk}/"):
+        assert staff.get(f"/admin/pushsubscription/{page}").status_code == 302
+    assert staff.post(f"/admin/pushsubscription/delete/{row.pk}/").status_code == 302
+    assert not PushSubscription.objects.exists()
+
+
 @pytest.mark.parametrize("name", ["push_subscribe", "push_unsubscribe"])
 @pytest.mark.parametrize(
     "body",

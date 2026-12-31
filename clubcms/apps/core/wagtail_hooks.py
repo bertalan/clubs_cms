@@ -21,6 +21,7 @@ from wagtail.admin.ui.components import Component
 from wagtail.log_actions import LogFormatter
 
 from apps.core.admin import activity_viewset, comment_viewset, reaction_viewset
+from apps.core.privacy_dialog import page_viewset
 from apps.core.theming.models import PERMISSION as MANAGE_THEMES
 from apps.core.vulnerabilities import open_vulnerabilities
 
@@ -29,6 +30,11 @@ from apps.core.vulnerabilities import open_vulnerabilities
 def register_custom_icons(icons):
     icons.append("wagtailadmin/icons/bolt.svg")
     return icons
+
+
+@hooks.register("register_admin_viewset", order=1)  # after the one of Wagtail
+def register_page_viewset():
+    return page_viewset
 
 
 @hooks.register("register_admin_viewset")

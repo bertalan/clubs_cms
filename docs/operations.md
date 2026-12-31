@@ -143,6 +143,19 @@ A site that was already online needs these steps once, in this order. A new site
 6. Clear the cache: `python manage.py shell -c "from django.core.cache import cache; cache.clear()"`.
 7. In the admin, edit every Gallery page, translations included, and choose the Root collection. Without it the page shows no albums.
 8. Check the photos on the site, then delete the copy of step 2. It still holds the photos that wait for approval and the files with a GPS position.
+9. List the texts sent by members that hold code for the browser. Earlier versions stored a text as it was typed, tags included; now the tags are shown as text. Do not open these pages or their preview: delete them from the list of pages, and ask the member to send the text again. A page where staff used an HTML block can be in the list too, and there is nothing to do for it.
+
+   ```bash
+   python manage.py shell -c "
+   import re
+   from wagtail.models import Page
+   kinds = ['contributionpage', 'eventdetailpage', 'newspage']
+   code = re.compile(r'<(script|iframe|object|svg|form)\b|\son\w+\s*=|javascript:', re.I)
+   for page in Page.objects.filter(content_type__model__in=kinds).specific():
+       versions = page, page.get_latest_revision_as_object()
+       if any(code.search(str(list(version.body.raw_data))) for version in versions):
+           print(page.pk, page.title)"
+   ```
 
 Run the commands as the user of the application, because new files belong to the user who runs them. The Docker command at the top of this page already does. Without Docker, use the user, the group and the `.env` file of the gunicorn service, never root:
 
