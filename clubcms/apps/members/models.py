@@ -1008,7 +1008,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
         if redir:
             return redir
 
-        from apps.members.card.content import card_validity, club_address
+        from apps.members.card.content import card_validity, club_address, qr_text
         from apps.members.utils import card_name, has_barcode
         from apps.website.models.settings import SiteSettings
 
@@ -1019,6 +1019,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
             "user": user,
             "card_name": card_name(user),
             "validity": card_validity(user),
+            "qr_text": qr_text(user),
             "has_barcode": has_barcode(user),
             "club": club,
             "club_name": club.resolved_site_name,

@@ -342,6 +342,56 @@ def test_the_codes_of_the_page_can_be_scanned_and_promise_no_check(
     assert not re.search("verif", said(card) + qr["alt"] + bars["alt"], re.IGNORECASE)
 
 
+WITH_EXPIRY = "QR code with the name, the club, the card number and the expiry date"
+WITHOUT_EXPIRY = "QR code with the name, the club and the card number"
+
+
+@pytest.mark.parametrize(
+    "expiry, text", [(date(2027, 1, 31), WITH_EXPIRY), (None, WITHOUT_EXPIRY)]
+)
+def test_the_text_of_the_qr_code_names_only_what_it_holds(
+    client, member, club, card_url, encoded, expiry, text
+):
+    member.membership_expiry = expiry
+    member.save()
+
+    qr = opened(client, member, card_url).select_one(".membership-card img")
+    with translation.override("en"):
+        content = card_content(member, club)
+
+    assert qr["alt"] == content.qr_text == text
+    client.get(qr["src"])
+    assert ("2027-01-31" in encoded[-1]) is bool(expiry)
+
+
+def test_the_card_has_its_place_in_the_breadcrumb(client, member, card_url):
+    client.force_login(member)
+    area = card_url.removesuffix("card/")
+
+    trails = {}
+    for url in (card_url, f"{area}profile/"):
+        soup = BeautifulSoup(client.get(url).content, "html.parser")
+        trails[url] = [
+            (
+                item.select_one("[itemprop=name]").get_text(strip=True),
+                (item.select_one("a") or {}).get("href"),
+                item.select_one("meta")["content"],
+                item.get("aria-current"),
+            )
+            for item in soup.select(".breadcrumbs__item")
+        ]
+
+    assert trails[card_url] == [
+        ("Home", "/", "1", None),
+        ("Members", area, "2", None),
+        ("Membership Card", None, "3", "page"),
+    ]
+    assert trails[f"{area}profile/"] == [
+        ("Home", "/", "1", None),
+        ("Members", None, "2", "page"),
+    ]
+
+
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_spoken_names_contain_the_words_on_the_screen(
     client, member, club, product_factory, language

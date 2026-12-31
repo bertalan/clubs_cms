@@ -136,7 +136,7 @@ black or white, whichever reads better.
 The PDF has tags, a language, a title and alternatives for the pictures, so a screen reader
 can read it. In December 2026 the validator veraPDF found no error against PDF/UA-1. Names in
 Latin, Greek and Cyrillic letters are printed as they are. Names in other scripts are written
-in Latin letters. An SVG logo is left out.
+in Latin letters. The logo is a PNG, a JPEG, a WebP, an AVIF or a GIF: the admin takes no SVG.
 
 Partners check a card with the [verification page](partners.md#checking-a-membership).
 

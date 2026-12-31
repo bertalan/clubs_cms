@@ -554,6 +554,10 @@ class SiteSettings(BaseSiteSetting):
                     FieldPanel("logo_text"),
                 ],
                 heading=_("Branding"),
+                help_text=_(
+                    "The membership card in PDF shows the first of the two logos that "
+                    "can be read on white. Use a PNG or a JPEG."
+                ),
             ),
         ],
         heading=_("Branding"),

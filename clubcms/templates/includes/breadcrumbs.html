@@ -18,10 +18,20 @@
             <meta itemprop="position" content="{{ forloop.counter|add:1 }}">
         </li>
         {% endfor %}
+        {# subpage: the name of an address inside the page, which then is a link too #}
+        {% if subpage %}
+        <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+            <span class="breadcrumbs__separator" aria-hidden="true">/</span>
+            <a href="{% pageurl page.localized %}" class="breadcrumbs__link" itemprop="item">
+                <span itemprop="name">{{ page.localized.title }}</span>
+            </a>
+            <meta itemprop="position" content="{{ page.get_ancestors.count }}">
+        </li>
+        {% endif %}
         <li class="breadcrumbs__item breadcrumbs__item--current" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" aria-current="page">
             <span class="breadcrumbs__separator" aria-hidden="true">/</span>
-            <span class="breadcrumbs__current" itemprop="name">{{ page.localized.title }}</span>
-            <meta itemprop="position" content="{{ page.get_ancestors.count }}">
+            <span class="breadcrumbs__current" itemprop="name">{% firstof subpage page.localized.title %}</span>
+            <meta itemprop="position" content="{% if subpage %}{{ page.get_ancestors.count|add:1 }}{% else %}{{ page.get_ancestors.count }}{% endif %}">
         </li>
     </ol>
   </div>
