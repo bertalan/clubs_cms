@@ -84,6 +84,16 @@ def test_the_menu_is_a_button_until_it_fits(slug):
 
 
 @every_theme
+def test_a_very_long_name_does_not_go_on_the_menu_button(slug):
+    page = Page(slug, "light", MENU.format(state=""), width=PHONE)
+    [name] = page.soup.select(".site-nav__logo")
+
+    assert page.property(name, "min-width") == "0"
+    assert page.property(name, "overflow-wrap") == "anywhere"
+    assert page.property(name.parent, "column-gap", "gap") == "0.75rem"
+
+
+@every_theme
 def test_the_open_menu_moves_inside_the_screen(slug):
     page = Page(slug, "light", MENU.format(state="open"), width=PHONE)
     menu = page.soup.find(id="nav-links")

@@ -1285,12 +1285,16 @@ input[type="file"] {
 @media (max-width: 1023px) {
   .site-nav .container {
     flex-wrap: wrap;
+    column-gap: 0.75rem;
   }
-  /* A long name goes on two lines, and leaves the menu button beside it */
+  /* A long name goes on more lines, a very long word too: the menu button is beside it */
   .site-nav__logo {
     flex: 1 1 0;
     min-width: 0;
     line-height: 1.2;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 16 5 5;
   }
   .site-nav__links {
     display: none;
