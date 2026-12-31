@@ -28,6 +28,7 @@ from wagtail.models import Locale, Page
 
 from apps.core.backups.models import BackupRun, BackupSettings  # noqa: F401
 from apps.core.page_access import visible_pages
+from apps.core.sections import OnePerLanguageMixin
 from apps.core.theming.models import Theme  # noqa: F401
 from apps.core.translation_privacy import RestrictionCopy  # noqa: F401
 from apps.core.vulnerabilities import LibraryVulnerability  # noqa: F401
@@ -381,7 +382,7 @@ PER_PAGE_CHOICES = [25, 50, 100]
 DEFAULT_PER_PAGE = 25
 
 
-class SearchPage(RoutablePageMixin, Page):
+class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     """
     Site-wide search page with full-text and geo-proximity filtering.
 
@@ -396,7 +397,7 @@ class SearchPage(RoutablePageMixin, Page):
         FieldPanel("intro"),
     ]
 
-    max_count = 1
+    subpage_types = []
     template = "search/search_results.html"
 
     class Meta:
@@ -638,7 +639,7 @@ SUBMITTABLE_PAGE_TYPES = {
 _SUBMITTABLE_CT_MODELS = ["newspage", "eventdetailpage", "contributionpage"]
 
 
-class ContributionsPage(RoutablePageMixin, Page):
+class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     """
     Member contributions hub: list own submissions & submit new content.
 
@@ -658,7 +659,6 @@ class ContributionsPage(RoutablePageMixin, Page):
     ]
 
     subpage_types = ["core.ContributionPage"]
-    max_count = 1
     template = "account/my_contributions.html"
 
     class Meta:

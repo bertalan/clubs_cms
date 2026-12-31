@@ -24,7 +24,12 @@ from apps.events.models import EventRegistration
 from apps.federation.models import ExternalEvent, FederatedClub
 from apps.website.models.contact import ContactMessage
 from apps.website.models.newsletter import NewsletterSubscription, SentNewsletter
-from apps.website.models.pages import ContactPage, EventDetailPage, PrivacyPage
+from apps.website.models.pages import (
+    ContactPage,
+    EventDetailPage,
+    EventsAreaPage,
+    PrivacyPage,
+)
 from apps.website.models.snippets import (
     ColorScheme,
     Footer,
@@ -209,6 +214,13 @@ class PrivacyPageFactory(PageFactory):
         model = PrivacyPage
 
     title = "Privacy"
+
+
+class EventsAreaPageFactory(PageFactory):
+    class Meta:
+        model = EventsAreaPage
+
+    title = "My registrations"
 
 
 # ---------------------------------------------------------------------------

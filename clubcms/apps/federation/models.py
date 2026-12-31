@@ -26,6 +26,7 @@ from wagtail.models import Page
 
 from apps.core.exceptions import AccessDenied
 from apps.core.secret_field import SecretField
+from apps.core.sections import OnePerLanguageMixin
 from apps.core.seo import dump_json_ld
 from apps.federation.utils import generate_public_key, generate_secret_key, web_address
 from apps.website.blocks import BODY_BLOCKS, FAQBlock, TimelineBlock
@@ -457,7 +458,7 @@ def _build_event_json_ld(event):
     return data
 
 
-class FederationInfoPage(FunctionPageMixin, RoutablePageMixin, Page):
+class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, Page):
     """
     Federation landing page with routable sub-views for
     partner events listing, detail, interest, and comments.
@@ -532,7 +533,6 @@ class FederationInfoPage(FunctionPageMixin, RoutablePageMixin, Page):
         FieldPanel("body"),
     ]
 
-    max_count = 1
     subpage_types = []
     parent_page_types = ["wagtailcore.Page", "website.HomePage"]
     template = "federation/federation_info_page.html"

@@ -22,6 +22,7 @@ from wagtail.log_actions import LogFormatter
 
 from apps.core.admin import activity_viewset, comment_viewset, reaction_viewset
 from apps.core.privacy_dialog import page_viewset
+from apps.core.sections import join_other_languages
 from apps.core.theming.models import PERMISSION as MANAGE_THEMES
 from apps.core.vulnerabilities import open_vulnerabilities
 
@@ -83,6 +84,11 @@ def admin_colorpicker_js():
         static("js/admin_colorpicker.js"),
         gettext("Color picker"),
     )
+
+
+@hooks.register("after_create_page")
+def join_the_same_section(request, page):
+    join_other_languages(page)
 
 
 # ── Known vulnerabilities of the libraries ─────────────────────────────────

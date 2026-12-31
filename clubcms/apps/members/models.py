@@ -26,6 +26,7 @@ from wagtail.fields import RichTextField
 from wagtail.models import Page
 
 from apps.core.mail import with_email_note
+from apps.core.sections import OnePerLanguageMixin
 from apps.website.functions import MUTUAL_AID, is_on
 
 # How many days before the expiry a member can ask again for a plan. The first reminder
@@ -873,7 +874,7 @@ class MembershipRequest(models.Model):
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-class MembersAreaPage(RoutablePageMixin, Page):
+class MembersAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     """
     Container page for all member-account views.
 
@@ -905,7 +906,6 @@ class MembersAreaPage(RoutablePageMixin, Page):
         verbose_name=_("Card help text"),
     )
 
-    max_count = 1
     parent_page_types = ["wagtailcore.Page", "website.HomePage"]
     subpage_types = []
     template = "members/pages/members_area_page.html"

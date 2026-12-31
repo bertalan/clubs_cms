@@ -29,6 +29,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
 from apps.core.exceptions import AccessDenied
+from apps.core.sections import OnePerLanguageMixin
 from apps.mutual_aid.areas import describe, helpers_today
 from apps.website.functions import FEDERATION, MUTUAL_AID, FunctionPageMixin, is_on
 
@@ -58,7 +59,7 @@ class EmergencyContactBlock(StructBlock):
 # ---------------------------------------------------------------------------
 
 
-class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
+class MutualAidPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, Page):
     """
     Wagtail page for the mutual aid section.
 
