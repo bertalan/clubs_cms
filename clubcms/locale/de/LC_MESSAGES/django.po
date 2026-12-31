@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClubCMS 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 18:16+0100\n"
+"POT-Creation-Date: 2026-12-31 19:46+0100\n"
 "PO-Revision-Date: 2024-01-01 00:00+0000\n"
 "Last-Translator: ClubCMS Team\n"
 "Language-Team: German\n"
@@ -803,7 +803,7 @@ msgstr "Veranstaltungsort"
 #: apps/places/templates/places/place_page.html:84
 #: apps/website/blocks/media.py:251 apps/website/blocks/route.py:87
 #: apps/website/models/pages.py:792 apps/website/models/partners.py:185
-#: apps/website/models/settings.py:213 apps/website/models/snippets.py:300
+#: apps/website/models/settings.py:226 apps/website/models/snippets.py:300
 #: templates/account/profile.html:63
 #: templates/events/emails/registration_confirmation.html:48
 #: templates/website/pages/partner_page.html:104
@@ -990,7 +990,7 @@ msgstr "Reaktionen"
 
 #: apps/core/models.py:189 apps/core/models.py:285 apps/core/models.py:888
 #: apps/events/models.py:43 apps/members/models.py:713
-#: apps/mutual_aid/models.py:639 apps/notifications/models.py:70
+#: apps/mutual_aid/models.py:615 apps/notifications/models.py:77
 #: apps/website/models/newsletter.py:393
 #: templates/account/membership_requests.html:27
 #: templates/account/my_contributions.html:33
@@ -1023,7 +1023,7 @@ msgstr "Antwort auf"
 
 #: apps/core/models.py:230 apps/core/models.py:313 apps/events/models.py:170
 #: apps/federation/models.py:262 apps/members/models.py:741
-#: apps/mutual_aid/models.py:719 apps/website/models/newsletter.py:316
+#: apps/mutual_aid/models.py:695 apps/website/models/newsletter.py:316
 #: apps/website/models/newsletter.py:416
 #: templates/account/request_detail.html:65
 #: templates/admin/members/panels/request_actions.html:11
@@ -1084,7 +1084,7 @@ msgstr "Beiträge"
 
 #: apps/core/models.py:393 apps/core/models.py:654
 #: apps/federation/models.py:478 apps/members/models.py:896
-#: apps/mutual_aid/models.py:74 apps/places/models.py:91
+#: apps/mutual_aid/models.py:72 apps/places/models.py:91
 #: apps/website/models/pages.py:325 apps/website/models/pages.py:381
 #: apps/website/models/pages.py:424 apps/website/models/pages.py:645
 #: apps/website/models/pages.py:1467 apps/website/models/pages.py:1969
@@ -1161,6 +1161,10 @@ msgstr "Beitrag"
 msgid "Contributions"
 msgstr "Beiträge"
 
+#: apps/core/phones.py:34
+msgid "Write a phone number, for example +39 333 1234567."
+msgstr "Geben Sie eine Telefonnummer ein, zum Beispiel +39 333 1234567."
+
 #: apps/core/templatetags/on_click_tags.py:51
 msgid "Get directions"
 msgstr "Route planen"
@@ -1186,8 +1190,8 @@ msgstr "Geben Sie die Farbe als Hex-Code ein, z. B. #0F172A."
 msgid "%(theme)s (cannot be used now)"
 msgstr "%(theme)s (kann zurzeit nicht verwendet werden)"
 
-#: apps/core/theming/models.py:67 apps/website/models/settings.py:121
-#: apps/website/models/settings.py:544 apps/website/models/settings.py:547
+#: apps/core/theming/models.py:67 apps/website/models/settings.py:134
+#: apps/website/models/settings.py:557 apps/website/models/settings.py:560
 #: templates/includes/theme_menu.html:6
 msgid "Theme"
 msgstr "Design"
@@ -1333,7 +1337,7 @@ msgstr "Ort gefunden: %(place)s"
 msgid "%(count)d places found. Choose one from the list."
 msgstr "%(count)d Orte gefunden. Wählen Sie einen aus der Liste."
 
-#: apps/core/views_admin.py:24 apps/website/models/settings.py:73
+#: apps/core/views_admin.py:24 apps/website/models/settings.py:86
 msgid "Site name"
 msgstr "Seitenname"
 
@@ -1615,21 +1619,22 @@ msgid "People"
 msgstr "Personen"
 
 #: apps/core/wagtail_hooks.py:309 apps/website/models/partners.py:374
-#: apps/website/models/settings.py:615 apps/website/models/snippets.py:516
+#: apps/website/models/settings.py:628 apps/website/models/snippets.py:516
 #: templates/website/pages/partner_page.html:121
 msgid "Social"
 msgstr "Soziales"
 
-#: apps/core/wagtail_hooks.py:310 apps/mutual_aid/forms.py:92
-#: apps/mutual_aid/forms.py:209 apps/mutual_aid/models.py:707
+#: apps/core/wagtail_hooks.py:310 apps/mutual_aid/forms.py:113
+#: apps/mutual_aid/forms.py:218 apps/mutual_aid/models.py:683
 #: apps/places/models.py:301 apps/website/models/pages.py:1041
 #: apps/website/models/pages.py:1050 templates/account/aid.html:35
 #: templates/account/public_profile.html:47
 #: templates/events/emails/registration_confirmation.html:42
 #: templates/events/payment_success.html:44
 #: templates/federation/external_event_detail.html:75
-#: templates/mutual_aid/emails/aid_request.txt:9
-#: templates/mutual_aid/mutual_aid_page.html:117
+#: templates/mutual_aid/aid_request.html:50
+#: templates/mutual_aid/emails/aid_request.txt:10
+#: templates/mutual_aid/mutual_aid_page.html:150
 #: templates/website/pages/event_detail_page.html:77
 #: templates/website/pages/event_detail_page.html:220
 #: templates/website/pages/partner_page.html:162
@@ -1759,7 +1764,7 @@ msgid "Guest names"
 msgstr "Gästenamen"
 
 #: apps/events/forms.py:60 apps/events/models.py:191 apps/members/admin.py:218
-#: apps/members/forms.py:422 apps/members/models.py:745
+#: apps/members/forms.py:425 apps/members/models.py:745
 #: apps/website/blocks/route.py:105 templates/account/aid_off.html:45
 #: templates/mutual_aid/helper_card.html:97
 msgid "Notes"
@@ -1861,8 +1866,8 @@ msgstr "Der Vorname des Beifahrers ist erforderlich."
 msgid "Passenger last name is required."
 msgstr "Der Nachname des Beifahrers ist erforderlich."
 
-#: apps/events/forms.py:186 apps/events/models.py:250 apps/members/forms.py:61
-#: apps/members/forms.py:114
+#: apps/events/forms.py:186 apps/events/models.py:250 apps/members/forms.py:62
+#: apps/members/forms.py:115
 msgid "First name"
 msgstr "Vorname"
 
@@ -1870,8 +1875,8 @@ msgstr "Vorname"
 msgid "Your legal first name. Example: Maria"
 msgstr "Ihr offizieller Vorname. Beispiel: Maria"
 
-#: apps/events/forms.py:193 apps/events/models.py:255 apps/members/forms.py:67
-#: apps/members/forms.py:120
+#: apps/events/forms.py:193 apps/events/models.py:255 apps/members/forms.py:68
+#: apps/members/forms.py:121
 msgid "Last name"
 msgstr "Nachname"
 
@@ -1879,14 +1884,14 @@ msgstr "Nachname"
 msgid "Your family name. Example: Rossi"
 msgstr "Ihr Nachname. Beispiel: Müller"
 
-#: apps/events/forms.py:199 apps/events/models.py:241 apps/members/forms.py:131
-#: apps/mutual_aid/forms.py:90 apps/notifications/models.py:64
+#: apps/events/forms.py:199 apps/events/models.py:241 apps/members/forms.py:132
+#: apps/mutual_aid/forms.py:111 apps/notifications/models.py:71
 #: apps/places/models.py:266 apps/places/templates/places/place_page.html:108
 #: apps/website/admin_newsletter.py:122 apps/website/blocks/content.py:389
 #: apps/website/forms.py:314 apps/website/models/contact.py:19
-#: apps/website/models/partners.py:176 apps/website/models/settings.py:208
-#: apps/website/models/snippets.py:299
-#: templates/mutual_aid/emails/aid_request.txt:7
+#: apps/website/models/partners.py:176 apps/website/models/settings.py:221
+#: apps/website/models/snippets.py:299 templates/mutual_aid/aid_request.html:66
+#: templates/mutual_aid/emails/aid_request.txt:8
 #: templates/mutual_aid/helper_card.html:121
 #: templates/website/emails/contact_message.txt:4
 #: templates/website/pages/contact_page.html:161
@@ -1911,7 +1916,7 @@ msgid "Confirmed"
 msgstr "Bestätigt"
 
 #: apps/events/models.py:32 apps/members/models.py:716
-#: apps/members/models.py:1421 apps/mutual_aid/models.py:635
+#: apps/members/models.py:1421 apps/mutual_aid/models.py:611
 #: templates/account/membership_requests.html:61
 #: templates/account/request_detail.html:74
 #: templates/events/my_registrations.html:66
@@ -2571,7 +2576,7 @@ msgstr ""
 "(seine Einstellung FEDERATION_OUR_CLUB_CODE), z. B. MANDELLO. Fragen Sie den "
 "Administrator des Partners. Es kennzeichnet importierte Veranstaltungen."
 
-#: apps/federation/models.py:71 apps/members/forms.py:420
+#: apps/federation/models.py:71 apps/members/forms.py:423
 #: apps/members/models.py:147 apps/places/models.py:208
 #: apps/website/forms.py:34 apps/website/models/partners.py:190
 #: apps/website/models/verification.py:16 templates/account/aid_off.html:27
@@ -2601,7 +2606,7 @@ msgstr ""
 "gelesen."
 
 #: apps/federation/models.py:84 apps/federation/models.py:257
-#: apps/mutual_aid/forms.py:98 apps/mutual_aid/models.py:702
+#: apps/mutual_aid/forms.py:119 apps/mutual_aid/models.py:678
 #: apps/places/models.py:237 apps/places/models.py:436
 #: apps/website/blocks/content.py:325 apps/website/blocks/content.py:456
 #: apps/website/blocks/content.py:561 apps/website/blocks/content.py:883
@@ -2609,7 +2614,7 @@ msgstr ""
 #: apps/website/models/newsletter.py:51 apps/website/models/snippets.py:285
 #: apps/website/models/snippets.py:487 apps/website/models/snippets.py:602
 #: apps/website/models/snippets.py:720 apps/website/models/snippets.py:767
-#: apps/website/models/snippets.py:819
+#: apps/website/models/snippets.py:819 templates/mutual_aid/aid_request.html:77
 msgid "Description"
 msgstr "Beschreibung"
 
@@ -2856,7 +2861,7 @@ msgid "First imported"
 msgstr "Zuerst importiert"
 
 #: apps/federation/models.py:287 apps/federation/models.py:339
-#: apps/federation/models.py:380 apps/mutual_aid/models.py:733
+#: apps/federation/models.py:380 apps/mutual_aid/models.py:709
 #: apps/website/models/pages.py:2614
 msgid "Last updated"
 msgstr "Zuletzt aktualisiert"
@@ -2885,7 +2890,7 @@ msgid "Going"
 msgstr "Teilnehmen"
 
 #: apps/federation/models.py:327 apps/members/models.py:443
-#: apps/mutual_aid/models.py:537 templates/account/card.html:76
+#: apps/mutual_aid/models.py:513 templates/account/card.html:76
 #: templates/admin/members/panels/request_actions.html:37
 msgid "Member"
 msgstr "Mitglied"
@@ -3003,7 +3008,7 @@ msgid "Federation Info Pages"
 msgstr "Föderations-Infoseiten"
 
 #: apps/federation/models.py:699 apps/federation/models.py:737
-#: apps/members/decorators.py:35 apps/mutual_aid/models.py:323
+#: apps/members/decorators.py:35 apps/mutual_aid/models.py:315
 #: apps/website/models/pages.py:2094
 msgid "Active membership is required."
 msgstr "Eine aktive Mitgliedschaft ist erforderlich."
@@ -3135,34 +3140,34 @@ msgstr "Von unserem Club entschieden"
 msgid "Imported from the partner"
 msgstr "Vom Partner importiert"
 
-#: apps/members/adapter.py:29
+#: apps/members/adapter.py:31
 msgid ""
 "An authenticator app was set up: its codes are now a second step at login."
 msgstr ""
 "Eine Authentifizierungs-App wurde eingerichtet. Die Codes der App sind jetzt "
 "ein zweiter Schritt bei der Anmeldung."
 
-#: apps/members/adapter.py:31
+#: apps/members/adapter.py:33
 msgid "The authenticator app was removed."
 msgstr "Die Authentifizierungs-App wurde entfernt."
 
-#: apps/members/adapter.py:33
+#: apps/members/adapter.py:35
 msgid "A passkey was added: it is now a second step at login."
 msgstr ""
 "Ein Passkey wurde hinzugefügt. Er ist jetzt ein zweiter Schritt bei der "
 "Anmeldung."
 
-#: apps/members/adapter.py:35
+#: apps/members/adapter.py:37
 msgid "A passkey was removed."
 msgstr "Ein Passkey wurde entfernt."
 
-#: apps/members/adapter.py:37
+#: apps/members/adapter.py:39
 msgid "New recovery codes were made. The earlier ones do not work any more."
 msgstr ""
 "Neue Wiederherstellungscodes wurden erstellt. Die bisherigen funktionieren "
 "nicht mehr."
 
-#: apps/members/adapter.py:123
+#: apps/members/adapter.py:139
 #, python-format
 msgid "Passkey %(number)s"
 msgstr "Passkey %(number)s"
@@ -3196,7 +3201,8 @@ msgid "Notifications"
 msgstr "Benachrichtigungen"
 
 #: apps/members/admin.py:145 apps/mutual_aid/apps.py:8
-#: apps/mutual_aid/wagtail_hooks.py:43 templates/mutual_aid/contact_form.html:6
+#: apps/mutual_aid/wagtail_hooks.py:43 templates/mutual_aid/aid_request.html:7
+#: templates/mutual_aid/contact_form.html:6
 #: templates/mutual_aid/helper_card.html:6
 #: templates/mutual_aid/mutual_aid_page.html:4
 #: templates/mutual_aid/mutual_aid_page.html:15
@@ -3317,30 +3323,30 @@ msgstr "Strichcode mit der Kartennummer"
 msgid "Club contacts"
 msgstr "Kontakt zum Club"
 
-#: apps/members/forms.py:62 apps/members/forms.py:115
+#: apps/members/forms.py:63 apps/members/forms.py:116
 msgid "Your given name as it appears on official documents."
 msgstr "Ihr Vorname, wie er in offiziellen Dokumenten erscheint."
 
-#: apps/members/forms.py:68 apps/members/forms.py:121
+#: apps/members/forms.py:69 apps/members/forms.py:122
 msgid "Your family name as it appears on official documents."
 msgstr "Ihr Nachname, wie er in offiziellen Dokumenten erscheint."
 
-#: apps/members/forms.py:73 apps/members/forms.py:126
+#: apps/members/forms.py:74 apps/members/forms.py:127
 msgid "Display name (nickname)"
 msgstr "Anzeigename (Spitzname)"
 
-#: apps/members/forms.py:74 apps/members/forms.py:127
+#: apps/members/forms.py:75 apps/members/forms.py:128
 msgid "The name shown publicly. Leave blank to use your real name."
 msgstr ""
 "Der öffentlich angezeigte Name. Leer lassen, um Ihren echten Namen zu "
 "verwenden."
 
-#: apps/members/forms.py:78 apps/members/forms.py:232
+#: apps/members/forms.py:79 apps/members/forms.py:235
 #: templates/website/newsletter_confirm.html:48
 msgid "Subscribe to newsletter"
 msgstr "Newsletter abonnieren"
 
-#: apps/members/forms.py:80
+#: apps/members/forms.py:81
 msgid ""
 "You get an email with a link: the newsletter arrives only after you follow "
 "it and confirm."
@@ -3348,50 +3354,50 @@ msgstr ""
 "Sie erhalten eine E-Mail mit einem Link: Der Newsletter kommt erst, wenn Sie "
 "den Link öffnen und bestätigen."
 
-#: apps/members/forms.py:133
+#: apps/members/forms.py:134
 msgid "We will send your login credentials to this address."
 msgstr "Wir senden Ihre Zugangsdaten an diese Adresse."
 
-#: apps/members/forms.py:198
+#: apps/members/forms.py:199
 msgid ""
 "Choose a nickname that will be shown publicly instead of your real name."
 msgstr ""
 "Wählen Sie einen Spitznamen, der öffentlich anstelle Ihres echten Namens "
 "angezeigt wird."
 
-#: apps/members/forms.py:201
+#: apps/members/forms.py:202
 msgid "Landline number with country prefix. Example: +39 02 1234567"
 msgstr "Festnetznummer mit Landesvorwahl. Beispiel: +49 89 1234567"
 
-#: apps/members/forms.py:202
+#: apps/members/forms.py:203
 msgid "Mobile number with country prefix. Example: +39 333 1234567"
 msgstr "Mobilnummer mit Landesvorwahl. Beispiel: +49 170 1234567"
 
-#: apps/members/forms.py:204
+#: apps/members/forms.py:205
 msgid "A short description about yourself. Visible on your profile page."
 msgstr "Eine kurze Beschreibung über Sie. Sichtbar auf Ihrer Profilseite."
 
-#: apps/members/forms.py:206
+#: apps/members/forms.py:207
 msgid "Street address. Example: Via Roma 42"
 msgstr "Straßenadresse. Beispiel: Hauptstraße 42"
 
-#: apps/members/forms.py:207
+#: apps/members/forms.py:208
 msgid "City or town of residence."
 msgstr "Wohnort."
 
-#: apps/members/forms.py:208
+#: apps/members/forms.py:209
 msgid "Two-letter province code. Example: MI"
 msgstr "Zweistelliger Bundesland-Code. Beispiel: BY"
 
-#: apps/members/forms.py:209
+#: apps/members/forms.py:210
 msgid "5-digit postal code. Example: 20100"
 msgstr "Postleitzahl. Beispiel: 80331"
 
-#: apps/members/forms.py:210
+#: apps/members/forms.py:211
 msgid "Two-letter country code (ISO 3166-1). Example: IT"
 msgstr "Zweistelliger Ländercode (ISO 3166-1). Beispiel: DE"
 
-#: apps/members/forms.py:234
+#: apps/members/forms.py:237
 msgid ""
 "The newsletter arrives at the address of your account. Untick the box to "
 "stop."
@@ -3399,7 +3405,7 @@ msgstr ""
 "Der Newsletter geht an die Adresse Ihres Kontos. Entfernen Sie das Häkchen, "
 "wenn Sie ihn nicht mehr möchten."
 
-#: apps/members/forms.py:250
+#: apps/members/forms.py:253
 msgid ""
 "When enabled, your display name appears in the member directory visible to "
 "other members."
@@ -3407,32 +3413,32 @@ msgstr ""
 "Wenn aktiviert, erscheint Ihr Anzeigename im Mitgliederverzeichnis, das für "
 "andere Mitglieder sichtbar ist."
 
-#: apps/members/forms.py:254
+#: apps/members/forms.py:257
 msgid ""
 "When enabled, your profile page is visible to anyone, including non-members."
 msgstr ""
 "Wenn aktiviert, ist Ihre Profilseite für alle sichtbar, auch für Nicht-"
 "Mitglieder."
 
-#: apps/members/forms.py:258
+#: apps/members/forms.py:261
 msgid "When enabled, active members can see your real first and last name."
 msgstr ""
 "Wenn aktiviert, können aktive Mitglieder Ihren echten Vor- und Nachnamen "
 "sehen."
 
-#: apps/members/forms.py:264
+#: apps/members/forms.py:267
 msgid "Show me in the member directory"
 msgstr "Mich im Mitgliederverzeichnis anzeigen"
 
-#: apps/members/forms.py:265
+#: apps/members/forms.py:268
 msgid "Make my profile public"
 msgstr "Mein Profil öffentlich machen"
 
-#: apps/members/forms.py:267
+#: apps/members/forms.py:270
 msgid "Show my real name to other members"
 msgstr "Meinen echten Namen anderen Mitgliedern zeigen"
 
-#: apps/members/forms.py:274
+#: apps/members/forms.py:277
 msgid ""
 "Your address is not verified, so this box cannot show whether it is "
 "subscribed. If you tick it you get an email with a link: the newsletter "
@@ -3443,108 +3449,108 @@ msgstr ""
 "einem Link: Der Newsletter kommt erst, wenn Sie den Link öffnen und "
 "bestätigen."
 
-#: apps/members/forms.py:306
+#: apps/members/forms.py:309
 msgid "Receive notifications via email."
 msgstr "Benachrichtigungen per E-Mail erhalten."
 
-#: apps/members/forms.py:308
+#: apps/members/forms.py:311
 msgid "Receive push notifications in your browser (requires PWA support)."
 msgstr ""
 "Push-Benachrichtigungen im Browser erhalten (erfordert PWA-Unterstützung)."
 
-#: apps/members/forms.py:311
+#: apps/members/forms.py:314
 msgid "Get notified when new articles or announcements are published."
 msgstr "Benachrichtigung bei neuen Artikeln oder Ankündigungen."
 
-#: apps/members/forms.py:314
+#: apps/members/forms.py:317
 msgid "Get notified about new events and changes to events you registered for."
 msgstr ""
 "Benachrichtigung über neue Veranstaltungen und Änderungen an "
 "Veranstaltungen, für die Sie angemeldet sind."
 
-#: apps/members/forms.py:318
+#: apps/members/forms.py:321
 msgid "Receive a reminder before events you are registered for."
 msgstr "Erinnerung vor Veranstaltungen erhalten, für die Sie angemeldet sind."
 
-#: apps/members/forms.py:321
+#: apps/members/forms.py:324
 msgid "Alerts about membership expiry, renewal, and card updates."
 msgstr ""
 "Hinweise zu Mitgliedschaftsablauf, Verlängerung und Kartenaktualisierungen."
 
-#: apps/members/forms.py:323
+#: apps/members/forms.py:326
 msgid "News and promotions from partner clubs."
 msgstr "Neuigkeiten und Angebote von Partnerclubs."
 
-#: apps/members/forms.py:324
+#: apps/members/forms.py:327
 msgid "Notifications when someone nearby requests mutual aid."
 msgstr ""
 "Benachrichtigungen, wenn jemand in der Nähe gegenseitige Hilfe anfordert."
 
-#: apps/members/forms.py:325
+#: apps/members/forms.py:328
 msgid "Events published by federated partner clubs."
 msgstr ""
 "Veranstaltungen, die von föderierten Partnerclubs veröffentlicht werden."
 
-#: apps/members/forms.py:327
+#: apps/members/forms.py:330
 msgid "Comments on partner events you showed interest in."
 msgstr ""
 "Kommentare zu Partner-Veranstaltungen, an denen Sie Interesse gezeigt haben."
 
-#: apps/members/forms.py:330
+#: apps/members/forms.py:333
 msgid "How often to receive a digest email summarising your notifications."
 msgstr ""
 "Wie oft eine Zusammenfassungs-E-Mail Ihrer Benachrichtigungen erhalten."
 
-#: apps/members/forms.py:336 apps/members/models.py:319
+#: apps/members/forms.py:339 apps/members/models.py:319
 msgid "Email notifications"
 msgstr "E-Mail-Benachrichtigungen"
 
-#: apps/members/forms.py:337 apps/members/models.py:327
+#: apps/members/forms.py:340 apps/members/models.py:327
 msgid "Push notifications"
 msgstr "Push-Benachrichtigungen"
 
-#: apps/members/forms.py:338 apps/members/models.py:335
+#: apps/members/forms.py:341 apps/members/models.py:335
 msgid "News updates"
 msgstr "Neuigkeiten"
 
-#: apps/members/forms.py:339 apps/members/models.py:342
+#: apps/members/forms.py:342 apps/members/models.py:342
 msgid "Event updates"
 msgstr "Veranstaltungsaktualisierungen"
 
-#: apps/members/forms.py:340 apps/members/models.py:350
+#: apps/members/forms.py:343 apps/members/models.py:350
 msgid "Event reminders"
 msgstr "Veranstaltungserinnerungen"
 
-#: apps/members/forms.py:341 apps/members/models.py:354
+#: apps/members/forms.py:344 apps/members/models.py:354
 msgid "Membership alerts"
 msgstr "Mitgliedschaftshinweise"
 
-#: apps/members/forms.py:342 apps/members/models.py:359
+#: apps/members/forms.py:345 apps/members/models.py:359
 msgid "Partner updates"
 msgstr "Partner-Neuigkeiten"
 
-#: apps/members/forms.py:343 apps/members/models.py:363
+#: apps/members/forms.py:346 apps/members/models.py:363
 msgid "Mutual aid requests"
 msgstr "Anfragen gegenseitige Hilfe"
 
-#: apps/members/forms.py:344 apps/members/models.py:368
-#: apps/notifications/models.py:46
+#: apps/members/forms.py:347 apps/members/models.py:368
+#: apps/notifications/models.py:53
 msgid "Partner events"
 msgstr "Partner-Veranstaltungen"
 
-#: apps/members/forms.py:345 apps/members/models.py:372
+#: apps/members/forms.py:348 apps/members/models.py:372
 msgid "Partner event comments"
 msgstr "Kommentare zu Partner-Veranstaltungen"
 
-#: apps/members/forms.py:346 apps/members/models.py:386
+#: apps/members/forms.py:349 apps/members/models.py:386
 msgid "Digest frequency"
 msgstr "Zusammenfassungshäufigkeit"
 
-#: apps/members/forms.py:365
+#: apps/members/forms.py:368
 msgid "I also accept requests from people who are not members"
 msgstr "Ich nehme auch Anfragen von Nichtmitgliedern an"
 
-#: apps/members/forms.py:369
+#: apps/members/forms.py:372
 msgid ""
 "A stranger can then write to you with the open form of the site, without "
 "seeing your contacts. You get the request by email and decide whether to "
@@ -3555,7 +3561,7 @@ msgstr ""
 "Mail und entscheiden, ob Sie antworten. Ist das ausgeschaltet, können nur "
 "Mitglieder Sie um Hilfe bitten."
 
-#: apps/members/forms.py:375
+#: apps/members/forms.py:378
 #: templates/mutual_aid/emails/open_requests_question.txt:7
 #: templates/mutual_aid/includes/open_requests.html:13
 msgid ""
@@ -3568,42 +3574,42 @@ msgstr ""
 "Ortes lesen, wenn ihn mindestens 3 von Ihnen angegeben haben, und wie viele "
 "Sie sind, wenn Sie mindestens 3 sind."
 
-#: apps/members/forms.py:398
+#: apps/members/forms.py:401
 msgid "Enable this to appear in the mutual aid helper directory."
 msgstr ""
 "Aktivieren, um im Verzeichnis der Helfer für gegenseitige Hilfe zu "
 "erscheinen."
 
-#: apps/members/forms.py:401
+#: apps/members/forms.py:404
 msgid "Maximum distance in km you are willing to travel to help. Example: 25"
 msgstr "Maximale Entfernung in km, die Sie bereit sind zu fahren. Beispiel: 25"
 
-#: apps/members/forms.py:405
+#: apps/members/forms.py:408
 msgid "The city where you are usually based for mutual aid."
 msgstr ""
 "Die Stadt, in der Sie normalerweise für gegenseitige Hilfe erreichbar sind."
 
-#: apps/members/forms.py:408
+#: apps/members/forms.py:411
 msgid "Latitude and longitude, comma-separated. Example: 45.4642,9.1900"
 msgstr "Breitengrad und Längengrad, kommagetrennt. Beispiel: 48.1351,11.5820"
 
-#: apps/members/forms.py:411
+#: apps/members/forms.py:414
 msgid ""
 "Additional information: tools, skills, vehicle type, availability hours."
 msgstr ""
 "Zusätzliche Informationen: Werkzeuge, Fähigkeiten, Fahrzeugtyp, "
 "Verfügbarkeitszeiten."
 
-#: apps/members/forms.py:418
+#: apps/members/forms.py:421
 msgid "I am available for mutual aid"
 msgstr "Ich bin für gegenseitige Hilfe verfügbar"
 
-#: apps/members/forms.py:419 apps/mutual_aid/forms.py:219
+#: apps/members/forms.py:422 apps/mutual_aid/forms.py:228
 #: templates/account/aid_off.html:22
 msgid "Radius (km)"
 msgstr "Radius (km)"
 
-#: apps/members/forms.py:421 templates/account/aid_off.html:33
+#: apps/members/forms.py:424 templates/account/aid_off.html:33
 msgid "Coordinates (lat,lon)"
 msgstr "Koordinaten (Breitengrad,Längengrad)"
 
@@ -3652,13 +3658,14 @@ msgstr ""
 "Mitarbeiter hinzugefügt haben, haben keine Erklärung und werden nicht "
 "blockiert."
 
-#: apps/members/models.py:115 apps/mutual_aid/forms.py:88
-#: apps/mutual_aid/models.py:49 apps/places/models.py:261
+#: apps/members/models.py:115 apps/mutual_aid/forms.py:109
+#: apps/mutual_aid/models.py:47 apps/places/models.py:261
 #: apps/places/templates/places/place_page.html:96
 #: apps/website/blocks/content.py:395 apps/website/forms.py:35
-#: apps/website/models/partners.py:181 apps/website/models/settings.py:207
+#: apps/website/models/partners.py:181 apps/website/models/settings.py:220
 #: apps/website/models/snippets.py:298 apps/website/models/verification.py:17
-#: templates/mutual_aid/emails/aid_request.txt:6
+#: templates/mutual_aid/aid_request.html:60
+#: templates/mutual_aid/emails/aid_request.txt:7
 #: templates/mutual_aid/helper_card.html:109
 #: templates/website/pages/contact_page.html:155
 #: templates/website/pages/partner_page.html:95
@@ -4120,7 +4127,7 @@ msgstr "Benachrichtigungseinstellungen gespeichert."
 msgid "Your roadside assistance details were deleted."
 msgstr "Ihre Angaben zur Pannenhilfe wurden gelöscht."
 
-#: apps/members/models.py:1210 apps/mutual_aid/models.py:287
+#: apps/members/models.py:1210 apps/mutual_aid/models.py:279
 msgid "Mutual aid availability saved."
 msgstr "Verfügbarkeit für gegenseitige Hilfe gespeichert."
 
@@ -4157,11 +4164,11 @@ msgstr "Eingereicht"
 msgid "Under Review"
 msgstr "In Prüfung"
 
-#: apps/members/models.py:1470
+#: apps/members/models.py:1474
 msgid "Your membership request has been cancelled."
 msgstr "Ihre Mitgliedschaftsanfrage wurde storniert."
 
-#: apps/members/models.py:1472
+#: apps/members/models.py:1476
 #: templates/admin/members/panels/request_actions.html:168
 msgid "This request has already been processed."
 msgstr "Diese Anfrage wurde bereits bearbeitet."
@@ -4398,15 +4405,15 @@ msgstr "Einige Mitglieder im Raum {area} verfügbar"
 msgid "Some members available in other areas"
 msgstr "Einige Mitglieder in anderen Gebieten verfügbar"
 
-#: apps/mutual_aid/forms.py:37 apps/mutual_aid/forms.py:86
+#: apps/mutual_aid/forms.py:44 apps/mutual_aid/forms.py:107
 msgid "Your name"
 msgstr "Ihr Name"
 
-#: apps/mutual_aid/forms.py:40
+#: apps/mutual_aid/forms.py:48
 msgid "Phone number"
 msgstr "Telefonnummer"
 
-#: apps/mutual_aid/forms.py:43 apps/website/forms.py:246
+#: apps/mutual_aid/forms.py:51 apps/website/forms.py:246
 #: apps/website/forms.py:272 apps/website/models/newsletter.py:98
 #: templates/website/blocks/newsletter_signup_block.html:11
 #: templates/website/newsletter_subscribe.html:37
@@ -4414,87 +4421,87 @@ msgstr "Telefonnummer"
 msgid "Email address"
 msgstr "E-Mail-Adresse"
 
-#: apps/mutual_aid/forms.py:47
+#: apps/mutual_aid/forms.py:55
 msgid "Describe what you need help with..."
 msgstr "Beschreiben Sie, wobei Sie Hilfe benötigen..."
 
-#: apps/mutual_aid/forms.py:50
+#: apps/mutual_aid/forms.py:58
 msgid "Your current location"
 msgstr "Ihr aktueller Standort"
 
-#: apps/mutual_aid/forms.py:54
+#: apps/mutual_aid/forms.py:62
 msgid "Name the helper will see in the request."
 msgstr "Name, den der Helfer in der Anfrage sehen wird."
 
-#: apps/mutual_aid/forms.py:55
+#: apps/mutual_aid/forms.py:63
 msgid "A phone number where you can be reached."
 msgstr "Eine Telefonnummer, unter der Sie erreichbar sind."
 
-#: apps/mutual_aid/forms.py:56
+#: apps/mutual_aid/forms.py:64
 msgid "Email for follow-up communication."
 msgstr "E-Mail für die weitere Kommunikation."
 
-#: apps/mutual_aid/forms.py:57
+#: apps/mutual_aid/forms.py:65
 msgid "Select the category that best matches your need."
 msgstr "Wählen Sie die Kategorie, die am besten zu Ihrem Bedarf passt."
 
-#: apps/mutual_aid/forms.py:58
+#: apps/mutual_aid/forms.py:66
 msgid "Describe your situation. Max 5 000 characters."
 msgstr "Beschreiben Sie Ihre Situation. Maximal 5.000 Zeichen."
 
-#: apps/mutual_aid/forms.py:59
+#: apps/mutual_aid/forms.py:67
 msgid "Approximate location where you need help."
 msgstr "Ungefährer Standort, an dem Sie Hilfe benötigen."
 
-#: apps/mutual_aid/forms.py:60
+#: apps/mutual_aid/forms.py:68
 msgid "How quickly do you need assistance?"
 msgstr "Wie dringend benötigen Sie Hilfe?"
 
-#: apps/mutual_aid/forms.py:71
-msgid "Description must be 5000 characters or fewer."
-msgstr "Die Beschreibung darf maximal 5000 Zeichen enthalten."
-
-#: apps/mutual_aid/forms.py:83
-msgid "Where do you need help?"
-msgstr "Wo brauchen Sie Hilfe?"
-
 #: apps/mutual_aid/forms.py:84
-msgid "Your request goes to the members who can help in this area."
-msgstr ""
-"Ihre Anfrage geht an die Mitglieder, die in diesem Gebiet helfen können."
-
-#: apps/mutual_aid/forms.py:95
-msgid "Road, town or anything that helps to find you."
-msgstr "Straße, Ort oder alles, was hilft, Sie zu finden."
-
-#: apps/mutual_aid/forms.py:100 apps/website/forms.py:330
-msgid "At most 5000 characters."
-msgstr "Höchstens 5000 Zeichen."
-
-#: apps/mutual_aid/forms.py:114
-msgid "Other areas"
-msgstr "Andere Gebiete"
-
-#: apps/mutual_aid/forms.py:116
-msgid "Choose an area"
-msgstr "Gebiet wählen"
-
-#: apps/mutual_aid/forms.py:136
 msgid ""
 "Write a phone number or an email address, so that somebody can answer you."
 msgstr ""
 "Geben Sie eine Telefonnummer oder eine E-Mail-Adresse an, damit Ihnen jemand "
 "antworten kann."
 
-#: apps/mutual_aid/forms.py:169
+#: apps/mutual_aid/forms.py:92
+msgid "Description must be 5000 characters or fewer."
+msgstr "Die Beschreibung darf maximal 5000 Zeichen enthalten."
+
+#: apps/mutual_aid/forms.py:104
+msgid "Where do you need help?"
+msgstr "Wo brauchen Sie Hilfe?"
+
+#: apps/mutual_aid/forms.py:105
+msgid "Your request goes to the members who can help in this area."
+msgstr ""
+"Ihre Anfrage geht an die Mitglieder, die in diesem Gebiet helfen können."
+
+#: apps/mutual_aid/forms.py:116
+msgid "Road, town or anything that helps to find you."
+msgstr "Straße, Ort oder alles, was hilft, Sie zu finden."
+
+#: apps/mutual_aid/forms.py:121 apps/website/forms.py:330
+msgid "At most 5000 characters."
+msgstr "Höchstens 5000 Zeichen."
+
+#: apps/mutual_aid/forms.py:135
+msgid "Other areas"
+msgstr "Andere Gebiete"
+
+#: apps/mutual_aid/forms.py:137
+msgid "Choose an area"
+msgstr "Gebiet wählen"
+
+#: apps/mutual_aid/forms.py:178
 msgid "Show your landline number in the helper directory."
 msgstr "Ihre Festnetznummer im Helferverzeichnis anzeigen."
 
-#: apps/mutual_aid/forms.py:170
+#: apps/mutual_aid/forms.py:179
 msgid "Show your mobile number in the helper directory."
 msgstr "Ihre Handynummer im Helferverzeichnis anzeigen."
 
-#: apps/mutual_aid/forms.py:172
+#: apps/mutual_aid/forms.py:181
 msgid ""
 "Add a WhatsApp button to your helper page. It works only when your mobile "
 "number is shown too and has the country prefix."
@@ -4502,37 +4509,37 @@ msgstr ""
 "Ihrer Helferseite eine WhatsApp-Schaltfläche hinzufügen. Sie funktioniert "
 "nur, wenn auch Ihre Handynummer angezeigt wird und die Landesvorwahl enthält."
 
-#: apps/mutual_aid/forms.py:175
+#: apps/mutual_aid/forms.py:184
 msgid "Show your email address in the helper directory."
 msgstr "Ihre E-Mail-Adresse im Helferverzeichnis anzeigen."
 
-#: apps/mutual_aid/forms.py:176
+#: apps/mutual_aid/forms.py:185
 msgid "Show your precise coordinates instead of just the city."
 msgstr "Genaue Koordinaten statt nur der Stadt anzeigen."
 
-#: apps/mutual_aid/forms.py:177
+#: apps/mutual_aid/forms.py:186
 msgid "Display your profile photo in the helper listing."
 msgstr "Profilfoto in der Helferliste anzeigen."
 
-#: apps/mutual_aid/forms.py:178
+#: apps/mutual_aid/forms.py:187
 msgid "Show the notes above in the helper directory."
 msgstr "Die obigen Notizen im Helferverzeichnis anzeigen."
 
-#: apps/mutual_aid/forms.py:188
+#: apps/mutual_aid/forms.py:197
 msgid "Your profile does not have it yet, so nothing is shown."
 msgstr ""
 "Diese Angabe fehlt noch in Ihrem Profil, deshalb wird nichts angezeigt."
 
-#: apps/mutual_aid/forms.py:199
+#: apps/mutual_aid/forms.py:208
 msgid "Show your mobile number too: the WhatsApp button uses it."
 msgstr ""
 "Zeigen Sie auch Ihre Handynummer an: Die WhatsApp-Schaltfläche verwendet sie."
 
-#: apps/mutual_aid/forms.py:211 templates/mutual_aid/mutual_aid_page.html:34
+#: apps/mutual_aid/forms.py:220 templates/mutual_aid/mutual_aid_page.html:34
 msgid "City or address…"
 msgstr "Ort oder Adresse…"
 
-#: apps/mutual_aid/models.py:47 apps/places/models.py:59
+#: apps/mutual_aid/models.py:45 apps/places/models.py:59
 #: apps/website/blocks/content.py:370 apps/website/blocks/content.py:694
 #: apps/website/blocks/route.py:78 apps/website/forms.py:33
 #: apps/website/forms.py:307 apps/website/models/contact.py:18
@@ -4542,30 +4549,31 @@ msgstr "Ort oder Adresse…"
 #: apps/website/models/snippets.py:526 apps/website/models/snippets.py:566
 #: apps/website/models/snippets.py:594 apps/website/models/snippets.py:695
 #: apps/website/models/snippets.py:765 apps/website/models/snippets.py:814
-#: templates/mutual_aid/emails/aid_request.txt:5
+#: templates/mutual_aid/aid_request.html:55
+#: templates/mutual_aid/emails/aid_request.txt:6
 #: templates/website/emails/contact_message.txt:3
 msgid "Name"
 msgstr "Name"
 
-#: apps/mutual_aid/models.py:48 apps/website/blocks/content.py:375
+#: apps/mutual_aid/models.py:46 apps/website/blocks/content.py:375
 #: apps/website/blocks/content.py:699
 msgid "Role"
 msgstr "Rolle"
 
-#: apps/mutual_aid/models.py:53
+#: apps/mutual_aid/models.py:51
 msgid "Emergency Contact"
 msgstr "Notfallkontakt"
 
-#: apps/mutual_aid/models.py:75
+#: apps/mutual_aid/models.py:73
 msgid "Shown under the page heading, above the helper search and the map."
 msgstr ""
 "Erscheint unter der Seitenüberschrift, über der Helfersuche und der Karte."
 
-#: apps/mutual_aid/models.py:83
+#: apps/mutual_aid/models.py:81
 msgid "Emergency contacts"
 msgstr "Notfallkontakte"
 
-#: apps/mutual_aid/models.py:85
+#: apps/mutual_aid/models.py:83
 msgid ""
 "Listed at the bottom of the helpers page. Visitors can tap each phone number "
 "to call it."
@@ -4573,22 +4581,22 @@ msgstr ""
 "Erscheint unten auf der Helferseite. Besucher können jede Telefonnummer "
 "antippen, um sie anzurufen."
 
-#: apps/mutual_aid/models.py:91
+#: apps/mutual_aid/models.py:89
 msgid "Default map radius (km)"
 msgstr "Standard-Kartenradius (km)"
 
-#: apps/mutual_aid/models.py:92
+#: apps/mutual_aid/models.py:90
 msgid ""
 "Used when a member searches helpers near a place without choosing a distance."
 msgstr ""
 "Gilt, wenn ein Mitglied Helfer in der Nähe eines Ortes sucht, ohne eine "
 "Entfernung zu wählen."
 
-#: apps/mutual_aid/models.py:96
+#: apps/mutual_aid/models.py:94
 msgid "Show where partner clubs can help"
 msgstr "Zeigen, wo Partnerclubs helfen können"
 
-#: apps/mutual_aid/models.py:98
+#: apps/mutual_aid/models.py:96
 msgid ""
 "If on, this page says in which areas the members of the approved and active "
 "partner clubs can help, with a button that opens their site. No name and no "
@@ -4598,35 +4606,39 @@ msgstr ""
 "genehmigten und aktiven Partnerclubs helfen können, mit einer Schaltfläche, "
 "die deren Website öffnet. Namen und Kontaktdaten kommen hier nicht an."
 
-#: apps/mutual_aid/models.py:117 apps/website/models/pages.py:1053
+#: apps/mutual_aid/models.py:115 apps/website/models/pages.py:1053
 #: apps/website/models/pages.py:2529 apps/website/models/partners.py:378
 #: templates/includes/navbar.html:172
 msgid "Settings"
 msgstr "Einstellungen"
 
-#: apps/mutual_aid/models.py:122
+#: apps/mutual_aid/models.py:120
 msgid "Mutual Aid Page"
 msgstr "Seite Gegenseitige Hilfe"
 
-#: apps/mutual_aid/models.py:123
+#: apps/mutual_aid/models.py:121
 msgid "Mutual Aid Pages"
 msgstr "Seiten Gegenseitige Hilfe"
 
-#: apps/mutual_aid/models.py:340
-#, python-brace-format
-msgid "New aid request from {name}"
-msgstr "Neue Hilfeanfrage von {name}"
+#: apps/mutual_aid/models.py:325 apps/mutual_aid/models.py:427
+#: apps/website/models/pages.py:2573
+msgid "You have sent too many messages. Please try again in an hour."
+msgstr ""
+"Sie haben zu viele Nachrichten gesendet. Bitte versuchen Sie es in einer "
+"Stunde erneut."
 
-#: apps/mutual_aid/models.py:343
-#, python-brace-format
-msgid "{name} needs help: {issue}"
-msgstr "{name} braucht Hilfe: {issue}"
-
-#: apps/mutual_aid/models.py:356
+#: apps/mutual_aid/models.py:332
 msgid "Your help request has been sent."
 msgstr "Ihre Hilfeanfrage wurde gesendet."
 
-#: apps/mutual_aid/models.py:416
+#: apps/mutual_aid/models.py:335
+msgid ""
+"This member does not receive messages from the site, so nobody was told "
+"about your request. If the page shows a phone number, call it. Otherwise ask "
+"somebody else."
+msgstr "Dieses Mitglied erhält keine Nachrichten von der Website, deshalb weiß niemand von Ihrer Anfrage. Wenn die Seite eine Telefonnummer zeigt, rufen Sie dort an. Sonst fragen Sie jemand anderen."
+
+#: apps/mutual_aid/models.py:422
 msgid ""
 "Nobody can help in this area any more. Choose another area or contact us in "
 "another way."
@@ -4634,13 +4646,7 @@ msgstr ""
 "In diesem Gebiet kann niemand mehr helfen. Wählen Sie ein anderes Gebiet "
 "oder kontaktieren Sie uns auf anderem Weg."
 
-#: apps/mutual_aid/models.py:421 apps/website/models/pages.py:2573
-msgid "You have sent too many messages. Please try again in an hour."
-msgstr ""
-"Sie haben zu viele Nachrichten gesendet. Bitte versuchen Sie es in einer "
-"Stunde erneut."
-
-#: apps/mutual_aid/models.py:427
+#: apps/mutual_aid/models.py:433
 msgid ""
 "The members of this area have received many requests in the last hour. "
 "Please try again later or contact us in another way."
@@ -4649,11 +4655,11 @@ msgstr ""
 "erhalten. Bitte versuchen Sie es später erneut oder kontaktieren Sie uns auf "
 "anderem Weg."
 
-#: apps/mutual_aid/models.py:541
+#: apps/mutual_aid/models.py:517
 msgid "Show phone number"
 msgstr "Telefonnummer anzeigen"
 
-#: apps/mutual_aid/models.py:542
+#: apps/mutual_aid/models.py:518
 msgid ""
 "Shows the member's landline on their helper page, where active members can "
 "call it."
@@ -4661,11 +4667,11 @@ msgstr ""
 "Zeigt die Festnetznummer des Mitglieds auf seiner Helferseite, wo aktive "
 "Mitglieder sie anrufen können."
 
-#: apps/mutual_aid/models.py:546
+#: apps/mutual_aid/models.py:522
 msgid "Show mobile number"
 msgstr "Mobilnummer anzeigen"
 
-#: apps/mutual_aid/models.py:547
+#: apps/mutual_aid/models.py:523
 msgid ""
 "Shows the member's mobile on their helper page, with a call button for "
 "active members."
@@ -4673,11 +4679,11 @@ msgstr ""
 "Zeigt die Mobilnummer des Mitglieds auf seiner Helferseite, mit einer Anruf-"
 "Schaltfläche für aktive Mitglieder."
 
-#: apps/mutual_aid/models.py:551
+#: apps/mutual_aid/models.py:527
 msgid "Show WhatsApp availability"
 msgstr "WhatsApp-Verfügbarkeit anzeigen"
 
-#: apps/mutual_aid/models.py:553
+#: apps/mutual_aid/models.py:529
 msgid ""
 "Adds a WhatsApp button to the member's helper page. It works only when the "
 "mobile number is shown too."
@@ -4685,21 +4691,21 @@ msgstr ""
 "Fügt der Helferseite des Mitglieds eine WhatsApp-Schaltfläche hinzu. Sie "
 "funktioniert nur, wenn auch die Mobilnummer angezeigt wird."
 
-#: apps/mutual_aid/models.py:559
+#: apps/mutual_aid/models.py:535
 msgid "Show email address"
 msgstr "E-Mail-Adresse anzeigen"
 
-#: apps/mutual_aid/models.py:560
+#: apps/mutual_aid/models.py:536
 msgid "Shows the member's email on their helper page to active members."
 msgstr ""
 "Zeigt aktiven Mitgliedern die E-Mail-Adresse des Mitglieds auf seiner "
 "Helferseite."
 
-#: apps/mutual_aid/models.py:564
+#: apps/mutual_aid/models.py:540
 msgid "Show exact location"
 msgstr "Genauen Standort anzeigen"
 
-#: apps/mutual_aid/models.py:565
+#: apps/mutual_aid/models.py:541
 msgid ""
 "If off, the member gets no pin on the helpers map and only their city is "
 "shown."
@@ -4707,19 +4713,19 @@ msgstr ""
 "Wenn deaktiviert, hat das Mitglied keine Markierung auf der Helferkarte und "
 "nur sein Ort wird angezeigt."
 
-#: apps/mutual_aid/models.py:569
+#: apps/mutual_aid/models.py:545
 msgid "Show profile photo"
 msgstr "Profilfoto anzeigen"
 
-#: apps/mutual_aid/models.py:570
+#: apps/mutual_aid/models.py:546
 msgid "Shows the member's profile photo at the top of their helper page."
 msgstr "Zeigt das Profilfoto des Mitglieds oben auf seiner Helferseite."
 
-#: apps/mutual_aid/models.py:574
+#: apps/mutual_aid/models.py:550
 msgid "Show helper notes"
 msgstr "Helfernotizen anzeigen"
 
-#: apps/mutual_aid/models.py:576
+#: apps/mutual_aid/models.py:552
 msgid ""
 "Shows the notes the member wrote in their helper profile on their helper "
 "page and on the helpers map."
@@ -4727,145 +4733,147 @@ msgstr ""
 "Zeigt die Notizen aus dem Helferprofil des Mitglieds auf seiner Helferseite "
 "und auf der Helferkarte."
 
-#: apps/mutual_aid/models.py:582
+#: apps/mutual_aid/models.py:558
 msgid "Show availability hours"
 msgstr "Verfügbarkeitszeiten anzeigen"
 
-#: apps/mutual_aid/models.py:586 apps/mutual_aid/models.py:587
+#: apps/mutual_aid/models.py:562 apps/mutual_aid/models.py:563
 msgid "Aid Privacy Settings"
 msgstr "Hilfe-Datenschutzeinstellungen"
 
-#: apps/mutual_aid/models.py:624
+#: apps/mutual_aid/models.py:600
 msgid "Low - can wait"
 msgstr "Niedrig - kann warten"
 
-#: apps/mutual_aid/models.py:625
+#: apps/mutual_aid/models.py:601
 msgid "Medium - within a day"
 msgstr "Mittel - innerhalb eines Tages"
 
-#: apps/mutual_aid/models.py:626
+#: apps/mutual_aid/models.py:602
 msgid "High - urgent"
 msgstr "Hoch - dringend"
 
-#: apps/mutual_aid/models.py:627
+#: apps/mutual_aid/models.py:603
 msgid "Emergency - immediate"
 msgstr "Notfall - sofort"
 
-#: apps/mutual_aid/models.py:631
+#: apps/mutual_aid/models.py:607
 #: templates/website/pages/event_detail_page.html:125
 msgid "Open"
 msgstr "Offen"
 
-#: apps/mutual_aid/models.py:632
+#: apps/mutual_aid/models.py:608
 msgid "Accepted"
 msgstr "Akzeptiert"
 
-#: apps/mutual_aid/models.py:633
+#: apps/mutual_aid/models.py:609
 msgid "In progress"
 msgstr "In Bearbeitung"
 
-#: apps/mutual_aid/models.py:634
+#: apps/mutual_aid/models.py:610
 msgid "Resolved"
 msgstr "Gelöst"
 
-#: apps/mutual_aid/models.py:640 apps/mutual_aid/models.py:732
-#: apps/notifications/models.py:72 apps/website/admin_newsletter.py:153
+#: apps/mutual_aid/models.py:616 apps/mutual_aid/models.py:708
+#: apps/notifications/models.py:79 apps/website/admin_newsletter.py:153
 #: apps/website/models/newsletter.py:278 apps/website/models/newsletter.py:395
 msgid "Sent"
 msgstr "Gesendet"
 
-#: apps/mutual_aid/models.py:641
+#: apps/mutual_aid/models.py:617
 msgid "Sent only to some members"
 msgstr "Nur an einige Mitglieder gesendet"
 
-#: apps/mutual_aid/models.py:642 apps/notifications/models.py:73
+#: apps/mutual_aid/models.py:618 apps/notifications/models.py:80
 #: apps/website/models/newsletter.py:396
 #: templates/website/admin/maintenance.html:114
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
-#: apps/mutual_aid/models.py:646
+#: apps/mutual_aid/models.py:622
 msgid "Breakdown"
 msgstr "Panne"
 
-#: apps/mutual_aid/models.py:647
+#: apps/mutual_aid/models.py:623
 msgid "Flat tire"
 msgstr "Reifenpanne"
 
-#: apps/mutual_aid/models.py:648
+#: apps/mutual_aid/models.py:624
 msgid "Out of fuel"
 msgstr "Kein Kraftstoff"
 
-#: apps/mutual_aid/models.py:649
+#: apps/mutual_aid/models.py:625
 msgid "Accident"
 msgstr "Unfall"
 
-#: apps/mutual_aid/models.py:650
+#: apps/mutual_aid/models.py:626
 msgid "Need towing"
 msgstr "Abschleppdienst benötigt"
 
-#: apps/mutual_aid/models.py:651
+#: apps/mutual_aid/models.py:627
 msgid "Need tools"
 msgstr "Werkzeug benötigt"
 
-#: apps/mutual_aid/models.py:652
+#: apps/mutual_aid/models.py:628
 msgid "Need transport"
 msgstr "Transport benötigt"
 
-#: apps/mutual_aid/models.py:653
+#: apps/mutual_aid/models.py:629
 msgid "Need accommodation"
 msgstr "Unterkunft benötigt"
 
-#: apps/mutual_aid/models.py:654 apps/website/models/snippets.py:757
+#: apps/mutual_aid/models.py:630 apps/website/models/snippets.py:757
 msgid "Other"
 msgstr "Sonstiges"
 
-#: apps/mutual_aid/models.py:664
+#: apps/mutual_aid/models.py:640 templates/mutual_aid/aid_request.html:71
 msgid "Helper"
 msgstr "Helfer"
 
-#: apps/mutual_aid/models.py:665
+#: apps/mutual_aid/models.py:641
 msgid "Empty when the request comes from the open form: it goes to an area."
 msgstr ""
 "Leer, wenn die Anfrage aus dem öffentlichen Formular kommt: Sie geht an ein "
 "Gebiet."
 
-#: apps/mutual_aid/models.py:670 templates/mutual_aid/emails/aid_request.txt:8
+#: apps/mutual_aid/models.py:646 templates/mutual_aid/emails/aid_request.txt:9
 msgid "Area"
 msgstr "Gebiet"
 
-#: apps/mutual_aid/models.py:671
+#: apps/mutual_aid/models.py:647
 msgid ""
 "Chosen in the open form: the request goes to the members who help there."
 msgstr ""
 "Im öffentlichen Formular gewählt: Die Anfrage geht an die Mitglieder, die "
 "dort helfen."
 
-#: apps/mutual_aid/models.py:675
+#: apps/mutual_aid/models.py:651
 msgid "Requester name"
 msgstr "Name des Antragstellers"
 
-#: apps/mutual_aid/models.py:680
+#: apps/mutual_aid/models.py:656
 msgid "Requester phone"
 msgstr "Telefon des Antragstellers"
 
-#: apps/mutual_aid/models.py:684
+#: apps/mutual_aid/models.py:660
 msgid "Requester email"
 msgstr "E-Mail des Antragstellers"
 
-#: apps/mutual_aid/models.py:692
+#: apps/mutual_aid/models.py:668
 msgid "Requester (if member)"
 msgstr "Antragsteller (wenn Mitglied)"
 
-#: apps/mutual_aid/models.py:699 templates/mutual_aid/emails/aid_request.txt:10
+#: apps/mutual_aid/models.py:675 templates/mutual_aid/aid_request.html:41
+#: templates/mutual_aid/emails/aid_request.txt:11
 msgid "Issue type"
 msgstr "Problemtyp"
 
-#: apps/mutual_aid/models.py:713 templates/mutual_aid/emails/aid_request.txt:11
+#: apps/mutual_aid/models.py:689 templates/mutual_aid/aid_request.html:45
+#: templates/mutual_aid/emails/aid_request.txt:12
 msgid "Urgency"
 msgstr "Dringlichkeit"
 
-#: apps/mutual_aid/models.py:720
+#: apps/mutual_aid/models.py:696
 msgid ""
 "For the club's own tracking: changing it does not notify the helper or the "
 "requester."
@@ -4873,267 +4881,271 @@ msgstr ""
 "Nur zur internen Nachverfolgung des Clubs: Eine Änderung benachrichtigt "
 "weder den Helfer noch die anfragende Person."
 
-#: apps/mutual_aid/models.py:729
+#: apps/mutual_aid/models.py:705
 msgid "Emails to the members"
 msgstr "E-Mails an die Mitglieder"
 
-#: apps/mutual_aid/models.py:736
+#: apps/mutual_aid/models.py:712
 msgid "Aid Request"
 msgstr "Hilfeanfrage"
 
-#: apps/mutual_aid/models.py:737 apps/mutual_aid/wagtail_hooks.py:21
+#: apps/mutual_aid/models.py:713 apps/mutual_aid/wagtail_hooks.py:21
 msgid "Aid Requests"
 msgstr "Hilfeanfragen"
 
-#: apps/mutual_aid/question.py:109
+#: apps/mutual_aid/question.py:110
 msgid "Can people who are not members ask you for help?"
 msgstr "Dürfen auch Nichtmitglieder Sie um Hilfe bitten?"
 
-#: apps/mutual_aid/services.py:69
+#: apps/mutual_aid/services.py:75
+msgid "Open the request to read who asks, where, and the number to call."
+msgstr "Öffnen Sie die Anfrage: Dort steht, wer Hilfe braucht, wo, und unter welcher Nummer Sie anrufen können."
+
+#: apps/mutual_aid/services.py:110
 #, python-brace-format
 msgid "Request for help on the road: {issue}"
 msgstr "Bitte um Hilfe unterwegs: {issue}"
 
-#: apps/notifications/models.py:36
+#: apps/notifications/models.py:43
 msgid "News published"
 msgstr "Nachricht veröffentlicht"
 
-#: apps/notifications/models.py:37
+#: apps/notifications/models.py:44
 msgid "Event published"
 msgstr "Veranstaltung veröffentlicht"
 
-#: apps/notifications/models.py:38
+#: apps/notifications/models.py:45
 msgid "Event reminder"
 msgstr "Veranstaltungserinnerung"
 
-#: apps/notifications/models.py:39
+#: apps/notifications/models.py:46
 msgid "Weekend favorites"
 msgstr "Wochenend-Favoriten"
 
-#: apps/notifications/models.py:40
+#: apps/notifications/models.py:47
 msgid "Registration opens"
 msgstr "Anmeldung öffnet"
 
-#: apps/notifications/models.py:41
+#: apps/notifications/models.py:48
 msgid "Photo approved"
 msgstr "Foto genehmigt"
 
-#: apps/notifications/models.py:42
+#: apps/notifications/models.py:49
 msgid "Place of your photos"
 msgstr "Aufnahmeort Ihrer Fotos"
 
-#: apps/notifications/models.py:43
+#: apps/notifications/models.py:50
 msgid "Membership expiring"
 msgstr "Mitgliedschaft läuft ab"
 
-#: apps/notifications/models.py:45
+#: apps/notifications/models.py:52
 msgid "Partner news"
 msgstr "Partnernachrichten"
 
-#: apps/notifications/models.py:47
+#: apps/notifications/models.py:54
 msgid "Partner event interest"
 msgstr "Partnerveranstaltungs-Interesse"
 
-#: apps/notifications/models.py:48
+#: apps/notifications/models.py:55
 msgid "Partner event comment"
 msgstr "Partnerveranstaltungs-Kommentar"
 
-#: apps/notifications/models.py:49
+#: apps/notifications/models.py:56
 msgid "Partner event cancelled"
 msgstr "Partnerveranstaltung abgesagt"
 
-#: apps/notifications/models.py:51
+#: apps/notifications/models.py:58
 msgid "Aid request"
 msgstr "Hilfeanfrage"
 
-#: apps/notifications/models.py:52
+#: apps/notifications/models.py:59
 msgid "Mutual aid request"
 msgstr "Gegenseitige Hilfeanfrage"
 
-#: apps/notifications/models.py:54
+#: apps/notifications/models.py:61
 msgid "Event registration confirmed"
 msgstr "Veranstaltungsanmeldung bestätigt"
 
-#: apps/notifications/models.py:55
+#: apps/notifications/models.py:62
 msgid "Payment instructions"
 msgstr "Zahlungsanweisungen"
 
-#: apps/notifications/models.py:56
+#: apps/notifications/models.py:63
 msgid "Payment confirmed"
 msgstr "Zahlung bestätigt"
 
-#: apps/notifications/models.py:57
+#: apps/notifications/models.py:64
 msgid "Payment expired"
 msgstr "Zahlung abgelaufen"
 
-#: apps/notifications/models.py:58
+#: apps/notifications/models.py:65
 #: templates/events/emails/registration_confirmation.html:6
 #: templates/events/emails/registration_confirmation.html:11
 msgid "Registration cancelled"
 msgstr "Anmeldung storniert"
 
-#: apps/notifications/models.py:59
+#: apps/notifications/models.py:66
 msgid "Promoted from waitlist"
 msgstr "Von der Warteliste vorgerückt"
 
-#: apps/notifications/models.py:60
+#: apps/notifications/models.py:67
 msgid "Task for staff"
 msgstr "Aufgabe für Mitarbeiter"
 
-#: apps/notifications/models.py:65
+#: apps/notifications/models.py:72
 msgid "Push notification"
 msgstr "Push-Benachrichtigung"
 
-#: apps/notifications/models.py:66
+#: apps/notifications/models.py:73
 msgid "In-app notification"
 msgstr "In-App-Benachrichtigung"
 
-#: apps/notifications/models.py:71 apps/website/admin_newsletter.py:156
+#: apps/notifications/models.py:78 apps/website/admin_newsletter.py:156
 #: apps/website/models/newsletter.py:277 apps/website/models/newsletter.py:394
 msgid "Sending"
 msgstr "Wird gesendet"
 
-#: apps/notifications/models.py:74 apps/website/models/newsletter.py:397
+#: apps/notifications/models.py:81 apps/website/models/newsletter.py:397
 msgid "Skipped"
 msgstr "Übersprungen"
 
-#: apps/notifications/models.py:117 apps/notifications/models.py:234
+#: apps/notifications/models.py:124 apps/notifications/models.py:241
 msgid "notification type"
 msgstr "Benachrichtigungstyp"
 
-#: apps/notifications/models.py:129
+#: apps/notifications/models.py:136
 msgid "content type"
 msgstr "Inhaltstyp"
 
-#: apps/notifications/models.py:133
+#: apps/notifications/models.py:140
 msgid "object ID"
 msgstr "Objekt-ID"
 
-#: apps/notifications/models.py:144
+#: apps/notifications/models.py:151
 msgid "recipient"
 msgstr "Empfänger"
 
-#: apps/notifications/models.py:148
+#: apps/notifications/models.py:155
 msgid "channel"
 msgstr "Kanal"
 
-#: apps/notifications/models.py:154
+#: apps/notifications/models.py:161
 msgid "status"
 msgstr "Status"
 
-#: apps/notifications/models.py:161
+#: apps/notifications/models.py:168
 msgid "title"
 msgstr "Titel"
 
-#: apps/notifications/models.py:162
+#: apps/notifications/models.py:169
 msgid "body"
 msgstr "Inhalt"
 
-#: apps/notifications/models.py:163 apps/website/models/snippets.py:376
+#: apps/notifications/models.py:170 apps/website/models/snippets.py:376
 msgid "URL"
 msgstr "URL"
 
-#: apps/notifications/models.py:166
+#: apps/notifications/models.py:173
 msgid "scheduled for"
 msgstr "geplant für"
 
-#: apps/notifications/models.py:171
+#: apps/notifications/models.py:178
 msgid "sent at"
 msgstr "gesendet am"
 
-#: apps/notifications/models.py:172 apps/notifications/models.py:209
-#: apps/notifications/models.py:243
+#: apps/notifications/models.py:179 apps/notifications/models.py:216
+#: apps/notifications/models.py:250
 msgid "created at"
 msgstr "erstellt am"
 
-#: apps/notifications/models.py:178
+#: apps/notifications/models.py:185
 msgid "error message"
 msgstr "Fehlermeldung"
 
-#: apps/notifications/models.py:187
+#: apps/notifications/models.py:194
 msgid "notification"
 msgstr "Benachrichtigung"
 
-#: apps/notifications/models.py:188
+#: apps/notifications/models.py:195
 msgid "notifications"
 msgstr "Benachrichtigungen"
 
-#: apps/notifications/models.py:203 apps/notifications/models.py:231
+#: apps/notifications/models.py:210 apps/notifications/models.py:238
 msgid "user"
 msgstr "Benutzer"
 
-#: apps/notifications/models.py:205
+#: apps/notifications/models.py:212
 msgid "endpoint"
 msgstr "Endpunkt"
 
-#: apps/notifications/models.py:206
+#: apps/notifications/models.py:213
 msgid "p256dh key"
 msgstr "p256dh-Schlüssel"
 
-#: apps/notifications/models.py:207
+#: apps/notifications/models.py:214
 msgid "auth key"
 msgstr "Authentifizierungsschlüssel"
 
-#: apps/notifications/models.py:208
+#: apps/notifications/models.py:215
 msgid "active"
 msgstr "aktiv"
 
-#: apps/notifications/models.py:210
+#: apps/notifications/models.py:217
 msgid "last used"
 msgstr "zuletzt verwendet"
 
-#: apps/notifications/models.py:211
+#: apps/notifications/models.py:218
 msgid "user agent"
 msgstr "User-Agent"
 
-#: apps/notifications/models.py:215
+#: apps/notifications/models.py:222
 msgid "push subscription"
 msgstr "Push-Abonnement"
 
-#: apps/notifications/models.py:216
+#: apps/notifications/models.py:223
 msgid "push subscriptions"
 msgstr "Push-Abonnements"
 
-#: apps/notifications/models.py:239
+#: apps/notifications/models.py:246
 msgid "token"
 msgstr "Token"
 
-#: apps/notifications/models.py:246 apps/website/admin_newsletter.py:127
+#: apps/notifications/models.py:253 apps/website/admin_newsletter.py:127
 #: apps/website/models/newsletter.py:121
 msgid "Unsubscribed at"
 msgstr "Abgemeldet am"
 
-#: apps/notifications/models.py:251
+#: apps/notifications/models.py:258
 msgid "unsubscribe token"
 msgstr "Abmeldetoken"
 
-#: apps/notifications/models.py:252
+#: apps/notifications/models.py:259
 msgid "unsubscribe tokens"
 msgstr "Abmeldetokens"
 
-#: apps/notifications/models.py:269 apps/website/models/newsletter.py:453
+#: apps/notifications/models.py:276 apps/website/models/newsletter.py:453
 msgid "Intro text"
 msgstr "Einleitungstext"
 
-#: apps/notifications/models.py:280
+#: apps/notifications/models.py:287
 msgid "Notifications page"
 msgstr "Benachrichtigungsseite"
 
-#: apps/notifications/models.py:281
+#: apps/notifications/models.py:288
 msgid "Notifications pages"
 msgstr "Benachrichtigungsseiten"
 
-#: apps/notifications/tasks.py:155
+#: apps/notifications/tasks.py:157
 #, python-brace-format
 msgid "Daily digest - {date}"
 msgstr "Tägliche Zusammenfassung - {date}"
 
-#: apps/notifications/tasks.py:161
+#: apps/notifications/tasks.py:163
 #, python-brace-format
 msgid "Weekly digest - {date}"
 msgstr "Wöchentliche Zusammenfassung - {date}"
 
-#: apps/notifications/tasks.py:293
+#: apps/notifications/tasks.py:294
 #, python-brace-format
 msgid ""
 "Your membership expires on {date}. The club has your request and has not "
@@ -5142,14 +5154,14 @@ msgstr ""
 "Ihre Mitgliedschaft läuft am {date} ab. Ihre Anfrage liegt dem Club vor, er "
 "hat noch nicht geantwortet."
 
-#: apps/notifications/tasks.py:298
+#: apps/notifications/tasks.py:299
 #, python-brace-format
 msgid "Your membership expires on {date}. Renew it to keep your benefits."
 msgstr ""
 "Ihre Mitgliedschaft läuft am {date} ab. Verlängern Sie sie, um Ihre Vorteile "
 "zu behalten."
 
-#: apps/notifications/tasks.py:304
+#: apps/notifications/tasks.py:305
 #, python-brace-format
 msgid "Your membership expires in {days} days"
 msgstr "Ihre Mitgliedschaft läuft in {days} Tagen ab"
@@ -5314,7 +5326,7 @@ msgid "Shown at the top of the place page and on the place card."
 msgstr "Erscheint oben auf der Ortsseite und auf der Kachel des Ortes."
 
 #: apps/places/models.py:252 apps/places/templates/places/place_page.html:134
-#: apps/website/models/settings.py:215
+#: apps/website/models/settings.py:228
 msgid "Opening hours"
 msgstr "Öffnungszeiten"
 
@@ -5513,7 +5525,7 @@ msgid "Place details"
 msgstr "Ortsdetails"
 
 #: apps/places/templates/places/place_page.html:47
-#: apps/website/blocks/media.py:286 apps/website/models/settings.py:676
+#: apps/website/blocks/media.py:286 apps/website/models/settings.py:689
 #: templates/includes/on_click.html:3 templates/website/blocks/map_block.html:3
 msgid "Map"
 msgstr "Karte"
@@ -5643,14 +5655,14 @@ msgstr "Standard"
 
 #: apps/website/blocks/common.py:15 apps/website/blocks/content.py:174
 #: apps/website/blocks/content.py:252 apps/website/blocks/content.py:469
-#: apps/website/models/settings.py:37
+#: apps/website/models/settings.py:38
 msgid "Light"
 msgstr "Hell"
 
 #: apps/website/blocks/common.py:16 apps/website/blocks/content.py:173
 #: apps/website/blocks/content.py:251 apps/website/blocks/content.py:468
 #: apps/website/blocks/content.py:1003 apps/website/blocks/layout.py:177
-#: apps/website/models/settings.py:38
+#: apps/website/models/settings.py:39
 msgid "Dark"
 msgstr "Dunkel"
 
@@ -6101,7 +6113,7 @@ msgid "Short line under the name, for example Official sponsor."
 msgstr "Kurze Zeile unter dem Namen, z. B. Offizieller Sponsor."
 
 #: apps/website/blocks/content.py:566 apps/website/models/partners.py:128
-#: apps/website/models/settings.py:170 apps/website/models/snippets.py:162
+#: apps/website/models/settings.py:183 apps/website/models/snippets.py:162
 #: apps/website/models/snippets.py:684
 msgid "Logo"
 msgstr "Logo"
@@ -6215,7 +6227,7 @@ msgid "Layout"
 msgstr "Layout"
 
 #: apps/website/blocks/content.py:752 apps/website/models/uploads.py:202
-#: templates/mutual_aid/emails/aid_request.txt:12
+#: templates/mutual_aid/emails/aid_request.txt:13
 #: templates/search/search_results.html:154
 #: templates/search/search_results.html:237
 #: templates/website/emails/contact_message.txt:6
@@ -7382,7 +7394,7 @@ msgid "Recipients"
 msgstr "Empfänger"
 
 #: apps/website/models/newsletter.py:360 apps/website/models/newsletter.py:404
-#: apps/website/models/pages.py:602 apps/website/models/settings.py:347
+#: apps/website/models/pages.py:602 apps/website/models/settings.py:360
 #: apps/website/wagtail_hooks.py:107
 #: templates/website/newsletter_subscribe.html:4
 msgid "Newsletter"
@@ -8310,23 +8322,23 @@ msgstr "Erscheint bei der Adresse und auf der Partnerkachel in der Liste."
 msgid "Two-letter country code, for example IT or DE."
 msgstr "Zweistelliger Ländercode, z. B. IT oder DE."
 
-#: apps/website/models/partners.py:213 apps/website/models/settings.py:220
+#: apps/website/models/partners.py:213 apps/website/models/settings.py:233
 msgid "Facebook URL"
 msgstr "Facebook-URL"
 
-#: apps/website/models/partners.py:217 apps/website/models/settings.py:221
+#: apps/website/models/partners.py:217 apps/website/models/settings.py:234
 msgid "Instagram URL"
 msgstr "Instagram-URL"
 
-#: apps/website/models/partners.py:221 apps/website/models/settings.py:224
+#: apps/website/models/partners.py:221 apps/website/models/settings.py:237
 msgid "LinkedIn URL"
 msgstr "LinkedIn-URL"
 
-#: apps/website/models/partners.py:225 apps/website/models/settings.py:223
+#: apps/website/models/partners.py:225 apps/website/models/settings.py:236
 msgid "YouTube URL"
 msgstr "YouTube-URL"
 
-#: apps/website/models/partners.py:229 apps/website/models/settings.py:222
+#: apps/website/models/partners.py:229 apps/website/models/settings.py:235
 msgid "Twitter / X URL"
 msgstr "Twitter / X-URL"
 
@@ -8401,7 +8413,7 @@ msgstr ""
 msgid "Contact information"
 msgstr "Kontaktdaten"
 
-#: apps/website/models/partners.py:333 apps/website/models/settings.py:607
+#: apps/website/models/partners.py:333 apps/website/models/settings.py:620
 #: templates/includes/footer.html:22
 msgid "Social media"
 msgstr "Soziale Medien"
@@ -8422,8 +8434,8 @@ msgstr "Eigentum"
 msgid "Display settings"
 msgstr "Anzeigeeinstellungen"
 
-#: apps/website/models/partners.py:373 apps/website/models/settings.py:585
-#: apps/website/models/settings.py:593 templates/includes/footer.html:117
+#: apps/website/models/partners.py:373 apps/website/models/settings.py:598
+#: apps/website/models/settings.py:606 templates/includes/footer.html:117
 #: templates/website/pages/partner_page.html:71
 msgid "Contact"
 msgstr "Kontakt"
@@ -8440,35 +8452,35 @@ msgstr "Partnerseite"
 msgid "Partner pages"
 msgstr "Partnerseiten"
 
-#: apps/website/models/settings.py:31
+#: apps/website/models/settings.py:32
 msgid "Honeypot (no external service)"
 msgstr "Honeypot (kein externer Dienst)"
 
-#: apps/website/models/settings.py:32
+#: apps/website/models/settings.py:33
 msgid "Cloudflare Turnstile"
 msgstr "Cloudflare Turnstile"
 
-#: apps/website/models/settings.py:33
+#: apps/website/models/settings.py:34
 msgid "hCaptcha"
 msgstr "hCaptcha"
 
-#: apps/website/models/settings.py:39
+#: apps/website/models/settings.py:40
 msgid "Automatic"
 msgstr "Automatisch"
 
-#: apps/website/models/settings.py:43
+#: apps/website/models/settings.py:44
 msgid "OpenStreetMap"
 msgstr "OpenStreetMap"
 
-#: apps/website/models/settings.py:44
+#: apps/website/models/settings.py:45
 msgid "Google Maps"
 msgstr "Google Maps"
 
-#: apps/website/models/settings.py:45
+#: apps/website/models/settings.py:46
 msgid "Mapbox"
 msgstr "Mapbox"
 
-#: apps/website/models/settings.py:75
+#: apps/website/models/settings.py:88
 msgid ""
 "Shown in the browser tab after each page title, in the footer and in search "
 "engine results."
@@ -8476,20 +8488,20 @@ msgstr ""
 "Erscheint im Browser-Tab nach jedem Seitentitel, in der Fußzeile und in den "
 "Suchergebnissen."
 
-#: apps/website/models/settings.py:80
+#: apps/website/models/settings.py:93
 msgid "Tagline"
 msgstr "Slogan"
 
-#: apps/website/models/settings.py:82
+#: apps/website/models/settings.py:95
 msgid "Shown in the footer when the footer has no description of its own."
 msgstr ""
 "Erscheint in der Fußzeile, wenn die Fußzeile keine eigene Beschreibung hat."
 
-#: apps/website/models/settings.py:86
+#: apps/website/models/settings.py:99
 msgid "Site description"
 msgstr "Seitenbeschreibung"
 
-#: apps/website/models/settings.py:88
+#: apps/website/models/settings.py:101
 msgid ""
 "Used by search engines for pages that have no search description of their "
 "own."
@@ -8497,15 +8509,15 @@ msgstr ""
 "Wird von Suchmaschinen für Seiten verwendet, die keine eigene "
 "Suchbeschreibung haben."
 
-#: apps/website/models/settings.py:95
+#: apps/website/models/settings.py:108
 msgid "Use only letters and digits."
 msgstr "Verwenden Sie nur Buchstaben und Ziffern."
 
-#: apps/website/models/settings.py:96
+#: apps/website/models/settings.py:109
 msgid "Card number prefix"
 msgstr "Präfix der Kartennummer"
 
-#: apps/website/models/settings.py:98
+#: apps/website/models/settings.py:111
 msgid ""
 "First part of the numbers of new membership cards. Example: AQR gives "
 "AQR-2026-0001. Leave empty to have only year and number. Cards already "
@@ -8515,11 +8527,11 @@ msgstr ""
 "AQR-2026-0001. Leer lassen, um nur Jahr und Nummer zu verwenden. Bereits "
 "ausgestellte Karten behalten ihre Nummer."
 
-#: apps/website/models/settings.py:106
+#: apps/website/models/settings.py:119
 msgid "Months to keep the data of a former member"
 msgstr "Aufbewahrung der Daten eines ehemaligen Mitglieds (Monate)"
 
-#: apps/website/models/settings.py:108
+#: apps/website/models/settings.py:121
 msgid ""
 "They count from the day the membership expired, or from the day you "
 "terminated the card if that came first. For an account that never became a "
@@ -8537,7 +8549,7 @@ msgstr ""
 "Partner und Personen mit einer bevorstehenden Veranstaltung werden nie "
 "gelöscht."
 
-#: apps/website/models/settings.py:123
+#: apps/website/models/settings.py:136
 msgid ""
 "Visual style of the public site. The admin keeps its own look. Only the "
 "themes that are on are here: see Settings > Themes."
@@ -8546,11 +8558,11 @@ msgstr ""
 "Aussehen. Hier stehen nur die eingeschalteten Designs: siehe Einstellungen > "
 "Designs."
 
-#: apps/website/models/settings.py:131
+#: apps/website/models/settings.py:144
 msgid "Light or dark"
 msgstr "Hell oder dunkel"
 
-#: apps/website/models/settings.py:133
+#: apps/website/models/settings.py:146
 msgid ""
 "“Automatic” follows the phone or the computer of each visitor. With a colour "
 "scheme, the other two choices follow the “Dark mode” of the scheme. The "
@@ -8561,11 +8573,11 @@ msgstr ""
 "„Dunkelmodus“ des Schemas. Das Design „Clubs“ ist ohne ein helles Farbschema "
 "immer dunkel."
 
-#: apps/website/models/settings.py:144
+#: apps/website/models/settings.py:157
 msgid "Colour scheme"
 msgstr "Farbschema"
 
-#: apps/website/models/settings.py:146
+#: apps/website/models/settings.py:159
 msgid ""
 "Replaces the theme colours with your own palette. Leave empty to keep the "
 "theme's default colours."
@@ -8573,11 +8585,11 @@ msgstr ""
 "Ersetzt die Farben des Themes durch Ihre eigene Palette. Leer lassen, um die "
 "Standardfarben des Themes zu behalten."
 
-#: apps/website/models/settings.py:156
+#: apps/website/models/settings.py:169
 msgid "Colour scheme of the dark version"
 msgstr "Farbschema der dunklen Version"
 
-#: apps/website/models/settings.py:158
+#: apps/website/models/settings.py:171
 msgid ""
 "Only for “Automatic”: the colours for visitors in dark mode. Leave empty to "
 "keep the dark colours of the theme."
@@ -8585,7 +8597,7 @@ msgstr ""
 "Nur für „Automatisch“: die Farben für Besucher im Dunkelmodus. Leer lassen, "
 "um die dunklen Farben des Designs zu behalten."
 
-#: apps/website/models/settings.py:172
+#: apps/website/models/settings.py:185
 msgid ""
 "Shown in the navigation bar, on the home page and in search engine data. A "
 "logo set on the navbar takes priority in the navigation bar."
@@ -8593,15 +8605,15 @@ msgstr ""
 "Erscheint in der Navigationsleiste, auf der Startseite und in den Daten für "
 "Suchmaschinen. Ein Logo in der Navigationsleiste hat dort Vorrang."
 
-#: apps/website/models/settings.py:183
+#: apps/website/models/settings.py:196
 msgid "Logo (dark variant)"
 msgstr "Logo (dunkle Variante)"
 
-#: apps/website/models/settings.py:191
+#: apps/website/models/settings.py:204
 msgid "Favicon"
 msgstr "Favicon"
 
-#: apps/website/models/settings.py:193
+#: apps/website/models/settings.py:206
 msgid ""
 "Small icon shown in the browser tab. Ignored when a PWA name is set, because "
 "the app icons are used instead."
@@ -8609,57 +8621,57 @@ msgstr ""
 "Kleines Symbol im Browser-Tab. Wird ignoriert, wenn ein PWA-Name gesetzt "
 "ist, weil dann die App-Symbole verwendet werden."
 
-#: apps/website/models/settings.py:200
+#: apps/website/models/settings.py:213
 msgid "Logo text"
 msgstr "Logotext"
 
-#: apps/website/models/settings.py:202
+#: apps/website/models/settings.py:215
 msgid "Shown next to the logo in the navigation bar. Line breaks are kept."
 msgstr ""
 "Erscheint neben dem Logo in der Navigationsleiste. Zeilenumbrüche bleiben "
 "erhalten."
 
-#: apps/website/models/settings.py:210
+#: apps/website/models/settings.py:223
 #: templates/website/pages/contact_page.html:167
 msgid "Certified email (PEC)"
 msgstr "Zertifizierte E-Mail (PEC)"
 
-#: apps/website/models/settings.py:211
+#: apps/website/models/settings.py:224
 msgid "Shown on the contact page only. Leave empty if the club has none."
 msgstr ""
 "Erscheint nur auf der Kontaktseite. Leer lassen, wenn der Club keine hat."
 
-#: apps/website/models/settings.py:216
+#: apps/website/models/settings.py:229
 msgid "Shown on the contact page only, for example Mon-Fri 9:00-18:00."
 msgstr "Erscheint nur auf der Kontaktseite, z. B. Mo-Fr 9:00-18:00."
 
-#: apps/website/models/settings.py:225
+#: apps/website/models/settings.py:238
 msgid "TikTok URL"
 msgstr "TikTok-URL"
 
-#: apps/website/models/settings.py:234 apps/website/models/snippets.py:194
+#: apps/website/models/settings.py:247 apps/website/models/snippets.py:194
 msgid "Navbar"
 msgstr "Navigationsleiste"
 
-#: apps/website/models/settings.py:236
+#: apps/website/models/settings.py:249
 msgid "Menu shown at the top of every page. Menus are edited under Snippets."
 msgstr "Menü oben auf jeder Seite. Menüs bearbeiten Sie unter Snippets."
 
-#: apps/website/models/settings.py:245 apps/website/models/snippets.py:332
+#: apps/website/models/settings.py:258 apps/website/models/snippets.py:332
 #: apps/website/models/snippets.py:368
 msgid "Footer"
 msgstr "Fußzeile"
 
-#: apps/website/models/settings.py:247
+#: apps/website/models/settings.py:260
 msgid "Shown at the bottom of every page. Footers are edited under Snippets."
 msgstr ""
 "Erscheint unten auf jeder Seite. Fußzeilen bearbeiten Sie unter Snippets."
 
-#: apps/website/models/settings.py:253
+#: apps/website/models/settings.py:266
 msgid "PWA name"
 msgstr "PWA-Name"
 
-#: apps/website/models/settings.py:255
+#: apps/website/models/settings.py:268
 msgid ""
 "If filled, visitors can install the site as an app on their phone. Example: "
 "Moto Club Aquile Rosse."
@@ -8667,11 +8679,11 @@ msgstr ""
 "Wenn ausgefüllt, können Besucher die Website als App auf ihrem Smartphone "
 "installieren. Beispiel: Moto Club Aquile Rosse."
 
-#: apps/website/models/settings.py:260
+#: apps/website/models/settings.py:273
 msgid "PWA short name"
 msgstr "PWA-Kurzname"
 
-#: apps/website/models/settings.py:262
+#: apps/website/models/settings.py:275
 msgid ""
 "Shown under the app icon on the home screen; keep it within 12 characters. "
 "If empty, the PWA name is used."
@@ -8679,45 +8691,45 @@ msgstr ""
 "Erscheint unter dem App-Symbol auf dem Startbildschirm. Höchstens 12 "
 "Zeichen. Wenn leer, wird der PWA-Name verwendet."
 
-#: apps/website/models/settings.py:267
+#: apps/website/models/settings.py:280
 msgid "PWA description"
 msgstr "PWA-Beschreibung"
 
-#: apps/website/models/settings.py:269
+#: apps/website/models/settings.py:282
 msgid "Included in the app manifest; some phones show it while installing."
 msgstr ""
 "Steht im App-Manifest. Manche Smartphones zeigen ihn bei der Installation an."
 
-#: apps/website/models/settings.py:278
+#: apps/website/models/settings.py:291
 msgid "PWA icon 192x192"
 msgstr "PWA-Symbol 192x192"
 
-#: apps/website/models/settings.py:279
+#: apps/website/models/settings.py:292
 msgid "Square PNG of 192 x 192 pixels with a transparent background."
 msgstr "Quadratisches PNG mit 192 x 192 Pixeln und transparentem Hintergrund."
 
-#: apps/website/models/settings.py:287
+#: apps/website/models/settings.py:300
 msgid "PWA icon 512x512"
 msgstr "PWA-Symbol 512x512"
 
-#: apps/website/models/settings.py:288
+#: apps/website/models/settings.py:301
 msgid "Square PNG of 512 x 512 pixels with a transparent background."
 msgstr "Quadratisches PNG mit 512 x 512 Pixeln und transparentem Hintergrund."
 
-#: apps/website/models/settings.py:296
+#: apps/website/models/settings.py:309
 msgid "Apple touch icon 180x180"
 msgstr "Apple Touch Icon 180x180"
 
-#: apps/website/models/settings.py:297
+#: apps/website/models/settings.py:310
 msgid "Square PNG of 180 x 180 pixels, the size Apple devices expect."
 msgstr ""
 "Quadratisches PNG mit 180 x 180 Pixeln, der Größe, die Apple-Geräte erwarten."
 
-#: apps/website/models/settings.py:300
+#: apps/website/models/settings.py:313
 msgid "PWA theme colour"
 msgstr "PWA-Designfarbe"
 
-#: apps/website/models/settings.py:302
+#: apps/website/models/settings.py:315
 msgid ""
 "Colour of the browser bar on phones, as a hex code like #0F172A. Leave empty "
 "for the colour of the theme."
@@ -8725,11 +8737,11 @@ msgstr ""
 "Farbe der Browserleiste auf Smartphones, als Hex-Code wie #0F172A. Leer "
 "lassen für die Farbe des Designs."
 
-#: apps/website/models/settings.py:307
+#: apps/website/models/settings.py:320
 msgid "PWA background colour"
 msgstr "PWA-Hintergrundfarbe"
 
-#: apps/website/models/settings.py:309
+#: apps/website/models/settings.py:322
 msgid ""
 "Colour of the splash screen while the installed app opens, as a hex code "
 "like #FFFFFF. Leave empty for the colour of the theme."
@@ -8737,11 +8749,11 @@ msgstr ""
 "Farbe des Startbildschirms beim Öffnen der installierten App, als Hex-Code "
 "wie #FFFFFF. Leer lassen für die Farbe des Designs."
 
-#: apps/website/models/settings.py:319
+#: apps/website/models/settings.py:332
 msgid "CAPTCHA provider"
 msgstr "CAPTCHA-Anbieter"
 
-#: apps/website/models/settings.py:321
+#: apps/website/models/settings.py:334
 msgid ""
 "An extra check on the contact form and on the newsletter subscription. "
 "Turnstile and hCaptcha are external services: they receive the IP address of "
@@ -8757,11 +8769,11 @@ msgstr ""
 "die Schutzmaßnahmen der Website. Sie sind immer aktiv: ein verstecktes Feld, "
 "eine Mindestzeit und beim Kontaktformular eine Höchstzahl an Nachrichten."
 
-#: apps/website/models/settings.py:330
+#: apps/website/models/settings.py:343
 msgid "CAPTCHA site key"
 msgstr "CAPTCHA-Seitenschlüssel"
 
-#: apps/website/models/settings.py:332
+#: apps/website/models/settings.py:345
 msgid ""
 "Copy it from the Cloudflare Turnstile or hCaptcha dashboard after adding "
 "this site there."
@@ -8769,11 +8781,11 @@ msgstr ""
 "Kopieren Sie ihn aus dem Dashboard von Cloudflare Turnstile oder hCaptcha, "
 "nachdem Sie diese Website dort hinzugefügt haben."
 
-#: apps/website/models/settings.py:338
+#: apps/website/models/settings.py:351
 msgid "CAPTCHA secret key"
 msgstr "CAPTCHA-Geheimschlüssel"
 
-#: apps/website/models/settings.py:340
+#: apps/website/models/settings.py:353
 msgid ""
 "Found in the same Turnstile or hCaptcha dashboard as the site key. Never "
 "share it."
@@ -8781,7 +8793,7 @@ msgstr ""
 "Steht im selben Turnstile- oder hCaptcha-Dashboard wie der Site Key. Geben "
 "Sie ihn nie weiter."
 
-#: apps/website/models/settings.py:349
+#: apps/website/models/settings.py:362
 msgid ""
 "If on, visitors can subscribe and the club can send them newsletters. Ask "
 "the club's own adviser before switching it on."
@@ -8789,11 +8801,11 @@ msgstr ""
 "Wenn aktiviert, können sich Besucher anmelden und der Club kann ihnen "
 "Newsletter senden. Fragen Sie vor dem Einschalten den Berater des Clubs."
 
-#: apps/website/models/settings.py:354 templates/includes/navbar.html:161
+#: apps/website/models/settings.py:367 templates/includes/navbar.html:161
 msgid "Roadside assistance"
 msgstr "Pannenhilfe"
 
-#: apps/website/models/settings.py:356
+#: apps/website/models/settings.py:369
 msgid ""
 "If on, members can offer help on the road and ask for it. It also opens a "
 "public form without login: anybody can write to the members who accept "
@@ -8810,11 +8822,11 @@ msgstr ""
 "der Seite dieses Clubs erlauben. Fragen Sie vor dem Einschalten den Berater "
 "des Clubs."
 
-#: apps/website/models/settings.py:365
+#: apps/website/models/settings.py:378
 msgid "Exchange with other clubs"
 msgstr "Austausch mit anderen Clubs"
 
-#: apps/website/models/settings.py:367
+#: apps/website/models/settings.py:380
 msgid ""
 "If on, the site exchanges public events with the partner clubs and tells "
 "them how many members are interested in their events. A partner club can "
@@ -8829,11 +8841,11 @@ msgstr ""
 "dieses Clubs erlauben. Kein Mitgliedsname verlässt die Website. Fragen Sie "
 "vor dem Einschalten den Berater des Clubs."
 
-#: apps/website/models/settings.py:377
+#: apps/website/models/settings.py:390
 msgid "Allow search engine indexing"
 msgstr "Indexierung durch Suchmaschinen erlauben"
 
-#: apps/website/models/settings.py:379
+#: apps/website/models/settings.py:392
 msgid ""
 "If off, every page gets a noindex tag and robots.txt blocks all crawlers. "
 "Useful for test or preview sites."
@@ -8841,11 +8853,11 @@ msgstr ""
 "Wenn deaktiviert, erhält jede Seite ein noindex-Tag und robots.txt sperrt "
 "alle Crawler. Nützlich für Test- oder Vorschauseiten."
 
-#: apps/website/models/settings.py:384
+#: apps/website/models/settings.py:397
 msgid "Allow AI bot crawling"
 msgstr "Crawling durch KI-Bots erlauben"
 
-#: apps/website/models/settings.py:386
+#: apps/website/models/settings.py:399
 msgid ""
 "If off, robots.txt asks AI crawlers (GPTBot, ChatGPT-User, Google-Extended, "
 "CCBot, Anthropic, Meta, Bytespider, PerplexityBot) to stay away."
@@ -8853,11 +8865,11 @@ msgstr ""
 "Wenn deaktiviert, bittet robots.txt KI-Crawler (GPTBot, ChatGPT-User, Google-"
 "Extended, CCBot, Anthropic, Meta, Bytespider, PerplexityBot), fernzubleiben."
 
-#: apps/website/models/settings.py:392
+#: apps/website/models/settings.py:405
 msgid "Additional robots.txt rules"
 msgstr "Zusätzliche Regeln für robots.txt"
 
-#: apps/website/models/settings.py:394
+#: apps/website/models/settings.py:407
 msgid ""
 "Added after the standard rules. For example, Disallow: /private/ asks search "
 "engines to skip that folder."
@@ -8865,11 +8877,11 @@ msgstr ""
 "Wird nach den Standardregeln eingefügt. Zum Beispiel bittet Disallow: /"
 "private/ Suchmaschinen, diesen Ordner auszulassen."
 
-#: apps/website/models/settings.py:399
+#: apps/website/models/settings.py:412
 msgid "Canonical domain"
 msgstr "Kanonische Domain"
 
-#: apps/website/models/settings.py:401
+#: apps/website/models/settings.py:414
 msgid ""
 "Main address of the site, like https://www.example.com, used in the "
 "canonical link of every page. If empty, the address the visitor typed is "
@@ -8879,11 +8891,11 @@ msgstr ""
 "Canonical-Link jeder Seite. Wenn leer, wird die vom Besucher eingegebene "
 "Adresse verwendet."
 
-#: apps/website/models/settings.py:409
+#: apps/website/models/settings.py:422
 msgid "GitHub repository URL"
 msgstr "URL des GitHub-Repositorys"
 
-#: apps/website/models/settings.py:411
+#: apps/website/models/settings.py:424
 msgid ""
 "If filled, a 'Fork me on GitHub' ribbon appears in the top right corner and "
 "a GitHub link appears in the footer."
@@ -8891,19 +8903,19 @@ msgstr ""
 "Wenn ausgefüllt, erscheint oben rechts ein Band „Fork me on GitHub“ und in "
 "der Fußzeile ein GitHub-Link."
 
-#: apps/website/models/settings.py:421
+#: apps/website/models/settings.py:434
 msgid "Map routing service"
 msgstr "Karten-Routing-Dienst"
 
-#: apps/website/models/settings.py:425
+#: apps/website/models/settings.py:438
 msgid "Map API key"
 msgstr "Karten-API-Schlüssel"
 
-#: apps/website/models/settings.py:428
+#: apps/website/models/settings.py:441
 msgid "Default map centre"
 msgstr "Standard-Kartenmittelpunkt"
 
-#: apps/website/models/settings.py:430
+#: apps/website/models/settings.py:443
 msgid ""
 "Club location for the map on the contact page, as latitude,longitude. "
 "Example: 45.4642,9.1900."
@@ -8911,23 +8923,23 @@ msgstr ""
 "Standort des Clubs für die Karte auf der Kontaktseite, als "
 "Breitengrad,Längengrad. Beispiel: 45.4642,9.1900."
 
-#: apps/website/models/settings.py:435
+#: apps/website/models/settings.py:448
 msgid "Default map zoom"
 msgstr "Standard-Kartenzoom"
 
-#: apps/website/models/settings.py:506 apps/website/models/settings.py:513
+#: apps/website/models/settings.py:519 apps/website/models/settings.py:526
 msgid "General"
 msgstr "Allgemein"
 
-#: apps/website/models/settings.py:510
+#: apps/website/models/settings.py:523
 msgid "Former members"
 msgstr "Ehemalige Mitglieder"
 
-#: apps/website/models/settings.py:524 apps/website/models/settings.py:532
+#: apps/website/models/settings.py:537 apps/website/models/settings.py:545
 msgid "Functions"
 msgstr "Funktionen"
 
-#: apps/website/models/settings.py:526
+#: apps/website/models/settings.py:539
 msgid ""
 "A function that is off disappears from the site, and what it has saved "
 "stays. Online payments are switched on in the payment settings, for Stripe "
@@ -8937,11 +8949,11 @@ msgstr ""
 "gespeichert hat, bleibt. Online-Zahlungen schalten Sie in den "
 "Zahlungseinstellungen ein, für Stripe und für PayPal."
 
-#: apps/website/models/settings.py:559 apps/website/models/settings.py:566
+#: apps/website/models/settings.py:572 apps/website/models/settings.py:579
 msgid "Branding"
 msgstr "Branding"
 
-#: apps/website/models/settings.py:561
+#: apps/website/models/settings.py:574
 msgid ""
 "The membership card in PDF shows the first of the two logos that can be read "
 "on white. Use a PNG or a JPEG."
@@ -8949,7 +8961,7 @@ msgstr ""
 "Die Mitgliedskarte als PDF zeigt das erste der beiden Logos, das auf Weiß "
 "lesbar ist. Verwenden Sie ein PNG oder ein JPEG."
 
-#: apps/website/models/settings.py:577
+#: apps/website/models/settings.py:590
 msgid ""
 "Receives the messages sent from the contact page. If empty, the contact form "
 "is not shown."
@@ -8957,7 +8969,7 @@ msgstr ""
 "Erhält die Nachrichten, die über die Kontaktseite gesendet werden. Wenn "
 "leer, wird das Kontaktformular nicht angezeigt."
 
-#: apps/website/models/settings.py:587
+#: apps/website/models/settings.py:600
 msgid ""
 "Phone, email and address appear on the contact page and the membership card, "
 "and in the footer unless the footer has its own contact details."
@@ -8966,7 +8978,7 @@ msgstr ""
 "Mitgliedskarte, außerdem in der Fußzeile, sofern diese keine eigenen "
 "Kontaktdaten hat."
 
-#: apps/website/models/settings.py:609
+#: apps/website/models/settings.py:622
 msgid ""
 "Full profile addresses starting with https://. Search engines use them to "
 "link the profiles to the club; the footer icons are set in the footer "
@@ -8976,51 +8988,51 @@ msgstr ""
 "verknüpfen damit die Profile mit dem Club. Die Symbole in der Fußzeile legen "
 "Sie im Fußzeilen-Snippet fest."
 
-#: apps/website/models/settings.py:625 apps/website/models/settings.py:628
+#: apps/website/models/settings.py:638 apps/website/models/settings.py:641
 msgid "Navigation"
 msgstr "Navigation"
 
-#: apps/website/models/settings.py:644
+#: apps/website/models/settings.py:657
 msgid "Progressive Web App"
 msgstr "Progressive Web App"
 
-#: apps/website/models/settings.py:647
+#: apps/website/models/settings.py:660
 msgid "PWA"
 msgstr "PWA"
 
-#: apps/website/models/settings.py:658
+#: apps/website/models/settings.py:671
 msgid "Anti-spam / CAPTCHA"
 msgstr "Anti-Spam / CAPTCHA"
 
-#: apps/website/models/settings.py:661
+#: apps/website/models/settings.py:674
 msgid "Forms"
 msgstr "Formulare"
 
-#: apps/website/models/settings.py:673
+#: apps/website/models/settings.py:686
 msgid "Map & routing"
 msgstr "Karte & Routing"
 
-#: apps/website/models/settings.py:687
+#: apps/website/models/settings.py:700
 msgid "Indexing & canonical"
 msgstr "Indexierung und Canonical"
 
-#: apps/website/models/settings.py:693
+#: apps/website/models/settings.py:706
 msgid "robots.txt"
 msgstr "robots.txt"
 
-#: apps/website/models/settings.py:696
+#: apps/website/models/settings.py:709
 msgid "SEO"
 msgstr "SEO"
 
-#: apps/website/models/settings.py:705 apps/website/models/settings.py:708
+#: apps/website/models/settings.py:718 apps/website/models/settings.py:721
 msgid "GitHub"
 msgstr "GitHub"
 
-#: apps/website/models/settings.py:729 apps/website/models/settings.py:730
+#: apps/website/models/settings.py:742 apps/website/models/settings.py:743
 msgid "site settings"
 msgstr "Seiteneinstellungen"
 
-#: apps/website/models/settings.py:742
+#: apps/website/models/settings.py:755
 msgid ""
 "This colour scheme is for a light page. Choose another one, or turn on its "
 "“Dark mode”."
@@ -9028,27 +9040,27 @@ msgstr ""
 "Dieses Farbschema ist für eine helle Seite. Wählen Sie ein anderes oder "
 "schalten Sie seinen „Dunkelmodus“ ein."
 
-#: apps/website/models/settings.py:755
+#: apps/website/models/settings.py:768
 msgid "Turnstile and hCaptcha need this key."
 msgstr "Turnstile und hCaptcha brauchen diesen Schlüssel."
 
-#: apps/website/models/settings.py:763
+#: apps/website/models/settings.py:776
 msgid "The service does not know this key."
 msgstr "Der Dienst kennt diesen Schlüssel nicht."
 
-#: apps/website/models/settings.py:772
+#: apps/website/models/settings.py:785
 msgid "Test"
 msgstr "Test"
 
-#: apps/website/models/settings.py:773
+#: apps/website/models/settings.py:786
 msgid "Live"
 msgstr "Live"
 
-#: apps/website/models/settings.py:791
+#: apps/website/models/settings.py:804
 msgid "Payment mode"
 msgstr "Zahlungsmodus"
 
-#: apps/website/models/settings.py:793
+#: apps/website/models/settings.py:806
 msgid ""
 "Test uses the test keys and the PayPal sandbox, so no real money moves. "
 "Switch to Live only after filling in the live keys."
@@ -9057,11 +9069,11 @@ msgstr ""
 "echtes Geld. Wechseln Sie erst zu Live, wenn die Live-Schlüssel eingetragen "
 "sind."
 
-#: apps/website/models/settings.py:800
+#: apps/website/models/settings.py:813
 msgid "Stripe enabled (test)"
 msgstr "Stripe aktiviert (Test)"
 
-#: apps/website/models/settings.py:802 apps/website/models/settings.py:861
+#: apps/website/models/settings.py:815 apps/website/models/settings.py:874
 msgid ""
 "If on, members can pay event fees by card through Stripe. Ask the club's own "
 "adviser before switching it on."
@@ -9069,11 +9081,11 @@ msgstr ""
 "Wenn aktiviert, können Mitglieder Veranstaltungsgebühren per Karte über "
 "Stripe bezahlen. Fragen Sie vor dem Einschalten den Berater des Clubs."
 
-#: apps/website/models/settings.py:807
+#: apps/website/models/settings.py:820
 msgid "Stripe public key (test)"
 msgstr "Öffentlicher Stripe-Schlüssel (Test)"
 
-#: apps/website/models/settings.py:809
+#: apps/website/models/settings.py:822
 msgid ""
 "In the Stripe Dashboard, turn on test mode and open Developers > API keys. "
 "Copy the publishable key (pk_test_...)."
@@ -9081,11 +9093,11 @@ msgstr ""
 "Aktivieren Sie im Stripe Dashboard den Testmodus und öffnen Sie Developers > "
 "API keys. Kopieren Sie den Publishable Key (pk_test_...)."
 
-#: apps/website/models/settings.py:815
+#: apps/website/models/settings.py:828
 msgid "Stripe secret key (test)"
 msgstr "Geheimer Stripe-Schlüssel (Test)"
 
-#: apps/website/models/settings.py:817
+#: apps/website/models/settings.py:830
 msgid ""
 "In the Stripe Dashboard, turn on test mode and open Developers > API keys. "
 "Copy the secret key (sk_test_...) and never share it."
@@ -9094,11 +9106,11 @@ msgstr ""
 "API keys. Kopieren Sie den Secret Key (sk_test_...) und geben Sie ihn nie "
 "weiter."
 
-#: apps/website/models/settings.py:823
+#: apps/website/models/settings.py:836
 msgid "Stripe webhook secret (test)"
 msgstr "Stripe-Webhook-Geheimnis (Test)"
 
-#: apps/website/models/settings.py:825
+#: apps/website/models/settings.py:838
 msgid ""
 "In test mode, open Developers > Webhooks and add the endpoint https://your-"
 "domain/en/events/payment/webhook/stripe/ with the event "
@@ -9112,11 +9124,11 @@ msgstr ""
 "(whsec_...). Es bestätigt Zahlungen auch dann, wenn das Mitglied nach dem "
 "Bezahlen nicht auf die Website zurückkehrt."
 
-#: apps/website/models/settings.py:835
+#: apps/website/models/settings.py:848
 msgid "PayPal enabled (test)"
 msgstr "PayPal aktiviert (Test)"
 
-#: apps/website/models/settings.py:837 apps/website/models/settings.py:896
+#: apps/website/models/settings.py:850 apps/website/models/settings.py:909
 msgid ""
 "If on, members can pay event fees with PayPal. Ask the club's own adviser "
 "before switching it on."
@@ -9124,11 +9136,11 @@ msgstr ""
 "Wenn aktiviert, können Mitglieder Veranstaltungsgebühren mit PayPal "
 "bezahlen. Fragen Sie vor dem Einschalten den Berater des Clubs."
 
-#: apps/website/models/settings.py:842
+#: apps/website/models/settings.py:855
 msgid "PayPal client ID (test)"
 msgstr "PayPal-Client-ID (Test)"
 
-#: apps/website/models/settings.py:844
+#: apps/website/models/settings.py:857
 msgid ""
 "In the PayPal Developer dashboard open Apps & Credentials, choose Sandbox "
 "and copy the Client ID of your app."
@@ -9136,11 +9148,11 @@ msgstr ""
 "Öffnen Sie im PayPal Developer Dashboard Apps & Credentials, wählen Sie "
 "Sandbox und kopieren Sie die Client ID Ihrer App."
 
-#: apps/website/models/settings.py:850
+#: apps/website/models/settings.py:863
 msgid "PayPal secret (test)"
 msgstr "PayPal-Geheimnis (Test)"
 
-#: apps/website/models/settings.py:852
+#: apps/website/models/settings.py:865
 msgid ""
 "Shown next to the Client ID of the same Sandbox app in PayPal Developer > "
 "Apps & Credentials. Never share it."
@@ -9148,15 +9160,15 @@ msgstr ""
 "Steht neben der Client ID derselben Sandbox-App unter PayPal Developer > "
 "Apps & Credentials. Geben Sie diesen Wert nie weiter."
 
-#: apps/website/models/settings.py:859
+#: apps/website/models/settings.py:872
 msgid "Stripe enabled (live)"
 msgstr "Stripe aktiviert (Live)"
 
-#: apps/website/models/settings.py:866
+#: apps/website/models/settings.py:879
 msgid "Stripe public key (live)"
 msgstr "Öffentlicher Stripe-Schlüssel (Live)"
 
-#: apps/website/models/settings.py:868
+#: apps/website/models/settings.py:881
 msgid ""
 "In the Stripe Dashboard, turn off test mode and open Developers > API keys. "
 "Copy the publishable key (pk_live_...)."
@@ -9164,11 +9176,11 @@ msgstr ""
 "Deaktivieren Sie im Stripe Dashboard den Testmodus und öffnen Sie Developers "
 "> API keys. Kopieren Sie den Publishable Key (pk_live_...)."
 
-#: apps/website/models/settings.py:874
+#: apps/website/models/settings.py:887
 msgid "Stripe secret key (live)"
 msgstr "Geheimer Stripe-Schlüssel (Live)"
 
-#: apps/website/models/settings.py:876
+#: apps/website/models/settings.py:889
 msgid ""
 "In the Stripe Dashboard, turn off test mode and open Developers > API keys. "
 "Copy the secret key (sk_live_...) and never share it."
@@ -9177,11 +9189,11 @@ msgstr ""
 "> API keys. Kopieren Sie den Secret Key (sk_live_...) und geben Sie ihn nie "
 "weiter."
 
-#: apps/website/models/settings.py:882
+#: apps/website/models/settings.py:895
 msgid "Stripe webhook secret (live)"
 msgstr "Stripe-Webhook-Geheimnis (Live)"
 
-#: apps/website/models/settings.py:884
+#: apps/website/models/settings.py:897
 msgid ""
 "With test mode off, open Developers > Webhooks and add the endpoint https://"
 "your-domain/en/events/payment/webhook/stripe/ with the event "
@@ -9195,15 +9207,15 @@ msgstr ""
 "Secret (whsec_...). Es bestätigt Zahlungen auch dann, wenn das Mitglied nach "
 "dem Bezahlen nicht auf die Website zurückkehrt."
 
-#: apps/website/models/settings.py:894
+#: apps/website/models/settings.py:907
 msgid "PayPal enabled (live)"
 msgstr "PayPal aktiviert (Live)"
 
-#: apps/website/models/settings.py:901
+#: apps/website/models/settings.py:914
 msgid "PayPal client ID (live)"
 msgstr "PayPal-Client-ID (Live)"
 
-#: apps/website/models/settings.py:903
+#: apps/website/models/settings.py:916
 msgid ""
 "In the PayPal Developer dashboard open Apps & Credentials, choose Live and "
 "copy the Client ID of your app."
@@ -9211,11 +9223,11 @@ msgstr ""
 "Öffnen Sie im PayPal Developer Dashboard Apps & Credentials, wählen Sie Live "
 "und kopieren Sie die Client ID Ihrer App."
 
-#: apps/website/models/settings.py:909
+#: apps/website/models/settings.py:922
 msgid "PayPal secret (live)"
 msgstr "PayPal-Geheimnis (Live)"
 
-#: apps/website/models/settings.py:911
+#: apps/website/models/settings.py:924
 msgid ""
 "Shown next to the Client ID of the same Live app in PayPal Developer > Apps "
 "& Credentials. Never share it."
@@ -9223,11 +9235,11 @@ msgstr ""
 "Steht neben der Client ID derselben Live-App unter PayPal Developer > Apps & "
 "Credentials. Geben Sie diesen Wert nie weiter."
 
-#: apps/website/models/settings.py:918
+#: apps/website/models/settings.py:931
 msgid "Bank transfer enabled"
 msgstr "Banküberweisung aktiviert"
 
-#: apps/website/models/settings.py:920
+#: apps/website/models/settings.py:933
 msgid ""
 "If on, members can pay event fees by bank transfer. They get the account "
 "details on screen and by email."
@@ -9235,39 +9247,39 @@ msgstr ""
 "Wenn aktiviert, können Mitglieder Veranstaltungsgebühren per Überweisung "
 "bezahlen. Sie erhalten die Kontodaten auf dem Bildschirm und per E-Mail."
 
-#: apps/website/models/settings.py:925
+#: apps/website/models/settings.py:938
 #: templates/events/payment_bank_transfer.html:23
 msgid "Account holder"
 msgstr "Kontoinhaber"
 
-#: apps/website/models/settings.py:928
+#: apps/website/models/settings.py:941
 #: templates/events/payment_bank_transfer.html:26
 msgid "IBAN"
 msgstr "IBAN"
 
-#: apps/website/models/settings.py:930
+#: apps/website/models/settings.py:943
 msgid ""
 "Up to 34 characters without spaces, for example IT60X0542811101000000123456."
 msgstr "Bis zu 34 Zeichen ohne Leerzeichen, z. B. IT60X0542811101000000123456."
 
-#: apps/website/models/settings.py:935
+#: apps/website/models/settings.py:948
 #: templates/events/payment_bank_transfer.html:30
 msgid "BIC / SWIFT"
 msgstr "BIC / SWIFT"
 
-#: apps/website/models/settings.py:937
+#: apps/website/models/settings.py:950
 msgid "Bank identifier code of 8 or 11 characters, for example BCITITMM."
 msgstr "BIC der Bank mit 8 oder 11 Zeichen, z. B. BCITITMM."
 
-#: apps/website/models/settings.py:941
+#: apps/website/models/settings.py:954
 msgid "Bank name"
 msgstr "Bankname"
 
-#: apps/website/models/settings.py:945
+#: apps/website/models/settings.py:958
 msgid "Bank transfer instructions"
 msgstr "Überweisungsanweisungen"
 
-#: apps/website/models/settings.py:947
+#: apps/website/models/settings.py:960
 msgid ""
 "Extra text below the account details, for example a reminder to put the "
 "payment reference in the transfer description."
@@ -9275,11 +9287,11 @@ msgstr ""
 "Zusätzlicher Text unter den Kontodaten, z. B. eine Erinnerung, den "
 "Verwendungszweck bei der Überweisung anzugeben."
 
-#: apps/website/models/settings.py:953
+#: apps/website/models/settings.py:966
 msgid "Bank transfer expiry (days)"
 msgstr "Überweisungsfrist (Tage)"
 
-#: apps/website/models/settings.py:955
+#: apps/website/models/settings.py:968
 msgid ""
 "Days the member has to pay, but never later than the day before the event. "
 "Unpaid registrations then expire and the place goes to the waiting list."
@@ -9288,49 +9300,49 @@ msgstr ""
 "Veranstaltung. Danach verfallen unbezahlte Anmeldungen und der Platz geht an "
 "die Warteliste."
 
-#: apps/website/models/settings.py:1031
+#: apps/website/models/settings.py:1044
 msgid "Active mode"
 msgstr "Aktiver Modus"
 
-#: apps/website/models/settings.py:1034
+#: apps/website/models/settings.py:1047
 msgid "Mode"
 msgstr "Modus"
 
-#: apps/website/models/settings.py:1046
+#: apps/website/models/settings.py:1059
 msgid "Stripe (test)"
 msgstr "Stripe (Test)"
 
-#: apps/website/models/settings.py:1054
+#: apps/website/models/settings.py:1067
 msgid "PayPal (test)"
 msgstr "PayPal (Test)"
 
-#: apps/website/models/settings.py:1057
+#: apps/website/models/settings.py:1070
 msgid "Test configuration"
 msgstr "Testkonfiguration"
 
-#: apps/website/models/settings.py:1058
+#: apps/website/models/settings.py:1071
 msgid "Used only while the payment mode is Test."
 msgstr "Wird nur verwendet, solange der Zahlungsmodus Test ist."
 
-#: apps/website/models/settings.py:1070
+#: apps/website/models/settings.py:1083
 msgid "Stripe (live)"
 msgstr "Stripe (Live)"
 
-#: apps/website/models/settings.py:1078
+#: apps/website/models/settings.py:1091
 msgid "PayPal (live)"
 msgstr "PayPal (Live)"
 
-#: apps/website/models/settings.py:1081
+#: apps/website/models/settings.py:1094
 msgid "Live configuration"
 msgstr "Live-Konfiguration"
 
-#: apps/website/models/settings.py:1082
+#: apps/website/models/settings.py:1095
 msgid "Used only while the payment mode is Live. Real money is charged."
 msgstr ""
 "Wird nur verwendet, solange der Zahlungsmodus Live ist. Es wird echtes Geld "
 "abgebucht."
 
-#: apps/website/models/settings.py:1099
+#: apps/website/models/settings.py:1112
 msgid ""
 "Days the member has to pay, but never later than the day before the event. "
 "After that staff get a notice and decide: the site cancels nothing by itself."
@@ -9339,11 +9351,11 @@ msgstr ""
 "Veranstaltung. Danach erhalten die Mitarbeiter eine Nachricht und "
 "entscheiden: Die Website storniert nichts von selbst."
 
-#: apps/website/models/settings.py:1105 apps/website/models/settings.py:1112
+#: apps/website/models/settings.py:1118 apps/website/models/settings.py:1125
 msgid "Bank transfer"
 msgstr "Banküberweisung"
 
-#: apps/website/models/settings.py:1107
+#: apps/website/models/settings.py:1120
 msgid ""
 "Members see these details on the payment instructions page after choosing "
 "bank transfer."
@@ -9351,7 +9363,7 @@ msgstr ""
 "Mitglieder sehen diese Daten auf der Seite mit den Zahlungsanweisungen, "
 "nachdem sie Überweisung gewählt haben."
 
-#: apps/website/models/settings.py:1125 apps/website/models/settings.py:1126
+#: apps/website/models/settings.py:1138 apps/website/models/settings.py:1139
 msgid "payment settings"
 msgstr "Zahlungseinstellungen"
 
@@ -9768,7 +9780,7 @@ msgstr "Logistik"
 
 #: apps/website/models/snippets.py:756
 #: templates/mutual_aid/ask_for_help.html:29
-#: templates/mutual_aid/contact_form.html:19
+#: templates/mutual_aid/contact_form.html:21
 #: templates/mutual_aid/helper_card.html:18
 msgid "Emergency"
 msgstr "Notfall"
@@ -10033,12 +10045,12 @@ msgstr "Überprüfungsprotokoll"
 msgid "verification logs"
 msgstr "Überprüfungsprotokolle"
 
-#: apps/website/services_contact.py:95
+#: apps/website/services_contact.py:97
 #: templates/website/pages/contact_page.html:30
 msgid "Contact form"
 msgstr "Kontaktformular"
 
-#: apps/website/services_newsletter.py:234
+#: apps/website/services_newsletter.py:235
 #: templates/website/emails/newsletter.html:16
 msgid "Unsubscribe from this newsletter"
 msgstr "Von diesem Newsletter abmelden"
@@ -10062,7 +10074,7 @@ msgstr ""
 "wählen, ob Sie ihn behalten oder löschen. Wenn Sie sich bis zum %(date)s "
 "nicht entscheiden, wird er gelöscht."
 
-#: apps/website/services_subscription.py:81
+#: apps/website/services_subscription.py:82
 msgid ""
 "This is a demo: it sends no emails, so nobody can confirm a subscription "
 "here."
@@ -10070,7 +10082,7 @@ msgstr ""
 "Dies ist eine Demo: Sie verschickt keine E-Mails, deshalb kann hier niemand "
 "eine Anmeldung bestätigen."
 
-#: apps/website/services_subscription.py:84
+#: apps/website/services_subscription.py:85
 msgid ""
 "Almost done: open the email that we send you and follow the link. Until you "
 "confirm, you receive no newsletter. If the email does not arrive, look in "
@@ -10081,7 +10093,7 @@ msgstr ""
 "E-Mail nicht ankommt, sehen Sie im Spam-Ordner nach oder versuchen Sie es "
 "morgen erneut."
 
-#: apps/website/services_subscription.py:92
+#: apps/website/services_subscription.py:93
 msgid ""
 "The email to confirm was not sent because of a problem on our side. Please "
 "try again later."
@@ -10089,7 +10101,7 @@ msgstr ""
 "Die E-Mail zur Bestätigung wurde wegen eines Problems bei uns nicht "
 "gesendet. Bitte versuchen Sie es später erneut."
 
-#: apps/website/services_subscription.py:134
+#: apps/website/services_subscription.py:135
 #, python-format
 msgid "Confirm your subscription to the newsletter of %(site)s"
 msgstr "Bestätigen Sie Ihre Anmeldung zum Newsletter von %(site)s"
@@ -10374,8 +10386,9 @@ msgstr "Ihre Anfrage für <strong>%(product)s</strong> wurde nicht genehmigt."
 msgid "Details of %(product)s request"
 msgstr "Details der Anfrage für %(product)s"
 
-#: templates/account/card.html:64 templates/mutual_aid/mutual_aid_page.html:98
-#: templates/mutual_aid/mutual_aid_page.html:136
+#: templates/account/card.html:64 templates/mutual_aid/aid_request.html:39
+#: templates/mutual_aid/mutual_aid_page.html:130
+#: templates/mutual_aid/mutual_aid_page.html:170
 #: templates/website/pages/events_page.html:103
 msgid "Details"
 msgstr "Details"
@@ -10485,7 +10498,7 @@ msgstr "Profil ansehen"
 #: templates/events/my_events.html:93
 #: templates/events/my_events_archive.html:84
 #: templates/events/my_registrations.html:76
-#: templates/mutual_aid/mutual_aid_page.html:147
+#: templates/mutual_aid/mutual_aid_page.html:181
 #: templates/website/uploads/moderation_queue.html:104
 #: templates/website/uploads/my_uploads.html:97
 msgid "Pagination"
@@ -10497,7 +10510,7 @@ msgstr "Seitennummerierung"
 #: templates/events/my_events_archive.html:90
 #: templates/events/my_registrations.html:79
 #: templates/includes/pagination.html:9 templates/includes/pagination.html:14
-#: templates/mutual_aid/mutual_aid_page.html:149
+#: templates/mutual_aid/mutual_aid_page.html:183
 #: templates/search/search_results.html:220
 #: templates/search/search_results.html:225
 #: templates/website/pages/news_page.html:87
@@ -10523,7 +10536,7 @@ msgstr ""
 #: templates/events/my_events_archive.html:96
 #: templates/events/my_registrations.html:85
 #: templates/includes/pagination.html:41 templates/includes/pagination.html:46
-#: templates/mutual_aid/mutual_aid_page.html:159
+#: templates/mutual_aid/mutual_aid_page.html:193
 #: templates/search/search_results.html:252
 #: templates/search/search_results.html:257
 #: templates/website/pages/news_page.html:93
@@ -10628,7 +10641,7 @@ msgstr "Antrag absenden"
 #: templates/admin/members/panels/card_actions.html:214
 #: templates/admin/members/two_step_reset.html:18
 #: templates/events/my_registrations.html:62 templates/mfa/authenticate.html:39
-#: templates/mutual_aid/contact_form.html:80
+#: templates/mutual_aid/contact_form.html:74
 #: templates/website/admin/send_newsletter.html:79
 msgid "Cancel"
 msgstr "Abbrechen"
@@ -13152,7 +13165,7 @@ msgstr "Alle Clubs"
 #: templates/includes/geocoder_map.html:6 templates/includes/navbar.html:89
 #: templates/includes/navbar.html:90 templates/includes/navbar.html:93
 #: templates/includes/navbar.html:98
-#: templates/mutual_aid/mutual_aid_page.html:61
+#: templates/mutual_aid/mutual_aid_page.html:63
 #: templates/search/search_results.html:5
 #: templates/search/search_results.html:19
 #: templates/search/search_results.html:26
@@ -13378,6 +13391,14 @@ msgstr "Pannenhilfe"
 msgid "All rights reserved."
 msgstr "Alle Rechte vorbehalten."
 
+#: templates/includes/form_errors.html:10
+#: templates/mutual_aid/ask_for_help.html:52
+#: templates/website/newsletter_subscribe.html:31
+#: templates/website/newsletter_unsubscribe.html:27
+#: templates/website/pages/contact_page.html:55
+msgid "Please correct the errors below:"
+msgstr "Bitte korrigieren Sie die folgenden Fehler:"
+
 #: templates/includes/geocoder_map.html:4
 msgid "Search address…"
 msgstr "Adresse suchen…"
@@ -13389,11 +13410,12 @@ msgstr "Adresse suchen"
 #: templates/includes/geocoder_map.html:7
 #: templates/mutual_aid/mutual_aid_page.html:43
 #: templates/mutual_aid/mutual_aid_page.html:44
+#: templates/mutual_aid/mutual_aid_page.html:49
 msgid "Use my position"
 msgstr "Meinen Standort verwenden"
 
 #: templates/includes/geocoder_map.html:8
-#: templates/mutual_aid/mutual_aid_page.html:67
+#: templates/mutual_aid/mutual_aid_page.html:69
 msgid "Location suggestions"
 msgstr "Ortsvorschläge"
 
@@ -13455,7 +13477,8 @@ msgstr "Dieses Foto kann gerade nicht angezeigt werden."
 
 #: templates/includes/lightbox_labels.html:1
 msgid "More photos could not be loaded. Try again."
-msgstr "Weitere Fotos konnten nicht geladen werden. Bitte versuchen Sie es erneut."
+msgstr ""
+"Weitere Fotos konnten nicht geladen werden. Bitte versuchen Sie es erneut."
 
 #: templates/includes/map_on_click.html:3
 #: templates/website/pages/contact_page.html:107
@@ -14057,6 +14080,26 @@ msgstr ""
 msgid "Rename the passkey"
 msgstr "Passkey umbenennen"
 
+#: templates/mutual_aid/aid_request.html:7
+#: templates/mutual_aid/aid_request.html:10
+msgid "Request for help on the road"
+msgstr "Bitte um Hilfe unterwegs"
+
+#: templates/mutual_aid/aid_request.html:29
+#: templates/mutual_aid/helper_card.html:66
+#: templates/mutual_aid/helper_card.html:76
+msgid "Call"
+msgstr "Anrufen"
+
+#: templates/mutual_aid/aid_request.html:33
+msgid "Write an email"
+msgstr "E-Mail schreiben"
+
+#: templates/mutual_aid/aid_request.html:83
+#: templates/mutual_aid/helper_card.html:142
+msgid "Back to map"
+msgstr "Zurück zur Karte"
+
 #: templates/mutual_aid/ask_for_help.html:4
 #: templates/mutual_aid/ask_for_help.html:14
 msgid "Ask for help on the road"
@@ -14075,13 +14118,13 @@ msgid "See who can help near you"
 msgstr "Sehen, wer in Ihrer Nähe helfen kann"
 
 #: templates/mutual_aid/ask_for_help.html:24
-#: templates/mutual_aid/contact_form.html:14
+#: templates/mutual_aid/contact_form.html:16
 #: templates/mutual_aid/helper_card.html:13
 msgid "Need immediate help?"
 msgstr "Brauchen Sie sofort Hilfe?"
 
 #: templates/mutual_aid/ask_for_help.html:25
-#: templates/mutual_aid/contact_form.html:15
+#: templates/mutual_aid/contact_form.html:17
 #: templates/mutual_aid/helper_card.html:14
 msgid "If you are in danger, call emergency services immediately."
 msgstr "Wenn Sie in Gefahr sind, rufen Sie sofort den Notruf."
@@ -14098,13 +14141,6 @@ msgstr ""
 "Wir haben Ihre Anfrage erhalten. Sie geht jetzt an die Mitglieder, die in "
 "dem Gebiet helfen können, und wer helfen kann, meldet sich bei Ihnen. Wir "
 "können nicht versprechen, dass jemand antwortet."
-
-#: templates/mutual_aid/ask_for_help.html:52
-#: templates/website/newsletter_subscribe.html:31
-#: templates/website/newsletter_unsubscribe.html:27
-#: templates/website/pages/contact_page.html:55
-msgid "Please correct the errors below:"
-msgstr "Bitte korrigieren Sie die folgenden Fehler:"
 
 #: templates/mutual_aid/ask_for_help.html:82
 msgid ""
@@ -14131,7 +14167,7 @@ msgstr ""
 "href=\"%(privacy_url)s\">Datenschutzerklärung</a>."
 
 #: templates/mutual_aid/ask_for_help.html:95
-#: templates/mutual_aid/contact_form.html:77
+#: templates/mutual_aid/contact_form.html:71
 msgid "Send Request"
 msgstr "Anfrage senden"
 
@@ -14141,58 +14177,64 @@ msgstr "Im Moment kann keines unserer Mitglieder helfen."
 
 #: templates/mutual_aid/contact_form.html:6
 #: templates/mutual_aid/contact_form.html:9
-#: templates/mutual_aid/contact_form.html:36
-#: templates/mutual_aid/mutual_aid_page.html:99
-#: templates/mutual_aid/mutual_aid_page.html:138
+#: templates/mutual_aid/contact_form.html:38
+#: templates/mutual_aid/mutual_aid_page.html:131
+#: templates/mutual_aid/mutual_aid_page.html:172
 msgid "Request Help"
 msgstr "Hilfe anfordern"
 
-#: templates/mutual_aid/contact_form.html:23
+#: templates/mutual_aid/contact_form.html:25
 #: templates/mutual_aid/helper_card.html:22
 msgid "ACI Roadside"
 msgstr "ACI-Pannenhilfe"
 
-#: templates/mutual_aid/contact_form.html:38
+#: templates/mutual_aid/contact_form.html:40
 msgid "Sending request to:"
 msgstr "Anfrage wird gesendet an:"
 
-#: templates/mutual_aid/contact_form.html:58
+#: templates/mutual_aid/contact_form.html:60
 msgid "Your details"
 msgstr "Ihre Angaben"
 
-#: templates/mutual_aid/contact_form.html:88
+#: templates/mutual_aid/contact_form.html:82
 #: templates/mutual_aid/helper_card.html:130
 msgid "What to do while you wait"
 msgstr "Was Sie tun können, während Sie warten"
 
-#: templates/mutual_aid/contact_form.html:90
+#: templates/mutual_aid/contact_form.html:84
 #: templates/mutual_aid/helper_card.html:132
 msgid "Move to a safe location away from traffic"
 msgstr "Begeben Sie sich an einen sicheren Ort abseits des Verkehrs"
 
-#: templates/mutual_aid/contact_form.html:91
+#: templates/mutual_aid/contact_form.html:85
 #: templates/mutual_aid/helper_card.html:133
 msgid "Turn on hazard lights and place warning triangle if available"
 msgstr ""
 "Schalten Sie die Warnblinkanlage ein und stellen Sie, falls vorhanden, ein "
 "Warndreieck auf"
 
-#: templates/mutual_aid/contact_form.html:92
+#: templates/mutual_aid/contact_form.html:86
 #: templates/mutual_aid/helper_card.html:134
 msgid "Wear a reflective vest if you have one"
 msgstr "Tragen Sie eine Warnweste, wenn Sie eine haben"
 
-#: templates/mutual_aid/contact_form.html:93
+#: templates/mutual_aid/contact_form.html:87
 #: templates/mutual_aid/helper_card.html:135
 msgid "Share your location with the helper via phone or WhatsApp"
 msgstr "Teilen Sie dem Helfer Ihren Standort per Telefon oder WhatsApp mit"
 
-#: templates/mutual_aid/contact_form.html:94
+#: templates/mutual_aid/contact_form.html:88
 #: templates/mutual_aid/helper_card.html:136
 msgid "If on a highway, stay behind the guardrail"
 msgstr "Bleiben Sie auf der Autobahn hinter der Leitplanke"
 
 #: templates/mutual_aid/emails/aid_request.txt:1
+msgid ""
+"A member of the club is on the road and asks you for help. Call or reply as "
+"soon as you can, also if you cannot come: somebody else may be nearer."
+msgstr "Ein Mitglied des Clubs ist unterwegs und bittet Sie um Hilfe. Rufen Sie an oder antworten Sie so bald wie möglich, auch wenn Sie nicht kommen können: Vielleicht ist jemand anderes näher."
+
+#: templates/mutual_aid/emails/aid_request.txt:2
 msgid ""
 "Somebody asks for help on the road through the form of the site. You get "
 "this email because you offer help in the area that this person chose, and "
@@ -14204,7 +14246,7 @@ msgstr ""
 "anbieten und auch Anfragen von Nichtmitgliedern annehmen. Um das zu beenden, "
 "ändern Sie Ihre Antwort auf der Seite zur Pannenhilfe in Ihrem Konto."
 
-#: templates/mutual_aid/emails/aid_request.txt:3
+#: templates/mutual_aid/emails/aid_request.txt:4
 msgid ""
 "This person does not know your name or your contacts. You decide whether to "
 "answer: if you reply or call, they will see your address or your number."
@@ -14212,6 +14254,11 @@ msgstr ""
 "Diese Person kennt weder Ihren Namen noch Ihre Kontaktdaten. Sie "
 "entscheiden, ob Sie antworten: Wenn Sie antworten oder anrufen, sieht die "
 "Person Ihre E-Mail-Adresse oder Ihre Nummer."
+
+#: templates/mutual_aid/emails/aid_request.txt:17
+#: templates/notifications/emails/base.html:77
+msgid "Unsubscribe from these notifications"
+msgstr "Diese Benachrichtigungen abbestellen"
 
 #: templates/mutual_aid/emails/open_requests_question.txt:1
 #, python-format
@@ -14261,11 +14308,6 @@ msgstr "Notfallkontakte des Clubs"
 msgid "Contact this helper"
 msgstr "Diesen Helfer kontaktieren"
 
-#: templates/mutual_aid/helper_card.html:66
-#: templates/mutual_aid/helper_card.html:76
-msgid "Call"
-msgstr "Anrufen"
-
 #: templates/mutual_aid/helper_card.html:71
 msgid "WhatsApp"
 msgstr "WhatsApp"
@@ -14279,7 +14321,7 @@ msgid "Availability"
 msgstr "Verfügbarkeit"
 
 #: templates/mutual_aid/helper_card.html:92
-#: templates/mutual_aid/mutual_aid_page.html:51
+#: templates/mutual_aid/mutual_aid_page.html:53
 #: templates/search/search_results.html:80
 msgid "Radius"
 msgstr "Radius"
@@ -14287,10 +14329,6 @@ msgstr "Radius"
 #: templates/mutual_aid/helper_card.html:115
 msgid "Mobile"
 msgstr "Mobiltelefon"
-
-#: templates/mutual_aid/helper_card.html:142
-msgid "Back to map"
-msgstr "Zurück zur Karte"
 
 #: templates/mutual_aid/includes/open_requests.html:9
 msgid "You also accept requests from people who are not members."
@@ -14328,61 +14366,96 @@ msgstr "Helfer nach Ort suchen"
 msgid "Search location"
 msgstr "Ort suchen"
 
-#: templates/mutual_aid/mutual_aid_page.html:75
+#: templates/mutual_aid/mutual_aid_page.html:77
 #, python-format
 msgid "%(total)s helper found"
 msgid_plural "%(total)s helpers found"
 msgstr[0] "%(total)s Helfer gefunden"
 msgstr[1] "%(total)s Helfer gefunden"
 
-#: templates/mutual_aid/mutual_aid_page.html:82
+#: templates/mutual_aid/mutual_aid_page.html:84
 #, python-format
 msgid "within %(radius)s km of %(loc)s"
 msgstr "im Umkreis von %(radius)s km um %(loc)s"
 
-#: templates/mutual_aid/mutual_aid_page.html:86
+#: templates/mutual_aid/mutual_aid_page.html:90
+#, python-format
+msgid "%(total)s other helper gave no position: check the town."
+msgid_plural "%(total)s other helpers gave no position: check the town."
+msgstr[0] "%(total)s weiterer Helfer hat keine Position angegeben: Achten Sie auf den Ort."
+msgstr[1] "%(total)s weitere Helfer haben keine Position angegeben: Achten Sie auf den Ort."
+
+#: templates/mutual_aid/mutual_aid_page.html:97
 msgid "Clear search"
 msgstr "Suche zurücksetzen"
 
-#: templates/mutual_aid/mutual_aid_page.html:93
-msgid "Map of available helpers"
-msgstr "Karte der verfügbaren Helfer"
-
-#: templates/mutual_aid/mutual_aid_page.html:100
-msgid "Your position"
-msgstr "Ihr Standort"
-
-#: templates/mutual_aid/mutual_aid_page.html:105
-msgid "Available Helpers"
-msgstr "Verfügbare Helfer"
-
-#: templates/mutual_aid/mutual_aid_page.html:121
-msgid "Coverage radius"
-msgstr "Einsatzradius"
-
-#: templates/mutual_aid/mutual_aid_page.html:126
-msgid "Distance from you"
-msgstr "Entfernung zu Ihnen"
-
-#: templates/mutual_aid/mutual_aid_page.html:166
+#: templates/mutual_aid/mutual_aid_page.html:104
+#: templates/mutual_aid/mutual_aid_page.html:200
 msgid "No helpers are currently available."
 msgstr "Derzeit sind keine Helfer verfügbar."
 
-#: templates/mutual_aid/mutual_aid_page.html:168
+#: templates/mutual_aid/mutual_aid_page.html:106
+#, python-format
+msgid "%(total)s helper shares the exact position and is on the map."
+msgid_plural "%(total)s helpers share their exact position and are on the map."
+msgstr[0] "%(total)s Helfer teilt die genaue Position und ist auf der Karte."
+msgstr[1] "%(total)s Helfer teilen ihre genaue Position und sind auf der Karte."
+
+#: templates/mutual_aid/mutual_aid_page.html:112
+msgid "Nobody here shares the exact position, so the map shows no one."
+msgstr "Niemand hier teilt die genaue Position, deshalb ist die Karte leer."
+
+#: templates/mutual_aid/mutual_aid_page.html:115
+#, python-format
+msgid "%(total)s helper shares only the town: you find them in the list."
+msgid_plural ""
+"%(total)s helpers share only their town: you find them in the list."
+msgstr[0] "%(total)s Helfer teilt nur den Ort: Sie finden ihn in der Liste."
+msgstr[1] "%(total)s Helfer teilen nur ihren Ort: Sie finden sie in der Liste."
+
+#: templates/mutual_aid/mutual_aid_page.html:124
+msgid "Map of available helpers"
+msgstr "Karte der verfügbaren Helfer"
+
+#: templates/mutual_aid/mutual_aid_page.html:132
+msgid "Your position"
+msgstr "Ihr Standort"
+
+#: templates/mutual_aid/mutual_aid_page.html:133
+msgid "The map could not read the helpers. Use the list below."
+msgstr "Die Karte konnte die Helfer nicht laden. Nutzen Sie die Liste unten."
+
+#: templates/mutual_aid/mutual_aid_page.html:138
+msgid "Available Helpers"
+msgstr "Verfügbare Helfer"
+
+#: templates/mutual_aid/mutual_aid_page.html:154
+msgid "Coverage radius"
+msgstr "Einsatzradius"
+
+#: templates/mutual_aid/mutual_aid_page.html:159
+msgid "Distance from you"
+msgstr "Entfernung zu Ihnen"
+
+#: templates/mutual_aid/mutual_aid_page.html:164
+msgid "On the map"
+msgstr "Auf der Karte"
+
+#: templates/mutual_aid/mutual_aid_page.html:164
+msgid "Only the town"
+msgstr "Nur der Ort"
+
+#: templates/mutual_aid/mutual_aid_page.html:202
 msgid "Try expanding the search radius or searching a different location."
 msgstr "Vergrößern Sie den Suchradius oder suchen Sie an einem anderen Ort."
 
-#: templates/mutual_aid/mutual_aid_page.html:170
+#: templates/mutual_aid/mutual_aid_page.html:204
 msgid "Check back later or contact the club directly."
 msgstr "Schauen Sie später vorbei oder kontaktieren Sie den Club direkt."
 
-#: templates/mutual_aid/mutual_aid_page.html:180
+#: templates/mutual_aid/mutual_aid_page.html:214
 msgid "Emergency Contacts"
 msgstr "Notfallkontakte"
-
-#: templates/notifications/emails/base.html:77
-msgid "Unsubscribe from these notifications"
-msgstr "Diese Benachrichtigungen abbestellen"
 
 #: templates/notifications/emails/digest.html:4
 msgid "Notification digest"
@@ -15483,6 +15556,14 @@ msgstr "Zu viele Anfragen"
 #: templates/website/verification/verify_result.html:54
 msgid "Verify Another Member"
 msgstr "Weiteres Mitglied prüfen"
+
+#, python-brace-format
+#~ msgid "New aid request from {name}"
+#~ msgstr "Neue Hilfeanfrage von {name}"
+
+#, python-brace-format
+#~ msgid "{name} needs help: {issue}"
+#~ msgstr "{name} braucht Hilfe: {issue}"
 
 #~ msgid "Fiscal code (Codice Fiscale)"
 #~ msgstr "Steuernummer (Codice Fiscale)"
