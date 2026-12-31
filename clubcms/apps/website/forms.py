@@ -98,6 +98,12 @@ class MultiFileField(forms.FileField):
 
 
 MAX_BATCH_SIZE = 20
+# All the photos together. The nginx files in deploy/ accept 1 MB more, for the rest of
+# the form. A higher limit would let anyone send large requests to every page.
+MAX_BATCH_MB = 20
+TOO_LARGE_IN_ALL = _(
+    "The files are larger than %(max)d MB in all. Choose fewer photos, or smaller ones."
+)
 
 
 class PhotoUploadForm(forms.Form):
@@ -105,13 +111,14 @@ class PhotoUploadForm(forms.Form):
     Form for active members to upload gallery photos.
 
     Supports batch uploads of up to 20 files at a time.
-    Validates file size (max 10 MB) and MIME type server-side.
+    Validates file size (max 10 MB, and 20 MB in all) and MIME type server-side.
     """
 
     photos = MultiFileField(
         label=_("Photos"),
         help_text=_(
-            "Select up to 20 images (JPG, PNG, WebP, AVIF or GIF, max 10 MB each)."
+            "Select up to 20 images (JPG, PNG, WebP, AVIF or GIF), max 10 MB each and "
+            "20 MB in all."
         ),
         widget=MultiFileInput(attrs={"accept": ",".join(PHOTO_MIME_TYPES)}),
     )
@@ -149,10 +156,17 @@ class PhotoUploadForm(forms.Form):
 
     def __init__(self, *args, request=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.max_mb = MAX_BATCH_MB
         if settings.DEMO_SITE:  # with lower limits, see uploads.py
             text = _("At most %(max)d photos at a time (JPG, PNG, WebP, AVIF or GIF).")
             text %= {"max": settings.DEMO_UPLOAD_MAX_FILES}
             self.fields["photos"].help_text = uploads.help_for_photos(text)
+            self.max_mb = settings.DEMO_PHOTO_MAX_MB * settings.DEMO_UPLOAD_MAX_FILES
+        # static/js/upload-size.js says it before the browser sends the files.
+        self.fields["photos"].widget.attrs.update({
+            "data-max-bytes": self.max_mb * 1024 * 1024,
+            "data-too-large": TOO_LARGE_IN_ALL % {"max": self.max_mb},
+        })
         if request is not None:
             hold_for(self, request.user)
             self.fields["event"].queryset = visible_pages(
@@ -168,9 +182,11 @@ class PhotoUploadForm(forms.Form):
                 params={"max": MAX_BATCH_SIZE},
             )
 
-        for f in files:
-            if not isinstance(f, HeldPhoto):
-                validate_photo(f)
+        sent = [f for f in files if not isinstance(f, HeldPhoto)]
+        if sum(f.size for f in sent) > self.max_mb * 1024 * 1024:
+            raise forms.ValidationError(TOO_LARGE_IN_ALL, params={"max": self.max_mb})
+        for f in sent:
+            validate_photo(f)
 
         return files
 

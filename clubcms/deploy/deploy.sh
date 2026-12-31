@@ -59,16 +59,16 @@ if [ -z "$APPLY" ]; then
 fi
 
 # 1. Backup database
-echo "[1/7] Backing up database..."
+echo "[1/6] Backing up database..."
 # Stops here, before any change, when the backup is not valid.
 bash "$(dirname "$0")/backup.sh"
 
 # 2. Pull latest code
-echo "[2/7] Pulling latest code..."
+echo "[2/6] Pulling latest code..."
 git pull --ff-only
 
 # 3. Build new image, and keep the one of the running site
-echo "[3/7] Building Docker image..."
+echo "[3/6] Building Docker image..."
 PREVIOUS=$(docker inspect --format '{{.Image}}' "$($COMPOSE ps -q web)" 2>/dev/null) || PREVIOUS=""
 if [ -n "$PREVIOUS" ]; then
     docker tag "$PREVIOUS" "$IMAGE:previous"
@@ -79,20 +79,16 @@ $COMPOSE build web
 trap go_back ERR
 
 # 4. Run migrations
-echo "[4/7] Running migrations..."
+echo "[4/6] Running migrations..."
 $COMPOSE run --rm web python manage.py migrate --noinput
 
 # 5. Collect static files
-echo "[5/7] Collecting static files..."
+echo "[5/6] Collecting static files..."
 $COMPOSE run --rm web python manage.py collectstatic --noinput
 
-# 6. Compile translations
-echo "[6/7] Compiling translations..."
-$COMPOSE run --rm web python manage.py compilemessages
-
-# 7. Restart services. --wait fails unless web passes its health check, the one
+# 6. Restart services. --wait fails unless web passes its health check, the one
 # in docker-compose.prod.yml, and the other services run.
-echo "[7/7] Restarting services and waiting for the health check..."
+echo "[6/6] Restarting services and waiting for the health check..."
 $COMPOSE up -d --wait --wait-timeout 300 --remove-orphans
 
 trap - ERR

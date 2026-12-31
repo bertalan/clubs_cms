@@ -1,3 +1,11 @@
+# Docker keeps what a container prints, without a limit of its own: in time it would
+# fill the disk. Here the last 50 MB of each service stay.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
 services:
   web:
     build:
@@ -32,6 +40,7 @@ services:
       db:
         condition: service_healthy
     restart: unless-stopped
+    logging: *logging
     healthcheck:
       # The headers that nginx sends: Django answers only to its own domain
       # and only over HTTPS.
@@ -70,6 +79,7 @@ services:
       web:
         condition: service_healthy
     restart: unless-stopped
+    logging: *logging
 
   db:
     image: postgres:16-alpine
@@ -86,6 +96,7 @@ services:
     volumes:
       - postgres16_data:/var/lib/postgresql/data
     restart: unless-stopped
+    logging: *logging
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-clubcms} -d ${POSTGRES_DB:-clubcms}"]
       interval: 10s
@@ -112,6 +123,7 @@ services:
       - certbot_webroot:/var/www/certbot
       - ./deploy/nginx.conf:/etc/nginx/templates/default.conf.template:ro
     restart: unless-stopped
+    logging: *logging
 
 volumes:
   postgres16_data:

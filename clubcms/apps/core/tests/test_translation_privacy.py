@@ -8,6 +8,7 @@ after the translation left the same text public in the other languages.
 from io import StringIO
 
 import pytest
+from bs4 import BeautifulSoup
 from django.contrib.auth.models import AnonymousUser, Group
 from django.core.management import call_command
 from django.test import RequestFactory
@@ -147,6 +148,31 @@ def test_privacy_dialog_of_the_admin_reaches_the_translations(tree, board, clien
     assert rules(tree["section_it"]) == [(GROUPS, "", ("Board",))]
     client.post(url, {"restriction_type": "none"})
     assert rules(tree["section_it"]) == []
+
+
+@pytest.mark.parametrize("staff_first", [True, False])
+def test_privacy_dialog_with_two_restrictions_shows_the_one_of_staff(
+    tree, board, client, staff_first
+):
+    """Wagtail takes one of the two by chance and says that the page inherits from itself."""
+    if staff_first:
+        restrict(tree["section_it"], PASSWORD, password="ciao")
+        restrict(tree["section"], GROUPS, board)
+    else:
+        restrict(tree["section"], GROUPS, board)
+        restrict(tree["section_it"], PASSWORD, password="ciao")
+    client.force_login(ClubUserFactory(is_staff=True, is_superuser=True))
+    url = f"/admin/pages/{tree['section_it'].pk}/privacy/"
+
+    html = client.get(url).json()["html"]
+
+    [chosen] = BeautifulSoup(html, "html.parser").select("input[type=radio][checked]")
+    assert chosen["value"] == PASSWORD
+    assert f"/admin/pages/{tree['section'].pk}/edit/" in html
+    assert f"/admin/pages/{tree['section_it'].pk}/edit/" not in html
+
+    client.post(url, {"restriction_type": "none"})
+    assert rules(tree["section_it"]) == [(GROUPS, "", ("Board",))]
 
 
 def test_a_new_translation_follows_the_original(tree):

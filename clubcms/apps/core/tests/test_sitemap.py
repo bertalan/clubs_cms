@@ -8,8 +8,12 @@ reciprocal hreflang alternates between translations.
 import xml.etree.ElementTree as ET
 
 import pytest
-from django.test import Client
+from bs4 import BeautifulSoup
+from django.template import Context
+from django.test import Client, RequestFactory
 from wagtail.models import Locale, Page, PageViewRestriction, Site
+
+from apps.core.templatetags.seo_tags import hreflang_tags_tag
 
 NS = {
     "sm": "http://www.sitemaps.org/schemas/sitemap/0.9",
@@ -91,6 +95,29 @@ def test_alternates_are_reciprocal_with_x_default(site_tree):
     expected = {"en": en_url, "it": it_url, "x-default": en_url}
     assert urls[en_url] == expected
     assert urls[it_url] == expected
+
+
+def _page_links(page):
+    """The hreflang links that the page itself has in its head."""
+    page = Page.objects.get(pk=page.pk)
+    request = RequestFactory().get("/", HTTP_HOST="localhost")
+    html = hreflang_tags_tag(Context({"request": request, "self": page}))
+    links = BeautifulSoup(html, "html.parser").find_all("link")
+    return {link["hreflang"]: link["href"] for link in links}
+
+
+@pytest.mark.parametrize("name", ["about", "about_it"])
+def test_the_page_names_the_same_versions_as_the_sitemap(site_tree, name):
+    page = site_tree[name]
+    assert _page_links(page) == _sitemap()[_url(page)]
+
+
+def test_a_page_without_the_main_language_has_no_x_default(site_tree):
+    """As in the sitemap: no version is there for the readers of other languages."""
+    only_it = site_tree["home_it"].add_child(
+        instance=Page(title="Solo IT", slug="solo-it", locale=site_tree["home_it"].locale)
+    )
+    assert _page_links(only_it) == {"it": _url(only_it)}
 
 
 def test_untranslated_page_has_no_alternates(site_tree):

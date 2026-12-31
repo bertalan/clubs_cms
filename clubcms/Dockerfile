@@ -41,7 +41,7 @@ FROM base AS prod
 COPY . .
 
 # entrypoint.sh runs the site as this user. It writes only in these folders:
-# uploads, collectstatic and compilemessages.
+# uploads and collectstatic. The compiled translations come from the repository.
 RUN useradd --uid 10001 --create-home app \
     && mkdir -p staticfiles media private_media \
-    && chown -R app:app staticfiles media private_media locale
+    && chown -R app:app staticfiles media private_media

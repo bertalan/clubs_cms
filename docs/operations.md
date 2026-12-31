@@ -56,7 +56,7 @@ With `--apply` the script does this:
 1. Back up the database. If the backup is not valid, stop before any change.
 2. Pull the code. Only a fast-forward is accepted.
 3. Build the image `clubcms-app`, which the site and the worker share. The image of the running site stays as `clubcms-app:previous`.
-4. Run `migrate`, `collectstatic` and `compilemessages`.
+4. Run `migrate` and `collectstatic`.
 5. Start the services with the new image and wait until `web` passes its health check.
 
 If step 4 or 5 fails, the script prints the last lines of the log, starts the earlier image with its static files and exits with an error. The database keeps the new migrations. If the earlier version does not work with them, restore the copy made in step 1, as described in [Backup and restore](#backup-and-restore).
@@ -66,6 +66,8 @@ Try the script on a test machine before you use it on a real site. When `deploy/
 ```bash
 docker compose -f docker-compose.prod.yml restart nginx
 ```
+
+`docker compose -f docker-compose.prod.yml logs` shows the last 50 MB of each service, the visits in the log of nginx included. To keep more, raise `max-file` under `x-logging` in the compose file.
 
 To go back to the earlier version after a deploy that worked:
 
@@ -79,10 +81,10 @@ Without Docker the order is the same: back up, pull, `pip install -r requirement
 
 What the commands are for:
 
-- `migrate` updates the database, creates the periodic jobs of the worker and copies the [themes](themes.md#from-the-folders-to-the-database) from their folders. With Docker it also runs each time a container starts.
+- `migrate` updates the database, creates the periodic jobs of the worker and copies the [themes](themes.md#from-the-folders-to-the-database) from their folders. With Docker it also runs each time a container starts: if it fails, the site and the worker do not start, and the log says why. The other commands go on with a warning, so `backups restore` can repair the site.
 - `createcachetable` creates the cache table. The cache is in the database because all the processes must share it: it holds the counters of the rate limits.
 - `collectstatic` copies CSS and JavaScript to `staticfiles/`. Restart the application afterwards, because it reads the list of files only once.
-- `compilemessages` builds the `.mo` files from the translations.
+- `compilemessages` builds the `.mo` files from the translations. The repository has them already, and the Docker image takes them from there.
 - `configure_sites` writes the main domain in the database. Pass `--domain=` to choose another one.
 
 ### Once, before the update to Django 6.1.4
@@ -91,7 +93,7 @@ Earlier versions did not run all the [periodic jobs](#background-worker). After 
 
 1. In the admin, under Registrations, filter by payment provider (bank transfer) and payment status (pending). Set to paid the registrations whose transfer has arrived. The first run marks the others that are past their payment deadline as overdue and, if the event is still to come, sends staff one notice for each. It cancels nothing.
 2. Run `python manage.py publish_scheduled --dryrun`. It lists the pages that go online or expire as soon as the job starts. Change or remove the date of the pages that must stay as they are.
-3. Count the push devices that the first night deletes. They are those that received no notification for 90 days, so on a site that sends few of them they can be almost all, also of members who use the site. Those members then find the push notifications off in their settings, and can turn them on again.
+3. Count the push devices that the first night deletes. They are those that no longer work, and those of members who have not signed in for 90 days. These members then find the push notifications off in their settings, and can turn them on again.
 
    ```bash
    python manage.py shell -c "
@@ -100,7 +102,7 @@ Earlier versions did not run all the [periodic jobs](#background-worker). After 
    from django.utils import timezone
    from apps.notifications.models import PushSubscription as Device
    limit = timezone.now() - timedelta(days=90)
-   idle = Q(last_used__lt=limit) | Q(last_used=None, created_at__lt=limit) | Q(is_active=False)
+   idle = Q(is_active=False) | Q(created_at__lt=limit) & ~Q(user__last_login__gte=limit)
    print(Device.objects.filter(idle).count(), 'of', Device.objects.count())"
    ```
 
@@ -141,6 +143,19 @@ A site that was already online needs these steps once, in this order. A new site
 6. Clear the cache: `python manage.py shell -c "from django.core.cache import cache; cache.clear()"`.
 7. In the admin, edit every Gallery page, translations included, and choose the Root collection. Without it the page shows no albums.
 8. Check the photos on the site, then delete the copy of step 2. It still holds the photos that wait for approval and the files with a GPS position.
+9. List the texts sent by members that hold code for the browser. Earlier versions stored a text as it was typed, tags included; now the tags are shown as text. Do not open these pages or their preview: delete them from the list of pages, and ask the member to send the text again. A page where staff used an HTML block can be in the list too, and there is nothing to do for it.
+
+   ```bash
+   python manage.py shell -c "
+   import re
+   from wagtail.models import Page
+   kinds = ['contributionpage', 'eventdetailpage', 'newspage']
+   code = re.compile(r'<(script|iframe|object|svg|form)\b|\son\w+\s*=|javascript:', re.I)
+   for page in Page.objects.filter(content_type__model__in=kinds).specific():
+       versions = page, page.get_latest_revision_as_object()
+       if any(code.search(str(list(version.body.raw_data))) for version in versions):
+           print(page.pk, page.title)"
+   ```
 
 Run the commands as the user of the application, because new files belong to the user who runs them. The Docker command at the top of this page already does. Without Docker, use the user, the group and the `.env` file of the gunicorn service, never root:
 
@@ -166,7 +181,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | [Question to the helpers](features/mutual-aid.md#the-question-to-who-already-offered-help) about people who are not members: one email each, 20 at a time | every day at 10:00, until everybody was asked |
 | Deletion of notifications older than 90 days | every day at 03:00 |
 | Deletion of the copies of contact form messages older than 90 days | every day at 03:05 |
-| Deletion of the push devices that are no longer valid or received nothing for 90 days | every day at 03:10 |
+| Deletion of the push devices that are no longer valid, or whose member has not signed in for 90 days | every day at 03:10 |
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
 | Deletion of the requests for roadside help older than 90 days | every day at 03:25 |
@@ -351,7 +366,7 @@ A demo site limits what people send, so that nobody can fill the disk between tw
 
 When the disk has less than 1 GB free, or less than a tenth of its size, the site takes no files at all. A form has at most 100,000 characters, and one address can send 300 forms in ten minutes; superusers do not have these two limits. The home page of the admin shows how much space the files take.
 
-The web server must accept requests of `DEMO_PHOTO_MAX_MB` times `DEMO_UPLOAD_MAX_FILES`. The nginx files in `clubcms/deploy/` accept 20 MB.
+The web server must accept requests of `DEMO_PHOTO_MAX_MB` times `DEMO_UPLOAD_MAX_FILES`. The nginx files in `clubcms/deploy/` accept 21 MB.
 
 ## Backup and restore
 
@@ -420,7 +435,7 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 - set `Host`, `X-Forwarded-Proto` and `X-Real-IP` itself, replacing the values sent by the visitor. `X-Real-IP` counts only if the address of the web server is in `TRUSTED_PROXY_IPS`;
 - leave out a `Content-Security-Policy` for the pages, or adapt it to the external services in [Architecture](architecture.md#external-services). The site sets none, and the example sets one only for `/media/`. The CAPTCHA needs `https://challenges.cloudflare.com` in `script-src` and `frame-src` for Turnstile, and `https://hcaptcha.com https://*.hcaptcha.com` in `script-src`, `frame-src`, `style-src` and `connect-src` for hCaptcha. The server itself must reach `challenges.cloudflare.com` or `api.hcaptcha.com` on port 443;
 - serve `/static/` from `staticfiles/` and `/media/` from `media/`, with the headers of the example. In production Django does not serve `/media/`;
-- accept requests of 20 MB, as in the example. One photo can be 10 MB;
+- accept requests of 21 MB, as in the example. One photo can be 10 MB, and the photos that a member sends together 20 MB;
 - write no query string in its access log, as in the example: the address of a personal calendar holds a token that opens it.
 
 `/health/` answers 200 when the application runs and the database answers, and 503 when the database does not. The reason is only in the log of the application. Like every page, it answers only to a domain in `ALLOWED_HOSTS` over HTTPS. A check that skips the web server must send `Host` and `X-Forwarded-Proto: https` itself, as the one in `docker-compose.prod.yml` does.
@@ -487,7 +502,7 @@ Without options the script asks once, prints the answer and sends nothing. The e
 
 ## Tests
 
-[`scripts/ci.sh`](../clubcms/scripts/ci.sh) runs the same checks on your computer and on GitHub Actions: deploy script syntax, Ruff, Django checks for development and production, missing migrations, translation files, links and commands in the documentation, known vulnerabilities of the packages (this one needs the network), and all the tests. GitHub Actions also runs them every Monday, because a vulnerability can come out on a day without commits. It uses the running development containers, or starts them and stops them at the end.
+[`scripts/ci.sh`](../clubcms/scripts/ci.sh) runs the same checks on your computer and on GitHub Actions: deploy script syntax, Ruff, Django checks for development and production, missing migrations, translation files, links and commands in the documentation, known vulnerabilities of the packages (this one needs the network), and all the tests. GitHub Actions also runs them every Monday, because a vulnerability can come out on a day without commits. It uses the running development containers, or starts them and stops them at the end. The tests go through `dev.sh test`.
 
 ```bash
 bash scripts/ci.sh                                     # everything, like the pre-push hook
