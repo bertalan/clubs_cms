@@ -110,6 +110,9 @@ JOBS = {
     "delete-former-members": Job(
         "apps.members.retention.delete_former_members", at=time(3, 40)
     ),
+    "clean-past-registrations": Job(
+        "apps.events.retention.clean_past_registrations", at=time(3, 45)
+    ),
     "cleanup-card-checks": Job(
         "apps.website.services_verification.delete_old_checks", at=time(3, 35)
     ),

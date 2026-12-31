@@ -172,6 +172,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Deletion of the newsletter addresses that nobody confirmed in 30 days, if the newsletter is on | every day at 03:25 |
 | Deletion of the card checks of the partners older than 90 days | every day at 03:35 |
 | [Deletion of the data of former members and unused accounts](features/membership.md#when-somebody-leaves-the-club), and the notice of the next ones, with an email to each | every day at 03:40 |
+| [Notes of the registrations to past events](features/events.md#after-the-event) emptied | every day at 03:45 |
 | Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
 | Events, interest counts and roadside help areas of partner clubs, if the exchange is on | every hour |
 | New load of the demo, only on a [demo site that reloads itself](#a-demo-that-reloads-itself) | every `DEMO_RESET_MINUTES` |

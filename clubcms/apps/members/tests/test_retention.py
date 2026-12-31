@@ -15,7 +15,7 @@ from django.utils.formats import date_format
 from django.utils.module_loading import import_string
 from wagtail.images import get_image_model
 from wagtail.log_actions import log
-from wagtail.models import Collection, ModelLogEntry, Page, Site
+from wagtail.models import Collection, Locale, ModelLogEntry, Page, Site
 
 from apps.core.schedules import JOBS
 from apps.events.models import EventRegistration
@@ -347,6 +347,16 @@ def booked(member):
     EventRegistrationFactory(user=member)
 
 
+def booked_in_another_language(member):
+    """The page they used still has the old date of an event that was postponed."""
+    event = EventPageFactory(start_date=timezone.now() - timedelta(days=20))
+    italian, _created = Locale.objects.get_or_create(language_code="it")
+    postponed = event.copy_for_translation(italian, copy_parents=True)
+    postponed.start_date = timezone.now() + timedelta(days=20)
+    postponed.save()
+    EventRegistrationFactory(user=member, event=event)
+
+
 def rides_with_somebody(member):
     EventRegistrationFactory(passenger_member=member)
 
@@ -364,10 +374,14 @@ def waits_for_the_club(member):
         editor,
         partner,
         booked,
+        booked_in_another_language,
         rides_with_somebody,
         waits_for_the_club,
     ],
-    ids=["staff", "superuser", "editor", "partner", "event", "passenger", "waits for the club"],
+    ids=[
+        "staff", "superuser", "editor", "partner", "event", "postponed event", "passenger",
+        "waits for the club",
+    ],
 )
 @pytest.mark.parametrize("leaver", [former, never])
 def test_who_still_has_a_role_is_never_deleted(role, leaver):

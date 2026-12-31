@@ -12,16 +12,14 @@ Payments stay, without the person.
 """
 
 import logging
-from calendar import monthrange
-from datetime import date, timedelta
+from datetime import timedelta
 from math import ceil
 from time import monotonic
 
 from django.conf import settings
-from django.contrib.contenttypes.models import ContentType
 from django.core.mail import EmailMessage
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -29,9 +27,11 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.utils.translation import override
 from django_q.tasks import async_task
-from wagtail.models import ModelLogEntry, Site
+from wagtail.models import Site
 
+from apps.core.retention import add_months, log_of
 from apps.events.models import EventRegistration
+from apps.events.retention import PASSENGER_FIELDS, forget_people
 from apps.members.models import ClubUser, MembershipRequest
 from apps.members.two_step import has_staff_access
 from apps.mutual_aid.models import AidRequest
@@ -43,22 +43,6 @@ from apps.website.services_contact import mail_errors_logged
 logger = logging.getLogger(__name__)
 
 NOTICE_DAYS = 30
-
-PASSENGER_FIELDS = [
-    "passenger_first_name",
-    "passenger_last_name",
-    "passenger_email",
-    "passenger_phone",
-    "passenger_emergency_contact",
-]
-PERSON_FIELDS = [
-    "email",
-    "first_name",
-    "last_name",
-    "guest_names",
-    "notes",
-    *PASSENGER_FIELDS,
-]
 
 
 def delete_former_members():
@@ -174,13 +158,6 @@ def _give_back_the_days_off(limit):
         ClubUser.objects.bulk_update(announced, ["delete_on"])
 
 
-def add_months(day, months):
-    """The same day some months later, or the last day of a shorter month."""
-    years, month = divmod(day.month - 1 + months, 12)
-    year, month = day.year + years, month + 1
-    return date(year, month, min(day.day, monthrange(year, month)[1]))
-
-
 def _site_settings():
     site = Site.objects.filter(is_default_site=True).first()
     return SiteSettings.for_site(site) if site else SiteSettings()
@@ -192,10 +169,7 @@ def _without_a_role():
 
     Staff rights also come from the groups: ``has_staff_access`` finds those.
     """
-    now = timezone.now()
-    coming = EventRegistration.objects.filter(
-        Q(event__start_date__gte=now) | Q(event__end_date__gte=now)
-    )
+    coming = EventRegistration.objects.ending_since(timezone.now())
     requests = MembershipRequest.objects.all()
     approved = requests.filter(user=OuterRef("pk"), status="approved")
     return (
@@ -279,20 +253,14 @@ def _delete(planned, today):
 
 def _erase(member):
     """Delete the account. The database deletes what belongs to it, except what is here."""
-    registrations = EventRegistration.objects.filter(user=member)
+    forget_people(EventRegistration.objects.filter(user=member))
     requests = MembershipRequest.objects.filter(user=member)
     asked_for_help = AidRequest.objects.filter(requester_user=member)
-    for rows in (registrations, requests, asked_for_help):
+    for rows in (requests, asked_for_help):
         # The admin log keeps the name of the person in the title of each row.
-        _log_of(rows).update(label="")
-    _log_of(ClubUser.objects.filter(pk=member.pk)).delete()
-
-    # What the accounts need. An update sends no email and frees no place at the event.
-    registrations.filter(Q(payment_amount__gt=0) | ~Q(payment_id="")).update(
-        user=None,
-        passenger_member=None,
-        **dict.fromkeys(PERSON_FIELDS, ""),
-    )
+        log_of(rows).update(label="")
+    log_of(ClubUser.objects.filter(pk=member.pk)).delete()
+    # The accounts of the club need them.
     requests.filter(status="approved").update(user=None, notes="", admin_notes="")
 
     # Written by somebody else, or sent to somebody else.
@@ -307,10 +275,3 @@ def _erase(member):
     member.delete()
     if is_only_here:
         photo.delete()
-
-
-def _log_of(rows):
-    return ModelLogEntry.objects.filter(
-        content_type=ContentType.objects.get_for_model(rows.model),
-        object_id__in=[str(pk) for pk in rows.values_list("pk", flat=True)],
-    )
