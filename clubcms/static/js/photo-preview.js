@@ -66,12 +66,27 @@ function build(labels) {
     prepared.clear();
     current.focus({ preventScroll: true });
     current.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (history.state?.lightbox) history.back(); // without the Back button: see addStep
+  });
+  window.addEventListener('popstate', (event) => {
+    if (!event.state?.lightbox) dialog.close();
+    // Later: the browser reads it after this event.
+    setTimeout(() => { history.scrollRestoration = 'auto'; });
   });
   // The page never stops these gestures: zoom and the vertical one stay with the browser.
   dialog.addEventListener('touchstart', touch, { passive: true });
   dialog.addEventListener('touchmove', drag, { passive: true });
   dialog.addEventListener('touchend', swipe, { passive: true });
   dialog.addEventListener('touchcancel', release, { passive: true });
+}
+
+/** While the window is open the history has one step more, for the Back button to close it. */
+function addStep() {
+  if (history.state?.lightbox) return; // the page was reloaded there, or came back with Forward
+  // The page is already at the last photo seen: Back must not move it to where it was.
+  history.scrollRestoration = 'manual';
+  history.pushState({ lightbox: true }, '');
+  history.scrollRestoration = 'auto';
 }
 
 /* The photos: those of the page, then those of the other pages of the album. */
@@ -278,6 +293,7 @@ document.querySelectorAll('[data-lightbox]').forEach((gallery) => {
     grid = gallery;
     if (!ui) build(gallery.dataset);
     ui.dialog.showModal();
+    addStep();
     show(link);
   });
 });
