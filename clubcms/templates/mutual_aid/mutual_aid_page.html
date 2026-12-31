@@ -45,6 +45,8 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4m10-10h-4M6 12H2"/>
                 </svg>
+                {# Only on a phone, where the button is as wide as the page. #}
+                <span class="aid-search__locate-text">{% trans "Use my position" %}</span>
             </button>
 
             <div class="aid-search__radius">

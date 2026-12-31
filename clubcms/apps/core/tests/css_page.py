@@ -216,6 +216,9 @@ class Page:
     An automatic page is the one of a site that follows a device in that mode.
     """
 
+    # After the stylesheets of the theme.
+    more_sheets = ("search.css",)
+
     def __init__(
         self,
         theme,
@@ -241,7 +244,7 @@ class Page:
     def styles(self):
         """The declarations of each element that win."""
         found = {}
-        names = ("base.css", f"themes/{self.theme}/main.css", "search.css")
+        names = ("base.css", f"themes/{self.theme}/main.css", *self.more_sheets)
         sheets = rules(*names, device=self.device, width=self.width)
         for important in (False, True):
             for _, selector, declarations in sheets:

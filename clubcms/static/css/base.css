@@ -7475,6 +7475,9 @@ main .page-payment .container {
 .geocoder__manual-toggle:hover {
   text-decoration: underline;
 }
+.geocoder__manual-row[hidden] {
+  display: none;
+}
 .geocoder__manual-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -7555,6 +7558,10 @@ main .page-payment .container {
 }
 .aid-search__locate-btn svg {
   display: block;
+}
+.aid-search__locate-text {
+  display: none;
+  margin-left: 0.5rem;
 }
 .aid-search__radius {
   flex-shrink: 0;
@@ -7906,7 +7913,18 @@ main .page-payment .container {
   color: #93c5fd;
 }
 
-/* Map popup */
+/* Map popup. The stylesheet of Leaflet comes later, with a white box and links of its own:
+   the box takes the colours of the theme, as the words in it. */
+.leaflet-container .leaflet-popup-content-wrapper,
+.leaflet-container .leaflet-popup-tip {
+  background: var(--color-surface, #fff);
+  color: var(--color-text-primary, #333);
+}
+.leaflet-container .leaflet-popup a.leaflet-popup-close-button,
+.leaflet-container .leaflet-popup a.leaflet-popup-close-button:hover,
+.leaflet-container .leaflet-popup a.leaflet-popup-close-button:focus {
+  color: inherit;
+}
 .aid-popup {
   min-width: 180px;
   font-size: 0.8125rem;
@@ -7928,12 +7946,14 @@ main .page-payment .container {
 }
 .aid-popup__actions {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
   margin-top: 0.375rem;
   padding-top: 0.375rem;
   border-top: 1px solid rgba(0,0,0,0.1);
 }
-.aid-popup__link {
+.leaflet-container .aid-popup__link {
+  padding: 0.25rem 0;
   font-size: 0.75rem;
   font-weight: 600;
   text-decoration: none;
@@ -7942,20 +7962,20 @@ main .page-payment .container {
 .aid-popup__link:hover {
   text-decoration: underline;
 }
-.aid-popup__link--primary {
-  color: var(--color-on-primary);
-  background: var(--color-primary, #1565c0);
-  padding: 0.1875rem 0.5rem;
+/* The colours of the main button of the page */
+.leaflet-container .aid-popup__link--primary {
+  color: var(--color-on-action, var(--color-on-secondary));
+  background: var(--color-action, var(--color-secondary));
+  padding: 0.25rem 0.625rem;
   border-radius: var(--radius-sm, 4px);
-}
-.aid-popup__link--primary:hover {
-  opacity: 0.9;
-  text-decoration: none;
 }
 
 @media (max-width: 640px) {
   .aid-search__row {
     flex-direction: column;
+  }
+  .aid-search__locate-text {
+    display: inline;
   }
   .aid-search__radius-select {
     width: 100%;

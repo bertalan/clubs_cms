@@ -30,6 +30,7 @@
   var MARKER_ZOOM = 14;
   var box = document.getElementById('geocoder-map');
   var texts = box.dataset;
+  var widgets = 0;
 
   document.querySelectorAll('[data-geocoder-widget]').forEach(initWidget);
 
@@ -96,6 +97,7 @@
 
     // Manual coordinate row
     var manualRow = el('div', 'geocoder__manual-row');
+    manualRow.id = 'geocoder-manual-' + (++widgets);
     var latField = createManualField('lat', texts.msgLatitude, initialLat);
     var lngField = createManualField('lng', texts.msgLongitude, initialLng);
     manualRow.appendChild(latField.wrap);
@@ -107,6 +109,7 @@
     manualToggle.type = 'button';
     manualToggle.textContent = texts.msgManual;
     manualToggle.setAttribute('aria-expanded', 'false');
+    manualToggle.setAttribute('aria-controls', manualRow.id);
     container.insertBefore(manualToggle, manualRow);
     manualRow.hidden = true;
 
@@ -171,14 +174,23 @@
     // Manual input → update map
     latField.input.addEventListener('change', applyManual);
     lngField.input.addEventListener('change', applyManual);
+    var isTownOld = false;
 
     function applyManual() {
       var lat = parseFloat(latField.input.value);
       var lng = parseFloat(lngField.input.value);
       if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
         setPosition(lat, lng, true);
+        isTownOld = true;
       }
     }
+
+    // One search for the two numbers: when somebody leaves both, not after the first
+    manualRow.addEventListener('focusout', function (e) {
+      if (!isTownOld || manualRow.contains(e.relatedTarget)) return;
+      isTownOld = false;
+      nameThePosition(position[0], position[1]);
+    });
 
     // What somebody writes by hand wins over an answer that is still to come
     [cityInput, coordsInput, latField.input, lngField.input].forEach(function (input) {
