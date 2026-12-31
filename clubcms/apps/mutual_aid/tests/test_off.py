@@ -48,6 +48,52 @@ def test_a_member_cannot_offer_help(client, home, switch):
     assert url in client.get(area.url + "privacy/").content.decode()
 
 
+@pytest.mark.parametrize(
+    "saved",
+    [
+        {"aid_available": True},
+        {"aid_location_city": "Bergamo"},
+        {"aid_coordinates": "45.69,9.67"},
+        {"aid_notes": "Van with a ramp"},
+    ],
+)
+def test_a_member_sees_and_clears_what_is_saved(client, home, saved):
+    area = home.add_child(instance=MembersAreaPage(title="Members", slug="members"))
+    member = ClubUserFactory(aid_radius_km=40, **saved)
+    other = ClubUserFactory(aid_available=True, aid_notes="Tools")
+    client.force_login(member)
+    url = area.url + "aid/"
+    assert url in client.get(area.url + "privacy/").content.decode()
+
+    html = client.get(url).content.decode()
+
+    assert "Roadside assistance is switched off on this site" in html
+    for value in saved.values():
+        assert value is True or value in html
+    assert "csrfmiddlewaretoken" in html
+    assert "aid_radius_km" not in html  # nothing to fill in
+
+    # Whatever the browser sends, it can only clear.
+    response = client.post(url, {"aid_available": "on", "aid_notes": "New"}, follow=True)
+
+    assert response.status_code == 200
+    assert "deleted" in response.content.decode()
+    member.refresh_from_db()
+    assert not member.aid_available
+    assert (member.aid_location_city, member.aid_coordinates, member.aid_notes) == ("", "", "")
+    assert member.aid_radius_km == 25
+    assert client.get(url).status_code == 404
+    other.refresh_from_db()
+    assert other.aid_available and other.aid_notes == "Tools"
+
+
+def test_a_visitor_finds_no_page_of_the_availability(client, home):
+    area = home.add_child(instance=MembersAreaPage(title="Members", slug="members"))
+    ClubUserFactory(aid_available=True)
+
+    assert client.get(area.url + "aid/").status_code == 404
+
+
 def test_the_notification_settings_do_not_ask(switch):
     member = ClubUserFactory()
     assert "aid_requests" not in NotificationPreferencesForm(instance=member).fields
