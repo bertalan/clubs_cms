@@ -21,10 +21,10 @@ from apps.members.signup import AdultDeclarationForm
 from apps.website import functions
 
 # The box is only a note on the account: nothing reads it when a newsletter leaves.
-NEWSLETTER_HELP = _(
+NEWSLETTER_HELP = with_email_note(_(
     "This box tells the club that you are interested, but it does not subscribe you. To "
     "receive the newsletter, subscribe on the newsletter page and confirm your address."
-)
+))
 
 FIELDS_OF_FUNCTIONS = {
     functions.NEWSLETTER: ["newsletter"],
