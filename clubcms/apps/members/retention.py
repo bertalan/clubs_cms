@@ -32,11 +32,12 @@ from wagtail.models import Site
 from apps.core.retention import add_months, log_of
 from apps.events.models import EventRegistration
 from apps.events.retention import PASSENGER_FIELDS, forget_people
-from apps.members.models import ClubUser, MembershipRequest
+from apps.members.models import ClubUser, MembersAreaPage, MembershipRequest
 from apps.members.two_step import has_staff_access
 from apps.mutual_aid.models import AidRequest
 from apps.notifications.services import get_email_language
-from apps.website.models import LastRun, PartnerPage, SiteSettings
+from apps.website.models import LastRun, PartnerPage, Product, SiteSettings
+from apps.website.models.newsletter import NewsletterSubscription
 from apps.website.models.uploads import other_uses
 from apps.website.services_contact import mail_errors_logged
 
@@ -133,6 +134,11 @@ def _notice_for(member, club_email):
                 "club_email": club_email,
                 "login_url": settings.WAGTAILADMIN_BASE_URL.rstrip("/")
                 + reverse("account_login"),
+                "plans_url": _plans_url(member),
+                # The email goes to that same address, so the link reaches its owner.
+                "newsletter": NewsletterSubscription.objects.receiving()
+                .filter(email__iexact=member.email)
+                .first(),
             },
         )
     return EmailMessage(
@@ -143,6 +149,20 @@ def _notice_for(member, club_email):
         reply_to=[club_email] if club_email else None,
         headers={"Auto-Submitted": "auto-generated"},
     )
+
+
+def _plans_url(member):
+    """
+    Where a former member can ask for a plan, in the active language. Empty for who cannot
+    come back that way: an approval leaves a suspended card as it is.
+    """
+    area = MembersAreaPage.objects.live().first()
+    if not area or not member.is_active or member.card_status == "suspended":
+        return ""
+    area = area.localized
+    if not Product.objects.filter(is_active=True, locale=area.locale).exists():
+        return ""
+    return area.full_url + area.reverse_subpage("card")
 
 
 def _give_back_the_days_off(limit):

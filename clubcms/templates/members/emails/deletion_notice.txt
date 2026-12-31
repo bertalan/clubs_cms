@@ -6,11 +6,14 @@ You have an account on {{ site_name }}. It never became a membership and nobody 
 On {{ day }} the site deletes your account, {{ username }}, and the data in it. After that day nobody can bring them back.
 {% endblocktrans %}
 
-{% if member.membership_expiry or member.card_number %}{% trans "To stay, renew the membership before that day." %} {% if club_email %}{% trans "Write to the club:" %} {{ club_email }}{% else %}{% trans "Write to the club." %}{% endif %}
+{% if member.membership_expiry or member.card_number %}{% trans "To stay, renew the membership before that day." %} {% if plans_url %}{% trans "Log in and choose a plan:" %} {{ plans_url }}
+{% if club_email %}{% trans "Or write to the club:" %} {{ club_email }}{% else %}{% trans "Or write to the club." %}{% endif %}{% elif club_email %}{% trans "Write to the club:" %} {{ club_email }}{% else %}{% trans "Write to the club." %}{% endif %}
 {% elif member.is_active %}{% trans "To keep it, log in before that day:" %} {{ login_url }}
 {% else %}{% if club_email %}{% trans "To keep it, write to the club before that day:" %} {{ club_email }}{% else %}{% trans "To keep it, write to the club before that day." %}{% endif %}
 {% endif %}
 {% trans "If you want a copy of your data, ask the club for it before that day." %}
 
 {% trans "Payments, published articles and published photos stay, without your name. If you want to leave, you do not have to do anything." %}
-{% endautoescape %}
+{% if newsletter %}
+{% trans "Your newsletter subscription stays active, also without the account. To stop it:" %} {{ newsletter.get_unsubscribe_url }}
+{% endif %}{% endautoescape %}

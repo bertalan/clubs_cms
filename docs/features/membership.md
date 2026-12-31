@@ -57,6 +57,10 @@ lowered the number.
 
 - The 30 days start with the email. If the mail server refuses it, the site tries again every day
   and the day of the deletion moves on. The panel says "no email sent" next to the name.
+- A former member reads where to ask for a plan. Who cannot come back that way, because the
+  card is suspended, the account is off or the club has no plan on the site, reads only to
+  write to the club.
+- Who receives the newsletter reads that it goes on, with the link that stops it.
 - Without an email address, and on a demo site, the 30 days start with the notice in the admin.
 - If the worker was off for more than two days, or the site comes back from an older copy, the
   days off do not count.
