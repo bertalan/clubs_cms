@@ -175,10 +175,10 @@ LINKS = [
 @pytest.mark.parametrize("link", LINKS)
 def test_the_copies_in_use_are_not_old_ones_by_any_path(admin, moved, link):  # noqa: F811
     copy()
-    site = backups_folder() / "site"
+    folders = backups_folder() / "site"
     (old_safety,) = (backups_folder() / "before-restore").iterdir()
     shutil.rmtree(old_safety)
-    link(site / moved, site / installation.name())
+    link(folders / moved, folders / installation.name())
     before = contents()
 
     assert former.listed() == []
@@ -237,11 +237,11 @@ def test_old_copies_on_another_disk_can_go(admin, moved, tmp_path):  # noqa: F81
 def test_two_names_of_one_file_are_not_in_the_way(moved):
     """Hard links: the file stays as long as it has a name."""
     mine = copy()
-    site = backups_folder() / "site"
-    for path in (site / installation.name() / "files").rglob("*"):
+    folders = backups_folder() / "site"
+    for path in (folders / installation.name() / "files").rglob("*"):
         if path.is_file():
             path.unlink()
-            os.link(site / moved / path.relative_to(site / installation.name()), path)
+            os.link(folders / moved / path.relative_to(folders / installation.name()), path)
 
     former.delete(moved)
 
