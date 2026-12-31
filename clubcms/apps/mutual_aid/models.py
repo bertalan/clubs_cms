@@ -26,6 +26,8 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
+from apps.mutual_aid.areas import describe
+
 logger = logging.getLogger(__name__)
 
 
@@ -85,10 +87,11 @@ class MutualAidPage(RoutablePageMixin, Page):
     )
     enable_federation = models.BooleanField(
         default=False,
-        verbose_name=_("Show partner clubs' helpers"),
+        verbose_name=_("Show where partner clubs can help"),
         help_text=_(
-            "If on, helpers received from approved and active partner clubs "
-            "are listed on this page next to ours."
+            "If on, this page says in which areas the members of the approved and "
+            "active partner clubs can help, with a button that opens their site. No "
+            "name and no contact arrives here."
         ),
     )
 
@@ -153,6 +156,22 @@ class MutualAidPage(RoutablePageMixin, Page):
             radius = self.default_radius_km
         return lat, lng, radius
 
+    def partner_areas(self):
+        """Where the members of the partner clubs can help, as sentences for the visitor."""
+        if not self.enable_federation:
+            return []
+        from apps.federation.models import FederatedClub
+
+        clubs = FederatedClub.objects.filter(is_active=True, is_approved=True)
+        return [
+            {
+                "club": club.name,
+                "url": club.aid_url or club.base_url,
+                "sentences": [describe(**area) for area in club.aid_areas],
+            }
+            for club in clubs.exclude(aid_areas=[]).order_by("name")
+        ]
+
     def _has_geo_search(self, request):
         try:
             self._parse_float_locale(request.GET.get("lat", ""))
@@ -204,56 +223,10 @@ class MutualAidPage(RoutablePageMixin, Page):
             filtered.sort(key=lambda h: (h.distance_km is None, h.distance_km or 0))
             helpers_list = filtered
 
-        # Federated helpers
-        federated_helpers = []
-        if self.enable_federation:
-            fed_qs = FederatedHelper.objects.filter(
-                is_approved=True,
-                is_hidden=False,
-                source_club__is_active=True,
-                source_club__is_approved=True,
-            ).select_related("source_club")
-
-            for fh in fed_qs:
-                entry = {
-                    "display_name": fh.display_name,
-                    "city": fh.city,
-                    "radius_km": fh.radius_km,
-                    "notes": fh.notes,
-                    "photo_url": fh.photo_url,
-                    "source_club_name": fh.source_club.name,
-                    "source_club_code": fh.source_club.short_code,
-                    "source_club_url": fh.source_club.base_url,
-                    "lat": fh.latitude,
-                    "lng": fh.longitude,
-                    "is_federated": True,
-                }
-                if is_geo and user_lat is not None:
-                    if fh.latitude and fh.longitude:
-                        entry["distance_km"] = distance_within(
-                            user_lat, user_lng, (fh.latitude, fh.longitude), radius,
-                            exact=is_active_member,
-                        )
-                        entry["distance_is_approximate"] = not is_active_member
-                        if entry["distance_km"] is not None:
-                            federated_helpers.append(entry)
-                    else:
-                        entry["distance_km"] = None
-                        federated_helpers.append(entry)
-                else:
-                    entry["distance_km"] = None
-                    federated_helpers.append(entry)
-
-            federated_helpers.sort(
-                key=lambda h: (h["distance_km"] is None, h["distance_km"] or 0)
-            )
-
-        # Build unified list
         all_helpers = []
         for h in helpers_list:
             privacy = privacy_of[h.pk]
             all_helpers.append({
-                "type": "local",
                 "pk": h.pk,
                 "display_name": h.get_visible_name(viewer=request.user),
                 "city": h.aid_location_city,
@@ -262,18 +235,6 @@ class MutualAidPage(RoutablePageMixin, Page):
                 "distance_km": getattr(h, "distance_km", None),
                 "distance_is_approximate": getattr(h, "distance_is_approximate", False),
             })
-        for fh in federated_helpers:
-            all_helpers.append({
-                "type": "federated",
-                "display_name": fh["display_name"],
-                "city": fh["city"],
-                "radius_km": fh["radius_km"],
-                "notes": fh.get("notes", ""),
-                "distance_km": fh.get("distance_km"),
-                "distance_is_approximate": fh.get("distance_is_approximate", False),
-                "source_club_name": fh.get("source_club_name", ""),
-                "source_club_url": fh.get("source_club_url", ""),
-            })
         all_helpers.sort(
             key=lambda h: (h["distance_km"] is None, h["distance_km"] or 0)
         )
@@ -281,7 +242,7 @@ class MutualAidPage(RoutablePageMixin, Page):
         context = {
             "helpers": helpers_list,
             "all_helpers": all_helpers,
-            "federated_helpers": federated_helpers,
+            "partner_areas": self.partner_areas(),
             "is_active_member": is_active_member,
             "geo_form": GeoSearchForm(request.GET or None),
             "search_active": is_geo,
@@ -290,9 +251,7 @@ class MutualAidPage(RoutablePageMixin, Page):
             "search_radius": radius,
             "search_location": request.GET.get("location", ""),
             "aid_page": self,
-            "local_count": len(helpers_list),
-            "federated_count": len(federated_helpers),
-            "total_count": len(helpers_list) + len(federated_helpers),
+            "total_count": len(helpers_list),
         }
 
         return self.render(
@@ -545,7 +504,6 @@ class MutualAidPage(RoutablePageMixin, Page):
 
             helper_data = {
                 "id": helper.pk,
-                "type": "local",
                 "display_name": helper.get_visible_name(viewer=request.user),
                 "city": helper.aid_location_city,
                 "radius_km": helper.aid_radius_km,
@@ -573,51 +531,10 @@ class MutualAidPage(RoutablePageMixin, Page):
 
             data.append(helper_data)
 
-        federated_data = []
-        if self.enable_federation:
-            fed_qs = FederatedHelper.objects.filter(
-                is_approved=True,
-                is_hidden=False,
-                source_club__is_active=True,
-                source_club__is_approved=True,
-            ).select_related("source_club")
-
-            for fh in fed_qs:
-                fh_data = {
-                    "id": str(fh.pk),
-                    "type": "federated",
-                    "display_name": fh.display_name,
-                    "city": fh.city,
-                    "radius_km": fh.radius_km,
-                    "notes": fh.notes,
-                    "source_club": fh.source_club.name,
-                    "source_club_code": fh.source_club.short_code,
-                }
-
-                if fh.latitude and fh.longitude:
-                    fh_data["lat"] = fh.latitude
-                    fh_data["lon"] = fh.longitude
-
-                    if has_geo:
-                        dist = haversine_km(user_lat, user_lng, fh.latitude, fh.longitude)
-                        fh_data["distance_km"] = round(dist, 1)
-                        if dist > radius:
-                            continue
-
-                if fh.photo_url:
-                    fh_data["photo_url"] = fh.photo_url
-
-                federated_data.append(fh_data)
-
         if has_geo:
             data.sort(key=lambda h: h.get("distance_km", 99999))
-            federated_data.sort(key=lambda h: h.get("distance_km", 99999))
 
-        return JsonResponse({
-            "helpers": data,
-            "federated_helpers": federated_data,
-            "total": len(data) + len(federated_data),
-        })
+        return JsonResponse({"helpers": data, "total": len(data)})
 
 
 # ---------------------------------------------------------------------------
