@@ -30,7 +30,7 @@ bash scripts/dev.sh manage createsuperuser
 | `web` | Django development server on port 8888, with the code mounted from the folder |
 | `db` | PostgreSQL 16, reachable only from the other container |
 
-At each start the web container applies the migrations and creates the cache table (see [`entrypoint.sh`](clubcms/entrypoint.sh)). If the database does not answer or a migration fails, the container stops and the log says why.
+At each start the web container applies the migrations and creates the cache table (see [`entrypoint.sh`](clubcms/entrypoint.sh)). If a setting is wrong, the database does not answer or a migration fails, the container stops and the log says why.
 
 | Address | Page |
 |---|---|

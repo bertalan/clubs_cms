@@ -16,12 +16,16 @@ from clubcms.database_check import find_problem
 SECRET = "S3CRET"
 
 
-def _check(url):
+# The answers of the command: another try may go better, or not.
+TRY_AGAIN, WRONG_SETTING = 1, 2
+
+
+def _check(url, **variables):
     """The command of entrypoint.sh, with this address."""
     return subprocess.run(
         [sys.executable, "-m", "clubcms.database_check"],
         cwd=settings.BASE_DIR,
-        env=os.environ | {"DATABASE_URL": url},
+        env=os.environ | {"DATABASE_URL": url} | variables,
         capture_output=True,
         text=True,
         timeout=60,
@@ -29,28 +33,41 @@ def _check(url):
 
 
 @pytest.mark.parametrize(
-    ("url", "reason"),
+    ("url", "answer", "reason"),
     [
-        (f"postgis://club:{SECRET}@127.0.0.1:1/clubdb", "must start with postgres://"),
-        (f"club:{SECRET}@127.0.0.1/clubdb", "must start with postgres://"),
-        (f"postgres://club:{SECRET}%zz%@127.0.0.1:1/clubdb", "nothing answers"),
-        (f"postgres://club:{SECRET}@127.0.0.1:1/clubdb", "nothing answers"),
-        (f"postgres://club:a/{SECRET}@b%{SECRET}@127.0.0.1:1/clubdb", "nothing answers"),
-        (f"postgres://club:{SECRET}@127.0.0.1:{SECRET}/clubdb", "port"),
-        (f"postgres://club:{SECRET}@127.0.0.1:99999/clubdb", "port"),
+        (f"postgis://club:{SECRET}@127.0.0.1:1/clubdb", WRONG_SETTING, "must start with"),
+        (f"club:{SECRET}@127.0.0.1/clubdb", WRONG_SETTING, "must start with"),
+        (f"postgres://club:{SECRET}%zz%@127.0.0.1:1/clubdb", TRY_AGAIN, "nothing answers"),
+        (f"postgres://club:{SECRET}@127.0.0.1:1/clubdb", TRY_AGAIN, "nothing answers"),
+        (f"postgres://club:a/{SECRET}@b%{SECRET}@127.0.0.1:1/clubdb", TRY_AGAIN, "nothing answers"),
+        (f"postgres://club:{SECRET}@127.0.0.1:{SECRET}/clubdb", WRONG_SETTING, "port"),
+        (f"postgres://club:{SECRET}@127.0.0.1:99999/clubdb", WRONG_SETTING, "port"),
         # Without "@" the password is read as the port.
-        (f"postgres://club:{SECRET}/clubdb", "port"),
-        ("", "empty"),
+        (f"postgres://club:{SECRET}/clubdb", WRONG_SETTING, "port"),
+        ("", WRONG_SETTING, "empty"),
     ],
 )
-def test_the_log_gets_the_reason_and_never_the_address(url, reason):
+def test_the_log_gets_the_reason_and_never_the_address(url, answer, reason):
     result = _check(url)
 
     output = result.stdout + result.stderr
-    assert result.returncode == 1
+    assert result.returncode == answer
     assert reason in output
     assert output.count("\n") == 1  # no traceback
     for part in (SECRET, "club:", "clubdb", "127.0.0.1", "99999"):
+        assert part not in output
+
+
+@pytest.mark.parametrize("name", ["DEMO_RESET_MINUTES", "NOTIFICATION_MAX_AGE_HOURS"])
+def test_another_wrong_setting_is_named_without_its_value(name):
+    # The password can end up in the wrong line of .env
+    result = _check(f"postgres://club:{SECRET}@127.0.0.1:1/clubdb", **{name: SECRET})
+
+    output = result.stdout + result.stderr
+    assert result.returncode == WRONG_SETTING
+    assert name in output
+    assert output.count("\n") == 1
+    for part in (SECRET, "club:", "clubdb", "127.0.0.1"):
         assert part not in output
 
 

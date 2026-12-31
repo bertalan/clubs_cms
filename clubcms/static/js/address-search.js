@@ -35,7 +35,10 @@ window.addressSearch = (function () {
   function ask(status, fields, onPlaces) {
     var mine = start(status, source.msgSearching);
     mine.text = fields.q;
-    queue = queue.then(function () { return mine === current ? send(fields) : null; });
+    queue = queue
+      .then(function () { return mine === current ? send(fields) : null; })
+      // Any error ends here: a rejected queue would stop every later search
+      .catch(function () { return { places: [], message: source.msgFailed }; });
     queue.then(function (answer) {
       if (mine !== current) return;
       current = null;
@@ -49,9 +52,11 @@ window.addressSearch = (function () {
     var body = new URLSearchParams(fields);
     body.set('language', document.documentElement.lang);
     body.set('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
-    return fetch(source.url, { method: 'POST', body: body, signal: AbortSignal.timeout(15000) })
-      .then(function (response) { return response.json(); })
-      .catch(function () { return { places: [], message: source.msgFailed }; });
+    // Not AbortSignal.timeout(): Safari has it only since version 16
+    var limit = new AbortController();
+    setTimeout(function () { limit.abort(); }, 15000);
+    return fetch(source.url, { method: 'POST', body: body, signal: limit.signal })
+      .then(function (response) { return response.json(); });
   }
 
   /** Calls `onPlace` with the place at a position, or with nothing: it may have no name. */

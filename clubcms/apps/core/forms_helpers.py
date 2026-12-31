@@ -61,6 +61,8 @@ class SaveOwnFieldsMixin:
 
     A plain ``save()`` writes the whole row as it was when the page loaded it, and undoes
     in silence what somebody else changed since then.
+
+    A field that ``clean()`` takes out of ``cleaned_data`` is not written.
     """
 
     #: Columns that the form fills without a field of the same name.
@@ -75,7 +77,7 @@ class SaveOwnFieldsMixin:
                 own = {
                     column.name
                     for column in instance._meta.concrete_fields
-                    if column.name in self.fields or getattr(column, "auto_now", False)
+                    if column.name in self.cleaned_data or getattr(column, "auto_now", False)
                 }
                 instance.save(update_fields=own.union(self.other_columns))
             self.save_m2m()

@@ -7,6 +7,7 @@ capabilities, accessible from the Wagtail admin sidebar through wagtail_hooks.
 
 import allauth.mfa.admin  # noqa: F401  (registers Authenticator, removed below)
 from allauth.mfa.models import Authenticator
+from django import forms
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.forms import WagtailAdminModelForm
@@ -150,7 +151,23 @@ clubuser_viewset = ClubUserViewSet("clubusers")
 
 
 class MembershipRequestForm(SaveOwnFieldsMixin, WagtailAdminModelForm):
-    """Writes only the response: a colleague may decide while this one writes it."""
+    """
+    Writes only the response, and only if this person changed it: a colleague may decide
+    while the page is open, and the reason of a refusal goes in the same column.
+    """
+
+    #: The response as the page showed it. Wagtail adds it to the page.
+    admin_notes_shown = forms.CharField(widget=forms.HiddenInput, required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["admin_notes_shown"] = self.instance.admin_notes
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("admin_notes") == cleaned.get("admin_notes_shown"):
+            cleaned.pop("admin_notes", None)
+        return cleaned
 
 
 class MembershipRequestViewSet(ModelViewSet):

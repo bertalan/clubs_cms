@@ -324,6 +324,41 @@ def test_a_script_reads_too_many_requests_as_json(rf, headers):
     assert "Wait a few minutes" in json.loads(response.content)["error"]
 
 
+# ── A header that cannot be read ──────────────────────────────────────────
+
+# Each of them makes Django raise an error while it reads the header
+BROKEN_ACCEPT = {
+    "unknown charset": "text/html;a*=nothing''x",
+    "too long": f"text/html;a={'x' * 10_000}",
+    "parts without order": "text/html;a*=x;a*0=y",
+}
+
+
+@pytest.fixture(params=BROKEN_ACCEPT.values(), ids=BROKEN_ACCEPT)
+def broken_accept(request, rf):
+    with pytest.raises((ValueError, TypeError)):
+        rf.get("/", headers={"accept": request.param}).accepted_types
+    return request.param
+
+
+@pytest.mark.django_db
+def test_a_header_that_cannot_be_read_does_not_break_the_page(
+    client, refuse, ask_too_often, broken_accept
+):
+    strict = Client(enforce_csrf_checks=True)
+    login = reverse("account_login")
+    answers = {
+        "Access denied": (403, refuse(PermissionDenied(), accept=broken_accept)),
+        "The form was not sent": (403, strict.post(login, headers={"accept": broken_accept})),
+        "Page not found": (404, client.get("/en/nothing/", headers={"accept": broken_accept})),
+        "Too many requests": (429, ask_too_often(accept=broken_accept)),
+    }
+
+    for title, (status, response) in answers.items():
+        assert response.status_code == status, title
+        assert soup(response).h1.get_text(strip=True) == title
+
+
 # ── An error of the site ──────────────────────────────────────────────────
 
 

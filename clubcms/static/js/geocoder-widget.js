@@ -126,6 +126,7 @@
       // Map click → place marker
       map.on('click', function (click) {
         setPosition(click.latlng.lat, click.latlng.lng, true);
+        nameThePosition(click.latlng.lat, click.latlng.lng);
       });
     });
 
@@ -138,7 +139,7 @@
       optionClass: 'geocoder__suggestion',
       onChoose: function (place) {
         setPosition(place.lat, place.lng, true);
-        if (cityInput && place.city) cityInput.value = place.city;
+        setTown(place.city);
         container.dispatchEvent(new CustomEvent('geocoder:chosen', { detail: place }));
       },
     });
@@ -180,7 +181,7 @@
     }
 
     // What somebody writes by hand wins over an answer that is still to come
-    [cityInput, coordsInput].forEach(function (input) {
+    [cityInput, coordsInput, latField.input, lngField.input].forEach(function (input) {
       if (input) input.addEventListener('input', addressSearch.forget);
     });
 
@@ -225,11 +226,19 @@
 
     // ── Name of a position ─────────────────────────────────────────
     function nameThePosition(lat, lng) {
+      // Until the answer comes, the old town must not be saved with the new position
+      if (cityInput) cityInput.value = '';
       addressSearch.nameOf(lat, lng, statusEl, function (place) {
-        if (!place || !place.city) return;
-        if (cityInput) cityInput.value = place.city;
-        searchInput.value = place.label;
+        setTown(place ? place.city : '');
+        if (place && place.city) searchInput.value = place.label;
       });
+    }
+
+    /** The town of a new position. When there is none, the person has to write it. */
+    function setTown(town) {
+      if (!cityInput) return;
+      cityInput.value = town;
+      if (!town) statusEl.textContent = texts.msgTown;
     }
 
     // ── Helpers ────────────────────────────────────────────────────
