@@ -4243,6 +4243,21 @@ input[type="file"] {
   margin-top: 0.1rem;
 }
 
+/* With an error, the texts go under the box and its label, each on its own line. */
+.form-check.form-group--error {
+  flex-wrap: wrap;
+}
+
+.form-check.form-group--error label {
+  flex: 1 1 0;
+}
+
+.form-check.form-group--error .form-help-text,
+.form-check.form-group--error .form-errors {
+  flex: 1 0 100%;
+  margin-top: 0;
+}
+
 /* --- Form errors --- */
 .form-errors {
   list-style: none;
