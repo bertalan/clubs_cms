@@ -187,6 +187,31 @@ def test_another_verified_address_does_not_count(member, save):
     assert not receives()
 
 
+@pytest.fixture
+def owner():
+    """Another account with the same address, the only one that verified it."""
+    owner = ClubUserFactory(email=ADDRESS.upper())
+    EmailAddress.objects.create(user=owner, email=ADDRESS, verified=True, primary=True)
+    return owner
+
+
+def test_an_address_that_another_account_verified_does_not_subscribe(member, owner, save):
+    save(ticked=True)
+
+    assert not receives()
+    [message] = mail.outbox
+    assert message.to == [ADDRESS]
+
+
+def test_the_box_says_and_does_nothing_about_the_owner(client, url, member, owner, save):
+    NewsletterSubscriptionFactory(email=ADDRESS)
+
+    assert not is_ticked(client, url)
+    save(ticked=False, shown=True)
+
+    assert receives()
+
+
 def test_the_page_says_when_the_email_did_not_leave(member, save, monkeypatch):
     def fail(self, *args, **kwargs):
         raise TimeoutError
