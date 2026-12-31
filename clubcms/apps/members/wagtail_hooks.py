@@ -75,6 +75,15 @@ def issue_card_view(request, user_id):
 def renew_card_view(request, user_id):
     """Admin action to renew a membership card."""
     user = get_object_or_404(ClubUser, pk=user_id)
+
+    if user.card_status == "terminated":
+        # A later expiry date alone would not make the member valid.
+        closed, advice = (
+            _("This card is permanently terminated."),
+            _("To restore membership, issue a new card."),
+        )
+        messages.error(request, f"{closed} {advice}")
+        return _user_edit_redirect(user_id)
     
     if user.renew_card():
         messages.success(
