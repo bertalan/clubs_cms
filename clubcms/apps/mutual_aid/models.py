@@ -358,7 +358,7 @@ class MutualAidPage(RoutablePageMixin, Page):
         member, and the numbers of ``public_areas`` stay out of it.
         """
         from apps.core.demo import automatic
-        from apps.mutual_aid.areas import helpers_by_area, public_areas
+        from apps.mutual_aid.areas import helpers_in, public_areas
         from apps.mutual_aid.forms import OpenAidRequestForm
         from apps.mutual_aid.services import send_to_helpers
         from apps.website import captcha
@@ -385,7 +385,7 @@ class MutualAidPage(RoutablePageMixin, Page):
             sent = form.has_error(NON_FIELD_ERRORS, "spam_honeypot")
             if not sent and form.is_valid():
                 # The list of the areas is of this morning: somebody can have left since.
-                helpers = helpers_by_area().get(form.cleaned_data["area"])
+                helpers = helpers_in(form.cleaned_data["area"])
                 if not helpers:
                     form.add_error("area", _(
                         "Nobody can help in this area any more. Choose another area or "

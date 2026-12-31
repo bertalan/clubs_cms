@@ -17,7 +17,7 @@ from apps.core.schedules import JOBS
 from apps.factories import FederatedClubFactory, PrivacyPageFactory
 from apps.mutual_aid.forms import OpenAidRequestForm
 from apps.mutual_aid.models import AidRequest, MutualAidPage
-from apps.mutual_aid.tests.test_areas import LECCO, add_helpers
+from apps.mutual_aid.tests.test_areas import LECCO, SERIATE, add_helpers
 from apps.notifications.models import NotificationQueue
 
 pytestmark = pytest.mark.django_db
@@ -249,6 +249,31 @@ def test_nobody_is_left_in_the_area_since_this_morning(client, url, helper, mail
     assert "Nobody can help in this area any more." in html
     assert "The rear tire has a hole." in html
     assert not mailoutbox and not AidRequest.objects.exists()
+
+
+def test_an_area_keeps_its_name_all_day(client, url, mailoutbox):
+    """The visitor chooses in the list of this morning, whatever the members write since."""
+    first = add_helpers(3)
+    client.get(url)
+    new = add_helpers(4, "Seriate", SERIATE) + add_helpers(1, "Bergamo", "")
+    first[0].delete()
+
+    client.post(url, request_data(area="Bergamo"))
+
+    assert [mail.to for mail in mailoutbox] == [[person.email] for person in first[1:] + new]
+
+
+def test_a_member_who_moves_to_a_new_place_can_still_be_reached(client, url, mailoutbox):
+    [helper, *others] = add_helpers(3, "Carenno", "")
+    client.get(url)
+    helper.aid_coordinates = LECCO
+    helper.save()
+    for other in others:
+        other.delete()
+
+    client.post(url, request_data(area="Carenno"))
+
+    assert [mail.to for mail in mailoutbox] == [[helper.email]]
 
 
 def test_the_visitor_knows_when_no_email_left(client, url, helper, monkeypatch, caplog):

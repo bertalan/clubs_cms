@@ -6,7 +6,7 @@ import pytest
 from django.utils import timezone
 
 from apps.factories import ClubUserFactory
-from apps.mutual_aid.areas import describe, helpers_by_area, public_areas
+from apps.mutual_aid.areas import describe, public_areas
 
 pytestmark = pytest.mark.django_db
 
@@ -121,12 +121,21 @@ def test_a_town_without_a_position_joins_the_members_who_have_one():
     assert public_areas() == [{"area": "Bergamo", "members": 3}]
 
 
-def test_a_village_without_a_position_has_no_name_until_three_members_write_it():
+def test_a_village_without_a_position_has_no_name_until_three_members_write_it(move_to_tomorrow):
     add_helpers(2, "Carenno", "")
     assert public_areas() == [{"area": "", "members": None}]
     add_helpers(1, "Carenno", "")
+    move_to_tomorrow()
 
-    assert list(helpers_by_area()) == ["Carenno"]
+    assert public_areas() == [{"area": "Carenno", "members": 3}]
+
+
+def test_the_public_list_has_only_names_and_numbers():
+    add_helpers(3)
+    add_helpers(1, "Lecco", LECCO)
+
+    assert [set(area) for area in public_areas()] == [{"area", "members"}] * 2
+    assert "Lecco" not in str(public_areas())
 
 
 @pytest.mark.parametrize("text", ["Via Roma 12", "+39 0341 000000", "ada@example.com"])

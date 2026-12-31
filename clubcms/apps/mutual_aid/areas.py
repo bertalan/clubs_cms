@@ -56,52 +56,64 @@ def reachable_helpers():
     )
 
 
-def helpers_by_area():
-    """The name of each area, with its members. It never leaves the site."""
-    helpers = [(helper, _town(helper), _square(helper)) for helper in reachable_helpers()]
+def public_areas():
+    """What everybody may know: ``[{"area": name, "members": number or None}]``."""
+    return _today()["areas"]
+
+
+def helpers_in(area):
+    """Who can help at this moment in an area of today. They never leave the site."""
+    names = _today()["names"]
+    return [helper for helper in reachable_helpers() if _area(helper, names) == area]
+
+
+def _today():
+    """
+    The public list, with the name that each place has until tomorrow. A visitor chooses an
+    area of this list: its name must find the same places, also if the members write other
+    towns in the meantime. The places stay in this module, because they are not coarse.
+    """
+    key = f"mutual_aid_today_{timezone.localdate()}"
+    today = cache.get(key)
+    # An empty list hides nobody: the first helper of a club does not wait for tomorrow.
+    if not today or not today["areas"]:
+        helpers = list(reachable_helpers())
+        names = _names(helpers)
+        numbers = Counter(_area(helper, names) for helper in helpers)
+        areas = [
+            {"area": name, "members": numbers[name] if numbers[name] >= MIN_MEMBERS else None}
+            for name in sorted(numbers, key=lambda name: (name == OTHER_AREAS, name.casefold()))
+        ]
+        today = {"areas": areas, "names": names}
+        cache.set(key, today, 60 * 60 * 24)
+    return today
+
+
+def _names(helpers):
+    """The name of each place: a square, or a town for the members without a position."""
     squares_of = defaultdict(Counter)
-    for _helper, town, square in helpers:
-        if town and square:
-            squares_of[town][square] += 1
+    for helper in helpers:
+        if _square(helper):
+            squares_of[_town(helper)][_square(helper)] += 1
+    # A member without a position is where most members of the same town are.
+    square_of = {town: _first(squares) for town, squares in squares_of.items() if town}
 
-    places = defaultdict(list)
-    for helper, town, square in helpers:
-        if not square and squares_of[town]:
-            square = _first(squares_of[town])
-        places[square or town].append((helper, town))
-
-    areas = defaultdict(list)
-    for members in places.values():
-        towns = Counter(town for _helper, town in members if town)
-        areas[_name(towns)] += [helper for helper, _town in members]
-    return areas
+    towns_in = defaultdict(Counter)
+    for helper in helpers:
+        town = _town(helper)
+        towns_in[_square(helper) or square_of.get(town, town)][town] += 1
+    names = {place: _name(towns) for place, towns in towns_in.items()}
+    return names | {town: names[square] for town, square in square_of.items()}
 
 
 def _name(towns):
     """The town that most members of a place wrote. It must not be the word of one of them."""
-    town = _first(towns) if towns else OTHER_AREAS
-    return town if towns[town] >= MIN_MEMBERS else OTHER_AREAS
+    written = {town: n for town, n in towns.items() if town and n >= MIN_MEMBERS}
+    return _first(written) if written else OTHER_AREAS
 
 
-def public_areas():
-    """What everybody may know: ``[{"area": name, "members": number or None}]``."""
-    key = f"mutual_aid_areas_{timezone.localdate()}"
-    areas = cache.get(key)
-    # An empty list hides nobody: the first helper of a club does not wait for tomorrow.
-    if not areas:
-        areas = _coarse_areas()
-        cache.set(key, areas, 60 * 60 * 24)
-    return areas
-
-
-def _coarse_areas():
-    return [
-        {"area": name, "members": len(helpers) if len(helpers) >= MIN_MEMBERS else None}
-        for name, helpers in sorted(
-            helpers_by_area().items(),
-            key=lambda item: (item[0] == OTHER_AREAS, item[0].casefold()),
-        )
-    ]
+def _area(helper, names):
+    return names.get(_square(helper), names.get(_town(helper), OTHER_AREAS))
 
 
 def describe(area, members):
@@ -129,6 +141,6 @@ def _town(helper):
     return town.title() if town in (town.lower(), town.upper()) else town
 
 
-def _first(counter):
+def _first(numbers):
     """The most common, and the first in order when two are equal: always the same one."""
-    return min(counter, key=lambda value: (-counter[value], value))
+    return min(numbers, key=lambda value: (-numbers[value], value))
