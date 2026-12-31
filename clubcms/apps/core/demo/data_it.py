@@ -1142,6 +1142,16 @@ DATA = {
             },
         },
 
+        # ---- Registrations of the member ----
+        {
+            "slug": "iscrizioni",
+            "page_type": "events_area",
+            "parent_slug": "home",
+            "translation_key": TK["events_area"],
+            "title": "Le mie iscrizioni",
+            "fields": {},
+        },
+
         # ---- Partner Index ----
         {
             "slug": "partner",

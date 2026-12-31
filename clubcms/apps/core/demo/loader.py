@@ -994,7 +994,21 @@ class DemoLoader:
             payments.stripe_test_enabled = True
         if payments.paypal_test_secret:
             payments.paypal_test_enabled = True
-        payments.save(update_fields=["stripe_test_enabled", "paypal_test_enabled"])
+        # Without a way to pay, a visitor would not see how a registration goes on.
+        # The number is the example of the help text, not an account of anybody.
+        if not payments.bank_iban:
+            payments.bank_transfer_enabled = True
+            payments.bank_account_holder = s.get("site_name", "")
+            payments.bank_iban = "IT60X0542811101000000123456"
+        payments.save(
+            update_fields=[
+                "stripe_test_enabled",
+                "paypal_test_enabled",
+                "bank_transfer_enabled",
+                "bank_account_holder",
+                "bank_iban",
+            ]
+        )
 
     # ---- images ----------------------------------------------------------
 

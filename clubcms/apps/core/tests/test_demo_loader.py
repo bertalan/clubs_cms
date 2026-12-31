@@ -180,7 +180,7 @@ def test_notifications_work_again_after_the_load(load_demo):
 def test_the_demo_shows_every_function(load_demo):
     call_command("load_demo", "--lang=en", "--primary", "--flush", "--apply")
     payments = PaymentSettings.for_site(Site.objects.get(is_default_site=True))
-    assert payments.available_providers == []
+    assert payments.available_providers == ["bank_transfer"]
     payments.stripe_test_secret_key = "sk_test_x"
     payments.save()
 
@@ -189,7 +189,36 @@ def test_the_demo_shows_every_function(load_demo):
     site_settings = SiteSettings.objects.get()
     assert all(getattr(site_settings, name) for name in functions.ALL)
     # PayPal has no keys, so nobody could pay with it.
-    assert PaymentSettings.objects.get().available_providers == ["stripe"]
+    assert PaymentSettings.objects.get().available_providers == ["stripe", "bank_transfer"]
+
+
+def test_the_demo_does_not_touch_the_bank_account_of_a_club(load_demo):
+    load_demo()
+    payments = PaymentSettings.for_site(Site.objects.get(is_default_site=True))
+    payments.bank_iban = "DE89370400440532013000"
+    payments.bank_transfer_enabled = False
+    payments.save()
+
+    call_command("load_demo", "--lang=en", "--primary", "--apply")
+
+    payments = PaymentSettings.objects.get()
+    assert (payments.bank_iban, payments.bank_transfer_enabled) == ("DE89370400440532013000", False)
+
+
+@pytest.mark.parametrize("language, address", [("en", "/en/registrations/"), ("it", "/it/iscrizioni/")])
+def test_a_member_of_the_demo_finds_the_registrations(load_demo, client, language, address):
+    load_demo()
+    client.force_login(ClubUserFactory())
+
+    menu = BeautifulSoup(client.get(f"/{language}/").content, "html.parser").select(
+        ".site-nav__user-menu a"
+    )
+    page = client.get(address, follow=True)
+
+    assert not [link for link in menu if link["href"] in ("", "#")]
+    assert f"{address}my-registrations/" in [link["href"] for link in menu]
+    assert page.redirect_chain[-1][0] == f"{address}my-registrations/"
+    assert page.status_code == 200
 
 
 def test_a_superuser_with_a_demo_name_stays(load_demo):
