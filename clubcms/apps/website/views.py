@@ -17,13 +17,14 @@ import re
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
 from django.db.models import Q
-from django.http import Http404, HttpResponse, HttpResponseForbidden
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import FormView
 
+from apps.core.exceptions import AccessDenied
 from apps.core.http import get_client_ip
 from apps.members import two_step
 from apps.notifications.services import mask_email
@@ -71,10 +72,7 @@ class VerifyMemberView(LoginRequiredMixin, FormView):
                 partner_owner=request.user,
             ).exists()
             if not is_partner_owner:
-                return HttpResponseForbidden(
-                    _("Access denied. Only partner owners and staff "
-                      "can verify members.")
-                )
+                raise AccessDenied(_("Only partner owners and staff can verify members."))
         elif missing := two_step.redirect_to_missing_step(
             request, then=request.get_full_path()
         ):

@@ -16,7 +16,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import NON_FIELD_ERRORS
 from django.db import models
-from django.http import HttpResponseForbidden, HttpResponseRedirect, JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -28,6 +28,7 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
+from apps.core.exceptions import AccessDenied
 from apps.mutual_aid.areas import describe, helpers_today
 from apps.website.functions import FEDERATION, MUTUAL_AID, FunctionPageMixin, is_on
 
@@ -319,9 +320,7 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
         User = get_user_model()
 
         if not self._is_active_member(request.user):
-            return HttpResponseForbidden(
-                _("Access denied. Active membership is required.")
-            )
+            raise AccessDenied(_("Active membership is required."))
 
         helper = get_object_or_404(helpers_today(), pk=pk)
 

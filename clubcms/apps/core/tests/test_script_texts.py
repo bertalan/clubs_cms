@@ -14,6 +14,7 @@ from django.urls import reverse
 from django.utils import timezone, translation
 from wagtail.models import Page
 
+from apps.core.exceptions import AccessDenied
 from apps.core.models import SearchPage
 from apps.core.wagtail_hooks import admin_iconpicker_js
 from apps.factories import ClubUserFactory
@@ -249,12 +250,9 @@ def test_status_of_a_partner_event_follows_the_language(add_translations):
 
 
 def test_refusal_of_an_expired_member_follows_the_language(db, rf, add_translations):
-    source = "Access denied. Active membership is required."
-    add_translations("it", {source: "Accesso negato"})
+    add_translations("it", {"Active membership is required.": "Solo per i soci"})
     request = rf.post("/")
     request.user = ClubUser(username="expired")
 
-    with translation.override("it"):
-        response = FederationInfoPage().set_interest_view(request, "club", "event")
-
-    assert (response.status_code, response.content.decode()) == (403, "Accesso negato")
+    with translation.override("it"), pytest.raises(AccessDenied, match="^Solo per i soci$"):
+        FederationInfoPage().set_interest_view(request, "club", "event")

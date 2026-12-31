@@ -162,6 +162,8 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "clubcms.urls"
+# The other pages that say no are the handlers in clubcms/urls.py.
+CSRF_FAILURE_VIEW = "apps.core.views_errors.csrf_failure"
 
 TEMPLATES = [
     {
