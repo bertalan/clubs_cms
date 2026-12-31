@@ -472,6 +472,24 @@ def test_staff_cannot_subscribe_somebody(staff):
     assert (subscription.email, subscription.confirmed_at) == (ADDRESS, None)
 
 
+def test_staff_can_only_switch_a_subscription_off(staff):
+    subscription = NewsletterSubscriptionFactory(email=ADDRESS)
+    client = staff("change_newslettersubscription")
+    url = reverse("newslettersubscription:edit", args=[subscription.pk])
+
+    client.post(url, {})
+    subscription.refresh_from_db()
+    assert not subscription.is_active and subscription.unsubscribed_at
+
+    # Who left comes back only with a new confirmation.
+    left = subscription.unsubscribed_at
+    html = client.get(url).content.decode()
+    assert "Only the person can switch it on again" in html
+    client.post(url, {"is_active": "on"})
+    subscription.refresh_from_db()
+    assert not subscription.is_active and subscription.unsubscribed_at == left
+
+
 def test_the_sending_page_counts_only_who_confirmed(admin_client):
     from_before()
     newsletter = NewsletterFactory()
