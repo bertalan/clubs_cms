@@ -73,11 +73,16 @@ def _answer(request, status, title, *texts):
 
 
 def _reads_json(request):
-    return (
+    if (
         request.content_type == "application/json"
         or request.headers.get("X-Requested-With") == "XMLHttpRequest"
-        or request.get_preferred_type(["text/html", "application/json"]) == "application/json"
-    )
+    ):
+        return True
+    try:
+        preferred = request.get_preferred_type(["text/html", "application/json"])
+    except Exception:  # a header that Django cannot read: ValueError, but not only
+        return False
+    return preferred == "application/json"
 
 
 def server_error(request):
