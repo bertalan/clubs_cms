@@ -180,7 +180,7 @@ def _without_a_role():
         # The club has not answered yet: maybe this is who read the notice and wants to stay.
         .exclude(pk__in=requests.filter(status="pending").exclude(user=None).values("user"))
         .annotate(
-            # An approval does not open a closed card again, but the person is back.
+            # Today an approval opens a closed card again. Before, it only moved the expiry.
             is_back=Exists(
                 approved.filter(processed_at__gt=OuterRef("card_status_changed"))
             ),

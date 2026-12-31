@@ -132,7 +132,7 @@ class RequestActionsPanel(Panel):
                 context["product_is_purchasable"] = product.is_purchasable
                 
                 # Check if user already has this product
-                user_has_product = bool(user) and user.products.filter(
+                user_has_product = bool(user) and user.held_products.filter(
                     translation_key=product.translation_key
                 ).exists()
                 context["user_has_product"] = user_has_product

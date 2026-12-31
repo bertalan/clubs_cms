@@ -492,6 +492,21 @@ class ClubUser(AbstractUser):
         }
 
     @property
+    def held_products(self):
+        """
+        The products that the member has now, and so cannot ask for again. After the expiry
+        date, or with a terminated card, there are none: who comes back asks for the same
+        one. Not ``is_active_member``: a suspended member still has them, and so does who
+        has no expiry date.
+        """
+        from django.utils import timezone
+
+        is_past = self.membership_expiry and self.membership_expiry < timezone.localdate()
+        if self.card_status == "terminated" or is_past:
+            return self.products.none()
+        return self.products.all()
+
+    @property
     def can_upload(self):
         if not self.products.exists():
             return True
@@ -693,7 +708,8 @@ class MembershipRequest(models.Model):
     def approve(self, admin_user=None):
         """
         Approve the request and assign the product to the user.
-        Also generates a card number if the user doesn't have one.
+        Also generates a card number if the user doesn't have one, or if staff closed the
+        card. A suspended card stays suspended: only staff open it again.
         """
         from django.utils import timezone
         from datetime import timedelta
@@ -709,23 +725,27 @@ class MembershipRequest(models.Model):
         # Assign product to user
         self.user.products.add(self.product)
 
-        # Generate card number if needed
-        if not self.user.card_number:
-            self.user.card_number = generate_card_number()
-
-        # Set membership dates if not set
-        if not self.user.membership_date:
-            self.user.membership_date = timezone.localdate()
-
-        # Extend expiry using product's validity_days
         validity_days = getattr(self.product, 'validity_days', 365)
-        if self.user.membership_expiry and self.user.membership_expiry > timezone.localdate():
-            new_expiry = self.user.membership_expiry + timedelta(days=validity_days)
+        if self.user.card_status == "terminated":
+            # The closed membership does not go on: a new card, without the days left there.
+            self.user.issue_card(validity_days, force_new=True)
         else:
-            new_expiry = timezone.localdate() + timedelta(days=validity_days)
-        self.user.membership_expiry = new_expiry
+            # Generate card number if needed
+            if not self.user.card_number:
+                self.user.card_number = generate_card_number()
 
-        self.user.save()
+            # Set membership dates if not set
+            if not self.user.membership_date:
+                self.user.membership_date = timezone.localdate()
+
+            # Extend expiry using product's validity_days
+            if self.user.membership_expiry and self.user.membership_expiry > timezone.localdate():
+                new_expiry = self.user.membership_expiry + timedelta(days=validity_days)
+            else:
+                new_expiry = timezone.localdate() + timedelta(days=validity_days)
+            self.user.membership_expiry = new_expiry
+
+            self.user.save()
 
         # Update request status
         self.status = "approved"
@@ -920,10 +940,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
         }
 
         # User's products
-        if hasattr(user, "products"):
-            ctx["user_products"] = user.products.all()
-        else:
-            ctx["user_products"] = []
+        ctx["user_products"] = user.held_products
 
         # Available products for purchase
         from apps.website.models.snippets import Product
@@ -1182,7 +1199,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
         card_url = self.url + self.reverse_subpage("card")
 
         # Already has this product
-        if product in user.products.all():
+        if product in user.held_products:
             messages.info(request, _("You already have this membership."))
             return redirect(card_url)
 
@@ -1216,7 +1233,6 @@ class MembersAreaPage(RoutablePageMixin, Page):
             template="account/membership_request.html",
             context_overrides={
                 "product": product,
-                "user_products": user.products.all(),
                 "page": self,
             },
         )

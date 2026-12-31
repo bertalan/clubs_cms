@@ -22,6 +22,16 @@ holds for a social account, if a club adds one.
    the product. If the membership is still valid, the new period starts from the current
    expiry date. A user without a card number gets one.
 
+Nobody can ask for a product that they have already. The product counts until the expiry
+date, that day included, also while the card is suspended. From the day after, or once staff
+terminated the card, the member can ask for the same product again. Who wants to renew
+earlier writes to the club: staff renew the card from the user's page. The rule is
+`ClubUser.held_products`.
+
+If the card was terminated, the approval gives a new one: another number, "member since" that
+day, and the validity counted from that day. The days left of the closed membership are lost.
+A suspended card stays suspended until staff reactivate it.
+
 A request is pending, approved, rejected or cancelled. Users see only their own requests
 and can cancel the pending ones.
 

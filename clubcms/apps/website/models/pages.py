@@ -2820,7 +2820,7 @@ class MembershipPlansPage(Page):
         ).order_by("order")
         if request.user.is_authenticated:
             context["user_products"] = {
-                p.pk for p in request.user.products.all()
+                p.pk for p in request.user.held_products
             }
         else:
             context["user_products"] = set()
