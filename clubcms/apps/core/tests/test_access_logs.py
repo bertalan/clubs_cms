@@ -78,13 +78,20 @@ def test_no_start_of_gunicorn_changes_the_format():
         assert "--access-logformat" not in text
 
 
-def test_nginx_does_not_log_it_either():
-    text = (BASE / "deploy" / "nginx.conf").read_text()
+@pytest.mark.parametrize(
+    "conf, log",
+    [
+        ("nginx.conf", "/var/log/nginx/access.log"),
+        ("clubs.betabi.it/nginx.conf", "/www/wwwlogs/clubs.betabi.it.log"),
+    ],
+)
+def test_nginx_does_not_log_it_either(conf, log):
+    text = (BASE / "deploy" / conf).read_text()
     [(name, line)] = re.findall(r"log_format (\w+) (.*?);\n", text, re.DOTALL)
     servers = text.split("\nserver {")[1:]
 
-    # In each server: the image of nginx has an access_log of its own around them.
+    # In each server: the settings around them have an access_log of their own.
     assert len(servers) == 2
-    assert all(f"\n    access_log /var/log/nginx/access.log {name};" in one for one in servers)
+    assert all(re.search(rf"\n    access_log +{log} {name};", one) for one in servers)
     assert "$uri" in line
     assert not re.search(r"\$(request|request_uri|args|query_string|http_referer)\b", line)
