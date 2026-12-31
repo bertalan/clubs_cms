@@ -20,9 +20,18 @@ from django.core.management import call_command
 from django.templatetags.static import static
 from wagtail.models import Site
 
-from apps.core.theming import readability, registry, resolver
-from apps.core.theming.automatic import DARK, LIGHT, SOURCE, automatic, follow_device
+from apps.core.theming import readability, registry, resolver, sync
+from apps.core.theming.automatic import (
+    DARK,
+    LIGHT,
+    SOURCE,
+    AutomaticStylesheets,
+    CannotFollow,
+    automatic,
+    follow_device,
+)
 from apps.core.theming.contract import SAMPLE_SCHEMES
+from apps.core.theming.models import Theme
 from apps.factories import ClubUserFactory, ColorSchemeFactory
 from apps.website.models import SiteSettings
 
@@ -84,10 +93,47 @@ def stylesheets(page):
         ),
         ("/* .dark-mode */.a{}", ".a{}"),
         ("@media print{.dark-mode .a{}}", f"@media print{{@media {DARK} {{:root .a{{}}}}}}"),
+        (".a{.dark-mode &{}}", f".a{{@media {DARK} {{:root &{{}}}}}}"),
+        (".dark-mode-toggle,.a--dark-mode{}", ".dark-mode-toggle,.a--dark-mode{}"),
+        (".dark-mode .dark-mode-toggle{}", f"@media {DARK} {{:root .dark-mode-toggle{{}}}}"),
+        ('.a[href=".dark-mode"]{}', '.a[href=".dark-mode"]{}'),
+        ('.dark-mode .a[title="b, c"]{}', f'@media {DARK} {{:root .a[title="b, c"]{{}}}}'),
+        (r".dark-mode .a\,b{}", rf"@media {DARK} {{:root .a\,b{{}}}}"),
+        ('.a{content:"/*"}.b{content:"*/"}', '.a{content:"/*"}.b{content:"*/"}'),
+        (".dark-mode .a{content:'}'}", f"@media {DARK} {{:root .a{{content:'}}'}}}}"),
+        (".a{background:url(b/*.png)}.b{}", ".a{background:url(b/*.png)}.b{}"),
+        (
+            ".dark-mode .a:not(:is(.b, :not(.c, .d))),.e{}",
+            f".e{{}}\n@media {DARK} {{:root .a:not(:is(.b, :not(.c, .d))){{}}}}",
+        ),
     ],
 )
 def test_the_device_decides_if_a_dark_rule_counts(written, made):
     assert follow_device(written) == made
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        ".dark-mode { .a { color: red } }",
+        ".dark-mode { color: red; .a { color: blue } }",
+        ".dark-mode .a { @media print { color: red } }",
+        "html:not(.dark-mode) { .a { color: red } }",
+        ":is(.dark-mode .a, .b) { color: red }",
+        ":where(.dark-mode, .b) .a { color: red }",
+        "html:not(.dark-mode, .b) { color: red }",
+        "body:has(.dark-mode) { color: red }",
+        ".a:not(.dark-mode) { color: red }",
+        ".b, :not(.dark-mode) .a { color: red }",
+        "@scope (.dark-mode) { .a { color: red } }",
+        "@supports selector(.dark-mode) { .a { color: red } }",
+        "[class~='dark-mode'] .a { color: red }",
+        ".dark-mode .a { color: red",
+    ],
+)
+def test_a_dark_rule_that_the_code_cannot_write_again_is_an_error(written):
+    with pytest.raises(CannotFollow, match="dark-mode"):
+        follow_device(f".first {{ color: red }}\n{written}")
 
 
 @pytest.mark.parametrize("sheet", SHEETS)
@@ -186,6 +232,45 @@ def test_a_live_site_has_the_automatic_versions(settings, tmp_path):
         assert DARK in css
         for font in re.findall(r'url\("([^":]+\.woff2)"\)', css):
             assert (file.parent / font).resolve().exists(), font
+
+
+BROKEN = ".a { color: red } .dark-mode { .a { color: blue } }"
+
+
+def test_a_theme_that_cannot_follow_the_device_stops_neither_the_pages_nor_a_release(
+    client, site_settings, light, make_theme, settings, tmp_path
+):
+    """Its site is light for everybody, and the check says why."""
+    make_theme("broken", css=BROKEN)
+    sync.sync()
+    save(site_settings, theme="broken", appearance="auto", color_scheme=light)
+
+    page = page_of(client)
+
+    assert not page.html.has_attr("class")
+    assert stylesheets(page) == ["/static/css/base.css", "/static/css/themes/broken/main.css"]
+    assert not page.head.find("meta", attrs={"name": "color-scheme"})
+    (style,) = page.head.find_all("style")
+    assert not style.has_attr("media")
+    (warning,) = AutomaticStylesheets().check()
+    assert warning.id == "core.W005"
+    assert not warning.is_serious()  # collectstatic goes on
+    assert "css/themes/broken/main.css" in warning.msg
+    # The menu of a demo names the file of every theme: without it, that page breaks.
+    assert Path(finders.find("css/themes/broken/main.auto.css")).read_text() == BROKEN
+
+
+def test_a_site_without_the_stylesheet_of_its_theme_still_answers(client, site_settings, monkeypatch):
+    monkeypatch.setattr(resolver, "_stylesheet", lambda slug: "")
+    save(site_settings, theme="gone", appearance="auto")
+    Theme.objects.update(is_missing=True)
+
+    assert page_of(client).head.find("meta", attrs={"name": "color-scheme"})
+
+
+def test_the_stylesheets_of_the_project_can_follow_the_device():
+    assert AutomaticStylesheets().check() == []
+
 
 
 # -- The page ---------------------------------------------------------------------
