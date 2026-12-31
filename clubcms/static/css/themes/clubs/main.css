@@ -3674,6 +3674,7 @@ html.dark-mode {
 .field-help-btn:focus-visible {
   background: var(--color-secondary, #E53E3E);
   border-color: var(--color-secondary, #E53E3E);
+  color: var(--color-on-secondary);
 }
 .field-help-modal__close {
   border-radius: 0;
