@@ -64,6 +64,19 @@ def former(expired=400, notice=0, **fields):
     )
 
 
+def closed(days, status="terminated", **fields):
+    """Staff closed the card some days ago, with 100 days still to go."""
+    return former(
+        **{
+            "expired": -100,
+            "card_number": f"C-{days}",
+            "card_status": status,
+            "card_status_changed": timezone.now() - timedelta(days=days),
+            **fields,
+        }
+    )
+
+
 def is_there(member):
     return ClubUser.objects.filter(pk=member.pk).exists()
 
@@ -150,6 +163,28 @@ def test_the_months_cannot_be_zero(months, number):
         months(number)
 
 
+def test_the_months_count_from_the_day_the_club_closes_the_card():
+    long_ago = closed(400, delete_on=None)
+    recently = closed(300, delete_on=None)
+    due = closed(401)
+
+    assert run() == {"planned": 1, "deleted": 1}
+
+    long_ago.refresh_from_db()
+    recently.refresh_from_db()
+    assert long_ago.delete_on == TODAY + timedelta(days=30)
+    assert recently.delete_on is None
+    assert not is_there(due)
+
+
+def test_a_card_closed_after_the_expiry_does_not_give_more_time():
+    member = closed(100, expired=400)
+
+    run()
+
+    assert not is_there(member)
+
+
 @pytest.mark.parametrize("off, days", [(40, 30), (10, 8), (None, 27)])
 def test_the_days_while_the_site_is_off_do_not_count(off, days):
     """Also after an old copy of the database is restored. None: no run is known."""
@@ -171,6 +206,55 @@ def test_the_days_while_the_site_is_off_do_not_count(off, days):
 
 def test_who_renews_stays():
     member = former(expired=-10)
+
+    assert run() == {"planned": 0, "deleted": 0}
+
+    member.refresh_from_db()
+    assert member.delete_on is None
+
+
+def a_new_card(member):
+    assert member.issue_card(force_new=True)
+
+
+def an_approved_request(member):
+    """The card still says that it is closed, but the club took the person back."""
+    request = MembershipRequest.objects.create(user=member, product=ProductFactory())
+    assert request.approve()
+
+
+@pytest.mark.parametrize("come_back", [a_new_card, an_approved_request])
+def test_who_comes_back_after_the_card_was_closed_stays(come_back):
+    member = closed(400)
+    come_back(member)
+
+    assert run() == {"planned": 0, "deleted": 0}
+
+    member.refresh_from_db()
+    assert member.delete_on is None
+
+
+def test_a_request_approved_before_the_card_was_closed_does_not_count():
+    member = closed(400)
+    MembershipRequest.objects.create(
+        user=member,
+        product=ProductFactory(),
+        status="approved",
+        processed_at=timezone.now() - timedelta(days=500),
+    )
+
+    run()
+
+    assert not is_there(member)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{"card_status_changed": None}, {"status": "suspended"}, {"status": "active"}],
+    ids=["closed, but nobody knows when", "suspended", "active again"],
+)
+def test_without_a_day_of_the_closure_the_expiry_counts(fields):
+    member = closed(400, **fields)
 
     assert run() == {"planned": 0, "deleted": 0}
 

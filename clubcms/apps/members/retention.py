@@ -16,7 +16,7 @@ from math import ceil
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from wagtail.models import ModelLogEntry, Site
 
@@ -55,8 +55,11 @@ def delete_former_members():
     _give_back_the_days_off(notice)
     months = _months_to_keep()
     planned = {}
-    for member in _former_members(today):
-        term = add_months(member.membership_expiry, months)
+    for member in _without_a_role():
+        member.left_on = _left_on(member, today)
+        if member.left_on is None:
+            continue
+        term = add_months(member.left_on, months)
         if term > notice or has_staff_access(member):
             continue
         if member.delete_on is None or member.delete_on < term:
@@ -100,20 +103,46 @@ def _months_to_keep():
     return settings.former_member_months
 
 
-def _former_members(today):
-    """Without who still has a role on the site. Staff rights also come from the groups."""
+def _without_a_role():
+    """
+    The accounts that no role keeps on the site, members included.
+
+    Staff rights also come from the groups: ``has_staff_access`` finds those.
+    """
     now = timezone.now()
     coming = EventRegistration.objects.filter(
         Q(event__start_date__gte=now) | Q(event__end_date__gte=now)
     )
     return (
-        ClubUser.objects.filter(
-            membership_expiry__lt=today, is_staff=False, is_superuser=False
-        )
+        ClubUser.objects.filter(is_staff=False, is_superuser=False)
         .exclude(pk__in=PartnerPage.objects.exclude(partner_owner=None).values("partner_owner"))
         .exclude(pk__in=coming.exclude(user=None).values("user"))
         .exclude(pk__in=coming.exclude(passenger_member=None).values("passenger_member"))
+        .annotate(
+            # An approval does not open a closed card again, but the person is back.
+            is_back=Exists(
+                MembershipRequest.objects.filter(
+                    user=OuterRef("pk"),
+                    status="approved",
+                    processed_at__gt=OuterRef("card_status_changed"),
+                )
+            )
+        )
     )
+
+
+def _left_on(member, today):
+    """
+    The day from which the months count, or None for who has not left the club.
+
+    It is the expiry of the membership, or the day staff closed the card if that is
+    earlier. Cards closed before the site noted the day have only the expiry.
+    """
+    days = [member.membership_expiry]
+    if member.card_status == "terminated" and member.card_status_changed and not member.is_back:
+        days.append(timezone.localdate(member.card_status_changed))
+    first = min((day for day in days if day), default=None)
+    return first if first and first < today else None
 
 
 def _delete(planned, today):
@@ -121,13 +150,12 @@ def _delete(planned, today):
     try:
         with transaction.atomic():
             # In the meantime the person may have renewed, or staff changed something.
-            member = (
-                _former_members(today)
-                .select_for_update()
-                .filter(pk=planned.pk, membership_expiry=planned.membership_expiry)
-                .first()
-            )
-            if member is None or has_staff_access(member):
+            member = _without_a_role().select_for_update().filter(pk=planned.pk).first()
+            if (
+                member is None
+                or _left_on(member, today) != planned.left_on
+                or has_staff_access(member)
+            ):
                 return False
             _erase(member)
     except Exception as error:

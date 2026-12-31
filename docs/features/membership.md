@@ -32,7 +32,9 @@ member inactive, whatever the expiry date says.
 ## When somebody leaves the club
 
 The site deletes the account and the data of a former member 12 months after the membership
-expired, if nobody renewed it. The number of months is in the site settings, under General.
+expired, if nobody renewed it. If staff terminate the card before the expiry date, the months
+count from that day, until staff issue a new card or approve a new request. Suspending a card
+changes nothing. The number of months is in the site settings, under General.
 Nobody can undo it, so the home page of the admin says who and when at least 30 days before,
 also if the term passed long ago or the club just lowered the number. If the worker was off
 for more than two days, or the site comes back from an older copy, the days off do not count. A
