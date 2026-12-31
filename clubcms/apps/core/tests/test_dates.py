@@ -12,6 +12,7 @@ from django.apps import apps
 from django.conf import settings
 from django.contrib.messages import get_messages
 from django.db.models import DateField
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import translation
 from django.utils.dates import MONTHS, WEEKDAYS
@@ -307,9 +308,33 @@ def test_events(add, read, language):
     assert f"{written['DATE_FORMAT']} – {last_day}" in listing
 
     page = read(short.url)
-    assert f"{written['WEEKDAY_DATE_FORMAT']} {written['TIME_FORMAT']}" in page
+    # A day is written once, with its hours.
+    assert f"{written['WEEKDAY_DATE_FORMAT']}, {written['TIME_FORMAT']} – 18:30" in page
     deadline = written["DATETIME_FORMAT"].replace("16:30", "15:30")
     assert page.count(deadline) == 2
+
+
+@pytest.mark.parametrize(
+    "lasts, end",
+    [
+        (None, ""),
+        (timedelta(0), ""),  # an end written as the start says nothing
+        (2 * HOUR, " – 18:30"),
+        (timedelta(days=2), " – {last}, 16:30"),
+    ],
+)
+def test_when_an_event_is(language, lasts, end):
+    """The same words on every page: ``includes/event_dates.html``."""
+    last_day = localtime(MOMENT) + timedelta(days=2)
+    with translation.override(language):
+        html = render_to_string(
+            "includes/event_dates.html",
+            {"start": MOMENT, "end": lasts if lasts is None else MOMENT + lasts},
+        )
+        last = date_format(last_day, "WEEKDAY_DATE_FORMAT")
+
+    day = WRITTEN[language]["WEEKDAY_DATE_FORMAT"]
+    assert visible_text(html) == f"{day}, 16:30" + end.format(last=last)
 
 
 @pytest.mark.django_db
@@ -358,7 +383,7 @@ def test_partner(add, read, language):
 def test_partner_event(add, read, language, client, active_member, all_functions_on):
     client.force_login(active_member)
     page = add(FederationInfoPage)
-    event = ExternalEventFactory(start_date=MOMENT, end_date=MOMENT)
+    event = ExternalEventFactory(start_date=MOMENT, end_date=MOMENT + timedelta(days=7))
     ExternalEventComment.objects.create(
         user=active_member, external_event=event, content="Coming"
     )
@@ -369,7 +394,7 @@ def test_partner_event(add, read, language, client, active_member, all_functions
 
     assert moment in read(page.url + page.reverse_subpage("events_list"))
     detail = read(page.url + route)
-    assert f"{moment} – {moment}" in detail
+    assert f"{moment} – {moment.replace('9', '16', 1)}" in detail
     assert written["DATETIME_FORMAT"] in detail
 
 
