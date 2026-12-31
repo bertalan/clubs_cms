@@ -155,11 +155,12 @@ def test_the_installed_app_keeps_the_colours_of_the_site(staff):
 
 def test_the_menu_of_the_demo_does_not_replace_the_trial(staff, settings):
     settings.DEMO_SITE = True
-    assert "theme-switcher.js" in html_of(staff)
+    page = reverse("demo_privacy")  # a demo site closes the page of the password
+    assert "theme-switcher.js" in html_of(staff, page)
 
     try_theme(staff, "zen")
 
-    assert "theme-switcher.js" not in html_of(staff)
+    assert "theme-switcher.js" not in html_of(staff, page)
 
 
 def test_a_proxy_cannot_give_the_trial_to_others(staff):
