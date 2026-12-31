@@ -5,10 +5,10 @@ Core functions for creating notifications, sending via email/push,
 managing unsubscribe tokens, and checking user preferences.
 """
 
-import hashlib
 import hmac
 import json
 import logging
+import re
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import timedelta
@@ -502,13 +502,7 @@ def generate_unsubscribe_token(user, notification_type):
     str
         64-character hex token.
     """
-    secret = settings.SECRET_KEY
-    message = f"{user.pk}:{notification_type}"
-    token = hmac.new(
-        secret.encode("utf-8"),
-        message.encode("utf-8"),
-        hashlib.sha256,
-    ).hexdigest()
+    token = _unsubscribe_token(settings.SECRET_KEY, user.pk, notification_type)
 
     UnsubscribeToken.objects.update_or_create(
         user=user,
@@ -516,6 +510,11 @@ def generate_unsubscribe_token(user, notification_type):
         defaults={"token": token},
     )
     return token
+
+
+def _unsubscribe_token(key, user_pk, notification_type):
+    message = f"{user_pk}:{notification_type}"
+    return hmac.digest(key.encode("utf-8"), message.encode("utf-8"), "sha256").hex()
 
 
 def get_unsubscribe_url(user, notification_type):
@@ -536,11 +535,31 @@ def verify_unsubscribe_token(token):
     """
     Look up *token* and return ``(user, notification_type)`` or ``None``.
     """
-    try:
-        unsub = UnsubscribeToken.objects.select_related("user").get(token=token)
-        return unsub.user, unsub.notification_type
-    except UnsubscribeToken.DoesNotExist:
+    rows = UnsubscribeToken.objects.select_related("user")
+    unsub = rows.filter(token=token).first()
+    if unsub is None and (pk := _made_with_an_earlier_key(token)):
+        unsub = rows.filter(pk=pk).first()
+    return (unsub.user, unsub.notification_type) if unsub else None
+
+
+def _made_with_an_earlier_key(token):
+    """
+    The row of a link sent before SECRET_KEY changed, or None.
+
+    The table has only the last token of each person and type, so the earlier ones are made
+    again, for all the rows. That happens only while SECRET_KEY_FALLBACKS has a key.
+    """
+    keys = settings.SECRET_KEY_FALLBACKS
+    if not keys or not re.fullmatch(r"[0-9a-f]{64}", token):
         return None
+    found = None
+    rows = UnsubscribeToken.objects.values_list("pk", "user_id", "notification_type")
+    for pk, user_pk, notification_type in rows.iterator():
+        for key in keys:
+            earlier = _unsubscribe_token(key, user_pk, notification_type)
+            if hmac.compare_digest(token, earlier):
+                found = pk  # and go on, so the time does not say where it was
+    return found
 
 
 def mask_email(email):
