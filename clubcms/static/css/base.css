@@ -597,6 +597,23 @@ section.block-cta[style*="background-image"] .block-cta__text {
   color: #fff;
 }
 
+/* Its button is seen on every background: the line around it has the colour of its text,
+   for when the fill is close to what is behind it. On a photo it is white. */
+section.block-cta .btn-primary,
+section.block-cta .btn-primary:hover {
+  border-color: currentColor;
+}
+
+section.block-cta[style*="background-image"] .btn-primary {
+  background: #fff;
+  color: var(--color-primary-on-white);
+}
+
+section.block-cta[style*="background-image"] .btn-primary:hover {
+  background: transparent;
+  color: #fff;
+}
+
 /* --------------------------------------------------------------------------
    3. Reduced Motion
    -------------------------------------------------------------------------- */

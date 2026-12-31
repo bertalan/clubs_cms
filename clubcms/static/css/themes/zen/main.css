@@ -1002,7 +1002,7 @@ a:hover {
 .block-cta[data-style="primary"] .btn {
   background: var(--color-surface);
   color: var(--color-primary-ink);
-  border-color: var(--color-primary);
+  border-color: var(--club-primary-ink, var(--color-primary));
 }
 
 .block-cta[data-style="primary"] .btn:hover {

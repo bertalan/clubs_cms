@@ -1041,6 +1041,18 @@ a:hover {
   color: inherit;
 }
 
+/* The main button has the colour of this background. With the colours of a club this one
+   has those of the block, the other way round. */
+.block-cta[data-style="primary"] .btn-primary {
+  background: var(--club-on-secondary, var(--color-primary));
+  color: var(--club-secondary, var(--color-on-primary));
+}
+
+.block-cta[data-style="primary"] .btn-primary:hover {
+  background: transparent;
+  color: inherit;
+}
+
 .block-cta__title {
   font-size: clamp(2rem, 5vw, 3.5rem);
   font-weight: 900;
