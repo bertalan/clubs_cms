@@ -53,7 +53,8 @@ def sync_all_clubs():
 
     Iterates over every active partner and calls ``sync_club_events``
     individually, catching per-club errors so one failure does not
-    block the rest.
+    block the rest. A club whose key we do not have yet, as the ones of
+    the demo, cannot be asked: it is not an error.
     """
     results = {"success": 0, "failed": 0}
     if not is_on(FEDERATION):
@@ -61,6 +62,8 @@ def sync_all_clubs():
     clubs = FederatedClub.objects.filter(is_active=True, is_approved=True)
 
     for club in clubs:
+        if not club.has_outbound_credential:
+            continue
         try:
             sync_club_events(str(club.pk))
             results["success"] += 1

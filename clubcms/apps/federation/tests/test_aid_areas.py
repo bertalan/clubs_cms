@@ -310,7 +310,9 @@ def test_a_name_with_hidden_characters_is_not_read(aid_page, partner, answers, n
 
 
 def test_one_partner_that_fails_does_not_stop_the_others(monkeypatch, caplog):
-    first, second = FederatedClubFactory(), FederatedClubFactory()
+    first, second = FederatedClubFactory.create_batch(
+        2, outbound_key="pk_theirs", outbound_secret="sk_theirs"
+    )
     asked = []
 
     def fail(club):
@@ -325,6 +327,20 @@ def test_one_partner_that_fails_does_not_stop_the_others(monkeypatch, caplog):
     assert set(asked) == {first, second}
     assert first.short_code in caplog.text and second.short_code in caplog.text
     assert "Luca" not in caplog.text
+
+
+def test_the_hourly_job_skips_a_club_whose_key_is_missing(partner, monkeypatch, caplog):
+    no_key = FederatedClubFactory(outbound_secret="sk_theirs")
+    no_secret = FederatedClubFactory(outbound_key="pk_theirs")
+    asked = []
+    monkeypatch.setattr("apps.federation.sync.tasks.sync_club_events", asked.append)
+    monkeypatch.setattr("apps.federation.sync.tasks.sync_aid_areas", lambda club: None)
+
+    assert sync_all_clubs() == {"success": 1, "failed": 0}
+
+    assert asked == [str(partner.pk)]
+    assert no_key.short_code not in caplog.text
+    assert no_secret.short_code not in caplog.text
 
 
 def test_the_hourly_job_reads_the_areas(aid_page, partner, monkeypatch):

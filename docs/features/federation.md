@@ -44,7 +44,7 @@ The areas of roadside help are read in the same synchronisation. If a partner do
 a good answer, its areas leave the site until the next one. A partner with an older version
 refuses the request, and nothing else happens.
 
-The worker synchronises every hour. To do it by hand:
+The worker synchronises every hour with the partners whose key and secret are filled in. By hand:
 
 ```bash
 python manage.py sync_federation --dry-run
