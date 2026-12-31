@@ -12,13 +12,13 @@ from django.db.migrations.executor import MigrationExecutor
 from django.forms import modelform_factory
 from django.urls import reverse
 from django.utils import timezone
-from wagtail.models import Page
+from wagtail.models import Page, Site
 
 from apps.factories import ClubUserFactory
 from apps.members.admin import clubuser_viewset
 from apps.members.forms import AidAvailabilityForm
 from apps.members.models import ClubUser, MembersAreaPage
-from apps.mutual_aid.areas import public_areas
+from apps.mutual_aid.areas import MIN_MEMBERS, public_areas
 from apps.mutual_aid.models import AidRequest, MutualAidPage
 from apps.mutual_aid.services import send_to_helpers
 from apps.mutual_aid.tests.test_areas import add_helpers
@@ -284,3 +284,34 @@ def test_a_visitor_answers_for_nobody(client, answer_url):
 
     assert client.post(answer_url, {"answer": "yes"}).status_code == 302
     assert not has_said_yes(helper)
+
+
+# ---------------------------------------------------------------------------
+# What a yes says and opens
+# ---------------------------------------------------------------------------
+
+COUNTS = (
+    "You also count, without your name, among the members who can help in your area. "
+    "Visitors and partner clubs can read the name of a town if at least 3 of you wrote it, "
+    "and how many you are if you are at least 3."
+)
+
+
+def test_who_says_yes_reads_first_that_they_count(client, aid_page, availability_url):
+    """In both places where they can say it."""
+    assert MIN_MEMBERS == 3
+    client.force_login(only_for_members(1)[0])
+
+    for url in (aid_page.url, availability_url):
+        assert COUNTS in client.get(url).text
+
+
+def test_the_switches_say_what_they_open(admin_client):
+    site = Site.objects.get(is_default_site=True)
+    url = reverse("wagtailsettings:edit", args=["website", "sitesettings", site.pk])
+
+    text = " ".join(admin_client.get(url).text.split())
+
+    assert "It also opens a public form without login" in text
+    assert "how many members are interested in their events" in text
+    assert text.count("if you allow it on the page of that club") == 2

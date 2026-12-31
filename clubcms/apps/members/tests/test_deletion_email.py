@@ -1,21 +1,25 @@
 """Nobody is deleted before 30 days have passed since the site wrote to them."""
 
+import re
 import smtplib
 from datetime import timedelta
 
 import pytest
+from django.conf import settings
 from django.core.mail.backends.locmem import EmailBackend
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import override
-from wagtail.models import Site
+from wagtail.models import Locale, Page, Site
 from wagtail.users.models import UserProfile
 
-from apps.factories import ClubUserFactory
+from apps.factories import ClubUserFactory, NewsletterSubscriptionFactory, ProductFactory
 from apps.members import retention
+from apps.members.models import MembersAreaPage
 from apps.members.tests.test_retention import (  # noqa: F401
     TODAY,
+    closed,
     former,
     is_there,
     job_ran_yesterday,
@@ -24,7 +28,7 @@ from apps.members.tests.test_retention import (  # noqa: F401
     ran,
     run,
 )
-from apps.website.models import SiteSettings
+from apps.website.models import Product, SiteSettings
 
 pytestmark = pytest.mark.django_db
 
@@ -321,6 +325,120 @@ def test_without_an_address_of_the_club(mailoutbox):
     (message,) = mailoutbox
     assert message.reply_to == []
     assert "Write to the club." in " ".join(message.body.split())
+
+
+# ---------------------------------------------------------------------------
+# How to renew on the site: only to who can
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def area():
+    return Page.objects.get(depth=2).add_child(
+        instance=MembersAreaPage(title="Members", slug="members")
+    )
+
+
+@pytest.fixture
+def plan(area):
+    return ProductFactory(locale=area.locale)
+
+
+@pytest.mark.parametrize("leaver, fields", [
+    (former, {}),
+    (closed, {"days": 400}),
+])  # fmt: skip
+def test_who_can_ask_for_a_plan_reads_where(area, plan, client, mailoutbox, leaver, fields):
+    member = not_told(leaver, **fields)
+    member.products.add(plan)
+
+    _subject, text = text_for(member, mailoutbox)
+
+    [address] = re.findall(r"Log in and choose a plan: (\S+)", text)
+    assert f"Or write to the club: {CLUB}" in text
+    assert address == f"{area.full_url}card/"
+    # The address says the truth: the button is there, and the request stops the deletion.
+    client.force_login(member)
+    request = f"{area.url}membership-request/{plan.pk}/"
+    assert request in client.get(address).text
+    client.post(request)
+    assert run() == {"planned": 0, "deleted": 0}
+
+
+@pytest.mark.parametrize("fields", [{"is_active": False}, {"card_status": "suspended"}])
+def test_who_cannot_come_back_with_a_request_writes_to_the_club(area, plan, mailoutbox, fields):
+    """An approval does not open a suspended card, and a closed account cannot log in."""
+    _subject, text = text_for(not_told(former, **fields), mailoutbox)
+
+    assert f"before that day. Write to the club: {CLUB}" in text
+    assert "http" not in text
+
+
+def test_without_plans_on_the_site_nobody_is_sent_there(area, plan, mailoutbox):
+    Product.objects.update(is_active=False)
+
+    _subject, text = text_for(not_told(former), mailoutbox)
+
+    assert "http" not in text
+
+
+def test_the_address_is_the_page_in_the_language_of_the_person(area, plan, settings, mailoutbox):
+    settings.MEMBER_EMAIL_LANGUAGE = "it"
+    italian = Locale.objects.get_or_create(language_code="it")[0]
+    page = area.get_parent().copy_for_translation(italian).add_child(
+        instance=MembersAreaPage(
+            title="Soci", slug="soci", locale=italian, translation_key=area.translation_key
+        )
+    )
+    member = not_told(former)
+
+    # No plan in Italian: the Italian page would be empty.
+    run()
+    assert "http" not in mailoutbox.pop().body
+
+    ProductFactory(locale=italian)
+    type(member).objects.update(delete_email_sent_on=None)
+    run()
+    assert f"{page.full_url}card/" in mailoutbox.pop().body
+
+
+# ---------------------------------------------------------------------------
+# The newsletter, that stays
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("leaver", [former, never])
+def test_who_receives_the_newsletter_reads_how_to_stop_it(client, mailoutbox, leaver):
+    member = not_told(leaver, email="Ada@example.org")
+    subscription = NewsletterSubscriptionFactory(
+        email="ada@example.org", confirmed_at=timezone.now()
+    )
+
+    _subject, text = text_for(member, mailoutbox)
+
+    [address] = re.findall(
+        r"newsletter subscription stays active, also without the account. To stop it: (\S+)", text
+    )
+    client.post(address.replace(settings.WAGTAILADMIN_BASE_URL.rstrip("/"), ""))
+    subscription.refresh_from_db()
+    assert not subscription.is_active
+
+
+@pytest.mark.parametrize("fields", [
+    None,
+    {"email": "somebody@example.org"},
+    {"is_active": False},
+    {"confirmed_at": None},
+])  # fmt: skip
+def test_who_receives_no_newsletter_reads_nothing_about_it(mailoutbox, fields):
+    if fields is not None:
+        NewsletterSubscriptionFactory(
+            **{"email": "ada@example.org", "confirmed_at": timezone.now(), **fields}
+        )
+
+    _subject, text = text_for(not_told(former, email="ada@example.org"), mailoutbox)
+
+    assert "newsletter" not in text.lower()
 
 
 def test_the_email_is_in_the_language_of_the_person(settings, mailoutbox):

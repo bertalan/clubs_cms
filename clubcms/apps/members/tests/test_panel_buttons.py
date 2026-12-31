@@ -94,3 +94,20 @@ def test_the_first_card(browser):
 
     member.refresh_from_db()
     assert member.card_number
+
+
+def test_a_card_that_somebody_terminated_meanwhile_is_not_renewed(browser):
+    """The page was still open with the button, so the answer must say what to do."""
+    expiry = date.today() + timedelta(days=10)
+    member = ClubUserFactory(card_number="C-1", membership_expiry=expiry)
+    page = BrowserPage(browser.get(reverse("clubusers:edit", args=[member.pk])).text)
+    type(member).objects.update(card_status="terminated")
+
+    response = page.press(browser, "Renew")
+
+    said = [str(message) for message in browser.get(response.url).context["messages"]]
+    member.refresh_from_db()
+    assert (member.card_status, member.membership_expiry) == ("terminated", expiry)
+    assert said == [
+        "This card is permanently terminated. To restore membership, issue a new card."
+    ]

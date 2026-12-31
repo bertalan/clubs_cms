@@ -350,14 +350,21 @@ class SiteSettings(BaseSiteSetting):
     mutual_aid_enabled = models.BooleanField(
         default=False, verbose_name=_("Roadside assistance"),
         help_text=_(
-            "If on, members can offer help on the road and ask for it. "
+            "If on, members can offer help on the road and ask for it. It also opens a "
+            "public form without login: anybody can write to the members who accept "
+            "requests from strangers, and reads in which areas they help, never who they "
+            "are. A partner club can read these areas, and how many members help there, "
+            "if you allow it on the page of that club. "
             "Ask the club's own adviser before switching it on."
         ),
     )
     federation_enabled = models.BooleanField(
         default=False, verbose_name=_("Exchange with other clubs"),
         help_text=_(
-            "If on, the site exchanges public events with the partner clubs. "
+            "If on, the site exchanges public events with the partner clubs and tells them "
+            "how many members are interested in their events. A partner club can also read "
+            "where members help on the road, and how many they are, if you allow it on the "
+            "page of that club. No member's name leaves the site. "
             "Ask the club's own adviser before switching it on."
         ),
     )

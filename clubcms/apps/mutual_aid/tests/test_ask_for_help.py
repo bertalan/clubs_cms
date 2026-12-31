@@ -450,15 +450,14 @@ def test_a_member_on_the_form_finds_the_list(client, aid_page, url, active_membe
     assert "Log in to see" not in html
 
 
-def test_an_account_without_a_membership_finds_the_form(client, aid_page, url, active_member):
-    link = f'href="{url}"'
-    client.force_login(active_member)
-    assert link not in html_of(client.get(aid_page.url))
-
+def test_an_account_without_a_membership_finds_the_form(client, aid_page, url):
     client.force_login(ClubUserFactory())
 
-    assert link in html_of(client.get(aid_page.url))
-    assert "near you" not in html_of(client.get(url))
+    page = client.get(aid_page.url, follow=True)
+
+    assert page.redirect_chain == [(url, 302)]
+    # A link to the list would only lead back here.
+    assert "near you" not in html_of(page)
 
 
 @pytest.mark.parametrize("path", ["helper/{pk}/", "helper/{pk}/contact/", "api/helpers/"])

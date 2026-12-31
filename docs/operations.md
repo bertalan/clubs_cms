@@ -419,7 +419,8 @@ Start from [`deploy/nginx.conf`](../clubcms/deploy/nginx.conf). Any web server m
 - set `Host`, `X-Forwarded-Proto` and `X-Real-IP` itself, replacing the values sent by the visitor. `X-Real-IP` counts only if the address of the web server is in `TRUSTED_PROXY_IPS`;
 - leave out a `Content-Security-Policy` for the pages, or adapt it to the external services in [Architecture](architecture.md#external-services). The site sets none, and the example sets one only for `/media/`. The CAPTCHA needs `https://challenges.cloudflare.com` in `script-src` and `frame-src` for Turnstile, and `https://hcaptcha.com https://*.hcaptcha.com` in `script-src`, `frame-src`, `style-src` and `connect-src` for hCaptcha. The server itself must reach `challenges.cloudflare.com` or `api.hcaptcha.com` on port 443;
 - serve `/static/` from `staticfiles/` and `/media/` from `media/`, with the headers of the example. In production Django does not serve `/media/`;
-- accept requests of 20 MB, as in the example. One photo can be 10 MB.
+- accept requests of 20 MB, as in the example. One photo can be 10 MB;
+- write no query string in its access log, as in the example: the address of a personal calendar holds a token that opens it.
 
 `/health/` answers 200 when the application runs and the database answers, and 503 when the database does not. The reason is only in the log of the application. Like every page, it answers only to a domain in `ALLOWED_HOSTS` over HTTPS. A check that skips the web server must send `Host` and `X-Forwarded-Proto: https` itself, as the one in `docker-compose.prod.yml` does.
 

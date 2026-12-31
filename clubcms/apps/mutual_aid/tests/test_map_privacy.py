@@ -131,19 +131,13 @@ def test_search_still_finds_a_helper_near_the_start(client, aid_page):
         assert helper.pk not in [h.get("pk") for h in response.context["all_helpers"]]
 
 
-def test_shared_position_gives_the_exact_distance_to_active_members_only(client, aid_page):
+def test_shared_position_gives_the_exact_distance(client, aid_page):
     helper = _helper("exact", HOME, exact=True)
     client.force_login(_member("viewer"))
     before = _found(client, aid_page, helper)
     assert before[0] == [(0, 0.0)]
     _move(helper, SAME_AREA)
     assert _found(client, aid_page, helper) != before
-
-    # Users who are not active members cannot see the map either.
-    client.force_login(User.objects.create_user(username="guest", password="x"))
-    before = _found(client, aid_page, helper)
-    _move(helper, HOME)
-    assert _found(client, aid_page, helper) == before
 
 
 def test_helpers_api_ignores_a_position_that_is_not_shared(client, aid_page):

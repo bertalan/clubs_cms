@@ -2,21 +2,29 @@
 
 Members can offer help to riders who break down near them. The section is a page,
 `MutualAidPage`. It exists only after the club has
-[switched it on](README.md#functions-that-start-switched-off). The list of the helpers and
-the map require sign-in. The form at `ask/`, below the address of the page, is open to
-everybody.
+[switched it on](README.md#functions-that-start-switched-off). Only members with a valid
+membership and staff see who can help. The form at `ask/`, below the address of the page, is
+open to everybody.
 
 ## Who can do what
 
 | Action | Visitor | User | Active member | Staff |
 |---|---|---|---|---|
 | Ask for help in an area, without knowing who can help | yes | yes | yes | yes |
-| See the list of helpers | no | yes | yes | yes |
-| See the map, a helper's contact details and the contact form | no | no | yes | yes |
-| Offer help | no | yes | yes | yes |
+| See the list and the map of the helpers, their contact details and the contact form | no | no | yes | yes |
+| Offer help | no | saved, not listed | yes | yes |
 | Manage help requests | no | no | no | in the admin |
 
+A user is who has an account and no valid membership. Everybody can open an account, so a
+user sees what a visitor sees: the list and the page of a helper lead to the open form, and
+the contact form and the JSON of the map answer 403.
+
 The list shows the helper's visible name, city, radius and, if the helper allows it, notes.
+
+A helper is a member with a valid membership, or staff. Who leaves the club, or lets the
+membership expire, disappears from the list and from the map at once, from the numbers the
+day after, and comes back with a valid membership. The rule is only in `helpers_today()`,
+in `apps/mutual_aid/areas.py`.
 
 ## What a helper shares
 
@@ -26,9 +34,9 @@ position on the map. All of them are off by default.
 - A contact detail appears only when its own choice is on, and only to active members and
   staff.
 - A helper has a pin on the map only when the exact position is shared.
-- The distance in a search is exact only when the position is shared, and only for active
-  members and staff. Otherwise it comes from an area of about 10 km and is marked with ≈:
-  the exact position cannot be worked out from repeated searches.
+- The distance in a search is exact only when the position is shared. Otherwise it comes
+  from an area of about 10 km and is marked with ≈: the exact position cannot be worked out
+  from repeated searches.
 - When nothing is shared, the contact form is the way to reach the helper.
 
 These choices concern the members of the same club. Visitors and partner clubs never see
@@ -71,9 +79,9 @@ a phone number or an email address.
 - The staff find the requests in the admin, under Mutual Aid. A daily job deletes every help
   request after 90 days, also the ones between members.
 
-A visitor without a login who opens the help page arrives at this form, which has a link to
-log in for the members. A user without a valid membership finds a link to the form above the
-list. So a menu item that opens the help page is enough for everybody.
+Who opens the help page without a valid membership arrives at this form. A visitor without a
+login also finds there the link to log in for the members. So a menu item that opens the
+help page is enough for everybody.
 
 ## What a partner club knows
 

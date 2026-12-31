@@ -22,6 +22,16 @@ holds for a social account, if a club adds one.
    the product. If the membership is still valid, the new period starts from the current
    expiry date. A user without a card number gets one.
 
+Nobody can ask for a product that they have already. The product counts until the expiry
+date, that day included, also while the card is suspended. From the day after, or once staff
+terminated the card, the member can ask for the same product again. Who wants to renew
+earlier writes to the club: staff renew the card from the user's page. The rule is
+`ClubUser.held_products`.
+
+If the card was terminated, the approval gives a new one: another number, "member since" that
+day, and the validity counted from that day. The days left of the closed membership are lost.
+A suspended card stays suspended until staff reactivate it.
+
 A request is pending, approved, rejected or cancelled. Users see only their own requests
 and can cancel the pending ones.
 
@@ -47,6 +57,10 @@ lowered the number.
 
 - The 30 days start with the email. If the mail server refuses it, the site tries again every day
   and the day of the deletion moves on. The panel says "no email sent" next to the name.
+- A former member reads where to ask for a plan. Who cannot come back that way, because the
+  card is suspended, the account is off or the club has no plan on the site, reads only to
+  write to the club.
+- Who receives the newsletter reads that it goes on, with the link that stops it.
 - Without an email address, and on a demo site, the 30 days start with the notice in the admin.
 - If the worker was off for more than two days, or the site comes back from an older copy, the
   days off do not count.
@@ -75,6 +89,7 @@ What stays and what goes:
 | Portrait | Deleted, unless it is used elsewhere or staff put it in a collection |
 | Published articles and approved photos | They stay on the site, without the author |
 | Newsletter subscription | It stays: it is a choice of its own, and each email has a link to unsubscribe |
+| History in the two admins | The entries about the account are deleted. The ones about its comments, requests and the like stay without their title, which names the person |
 | Backups | A copy made before keeps the data until it is deleted |
 
 ## The card

@@ -228,7 +228,7 @@ def test_aid_request(aid_page, client, active_member, add_translations):
         "it",
         {"{name} needs help: {issue}": "{name} chiede aiuto: {issue}", "Flat tire": "Foratura"},
     )
-    helper = reader("it", aid_available=True)
+    helper = reader("it", aid_available=True, membership_expiry=timezone.localdate())
     client.force_login(active_member)
 
     response = client.post(

@@ -44,19 +44,28 @@ def is_town(text):
     return bool(TOWN.fullmatch(text)) and text.isprintable()
 
 
-def reachable_helpers():
+def helpers_today():
     """
-    Valid members and staff who offer help and said yes to the requests of people who are
-    not members. The others help only the members: a stranger neither reaches nor counts
-    them. Everybody can open an account, so an account alone is not enough either.
+    Valid members and staff who offer help: every list of helpers starts here. Everybody
+    can open an account, and who leaves the club keeps it, so an account is not enough.
     """
     # The same rule as ``ClubUser.is_active_member``.
     valid = Q(card_status="active", membership_expiry__gte=timezone.localdate())
     return (
         get_user_model()
-        .objects.filter(aid_available=True, aid_requests=True, is_active=True)
-        .filter(aid_open_since__isnull=False)
+        .objects.filter(aid_available=True, is_active=True)
         .filter(valid | Q(is_staff=True))
+    )
+
+
+def reachable_helpers():
+    """
+    The helpers who said yes to the requests of people who are not members. The others
+    help only the members: a stranger neither reaches nor counts them.
+    """
+    return (
+        helpers_today()
+        .filter(aid_requests=True, aid_open_since__isnull=False)
         .exclude(aid_location_city="")
         .exclude(email="")
         .order_by("pk")

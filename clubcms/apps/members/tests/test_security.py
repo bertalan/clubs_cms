@@ -63,32 +63,20 @@ class TestHelperDetailAccess:
         assert response.status_code == 302
         assert "login" in response.url or "account" in response.url
 
-    def test_non_member_sees_restricted_view(self, client):
-        """Logged-in user without active membership sees restricted view with emergency info."""
+    @pytest.mark.parametrize("days", [None, -1])
+    def test_who_is_not_a_member_gets_the_open_form(self, client, days):
+        """No active membership: the form open to everybody, with the emergency numbers."""
         helper = self._create_helper()
         viewer = User.objects.create_user(
             username="nonmember", password="testpass123!",
-            membership_expiry=None,
+            membership_expiry=days and date.today() + timedelta(days=days),
         )
         client.force_login(viewer)
-        response = client.get(self._helper_url(helper))
-        assert response.status_code == 200
+        response = client.get(self._helper_url(helper), follow=True)
+        assert response.redirect_chain[-1][0].endswith("/ask/")
         content = response.content.decode()
-        assert "helper-detail__restricted" in content
+        assert "helper-detail__profile" not in content
         assert "helper-detail__emergency" in content
-
-    def test_expired_member_sees_restricted_view(self, client):
-        """Logged-in user with expired membership sees restricted view."""
-        helper = self._create_helper()
-        viewer = User.objects.create_user(
-            username="expired", password="testpass123!",
-            membership_expiry=date.today() - timedelta(days=1),
-        )
-        client.force_login(viewer)
-        response = client.get(self._helper_url(helper))
-        assert response.status_code == 200
-        content = response.content.decode()
-        assert "helper-detail__restricted" in content
 
     def test_active_member_gets_200(self, client):
         """Active member gets 200."""

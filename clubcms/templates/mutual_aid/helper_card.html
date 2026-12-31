@@ -48,30 +48,6 @@
         </div>
     {% endif %}
 
-    {% if not is_active_member %}
-        {# Non-member: show restricted view with instructions #}
-        <div class="helper-detail__restricted">
-            <h2>{% trans "Membership required" %}</h2>
-            <p>{% trans "To view helper details and request roadside assistance, you need an active club membership." %}</p>
-            <div class="helper-detail__steps">
-                <h3>{% trans "What you can do:" %}</h3>
-                <ol>
-                    <li>{% trans "Use the emergency numbers above for immediate help" %}</li>
-                    <li>{% trans "Go back to the map to find other helpers" %}</li>
-                    <li>{% trans "Become a member to access the full mutual aid network" %}</li>
-                </ol>
-            </div>
-            <div class="helper-detail__actions">
-                <a href="{% routablepageurl page 'map_view' %}" class="btn btn-outline">
-                    {% trans "Back to map" %}
-                </a>
-                <a href="/" class="btn btn-primary">
-                    {% trans "Become a member" %}
-                </a>
-            </div>
-        </div>
-    {% else %}
-        {# Active member: full helper profile #}
         <div class="helper-detail__profile">
             <div class="helper-detail__header">
                 {% if privacy.show_photo_on_aid and helper.photo %}
@@ -172,6 +148,5 @@
                 {% trans "Back to map" %}
             </a>
         </div>
-    {% endif %}
 </div>
 {% endblock %}

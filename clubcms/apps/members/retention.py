@@ -19,7 +19,7 @@ from time import monotonic
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import CASCADE, Exists, OuterRef
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -29,14 +29,15 @@ from django.utils.translation import override
 from django_q.tasks import async_task
 from wagtail.models import Site
 
-from apps.core.retention import add_months, log_of
+from apps.core.retention import LOGS, add_months, forget_names, forget_titles, log_of
 from apps.events.models import EventRegistration
 from apps.events.retention import PASSENGER_FIELDS, forget_people
-from apps.members.models import ClubUser, MembershipRequest
+from apps.members.models import ClubUser, MembersAreaPage, MembershipRequest
 from apps.members.two_step import has_staff_access
 from apps.mutual_aid.models import AidRequest
 from apps.notifications.services import get_email_language
-from apps.website.models import LastRun, PartnerPage, SiteSettings
+from apps.website.models import LastRun, PartnerPage, Product, SiteSettings
+from apps.website.models.newsletter import NewsletterSubscription
 from apps.website.models.uploads import other_uses
 from apps.website.services_contact import mail_errors_logged
 
@@ -133,6 +134,11 @@ def _notice_for(member, club_email):
                 "club_email": club_email,
                 "login_url": settings.WAGTAILADMIN_BASE_URL.rstrip("/")
                 + reverse("account_login"),
+                "plans_url": _plans_url(member),
+                # The email goes to that same address, so the link reaches its owner.
+                "newsletter": NewsletterSubscription.objects.receiving()
+                .filter(email__iexact=member.email)
+                .first(),
             },
         )
     return EmailMessage(
@@ -143,6 +149,20 @@ def _notice_for(member, club_email):
         reply_to=[club_email] if club_email else None,
         headers={"Auto-Submitted": "auto-generated"},
     )
+
+
+def _plans_url(member):
+    """
+    Where a former member can ask for a plan, in the active language. Empty for who cannot
+    come back that way: an approval leaves a suspended card as it is.
+    """
+    area = MembersAreaPage.objects.live().first()
+    if not area or not member.is_active or member.card_status == "suspended":
+        return ""
+    area = area.localized
+    if not Product.objects.filter(is_active=True, locale=area.locale).exists():
+        return ""
+    return area.full_url + area.reverse_subpage("card")
 
 
 def _give_back_the_days_off(limit):
@@ -180,7 +200,7 @@ def _without_a_role():
         # The club has not answered yet: maybe this is who read the notice and wants to stay.
         .exclude(pk__in=requests.filter(status="pending").exclude(user=None).values("user"))
         .annotate(
-            # An approval does not open a closed card again, but the person is back.
+            # Today an approval opens a closed card again. Before, it only moved the expiry.
             is_back=Exists(
                 approved.filter(processed_at__gt=OuterRef("card_status_changed"))
             ),
@@ -253,25 +273,44 @@ def _delete(planned, today):
 
 def _erase(member):
     """Delete the account. The database deletes what belongs to it, except what is here."""
+    _forget_in_the_logs(member)
     forget_people(EventRegistration.objects.filter(user=member))
-    requests = MembershipRequest.objects.filter(user=member)
-    asked_for_help = AidRequest.objects.filter(requester_user=member)
-    for rows in (requests, asked_for_help):
-        # The admin log keeps the name of the person in the title of each row.
-        log_of(rows).update(label="")
-    log_of(ClubUser.objects.filter(pk=member.pk)).delete()
     # The accounts of the club need them.
-    requests.filter(status="approved").update(user=None, notes="", admin_notes="")
+    MembershipRequest.objects.filter(user=member, status="approved").update(
+        user=None, notes="", admin_notes=""
+    )
 
     # Written by somebody else, or sent to somebody else.
     EventRegistration.objects.filter(passenger_member=member).update(
         **dict.fromkeys(PASSENGER_FIELDS, "")
     )
-    asked_for_help.delete()
+    AidRequest.objects.filter(requester_user=member).delete()
 
     # The portrait, unless the site shows it elsewhere or staff put it in a collection.
     photo = member.photo
     is_only_here = photo and not other_uses(photo, member)
     member.delete()
     if is_only_here:
+        forget_titles(type(photo).objects.filter(pk=photo.pk))
         photo.delete()
+
+
+def _forget_in_the_logs(member):
+    """
+    The admins log the title of every row that staff changed, and the title of what belongs
+    to a person almost always names the person: "Comment by Ada R.".
+    """
+    names = {member.username, member.email, member.display_name, member.get_full_name()}
+    if member.first_name:
+        names.add(str(member))
+        # As it was before the person chose a display name.
+        names.add(str(ClubUser(first_name=member.first_name, last_name=member.last_name)))
+    names.discard("")
+    for relation in ClubUser._meta.related_objects:
+        model = relation.related_model
+        # Not what the person approved or wrote as staff: those rows are not about them.
+        if relation.on_delete is CASCADE or model is AidRequest:
+            forget_titles(model._base_manager.filter(**{relation.field.name: member}))
+            forget_names(model, names)
+    for log, _title in LOGS:
+        log_of(ClubUser.objects.filter(pk=member.pk), log).delete()
