@@ -118,7 +118,9 @@
             </svg>
             <p class="page-my-events__empty-text">{% trans "You have not added any events to your favorites yet." %}</p>
             {% events_index_url as events_url %}
+            {% if events_url %}
             <a href="{{ events_url }}" class="page-my-events__btn page-my-events__btn--primary">{% trans "Browse Events" %}</a>
+            {% endif %}
         </div>
         {% endif %}
     </div>

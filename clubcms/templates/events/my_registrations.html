@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load i18n wagtailcore_tags wagtailroutablepage_tags website_tags %}
 
 {% block body_class %}page-registrations{% endblock %}
 
@@ -99,7 +99,10 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
             <p class="page-registrations__empty-text">{% trans "You have not registered for any events yet." %}</p>
-            <a href="{% url 'wagtail_serve' '' %}" class="btn btn--primary">{% trans "Browse Events" %}</a>
+            {% events_index_url as events_url %}
+            {% if events_url %}
+            <a href="{{ events_url }}" class="btn btn--primary">{% trans "Browse Events" %}</a>
+            {% endif %}
         </div>
         {% endif %}
 
