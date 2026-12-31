@@ -8,6 +8,7 @@ integration via httpx.
 
 import hashlib
 import logging
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -22,6 +23,7 @@ except ImportError:
     stripe = None
 
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.events.models import EventRegistration, LatePayment
@@ -139,6 +141,21 @@ def generate_payment_reference(registration):
         str(registration.pk).encode()
     ).hexdigest()[:4].upper()
     return f"EVT-{registration.event_id:05d}-{hash_part}"
+
+
+def start_bank_transfer(registration, payment_settings):
+    """The registration waits for a transfer: write down its reference and its deadline."""
+    expires_at = timezone.now() + timedelta(days=payment_settings.bank_transfer_expiry_days or 5)
+    start_date = registration.event.original.start_date
+    if start_date:
+        expires_at = min(expires_at, start_date - timedelta(days=1))
+
+    registration.payment_provider = "bank_transfer"
+    registration.payment_reference = generate_payment_reference(registration)
+    registration.payment_expires_at = expires_at
+    registration.save(
+        update_fields=["payment_provider", "payment_reference", "payment_expires_at"]
+    )
 
 
 # ---------------------------------------------------------------------------

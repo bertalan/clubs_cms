@@ -300,7 +300,8 @@ def test_people_read_the_date_of_the_original(client, member):
 
     register(client, italian)
     notification = NotificationQueue.objects.get(recipient=member)
-    assert date_format(localtime(moved), "DATETIME_FORMAT") in notification.body
+    with override("en"):  # the language of the member, who has not chosen another one
+        assert date_format(localtime(moved), "DATETIME_FORMAT") in notification.body
 
 
 def test_the_original_is_the_version_that_was_translated():

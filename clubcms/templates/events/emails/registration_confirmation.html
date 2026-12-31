@@ -68,6 +68,11 @@
             </div>
             {% endif %}
 
+            {% if registration_url and registration.status != "cancelled" %}
+            <p>{% if registration.awaits_payment %}{% trans "See your registration and how to pay:" %}{% else %}{% trans "See your registration:" %}{% endif %}<br>
+                <a href="{{ registration_url }}">{{ registration_url }}</a></p>
+            {% endif %}
+
             <p style="color: #666; font-size: 14px; margin-top: 24px;">{% trans "This is an automatic confirmation email. Please do not reply." %}</p>
         </div>
     </div>

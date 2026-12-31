@@ -11,7 +11,7 @@ to the signed-in user.
 | Read events, download the event or the public calendar | yes | yes | yes |
 | Register for an event | with name and email | yes, if their products allow it | same as a user |
 | Save favourites, see and cancel their own registrations | no | yes | same as a user |
-| Choose how to pay | no | for their own registrations | same as a user |
+| Choose how to pay | bank transfer only | for their own registrations | same as a user |
 | See and edit all registrations | no | no | in the Wagtail admin |
 
 A user without any product can register. A user with products needs one that gives the event
@@ -21,6 +21,14 @@ Registrations close when the deadline passes, when the event is full or when it 
 a price tier is marked as the deadline, it wins over the date written on the event.
 
 Users can cancel until the event starts.
+
+"My registrations" is an `EventsAreaPage`. Without one, users can still register: the event page
+tells them so and, if there is something to pay, to write to the club.
+
+A visitor gets a page below the event with the date, the places, the amount and the account
+details for a bank transfer. Its address holds a signature and is the only way back to the
+registration: the page asks to keep it, and the email repeats it. The page shows no name, no
+email and no notes. The code is in [`guests.py`](../../clubcms/apps/events/guests.py).
 
 ## Places
 
@@ -123,6 +131,9 @@ online payment that had already started.
   The page the browser returns to is never the proof.
 - For a bank transfer, the site shows the account details and a reference. Staff check the
   bank account and mark the transfer as received in the admin.
+- For a visitor the bank transfer starts with the registration. Card and PayPal need an account.
+  If the club takes no transfers, or the event starts within a day, the page says to write to
+  the club.
 - A transfer that does not arrive in time cancels nothing. Staff get one notice and decide.
   The people keep their places until then, because the transfer may be on its way. The code
   is in [`transfers.py`](../../clubcms/apps/events/transfers.py).

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load i18n static wagtailcore_tags demo_tags %}
+
+{% block title %}{% trans "Your registration" %} — {{ event.title }} | {{ block.super }}{% endblock %}
+{% block body_class %}page-payment{% endblock %}
+
+{% block extra_css %}
+<meta name="robots" content="noindex, nofollow">
+{% endblock %}
+
+{% block content %}
+{% include "includes/breadcrumbs.html" %}
+{# Who has the address reads this page: no name, no email, nothing that the person wrote. #}
+<section class="page-payment" aria-labelledby="registration-title">
+    <div class="container">
+        <header class="page-payment__header">
+            <h1 id="registration-title" class="page-payment__title">{% if registration.awaits_payment %}{% trans "Registration received" %}{% elif registration.holds_seats %}{% trans "Registration Confirmed" %}{% elif registration.status == "waitlist" %}{% trans "Waiting list" %}{% else %}{% trans "Registration cancelled" %}{% endif %}</h1>
+        </header>
+
+        {% if registration.awaits_payment %}
+        <p class="page-payment__text">{% trans "Your place is booked. The club confirms it when the payment arrives." %}</p>
+        {% elif registration.holds_seats %}
+        <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your registration for <strong>{{ event_title }}</strong> has been confirmed.{% endblocktrans %}</p>
+        {% elif registration.status == "waitlist" %}
+        <p class="page-payment__text">{% blocktrans with event_title=event.title %}There are not enough places left for <strong>{{ event_title }}</strong>: you are on the waiting list. We will write to you if a place becomes free.{% endblocktrans %} {% email_note %}</p>
+        {% elif registration.payment_status == "expired" %}
+        <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your bank transfer for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
+        {% else %}
+        <p class="page-payment__text">{% blocktrans with event_title=event.title %}The club has cancelled your registration for <strong>{{ event_title }}</strong>. If you did not expect this, please contact the club.{% endblocktrans %}</p>
+        {% endif %}
+
+        {% if registration.status != "cancelled" %}
+        <p class="page-payment__text">{% trans "Keep the address of this page: it is the way back to your registration." %}</p>
+        {% endif %}
+
+        <div class="page-payment__summary">
+            <h2 class="page-payment__event-name">{{ event.title }}</h2>
+            <dl class="page-payment__details">
+                <dt>{% trans "Date" %}</dt>
+                <dd>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</dd>
+                {% if event.location_name %}
+                <dt>{% trans "Location" %}</dt>
+                <dd>{{ event.location_name }}{% if event.location_address %}, {{ event.location_address }}{% endif %}</dd>
+                {% endif %}
+                <dt>{% trans "People" %}</dt>
+                <dd>{{ registration.seats }}</dd>
+                {% if registration.payment_amount %}
+                <dt>{% trans "Amount" %}</dt>
+                <dd><strong class="page-payment__amount">{{ registration.payment_amount }}&nbsp;&euro;</strong></dd>
+                {% endif %}
+            </dl>
+        </div>
+
+        {% if registration.awaits_transfer %}
+        {% include "events/includes/bank_transfer_details.html" %}
+        {% elif registration.awaits_payment %}
+        <div class="alert alert-info page-payment__alert">
+            <p>{% trans "To pay, write to the club: it will tell you how." %}{% if contact_page %} <a href="{% pageurl contact_page %}">{{ contact_page.title }}</a>{% endif %}</p>
+        </div>
+        {% endif %}
+
+        <footer class="page-payment__footer">
+            <a href="{% pageurl event %}" class="page-payment__back-link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"/>
+                </svg>
+                {% trans "Back to the event" %}
+            </a>
+        </footer>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/copy-button.js' %}" defer></script>
+{% endblock %}

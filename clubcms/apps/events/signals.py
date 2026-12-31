@@ -106,6 +106,8 @@ def send_guest_email(registration):
     """
     Tell a guest, who has no account, what the status of the registration means.
     """
+    from apps.events.guests import guest_url
+
     if not registration.email:
         return
 
@@ -115,6 +117,7 @@ def send_guest_email(registration):
             {
                 "registration": registration,
                 "event": registration.event,
+                "registration_url": guest_url(registration, full=True),
             },
         )
         text_body = strip_tags(html)
