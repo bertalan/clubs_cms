@@ -274,7 +274,7 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
         answer = request.POST.get("answer")
         if user.aid_available and answer in ("yes", "no"):
             user.accept_open_requests(answer == "yes")
-            user.save(update_fields=["aid_open_since"])
+            user.save(update_fields=["aid_open_since", "aid_question_due"])
             messages.success(request, _("Mutual aid availability saved."))
         return HttpResponseRedirect(self.get_url(request))
 

@@ -163,6 +163,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Reminders of memberships that expire in 30 or 7 days | every day at 06:00 |
 | Daily digest of the notifications | every day at 07:00 |
 | Weekly digest of the notifications | Monday at 07:00 |
+| [Question to the helpers](features/mutual-aid.md#the-question-to-who-already-offered-help) about people who are not members: one email each, 20 at a time | every day at 10:00, until everybody was asked |
 | Deletion of notifications older than 90 days | every day at 03:00 |
 | Deletion of the copies of contact form messages older than 90 days | every day at 03:05 |
 | Deletion of the push devices that are no longer valid or received nothing for 90 days | every day at 03:10 |

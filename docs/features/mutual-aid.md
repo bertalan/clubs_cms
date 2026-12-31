@@ -56,6 +56,8 @@ a phone number or an email address.
   area or on the help page. The others go on helping the members, who find them in the list.
   The site keeps the day of the yes (`ClubUser.aid_open_since`); the staff can read it and
   cannot give it.
+- Who offered help before the site had this question gets
+  [one email](#the-question-to-who-already-offered-help) about it.
 - Every member who said yes and offers help in that area gets an email of their own, with
   everything the person wrote. The member decides whether to answer. Who replies shows their
   own address: the email says so. The headers of the email ask the mail programs not to send a holiday
@@ -82,6 +84,26 @@ a phone number or an email address.
 Who opens the help page without a valid membership arrives at this form. A visitor without a
 login also finds there the link to log in for the members. So a menu item that opens the
 help page is enough for everybody.
+
+### The question to who already offered help
+
+The members who offered help before the update that brought the question have not seen it. The
+site writes to each of them once, in their language, with the link to the help page. The link
+changes nothing: the answer is a button on the page, after the login. No answer means no.
+
+- The update marks them (`ClubUser.aid_question_due`). Who starts to offer help later finds
+  the question on the page and gets no email.
+- The email goes only to members with a valid membership and to staff, at a verified address,
+  and not to who turned off the emails or the "Mutual aid requests" of the notifications. Who
+  renews the membership later gets it then.
+- It leaves only while roadside assistance is on and the help page is published, and never
+  from a demo site.
+- A [daily job](../operations.md#background-worker) sends 20 emails at a time, and the next
+  group is a new job. The mark goes away before the email leaves, so nobody gets two: if the
+  mail server refuses an email, or the worker stops at that moment, that person gets none and
+  still finds the question on the page. After an error the others wait until the next day.
+- The staff read the day of the email in the page of the member, under the help offered. No
+  other switch is needed: with nobody left to ask, the job does nothing.
 
 ## What a partner club knows
 
