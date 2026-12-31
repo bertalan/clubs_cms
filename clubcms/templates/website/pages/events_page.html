@@ -56,8 +56,8 @@
                 {% if event.cover_image %}
                     {% image event.cover_image fill-800x450 as card_img %}
                     <div class="event-card__image">
-                        <a href="{% pageurl event %}">
-                            <img src="{{ card_img.url }}" alt="{{ event.title }}" loading="lazy" width="{{ card_img.width }}" height="{{ card_img.height }}">
+                        <a href="{% pageurl event %}" aria-hidden="true" tabindex="-1">
+                            <img src="{{ card_img.url }}" alt="" loading="lazy" width="{{ card_img.width }}" height="{{ card_img.height }}">
                         </a>
                         {% if event.is_past %}
                         <span class="event-card__badge" data-variant="past">{% trans "Past" %}</span>

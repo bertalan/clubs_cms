@@ -518,7 +518,7 @@ def test_a_reload_leaves_only_the_files_of_the_demo(
     assert reload.run(*queue(owner)) == reload.State.DONE
 
     photos = {Path(path) for path in wipe.kept_files()}
-    assert len(photos) == 21
+    assert len(photos) == len(wipe.DESCRIPTIONS)
     assert set(on_disk(folders)) == photos | {folders / "media" / ".gitkeep"}
     assert uploads.used() == 0
     left = {path.relative_to(folders).as_posix() for path in folders.rglob("*") if path.is_dir()}

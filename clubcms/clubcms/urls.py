@@ -32,6 +32,8 @@ from apps.members.password_views import (
     page_password,
 )
 
+handler500 = "apps.core.views_errors.server_error"
+
 # Non-i18n URLs (admin, API, documents - no language prefix)
 urlpatterns = [
     path("health/", HealthCheckView.as_view(), name="health-check"),

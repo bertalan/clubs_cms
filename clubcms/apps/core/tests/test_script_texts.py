@@ -198,6 +198,19 @@ def test_icon_picker_receives_translated_texts(add_translations):
         "Clear icon": "Togli icona",
         "Search icons…": "Cerca icone…",
         "No icons found": "Nessuna icona trovata",
+        "Transport": "Mezzi",
+        "Events": "Eventi",
+        "People": "Persone",
+        "Social": "Reti sociali",
+        "Location": "Luoghi",
+        "Food & Drink": "Cibo e bevande",
+        "Aid & Medical": "Soccorso",
+        "Tools": "Attrezzi",
+        "Media": "Foto e video",
+        "Commerce": "Negozi",
+        "Weather": "Meteo",
+        "Objects": "Oggetti",
+        "Outlined": "Solo contorno",
     }
     add_translations("it", texts)
 
@@ -208,7 +221,8 @@ def test_icon_picker_receives_translated_texts(add_translations):
     for source, text in texts.items():
         attribute = re.search(rf'data-msg-(\w+)="{re.escape(text)}"', tag).group(1)
         assert f"messages.msg{attribute.title()}" in script
-        assert source not in script
+        assert f"'{source}'" not in script
+    assert script.count("{ label: messages.msg") == script.count("{ label: ") == 13
 
 
 @pytest.mark.parametrize(

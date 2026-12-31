@@ -1,6 +1,6 @@
-{% load on_click_tags %}
+{% load i18n on_click_tags %}
 
-<section class="block-map" aria-label="{{ self.title|default:'Map' }}">
+<section class="block-map" aria-label="{{ self.title|default:_('Map') }}">
     {% if self.title %}
     <h2 class="block-map__title">{{ self.title }}</h2>
     {% endif %}

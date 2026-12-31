@@ -2,7 +2,7 @@
 {% other_site self.video_url as video_site %}
 {% firstof block.id "hero-video" as video_group %}
 
-<section class="block-hero-video" aria-label="Video hero">
+<section class="block-hero-video" aria-label="{% trans 'Video' %}">
     {% if video_site %}<template data-on-click="{{ video_group }}">{% endif %}
     <video
         {% if self.muted %}muted{% endif %}

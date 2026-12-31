@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags i18n on_click_tags %}
+{% load wagtailcore_tags wagtailimages_tags i18n demo_tags on_click_tags %}
 
 {% block body_class %}page-partner{% endblock %}
 
@@ -34,7 +34,7 @@
                 <figure class="page-partner__hero">
                     {% image page.cover_image fill-800x450 as cover %}
                     <img src="{{ cover.url }}"
-                         alt="{{ page.title }}"
+                         alt="{{ page.cover_image|photo_description }}"
                          class="page-partner__hero-image"
                          itemprop="image"
                          width="{{ cover.width }}"

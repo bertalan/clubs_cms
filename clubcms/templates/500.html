@@ -1,0 +1,29 @@
+{# Stands alone: no database, no static files, no tag that can fail. See views_errors.py. #}
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>{% trans "Something went wrong" %}</title>
+    <style>
+        :root { --page: #fff; --ink: #1a1a1a; }
+        @media (prefers-color-scheme: dark) { :root { --page: #121212; --ink: #f5f5f5; } }
+        body { margin: 0; background: var(--page); color: var(--ink); font: 1.125rem/1.6 system-ui, sans-serif; }
+        main { max-width: 32rem; margin: 15vh auto 0; padding: 1.5rem; }
+        h1 { margin: 0 0 1rem; font-size: 1.75rem; line-height: 1.25; }
+        p { margin: 0 0 1.5rem; }
+        a { display: inline-block; padding: .625rem 1.25rem; border-radius: .25rem; background: var(--ink); color: var(--page); }
+        a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>{% trans "Something went wrong" %}</h1>
+        <p>{% trans "The error is on our side. Try again in a few minutes." %}</p>
+        <a href="/{% if LANGUAGE_CODE %}{{ LANGUAGE_CODE }}/{% endif %}">{% trans "Go back to home" %}</a>
+    </main>
+</body>
+</html>

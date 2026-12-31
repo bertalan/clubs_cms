@@ -219,8 +219,8 @@
 
     {# GitHub "Fork me" ribbon — diagonal corner #}
     {% if settings.website.SiteSettings.github_url %}
-    <a href="{{ settings.website.SiteSettings.github_url }}" class="github-ribbon" target="_blank" rel="noopener noreferrer" aria-label="Fork me on GitHub">
-        <span>Fork me on GitHub</span>
+    <a href="{{ settings.website.SiteSettings.github_url }}" class="github-ribbon" target="_blank" rel="noopener noreferrer">
+        <span>{% trans "Fork me on GitHub" %}</span>
     </a>
     {% endif %}
 

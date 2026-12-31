@@ -83,6 +83,10 @@ IMAGES = [
     {"key": "member_alessandro", "description": "Disegno di una persona con un casco arancione, occhiali da moto e una sciarpa scura sul viso"},
     {"key": "member_chiara", "description": "Disegno di una persona con un casco integrale blu a striscia gialla"},
     {"key": "member_roberto", "description": "Disegno di una persona con un casco verde scuro, occhiali da moto e una sciarpa chiara sul viso"},
+    {"key": "board_francesca", "description": "Disegno di una persona con un casco rosso scuro e le lettere FM"},
+    {"key": "board_luca", "description": "Disegno di una persona con un casco verde e le lettere LB"},
+    {"key": "board_davide", "description": "Disegno di una persona con un casco viola e le lettere DM"},
+    {"key": "board_elena", "description": "Disegno di una persona con un casco marrone e le lettere ER"},
 ]
 
 # The words of the page with the credits. Authors and licences are in photos/credits.csv
@@ -224,7 +228,7 @@ DATA = {
             "title": "Moto Club Aquile Rosse annuncia il nuovo calendario eventi",
             "pub_date": "-12",
             "body": (
-                "<p>Il Moto Club Aquile Rosse ASD di Bergamo ha presentato il "
+                "<p>Il Moto Club Aquile Rosse di Bergamo ha presentato il "
                 "calendario ufficiale degli eventi per la nuova stagione, che prevede "
                 "oltre 50 appuntamenti tra raduni, tour, track day e iniziative "
                 "benefiche.</p>"
@@ -280,7 +284,7 @@ DATA = {
     "images": IMAGES,
 
     # The albums of the gallery. The second language uses the ones of the first: a photo
-    # is in one album only, and an album has one name.
+    # is in one album only. The page shows its own name for each: see in_current_language().
     "gallery_albums": [
         {
             "name": "In viaggio",
@@ -325,7 +329,9 @@ DATA = {
                 "hero_title": "Moto Club Aquile Rosse",
                 "hero_subtitle": "Passione, avventura e fratellanza su due ruote dal 1987",
                 "primary_cta_text": "Prossimi Eventi",
+                "primary_cta_link_id": "{page:eventi}",
                 "secondary_cta_text": "Diventa Socio",
+                "secondary_cta_link_id": "{page:diventa-socio}",
                 "body": [
                     _rt(
                         "<h2>Benvenuti nel Moto Club Aquile Rosse</h2>"
@@ -409,12 +415,12 @@ DATA = {
                 "intro": "<p>Il Consiglio Direttivo guida il club con passione e dedizione.</p>",
                 "body": [
                     _team_grid(3, [
-                        {"name": "Roberto Colombo", "role": "Presidente", "bio": "Motociclista da 40 anni, guida il club dal 2015. Appassionato di viaggi lungo raggio."},
-                        {"name": "Francesca Moretti", "role": "Vicepresidente", "bio": "Ingegnere meccanico e istruttrice di guida sicura. Organizza i corsi di formazione del club."},
-                        {"name": "Luca Bernardi", "role": "Segretario", "bio": "Gestisce le iscrizioni, la comunicazione e il sito web del club."},
-                        {"name": "Chiara Fontana", "role": "Tesoriere", "bio": "Commercialista di professione, tiene i conti del club in ordine dal 2020."},
-                        {"name": "Davide Marchetti", "role": "Resp. Eventi", "bio": "Pianifica e organizza tutti gli eventi del club. Specialista in logistica e percorsi."},
-                        {"name": "Elena Rizzo", "role": "Resp. Comunicazione", "bio": "Giornalista e social media manager. Cura la newsletter e i canali social del club."},
+                        {"name": "Roberto Colombo", "photo": "{photo:member_roberto}", "role": "Presidente","bio": "Motociclista da 40 anni, guida il club dal 2015. Appassionato di viaggi lungo raggio."},
+                        {"name": "Francesca Moretti", "photo": "{photo:board_francesca}", "role":"Vicepresidente", "bio": "Ingegnere meccanico e istruttrice di guida sicura. Organizza i corsi di formazione del club."},
+                        {"name": "Luca Bernardi", "photo": "{photo:board_luca}", "role":"Segretario", "bio": "Gestisce le iscrizioni, la comunicazione e il sito web del club."},
+                        {"name": "Chiara Fontana", "photo": "{photo:member_chiara}", "role":"Tesoriere", "bio": "Commercialista di professione, tiene i conti del club in ordine dal 2020."},
+                        {"name": "Davide Marchetti", "photo": "{photo:board_davide}", "role":"Resp. Eventi", "bio": "Pianifica e organizza tutti gli eventi del club. Specialista in logistica e percorsi."},
+                        {"name": "Elena Rizzo", "photo": "{photo:board_elena}", "role":"Resp. Comunicazione", "bio": "Giornalista e social media manager. Cura la newsletter e i canali social del club."},
                     ]),
                 ],
             },
@@ -902,6 +908,7 @@ DATA = {
                 ),
                 "membership_price": "Quota annuale \u20ac80",
                 "membership_cta_text": "Iscriviti Ora",
+                "membership_cta_url": "/diventa-socio/",
             },
         },
 
@@ -944,17 +951,14 @@ DATA = {
             "translation_key": TK["transparency"],
             "title": "Trasparenza",
             "fields": {
-                "intro": (
-                    "<p>In ottemperanza alla normativa sulle associazioni sportive "
-                    "dilettantistiche, pubblichiamo i documenti del club.</p>"
-                ),
+                "intro": "<p>Qui trovi i documenti ufficiali del club.</p>",
                 "body": [_rt(
                     "<h2>Documenti del Club</h2>"
                     "<p>Statuto, bilanci e verbali assembleari sono disponibili "
                     "per la consultazione da parte dei soci e degli enti "
                     "di controllo.</p>"
                     "<h3>Statuto</h3>"
-                    "<p>Lo Statuto del Moto Club Aquile Rosse ASD è stato "
+                    "<p>Lo Statuto del Moto Club Aquile Rosse è stato "
                     "approvato nell\u2019assemblea costitutiva del 15 marzo 1987 "
                     "e aggiornato l\u2019ultima volta il 20 gennaio 2024.</p>"
                     "<h3>Bilanci</h3>"
@@ -1418,7 +1422,7 @@ DATA = {
     "site_settings": {
         "site_name": "Moto Club Aquile Rosse",
         "tagline": "Passione, avventura e fratellanza su due ruote dal 1987",
-        "description": "Sito ufficiale del Moto Club Aquile Rosse ASD di Bergamo. Organizzazione di raduni, tour, track day ed eventi benefici per motociclisti di tutte le marche.",
+        "description": "Sito ufficiale del Moto Club Aquile Rosse di Bergamo. Organizzazione di raduni, tour, track day ed eventi benefici per motociclisti di tutte le marche.",
         "theme": "velocity",
         "phone": "+39 035 123 4567",
         "email": "info@example.com",
@@ -1429,8 +1433,8 @@ DATA = {
         "youtube_url": "https://www.youtube.com/@aquilerossemc",
         "map_default_center": "45.6983,9.6773",
         "map_default_zoom": "12",
-        "footer_description": "<p>Moto Club Aquile Rosse ASD \u2013 Passione, avventura e fratellanza su due ruote dal 1987.</p>",
-        "copyright_text": "\u00a9 Moto Club Aquile Rosse ASD. Tutti i diritti riservati.",
+        "footer_description": "<p>Moto Club Aquile Rosse \u2013 Passione, avventura e fratellanza su due ruote dal 1987.</p>",
+        "copyright_text": "\u00a9 Moto Club Aquile Rosse. Tutti i diritti riservati.",
     },
 
     # ==================================================================
