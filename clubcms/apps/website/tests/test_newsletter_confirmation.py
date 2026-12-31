@@ -3,9 +3,11 @@
 import re
 import time
 from datetime import timedelta
+from importlib import import_module
 from threading import Event
 
 import pytest
+from django.apps import apps
 from django.contrib.auth.models import Permission
 from django.contrib.messages import get_messages
 from django.core.mail import EmailMessage
@@ -26,6 +28,7 @@ from apps.factories import (
 )
 from apps.website.models import (
     HomePage,
+    LastRun,
     NewsletterCategory,
     NewsletterDelivery,
     NewsletterPage,
@@ -38,6 +41,7 @@ pytestmark = pytest.mark.django_db
 ADDRESS = "ada@example.org"
 BEFORE = "0050_remove_right_to_vote"
 NAME = "0051_newsletter_confirmation"
+LAST_RUN = "0055_lastrun"
 
 
 @pytest.fixture
@@ -63,6 +67,19 @@ def subscribe(client, page, settings):
         return response.status_code, response.get("Location"), messages
 
     return _subscribe
+
+
+def ran(days):
+    """The daily job ran some days ago."""
+    LastRun.objects.update_or_create(
+        job="newsletter-addresses", defaults={"at": timezone.now() - timedelta(days=days)}
+    )
+
+
+@pytest.fixture(autouse=True)
+def job_ran_yesterday(request):
+    if "in_threads" not in request.fixturenames:  # it would wait for this transaction
+        ran(1)
 
 
 def link_in(email):
@@ -399,9 +416,55 @@ def test_the_daily_job_deletes_who_did_not_confirm(caplog):
     assert "@example.org" not in caplog.text
 
 
+def days_left(subscription):
+    subscription.refresh_from_db()
+    left = subscription.confirm_by - timezone.now() + timedelta(minutes=1)
+    return left.days
+
+
+@pytest.mark.parametrize("off, expected", [(40, [30, 30, 30]), (10, [7, 15, 30])])
+def test_the_days_while_the_site_is_off_do_not_count(off, expected):
+    """Also after an old copy of the database is restored."""
+    job = import_string(JOBS["cleanup-newsletter-addresses"].func)
+    overdue = from_before("before@example.org", days_left=-3)
+    waiting = pending("pending@example.org", days_left=5)
+    recent = pending("recent@example.org", days_left=29)  # asked while the worker was off
+    left = NewsletterSubscriptionFactory(is_active=False, confirmed_at=None)
+    ran(off)
+
+    assert job() == {"deleted": 0}
+    assert [days_left(row) for row in (overdue, waiting, recent)] == expected
+
+    # The dates move once.
+    assert job() == {"deleted": 0}
+    assert [days_left(row) for row in (overdue, waiting, recent)] == expected
+    left.refresh_from_db()
+    assert left.confirm_by is None
+
+
+def test_without_a_known_run_nobody_is_deleted_at_once():
+    overdue = from_before(days_left=-3)
+    LastRun.objects.all().delete()
+
+    assert import_string(JOBS["cleanup-newsletter-addresses"].func)() == {"deleted": 0}
+
+    assert days_left(overdue) == 27
+
+
+def test_the_update_starts_to_count():
+    """The site can also be off between the update and the first run."""
+    LastRun.objects.all().delete()
+    migration = import_module(f"apps.website.migrations.{LAST_RUN}")
+
+    migration.start_to_count(apps, None)
+
+    assert timezone.now() - LastRun.objects.get().at < timedelta(minutes=1)
+
+
 @pytest.fixture
 def late(in_threads):
     """An address that the daily job is about to delete, visible to other connections."""
+    in_threads(lambda: ran(1))
     in_threads(lambda: pending("parallel@example.org", days_left=0))
     yield NewsletterSubscription.objects.get(email="parallel@example.org")
     in_threads(lambda: NewsletterSubscription.objects.all().delete())

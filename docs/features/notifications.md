@@ -58,7 +58,9 @@ unsubscribed with one of the two spellings stays unsubscribed.
 
 The site then sends one email with a link. The link opens a page, and only the button of that
 page confirms, because mail filters open the links by themselves. Until then the address
-receives no newsletter and no reminder, and after 30 days the worker deletes it. The topics
+receives no newsletter and no reminder, and after 30 days the worker deletes it. If the
+worker was off for more than two days, or the site comes back from an older copy, the days off
+do not count. The topics
 chosen in the form count from the confirmation too: the email and the page name them, and
 the page also names the ones that they replace.
 

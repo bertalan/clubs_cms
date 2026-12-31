@@ -12,11 +12,14 @@ from allauth.core.internal import ratelimit
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.db import transaction
+from django.db.models import F
+from django.db.models.functions import Least
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.core.http import get_client_ip
+from apps.website.models.jobs import LastRun
 from apps.website.models.newsletter import KEEP_DAYS, NewsletterSubscription
 
 logger = logging.getLogger(__name__)
@@ -99,11 +102,18 @@ def _send_link(subscription, categories):
 
 def delete_unconfirmed():
     """Runs every day, see apps/core/schedules.py."""
-    # The lock waits for who is confirming now, and then leaves that address out.
-    expired = NewsletterSubscription.objects.select_for_update().filter(
-        confirmed_at=None, confirm_by__lte=timezone.now()
+    now = timezone.now()
+    waiting = NewsletterSubscription.objects.filter(
+        confirmed_at=None, confirm_by__isnull=False
     )
     with transaction.atomic():
+        pause = LastRun.note("newsletter-addresses")
+        if pause:
+            # Nobody has more than the full term, also who asked while the job was off.
+            limit = now + timedelta(days=KEEP_DAYS)
+            waiting.update(confirm_by=Least(F("confirm_by") + pause, limit))
+        # The lock waits for who is confirming now, and then leaves that address out.
+        expired = waiting.select_for_update().filter(confirm_by__lte=now)
         pks = [subscription.pk for subscription in expired]
         NewsletterSubscription.objects.filter(pk__in=pks).delete()
     count = len(pks)
