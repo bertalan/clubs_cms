@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import pytest
+from bs4 import BeautifulSoup
 from django.db.models.signals import pre_save
 from django.urls import reverse
 from django.utils import timezone
@@ -97,3 +98,59 @@ def test_an_approval_stays_when_staff_write_to_the_member(admin_client, meanwhil
     assert (asked.status, asked.admin_notes) == ("approved", "Welcome back")
     assert asked.processed_at
     assert asked.updated_at > before
+
+
+@pytest.fixture
+def open_the_request(admin_client, asked):
+    """Open its page. What comes back saves that page later, as a browser does."""
+
+    def open_page():
+        address = reverse("membership_requests:edit", args=[asked.pk])
+        page = BeautifulSoup(admin_client.get(address).content, "html.parser")
+        response = page.select_one("textarea[name=admin_notes]")
+        inputs = response.find_parent("form").select("input[name]")
+        shown = {field["name"]: field.get("value", "") for field in inputs}
+        shown["admin_notes"] = response.text.strip()
+
+        def save(**written):
+            answer = admin_client.post(address, shown | written)
+            assert answer.status_code == 302
+            asked.refresh_from_db()
+            return asked.status, asked.admin_notes
+
+        return save
+
+    return open_page
+
+
+def test_the_reason_of_a_refusal_stays_when_a_colleague_saves_an_older_page(
+    open_the_request, asked
+):
+    save = open_the_request()
+    MembershipRequest.objects.get(pk=asked.pk).reject(reason="Payment missing")
+
+    assert save() == ("rejected", "Payment missing")
+
+
+def test_the_reason_of_a_refusal_stays_when_it_comes_during_the_save(
+    open_the_request, meanwhile, asked
+):
+    save = open_the_request()
+    other = MembershipRequest.objects.get(pk=asked.pk)
+    meanwhile(MembershipRequest, lambda: other.reject(reason="Payment missing"))
+
+    assert save() == ("rejected", "Payment missing")
+
+
+def test_a_response_written_on_purpose_replaces_the_reason(open_the_request, asked):
+    save = open_the_request()
+    MembershipRequest.objects.get(pk=asked.pk).reject(reason="Payment missing")
+
+    assert save(admin_notes="Call us") == ("rejected", "Call us")
+
+
+def test_a_response_can_be_emptied(open_the_request, asked):
+    MembershipRequest.objects.filter(pk=asked.pk).update(admin_notes="Two\nlines")
+    save = open_the_request()
+
+    assert save(admin_notes="") == ("pending", "")
