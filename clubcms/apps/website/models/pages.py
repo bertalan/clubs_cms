@@ -1744,10 +1744,22 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         return self._render_payment_choice(request, registration, payment_settings)
 
     def _render_payment_choice(self, request, registration, payment_settings, error=None):
+        from apps.events.payment import is_late_for_transfer
+
+        providers = payment_settings.available_providers
+        transfer_too_late = (
+            "bank_transfer" in providers
+            and not registration.payment_expires_at
+            and is_late_for_transfer(registration.event)
+        )
+        if transfer_too_late:
+            providers.remove("bank_transfer")
         ctx = {
             "registration": registration,
             "event": registration.event.localized,
-            "available_providers": payment_settings.available_providers,
+            "available_providers": providers,
+            "transfer_too_late": transfer_too_late,
+            "contact_page": ContactPage.for_visitor(request, self.locale),
             "payment_settings": payment_settings,
             "page": self,
         }
@@ -1762,9 +1774,11 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     def _setup_bank_transfer(self, request, registration, payment_settings):
         from django.shortcuts import redirect
 
-        from apps.events.payment import start_bank_transfer
+        from apps.events.payment import is_late_for_transfer, start_bank_transfer
 
-        if registration.is_overdue and registration.payment_expires_at:
+        if registration.payment_expires_at and (
+            registration.is_overdue or is_late_for_transfer(registration.event)
+        ):
             # The deadline has passed: staff decide, a new choice does not move it.
             registration.payment_provider = "bank_transfer"
             registration.save(update_fields=["payment_provider"])
@@ -1775,7 +1789,8 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                 )
             )
 
-        start_bank_transfer(registration, payment_settings)
+        if not start_bank_transfer(registration, payment_settings):
+            return self._render_payment_choice(request, registration, payment_settings)
 
         if registration.user:
             try:

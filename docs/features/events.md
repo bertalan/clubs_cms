@@ -132,8 +132,11 @@ online payment that had already started.
 - For a bank transfer, the site shows the account details and a reference. Staff check the
   bank account and mark the transfer as received in the admin.
 - For a visitor the bank transfer starts with the registration. Card and PayPal need an account.
-  If the club takes no transfers, or the event starts within a day, the page says to write to
-  the club.
+  If the club takes no transfers, the page says to write to the club.
+- Nobody can start a transfer when the event begins within a day: the page says to write to the
+  club. A transfer started earlier keeps its reference and its deadline.
+- Until the payment arrives, messages and pages say that the registration is received. They say
+  confirmed when there is nothing left to pay.
 - A transfer that does not arrive in time cancels nothing. Staff get one notice and decide.
   The people keep their places until then, because the transfer may be on its way. The code
   is in [`transfers.py`](../../clubcms/apps/events/transfers.py).

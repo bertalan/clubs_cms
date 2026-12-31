@@ -143,12 +143,27 @@ def generate_payment_reference(registration):
     return f"EVT-{registration.event_id:05d}-{hash_part}"
 
 
+def last_moment_for_transfer(event):
+    """A transfer takes days: the one for this event must arrive the day before."""
+    return event.original.start_date - timedelta(days=1)
+
+
+def is_late_for_transfer(event):
+    """Nobody can start a transfer now. Those started before keep their deadline."""
+    return last_moment_for_transfer(event) < timezone.now()
+
+
 def start_bank_transfer(registration, payment_settings):
-    """The registration waits for a transfer: write down its reference and its deadline."""
+    """
+    The registration waits for a transfer: write down its reference and its deadline.
+
+    Returns False, and writes nothing, if it is too late for a transfer.
+    """
+    event = registration.event
+    if is_late_for_transfer(event):
+        return False
     expires_at = timezone.now() + timedelta(days=payment_settings.bank_transfer_expiry_days or 5)
-    start_date = registration.event.original.start_date
-    if start_date:
-        expires_at = min(expires_at, start_date - timedelta(days=1))
+    expires_at = min(expires_at, last_moment_for_transfer(event))
 
     registration.payment_provider = "bank_transfer"
     registration.payment_reference = generate_payment_reference(registration)
@@ -156,6 +171,7 @@ def start_bank_transfer(registration, payment_settings):
     registration.save(
         update_fields=["payment_provider", "payment_reference", "payment_expires_at"]
     )
+    return True
 
 
 # ---------------------------------------------------------------------------

@@ -31,7 +31,11 @@
         </div>
         {% endif %}
 
-        {% if not available_providers %}
+        {% if transfer_too_late %}
+        <div class="alert alert-info page-payment__alert">
+            <p>{% trans "It is too late for a bank transfer: it would not arrive before the event." %}</p>
+        </div>
+        {% elif not available_providers %}
         <p>{% trans "No way to pay is available at the moment. Try again later, or write to the club." %}</p>
         {% endif %}
 
@@ -69,6 +73,10 @@
                 {% endif %}
             </div>
         </form>
+
+        {% if transfer_too_late %}
+        <p class="page-payment__text">{% if available_providers %}{% trans "Or write to the club." %}{% else %}{% trans "To pay, write to the club: it will tell you how." %}{% endif %}{% if contact_page %} <a href="{% pageurl contact_page %}">{{ contact_page.title }}</a>{% endif %}</p>
+        {% endif %}
 
         <footer class="page-payment__footer">
             <a href="{% routablepageurl page 'my_registrations' %}" class="page-payment__back-link">
