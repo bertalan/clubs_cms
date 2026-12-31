@@ -189,10 +189,15 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     # ------------------------------------------------------------------
 
     @route(r"^$")
-    @method_decorator(login_required)
     def map_view(self, request):
         from apps.mutual_aid.forms import GeoSearchForm
         from apps.mutual_aid.geo import distance_within, parse_coordinates
+
+        # Who needs help on the road must not stop at a login: that page has a link to it.
+        if not request.user.is_authenticated:
+            return HttpResponseRedirect(
+                self.get_url(request) + self.reverse_subpage("ask_for_help")
+            )
 
         User = get_user_model()
         # The map and its positions are for active members only.
@@ -436,6 +441,7 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
                 "sent": "sent" in request.GET,
                 # A demo site deletes the requests much earlier.
                 "keep_days": None if automatic.minutes() else KEEP_DAYS,
+                "is_active_member": self._is_active_member(request.user),
                 "partner_areas": self.partner_areas(request),
                 "privacy_page": PrivacyPage.for_visitor(request, self.locale),
             },

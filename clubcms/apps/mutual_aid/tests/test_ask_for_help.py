@@ -5,6 +5,7 @@ import time
 from datetime import timedelta
 
 import pytest
+from allauth.account.models import EmailAddress
 from django.core import mail
 from django.core.mail import EmailMessage
 from django.test import Client
@@ -415,6 +416,57 @@ def test_without_helpers_there_is_no_form(client, url):
 
     assert "None of our members can help at the moment." in html
     assert "form_ts" not in html
+
+
+def test_the_help_page_sends_a_visitor_to_the_form(client, aid_page, url, helper):
+    page = client.get(aid_page.url, follow=True)
+
+    assert page.redirect_chain == [(url, 302)]
+    [login] = re.findall(r'<a href="([^"]+)">Log in to see who can help near you</a>', html_of(page))
+    assert login == f"{reverse('account_login')}?next={aid_page.url}"
+
+
+def test_the_login_of_a_member_goes_on_to_the_list(client, aid_page, helper):
+    helper.set_password("a-long-Password-81")
+    helper.save()
+    EmailAddress.objects.create(user=helper, email=helper.email, verified=True, primary=True)
+
+    page = client.post(
+        f"{reverse('account_login')}?next={aid_page.url}",
+        {"login": helper.username, "password": "a-long-Password-81", "next": aid_page.url},
+        follow=True,
+    )
+
+    assert page.redirect_chain[-1][0] == aid_page.url
+    assert "Available Helpers" in html_of(page)
+
+
+def test_a_member_on_the_form_finds_the_list(client, aid_page, url, active_member):
+    client.force_login(active_member)
+
+    html = html_of(client.get(url))
+
+    assert f'<a href="{aid_page.url}">See who can help near you</a>' in html
+    assert "Log in to see" not in html
+
+
+def test_an_account_without_a_membership_finds_the_form(client, aid_page, url, active_member):
+    link = f'href="{url}"'
+    client.force_login(active_member)
+    assert link not in html_of(client.get(aid_page.url))
+
+    client.force_login(ClubUserFactory())
+
+    assert link in html_of(client.get(aid_page.url))
+    assert "near you" not in html_of(client.get(url))
+
+
+@pytest.mark.parametrize("path", ["helper/{pk}/", "helper/{pk}/contact/", "api/helpers/"])
+def test_a_visitor_still_opens_no_page_of_a_helper(client, aid_page, helper, path):
+    answer = client.get(aid_page.url + path.format(pk=helper.pk))
+
+    assert answer.status_code == 302
+    assert answer.url.startswith(reverse("account_login"))
 
 
 def test_a_visitor_reads_where_the_partners_can_help(client, aid_page, url):

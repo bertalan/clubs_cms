@@ -12,6 +12,12 @@
     <div class="container">
         <header class="page-contact__header">
             <h1 class="page-contact__title">{% trans "Ask for help on the road" %}</h1>
+            {% pageurl page as helpers_url %}
+            {% if not request.user.is_authenticated %}
+            <p class="page-contact__intro">{% trans "Are you a member?" %} <a href="{% url 'account_login' %}?next={{ helpers_url|urlencode }}">{% trans "Log in to see who can help near you" %}</a></p>
+            {% elif is_active_member %}
+            <p class="page-contact__intro"><a href="{{ helpers_url }}">{% trans "See who can help near you" %}</a></p>
+            {% endif %}
         </header>
 
         <div class="helper-detail__emergency">

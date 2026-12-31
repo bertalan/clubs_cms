@@ -71,8 +71,9 @@ a phone number or an email address.
 - The staff find the requests in the admin, under Mutual Aid. A daily job deletes every help
   request after 90 days, also the ones between members.
 
-The page has no link in the menu by itself. A club that wants it there adds the address of
-the page, followed by `ask/`.
+A visitor without a login who opens the help page arrives at this form, which has a link to
+log in for the members. A user without a valid membership finds a link to the form above the
+list. So a menu item that opens the help page is enough for everybody.
 
 ## What a partner club knows
 
