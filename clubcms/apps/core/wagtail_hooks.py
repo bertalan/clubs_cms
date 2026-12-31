@@ -12,7 +12,7 @@ from django.contrib.auth.models import Permission
 from django.templatetags.static import static
 from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
-from django.utils.translation import gettext
+from django.utils.translation import gettext, pgettext
 from django.utils.translation import gettext_lazy as _
 
 from wagtail import hooks
@@ -79,8 +79,9 @@ def admin_guide_js():
 @hooks.register("insert_global_admin_js")
 def admin_colorpicker_js():
     return format_html(
-        '<script src="{}"></script>',
+        '<script src="{}" data-msg-label="{}"></script>',
         static("js/admin_colorpicker.js"),
+        gettext("Color picker"),
     )
 
 
@@ -314,7 +315,7 @@ def admin_iconpicker_js():
         "commerce": gettext("Commerce"),
         "weather": gettext("Weather"),
         "objects": gettext("Objects"),
-        "outlined": gettext("Outlined"),
+        "outlined": pgettext("icons", "Outlined"),
     }
     return format_html(
         '<script src="{}"{}></script>',

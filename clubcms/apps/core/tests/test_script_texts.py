@@ -16,7 +16,7 @@ from wagtail.models import Page
 
 from apps.core.exceptions import AccessDenied
 from apps.core.models import SearchPage
-from apps.core.wagtail_hooks import admin_iconpicker_js
+from apps.core.wagtail_hooks import admin_colorpicker_js, admin_iconpicker_js
 from apps.factories import ClubUserFactory
 from apps.federation.models import ExternalEvent, FederationInfoPage
 from apps.members.models import ClubUser, MembersAreaPage
@@ -211,7 +211,8 @@ def test_icon_picker_receives_translated_texts(add_translations):
         "Commerce": "Negozi",
         "Weather": "Meteo",
         "Objects": "Oggetti",
-        "Outlined": "Solo contorno",
+        # The same word is also a style of the cards, "with a border"
+        "icons\x04Outlined": "Solo contorno",
     }
     add_translations("it", texts)
 
@@ -222,8 +223,21 @@ def test_icon_picker_receives_translated_texts(add_translations):
     for source, text in texts.items():
         attribute = re.search(rf'data-msg-(\w+)="{re.escape(text)}"', tag).group(1)
         assert f"messages.msg{attribute.title()}" in script
-        assert f"'{source}'" not in script
+        assert f"'{source.split('\x04')[-1]}'" not in script
     assert script.count("{ label: messages.msg") == script.count("{ label: ") == 13
+
+
+def test_color_picker_receives_its_translated_name(add_translations):
+    add_translations("it", {"Color picker": 'Scegli il "colore"'})
+
+    with translation.override("it"):
+        tag = BeautifulSoup(admin_colorpicker_js(), "html.parser").script
+
+    assert tag["data-msg-label"] == 'Scegli il "colore"'
+    script = _script("admin_colorpicker.js")
+    assert "document.currentScript.dataset" in script
+    assert 'setAttribute("aria-label", messages.msgLabel)' in script
+    assert "Color picker" not in script
 
 
 @pytest.mark.parametrize(
