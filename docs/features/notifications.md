@@ -59,14 +59,16 @@ unsubscribed with one of the two spellings stays unsubscribed.
 The site then sends one email with a link. The link opens a page, and only the button of that
 page confirms, because mail filters open the links by themselves. Until then the address
 receives no newsletter and no reminder, and after 30 days the worker deletes it. The topics
-chosen in the form count from the confirmation too.
+chosen in the form count from the confirmation too: the email and the page name them, and
+the page also names the ones that they replace.
 
 The answer of the form is the same for every address, also for one that is already
 subscribed, and each of them gets the same email. So nobody can find out who is subscribed. A
 visitor can send the form 5 times an hour, and an address gets at most 3 of these emails a
-day, whoever asks for them. A demo site sends no email, and the page says so.
+day and 6 in 30 days, whoever asks for them. A demo site sends no email, and the page says so.
 
-Staff cannot add an address or change it in the admin: only its owner can confirm it. The
+Staff cannot add an address or change it in the admin: only its owner can confirm it. They can
+switch a subscription off, not on again. The
 list of the subscribers shows when each one confirmed, or by when it must.
 
 Whoever subscribed before the site asked for a confirmation counts as not confirmed. These

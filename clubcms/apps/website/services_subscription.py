@@ -23,8 +23,9 @@ logger = logging.getLogger(__name__)
 RATE_LIMITS = {
     # What one visitor can send, the same as in the contact form.
     "newsletter_subscribe": "5/h/ip",
-    # What one address can receive, whoever asks for it.
-    "newsletter_confirmation": "3/d/key",
+    # What one address can receive, whoever asks for it: a stranger must not write to
+    # somebody for ever.
+    "newsletter_confirmation": "3/d/key,6/30d/key",
 }
 
 

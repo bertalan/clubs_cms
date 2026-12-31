@@ -323,6 +323,19 @@ def test_an_address_gets_a_few_emails_a_day_whoever_asks(subscribe, mailoutbox):
     assert len(mailoutbox) == 4
 
 
+def test_an_address_gets_six_emails_in_thirty_days(subscribe, mailoutbox, monkeypatch):
+    now, days = time.time, [0]
+    monkeypatch.setattr(time, "time", lambda: now() + days[0] * 86400)
+
+    def ask(day):
+        days[0] = day
+        answers = [subscribe(ip=f"203.0.113.{number}") for number in range(4)]
+        assert all(answer == answers[0] and answer[0] == 302 for answer in answers)
+        return len(mailoutbox)
+
+    assert [ask(day) for day in (0, 2, 4, 20, 31)] == [3, 6, 6, 6, 9]
+
+
 def test_a_visitor_can_ask_five_times_an_hour(subscribe, mailoutbox):
     for number in range(5):
         assert subscribe(f"rider{number}@example.org")[0] == 302
