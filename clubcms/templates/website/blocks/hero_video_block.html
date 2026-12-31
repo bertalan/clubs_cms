@@ -1,10 +1,12 @@
-{% load i18n wagtailcore_tags wagtailimages_tags on_click_tags website_tags %}
+{% load i18n static wagtailcore_tags wagtailimages_tags on_click_tags website_tags %}
 {% other_site self.video_url as video_site %}
 {% firstof block.id "hero-video" as video_group %}
+{% if self.fallback_image %}{% image self.fallback_image fill-1920x900 as fallback_img %}{% endif %}
 
 <section class="block-hero-video" aria-label="{% trans 'Video' %}">
     {% if video_site %}<template data-on-click="{{ video_group }}">{% endif %}
-    <video
+    {# The picture is there until the video starts, and stays if it cannot start #}
+    <video{% if fallback_img %} poster="{{ fallback_img.url }}"{% endif %}
         {% if self.muted %}muted{% endif %}
         {% if self.loop %}loop{% endif %}
         autoplay
@@ -14,12 +16,18 @@
     </video>
     {% if video_site %}</template>{% endif %}
 
-    {% if self.fallback_image %}
-        {% image self.fallback_image fill-1920x900 as fallback_img %}
+    {# A video of another site comes after a click: until then there is only this #}
+    {% if video_site and fallback_img %}
         <div class="block-hero-video__fallback">
             <img src="{{ fallback_img.url }}" alt="" loading="eager" width="{{ fallback_img.width }}" height="{{ fallback_img.height }}" aria-hidden="true">
         </div>
     {% endif %}
+
+    {# js/hero-video.js shows it: without it the button would do nothing #}
+    <button class="block-hero-slider__pause block-hero-video__pause" type="button" hidden aria-label="{% trans 'Pause the video' %}" data-pause="{% trans 'Pause the video' %}" data-play="{% trans 'Play the video' %}">
+        <svg class="block-hero-slider__pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+        <svg class="block-hero-slider__play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>
+    </button>
 
     <div class="block-hero-video__overlay">
         <div class="container">
@@ -50,3 +58,4 @@
         </div>
     </div>
 </section>
+<script type="module" src="{% static 'js/hero-video.js' %}"></script>

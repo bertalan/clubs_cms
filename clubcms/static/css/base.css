@@ -109,6 +109,11 @@ img {
   object-fit: cover;
 }
 
+/* Until a video of another site arrives */
+.block-hero-video video ~ .block-hero-video__fallback {
+  display: none;
+}
+
 /* A field that no other rule draws. The browser draws the boxes to tick and the files. */
 :where(
   input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="submit"], [type="button"]),
@@ -481,6 +486,26 @@ section.block-cta .block-cta__text p {
 .block-hero-slider__pause--paused .block-hero-slider__pause-icon,
 .block-hero-slider__pause:not(.block-hero-slider__pause--paused) .block-hero-slider__play-icon {
   display: none;
+}
+
+/* The video has the same button, in its corner, and the text above it */
+.block-hero-video__pause {
+  position: absolute;
+  left: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 3;
+}
+
+.block-hero-video__pause[hidden] {
+  display: none;
+}
+
+.block-hero-video:has(.block-hero-video__pause:not([hidden])) .block-hero-video__overlay {
+  padding-bottom: 4rem;
+}
+
+.block-hero-video__content .on-click {
+  margin-top: 1.5rem;
 }
 
 /* The dots are small, so an empty box of 24px takes the click around each of them: a
