@@ -255,6 +255,18 @@ def _digest_email(user, notifications, subject, connection):
 # ---------------------------------------------------------------------------
 
 
+def _card_url(member):
+    """The page with the card, the expiry and the plans, in the language of the member."""
+    from apps.members.models import MembersAreaPage
+
+    area = MembersAreaPage.objects.live().first()
+    if not area:
+        return ""
+    with override(get_email_language(member)):
+        area = area.localized
+    return area.full_url + area.reverse_subpage("card")
+
+
 def check_expiring_memberships():
     """
     Queue membership expiry reminders at 30 and 7 days before expiry.
@@ -284,7 +296,7 @@ def check_expiring_memberships():
                 body=lambda: gettext(
                     "Your membership expires on {date}. Renew it to keep your benefits."
                 ).format(date=date_format(target_date)),
-                url="/account/membership/",
+                url=_card_url(user),
                 recipients=[user],
                 channels=["email", "push"],
             )
