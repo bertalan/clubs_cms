@@ -1340,47 +1340,6 @@ a:hover {
   margin-inline: auto;
 }
 
-.block-gallery__grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, minmax(180px, auto));
-}
-
-.block-gallery__item {
-  overflow: hidden;
-  cursor: pointer;
-  border: 3px solid var(--color-primary);
-  box-shadow: 5px 5px 0 var(--color-primary);
-  position: relative;
-  transition: all var(--zen-transition);
-}
-
-.block-gallery__item:hover {
-  transform: translate(-3px, -3px) rotate(-1deg);
-  box-shadow: 8px 8px 0 var(--color-primary);
-  z-index: 10;
-}
-
-.block-gallery__item img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-}
-
-@media (max-width: 700px) {
-  .block-gallery__grid { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
-}
-@media (max-width: 500px) {
-  .block-gallery__grid { grid-template-columns: 1fr; }
-}
-
-.block-gallery__caption {
-  padding: 0.5rem 0;
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-}
-
 /* --------------------------------------------------------------------------
    17. Video Embed
    -------------------------------------------------------------------------- */
@@ -1827,10 +1786,6 @@ a:hover {
 }
 
 .page-place-detail__map-section {
-  border-radius: 0;
-}
-
-.page-place-detail__gallery-item {
   border-radius: 0;
 }
 
@@ -2656,14 +2611,12 @@ a:hover {
 
 .page-partners__grid,
 .page-gallery__albums,
-.page-gallery__photos,
 .page-press__releases-list,
 .page-press__assets-grid {
   gap: 1.25rem;
 }
 
 .album-card,
-.page-gallery__photo,
 .page-partner__map,
 .page-partner__body {
   border: 3px solid var(--color-primary);
@@ -2672,13 +2625,11 @@ a:hover {
 }
 
 .album-card,
-.page-gallery__photo,
 .page-partner__body {
   padding: 0.9rem;
 }
 
-.album-card:hover,
-.page-gallery__photo:hover {
+.album-card:hover {
   transform: translate(-2px, -2px);
   box-shadow: 7px 7px 0 var(--color-primary);
 }
@@ -2692,7 +2643,6 @@ a:hover {
   padding-top: 1.25rem;
 }
 
-.page-gallery__photo-caption,
 .album-card__count,
 .page-partner__map-heading {
   font-size: 0.78rem;
@@ -2755,7 +2705,6 @@ a:hover {
   .page-partner__info-card,
   .page-event-detail__info-card,
   .album-card,
-  .page-gallery__photo,
   .page-partner__map,
   .page-partner__body,
   .page-federation__stats {
@@ -2765,7 +2714,6 @@ a:hover {
 
   .page-partners__grid,
   .page-gallery__albums,
-  .page-gallery__photos,
   .page-press__releases-list,
   .page-press__assets-grid,
   .page-federation__grid,
@@ -2826,7 +2774,6 @@ a:hover {
     min-height: 220px;
   }
 
-  .page-gallery__photo-caption,
   .album-card__count,
   .page-partner__map-heading,
   .page-federation__stat-label {
@@ -4713,7 +4660,6 @@ html:not(.dark-mode) .pricing-card:nth-child(3),
 .dark-mode .page-partner__info-card,
 .dark-mode .page-event-detail__info-card,
 .dark-mode .album-card,
-.dark-mode .page-gallery__photo,
 .dark-mode .page-partner__map,
 .dark-mode .page-partner__body,
 .dark-mode .page-federation__stats {
@@ -4726,8 +4672,7 @@ html:not(.dark-mode) .pricing-card:nth-child(3),
 .dark-mode .press-release-card:hover,
 .dark-mode .brand-asset-card:hover,
 .dark-mode .pricing-card:hover,
-.dark-mode .album-card:hover,
-.dark-mode .page-gallery__photo:hover {
+.dark-mode .album-card:hover {
   box-shadow: 7px 7px 0 rgba(255, 255, 255, 0.1);
 }
 
@@ -4738,7 +4683,6 @@ html:not(.dark-mode) .pricing-card:nth-child(3),
 .dark-mode .page-partners__intro,
 .dark-mode .page-membership-plans__intro,
 .dark-mode .page-federation__intro,
-.dark-mode .page-gallery__photo-caption,
 .dark-mode .album-card__count,
 .dark-mode .page-partner__map-heading {
   color: #999;
@@ -5059,4 +5003,89 @@ html:not(.dark-mode) .pricing-card:nth-child(3),
 
   .request-card,
   .request-banner__link { transition: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Photo galleries: the panels of a comic, one wide and one tall at the start. The
+   shared part is in base.css.
+   -------------------------------------------------------------------------- */
+:root {
+  --lightbox-frame: 4px solid #fff;
+  --lightbox-button-border: 3px;
+  --lightbox-button-radius: 0;
+  --lightbox-hover: var(--color-secondary);
+  --lightbox-hover-ink: var(--color-on-secondary);
+}
+.photo-grid {
+  --photo-gap: 0.9rem;
+  --panel-line: 2px solid var(--color-border);
+}
+.photo-grid__item {
+  background: var(--color-surface);
+  border: var(--panel-line);
+  box-shadow: 3px 3px 0 var(--color-border);
+  transition: transform var(--zen-transition), box-shadow var(--zen-transition);
+}
+.photo-grid__item:hover {
+  z-index: 1;
+  box-shadow: 7px 7px 0 var(--color-border);
+  transform: translate(-3px, -3px) rotate(-1deg);
+}
+.photo-grid__caption {
+  flex: calc(1 - var(--photo-grow, 0)) 0 auto;
+  margin: 0;
+  padding: 0.5rem 0.75rem 0;
+  border-bottom: 0.5rem solid transparent;
+  border-top: var(--panel-line);
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.dark-mode .photo-grid {
+  --panel-line: 2px solid rgba(255, 255, 255, 0.25);
+}
+.dark-mode .photo-grid__item {
+  box-shadow: 3px 3px 0 rgba(255, 255, 255, 0.12);
+}
+.dark-mode .photo-grid__item:hover {
+  box-shadow: 7px 7px 0 rgba(255, 255, 255, 0.2);
+}
+/* Four columns. The first photo is wide and the third tall; other wide ones, later,
+   let any number of photos fill the rows and keep the order. */
+@media (min-width: 600px) {
+  .photo-grid {
+    --photo-gap: 1.25rem;
+    --panel-line: 3px solid var(--color-border);
+  }
+  .photo-grid__item {
+    box-shadow: 5px 5px 0 var(--color-border);
+  }
+  .page-gallery__photos {
+    --photo-columns: 4;
+  }
+  .page-gallery__photos > :first-child:is(:nth-last-child(4n + 3), :nth-last-child(4n + 5), :nth-last-child(4n + 6), :nth-last-child(4n + 12)),
+  .page-gallery__photos > :nth-child(7):nth-last-child(4n + 6),
+  .page-gallery__photos > :last-child:is(:nth-child(4n + 5), :nth-child(4n + 12)) {
+    grid-column: span 2;
+    --photo-shape: auto;
+    --photo-grow: 1;
+  }
+  .page-gallery__photos > :nth-child(3):is(:nth-last-child(4n + 3), :nth-last-child(4n + 4), :nth-last-child(4n + 10)) {
+    grid-row: span 2;
+    --photo-shape: auto;
+    --photo-grow: 1;
+  }
+}
+.album-card {
+  border-radius: 0;
+}
+/* On a phone the photos are the panels: the frame around them takes too much room */
+@media (max-width: 599px) {
+  .page-gallery .page-gallery__album-detail {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
 }

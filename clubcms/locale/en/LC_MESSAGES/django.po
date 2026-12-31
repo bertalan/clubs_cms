@@ -10684,6 +10684,23 @@ msgstr ""
 msgid "Image preview"
 msgstr ""
 
+#: templates/includes/lightbox_labels.html:1
+msgid "Previous photo"
+msgstr ""
+
+#: templates/includes/lightbox_labels.html:1
+msgid "Next photo"
+msgstr ""
+
+#: templates/includes/lightbox_labels.html:1
+#, python-brace-format
+msgid "Photo {position} of {total}"
+msgstr ""
+
+#: templates/includes/lightbox_labels.html:1
+msgid "More photos could not be loaded. Try again."
+msgstr ""
+
 #: templates/website/pages/home_page.html:8
 msgid "Hero"
 msgstr ""

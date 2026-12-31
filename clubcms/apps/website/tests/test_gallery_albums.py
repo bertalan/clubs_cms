@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import pytest
+from bs4 import BeautifulSoup
 from django.utils import timezone
 from wagtail.images import get_image_model
 from wagtail.models import Collection, Page
@@ -106,6 +107,19 @@ def test_gallery_without_a_collection_has_no_albums(client, gallery, root):
 @pytest.mark.parametrize("value", ["abc", "0", "-1", "1.5", "9" * 30, "1\x00"])
 def test_invalid_album_number_gives_404(client, gallery, value):
     assert client.get(gallery.url, {"album": value}).status_code == 404
+
+
+def test_page_links_stay_in_the_album(client, gallery, album):
+    """They led to the list of the albums: nobody could reach the 25th photo."""
+    for number in range(24):
+        ImageFactory(title=f"Photo {number}", collection=album)
+
+    soup = BeautifulSoup(client.get(gallery.url, {"album": album.pk}).content, "html.parser")
+
+    links = {link["href"] for link in soup.select(".pagination a")}
+    assert links == {f"?album={album.pk}&page=2"}
+    second = client.get(gallery.url + links.pop())
+    assert len(second.context["photos"]) == 1
 
 
 def test_lightbox_does_not_build_html_from_the_photo_title(client, gallery, album):

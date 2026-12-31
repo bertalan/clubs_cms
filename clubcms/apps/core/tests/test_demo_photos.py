@@ -267,7 +267,7 @@ def test_the_credits_page_names_the_authors(fixtures, client, data, url):
             assert f'href="{credit["source"]}"' in page
         if credit["licence"].startswith("CC BY"):
             asked += 1
-        assert re.search(rf'<img src="/media/[^>]+ alt="{re.escape(descriptions[key])}"', page)
+        assert re.search(rf'<img src="/(?:media|images)/[^>]+ alt="{re.escape(descriptions[key])}"', page)
     assert asked == 6
     changed, plates, faces = {
         "en": ("Changes: cropped and resized", "number plates blurred", "faces blurred"),

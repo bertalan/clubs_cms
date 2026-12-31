@@ -1268,49 +1268,6 @@ a:hover {
   margin-bottom: 2rem;
 }
 
-.block-gallery__grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-}
-
-.block-gallery__item {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--heritage-radius);
-  border: var(--heritage-gold-border);
-  cursor: pointer;
-}
-
-.block-gallery__item img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  transition: transform 0.5s ease;
-}
-
-.block-gallery__item:hover img {
-  transform: scale(1.05);
-}
-
-.block-gallery__caption {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 0.75rem 1rem;
-  background: linear-gradient(transparent, rgba(30, 58, 95, 0.85));
-  color: #fff;
-  font-size: 0.85rem;
-  font-family: 'Playfair Display', serif;
-  transform: translateY(100%);
-  transition: transform var(--heritage-transition);
-}
-
-.block-gallery__item:hover .block-gallery__caption {
-  transform: translateY(0);
-}
-
 /* --------------------------------------------------------------------------
    18. Video Embed
    -------------------------------------------------------------------------- */
@@ -1775,10 +1732,6 @@ a:hover {
 }
 
 .page-place-detail__map-section {
-  border-radius: var(--heritage-radius);
-}
-
-.page-place-detail__gallery-item {
   border-radius: var(--heritage-radius);
 }
 
@@ -4299,4 +4252,41 @@ a:hover {
 
   .page-notification-history__panel,
   .page-notification-history__link { transition: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Photo galleries: photos in a gold frame, as on the wall of the club, with the
+   caption below. The shared part is in base.css.
+   -------------------------------------------------------------------------- */
+:root {
+  --lightbox-frame: 3px solid var(--color-secondary);
+  --lightbox-radius: var(--heritage-radius);
+  --lightbox-hover: var(--color-secondary);
+  --lightbox-hover-ink: var(--color-on-secondary);
+  --lightbox-caption-font: var(--font-heading);
+}
+.photo-grid__frame {
+  border: 2px solid var(--color-secondary);
+  border-radius: var(--heritage-radius);
+}
+.photo-grid__caption {
+  padding-inline: 0.25rem;
+  text-align: center;
+}
+@media (min-width: 900px) {
+  .photo-grid {
+    --photo-gap: 1.5rem;
+  }
+}
+.album-card {
+  border: 2px solid var(--color-secondary);
+  border-radius: var(--heritage-radius);
+  box-shadow: var(--heritage-shadow);
+  transition: all var(--heritage-transition);
+}
+.album-card:hover {
+  box-shadow: var(--heritage-shadow-lg);
+}
+.album-card__content {
+  text-align: center;
 }

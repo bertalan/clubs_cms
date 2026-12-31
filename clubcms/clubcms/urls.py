@@ -10,7 +10,7 @@ from django.conf.urls.i18n import i18n_patterns
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.auth.views import LoginView
-from django.urls import include, path
+from django.urls import include, path, re_path
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 
@@ -18,6 +18,7 @@ from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.contrib.sitemaps.views import sitemap
 from wagtail.documents import urls as wagtaildocs_urls
+from wagtail.images.views.serve import ServeView
 
 from apps.core.sitemaps import MultilingualSitemap
 from apps.core.views import HealthCheckView, PWAManifestView, PWAOfflineView, PWAServiceWorkerView, RobotsTxtView
@@ -52,6 +53,13 @@ urlpatterns = [
         "documents/authenticate_with_password/<int:restriction_id>/", document_password
     ),
     path("documents/", include(wagtaildocs_urls)),
+    # A version of a photo, made when it is asked for. The address is signed: only the
+    # ones that a page writes work (website/templatetags/photo_tags.py).
+    re_path(
+        r"^images/([^/]*)/(\d*)/([^/]*)/[^/]*$",
+        ServeView.as_view(action="redirect"),
+        name="photo_version",
+    ),
     # Language switcher helper
     path("i18n/", include("django.conf.urls.i18n")),
 ]

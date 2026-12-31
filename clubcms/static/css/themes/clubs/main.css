@@ -1540,87 +1540,6 @@ a:hover {
   margin-bottom: 2.5rem;
 }
 
-.block-gallery__grid {
-  display: grid;
-  gap: 0.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-}
-
-.block-gallery__item {
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-}
-
-.block-gallery__item img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  transition: transform 0.5s ease;
-}
-
-.block-gallery__item:hover img {
-  transform: scale(1.1);
-}
-
-.block-gallery__item::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgba(196, 30, 58, 0);
-  transition: background var(--clubs-transition);
-}
-
-.block-gallery__item:hover::after {
-  background: rgba(196, 30, 58, 0.25);
-}
-
-.block-gallery__caption {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 1rem;
-  background: linear-gradient(transparent, rgba(10, 10, 10, 0.9));
-  color: #fff;
-  font-size: 0.85rem;
-  font-weight: 600;
-  z-index: 1;
-  transform: translateY(100%);
-  transition: transform var(--clubs-transition);
-}
-
-.block-gallery__item:hover .block-gallery__caption {
-  transform: translateY(0);
-}
-
-/* Gallery featured layout (home preview) */
-.block-gallery[data-layout="featured"] .block-gallery__grid {
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: auto auto;
-}
-
-.block-gallery[data-layout="featured"] .block-gallery__item:first-child {
-  grid-column: span 2;
-  grid-row: span 2;
-}
-
-.block-gallery[data-layout="featured"] .block-gallery__item img {
-  height: 100%;
-  aspect-ratio: auto;
-}
-
-@media (max-width: 767px) {
-  .block-gallery[data-layout="featured"] .block-gallery__grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .block-gallery[data-layout="featured"] .block-gallery__item:first-child {
-    grid-column: span 2;
-    grid-row: span 1;
-  }
-}
-
 /* --------------------------------------------------------------------------
    17. Video Embed
    -------------------------------------------------------------------------- */
@@ -2106,10 +2025,6 @@ a:hover {
 }
 
 .page-place-detail__map-section {
-  border-radius: 0;
-}
-
-.page-place-detail__gallery-item {
   border-radius: 0;
 }
 
@@ -2994,8 +2909,10 @@ html.dark-mode {
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 1.5rem;
-  background: linear-gradient(transparent, rgba(10, 10, 10, 0.9));
+  padding: 3rem 1.5rem 1.25rem;
+  background: rgba(10, 10, 10, 0.85);
+  -webkit-mask-image: linear-gradient(transparent, #000 3rem);
+  mask-image: linear-gradient(transparent, #000 3rem);
   z-index: 1;
 }
 
@@ -3008,69 +2925,10 @@ html.dark-mode {
 
 .album-card__count {
   font-size: 0.8rem;
-  color: var(--color-secondary-ink);
+  color: #fff;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-}
-
-/* Photo grid */
-.page-gallery__photos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 0.5rem;
-}
-
-.page-gallery__photo {
-  position: relative;
-  overflow: hidden;
-}
-
-.page-gallery__photo-img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  transition: transform 0.5s ease;
-}
-
-.page-gallery__photo:hover .page-gallery__photo-img {
-  transform: scale(1.1);
-}
-
-.page-gallery__photo-link {
-  display: block;
-  position: relative;
-}
-
-.page-gallery__photo-link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgba(196, 30, 58, 0);
-  transition: background var(--clubs-transition);
-}
-
-.page-gallery__photo:hover .page-gallery__photo-link::after {
-  background: rgba(196, 30, 58, 0.25);
-}
-
-.page-gallery__photo-caption {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 0.75rem;
-  background: linear-gradient(transparent, rgba(10, 10, 10, 0.9));
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #fff;
-  z-index: 1;
-  transform: translateY(100%);
-  transition: transform var(--clubs-transition);
-}
-
-.page-gallery__photo:hover .page-gallery__photo-caption {
-  transform: translateY(0);
 }
 
 .page-gallery__back-link {
@@ -6372,4 +6230,72 @@ html.dark-mode {
 
   .page-notification-history__panel,
   .page-notification-history__link { transition: none; transform: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Photo galleries: a wall of square photos close together, the first one large. The
+   shared part is in base.css.
+   -------------------------------------------------------------------------- */
+:root {
+  --lightbox-button-radius: 0;
+  --lightbox-hover: var(--color-secondary);
+  --lightbox-hover-ink: var(--color-on-secondary);
+}
+.photo-grid {
+  --photo-gap: 0.5rem;
+}
+.photo-grid__frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-secondary) 25%, transparent);
+  opacity: 0;
+  transition: opacity var(--clubs-transition);
+}
+.photo-grid__item:hover .photo-grid__frame::after {
+  opacity: 1;
+}
+.photo-grid__caption {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 2rem 0.75rem 0;
+  border-bottom: 0.625rem solid transparent;
+  background: rgba(10, 10, 10, 0.85);
+  -webkit-mask-image: linear-gradient(transparent, #000 2rem);
+  mask-image: linear-gradient(transparent, #000 2rem);
+  color: #fff;
+  font-weight: 600;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .photo-grid[data-lightbox] .photo-grid__caption {
+    opacity: 0;
+    transition: opacity var(--clubs-transition);
+  }
+  .photo-grid[data-lightbox] .photo-grid__item:is(:hover, :focus-within) .photo-grid__caption {
+    opacity: 1;
+  }
+}
+/* Four columns. The first photo takes four cells or two, and the last one two, so
+   that any number of photos fills the rows and keeps the order. */
+@media (min-width: 600px) {
+  .page-gallery__photos {
+    --photo-columns: 4;
+  }
+  .page-gallery__photos > :first-child:is(:nth-last-child(4n + 5), :nth-last-child(4n + 8)) {
+    grid-area: span 2 / span 2;
+    --photo-shape: auto;
+    --photo-grow: 1;
+  }
+  .page-gallery__photos > :first-child:is(:nth-last-child(4n + 3), :nth-last-child(4n + 6)),
+  .page-gallery__photos > :last-child:is(:nth-child(4n + 6), :nth-child(4n + 8)) {
+    grid-column: span 2;
+    --photo-shape: auto;
+    --photo-grow: 1;
+  }
+}
+.album-card {
+  border: 0;
+  border-radius: 0;
 }
