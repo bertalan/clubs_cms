@@ -14,7 +14,7 @@ see them: the command asks for them, or reads BACKUP_S3_SECRET and BACKUP_RECOVE
 import os
 import pwd
 import sys
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from getpass import getpass
 from pathlib import Path
 
@@ -253,7 +253,7 @@ class Command(BaseCommand):
             safety = restore.apply(store, plan, using, on_step=self._say, before=before)
             restore.finish(source.used_key, source.destination, using)
         except BaseException:
-            self._say_how_things_are()
+            self._say_how_things_are(using)
             raise
         if safety:
             try:
@@ -317,7 +317,10 @@ class Command(BaseCommand):
 
         lines = []
         if safety:
-            lines += [f"The site as it was before is in the copy {safety}. To go back:", command(safety)]
+            lines += [
+                f"The site as it was before this restore is in the copy {safety}. To go back:",
+                command(safety),
+            ]
         first = installation.way_back()
         if first and any(copy.copy_id == first for copy in sources.before_restore().copies()):
             lines += [
@@ -339,7 +342,7 @@ class Command(BaseCommand):
             }[step]
         )
 
-    def _say_how_things_are(self):
+    def _say_how_things_are(self, using):
         """After an error. The reason comes last, from who called."""
         if self.changed:
             self.stdout.write(
@@ -348,6 +351,16 @@ class Command(BaseCommand):
                 "solved, run the same command again, or go back.\n"
                 "The site makes no copies until a superuser says that it is the real one."
             )
+        elif installation.is_paused():
+            # From an earlier restore. It can have stopped in the middle, and nothing says so.
+            self.stdout.write(
+                "This attempt has changed nothing: the site is as the last restore left it. If "
+                "that one stopped in the middle, do not start the site: when the reason below "
+                "is solved, run the same command again, or go back."
+            )
+            if not self.way_back:
+                with suppress(BackupError):  # the reason below matters more
+                    self.way_back = self._ways_back(None, using)
         else:
             self.stdout.write("Nothing has changed: the site is as it was before.")
         if self.way_back:
