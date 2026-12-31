@@ -1215,9 +1215,9 @@ class MembersAreaPage(RoutablePageMixin, Page):
             messages.info(request, _("You already have this membership."))
             return redirect(card_url)
 
-        # Pending request exists
+        # Pending request exists, maybe in another language
         pending = MembershipRequest.objects.filter(
-            user=user, product=product, status="pending"
+            user=user, product__translation_key=product.translation_key, status="pending"
         ).exists()
         if pending:
             messages.info(

@@ -144,6 +144,22 @@ def test_who_left_can_ask_in_every_language(client, italian_pages, plan, italian
     assert ask(client, italian_pages[0], italian_plan)
 
 
+@pytest.mark.parametrize("first, second", [(0, 1), (1, 0)])
+def test_a_plan_waits_for_one_answer_in_all_the_languages(
+    client, area, italian_pages, plan, italian_plan, first, second
+):
+    pages = [(area, plan), (italian_pages[0], italian_plan)]
+    client.force_login(ClubUserFactory())
+
+    assert ask(client, *pages[first])
+    assert not ask(client, *pages[second])
+    assert MembershipRequest.objects.count() == 1
+    assert ask(client, area, ProductFactory(locale=plan.locale))
+
+    MembershipRequest.objects.update(status="cancelled")
+    assert ask(client, *pages[second])
+
+
 def test_a_plan_without_a_translation_keeps_its_name(client, italian_pages, plan):
     client.force_login(member_with(plan, membership_expiry=in_days(100)))
 
