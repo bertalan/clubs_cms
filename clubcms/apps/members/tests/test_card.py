@@ -5,17 +5,22 @@ The card shows personal data, so nothing may end up under MEDIA_ROOT, which the
 web server exposes without a login.
 """
 
-from datetime import date
+import re
+from datetime import date, timedelta
 from io import BytesIO
 
 import pytest
 import qrcode
+from bs4 import BeautifulSoup
+from django.test import RequestFactory
 from django.urls import reverse
+from django.utils import timezone, translation
 from PIL import Image
 from reportlab.pdfgen.canvas import Canvas
 from wagtail.models import Page, Site
 
-from apps.members.models import MembersAreaPage
+from apps.members.card.content import card_content
+from apps.members.models import MembersAreaPage, MembershipRequest
 from apps.members.utils import build_vcard
 from apps.website.models import SiteSettings
 
@@ -227,3 +232,153 @@ def test_card_page_omits_a_barcode_that_cannot_be_drawn(
     assert "N° 12" in html
     assert reverse("account:card_qr") in html
     assert reverse("account:card_barcode") not in html
+
+
+# ---------------------------------------------------------------------------
+# The page is the accessible alternative of the PDF
+# ---------------------------------------------------------------------------
+
+LANGUAGES = ["en", "it", "de", "fr", "es"]
+
+
+@pytest.fixture()
+def club(club_name):
+    site_settings = SiteSettings.for_site(Site.objects.get(is_default_site=True))
+    site_settings.phone = "+39 035 123 4567"
+    site_settings.email = "info@example.com"
+    site_settings.address = "Via Borgo Palazzo 22\n24121 Bergamo (BG)\nItaly"
+    site_settings.save()
+    return site_settings
+
+
+def opened(client, member, card_url):
+    client.force_login(member)
+    html = client.get(card_url).content.decode()
+    return BeautifulSoup(html, "html.parser").select_one("section.page-card")
+
+
+def said(tag):
+    return " ".join(tag.get_text(" ").split())
+
+
+@pytest.mark.parametrize(
+    "state",
+    [
+        {"membership_expiry": timezone.localdate() + timedelta(days=30)},
+        {"membership_date": date(2019, 1, 15)},
+        {"membership_expiry": date(2020, 1, 1)},
+        {"membership_expiry": None},
+        {"card_status": "suspended"},
+        {"first_name": "", "last_name": "", "display_name": "Night Rider"},
+    ],
+    ids=["valid", "since", "expired", "no date", "suspended", "no name"],
+)
+def test_the_page_says_everything_that_the_pdf_says(
+    client, member, club, card_url, state
+):
+    for name, value in state.items():
+        setattr(member, name, value)
+    member.save()
+
+    page = opened(client, member, card_url)
+    with translation.override("en"):
+        content = card_content(member, club)
+
+    everything = [
+        content.name,
+        content.validity.warning,
+        content.validity.label,
+        content.validity.value,
+        content.club,
+        content.number,
+        content.member_since,
+        *content.address,
+        *content.contacts,
+        "Scan with a phone to read name, club and card number.",
+        "Card number for barcode readers",
+    ]
+    text = said(page)
+    assert not [words for words in everything if words not in text]
+
+
+def test_a_card_that_is_not_valid_says_it_before_the_date(
+    client, member, club, card_url
+):
+    member.membership_expiry = date(2020, 1, 1)
+    member.save()
+
+    text = said(opened(client, member, card_url).select_one(".membership-card"))
+
+    assert "Expired" in text
+    assert text.index("Expired") < text.index("Jan. 1, 2020")
+
+
+def test_every_value_of_the_card_has_a_label_that_people_see(
+    client, member, club, card_url
+):
+    member.membership_date = date(2019, 1, 15)
+    member.save()
+
+    card = opened(client, member, card_url).select_one(".membership-card")
+
+    pairs = {said(dt): said(dt.find_next_sibling("dd")) for dt in card.select("dl dt")}
+    assert pairs == {
+        "Valid until": "Jan. 31, 2027",
+        "Card number": "2026-0001",
+        "Member since": "Jan. 15, 2019",
+    }
+    # A label that only some screen readers say, on tags that may not have one.
+    assert not card.select("p[aria-label], span[aria-label], div[aria-label]")
+
+
+def test_the_codes_of_the_page_can_be_scanned_and_promise_no_check(
+    client, member, club, card_url
+):
+    card = opened(client, member, card_url).select_one(".membership-card")
+
+    qr, bars = card.select("img")
+    # Three dots of the screen for each module of the QR code.
+    assert int(qr["width"]) >= 200
+    # The width follows the number: a fixed one makes the bars too thin for a screen.
+    assert "width" not in bars.attrs
+    assert "expiry date" in qr["alt"]
+    assert not re.search("verif", said(card) + qr["alt"] + bars["alt"], re.IGNORECASE)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_spoken_names_contain_the_words_on_the_screen(
+    client, member, club, product_factory, language
+):
+    """Who speaks to the computer says what is written on the button."""
+    product = product_factory(name="Standard")
+    for status in ("pending", "approved", "rejected"):
+        MembershipRequest.objects.create(
+            user=member,
+            product=product,
+            status=status,
+            processed_at=timezone.now(),
+            admin_notes="Too many cats",
+        )
+    client.force_login(member)
+    request = RequestFactory().get("/")
+    request.user = member
+    request.site = Site.objects.get(is_default_site=True)
+    area = Page.objects.filter(depth=2).first()
+    area = area.add_child(instance=MembersAreaPage(title="Members", slug="members"))
+    with translation.override(language):
+        html = area.card_view(request).render().content.decode()
+
+    controls = BeautifulSoup(html, "html.parser").select(
+        ".page-card a[aria-label], .page-card button[aria-label]"
+    )
+    assert len(controls) >= 5
+    for control in controls:
+        assert said(control).casefold() in control["aria-label"].casefold()
+
+
+def test_the_link_to_the_pdf_says_what_it_is(client, member, club, card_url):
+    page = opened(client, member, card_url)
+
+    link = page.select_one(f'a[href="{reverse("account:card_pdf")}"]')
+    note = page.select_one(f"#{link['aria-describedby']}")
+    assert "same" in said(note)

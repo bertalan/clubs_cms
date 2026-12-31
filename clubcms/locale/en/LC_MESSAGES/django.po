@@ -2710,43 +2710,11 @@ msgstr ""
 msgid "No membership card available."
 msgstr "No membership card available."
 
-#: apps/members/views.py:83
-msgid "MEMBERSHIP CARD"
-msgstr ""
-
-#: apps/members/views.py:101
-msgid "MEMBER SINCE"
-msgstr ""
-
-#: apps/members/views.py:102
-msgid "EXPIRES"
-msgstr ""
-
-#: apps/members/views.py:176
-msgid "Tel:"
-msgstr ""
-
-#: apps/members/views.py:184
-msgid "This card remains property of the club. Present upon request."
-msgstr ""
-
 #: apps/members/views.py:199 templates/account/card.html:6
 #: templates/account/card.html:13 templates/account/directory_closed.html:20
 #: templates/includes/footer.html:110
 msgid "Membership Card"
 msgstr "Membership Card"
-
-#: apps/members/views.py:200
-msgid "Name:"
-msgstr ""
-
-#: apps/members/views.py:201
-msgid "Card:"
-msgstr ""
-
-#: apps/members/views.py:204
-msgid "Expires:"
-msgstr ""
 
 #: apps/members/views.py:247
 msgid "Barcode generation not available."
@@ -4205,12 +4173,6 @@ msgstr ""
 msgid "External link"
 msgstr ""
 
-#: apps/website/blocks/content.py:72 apps/website/blocks/content.py:167
-#: apps/website/blocks/hero.py:71 apps/website/blocks/hero.py:176
-#: apps/website/blocks/hero.py:195 apps/website/blocks/hero.py:341
-msgid "Used only when no page is selected. Opens in a new tab."
-msgstr ""
-
 #: apps/website/blocks/content.py:77
 msgid "Read more"
 msgstr "Read more"
@@ -4722,10 +4684,6 @@ msgstr ""
 #: apps/website/blocks/content.py:887
 msgid "Choose plan"
 msgstr ""
-
-#: apps/website/blocks/content.py:902
-msgid "Used only when no page is selected."
-msgstr "Used only when no page is selected."
 
 #: apps/website/blocks/content.py:907
 msgid "Recommended plan"
@@ -5785,12 +5743,6 @@ msgstr "Hero section"
 msgid "Call-to-action buttons"
 msgstr "Call-to-action buttons"
 
-#: apps/website/models/pages.py:200
-msgid ""
-"A button appears only when its text is filled in. It opens the chosen page "
-"or, if no page is chosen, the external URL in a new tab."
-msgstr ""
-
 #: apps/website/models/pages.py:209
 msgid "Featured content"
 msgstr "Featured content"
@@ -6330,10 +6282,6 @@ msgstr ""
 
 #: apps/website/models/pages.py:2460
 msgid "Membership button link"
-msgstr ""
-
-#: apps/website/models/pages.py:2461
-msgid "Without a link, the box shows no button."
 msgstr ""
 
 #: apps/website/models/pages.py:2489
@@ -7423,10 +7371,6 @@ msgstr "Link page"
 msgid "External URL"
 msgstr "External URL"
 
-#: apps/website/models/snippets.py:223
-msgid "Full address starting with https://. Used only when no page is chosen."
-msgstr ""
-
 #: apps/website/models/snippets.py:227
 msgid "Open in new tab"
 msgstr "Open in new tab"
@@ -7495,12 +7439,6 @@ msgstr "footer"
 #: apps/website/models/snippets.py:315
 msgid "footers"
 msgstr "footers"
-
-#: apps/website/models/snippets.py:346
-msgid ""
-"Full address starting with https://. Used only when no page is chosen, and "
-"it opens in a new tab."
-msgstr ""
 
 #: apps/website/models/snippets.py:376
 msgid "Full profile address, for example https://www.instagram.com/yourclub."
@@ -8171,14 +8109,6 @@ msgstr "Details"
 #: templates/account/card.html:72
 msgid "Digital membership card"
 msgstr ""
-
-#: templates/account/card.html:98
-msgid "QR Code for membership verification"
-msgstr "QR Code for membership verification"
-
-#: templates/account/card.html:102
-msgid "Barcode for membership verification"
-msgstr "Barcode for membership verification"
 
 #: templates/account/card.html:108
 msgid "Card actions"
@@ -11458,6 +11388,143 @@ msgid ""
 "What you sent was not saved. Go back in your browser and copy your text. The"
 " reload ends your visit as a member: wait a minute, enter again and paste "
 "the text."
+msgstr ""
+
+#: apps/members/card/content.py
+msgid "Austria"
+msgstr "Austria"
+
+#: apps/members/card/content.py
+msgid "Belgium"
+msgstr "Belgium"
+
+#: apps/members/card/content.py
+msgid "France"
+msgstr "France"
+
+#: apps/members/card/content.py
+msgid "Germany"
+msgstr "Germany"
+
+#: apps/members/card/content.py
+msgid "Italy"
+msgstr "Italy"
+
+#: apps/members/card/content.py
+msgid "Spain"
+msgstr "Spain"
+
+#: apps/members/card/content.py
+msgid "Switzerland"
+msgstr "Switzerland"
+
+#: apps/members/card/content.py
+msgid "United Kingdom"
+msgstr "United Kingdom"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Suspended"
+msgstr "Suspended"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Terminated"
+msgstr "Terminated"
+
+#: apps/members/card/content.py
+msgid "Valid until"
+msgstr "Valid until"
+
+#: apps/members/card/content.py
+msgid "This card is not valid"
+msgstr "This card is not valid"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Not valid"
+msgstr "Not valid"
+
+#: apps/members/card/content.py
+msgid "The expiry date is missing"
+msgstr "The expiry date is missing"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Expired"
+msgstr "Expired"
+
+#: apps/members/card/drawing.py
+#, python-format
+msgid "Membership card of %(name)s, %(club)s"
+msgstr "Membership card of %(name)s, %(club)s"
+
+#: apps/members/card/drawing.py
+msgid "Membership card no."
+msgstr "Membership card no."
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Scan with a phone to read name, club and card number."
+msgstr "Scan with a phone to read name, club and card number."
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "QR code with the name, the club, the card number and the expiry date"
+msgstr "QR code with the name, the club, the card number and the expiry date"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Card number for barcode readers"
+msgstr "Card number for barcode readers"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Barcode with the card number"
+msgstr "Barcode with the card number"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Club contacts"
+msgstr "Club contacts"
+
+#: templates/account/card.html
+msgid ""
+"The PDF has the size of a credit card, front and back, and says the same as "
+"this page."
+msgstr ""
+"The PDF has the size of a credit card, front and back, and says the same as "
+"this page."
+
+#: apps/website/links.py:18
+msgid ""
+"Used only when no page is chosen. For a page of this site, choose the page "
+"instead: the link follows it if its address changes. The address of another "
+"site starts with https:// and opens in a new tab. An address of this site "
+"starts with /, for example /events/."
+msgstr ""
+
+#: apps/website/links.py:24
+msgid ""
+"This address does not work here. Write https://example.com for another site,"
+" /events/ for a page of this site or #contacts for a point of the same page,"
+" without spaces."
+msgstr ""
+
+#: apps/website/models/pages.py:204
+msgid ""
+"A button appears only when its text is filled in. It opens the chosen page "
+"or, if no page is chosen, the external URL."
+msgstr ""
+
+#: apps/website/models/pages.py:2467
+msgid ""
+"An address of this site starts with /, for example /become-a-member/. The "
+"address of another site starts with https://. Without a link, the box shows "
+"no button."
+msgstr ""
+
+#: apps/website/models/snippets.py:224
+msgid ""
+"Used only when no page is chosen. For a page of this site, choose the page "
+"instead: the link follows it if its address changes. The address of another "
+"site starts with https://. An address of this site starts with /, for "
+"example /events/."
 msgstr ""
 
 #~ msgid "Enable captcha"

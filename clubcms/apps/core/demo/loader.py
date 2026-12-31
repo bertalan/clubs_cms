@@ -28,7 +28,7 @@ from django.utils.text import slugify
 from django.utils.translation import override
 
 from wagtail.images.models import Image
-from wagtail.models import Locale, Page, Site
+from wagtail.models import Collection, Locale, Page, Site
 
 from apps.core.models import Activity, Comment, Contribution, ContributionPage, Reaction
 from apps.events.models import EventFavorite, EventRegistration
@@ -142,6 +142,8 @@ TIMEDELTA_FIELDS = {
     "estimated_duration",  # stored as minutes integer
 }
 
+# Only the admin shows this name. The same in every language, so that a load finds it again.
+GALLERY_COLLECTION = "Demo gallery"
 
 
 def demo_member_password():
@@ -241,6 +243,7 @@ class DemoLoader:
             self._load_site_settings(home, navbar, footer, primary=primary)
 
             self._assign_page_images()
+            self._load_gallery()
 
             # 6. Members
             members = self._load_members()
@@ -617,8 +620,13 @@ class DemoLoader:
             Page.fix_tree()
             root = Page.objects.filter(depth=1).first()
 
+        before = set(Page.objects.values_list("pk", flat=True))
         for row in pages_data:
             self._create_single_page(row, root, primary=primary)
+        for row in pages_data:
+            page = self.created_pages.get(row["slug"])
+            if page and page.pk not in before and "{page:" in (row["fields"] or ""):
+                self._link_page(page, row)
 
         home = self.created_pages.get("home")
         if not home:
@@ -658,7 +666,7 @@ class DemoLoader:
             existing = model.objects.filter(
                 locale=self.locale, translation_key=uuid.UUID(tk)
             ).first()
-        fields = json.loads(self._with_photos(row["fields"])) if row["fields"] else {}
+        fields = json.loads(self._with_ids(row["fields"])) if row["fields"] else {}
         if existing:
             self.created_pages[slug] = existing
             if tk == TRANSLATION_KEYS["photo_credits"]:
@@ -728,11 +736,25 @@ class DemoLoader:
                 if tag:
                     page.tags.add(tag)
 
-    def _with_photos(self, fields: str) -> str:
-        """Write the ids of the images, which the data cannot know, in place of their keys."""
-        return re.sub(
+    def _with_ids(self, fields: str) -> str:
+        """
+        Write the ids, which the data cannot know, in place of the keys of the images and
+        the addresses of the pages. A page that is not there yet is null: see _link_page.
+        """
+        fields = re.sub(
             r'"\{photo:(\w+)\}"', lambda match: str(self.images[match[1]].pk), fields
         )
+        ids = {slug: str(page.pk) for slug, page in self.created_pages.items()}
+        return re.sub(r'"\{page:([\w-]+)\}"', lambda match: ids.get(match[1], "null"), fields)
+
+    def _link_page(self, page: Page, row: sqlite3.Row):
+        """Choose the pages of its buttons, now that all of them are there."""
+        page = type(page).objects.get(pk=page.pk)
+        fields = json.loads(self._with_ids(row["fields"]))
+        for name, value in self._resolve_fields(type(page), fields).items():
+            setattr(page, name, value)
+        page.save_revision().publish()
+        self.created_pages[row["slug"]] = page
 
     def _resolve_fields(
         self, model: type, fields: dict
@@ -1074,6 +1096,43 @@ class DemoLoader:
                     revision.publish()
 
         self.stdout.write("  Assigned images to pages")
+
+    def _load_gallery(self):
+        """
+        Give a root collection to the gallery pages without one, which show no albums.
+
+        The languages share it, because a photo is in one collection only. So the names of
+        the albums are in the language loaded first. A collection that somebody chose stays.
+        """
+        pages = GalleryPage.objects.filter(translation_key=TRANSLATION_KEYS["gallery"])
+        empty = list(pages.filter(root_collection=None))
+        if not empty:
+            return
+        chosen = pages.exclude(root_collection=None).first()
+        root = chosen.root_collection if chosen else self._make_albums()
+        for page in empty:
+            page.root_collection = root
+            revision = page.save_revision()
+            if page.live:
+                revision.publish()
+        self.stdout.write("  Chose the albums of the gallery")
+
+    def _make_albums(self) -> Collection:
+        """Put the photos in the albums, and return the collection that holds these."""
+        root = self._get_collection(Collection.get_first_root_node(), GALLERY_COLLECTION)
+        for row in self._rows("gallery_albums"):
+            album = self._get_collection(root, row["name"])
+            for key in json.loads(row["photos"]):
+                image = self.images[key]
+                image.collection = album
+                image.save(update_fields=["collection"])
+        return root
+
+    @staticmethod
+    def _get_collection(parent: Collection, name: str) -> Collection:
+        """The one of an earlier load, or a new one: a flush does not delete collections."""
+        old = parent.get_children().filter(name=name).first()
+        return old or parent.add_child(instance=Collection(name=name))
 
     # ---- members ---------------------------------------------------------
 

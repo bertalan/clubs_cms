@@ -19,8 +19,9 @@ A partner can check a card at the counter, at `/<language>/partners/verify-membe
 | Partner owner | while the page is live and the partnership is valid today |
 | Anyone else | no |
 
-The check needs the card number and a second detail given by the member. For a valid
-membership the answer contains two things: the member's display name and the expiry date. It
+The check needs the card number and a second detail given by the member: the name, the city
+or the phone number. The name can be the full one, as the card shows it, or the display name.
+For a valid membership the answer contains two things: the member's display name and the expiry date. It
 never contains other data. The site records every check.
 
 ## Duties

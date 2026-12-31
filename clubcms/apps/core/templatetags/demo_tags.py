@@ -16,6 +16,13 @@ def is_demo_site():
     return settings.DEMO_SITE
 
 
+@register.filter
+def photo_caption(image):
+    """Its title. A photo of the demo has a technical one, so its description instead."""
+    is_technical = image.title.startswith("Demo: ") and image.description
+    return image.description if is_technical else image.title
+
+
 @register.inclusion_tag("includes/demo_bar.html")
 def demo_bar():
     """The bar at the top of every page of a demo site. On any other site it is empty."""

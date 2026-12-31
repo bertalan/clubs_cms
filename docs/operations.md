@@ -323,7 +323,7 @@ The check is on by default, because the sites that need it most are those that n
 
 If the whole server stops, or loses its connection, nobody sends the email. Only a check from another machine can see that.
 
-To install it, copy the units from `deploy/clubs.betabi.it/`, change the path of `.env` in the service, and run as root from the `clubcms/` folder:
+To install it, copy the units from `deploy/clubs.betabi.it/`, change the path of `.env`, the user and the group in the service, and run as root from the `clubcms/` folder:
 
 ```bash
 install -m 755 deploy/site-monitor.py /usr/local/sbin/clubcms-monitor
@@ -332,11 +332,14 @@ systemctl daemon-reload
 systemctl enable --now clubcms-monitor.timer
 ```
 
-The service copies from `.env` only the settings it needs, at each start, to `/run/clubcms-monitor.env`. Start it once, then send yourself a test email with the same settings:
+The service runs as the user of the application, and can write only in its own folder in `/run`. Do not change it to `DynamicUser=yes`: some servers load a library into every program that fails with temporary users, and the check would not start.
+
+At each start, root copies the settings that the service needs, and no others, from `.env` to `/run/clubcms-monitor.env`, which only root can read. Start the service once, then send yourself a test email with the same settings, user and group:
 
 ```bash
 systemctl start clubcms-monitor
-systemd-run --quiet --wait --pipe -p DynamicUser=yes -p EnvironmentFile=/run/clubcms-monitor.env \
+systemd-run --quiet --wait --pipe --uid=clubcms --gid=www \
+    -p EnvironmentFile=/run/clubcms-monitor.env \
     /usr/bin/python3 -I /usr/local/sbin/clubcms-monitor --test-email
 journalctl -u clubcms-monitor -n 20    # the last answers
 ```

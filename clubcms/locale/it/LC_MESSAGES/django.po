@@ -2944,43 +2944,11 @@ msgstr "tessera/barcode/"
 msgid "No membership card available."
 msgstr "Nessuna tessera associativa disponibile."
 
-#: apps/members/views.py:83
-msgid "MEMBERSHIP CARD"
-msgstr "TESSERA ASSOCIATIVA"
-
-#: apps/members/views.py:101
-msgid "MEMBER SINCE"
-msgstr "SOCIO DAL"
-
-#: apps/members/views.py:102
-msgid "EXPIRES"
-msgstr "SCADE"
-
-#: apps/members/views.py:176
-msgid "Tel:"
-msgstr "Tel:"
-
-#: apps/members/views.py:184
-msgid "This card remains property of the club. Present upon request."
-msgstr "Questa tessera resta proprietà del club. Esibirla a richiesta."
-
 #: apps/members/views.py:199 templates/account/card.html:6
 #: templates/account/card.html:13 templates/account/directory_closed.html:20
 #: templates/includes/footer.html:110
 msgid "Membership Card"
 msgstr "Tessera Associativa"
-
-#: apps/members/views.py:200
-msgid "Name:"
-msgstr "Nome:"
-
-#: apps/members/views.py:201
-msgid "Card:"
-msgstr "Tessera:"
-
-#: apps/members/views.py:204
-msgid "Expires:"
-msgstr "Scade:"
 
 #: apps/members/views.py:247
 msgid "Barcode generation not available."
@@ -4511,13 +4479,6 @@ msgstr "Ha la precedenza sul link esterno."
 msgid "External link"
 msgstr "Link esterno"
 
-#: apps/website/blocks/content.py:72 apps/website/blocks/content.py:167
-#: apps/website/blocks/hero.py:71 apps/website/blocks/hero.py:176
-#: apps/website/blocks/hero.py:195 apps/website/blocks/hero.py:341
-msgid "Used only when no page is selected. Opens in a new tab."
-msgstr ""
-"Usato solo se non è selezionata nessuna pagina. Si apre in una nuova scheda."
-
 #: apps/website/blocks/content.py:77
 msgid "Read more"
 msgstr "Leggi tutto"
@@ -5047,10 +5008,6 @@ msgstr "Compare come elenco puntato, una voce per caratteristica."
 #: apps/website/blocks/content.py:887
 msgid "Choose plan"
 msgstr "Scegli questo piano"
-
-#: apps/website/blocks/content.py:902
-msgid "Used only when no page is selected."
-msgstr "Usato solo quando nessuna pagina è selezionata."
 
 #: apps/website/blocks/content.py:907
 msgid "Recommended plan"
@@ -6180,14 +6137,6 @@ msgstr "Sezione Hero"
 msgid "Call-to-action buttons"
 msgstr "Pulsanti invito all'azione"
 
-#: apps/website/models/pages.py:200
-msgid ""
-"A button appears only when its text is filled in. It opens the chosen page "
-"or, if no page is chosen, the external URL in a new tab."
-msgstr ""
-"Un pulsante compare solo se il suo testo è compilato. Apre la pagina scelta "
-"oppure, se non c'è una pagina, l'URL esterno in una nuova scheda."
-
 #: apps/website/models/pages.py:209
 msgid "Featured content"
 msgstr "Contenuto in evidenza"
@@ -6799,10 +6748,6 @@ msgstr "Se vuoto, il pulsante dice Scopri di più."
 #: apps/website/models/pages.py:2460
 msgid "Membership button link"
 msgstr "Link del pulsante di iscrizione"
-
-#: apps/website/models/pages.py:2461
-msgid "Without a link, the box shows no button."
-msgstr "Senza link, il riquadro non mostra il pulsante."
 
 #: apps/website/models/pages.py:2489
 msgid "Membership box"
@@ -8040,12 +7985,6 @@ msgstr "Pagina collegata"
 msgid "External URL"
 msgstr "URL esterno"
 
-#: apps/website/models/snippets.py:223
-msgid "Full address starting with https://. Used only when no page is chosen."
-msgstr ""
-"Indirizzo completo che inizia con https://. Usato solo se non è scelta "
-"nessuna pagina."
-
 #: apps/website/models/snippets.py:227
 msgid "Open in new tab"
 msgstr "Apri in una nuova scheda"
@@ -8122,14 +8061,6 @@ msgstr "piè di pagina"
 #: apps/website/models/snippets.py:315
 msgid "footers"
 msgstr "piè di pagina"
-
-#: apps/website/models/snippets.py:346
-msgid ""
-"Full address starting with https://. Used only when no page is chosen, and "
-"it opens in a new tab."
-msgstr ""
-"Indirizzo completo che inizia con https://. Usato solo se non è scelta "
-"nessuna pagina, e si apre in una nuova scheda."
 
 #: apps/website/models/snippets.py:376
 msgid "Full profile address, for example https://www.instagram.com/yourclub."
@@ -8819,7 +8750,7 @@ msgstr "Inviata il %(date)s"
 #: templates/account/card.html:33
 #, python-format
 msgid "View pending request for %(product)s"
-msgstr "Vedi la richiesta in attesa per %(product)s"
+msgstr "Visualizza la richiesta in attesa per %(product)s"
 
 #: templates/account/card.html:33 templates/notifications/history.html:42
 msgid "View"
@@ -8850,14 +8781,6 @@ msgstr "Dettagli"
 #: templates/account/card.html:72
 msgid "Digital membership card"
 msgstr "Tessera associativa digitale"
-
-#: templates/account/card.html:98
-msgid "QR Code for membership verification"
-msgstr "Codice QR per verificare l'iscrizione"
-
-#: templates/account/card.html:102
-msgid "Barcode for membership verification"
-msgstr "Codice a barre per verificare l'iscrizione"
 
 #: templates/account/card.html:108
 msgid "Card actions"
@@ -12324,6 +12247,160 @@ msgstr ""
 "Quello che hai inviato non è stato salvato. Torna indietro nel browser e "
 "copia il tuo testo. Il ricaricamento chiude la tua visita come socio: "
 "aspetta un minuto, entra di nuovo e incolla il testo."
+
+#: apps/members/card/content.py
+msgid "Austria"
+msgstr "Austria"
+
+#: apps/members/card/content.py
+msgid "Belgium"
+msgstr "Belgio"
+
+#: apps/members/card/content.py
+msgid "France"
+msgstr "Francia"
+
+#: apps/members/card/content.py
+msgid "Germany"
+msgstr "Germania"
+
+#: apps/members/card/content.py
+msgid "Italy"
+msgstr "Italia"
+
+#: apps/members/card/content.py
+msgid "Spain"
+msgstr "Spagna"
+
+#: apps/members/card/content.py
+msgid "Switzerland"
+msgstr "Svizzera"
+
+#: apps/members/card/content.py
+msgid "United Kingdom"
+msgstr "Regno Unito"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Suspended"
+msgstr "Sospesa"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Terminated"
+msgstr "Chiusa"
+
+#: apps/members/card/content.py
+msgid "Valid until"
+msgstr "Valida fino al"
+
+#: apps/members/card/content.py
+msgid "This card is not valid"
+msgstr "Questa tessera non è valida"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Not valid"
+msgstr "Non valida"
+
+#: apps/members/card/content.py
+msgid "The expiry date is missing"
+msgstr "Manca la data di scadenza"
+
+#: apps/members/card/content.py
+msgctxt "membership card"
+msgid "Expired"
+msgstr "Scaduta"
+
+#: apps/members/card/drawing.py
+#, python-format
+msgid "Membership card of %(name)s, %(club)s"
+msgstr "Tessera associativa di %(name)s, %(club)s"
+
+#: apps/members/card/drawing.py
+msgid "Membership card no."
+msgstr "Tessera associativa n."
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Scan with a phone to read name, club and card number."
+msgstr "Inquadra con il telefono per leggere nome, club e numero di tessera."
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "QR code with the name, the club, the card number and the expiry date"
+msgstr ""
+"Codice QR con il nome, il club, il numero di tessera e la data di scadenza"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Card number for barcode readers"
+msgstr "Numero di tessera per i lettori di codici a barre"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Barcode with the card number"
+msgstr "Codice a barre con il numero di tessera"
+
+#: apps/members/card/drawing.py templates/account/card.html
+msgid "Club contacts"
+msgstr "Contatti del club"
+
+#: templates/account/card.html
+msgid ""
+"The PDF has the size of a credit card, front and back, and says the same as "
+"this page."
+msgstr ""
+"Il PDF ha le dimensioni di una carta di credito, fronte e retro, e dice le "
+"stesse cose di questa pagina."
+
+#: apps/website/links.py:18
+msgid ""
+"Used only when no page is chosen. For a page of this site, choose the page "
+"instead: the link follows it if its address changes. The address of another "
+"site starts with https:// and opens in a new tab. An address of this site "
+"starts with /, for example /events/."
+msgstr ""
+"Usato solo se non è selezionata nessuna pagina. Per una pagina di questo "
+"sito scegli la pagina: se il suo indirizzo cambia, il link la segue. "
+"L'indirizzo di un altro sito inizia con https:// e si apre in una nuova "
+"scheda. Un indirizzo di questo sito inizia con /, per esempio /eventi/."
+
+#: apps/website/links.py:24
+msgid ""
+"This address does not work here. Write https://example.com for another site,"
+" /events/ for a page of this site or #contacts for a point of the same page,"
+" without spaces."
+msgstr ""
+"Qui questo indirizzo non funziona. Scrivi https://example.com per un altro "
+"sito, /eventi/ per una pagina di questo sito oppure #contatti per un punto "
+"della stessa pagina, senza spazi."
+
+#: apps/website/models/pages.py:204
+msgid ""
+"A button appears only when its text is filled in. It opens the chosen page "
+"or, if no page is chosen, the external URL."
+msgstr ""
+"Un pulsante compare solo se il suo testo è compilato. Apre la pagina scelta "
+"oppure, se non c'è una pagina, l'URL esterno."
+
+#: apps/website/models/pages.py:2467
+msgid ""
+"An address of this site starts with /, for example /become-a-member/. The "
+"address of another site starts with https://. Without a link, the box shows "
+"no button."
+msgstr ""
+"Un indirizzo di questo sito inizia con /, per esempio /diventa-socio/. "
+"L'indirizzo di un altro sito inizia con https://. Senza link, il riquadro "
+"non mostra il pulsante."
+
+#: apps/website/models/snippets.py:224
+msgid ""
+"Used only when no page is chosen. For a page of this site, choose the page "
+"instead: the link follows it if its address changes. The address of another "
+"site starts with https://. An address of this site starts with /, for "
+"example /events/."
+msgstr ""
+"Usato solo se non è selezionata nessuna pagina. Per una pagina di questo "
+"sito scegli la pagina: se il suo indirizzo cambia, il link la segue. "
+"L'indirizzo di un altro sito inizia con https://. Un indirizzo di questo "
+"sito inizia con /, per esempio /eventi/."
 
 #~ msgid ""
 #~ "Used on the newsletter subscribe and unsubscribe forms. Honeypot needs no "

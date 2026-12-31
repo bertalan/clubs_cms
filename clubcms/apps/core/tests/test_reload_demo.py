@@ -17,14 +17,15 @@ from django.db import connection
 from django.urls import reverse
 from django.utils import timezone
 from django_q.models import OrmQ
-from wagtail.models import ModelLogEntry, Page, ReferenceIndex, Site
+from wagtail.images.models import Image
+from wagtail.models import Collection, ModelLogEntry, Page, ReferenceIndex, Site
 from wagtail.search.models import IndexEntry
 
 from apps.core.demo import loader, reload, wipe
 from apps.core.demo.reload import Problem, State
 from apps.core.tests.test_demo_photos import image as demo_photo
 from apps.factories import ClubUserFactory
-from apps.website.models import FAQ, HomePage, SiteSettings
+from apps.website.models import FAQ, GalleryPage, HomePage, SiteSettings
 
 pytestmark = pytest.mark.django_db
 
@@ -392,6 +393,10 @@ def test_the_site_is_replaced(
     assert states() == [State.QUEUED, State.BACKUP, State.LOADING, State.DONE]
     assert not FAQ.objects.filter(question="Old question").exists()
     assert set(HomePage.objects.values_list("locale__language_code", flat=True)) == {"en", "it"}
+    # The two galleries show the albums of the demo, without a choice in the admin
+    roots = GalleryPage.objects.values_list("root_collection", flat=True)
+    assert len(roots) == 2 and len(set(roots)) == 1
+    assert Image.objects.filter(collection__in=Collection.objects.get(pk=roots[0]).get_children())
     # configure_sites ran after the flush, which makes the site again
     site = Site.objects.get(is_default_site=True)
     assert (site.hostname, site.port) == ("demo.example.com", 443)
@@ -411,6 +416,24 @@ def test_the_site_is_replaced(
     assert "copy.sql.gz" in html
     assert status.data["photos"] == 21
     assert superuser.email not in html
+
+
+def test_every_reload_makes_the_same_albums(superuser, demo_site, no_backup):
+    def albums():
+        [root] = {page.root_collection for page in GalleryPage.objects.all()}
+        photos = Image.objects.filter(collection__in=root.get_children())
+        assert Collection.objects.count() == 2 + root.get_children().count()
+        return {photo.title: photo.collection.name for photo in photos}
+
+    call_command("reload_demo", "--apply", stdout=StringIO())
+    first = albums()
+    # What a visitor who can enter the admin may do
+    GalleryPage.objects.update(root_collection=Collection.objects.last())
+    Image.objects.update(collection=Collection.get_first_root_node())
+
+    call_command("reload_demo", "--apply", stdout=StringIO())
+
+    assert first and albums() == first
 
 
 def test_card_images_of_earlier_versions_go_away(superuser, demo_site, no_backup, monkeypatch, settings, tmp_path):

@@ -103,18 +103,19 @@ def build_vcard(user, club_name):
     return "\n".join(lines)
 
 
-def card_qr_png(user, club_name, *, border=4, **colors):
-    """
-    Return the QR code of the user's vCard as PNG bytes.
-
-    ``colors`` takes the ``fill_color`` and ``back_color`` of the qrcode library.
-    """
+def card_qr(user, club_name, *, border=4):
+    """Return the QR code of the user's vCard. The page and the PDF draw the same one."""
     code = qrcode.QRCode(
         error_correction=qrcode.constants.ERROR_CORRECT_M, border=border
     )
     code.add_data(build_vcard(user, club_name))
+    return code
+
+
+def card_qr_png(user, club_name):
+    """Return the QR code of the user's vCard as PNG bytes."""
     buffer = BytesIO()
-    code.make_image(**colors).save(buffer, format="PNG")
+    card_qr(user, club_name).make_image().save(buffer, format="PNG")
     return buffer.getvalue()
 
 

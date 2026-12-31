@@ -79,4 +79,6 @@ The code of ClubCMS is released under the [MIT licence](LICENSE).
 
 The licence does not cover the photos of the demo. Each one has its own, public domain or Creative Commons Attribution: [credits.csv](clubcms/apps/core/demo/photos/credits.csv) has the authors, the licences and what was changed. If you use a photo with an Attribution licence, name its author. The portraits of the members are drawings made for the project, under the MIT licence.
 
+The PDF of the membership card contains the font Source Sans 3 by Adobe, version 3.052, under the [SIL Open Font License 1.1](clubcms/apps/members/card/fonts/LICENSE.md). The files are the original ones. Their licence reserves the name "Source": a changed copy needs another name.
+
 For hosting, support and custom development: <https://betabi.it>.

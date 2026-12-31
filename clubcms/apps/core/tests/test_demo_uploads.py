@@ -1,6 +1,7 @@
 """The files that visitors send to a demo site: small ones, and not many."""
 
 import io
+import os
 import tempfile
 import time
 from collections import namedtuple
@@ -509,6 +510,10 @@ def test_a_reload_leaves_only_the_files_of_the_demo(
         "media", "photo_uploads", "documents", "original_images", "images"
     }
     assert uploads.used() > 0
+    # The clock of a new container can go back by half a second, and a reload leaves the
+    # files that look newer than itself.
+    for path in on_disk(folders):
+        os.utime(path, (time.time() - 60,) * 2)
 
     assert reload.run(*queue(owner)) == reload.State.DONE
 

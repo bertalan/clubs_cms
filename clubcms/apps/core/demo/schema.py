@@ -169,6 +169,11 @@ CREATE TABLE IF NOT EXISTS images (
     description TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS gallery_albums (
+    name   TEXT PRIMARY KEY,
+    photos TEXT NOT NULL    -- JSON list of the keys of the images
+);
+
 CREATE TABLE IF NOT EXISTS pages (
     slug            TEXT NOT NULL,
     page_type       TEXT NOT NULL,

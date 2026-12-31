@@ -52,7 +52,7 @@
                                             {{ child.link_page.localized.title }}
                                         </a>
                                     {% elif child.link_url %}
-                                        <a href="{{ child.link_url|localize_internal_url }}"
+                                        <a href="{% link_href child.link_url %}"
                                            role="menuitem"
                                            {% if child.open_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>
                                             {{ child.label|translate_label }}
@@ -72,7 +72,7 @@
                                 {{ item.link_page.localized.title }}
                             </a>
                         {% elif item.link_url %}
-                            <a href="{{ item.link_url|localize_internal_url }}"
+                            <a href="{% link_href item.link_url %}"
                                class="{% if item.is_cta %}site-nav__cta{% endif %}"
                                {% if item.open_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>
                                 {{ item.label|translate_label }}

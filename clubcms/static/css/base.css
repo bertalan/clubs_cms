@@ -5047,8 +5047,10 @@ input[type="file"] {
 
 .membership-card__header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 0.5rem;
   margin-bottom: 1.5rem;
   position: relative;
   z-index: 1;
@@ -5058,6 +5060,8 @@ input[type="file"] {
   font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.02em;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .membership-card__type {
@@ -5078,67 +5082,111 @@ input[type="file"] {
   font-size: 1.5rem;
   font-weight: 600;
   margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
 }
 
-.membership-card__number {
-  font-family: 'Courier New', monospace;
-  font-size: 1.125rem;
-  letter-spacing: 0.15em;
-  margin-bottom: 1rem;
-}
-
-.membership-card__dates {
+/* A state in words. The colour only helps to see it. */
+.membership-card__warning {
   display: flex;
-  gap: 2rem;
-  font-size: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.75rem;
 }
 
-.membership-card__date-label {
-  display: block;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.25rem;
+.membership-card__warning-word {
+  background: var(--color-danger-fill);
+  color: #fff;
+  border-radius: var(--radius-sm, 4px);
+  padding: 0.125rem 0.75rem;
+  font-size: 1.25rem;
 }
 
-.membership-card__date-value {
-  font-size: 0.875rem;
+.membership-card__data {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin: 0;
+}
+
+.membership-card__item--main {
+  flex-basis: 100%;
+}
+
+.membership-card__label {
+  font-size: 0.8125rem;
+}
+
+.membership-card__value {
+  margin: 0;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.membership-card__footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
+.membership-card__item--main .membership-card__value {
+  font-size: 1.375rem;
+}
+
+.membership-card__value--number {
+  font-family: 'Courier New', monospace;
+  letter-spacing: 0.08em;
+}
+
+/* Readers of codes need dark on white, in every theme and in dark mode. */
+.membership-card__codes {
+  display: grid;
+  gap: 1rem;
   margin-top: 1.5rem;
   position: relative;
   z-index: 1;
 }
 
-.membership-card__qr {
-  width: 64px;
-  height: 64px;
+.membership-card__code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0.5rem;
   background: #fff;
+  color: #1a1a1a;
   border-radius: var(--radius-sm, 4px);
-  padding: 4px;
 }
 
-.membership-card__qr img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.membership-card__barcode {
-  background: #fff;
-  border-radius: var(--radius-sm, 4px);
-  padding: 4px 8px;
-  max-width: 200px;
-}
-
-.membership-card__barcode img {
-  width: 100%;
+/* In its real size: made smaller, the bars are thinner than a dot of the screen. */
+.membership-card__code img {
+  max-width: 100%;
   height: auto;
-  display: block;
+}
+
+.membership-card__caption {
+  flex: 1 1 10rem;
+  padding: 0 0.5rem 0.25rem;
+  font-size: 0.875rem;
+}
+
+.page-card__note {
+  margin: 1rem 0 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-text-muted, #666);
+}
+
+.page-card__contacts {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border, rgba(0, 0, 0, 0.08));
+}
+
+.page-card__contacts-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.page-card__contacts address {
+  font-style: normal;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
 }
 
 /* No Card State */
@@ -5215,21 +5263,11 @@ input[type="file"] {
   .membership-card__member-name {
     font-size: 1.125rem;
   }
-  .membership-card__number {
-    font-size: 0.9375rem;
-  }
-  .membership-card__dates {
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-  .membership-card__footer {
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-  }
   .membership-card__actions .btn {
     min-width: 0;
+    max-width: 100%;
     flex: 1 0 auto;
+    white-space: normal;
   }
   .page-card__title {
     font-size: 1.75rem;
