@@ -1,5 +1,5 @@
 /**
- * Geo-search: browser geolocation + Nominatim reverse geocoding.
+ * Geo-search: position of the browser.
  *
  * Provides "Near me" button to detect user's position and populate
  * hidden lat/lng fields in the search form, then auto-submit.
@@ -45,9 +45,6 @@
         controls.classList.remove('search-geo__controls--hidden');
         locateBtn.classList.add('search-geo__btn--active');
 
-        // Reverse geocode for friendly name (Nominatim)
-        reverseGeocode(pos.coords.latitude, pos.coords.longitude);
-
         // Auto-submit
         form.submit();
       },
@@ -84,22 +81,4 @@
       }
     });
   });
-
-  // ── Nominatim reverse geocode (best-effort, no API key) ─────────
-  function reverseGeocode(lat, lng) {
-    var url = 'https://nominatim.openstreetmap.org/reverse?format=json&lat=' +
-              lat + '&lon=' + lng + '&zoom=12&addressdetails=1';
-
-    fetch(url, { headers: { 'Accept-Language': document.documentElement.lang || 'en' } })
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        if (data && data.address) {
-          var place = data.address.city || data.address.town || data.address.village || data.address.county || '';
-          if (place) {
-            showStatus('📍', place);
-          }
-        }
-      })
-      .catch(function () { /* silent fail */ });
-  }
 })();

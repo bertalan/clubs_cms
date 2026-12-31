@@ -21,7 +21,9 @@
     {% include "mutual_aid/includes/open_requests.html" %}
 
     {# ── Geo Search Bar ─────────────────────────────────────── #}
-    <form class="aid-search" method="get" id="aid-search-form" role="search" aria-label="{% trans 'Search helpers by location' %}">
+    <form class="aid-search" method="post" id="aid-search-form" role="search" aria-label="{% trans 'Search helpers by location' %}">
+        {# Not in the address of the page: the web server writes that in its logs. #}
+        {% csrf_token %}
         <div class="aid-search__row">
             <div class="aid-search__input-wrap">
                 <input type="text"
@@ -32,9 +34,7 @@
                        placeholder="{% trans 'City or address…' %}"
                        autocomplete="off"
                        aria-label="{% trans 'Search location' %}"
-                       aria-autocomplete="list"
-                       aria-controls="aid-search-suggestions"
-                       aria-expanded="false">
+                       aria-describedby="aid-search-source">
                 <input type="hidden" name="lat" id="aid-search-lat" value="{% if search_lat != None %}{% localize off %}{{ search_lat }}{% endlocalize %}{% endif %}">
                 <input type="hidden" name="lng" id="aid-search-lng" value="{% if search_lng != None %}{% localize off %}{{ search_lng }}{% endlocalize %}{% endif %}">
             </div>
@@ -63,8 +63,9 @@
 
         <div class="aid-search__status" id="aid-search-status" aria-live="polite"></div>
 
-        {# Nominatim suggestions #}
+        {# Places found #}
         <ul class="aid-search__suggestions" id="aid-search-suggestions" role="listbox" aria-label="{% trans 'Location suggestions' %}" hidden></ul>
+        <p class="form-help-text" id="aid-search-source">{% include "includes/address_source.html" %}</p>
     </form>
 
     {# ── Search Results Summary ─────────────────────────────── #}
@@ -192,5 +193,6 @@
 {% endblock %}
 
 {% block extra_js %}
+{% include "includes/address_search.html" %}
 <script src="{% static 'js/aid-map.js' %}"></script>
 {% endblock %}

@@ -275,13 +275,9 @@ def test_the_captcha_is_the_only_exception_and_the_club_turns_it_on(
 
 # ── The files of the project ─────────────────────────────────────────────
 
-# Services that a script calls when somebody asks: the map after its button, the
-# address search while they type or after a button. The third is only a link.
-SCRIPT_HOSTS = {
-    "tile.openstreetmap.org",
-    "nominatim.openstreetmap.org",
-    "www.openstreetmap.org",
-}
+# The map after its button, and a link. The address search asks this site: see
+# apps/core/addresses.py.
+SCRIPT_HOSTS = {"tile.openstreetmap.org", "www.openstreetmap.org"}
 
 
 def project_files(pattern):

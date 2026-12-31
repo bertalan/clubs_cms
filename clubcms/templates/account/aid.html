@@ -33,7 +33,7 @@
             <div class="form-label-row">
                 <label class="form-label">{% trans "Location" %}</label>
             </div>
-            <p class="form-help-text">{% trans "Search an address, click the map, or use your GPS to set your position. You can also enter coordinates manually." %}</p>
+            <p class="form-help-text">{% trans "Search an address, click the map, or use your GPS to set your position. You can also enter coordinates manually." %} {% include "includes/address_source.html" %}</p>
             <div data-geocoder-widget
                  data-target-coordinates="#id_aid_coordinates"
                  data-target-city="#id_aid_location_city"
@@ -71,5 +71,6 @@
 
 {% block extra_js %}
 <template id="geocoder-map">{% map_on_click %}</template>
+{% include "includes/address_search.html" %}
 <script src="{% static 'js/geocoder-widget.js' %}"></script>
 {% endblock %}
