@@ -282,8 +282,8 @@ The update encrypts the keys that are already saved. The copies of the database 
 An earlier version of the code cannot read the encrypted keys. Before you go back to one, put them in clear with the present version:
 
 ```bash
-python manage.py migrate website 0043
-python manage.py migrate federation 0011
+python manage.py migrate website 0045
+python manage.py migrate federation 0012
 ```
 
 If a key cannot be read with the present `SECRET_KEY`, the command stops, changes nothing and says which one.
