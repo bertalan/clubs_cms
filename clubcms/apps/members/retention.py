@@ -1,10 +1,11 @@
 """
-Deletion of the data of former members.
+Deletion of the data of former members, and of the accounts that never became members.
 
-Who left the club is a person whose membership expired and was not renewed. The months in
-Site Settings later the site deletes the account and what belongs to it. That cannot be
-undone, so nobody is deleted without notice: the day is written in ``delete_on`` at least
-``NOTICE_DAYS`` before, and the home page of the admin shows it.
+Who left the club is a person whose membership expired and was not renewed, or whose card
+the club closed. The months in Site Settings later the site deletes the account and what
+belongs to it. For who never became a member the same months count from the last login.
+That cannot be undone, so nobody is deleted without notice: the day is written in
+``delete_on`` at least ``NOTICE_DAYS`` before, and the home page of the admin shows it.
 
 Payments stay, without the person.
 """
@@ -56,10 +57,10 @@ def delete_former_members():
     months = _months_to_keep()
     planned = {}
     for member in _without_a_role():
-        member.left_on = _left_on(member, today)
-        if member.left_on is None:
+        member.counted_from = _counted_from(member, today)
+        if member.counted_from is None:
             continue
-        term = add_months(member.left_on, months)
+        term = add_months(member.counted_from, months)
         if term > notice or has_staff_access(member):
             continue
         if member.delete_on is None or member.delete_on < term:
@@ -73,7 +74,7 @@ def delete_former_members():
     )
     due = [member for member in planned.values() if member.delete_on <= today]
     deleted = sum(_delete(member, today) for member in due)
-    logger.info("Former members: %s deleted, %s planned", deleted, len(planned) - deleted)
+    logger.info("Accounts of who left or never joined: %s deleted, %s planned", deleted, len(planned) - deleted)
     return {"planned": len(planned) - deleted, "deleted": deleted}
 
 
@@ -113,36 +114,53 @@ def _without_a_role():
     coming = EventRegistration.objects.filter(
         Q(event__start_date__gte=now) | Q(event__end_date__gte=now)
     )
+    requests = MembershipRequest.objects.all()
+    approved = requests.filter(user=OuterRef("pk"), status="approved")
     return (
         ClubUser.objects.filter(is_staff=False, is_superuser=False)
         .exclude(pk__in=PartnerPage.objects.exclude(partner_owner=None).values("partner_owner"))
         .exclude(pk__in=coming.exclude(user=None).values("user"))
         .exclude(pk__in=coming.exclude(passenger_member=None).values("passenger_member"))
+        # The club has not answered yet: maybe this is who read the notice and wants to stay.
+        .exclude(pk__in=requests.filter(status="pending").exclude(user=None).values("user"))
         .annotate(
             # An approval does not open a closed card again, but the person is back.
             is_back=Exists(
-                MembershipRequest.objects.filter(
-                    user=OuterRef("pk"),
-                    status="approved",
-                    processed_at__gt=OuterRef("card_status_changed"),
-                )
-            )
+                approved.filter(processed_at__gt=OuterRef("card_status_changed"))
+            ),
+            was_approved=Exists(approved),
+            has_products=Exists(
+                ClubUser.products.through.objects.filter(clubuser=OuterRef("pk"))
+            ),
         )
     )
 
 
-def _left_on(member, today):
+def _counted_from(member, today):
     """
-    The day from which the months count, or None for who has not left the club.
+    The day from which the months count, or None for who is still a member.
 
-    It is the expiry of the membership, or the day staff closed the card if that is
-    earlier. Cards closed before the site noted the day have only the expiry.
+    For a former member it is the expiry of the membership, or the day staff closed the
+    card if that is earlier. Cards closed before the site noted the day have only the
+    expiry. For who never became a member it is the last login, or the registration.
     """
     days = [member.membership_expiry]
     if member.card_status == "terminated" and member.card_status_changed and not member.is_back:
         days.append(timezone.localdate(member.card_status_changed))
-    first = min((day for day in days if day), default=None)
-    return first if first and first < today else None
+    day = min((day for day in days if day), default=None)
+    if day is None and not _was_added_by_staff(member):
+        day = timezone.localdate(max(filter(None, [member.last_login, member.date_joined])))
+    return day if day and day < today else None
+
+
+def _was_added_by_staff(member):
+    """A membership without an expiry date: nothing says when it ended, so it never does."""
+    return bool(
+        member.card_number
+        or member.membership_date
+        or member.has_products
+        or member.was_approved
+    )
 
 
 def _delete(planned, today):
@@ -153,7 +171,7 @@ def _delete(planned, today):
             member = _without_a_role().select_for_update().filter(pk=planned.pk).first()
             if (
                 member is None
-                or _left_on(member, today) != planned.left_on
+                or _counted_from(member, today) != planned.counted_from
                 or has_staff_access(member)
             ):
                 return False
@@ -161,7 +179,7 @@ def _delete(planned, today):
     except Exception as error:
         # Not the text of the error: it can hold personal data.
         logger.error(
-            "The data of the former member %s were not deleted: %s",
+            "The data of the account %s were not deleted: %s",
             planned.pk,
             type(error).__name__,
         )

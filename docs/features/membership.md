@@ -31,22 +31,29 @@ member inactive, whatever the expiry date says.
 
 ## When somebody leaves the club
 
-The site deletes the account and the data of a former member 12 months after the membership
-expired, if nobody renewed it. If staff terminate the card before the expiry date, the months
-count from that day, until staff issue a new card or approve a new request. Suspending a card
-changes nothing. The number of months is in the site settings, under General.
+The site deletes the account and the data of who is no longer a member after 12 months. The
+number of months is in the site settings, under General. The day from which they count:
+
+| Who | From when |
+|---|---|
+| Former member | The expiry date of the membership |
+| Former member whose card staff terminated before the expiry date | The day staff did it. It no longer counts after a new card or a new request that staff approved. Suspending a card changes nothing |
+| Account that never became a member | The last login, or the registration if there was none |
+
 Nobody can undo it, so the home page of the admin says who and when at least 30 days before,
 also if the term passed long ago or the club just lowered the number. If the worker was off
 for more than two days, or the site comes back from an older copy, the days off do not count. A
-renewal stops it. The
-former member gets no email about it.
+renewal stops it, and so does a login for who never became a member. The person gets no email
+about it.
 
-These people are never deleted, even with an expired membership:
+These people are never deleted:
 
 - staff, superusers and whoever can enter the admin through a group;
 - the owner of a partner page;
 - whoever has a registration for an event that is not over, also as a passenger;
-- an account that never had a membership.
+- whoever has a membership request that staff have not answered;
+- a member added by staff with a card, a product or a "member since" date but no expiry date,
+  until staff terminate the card: nothing says when that membership ended.
 
 What stays and what goes:
 
