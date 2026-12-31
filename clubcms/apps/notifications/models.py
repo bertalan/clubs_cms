@@ -22,6 +22,8 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField
 from wagtail.models import Page
 
+from apps.core.sections import OnePerLanguageMixin
+
 
 # ---------------------------------------------------------------------------
 # Notification type choices
@@ -267,7 +269,7 @@ class UnsubscribeToken(models.Model):
 # ---------------------------------------------------------------------------
 
 
-class NotificationsPage(RoutablePageMixin, Page):
+class NotificationsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     """
     Lists the authenticated user's sent notifications with pagination,
     and provides a mark-read AJAX sub-route.
@@ -279,8 +281,8 @@ class NotificationsPage(RoutablePageMixin, Page):
         FieldPanel("intro"),
     ]
 
-    max_count = 1
     parent_page_types = ["website.HomePage"]
+    subpage_types = []
     template = "notifications/history.html"
 
     class Meta:

@@ -54,20 +54,7 @@
                     <div class="page-event-detail__info-item">
                         <span class="page-event-detail__info-label" id="event-date-label">{% trans "Date" %}</span>
                         <div class="page-event-detail__info-value" aria-labelledby="event-date-label">
-                            <time datetime="{{ page.original.start_date|date:'c' }}" itemprop="startDate">
-                                {{ page.original.start_date|date:"WEEKDAY_DATE_FORMAT" }}
-                                <br>{{ page.original.start_date|date:"TIME_FORMAT" }}
-                            </time>
-                            {% if page.original.end_date %}
-                            <br>
-                            <span class="page-event-detail__info-separator">{% trans "to" %}</span>
-                            <time datetime="{{ page.original.end_date|date:'c' }}" itemprop="endDate">
-                                {% if page.original.end_date|date:"Y-m-d" != page.original.start_date|date:"Y-m-d" %}
-                                    {{ page.original.end_date|date:"WEEKDAY_DATE_FORMAT" }},
-                                {% endif %}
-                                {{ page.original.end_date|date:"TIME_FORMAT" }}
-                            </time>
-                            {% endif %}
+                            {% include "includes/event_dates.html" with start=page.original.start_date end=page.original.end_date itemprops=True %}
                         </div>
                     </div>
 
@@ -157,9 +144,12 @@
                     <div class="page-event-detail__registered-badge" role="status">
                         <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                         <span>{% if user_registration.holds_seats %}{% trans "You are registered" %}{% else %}{% trans "You are on the waiting list" %}{% endif %}</span>
-                        <a href="{% events_area_url 'my_registrations' %}" class="page-event-detail__my-regs-link">
+                        {% events_area_url 'my_registrations' as my_registrations_url %}
+                        {% if my_registrations_url %}
+                        <a href="{{ my_registrations_url }}" class="page-event-detail__my-regs-link">
                             {% trans "My registrations" %} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                         </a>
+                        {% endif %}
                     </div>
                     {% elif page.is_registration_open and not page.is_past %}
                     {# Register button #}

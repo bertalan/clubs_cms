@@ -273,14 +273,17 @@ def events_index_url():
 
 @register.simple_tag
 def events_area_url(route_name, *args):
-    """Return the URL for an EventsAreaPage routable sub-page."""
-    from apps.website.models.pages import EventsAreaPage
+    """Return the URL for an EventsAreaPage sub-page, empty if the site has no such page."""
+    from apps.events.utils import events_area_url
 
-    page = EventsAreaPage.objects.live().first()
-    if not page:
-        return "#"
-    str_args = [str(a) for a in args] if args else None
-    return page.url + page.reverse_subpage(route_name, args=str_args)
+    return events_area_url(route_name, args, default="")
+
+
+@register.filter
+def in_fours(iban):
+    """An IBAN as people read it, in groups of four, however it was written."""
+    compact = "".join(str(iban).split())
+    return " ".join(compact[i : i + 4] for i in range(0, len(compact), 4))
 
 
 @register.filter

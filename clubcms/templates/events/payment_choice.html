@@ -16,9 +16,9 @@
             <h2 class="page-payment__event-name">{{ event.title }}</h2>
             <dl class="page-payment__details">
                 <dt>{% trans "Date" %}</dt>
-                <dd>{{ event.start_date }}</dd>
+                <dd>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</dd>
                 <dt>{% trans "Amount" %}</dt>
-                <dd><strong class="page-payment__amount">{{ registration.payment_amount }} &euro;</strong></dd>
+                <dd><strong class="page-payment__amount">{{ registration.payment_amount }}&nbsp;&euro;</strong></dd>
             </dl>
         </div>
 

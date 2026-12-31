@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load i18n static wagtailcore_tags wagtailroutablepage_tags %}
 
 {% block title %}{% trans "Bank Transfer Instructions" %} — {{ event.title }} | {{ block.super }}{% endblock %}
 {% block body_class %}page-payment{% endblock %}
@@ -14,56 +14,10 @@
 
         <div class="page-payment__summary">
             <h2 class="page-payment__event-name">{{ event.title }}</h2>
-            <p class="page-payment__event-date">{{ event.start_date }}</p>
+            <p class="page-payment__event-date">{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</p>
         </div>
 
-        <div class="page-payment__bank-details">
-            <h3 class="page-payment__bank-heading">{% trans "Transfer Details" %}</h3>
-            <dl class="page-payment__bank-info">
-                <dt>{% trans "Account holder" %}</dt>
-                <dd>{{ payment_settings.bank_account_holder }}</dd>
-
-                <dt>{% trans "IBAN" %}</dt>
-                <dd class="page-payment__iban">{{ payment_settings.bank_iban }}</dd>
-
-                {% if payment_settings.bank_bic %}
-                <dt>{% trans "BIC / SWIFT" %}</dt>
-                <dd>{{ payment_settings.bank_bic }}</dd>
-                {% endif %}
-
-                {% if payment_settings.bank_name %}
-                <dt>{% trans "Bank" %}</dt>
-                <dd>{{ payment_settings.bank_name }}</dd>
-                {% endif %}
-
-                <dt>{% trans "Amount" %}</dt>
-                <dd><strong class="page-payment__amount">{{ registration.payment_amount }} &euro;</strong></dd>
-
-                <dt>{% trans "Payment Reference" %}</dt>
-                <dd class="page-payment__reference">
-                    <code class="page-payment__reference-code">{{ registration.payment_reference }}</code>
-                    <button type="button"
-                            class="btn btn--sm page-payment__copy-btn"
-                            aria-label="{% trans 'Copy payment reference' %}"
-                            onclick="navigator.clipboard.writeText('{{ registration.payment_reference|escapejs }}').then(function(){var b=event.currentTarget;b.textContent='{% filter escapejs %}{% trans "Copied!" %}{% endfilter %}';setTimeout(function(){b.textContent='{% filter escapejs %}{% trans "Copy" %}{% endfilter %}'},2000)})">
-                        {% trans "Copy" %}
-                    </button>
-                </dd>
-
-                <dt>{% trans "Deadline" %}</dt>
-                <dd>{{ registration.payment_expires_at }}</dd>
-            </dl>
-
-            {% if payment_settings.bank_transfer_instructions %}
-            <div class="page-payment__extra-instructions">
-                {{ payment_settings.bank_transfer_instructions|safe }}
-            </div>
-            {% endif %}
-
-            <div class="alert alert-info page-payment__alert">
-                <p>{% trans "Please include the payment reference in the transfer description. Your registration will be confirmed once the payment is verified by the organiser." %}</p>
-            </div>
-        </div>
+        {% include "events/includes/bank_transfer_details.html" %}
 
         <footer class="page-payment__footer">
             <a href="{% routablepageurl page 'my_registrations' %}" class="page-payment__back-link">
@@ -75,4 +29,8 @@
         </footer>
     </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/copy-button.js' %}" defer></script>
 {% endblock %}

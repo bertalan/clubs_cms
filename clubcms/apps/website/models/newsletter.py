@@ -26,6 +26,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.admin.panels import FieldPanel
 from wagtail.models import Page
 
+from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks.email import NEWSLETTER_BLOCKS
 from apps.website.functions import NEWSLETTER, FunctionPageMixin
 
@@ -435,7 +436,7 @@ class NewsletterDelivery(models.Model):
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-class NewsletterPage(FunctionPageMixin, RoutablePageMixin, Page):
+class NewsletterPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, Page):
     """
     Newsletter area served as a Wagtail page.
 
@@ -457,7 +458,6 @@ class NewsletterPage(FunctionPageMixin, RoutablePageMixin, Page):
         FieldPanel("intro"),
     ]
 
-    max_count = 1
     parent_page_types = ["website.HomePage"]
     subpage_types = []
     template = "website/newsletter_archive.html"

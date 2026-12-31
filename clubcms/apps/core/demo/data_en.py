@@ -859,6 +859,16 @@ DATA = {
             },
         },
 
+        # ---- Registrations of the member ----
+        {
+            "slug": "registrations",
+            "page_type": "events_area",
+            "parent_slug": "home",
+            "translation_key": TK["events_area"],
+            "title": "My registrations",
+            "fields": {},
+        },
+
         # ---- Partner Index ----
         {
             "slug": "partners",

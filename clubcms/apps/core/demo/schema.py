@@ -46,6 +46,7 @@ TRANSLATION_KEYS = {
     "notifications": _tk("notifications"),
     "newsletter": _tk("newsletter"),
     "members_area": _tk("members_area"),
+    "events_area": _tk("events_area"),
     "partner_index": _tk("partner_index"),
     "place_index": _tk("place_index"),
     # Partners

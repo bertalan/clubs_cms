@@ -11,6 +11,8 @@
 <div class="container container--narrow">
     <h1 class="register-title">{% trans "Register for Event" %}</h1>
 
+    {% include "includes/form_errors.html" %}
+
     {# ── Event summary card ── #}
     <div class="register-summary">
         <h2 class="register-summary__title">{{ event.title }}</h2>
@@ -18,7 +20,7 @@
             <div class="register-summary__item">
                 <span class="register-summary__icon" aria-hidden="true">&#128197;</span>
                 <span class="sr-only">{% trans "Date:" %} </span>
-                <span>{{ event.original.start_date }}{% if event.original.end_date %} &mdash; {{ event.original.end_date }}{% endif %}</span>
+                <span>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</span>
             </div>
             {% if event.location_name %}
             <div class="register-summary__item">
@@ -83,21 +85,6 @@
         </div>
     </div>
 
-    {# ── Error banner ── #}
-    {% if form.non_field_errors %}
-    <div class="alert alert-error" role="alert">
-        {% for error in form.non_field_errors %}
-        <p>{{ error }}</p>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    {% if form.errors %}
-    <div class="alert alert-error" role="alert">
-        <p>{% trans "Please correct the highlighted errors below." %}</p>
-    </div>
-    {% endif %}
-
     {# ── Registration form ── #}
     <form method="post" novalidate class="register-form">
         {% csrf_token %}
@@ -144,7 +131,7 @@
             {% endfor %}
 
             {# Passenger details (hidden until has_passenger is checked) #}
-            <div id="passenger-fields" class="register-passenger-fields" hidden aria-labelledby="id_has_passenger">
+            <div id="passenger-fields" class="register-passenger-fields"{% if not form.has_passenger.value %} hidden{% endif %} aria-labelledby="id_has_passenger">
                 {% include "includes/_form_field.html" with field=form.passenger_first_name %}
                 {% include "includes/_form_field.html" with field=form.passenger_last_name %}
                 {% include "includes/_form_field.html" with field=form.passenger_email %}
@@ -170,7 +157,7 @@
                 <dt>{% trans "Event" %}</dt>
                 <dd>{{ event.title }}</dd>
                 <dt>{% trans "Date" %}</dt>
-                <dd>{{ event.original.start_date|date:"WEEKDAY_DATE_FORMAT" }}, {{ event.original.start_date|date:"TIME_FORMAT" }}</dd>
+                <dd>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</dd>
                 {% if pricing.final_price > 0 %}
                 <dt>{% trans "Price per person" %}</dt>
                 <dd>&euro; <span id="review-per-person">{{ pricing.final_price|floatformat:2 }}</span></dd>

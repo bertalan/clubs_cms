@@ -131,11 +131,14 @@
                                     {% trans "Membership card" %}
                                 </a>
                             </li>
+                            {% events_area_url 'my_registrations' as my_registrations_url %}
+                            {% if my_registrations_url %}
                             <li role="none">
-                                <a href="{% events_area_url 'my_registrations' %}" role="menuitem">
+                                <a href="{{ my_registrations_url }}" role="menuitem">
                                     {% trans "My events" %}
                                 </a>
                             </li>
+                            {% endif %}
                             <li role="none">
                                 <a href="{{ members_url }}membership-requests/" role="menuitem">
                                     {% trans "My membership requests" %}

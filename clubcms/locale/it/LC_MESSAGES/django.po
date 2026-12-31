@@ -2189,7 +2189,7 @@ msgstr ""
 #: apps/events/signals.py:52
 #, python-brace-format
 msgid "You are registered for {event} on {date}."
-msgstr "Sei registrato per {event} il {date}."
+msgstr "Iscrizione registrata: {event}, {date}."
 
 #: apps/events/signals.py:94
 #, python-brace-format
@@ -2199,7 +2199,7 @@ msgstr "Lista d'attesa: {event}"
 #: apps/events/signals.py:101
 #, python-brace-format
 msgid "Registration confirmed: {event}"
-msgstr "Registrazione confermata: {event}"
+msgstr "Iscrizione confermata: {event}"
 
 #: apps/events/transfers.py:43
 #, python-brace-format
@@ -4882,7 +4882,7 @@ msgstr "Pagamento scaduto"
 #: templates/events/emails/registration_confirmation.html:6
 #: templates/events/emails/registration_confirmation.html:11
 msgid "Registration cancelled"
-msgstr "Registrazione annullata"
+msgstr "Iscrizione annullata"
 
 #: apps/notifications/models.py:66
 msgid "Promoted from waitlist"
@@ -12583,7 +12583,7 @@ msgstr "Bonifici scaduti"
 #: templates/events/emails/registration_confirmation.html:6
 #: templates/events/emails/registration_confirmation.html:11
 msgid "Registration Confirmed"
-msgstr "Registrazione Confermata"
+msgstr "Iscrizione confermata"
 
 #: templates/events/emails/registration_confirmation.html:6
 #: templates/events/emails/registration_confirmation.html:11
@@ -12663,7 +12663,7 @@ msgstr "Archivio"
 #: templates/events/payment_cancel.html:36
 #: templates/events/payment_success.html:51
 msgid "My Registrations"
-msgstr "Le Mie Registrazioni"
+msgstr "Le mie iscrizioni"
 
 #: templates/events/my_events.html:65
 #: templates/events/my_events_archive.html:68
@@ -12746,9 +12746,71 @@ msgstr "Banca"
 msgid "Copy payment reference"
 msgstr "Copia la causale"
 
-#: templates/events/payment_bank_transfer.html:48
-msgid "Copied!"
-msgstr "Copiato!"
+#: templates/events/guest_registration.html:4
+msgid "Your registration"
+msgstr "La tua iscrizione"
+
+#: templates/events/guest_registration.html:17
+msgid "Registration received"
+msgstr "Iscrizione ricevuta"
+
+#: templates/events/guest_registration.html:21
+msgid "Your place is booked. The club confirms it when the payment arrives."
+msgstr ""
+"Il tuo posto è prenotato. Il club lo conferma quando arriva il pagamento."
+
+#: templates/events/guest_registration.html:33
+msgid ""
+"Keep the address of this page: it is the way back to your registration."
+msgstr ""
+"Salva l'indirizzo di questa pagina: ti serve per ritrovare la tua "
+"iscrizione."
+
+#: templates/events/guest_registration.html:58
+msgid "To pay, write to the club: it will tell you how."
+msgstr "Per pagare scrivi al club: ti dirà come fare."
+
+#: templates/events/guest_registration.html:67
+msgid "Back to the event"
+msgstr "Torna all'evento"
+
+#: templates/events/includes/bank_transfer_details.html:7
+msgid "This is a demo: do not send money to this account."
+msgstr "Questa è una demo: non inviare denaro a questo conto."
+
+#: templates/events/includes/bank_transfer_details.html:17
+msgid "IBAN copied."
+msgstr "IBAN copiato."
+
+#: templates/events/includes/bank_transfer_details.html:17
+#: templates/events/includes/bank_transfer_details.html:36
+msgid "It was not copied. Select it and copy it by hand."
+msgstr "Copia non riuscita. Seleziona il testo e copialo a mano."
+
+#: templates/events/includes/bank_transfer_details.html:17
+msgid "Copy the IBAN"
+msgstr "Copia l'IBAN"
+
+#: templates/events/includes/bank_transfer_details.html:36
+msgid "Payment reference copied."
+msgstr "Causale copiata."
+
+#: templates/events/emails/registration_confirmation.html:72
+msgid "See your registration and how to pay:"
+msgstr "Qui trovi la tua iscrizione e come pagare:"
+
+#: templates/events/emails/registration_confirmation.html:72
+msgid "See your registration:"
+msgstr "Qui trovi la tua iscrizione:"
+
+#: apps/website/models/pages.py:1435
+#, python-brace-format
+msgid ""
+"You are registered. This site has no page for payments: write to the club to"
+" agree how to pay {amount} €."
+msgstr ""
+"Iscrizione ricevuta. Questo sito non ha una pagina per i pagamenti: scrivi "
+"al club per accordarti su come pagare {amount} €."
 
 #: templates/events/payment_bank_transfer.html:64
 msgid ""
@@ -12761,7 +12823,7 @@ msgstr ""
 #: templates/events/payment_bank_transfer.html:73
 #: templates/events/payment_choice.html:78
 msgid "Back to my registrations"
-msgstr "Torna alle mie registrazioni"
+msgstr "Torna alle mie iscrizioni"
 
 #: templates/events/payment_cancel.html:4
 #: templates/events/payment_cancel.html:12
@@ -12881,10 +12943,6 @@ msgstr "Ospiti"
 #: templates/website/admin/maintenance.html:89
 msgid "Total"
 msgstr "Totale"
-
-#: templates/events/register.html:97
-msgid "Please correct the highlighted errors below."
-msgstr "Correggi gli errori evidenziati qui sotto."
 
 #: templates/events/register.html:116
 msgid "Your Information"
@@ -14922,13 +14980,9 @@ msgstr "Contenuto e dettagli evento"
 msgid "Event Details"
 msgstr "Dettagli evento"
 
-#: templates/website/pages/event_detail_page.html:63
-msgid "to"
-msgstr "al"
-
 #: templates/website/pages/event_detail_page.html:99
 msgid "until"
-msgstr "entro il"
+msgstr "entro"
 
 #: templates/website/pages/event_detail_page.html:123
 msgid "Event has ended"

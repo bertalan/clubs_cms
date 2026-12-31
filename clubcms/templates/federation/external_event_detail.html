@@ -36,8 +36,7 @@
     <div class="event-detail__meta">
         <div class="event-detail__meta-item">
             <strong>{% trans "Date" %}:</strong>
-            {{ event.start_date|date:"WEEKDAY_DATE_FORMAT" }}, {{ event.start_date|date:"TIME_FORMAT" }}
-            {% if event.end_date %} &ndash; {{ event.end_date|date:"WEEKDAY_DATE_FORMAT" }}, {{ event.end_date|date:"TIME_FORMAT" }}{% endif %}
+            {% include "includes/event_dates.html" with start=event.start_date end=event.end_date %}
         </div>
         <div class="event-detail__meta-item">
             <strong>{% trans "Club" %}:</strong>
