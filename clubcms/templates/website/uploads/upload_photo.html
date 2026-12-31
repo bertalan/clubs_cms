@@ -34,9 +34,9 @@
                 <div class="page-upload__errors" role="alert">
                     <ul>
                         {% for field in form %}
-                            {% for error in field.errors %}
-                            <li>{{ field.label }}: {{ error }}</li>
-                            {% endfor %}
+                            {% if field.errors %}
+                            <li id="{{ field.auto_id }}_error">{{ field.label }}: {{ field.errors|join:" " }}</li>
+                            {% endif %}
                         {% endfor %}
                         {% for error in form.non_field_errors %}
                         <li>{{ error }}</li>
@@ -51,7 +51,7 @@
                     </label>
                     {{ form.photos }}
                     {% if form.photos.help_text %}
-                    <p class="page-upload__help">{{ form.photos.help_text }}</p>
+                    <p class="page-upload__help" id="{{ form.photos.auto_id }}_helptext">{{ form.photos.help_text }}</p>
                     {% endif %}
                 </div>
 
@@ -61,7 +61,7 @@
                     </label>
                     {{ form.title_prefix }}
                     {% if form.title_prefix.help_text %}
-                    <p class="page-upload__help">{{ form.title_prefix.help_text }}</p>
+                    <p class="page-upload__help" id="{{ form.title_prefix.auto_id }}_helptext">{{ form.title_prefix.help_text }}</p>
                     {% endif %}
                 </div>
 
@@ -71,7 +71,7 @@
                     </label>
                     {{ form.event }}
                     {% if form.event.help_text %}
-                    <p class="page-upload__help">{{ form.event.help_text }}</p>
+                    <p class="page-upload__help" id="{{ form.event.auto_id }}_helptext">{{ form.event.help_text }}</p>
                     {% endif %}
                 </div>
 

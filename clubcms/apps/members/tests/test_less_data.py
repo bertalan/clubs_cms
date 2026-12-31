@@ -1,6 +1,7 @@
 """The site does not ask for, or keep, the data that a club does not need online."""
 
 import re
+from pathlib import Path
 
 import pytest
 from django.db import connection
@@ -9,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from wagtail.models import Page
 
+from apps.core.demo import data_en, data_it
 from apps.events.admin import event_registration_viewset
 from apps.events.models import EventRegistration
 from apps.members.admin import clubuser_viewset
@@ -37,6 +39,18 @@ def staff_client(client, user_factory):
 @pytest.mark.parametrize(("model", "names"), REMOVED)
 def test_the_fields_are_gone(model, names):
     assert not {field.name for field in model._meta.get_fields()} & set(names)
+
+
+@pytest.mark.parametrize("module", [data_en, data_it], ids=["en", "it"])
+def test_no_text_of_the_demo_asks_for_them(module):
+    asked = re.compile(
+        r"\b(?:photo ID|(?:identity|ID) (?:card|document)|tax code|date of birth"
+        r"|voting right|documento (?:di identità|valido)|carta d.identità"
+        r"|codice fiscale|data di nascita|diritto di voto)",
+        re.IGNORECASE,
+    )
+
+    assert asked.findall(Path(module.__file__).read_text(encoding="utf-8")) == []
 
 
 @pytest.mark.parametrize(

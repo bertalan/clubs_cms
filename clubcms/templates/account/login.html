@@ -23,9 +23,9 @@
                     {% if field.field.required %}<span class="required" aria-hidden="true">*</span>{% endif %}
                 </label>
                 {{ field }}
-                {% for error in field.errors %}
-                <span class="form-error" role="alert">{{ error }}</span>
-                {% endfor %}
+                {% if field.errors %}
+                <span class="form-error" id="{{ field.auto_id }}_error" role="alert">{{ field.errors|join:" " }}</span>
+                {% endif %}
             </div>
             {% endfor %}
             {% if redirect_field_value %}
@@ -36,8 +36,11 @@
             </button>
         </form>
 
-        {% if not is_demo %}
-        <p class="auth-switch">
+        {# allauth gives this link as the help of the password. On a demo it is closed. #}
+        {% if is_demo %}
+        <p id="{{ form.password.auto_id }}_helptext" hidden></p>
+        {% else %}
+        <p class="auth-switch" id="{{ form.password.auto_id }}_helptext">
             <a href="{% url 'account_reset_password' %}">{% trans "Forgot your password?" %}</a>
         </p>
         <div class="auth-signup-cta">
