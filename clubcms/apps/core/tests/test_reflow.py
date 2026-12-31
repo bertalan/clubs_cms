@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from django.conf import settings
 
-from .css_page import CSS, Page, _read
+from .css_page import CSS, PIECE, Page, _blocks, _read
 from .test_theme_contrast import every_theme
 
 PHONE = 320
@@ -51,6 +51,23 @@ def test_no_column_is_wider_than_a_small_phone(sheet):
     ]
 
     assert not too_wide
+
+
+def _where_words_are_cut(blocks, around=""):
+    for prelude, content in blocks:
+        if content is not None:
+            yield from _where_words_are_cut(content, f"{around} {prelude}")
+        elif re.fullmatch(r"(-webkit-)?hyphens:\s*auto", prelude):
+            yield around
+
+
+@pytest.mark.parametrize("sheet", SHEETS)
+def test_only_long_words_are_cut(sheet):
+    """Safari has no limit for the length of a word, and would cut the short ones too."""
+    text = re.sub(r"/\*.*?\*/", "", (CSS / sheet).read_text(), flags=re.DOTALL)
+    places = _where_words_are_cut(_blocks(iter(PIECE.findall(text))))
+
+    assert [one for one in places if "@supports (hyphenate-limit-chars:" not in one] == []
 
 
 @every_theme
