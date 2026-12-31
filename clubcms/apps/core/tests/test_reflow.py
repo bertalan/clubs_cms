@@ -72,6 +72,20 @@ def test_the_fields_of_a_group_do_not_make_it_wider(slug):
     assert page.property(page.soup.fieldset, "min-width") == "0"
 
 
+def test_the_portrait_of_zen_leaves_the_width_of_a_phone_to_the_text():
+    member = (
+        '<div class="block-team-member"><div class="block-team-member__photo"></div>'
+        '<div class="block-team-member__bio">Communications</div></div>'
+    )
+    columns = {}
+    for width in (PHONE, 1280):
+        page = Page("zen", "light", f"<html><body>{member}</body></html>", width=width)
+        bio = page.soup.select_one(".block-team-member__bio")
+        columns[width] = page.property(bio, "grid-column")
+
+    assert columns == {PHONE: "1", 1280: "2"}
+
+
 @every_theme
 def test_the_menu_is_a_button_until_it_fits(slug):
     """With the names of a club and of its pages it asks for more than a tablet."""

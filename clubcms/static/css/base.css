@@ -109,6 +109,18 @@ img {
   object-fit: cover;
 }
 
+/* A theme gives the size and the shape of the frame */
+.block-team-member__photo {
+  overflow: hidden;
+}
+
+.block-team-member__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 /* Until a video of another site arrives */
 .block-hero-video video ~ .block-hero-video__fallback {
   display: none;
@@ -3118,6 +3130,10 @@ input[type="file"] {
 .page-news-detail__body > :where(section, article, aside, nav, figure, details, div[class]):last-child,
 .page-event-detail__body > :where(section, article, aside, nav, figure, details, div[class]):last-child {
   margin-bottom: 0;
+}
+
+.page-contact__cta-card p {
+  margin-bottom: 1rem;
 }
 
 /* A certified email is often longer than the box on a phone. */

@@ -398,6 +398,7 @@ CLUB_SAMPLE = """
     <h3 class="page-contact__info-card-title">Become a member</h3>
     <p>Join our community.</p>
     <p class="page-contact__cta-price">50 euro</p>
+    <a href="#" class="btn btn-primary page-contact__cta-btn">Join</a>
   </div>
   <ul class="page-news-index__filter"><li>
     <a href="#" class="page-news-index__filter-link" data-active>All</a>
@@ -766,6 +767,29 @@ def test_the_border_of_an_outline_button_is_visible(slug, mode, state):
     page = Page(slug, mode, OUTLINED, state)
 
     assert faint_borders(page, ".btn, .page-my-events__btn") == ""
+
+
+@every_theme
+def test_a_portrait_is_as_round_as_its_frame(slug):
+    photo = '<div class="block-team-member__photo"><img src="a.jpg" width="300" height="300"></div>'
+    page = Page(slug, "light", f"<html><body>{photo}</body></html>")
+
+    assert page.property(page.soup.div, "border-radius") == "50%"
+    assert page.property(page.soup.div, "overflow") == "hidden"
+    assert page.property(page.soup.img, "width") == "100%"
+    assert page.property(page.soup.img, "height") == "100%"
+    assert page.property(page.soup.img, "object-fit") == "cover"
+
+
+@every_theme
+@every_mode
+@every_state
+def test_the_button_of_the_contacts_is_not_as_its_card(slug, mode, state):
+    card = '<div class="page-contact__cta-card"><a href="#" class="{}">Join</a></div>'
+    button = card.format("btn btn-primary page-contact__cta-btn")
+    page = Page(slug, mode, f"<html><body>{button}</body></html>", state)
+
+    assert page.fills(page.soup.a) != page.fills(page.soup.div)
 
 
 @every_mode

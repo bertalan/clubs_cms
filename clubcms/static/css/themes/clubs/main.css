@@ -3333,7 +3333,8 @@ html.dark-mode {
 .page-contact__cta-btn:hover,
 .page-contact__cta-card .btn-primary-inverted:hover {
   transform: scale(1.05);
-  color: #fff;
+  background: var(--color-primary, #0A0A0A);
+  color: var(--color-on-primary);
 }
 
 .page-contact__cta-card .btn-primary-inverted:hover {

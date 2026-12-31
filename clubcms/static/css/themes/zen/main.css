@@ -1260,6 +1260,23 @@ a:hover {
   line-height: 1.6;
 }
 
+/* Beside the portrait, a phone has no room for a long word */
+@media (max-width: 479px) {
+  .block-team-member {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .block-team-member > *,
+  .block-team-member > .block-team-member__photo {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .block-team-member__photo {
+    margin-bottom: 0.75rem;
+  }
+}
+
 /* --------------------------------------------------------------------------
    14. Newsletter Signup
    -------------------------------------------------------------------------- */

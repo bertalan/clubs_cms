@@ -194,7 +194,7 @@
                     <p class="page-contact__cta-price">{{ page.membership_price }}</p>
                     {% endif %}
                     {% if page.membership_cta_url %}
-                    <a {% link_attrs page.membership_cta_url %} class="page-contact__cta-btn">
+                    <a {% link_attrs page.membership_cta_url %} class="btn btn-primary page-contact__cta-btn">
                         {{ page.membership_cta_text|default:_("Learn More") }}
                     </a>
                     {% endif %}
