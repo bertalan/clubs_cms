@@ -444,6 +444,16 @@ PHOTO_SAMPLE = """
   </section>
 </div></main></body></html>
 """
+CALL_STYLES = ("default", "primary", "dark", "light", "gradient", "image")
+CALLS_SAMPLE = "<html><body><main>{}</main></body></html>".format(
+    "".join(
+        f"""<section class="block-cta" data-style="{style}"{photo}><div class="container">
+          <a href="#" class="btn btn-primary">{style}{" on a photo" if photo else ""}</a>
+        </div></section>"""
+        for style in CALL_STYLES
+        for photo in ("", """ style="background-image: url('photo.jpg');" """)
+    )
+)
 HERO_SAMPLE = """
 <html><body><main>
   <section class="block-hero-banner">
@@ -862,7 +872,7 @@ def test_an_alert_of_danger_has_its_own_colour_with_the_club_colours(slug, schem
 
 @every_theme
 @every_mode
-@pytest.mark.parametrize("style", ("default", "primary", "dark", "light", "gradient", "image"))
+@pytest.mark.parametrize("style", CALL_STYLES)
 def test_a_call_to_action_is_readable_on_any_photo(slug, mode, style):
     page = Page(slug, mode, PHOTO_SAMPLE.format(style=style))
     section = page.soup.section
@@ -873,6 +883,27 @@ def test_a_call_to_action_is_readable_on_any_photo(slug, mode, style):
             behind = over(veil, parse(photo))
             text = to_hex(over(page.texts(element)[0], behind))
             assert contrast(text, to_hex(behind)) >= TEXT_MINIMUM, name_of(element)
+
+
+@every_theme
+@every_mode
+@every_state
+def test_the_button_of_a_call_to_action_is_seen_on_every_background(slug, mode, state):
+    page = Page(slug, mode, CALLS_SAMPLE, state)
+
+    assert faint_borders(page, ".btn") == ""
+    assert unreadable(page) == ""
+
+
+@every_theme
+@every_scheme
+@every_state
+def test_the_button_of_a_call_to_action_is_seen_with_the_club_colours(slug, scheme, state):
+    mode, colours = scheme
+    page = Page(slug, mode, CALLS_SAMPLE, state, club=club(slug, mode, colours))
+
+    assert faint_borders(page, ".btn") == ""
+    assert unreadable(page) == ""
 
 
 @every_theme

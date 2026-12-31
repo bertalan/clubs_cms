@@ -2124,7 +2124,7 @@ a:hover {
 .block-card { position: relative; }
 
 .block-cta[data-style="gradient"] { background: linear-gradient(135deg, var(--color-primary), var(--color-accent-band)); color: var(--color-on-primary); }
-.block-cta[data-style="gradient"] .btn { background: var(--color-text-inverse); color: var(--color-primary); }
+.block-cta[data-style="gradient"] .btn { background: var(--color-text-inverse); color: var(--color-primary-on-white); }
 
 /* ==========================================================================
    Events & News — Velocity Overrides

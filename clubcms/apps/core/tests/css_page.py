@@ -33,6 +33,7 @@ NAMES = {
     "transparent": "#00000000",
 }
 WHITE = (255, 255, 255, 1)
+BLACK = (0, 0, 0, 1)
 
 
 # -- Stylesheets ------------------------------------------------------------------
@@ -307,6 +308,10 @@ class Page:
         """The colours that can be behind the content of an element."""
         if element is None or element is self.soup:
             return [WHITE]
+        if "background-image" in element.get("style", ""):
+            # A photo has any colour, under the layer that the box has inside.
+            veil = colours(self.property(element, "box-shadow") or "")[0]
+            return [over(veil, photo) for photo in (WHITE, BLACK)]
         behind = self.backgrounds(element.parent)
         own = [] if self.paints_its_text(element) else self.fills(element)
         return [over(colour, one) for colour in own for one in behind] or behind

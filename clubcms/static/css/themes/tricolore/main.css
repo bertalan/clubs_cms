@@ -212,11 +212,13 @@ a:hover {
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
 }
 
-/* On the green of a hero. Elsewhere it is green: white is not seen on a white page. */
+/* On the green of a hero and on the red of a call to action. Elsewhere it is green:
+   white is not seen on a white page. */
 .block-hero-slider__content .btn-primary,
 .block-hero-banner__content .btn-primary,
 .block-hero-video__content .btn-primary:not(.on-click__button),
-.block-hero-countdown__content .btn-primary {
+.block-hero-countdown__content .btn-primary,
+.block-cta[data-style="primary"] .btn-primary:not(:hover) {
   background: #fff;
   color: var(--color-primary-on-white);
   border-color: #fff;

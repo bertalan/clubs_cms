@@ -841,8 +841,14 @@ a:hover {
   border-color: var(--color-text-primary);
 }
 
+/* Six in a row on a wide page. Where there is less room they are fewer: a name in
+   capitals has words that do not fit in a narrower card, and would be cut. */
 .home-partners__grid {
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(10.75rem, 100%), 1fr));
+}
+
+.home-partners__card-info {
+  padding-inline: 0.75rem;
 }
 
 .home-partners__card {
@@ -908,18 +914,6 @@ a:hover {
 
 .partner-card:hover .partner-card__logo-img {
   transform: scale(1.08);
-}
-
-@media (max-width: 1023px) {
-  .home-partners__grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 767px) {
-  .home-partners__grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1038,6 +1032,18 @@ a:hover {
 
 .block-cta[data-style="primary"] h2,
 .block-cta[data-style="primary"] h3 {
+  color: inherit;
+}
+
+/* The main button has the colour of this background. With the colours of a club this one
+   has those of the block, the other way round. */
+.block-cta[data-style="primary"] .btn-primary {
+  background: var(--club-on-secondary, var(--color-primary));
+  color: var(--club-secondary, var(--color-on-primary));
+}
+
+.block-cta[data-style="primary"] .btn-primary:hover {
+  background: transparent;
   color: inherit;
 }
 
