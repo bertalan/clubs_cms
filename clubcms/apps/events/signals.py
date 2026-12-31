@@ -7,6 +7,7 @@ email for guest registrations.
 """
 
 import logging
+from html import unescape
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -111,9 +112,11 @@ def _title(registration):
     return title.format(event=registration.event.title)
 
 
-def send_guest_email(registration):
+def send_guest_email(registration, paid_amount=None):
     """
     Tell a guest, who has no account, what the status of the registration means.
+
+    With ``paid_amount`` the news is the payment that has just arrived.
     """
     from apps.events.guests import guest_url
 
@@ -127,18 +130,22 @@ def send_guest_email(registration):
                 "registration": registration,
                 "event": registration.event,
                 "registration_url": guest_url(registration, full=True),
+                "paid_amount": paid_amount,
             },
         )
-        text_body = strip_tags(html)
+        text_body = unescape(strip_tags(html))
+        subject = _title(registration)
+        if paid_amount:
+            subject = _("Payment received: {event}").format(event=registration.event.title)
 
         msg = EmailMultiAlternatives(
-            subject=_title(registration),
+            subject=subject,
             body=text_body,
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[registration.email],
         )
         msg.attach_alternative(html, "text/html")
-        msg.send(fail_silently=True)
+        msg.send()
     except Exception:
         logger.exception(
             "Failed to send guest confirmation email for registration %s",

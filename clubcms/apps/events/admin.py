@@ -22,6 +22,7 @@ from wagtail.admin.widgets import BooleanRadioSelect, Button
 
 from apps.events.cancellations import after_change, cancel_registration
 from apps.events.models import EventRegistration
+from apps.events.payment import tell_payment_arrived
 from apps.events.utils import seats_over_the_limit
 
 
@@ -75,6 +76,8 @@ class RegistrationEditView(generic.EditView):
             response = super().form_valid(form)
         after = self.object
         after_change(before, after)
+        if before.payment_status != "paid" == after.payment_status:
+            tell_payment_arrived(after)
         if after.holds_seats and not (before.holds_seats and before.seats >= after.seats):
             self._warn_if_too_many(after.event)
         return response

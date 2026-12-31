@@ -24,10 +24,14 @@ except ImportError:
 
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format, number_format
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import override
 
 from apps.events.models import EventRegistration, LatePayment
+from apps.events.signals import send_guest_email
 from apps.events.utils import events_area_url
+from apps.notifications import services
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +83,7 @@ def record_payment(
             elif not is_online(registration.event):
                 reason = "offline"
             else:
+                transaction.on_commit(lambda: tell_payment_arrived(registration, amount))
                 return
 
         late, created = LatePayment.objects.get_or_create(
@@ -99,6 +104,59 @@ def record_payment(
         except Exception:
             # The payment is safe, and the hourly job tells staff.
             logger.exception("Failed to tell staff about payment %s", late)
+
+
+def tell_payment_arrived(registration, amount=None):
+    """
+    Tell the person that the money is here and the place is sure.
+
+    For a registration that has just become paid, after the commit. It says nothing if
+    that is not true: nothing was paid, there is no place, the event is offline or over.
+    """
+    try:
+        event = registration.event
+        amount = amount or registration.payment_amount
+        if (
+            registration.payment_provider == "free"
+            or amount <= 0
+            or not registration.holds_seats
+            or not is_online(event)
+            or event.original.start_date <= timezone.now()
+            or services.notifications_are_paused()
+        ):
+            return
+        if not registration.user:
+            with override(event.locale.language_code):
+                send_guest_email(registration, paid_amount=amount)
+            return
+
+        def body():
+            text = _(
+                "We have received your payment of {amount} € for {event}. Your place on "
+                "{date} is confirmed."
+            ).format(
+                amount=number_format(amount, decimal_pos=2),
+                event=event.title,
+                date=date_format(
+                    timezone.localtime(event.original.start_date), "DATETIME_FORMAT"
+                ),
+            )
+            if not registration.payment_reference:
+                return text
+            reference = _("Payment reference: {ref}").format(ref=registration.payment_reference)
+            return f"{text} {reference}"
+
+        services.create_notification(
+            notification_type="payment_confirmed",
+            title=lambda: _("Payment received: {event}").format(event=event.title),
+            body=body,
+            url=event.url or "",
+            recipients=[registration.user],
+            channels=["email"],
+            content_object=registration,
+        )
+    except Exception:
+        logger.exception("Failed to announce the payment of registration %s", registration.pk)
 
 
 def tell_staff_about_payment(late):

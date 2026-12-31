@@ -2185,6 +2185,25 @@ msgstr "Eventos Favoritos"
 msgid "Payment to check: {event}"
 msgstr "Pago por comprobar: {event}"
 
+#: apps/events/payment.py:134
+#, python-brace-format
+msgid ""
+"We have received your payment of {amount} € for {event}. Your place on "
+"{date} is confirmed."
+msgstr ""
+"Hemos recibido tu pago de {amount} € para {event}. Tu plaza del {date} está "
+"confirmada."
+
+#: apps/events/payment.py:146
+#, python-brace-format
+msgid "Payment reference: {ref}"
+msgstr "Referencia de pago: {ref}"
+
+#: apps/events/payment.py:151 apps/events/signals.py:138
+#, python-brace-format
+msgid "Payment received: {event}"
+msgstr "Pago recibido: {event}"
+
 #: apps/events/payment.py:109
 #, python-brace-format
 msgid ""
@@ -12660,8 +12679,22 @@ msgstr "Inscripción Confirmada"
 
 #: templates/events/emails/registration_confirmation.html:6
 #: templates/events/emails/registration_confirmation.html:11
+msgid "Payment received"
+msgstr "Pago recibido"
+
+#: templates/events/emails/registration_confirmation.html:6
+#: templates/events/emails/registration_confirmation.html:11
 msgid "Waiting list"
 msgstr "Lista de espera"
+
+#: templates/events/emails/registration_confirmation.html:16
+#, python-format
+msgid ""
+"We have received your payment of <strong>%(amount)s €</strong> for "
+"<strong>%(event_title)s</strong>. Your place on %(date)s is confirmed."
+msgstr ""
+"Hemos recibido tu pago de <strong>%(amount)s €</strong> para "
+"<strong>%(event_title)s</strong>. Tu plaza del %(date)s está confirmada."
 
 #: templates/events/emails/registration_confirmation.html:16
 #, python-format

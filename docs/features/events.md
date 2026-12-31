@@ -137,6 +137,10 @@ online payment that had already started.
   club. A transfer started earlier keeps its reference and its deadline.
 - Until the payment arrives, messages and pages say that the registration is received. They say
   confirmed when there is nothing left to pay.
+- When a registration becomes paid, the person gets one message with the amount and the date,
+  whether the provider or the staff report the payment. Members get it as they chose for the
+  other messages about events, so it can come with the digest. Nothing is sent if the
+  registration is free or has no place, or if the event is offline or has started.
 - A transfer that does not arrive in time cancels nothing. Staff get one notice and decide.
   The people keep their places until then, because the transfer may be on its way. The code
   is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
