@@ -164,12 +164,12 @@ def test_a_load_from_scratch_needs_no_network(fixtures, no_network):
 
 def test_a_new_load_keeps_the_same_photos(fixtures, django_capture_on_commit_callbacks):
     load_both()
-    images, before = list(Image.objects.values()), files()
+    images, before = list(Image.objects.order_by("pk").values()), files()
 
     with django_capture_on_commit_callbacks(execute=True):
         load_both("--flush")
 
-    assert list(Image.objects.values()) == images
+    assert list(Image.objects.order_by("pk").values()) == images
     assert files() == before
 
 
@@ -209,7 +209,7 @@ def test_old_photos_are_replaced_and_uploads_are_not(
 
 @pytest.mark.parametrize("options", [[], ["--primary", "--flush"]], ids=["load", "new load"])
 def test_the_dry_run_says_which_photos_it_would_replace(old_site, options):
-    images, before = list(Image.objects.values()), files()
+    images, before = list(Image.objects.order_by("pk").values()), files()
 
     output = load_demo(*options)
 
@@ -218,7 +218,7 @@ def test_the_dry_run_says_which_photos_it_would_replace(old_site, options):
     listed = set(re.findall(r"^ +replace  (\w+)$", plan, re.M))
     assert listed == {"hero_homepage", "event_pisa", "news_pisa"}
     assert re.search(r"^ +1  wagtailimages\.Image$", output, re.M)  # old_garage
-    assert list(Image.objects.values()) == images
+    assert list(Image.objects.order_by("pk").values()) == images
     assert files() == before
 
 
