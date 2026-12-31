@@ -6,14 +6,8 @@
 {% block title %}{{ helper.get_visible_name }} | {% trans "Mutual Aid" %}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% include "includes/breadcrumbs.html" with subpage=helper.get_visible_name %}
 <div class="helper-detail">
-    <nav class="breadcrumb" aria-label="{% trans 'Breadcrumb' %}">
-        <a href="{% routablepageurl page 'map_view' %}">{% trans "Mutual Aid" %}</a>
-        &rsaquo;
-        <span>{{ helper.get_visible_name }}</span>
-    </nav>
-
     {# Emergency banner — always visible #}
     <div class="helper-detail__emergency" role="alert">
         <h2>{% trans "Need immediate help?" %}</h2>
