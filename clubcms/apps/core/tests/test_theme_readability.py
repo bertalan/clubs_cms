@@ -72,7 +72,7 @@ def test_the_weak_texts_of_a_theme_are_those_known_to_its_manifest(db):
 def test_a_text_counts_once_with_its_lowest_contrast(db):
     velocity = Theme.objects.get(slug="velocity").definition
     light = velocity.tokens["light"] | {"link-hover": "#999999"}
-    weak = replace(velocity, tokens={"light": light})
+    weak = replace(velocity, modes=("light",), tokens={"light": light})
 
     (spot,) = readability.of_theme(weak)
 

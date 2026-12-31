@@ -14,7 +14,7 @@ from apps.core.theming import registry, resolver
 from apps.core.theming.colour import TEXT_MINIMUM, UI_MINIMUM, contrast
 from apps.core.theming.contract import SAMPLE_SCHEMES
 
-from .css_page import WHITE, Page, colours, over, parse, ratio, to_hex
+from .css_page import BLACK, WHITE, Page, colours, over, parse, ratio, to_hex
 
 LEGACY = [
     theme.slug
@@ -1064,6 +1064,18 @@ def tokens_of(page):
     for element in page.soup.select("[data-fill]"):
         for background in page.backgrounds(element):
             yield element, element["data-fill"], to_hex(background)
+
+
+@every_theme
+def test_the_manifest_says_what_automatic_shows(slug):
+    """The page of the themes and the colours of the app come from the manifest."""
+    shown = set()
+    for mode in MODES:
+        page = Page(slug, mode, SAMPLE, automatic=True)
+        (paper,) = page.backgrounds(page.soup.body)
+        shown.add("light" if ratio(paper, BLACK) > ratio(paper, WHITE) else "dark")
+
+    assert set(registry.installed().themes[slug].modes) == shown
 
 
 @every_theme
