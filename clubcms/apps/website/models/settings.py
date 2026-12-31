@@ -175,6 +175,10 @@ class SiteSettings(BaseSiteSetting):
     # -- Contact tab --------------------------------------------------------
     phone = models.CharField(max_length=30, blank=True, verbose_name=_("Phone"))
     email = models.EmailField(blank=True, verbose_name=_("Email"))
+    certified_email = models.EmailField(
+        blank=True, default="", verbose_name=_("Certified email (PEC)"),
+        help_text=_("Shown on the contact page only. Leave empty if the club has none."),
+    )
     address = models.TextField(blank=True, verbose_name=_("Address"))
     hours = models.CharField(
         max_length=255, blank=True, verbose_name=_("Opening hours"),
@@ -536,6 +540,7 @@ class SiteSettings(BaseSiteSetting):
                             "If empty, the contact form is not shown."
                         ),
                     ),
+                    FieldPanel("certified_email"),
                     FieldPanel("address"),
                     FieldPanel("hours"),
                 ],

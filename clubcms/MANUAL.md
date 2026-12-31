@@ -123,7 +123,8 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 - **Favicon**: Browser tab icon
 
 ### Contact Tab
-- Phone, email, address, opening hours
+- Phone, email, certified email, address, opening hours
+- **Certified email (PEC)**: optional, shown on the contact page only
 - **Email** also receives the messages sent from the contact page. Reply to one of these
   emails to answer the visitor.
 - The site keeps a copy of each message for 90 days, then deletes it. The copies are under
