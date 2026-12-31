@@ -229,15 +229,20 @@ def test_migration_covers_old_members_and_the_old_code_still_running():
     before = [("members", "0010_alter_clubuser_address_alter_clubuser_aid_available_and_more")]
     after = [("members", "0011_clubuser_profile_code")]
 
+    # The queued foreign key checks would block an ALTER TABLE; outside a test they
+    # end with the request that saved the row. The switches of the site are saved
+    # before this test begins, the members here below.
+    def end_the_queued_checks():
+        with connection.cursor() as cursor:
+            cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
+    end_the_queued_checks()
     MigrationExecutor(connection).migrate(before)
     executor = MigrationExecutor(connection)
     # The model as the previous version of the code knows it.
     OldUser = executor.loader.project_state(before).apps.get_model("members", "ClubUser")
     OldUser.objects.bulk_create(OldUser(username=f"old{n}") for n in range(50))
-    # The queued foreign key checks would block the ALTER TABLE; outside a test
-    # they end with the request that saved the member.
-    with connection.cursor() as cursor:
-        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    end_the_queued_checks()
     executor.migrate(after)
 
     for n in range(50):
