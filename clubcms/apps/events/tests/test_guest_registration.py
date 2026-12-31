@@ -205,6 +205,45 @@ def test_the_email_has_the_address_of_the_page(
         assert registration.payment_reference in text
 
 
+def email_after_registering(client, capture, event):
+    with capture(execute=True):
+        register(client, event)
+    from django.core import mail
+
+    [email] = mail.outbox
+    return email.subject, [email.body, email.alternatives[0][0]]
+
+
+@pytest.mark.parametrize("transfers", [True, False])
+def test_the_email_confirms_nothing_before_the_payment(
+    client, payment_settings, django_capture_on_commit_callbacks, transfers
+):
+    payment_settings.bank_transfer_enabled = transfers
+    payment_settings.save()
+    event = EventPageFactory(title="Winter ride", base_fee=45)
+
+    subject, texts = email_after_registering(client, django_capture_on_commit_callbacks, event)
+
+    assert subject == "Registration received: Winter ride"
+    for text in texts:
+        assert "Registration received" in text
+        assert "Your place is booked. The club confirms it when the payment arrives." in text
+        assert "confirmed" not in text.lower() and "confirmation" not in text.lower()
+
+
+def test_the_email_confirms_a_registration_with_nothing_to_pay(
+    client, payment_settings, django_capture_on_commit_callbacks
+):
+    event = EventPageFactory(title="Winter ride")
+
+    subject, texts = email_after_registering(client, django_capture_on_commit_callbacks, event)
+
+    assert subject == "Registration confirmed: Winter ride"
+    for text in texts:
+        assert "has been confirmed" in text
+        assert "payment arrives" not in text
+
+
 def test_a_place_that_becomes_free_comes_with_how_to_pay(client, payment_settings, mailoutbox):
     event = EventPageFactory(max_attendees=1, base_fee=45)
     taken = EventRegistrationFactory(event=event)
