@@ -2233,6 +2233,11 @@ msgstr "Liste d'attente : {event}"
 msgid "Registration confirmed: {event}"
 msgstr "Inscription confirmée : {event}"
 
+#: apps/events/signals.py:108
+#, python-brace-format
+msgid "Registration received: {event}"
+msgstr "Inscription reçue : {event}"
+
 #: apps/events/transfers.py:43
 #, python-brace-format
 msgid "Overdue bank transfer: {event}"
@@ -12776,10 +12781,9 @@ msgstr ""
 "Veuillez effectuer le virement bancaire avec la référence <strong>%(ref)s</"
 "strong> avant le %(expires)s."
 
-#: templates/events/emails/registration_confirmation.html:71
-msgid "This is an automatic confirmation email. Please do not reply."
-msgstr ""
-"Ceci est un e-mail de confirmation automatique. Veuillez ne pas répondre."
+#: templates/events/emails/registration_confirmation.html:78
+msgid "This is an automatic email. Please do not reply."
+msgstr "Ceci est un e-mail automatique. Merci de ne pas y répondre."
 
 #: templates/events/my_events.html:15
 #: templates/events/my_events_archive.html:15
@@ -12910,6 +12914,12 @@ msgstr ""
 #: templates/events/guest_registration.html:58
 msgid "To pay, write to the club: it will tell you how."
 msgstr "Pour payer, écrivez au club : il vous dira comment faire."
+
+#: templates/events/payment_choice.html:36
+msgid ""
+"It is too late for a bank transfer: it would not arrive before the event."
+msgstr ""
+"Il est trop tard pour un virement : il n'arriverait pas avant l'événement."
 
 #: templates/events/guest_registration.html:67
 msgid "Back to the event"
