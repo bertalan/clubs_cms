@@ -39,6 +39,9 @@ HERO = """<html><body><main><section class="block-hero-{name}" data-height="{hei
 </div></div></section></main></body></html>"""
 
 
+PARTNERS = '<html><body><main><div class="home-partners__grid"></div></main></body></html>'
+
+
 @pytest.mark.parametrize("sheet", SHEETS)
 def test_no_column_is_wider_than_a_small_phone(sheet):
     too_wide = [
@@ -51,6 +54,16 @@ def test_no_column_is_wider_than_a_small_phone(sheet):
     ]
 
     assert not too_wide
+
+
+@every_theme
+@pytest.mark.parametrize("width", [PHONE, 390, 1024, 1280])
+def test_the_name_of_a_partner_has_room_for_a_long_word(slug, width):
+    """In a fixed number of columns the word is cut, however narrow they become."""
+    page = Page(slug, "light", PARTNERS, width=width)
+    columns = page.property(page.soup.main.div, "grid-template-columns")
+
+    assert re.match(r"repeat\(auto-fi(t|ll), minmax\(", columns)
 
 
 def _where_words_are_cut(blocks, around=""):
