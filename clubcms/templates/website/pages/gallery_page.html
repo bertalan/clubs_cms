@@ -25,7 +25,7 @@
                     <a href="{% pageurl page %}" class="page-gallery__back-link">&laquo; {% trans "Back to albums" %}</a>
                 </nav>
 
-                <h2 class="page-gallery__album-title">{{ album.name }}</h2>
+                <h2 class="page-gallery__album-title">{{ album.name|in_current_language }}</h2>
 
                 {% if photos %}
                 <div class="page-gallery__photos" data-lightbox="gallery" data-preview-label="{% trans 'Image preview' %}" data-close-label="{% trans 'Close' %}">
@@ -61,7 +61,7 @@
                         {% if collection.cover_image %}
                             {% image collection.cover_image fill-400x300 as album_thumb %}
                             <div class="album-card__image">
-                                <img src="{{ album_thumb.url }}" alt="{{ collection.name }}" loading="lazy" width="{{ album_thumb.width }}" height="{{ album_thumb.height }}">
+                                <img src="{{ album_thumb.url }}" alt="" loading="lazy" width="{{ album_thumb.width }}" height="{{ album_thumb.height }}">
                             </div>
                         {% else %}
                             <div class="album-card__image" data-placeholder>
@@ -69,7 +69,7 @@
                             </div>
                         {% endif %}
                         <div class="album-card__content">
-                            <h2 class="album-card__title">{{ collection.name }}</h2>
+                            <h2 class="album-card__title">{{ collection.name|in_current_language }}</h2>
                             <span class="album-card__count">{% blocktrans count count=collection.image_count %}{{ count }} photo{% plural %}{{ count }} photos{% endblocktrans %}</span>
                         </div>
                     </a>

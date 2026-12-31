@@ -68,6 +68,14 @@ def test_the_privacy_page_cites_no_law_and_no_legal_form(data):
 
 
 @pytest.mark.parametrize("data", [data_en.DATA, data_it.DATA], ids=["en", "it"])
+def test_the_club_of_the_demo_has_no_legal_form(data):
+    assert not re.findall(
+        r"\b(?:ASD|APS|SSD|amateur sports|sportiv\w+\s+dilettantistic\w+|dilettantistic\w+)\b",
+        repr(data),
+    )
+
+
+@pytest.mark.parametrize("data", [data_en.DATA, data_it.DATA], ids=["en", "it"])
 def test_the_addresses_of_the_demo_belong_to_nobody(data):
     """A visitor can write to them, and the contact form does it for the visitor."""
     domains = set(re.findall(r"[\w.+-]+@([\w.-]+\w)", repr(data)))

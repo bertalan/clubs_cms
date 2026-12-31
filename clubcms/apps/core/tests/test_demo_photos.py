@@ -7,8 +7,10 @@ from io import StringIO
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from django.conf import settings
 from django.core.management import call_command
+from django.utils import translation
 from PIL import Image as PILImage
 from wagtail.images.models import Image
 from wagtail.images.tests.utils import get_test_image_file_jpeg
@@ -418,16 +420,49 @@ def test_the_gallery_shows_its_albums_in_every_language(fixtures, client, first,
     load_demo("--primary", "--flush", "--apply", lang=first)
     load_demo("--apply", lang=second)
 
-    # A collection has one name: in the main language of the site
+    # A collection has one name and a photo one description: in the main language of the site
     expected = {row["name"]: set(row["photos"]) for row in LANGUAGES[first]["gallery_albums"]}
     assert albums() == expected
-    for page in galleries().values():
+    for language, page in galleries().items():
+        data = LANGUAGES[language]
+        names = {frozenset(row["photos"]): row["name"] for row in data["gallery_albums"]}
+        described = {row["key"]: row["description"] for row in data["images"]}
         response = client.get(page.url)
         assert [album["name"] for album in response.context["albums"]] == sorted(expected)
+        shown = BeautifulSoup(response.content, "html.parser").select(".album-card__title")
+        assert sorted(title.get_text() for title in shown) == sorted(names.values())
         for album in response.context["albums"]:
-            assert html.escape(album["name"]) in response.content.decode()
-            shown = client.get(page.url, {"album": album["id"]}).context["photos"]
-            assert len(shown) == album["image_count"] == len(expected[album["name"]])
+            keys = expected[album["name"]]
+            response = client.get(page.url, {"album": album["id"]})
+            assert len(response.context["photos"]) == album["image_count"] == len(keys)
+            main = BeautifulSoup(response.content, "html.parser").main
+            assert main.h2.get_text() == names[frozenset(keys)]
+            captions = {described[key] for key in keys}
+            assert {img["alt"] for img in main.select("img")} == captions
+            assert {caption.get_text() for caption in main.select("figcaption")} == captions
+            links = main.select("a[data-lightbox-caption]")
+            assert {link["data-lightbox-caption"] for link in links} == captions
+
+
+def test_the_covers_are_described_in_the_language_of_the_page(fixtures, client):
+    load_both()
+
+    for language, data in LANGUAGES.items():
+        described = {row["key"]: row["description"] for row in data["images"]}
+        [page] = AboutPage.objects.filter(locale__language_code=language)
+        main = BeautifulSoup(client.get(page.url).content, "html.parser").main
+        assert main.select_one(".page-about__cover-image")["alt"] == described["hero_about"]
+
+
+def test_the_texts_of_the_photos_fall_back(fixtures):
+    english, italian = (LANGUAGES[code]["gallery_albums"][0]["name"] for code in ("en", "it"))
+
+    with translation.override("de"):  # no demo data in German
+        assert photos.in_current_language(italian) == english
+    with translation.override("it"):
+        assert photos.in_current_language(english) == italian
+        assert photos.in_current_language("Photos of a member") == "Photos of a member"
+        assert photos.in_current_language("") == ""
 
 
 @pytest.mark.parametrize("options", [[], ["--flush"]], ids=["load", "new load"])
@@ -528,7 +563,9 @@ def test_no_page_reads_out_the_technical_title(fixtures, client):
             response = client.get(page.url, {"album": album.pk})
             assert "Demo: " not in response.content.decode()
             for photo in response.context["photos"]:
-                assert f'alt="{html.escape(photo.description)}"' in response.content.decode()
+                with translation.override(page.locale.language_code):
+                    description = photos.in_current_language(photo.description)
+                assert f'alt="{html.escape(description)}"' in response.content.decode()
 
 
 def test_the_photos_of_a_club_keep_their_title_in_an_album(fixtures, client):

@@ -885,7 +885,7 @@ class DemoLoader:
             name="Main Footer",
             description=s.get(
                 "footer_description",
-                "<p>Moto Club Aquile Rosse ASD</p>",
+                "<p>Moto Club Aquile Rosse</p>",
             ),
             copyright_text=s.get("copyright_text", ""),
             phone=s.get("phone", ""),

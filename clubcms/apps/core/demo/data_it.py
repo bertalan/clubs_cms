@@ -224,7 +224,7 @@ DATA = {
             "title": "Moto Club Aquile Rosse annuncia il nuovo calendario eventi",
             "pub_date": "-12",
             "body": (
-                "<p>Il Moto Club Aquile Rosse ASD di Bergamo ha presentato il "
+                "<p>Il Moto Club Aquile Rosse di Bergamo ha presentato il "
                 "calendario ufficiale degli eventi per la nuova stagione, che prevede "
                 "oltre 50 appuntamenti tra raduni, tour, track day e iniziative "
                 "benefiche.</p>"
@@ -280,7 +280,7 @@ DATA = {
     "images": IMAGES,
 
     # The albums of the gallery. The second language uses the ones of the first: a photo
-    # is in one album only, and an album has one name.
+    # is in one album only. The page shows its own name for each: see in_current_language().
     "gallery_albums": [
         {
             "name": "In viaggio",
@@ -944,17 +944,14 @@ DATA = {
             "translation_key": TK["transparency"],
             "title": "Trasparenza",
             "fields": {
-                "intro": (
-                    "<p>In ottemperanza alla normativa sulle associazioni sportive "
-                    "dilettantistiche, pubblichiamo i documenti del club.</p>"
-                ),
+                "intro": "<p>Qui trovi i documenti ufficiali del club.</p>",
                 "body": [_rt(
                     "<h2>Documenti del Club</h2>"
                     "<p>Statuto, bilanci e verbali assembleari sono disponibili "
                     "per la consultazione da parte dei soci e degli enti "
                     "di controllo.</p>"
                     "<h3>Statuto</h3>"
-                    "<p>Lo Statuto del Moto Club Aquile Rosse ASD è stato "
+                    "<p>Lo Statuto del Moto Club Aquile Rosse è stato "
                     "approvato nell\u2019assemblea costitutiva del 15 marzo 1987 "
                     "e aggiornato l\u2019ultima volta il 20 gennaio 2024.</p>"
                     "<h3>Bilanci</h3>"
@@ -1418,7 +1415,7 @@ DATA = {
     "site_settings": {
         "site_name": "Moto Club Aquile Rosse",
         "tagline": "Passione, avventura e fratellanza su due ruote dal 1987",
-        "description": "Sito ufficiale del Moto Club Aquile Rosse ASD di Bergamo. Organizzazione di raduni, tour, track day ed eventi benefici per motociclisti di tutte le marche.",
+        "description": "Sito ufficiale del Moto Club Aquile Rosse di Bergamo. Organizzazione di raduni, tour, track day ed eventi benefici per motociclisti di tutte le marche.",
         "theme": "velocity",
         "phone": "+39 035 123 4567",
         "email": "info@example.com",
@@ -1429,8 +1426,8 @@ DATA = {
         "youtube_url": "https://www.youtube.com/@aquilerossemc",
         "map_default_center": "45.6983,9.6773",
         "map_default_zoom": "12",
-        "footer_description": "<p>Moto Club Aquile Rosse ASD \u2013 Passione, avventura e fratellanza su due ruote dal 1987.</p>",
-        "copyright_text": "\u00a9 Moto Club Aquile Rosse ASD. Tutti i diritti riservati.",
+        "footer_description": "<p>Moto Club Aquile Rosse \u2013 Passione, avventura e fratellanza su due ruote dal 1987.</p>",
+        "copyright_text": "\u00a9 Moto Club Aquile Rosse. Tutti i diritti riservati.",
     },
 
     # ==================================================================

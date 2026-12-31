@@ -221,7 +221,7 @@ DATA = {
         {
             "title": "Moto Club Aquile Rosse announces the new events calendar",
             "pub_date": "-12",
-            "body": "<p>Moto Club Aquile Rosse ASD of Bergamo has presented the official events calendar for the new season, featuring over 50 appointments including rallies, tours, track days and charitable initiatives.</p><p>Press contact: press@example.com</p>",
+            "body": "<p>Moto Club Aquile Rosse of Bergamo has presented the official events calendar for the new season, featuring over 50 appointments including rallies, tours, track days and charitable initiatives.</p><p>Press contact: press@example.com</p>",
             "is_archived": False,
         },
         {
@@ -259,7 +259,7 @@ DATA = {
     "images": IMAGES,
 
     # The albums of the gallery. The second language uses the ones of the first: a photo
-    # is in one album only, and an album has one name.
+    # is in one album only. The page shows its own name for each: see in_current_language().
     "gallery_albums": [
         {
             "name": "On the road",
@@ -701,7 +701,7 @@ DATA = {
             "translation_key": TK["transparency"],
             "title": "Transparency",
             "fields": {
-                "intro": "<p>In compliance with regulations governing amateur sports associations, we publish the club\u2019s official documents.</p>",
+                "intro": "<p>Here are the official documents of the club.</p>",
                 "body": [_rt("<h2>Club Documents</h2><p>The articles of association, financial statements and AGM minutes are available for inspection by members and supervisory bodies.</p><h3>Articles of Association</h3><p>Approved at the founding meeting on 15 March 1987, last updated 20 January 2024.</p><h3>Financial Statements</h3><ul><li>Accounts of the last financial year, approved by the general meeting</li><li>Accounts of the year before, approved by the general meeting</li></ul>")],
             },
         },
@@ -1118,7 +1118,7 @@ DATA = {
     "site_settings": {
         "site_name": "Moto Club Aquile Rosse",
         "tagline": "Passion, adventure and brotherhood on two wheels since 1987",
-        "description": "Official website of Moto Club Aquile Rosse ASD of Bergamo. Rallies, tours, track days and charity events for motorcyclists of all makes.",
+        "description": "Official website of Moto Club Aquile Rosse of Bergamo. Rallies, tours, track days and charity events for motorcyclists of all makes.",
         "theme": "velocity",
         "phone": "+39 035 123 4567",
         "email": "info@example.com",
@@ -1129,8 +1129,8 @@ DATA = {
         "youtube_url": "https://www.youtube.com/@aquilerossemc",
         "map_default_center": "45.6983,9.6773",
         "map_default_zoom": "12",
-        "footer_description": "<p>Moto Club Aquile Rosse ASD \u2013 Passion, adventure and brotherhood on two wheels since 1987.</p>",
-        "copyright_text": "\u00a9 Moto Club Aquile Rosse ASD. All rights reserved.",
+        "footer_description": "<p>Moto Club Aquile Rosse \u2013 Passion, adventure and brotherhood on two wheels since 1987.</p>",
+        "copyright_text": "\u00a9 Moto Club Aquile Rosse. All rights reserved.",
     },
 
     # ==================================================================
