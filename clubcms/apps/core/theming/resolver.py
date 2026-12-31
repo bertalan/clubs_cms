@@ -15,6 +15,7 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 
 from . import models
+from .automatic import DARK, LIGHT, automatic
 from .colour import (
     BLACK,
     UI_MINIMUM,
@@ -64,10 +65,26 @@ class ActiveTheme:
     problem: str = ""
     # Only the person who is trying it sees this theme.
     is_trial: bool = False
+    scheme_name: str = ""
+    # What a device in dark mode shows, if the site follows the device. All the rest here
+    # is then the light version, which is also for what is the same for everybody: the
+    # membership card, the emails and the installed app.
+    dark_version: "ActiveTheme | None" = None
 
     @property
     def label(self) -> str:
         return models.in_language(self.theme.label)
+
+    @property
+    def versions(self) -> list[tuple[str, "ActiveTheme"]]:
+        """What a page can look like, each with the media query that chooses it."""
+        if not self.dark_version:
+            return [("", self)]
+        return [(LIGHT, self), (DARK, self.dark_version)]
+
+    def stylesheet(self, name: str) -> str:
+        """The version of a stylesheet that the pages of this site load."""
+        return automatic(name) if self.dark_version else name
 
     @property
     def mode(self) -> str:
@@ -184,12 +201,29 @@ def for_settings(site_settings, trial="") -> ActiveTheme:
     It does not matter here if the theme is on: that is about who can choose it,
     and must never change the look of a site that already has it.
     """
-    scheme = getattr(site_settings, "color_scheme", None)
-    found = {
-        "site_settings": site_settings,
-        "scheme": scheme.colours() if scheme else {},
-        "is_dark": bool(scheme and scheme.is_dark_mode),
-    }
+    active = _without_scheme(site_settings, trial)
+    if site_settings is None:
+        return active
+    scheme = site_settings.color_scheme
+    if site_settings.appearance != "auto":
+        # The colours of a club are made for one version: that is the one to show.
+        is_dark = scheme.is_dark_mode if scheme else site_settings.appearance == "dark"
+        return _with_scheme(active, scheme, is_dark)
+    schemes = [one for one in (site_settings.color_scheme_dark, scheme) if one]
+    dark = next((one for one in schemes if one.is_dark_mode), None)
+    light = next((one for one in schemes if not one.is_dark_mode), None)
+    return replace(
+        _with_scheme(active, light, False), dark_version=_with_scheme(active, dark, True)
+    )
+
+
+def _with_scheme(active, scheme, is_dark):
+    colours, name = (scheme.colours(), scheme.name) if scheme else ({}, "")
+    return replace(active, scheme=colours, scheme_name=name, is_dark=is_dark)
+
+
+def _without_scheme(site_settings, trial):
+    found = {"site_settings": site_settings, "scheme": {}, "is_dark": False}
     if site_settings is None:
         return ActiveTheme(fallback(), **found)
     slug = site_settings.theme

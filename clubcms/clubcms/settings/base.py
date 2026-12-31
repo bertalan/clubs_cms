@@ -326,6 +326,12 @@ STATICFILES_DIRS = [
     BASE_DIR / "static",
     *(("themes", folder) for folder in THEME_DIRS),
 ]
+STATICFILES_FINDERS = [
+    "django.contrib.staticfiles.finders.FileSystemFinder",
+    "django.contrib.staticfiles.finders.AppDirectoriesFinder",
+    # For the sites that are light or dark like the device of the visitor.
+    "apps.core.theming.automatic.AutomaticStylesheets",
+]
 # In place of a theme that is missing or has errors.
 FALLBACK_THEME = "velocity"
 

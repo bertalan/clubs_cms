@@ -1514,7 +1514,7 @@ a:hover {
 .block-alert[data-type="info"]    { border-color: #3B82F6; }
 .block-alert[data-type="success"] { border-color: #22C55E; }
 .block-alert[data-type="warning"] { border-color: #F59E0B; }
-.block-alert[data-type="error"]   { border-color: var(--color-secondary); }
+.block-alert[data-type="danger"]  { border-color: #C41E3A; }
 
 .block-alert__dismiss {
   margin-left: auto;
@@ -2247,9 +2247,6 @@ html.dark-mode {
   /* Already dark by default — no variable changes needed */
 }
 
-@media (prefers-color-scheme: dark) {
-  html:not(.light-mode) { /* Already dark by default */ }
-}
 
 .site-footer__tricolore,
 .tricolore-ribbon { display: none; }

@@ -1335,7 +1335,7 @@ a:hover {
 .block-alert[data-type="info"]    { background: #F0F4F8; color: #1E3A5F; border-color: #BFCFE0; }
 .block-alert[data-type="success"] { background: #F0F8F0; color: #1A4A1A; border-color: #B8D8B8; }
 .block-alert[data-type="warning"] { background: #FFF8E8; color: #6B4400; border-color: #E8D5A0; }
-.block-alert[data-type="error"]   { background: #FDF0F0; color: #8B1538; border-color: #E0B0B8; }
+.block-alert[data-type="danger"]  { background: #FDF0F0; color: #8B1538; border-color: #E0B0B8; }
 
 .block-alert__dismiss {
   margin-left: auto;
@@ -1963,14 +1963,11 @@ a:hover {
 .dark-mode .block-alert[data-type="info"]    { background: rgba(30, 58, 95, 0.3); color: #A0C4E8; border-color: #3A5F7F; }
 .dark-mode .block-alert[data-type="success"] { background: rgba(26, 74, 26, 0.3); color: #88C488; border-color: #2A5A2A; }
 .dark-mode .block-alert[data-type="warning"] { background: rgba(107, 68, 0, 0.3); color: #E8C888; border-color: #6B5A30; }
-.dark-mode .block-alert[data-type="error"]   { background: rgba(139, 21, 56, 0.3); color: #E8A0B0; border-color: #6B2040; }
+.dark-mode .block-alert[data-type="danger"]  { background: rgba(139, 21, 56, 0.3); color: #E8A0B0; border-color: #6B2040; }
 
 /* ===========================================================================
    Theme Interchangeability Fallbacks
 =========================================================================== */
-@media (prefers-color-scheme: dark) {
-  html:not(.light-mode) { /* theme .dark-mode vars apply */ }
-}
 
 .nav-spacer { display: none; }
 .site-footer__brand { display: block; font-weight: 700; margin-bottom: 0.5rem; }

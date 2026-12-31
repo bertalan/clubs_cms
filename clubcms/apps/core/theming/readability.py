@@ -85,13 +85,19 @@ def _worst(pairs):
     ]
 
 
-def club_warning(site_settings, active) -> str:
-    """One sentence for the message after saving, or empty."""
-    spots = of_club(active)
-    if not spots:
-        return ""
-    return "{} {}.".format(
-        _("The colours “%(colours)s” make some texts hard to read with the theme “%(theme)s”:")
-        % {"colours": site_settings.color_scheme, "theme": active.label},
-        "; ".join(map(str, spots)),
+def by_scheme(active) -> list[tuple[str, list[WeakSpot]]]:
+    """The names of the colour schemes that a site shows, if they have weak spots."""
+    found = [(version.scheme_name, of_club(version)) for _media, version in active.versions]
+    return [(name, spots) for name, spots in found if spots]
+
+
+def club_warning(active) -> str:
+    """One sentence for each colour scheme, for the message after saving, or empty."""
+    return " ".join(
+        "{} {}.".format(
+            _("The colours “%(colours)s” make some texts hard to read with the theme “%(theme)s”:")
+            % {"colours": name, "theme": active.label},
+            "; ".join(map(str, spots)),
+        )
+        for name, spots in by_scheme(active)
     )

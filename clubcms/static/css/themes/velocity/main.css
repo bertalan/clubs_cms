@@ -1415,7 +1415,7 @@ a:hover {
 .block-alert[data-type="info"]    { background: var(--color-info-bg); color: var(--color-info-text); border-left: 4px solid var(--color-info); }
 .block-alert[data-type="success"] { background: var(--color-success-bg); color: var(--color-success-text); border-left: 4px solid var(--color-success); }
 .block-alert[data-type="warning"] { background: var(--color-warning-bg); color: var(--color-warning-text); border-left: 4px solid var(--color-warning); }
-.block-alert[data-type="error"]   { background: var(--color-danger-bg); color: var(--color-danger-text); border-left: 4px solid var(--color-danger-dark); }
+.block-alert[data-type="danger"]  { background: var(--color-danger-bg); color: var(--color-danger-text); border-left: 4px solid var(--color-danger-dark); }
 
 .block-alert__dismiss {
   margin-left: auto;
@@ -2056,7 +2056,7 @@ a:hover {
 .dark-mode .block-alert[data-type="info"]    { background: var(--color-info-bg); color: var(--color-info-text); }
 .dark-mode .block-alert[data-type="success"] { background: var(--color-success-bg); color: var(--color-success-text); }
 .dark-mode .block-alert[data-type="warning"] { background: var(--color-warning-bg); color: var(--color-warning-text); }
-.dark-mode .block-alert[data-type="error"]   { background: var(--color-danger-bg); color: var(--color-danger-text); }
+.dark-mode .block-alert[data-type="danger"]  { background: var(--color-danger-bg); color: var(--color-danger-text); }
 
 .dark-mode .block-divider[data-style="line"]   { border-color: var(--velocity-border); }
 .dark-mode .block-divider[data-style="dashed"] { border-color: var(--velocity-border); }
@@ -2093,9 +2093,6 @@ a:hover {
    Theme Interchangeability Fallbacks
    Ensures selectors from other themes don't break when this theme is active.
 =========================================================================== */
-@media (prefers-color-scheme: dark) {
-  html:not(.light-mode) { /* theme .dark-mode vars apply automatically */ }
-}
 
 .site-footer__brand { display: block; font-weight: 700; margin-bottom: 0.5rem; }
 .site-footer__tricolore,

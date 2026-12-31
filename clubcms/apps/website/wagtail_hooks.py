@@ -5,7 +5,7 @@ Registers the Maintenance admin page under Settings and
 the Newsletter admin group in the sidebar.
 """
 
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
 from django.template.loader import render_to_string
 from django.templatetags.static import static
@@ -214,7 +214,7 @@ def add_theme_problems(request, panels):
 
 
 def _warn_about_colours(request, site_settings):
-    warning = club_warning(site_settings, for_settings(site_settings))
+    warning = club_warning(for_settings(site_settings))
     if warning:
         messages.warning(request, warning)
 
@@ -232,6 +232,8 @@ def warn_about_the_colours_of_a_scheme(request, instance):
     if not isinstance(instance, ColorScheme):
         return
     sites = SiteSettings.objects.select_related("site")
-    for site_settings in sites.filter(color_scheme=instance) or sites:
-        site_settings.color_scheme = instance
+    using = sites.filter(Q(color_scheme=instance) | Q(color_scheme_dark=instance))
+    for site_settings in using or sites:
+        if not using:
+            site_settings.color_scheme = instance
         _warn_about_colours(request, site_settings)

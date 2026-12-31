@@ -14,6 +14,7 @@ import soupsieve
 from bs4 import BeautifulSoup
 from django.conf import settings
 
+from apps.core.theming.automatic import DARK, LIGHT, follow_device
 from apps.core.theming.colour import contrast
 
 CSS = Path(settings.BASE_DIR) / "static" / "css"
@@ -62,15 +63,16 @@ def _on_a_wide_screen(prelude):
     return (width[1] == "min") == (int(width[2]) <= SCREEN_WIDTH)
 
 
-def _style_rules(blocks):
+def _style_rules(blocks, device=None):
+    asked = {"dark": f"@media {DARK}", "light": f"@media {LIGHT}"}
     for prelude, content in blocks:
         if content is None:
             continue
         if not prelude.startswith("@"):
             pairs = (text.partition(":") for text, nested in content if nested is None)
             yield prelude, {name.strip(): value.strip() for name, _, value in pairs}
-        elif _on_a_wide_screen(prelude):
-            yield from _style_rules(content)
+        elif _on_a_wide_screen(prelude) or prelude == asked.get(device):
+            yield from _style_rules(content, device)
 
 
 def split(text):
@@ -90,9 +92,13 @@ def _specificity(selector):
 
 
 @cache
-def _read(sheet):
-    text = re.sub(r"/\*.*?\*/", "", (CSS / sheet).read_text(), flags=re.DOTALL)
-    return list(_style_rules(_blocks(iter(PIECE.findall(text)))))
+def _read(sheet, device=None):
+    """With a device, what the automatic version of the stylesheet says to it."""
+    text = (CSS / sheet).read_text()
+    if device:
+        text = follow_device(text)
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
+    return list(_style_rules(_blocks(iter(PIECE.findall(text))), device))
 
 
 def declared(selector, theme):
@@ -106,11 +112,11 @@ def declared(selector, theme):
 
 
 @cache
-def rules(*sheets):
+def rules(*sheets, device=None):
     """``(order, selector, declarations)``, from the weakest to the strongest."""
     found = []
     for sheet in sheets:
-        for prelude, declarations in _read(sheet):
+        for prelude, declarations in _read(sheet, device):
             for selector in split(prelude):
                 if "::" in selector or ":focus-within" in selector:
                     continue
@@ -199,13 +205,18 @@ def colours(value):
 
 
 class Page:
-    """A page in a theme, in light or dark mode, in one state of its elements."""
+    """
+    A page in a theme, in light or dark mode, in one state of its elements.
 
-    def __init__(self, theme, mode, html, state=None, club=None):
+    An automatic page is the one of a site that follows a device in that mode.
+    """
+
+    def __init__(self, theme, mode, html, state=None, club=None, automatic=False):
         self.theme = theme
         self.club = club or {}
+        self.device = mode if automatic else None
         self.soup = BeautifulSoup(html, "html.parser")
-        if mode == "dark":
+        if mode == "dark" and not automatic:
             self.soup.html["class"] = ["dark-mode"]
         if state:
             for element in self.soup.find_all(True):
@@ -215,7 +226,8 @@ class Page:
     def styles(self):
         """The declarations of each element that win."""
         found = {}
-        sheets = rules("base.css", f"themes/{self.theme}/main.css", "search.css")
+        names = ("base.css", f"themes/{self.theme}/main.css", "search.css")
+        sheets = rules(*names, device=self.device)
         for important in (False, True):
             for _, selector, declarations in sheets:
                 chosen = {

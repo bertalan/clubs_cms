@@ -1,6 +1,7 @@
 {% load static demo_tags i18n theme_tags wagtailcore_tags wagtailimages_tags wagtailsettings_tags %}
+{% page_is_dark as is_dark %}
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE|default:'en' }}" {% if settings.website.SiteSettings.color_scheme.is_dark_mode %}class="dark-mode"{% endif %}>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" {% if is_dark %}class="dark-mode"{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,10 +22,7 @@
     {# Font Awesome 6 (icons) #}
     <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
 
-    {# Base CSS (shared across all themes) #}
-    <link rel="stylesheet" href="{% static 'css/base.css' %}">
-
-    {# Theme and colour scheme of the club #}
+    {# Base CSS (shared across all themes), theme and colour scheme of the club #}
     {% theme_head %}
 
     {# PWA manifest #}

@@ -143,7 +143,7 @@
                 {% endif %}
 
                 {# Card: Contacts #}
-                {% if settings.website.SiteSettings.phone or settings.website.SiteSettings.email %}
+                {% if settings.website.SiteSettings.phone or settings.website.SiteSettings.email or settings.website.SiteSettings.certified_email %}
                 <div class="page-contact__info-card">
                     <h3 class="page-contact__info-card-title">
                         <span class="page-contact__info-card-icon" aria-hidden="true">📞</span>
@@ -160,6 +160,12 @@
                         <li>
                             <span class="page-contact__contact-label">{% trans "Email" %}</span>
                             <a href="mailto:{{ settings.website.SiteSettings.email }}">{{ settings.website.SiteSettings.email }}</a>
+                        </li>
+                        {% endif %}
+                        {% if settings.website.SiteSettings.certified_email %}
+                        <li>
+                            <span class="page-contact__contact-label">{% trans "Certified email (PEC)" %}</span>
+                            <a href="mailto:{{ settings.website.SiteSettings.certified_email }}">{{ settings.website.SiteSettings.certified_email }}</a>
                         </li>
                         {% endif %}
                     </ul>

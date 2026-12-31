@@ -2952,6 +2952,12 @@ input[type="file"] {
   border-color: rgba(255,255,255,0.1);
 }
 
+/* On the first line of the message. */
+.block-alert__icon {
+  flex: none;
+  margin-top: 0.3em;
+}
+
 /* StreamField blocks: add spacing between real block wrappers, not raw rich text
    nodes. Rich text paragraphs/headings keep their own typography rhythm. */
 .page-about__body > :where(section, article, aside, nav, figure, details, div[class]),
@@ -2970,6 +2976,11 @@ input[type="file"] {
 .page-news-detail__body > :where(section, article, aside, nav, figure, details, div[class]):last-child,
 .page-event-detail__body > :where(section, article, aside, nav, figure, details, div[class]):last-child {
   margin-bottom: 0;
+}
+
+/* A certified email is often longer than the box on a phone. */
+.page-contact__contact-list a {
+  overflow-wrap: anywhere;
 }
 
 .page-about__cover,

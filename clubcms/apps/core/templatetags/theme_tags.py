@@ -27,17 +27,25 @@ def _address(name):
 
 @register.inclusion_tag("includes/theme_head.html", takes_context=True)
 def theme_head(context):
-    """The stylesheet and the first fonts of the theme, and the colours of the club."""
+    """The stylesheets, the first fonts of the theme and the colours of the club."""
     active = resolver.for_request(context.get("request"))
     theme = active.theme
     return {
-        "stylesheet": _address(theme.legacy_css),
+        "follows_device": bool(active.dark_version),
+        "base": _address(active.stylesheet("css/base.css")),
+        "stylesheet": _address(active.stylesheet(theme.legacy_css)),
         "fonts": [
             _address(f"themes/{theme.slug}/{name}")
             for name in theme.files.get("preload", [])
         ],
-        "colours": active.scheme_css,
+        "colours": [(media, version.scheme_css) for media, version in active.versions],
     }
+
+
+@register.simple_tag(takes_context=True)
+def page_is_dark(context):
+    """If the server already knows it. An automatic page leaves it to the device."""
+    return resolver.for_request(context.get("request")).is_dark
 
 
 @register.inclusion_tag("includes/theme_menu.html", takes_context=True)
@@ -59,7 +67,7 @@ def theme_menu(context):
             {
                 "slug": theme.slug,
                 "label": theme.label,
-                "stylesheet": _address(theme.definition.legacy_css),
+                "stylesheet": _address(active.stylesheet(theme.definition.legacy_css)),
                 "active": theme.slug == active.theme.slug,
             }
             for theme in Theme.objects.all()

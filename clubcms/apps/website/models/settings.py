@@ -33,6 +33,12 @@ CAPTCHA_PROVIDER_CHOICES = [
     ("hcaptcha", _("hCaptcha")),
 ]
 
+APPEARANCE_CHOICES = [
+    ("light", _("Light")),
+    ("dark", _("Dark")),
+    ("auto", _("Automatic")),
+]
+
 MAP_ROUTING_CHOICES = [
     ("openstreetmap", _("OpenStreetMap")),
     ("google", _("Google Maps")),
@@ -118,6 +124,16 @@ class SiteSettings(BaseSiteSetting):
             "Only the themes that are on are here: see Settings > Themes."
         ),
     )
+    appearance = models.CharField(
+        max_length=5,
+        choices=APPEARANCE_CHOICES,
+        default="light",
+        verbose_name=_("Light or dark"),
+        help_text=_(
+            "“Automatic” follows the phone or the computer of each visitor. With a "
+            "colour scheme, the other two choices follow the “Dark mode” of the scheme."
+        ),
+    )
     color_scheme = models.ForeignKey(
         "website.ColorScheme",
         null=True,
@@ -128,6 +144,18 @@ class SiteSettings(BaseSiteSetting):
         help_text=_(
             "Replaces the theme colours with your own palette. "
             "Leave empty to keep the theme's default colours."
+        ),
+    )
+    color_scheme_dark = models.ForeignKey(
+        "website.ColorScheme",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name=_("Colour scheme of the dark version"),
+        help_text=_(
+            "Only for “Automatic”: the colours for visitors in dark mode. "
+            "Leave empty to keep the dark colours of the theme."
         ),
     )
 
@@ -177,6 +205,10 @@ class SiteSettings(BaseSiteSetting):
     # -- Contact tab --------------------------------------------------------
     phone = models.CharField(max_length=30, blank=True, verbose_name=_("Phone"))
     email = models.EmailField(blank=True, verbose_name=_("Email"))
+    certified_email = models.EmailField(
+        blank=True, default="", verbose_name=_("Certified email (PEC)"),
+        help_text=_("Shown on the contact page only. Leave empty if the club has none."),
+    )
     address = models.TextField(blank=True, verbose_name=_("Address"))
     hours = models.CharField(
         max_length=255, blank=True, verbose_name=_("Opening hours"),
@@ -503,7 +535,9 @@ class SiteSettings(BaseSiteSetting):
             MultiFieldPanel(
                 [
                     FieldPanel("theme"),
+                    FieldPanel("appearance"),
                     FieldPanel("color_scheme"),
+                    FieldPanel("color_scheme_dark"),
                 ],
                 heading=_("Theme"),
             ),
@@ -538,6 +572,7 @@ class SiteSettings(BaseSiteSetting):
                             "If empty, the contact form is not shown."
                         ),
                     ),
+                    FieldPanel("certified_email"),
                     FieldPanel("address"),
                     FieldPanel("hours"),
                 ],
@@ -707,6 +742,15 @@ class SiteSettings(BaseSiteSetting):
     def clean(self):
         super().clean()
         check_typed_colours(self, ("pwa_theme_color", "pwa_background_color"))
+        if self.color_scheme_dark and not self.color_scheme_dark.is_dark_mode:
+            raise ValidationError(
+                {
+                    "color_scheme_dark": _(
+                        "This colour scheme is for a light page. Choose another one, "
+                        "or turn on its “Dark mode”."
+                    )
+                }
+            )
         self._check_captcha_keys()
 
     def _check_captcha_keys(self):
