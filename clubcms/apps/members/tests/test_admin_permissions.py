@@ -110,6 +110,24 @@ def test_change_permission_is_enough(admin_client, member, membership_request):
     assert membership_request.status == "rejected"
 
 
+@pytest.mark.parametrize("card_number", ["CARD-1", None])
+@pytest.mark.parametrize("can_decide", [True, False])
+def test_the_link_to_a_pending_request_is_for_who_can_open_it(
+    admin_client, member, membership_request, card_number, can_decide
+):
+    type(member).objects.filter(pk=member.pk).update(card_number=card_number)
+    permissions = ["change_membershiprequest"] if can_decide else ["view_membershiprequest"]
+    client = admin_client("change_clubuser", *permissions)
+
+    page = client.get(reverse("clubusers:edit", args=[member.pk])).text
+
+    address = reverse("membership_requests:edit", args=[membership_request.pk])
+    assert (address in page) is can_decide
+    assert ("somebody who handles the membership requests" in page) is not can_decide
+    assert "This member has a pending request for" in page
+    assert (client.get(address).status_code == 200) is can_decide
+
+
 def test_buttons_are_only_on_pages_that_need_the_permission(
     admin_client, member, membership_request
 ):
