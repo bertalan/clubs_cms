@@ -1308,7 +1308,7 @@ a:hover {
 .block-alert[data-type="info"]    { border-color: var(--color-accent); }
 .block-alert[data-type="success"] { border-color: #22C55E; }
 .block-alert[data-type="warning"] { border-color: #F59E0B; }
-.block-alert[data-type="error"]   { border-color: #EF4444; }
+.block-alert[data-type="danger"]  { border-color: #EF4444; }
 
 .block-alert__dismiss {
   margin-left: auto;

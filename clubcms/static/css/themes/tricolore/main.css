@@ -1470,7 +1470,7 @@ a:hover {
 .block-alert[data-type="info"]    { background: #EBF5EB; color: #065F46; border-color: var(--tricolore-verde); }
 .block-alert[data-type="success"] { background: #F0FDF4; color: #166534; border-color: #22C55E; }
 .block-alert[data-type="warning"] { background: #FFF8E8; color: #92400E; border-color: var(--tricolore-oro); }
-.block-alert[data-type="error"]   { background: #FDF0F0; color: #991B1B; border-color: var(--tricolore-rosso); }
+.block-alert[data-type="danger"]  { background: #FDF0F0; color: #991B1B; border-color: var(--tricolore-rosso); }
 
 .block-alert__dismiss {
   margin-left: auto;
@@ -2146,7 +2146,7 @@ a:hover {
 .dark-mode .block-alert[data-type="info"]    { background: rgba(8, 129, 62, 0.15); color: #66C488; border-color: var(--tricolore-verde); }
 .dark-mode .block-alert[data-type="success"] { background: rgba(34, 197, 94, 0.15); color: #86EFAC; border-color: #22C55E; }
 .dark-mode .block-alert[data-type="warning"] { background: rgba(201, 162, 39, 0.15); color: #E8C858; border-color: var(--tricolore-oro); }
-.dark-mode .block-alert[data-type="error"]   { background: rgba(206, 43, 55, 0.15); color: #E88898; border-color: var(--tricolore-rosso); }
+.dark-mode .block-alert[data-type="danger"]  { background: rgba(206, 43, 55, 0.15); color: #E88898; border-color: var(--tricolore-rosso); }
 
 /* ===========================================================================
    Theme Interchangeability Fallbacks

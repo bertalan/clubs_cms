@@ -69,7 +69,7 @@ SAMPLE = """
   <div class="block-alert" data-type="info"><p>Bring <a href="#">your card</a>.</p></div>
   <div class="block-alert" data-type="success"><p>Bring <a href="#">your card</a>.</p></div>
   <div class="block-alert" data-type="warning"><p>Bring <a href="#">your card</a>.</p></div>
-  <div class="block-alert" data-type="error"><p>Bring <a href="#">your card</a>.</p></div>
+  <div class="block-alert" data-type="danger"><p>Bring <a href="#">your card</a>.</p></div>
   <section class="block-section" data-bg="primary">
     <h2 class="block-section__title">Garage</h2><p>Every <a href="#">Tuesday</a>.</p>
   </section>
@@ -765,6 +765,33 @@ def test_the_borders_and_the_focus_are_visible_with_the_club_colours(slug, schem
 
     assert faint_borders(fields, f"{CONTROLS}, {CARDS}") == ""
     assert faint_outlines(focus) == ""
+
+
+def alert_lines(page):
+    """The colour of the line of each type of alert. The box may be the same for all."""
+    names = ("border", "border-left", "border-color")
+    return {
+        box["data-type"]: to_hex(colours(page.property(box, *names))[-1])
+        for box in page.soup.select(".block-alert")
+    }
+
+
+@every_theme
+@every_mode
+def test_an_alert_of_danger_has_its_own_colour(slug, mode):
+    lines = alert_lines(Page(slug, mode, SAMPLE))
+
+    assert lines.pop("danger") not in lines.values()
+
+
+@every_theme
+@every_scheme
+def test_an_alert_of_danger_has_its_own_colour_with_the_club_colours(slug, scheme):
+    """A club may have for its brand the yellow of a warning."""
+    mode, colours = scheme
+    lines = alert_lines(Page(slug, mode, SAMPLE, club=club(slug, mode, colours)))
+
+    assert lines.pop("danger") not in lines.values()
 
 
 @every_theme
