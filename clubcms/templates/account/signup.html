@@ -21,6 +21,7 @@
 
         <form method="post" action="{% url 'account_signup' %}" novalidate>
             {% csrf_token %}
+            {% include "includes/form_errors.html" %}
             {% for field in form %}
                 {% include "includes/_form_field.html" with field=field %}
             {% endfor %}

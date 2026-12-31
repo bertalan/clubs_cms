@@ -4512,6 +4512,18 @@ input[type="file"] {
   color: #991B1B;
 }
 
+/* What is wrong in a form, at its top: includes/form_errors.html */
+.form-errors-box a {
+  display: inline-block;
+  min-height: 24px;
+  color: inherit;
+  text-decoration: underline;
+}
+.form-errors-box p + ul,
+.form-errors-box li + li {
+  margin-top: 0.25rem;
+}
+
 /* --- Passenger fields container --- */
 .register-passenger-fields {
   margin-top: 1rem;
@@ -4997,6 +5009,11 @@ input[type="file"] {
   color: var(--color-text-primary, #111);
   font-size: 0.9375rem;
   transition: border-color 0.2s, box-shadow 0.2s;
+}
+.auth-card .form-group input[aria-invalid="true"],
+.auth-card .form-group select[aria-invalid="true"],
+.auth-card .form-group textarea[aria-invalid="true"] {
+  border-color: var(--color-danger-ink);
 }
 .auth-card input:focus,
 .auth-card select:focus,
