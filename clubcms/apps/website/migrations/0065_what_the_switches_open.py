@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('website', '0063_appearance_of_the_dark_sites'),
+        ('website', '0064_appearance_help'),
     ]
 
     operations = [
