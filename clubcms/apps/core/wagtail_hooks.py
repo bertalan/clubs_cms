@@ -180,6 +180,75 @@ def register_reload_demo_log(actions):
             return reload.State(log_entry.data["state"]).label
 
 
+# ── Backups ───────────────────────────────────────────────────────────────
+
+
+class BackupProblemsPanel(Component):
+    """On the home page only while something is wrong, for the administrators only."""
+
+    template_name = "admin/core/backup_problems.html"
+    order = 45
+
+    def get_context_data(self, parent_context):
+        if not parent_context["request"].user.is_superuser:
+            return {}
+        from apps.core.backups import alerts, installation
+        from apps.core.backups.models import BackupSettings
+        from apps.core.backups.problems import Problem
+
+        settings = BackupSettings.load()
+        return {
+            "failing_since": settings.failing_since,
+            "is_overdue": alerts.is_overdue(settings),
+            "is_paused": installation.is_paused(),
+            "out_of_reach": installation.is_out_of_reach() and Problem.OWNER.label,
+        }
+
+
+@hooks.register("construct_homepage_panels")
+def add_backup_problems(request, panels):
+    panels.append(BackupProblemsPanel())
+
+
+@hooks.register("register_admin_urls")
+def register_backups_urls():
+    from apps.core import views_backups as views
+
+    return [
+        path("backups/", views.BackupsView.as_view(), name="backups"),
+        path("backups/start/", views.StartBackupView.as_view(), name="backups_start"),
+        path("backups/real-site/", views.EndPauseView.as_view(), name="backups_end_pause"),
+        path(
+            "backups/old/<str:name>/delete/", views.DeleteFormerView.as_view(),
+            name="backups_delete_former",
+        ),
+        path("backups/key/", views.NewKeyView.as_view(), name="backups_new_key"),
+        path("backups/key/confirm/", views.ConfirmKeyView.as_view(), name="backups_confirm_key"),
+    ]
+
+
+@hooks.register("register_settings_menu_item")
+def register_backups_menu_item():
+    return AdminOnlyMenuItem(
+        _("Backups"), reverse("backups"), name="backups", icon_name="download", order=9000
+    )
+
+
+@hooks.register("register_log_actions")
+def register_backups_log(actions):
+    actions.register_action(
+        "backups.recovery_key", _("Change the recovery key"), _("New recovery key of the backups")
+    )
+    actions.register_action(
+        "backups.end_pause", _("Start the backups again after a restore"),
+        _("The backups can start again after a restore"),
+    )
+    actions.register_action(
+        "backups.delete_former", _("Delete old backups on the server"),
+        _("Old backups on the server deleted"),
+    )
+
+
 # ── Icon picker (Font Awesome 6) ──────────────────────────────────────────
 
 @hooks.register("insert_global_admin_css")

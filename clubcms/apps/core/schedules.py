@@ -96,6 +96,8 @@ JOBS = {
     "send-scheduled-newsletters": Job(
         "apps.website.services_newsletter.send_scheduled_newsletters", minutes=5
     ),
+    # Every night: the job reads the settings and decides if a copy or a check is due.
+    "site-backup": Job("apps.core.backups.jobs.nightly", at=time(2)),
     "cleanup-notifications": Job(
         "apps.notifications.tasks.cleanup_old_notifications", at=time(3)
     ),

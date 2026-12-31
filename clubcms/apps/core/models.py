@@ -26,6 +26,7 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Locale, Page
 
+from apps.core.backups.models import BackupRun, BackupSettings  # noqa: F401
 from apps.core.page_access import visible_pages
 from apps.core.theming.models import Theme  # noqa: F401
 from apps.core.translation_privacy import RestrictionCopy  # noqa: F401

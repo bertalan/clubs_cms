@@ -14,7 +14,7 @@ from django.core.management import call_command
 from django.urls import reverse
 from django_q.models import Schedule
 
-from apps.core import vulnerabilities
+from apps.core import administrators, vulnerabilities
 from apps.core.models import LibraryVulnerability
 from apps.core.schedules import JOBS, sync_schedules
 from apps.factories import ClubUserFactory
@@ -248,7 +248,7 @@ def test_an_email_that_does_not_leave_is_sent_the_week_after(
         raise OSError("secret-host refused")
 
     with monkeypatch.context() as patch:
-        patch.setattr(vulnerabilities, "send_mail", refuse)
+        patch.setattr(administrators, "send_mail", refuse)
         check()
     assert stored()  # the notice in the admin is there
     assert "OSError" in caplog.text

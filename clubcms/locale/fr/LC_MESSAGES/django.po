@@ -10046,6 +10046,1077 @@ msgstr "Rien : le site est vide."
 msgid "Delete everything and reload the demo"
 msgstr "Tout supprimer et recharger la démo"
 
+#: apps/core/backups/alerts.py:82
+#, python-format
+msgid "The last good copy is of %(moment)s."
+msgstr "La dernière bonne copie date du %(moment)s."
+
+#: apps/core/backups/alerts.py:84 templates/core/admin/backups_status.html:29
+msgid "There is no good copy in the place that you chose."
+msgstr "Il n'y a aucune bonne copie à l'endroit que vous avez choisi."
+
+#: apps/core/backups/alerts.py:86
+msgid "The site could not make or check its backup copy."
+msgstr "Le site n'a pas pu faire ou vérifier sa copie de sauvegarde."
+
+#: apps/core/backups/alerts.py:90
+msgid ""
+"If automatic copies are on, the site tries again every night. You get one "
+"email now and one when the copies work again."
+msgstr ""
+"Si les copies automatiques sont activées, le site réessaie chaque nuit. Vous"
+" recevez un e-mail maintenant et un autre quand les copies fonctionnent de "
+"nouveau."
+
+#: apps/core/backups/alerts.py:93 apps/core/backups/alerts.py:101
+msgid "The page of the backups:"
+msgstr "La page des sauvegardes :"
+
+#: apps/core/backups/alerts.py:95
+msgid "The backup of the site failed"
+msgstr "La sauvegarde du site a échoué"
+
+#: apps/core/backups/alerts.py:100
+msgid "The site has made a new backup copy and checked it."
+msgstr "Le site a fait une nouvelle copie de sauvegarde et l'a vérifiée."
+
+#: apps/core/backups/alerts.py:103
+msgid "The backup of the site works again"
+msgstr "La sauvegarde du site fonctionne de nouveau"
+
+#: apps/core/backups/forms.py:67
+msgid ""
+"Write only the address of the service, for example https://s3.example.com"
+msgstr ""
+"Écrivez seulement l'adresse du service, par exemple https://s3.example.com"
+
+#: apps/core/backups/forms.py:71
+msgid "The address must begin with https://"
+msgstr "L'adresse doit commencer par https://"
+
+#: apps/core/backups/forms.py:82
+msgid "Use only small letters, digits and hyphens."
+msgstr ""
+"Utilisez uniquement des lettres minuscules, des chiffres et des tirets."
+
+#: apps/core/backups/forms.py:88
+msgid ""
+"This is not the name of a bucket. It has no spaces, accents or slashes."
+msgstr ""
+"Ce n'est pas le nom d'un bucket. Il ne contient ni espaces, ni accents, ni "
+"barres obliques."
+
+#: apps/core/backups/forms.py:94
+msgid "Use only letters without accents, digits, hyphens and slashes."
+msgstr ""
+"Utilisez uniquement des lettres sans accent, des chiffres, des tirets et des"
+" barres obliques."
+
+#: apps/core/backups/forms.py:98
+msgid "The key ID has no spaces."
+msgstr "L'identifiant de la clé ne contient pas d'espaces."
+
+#: apps/core/backups/forms.py:109
+msgid "First create the recovery key, below, and confirm that you have it."
+msgstr ""
+"Créez d'abord la clé de récupération, ci-dessous, et confirmez que vous "
+"l'avez."
+
+#: apps/core/backups/forms.py:114
+msgid "The site can no longer read the recovery key. Create a new one, below."
+msgstr ""
+"Le site ne peut plus lire la clé de récupération. Créez-en une nouvelle, ci-"
+"dessous."
+
+#: apps/core/backups/forms.py:123
+msgid "Write the name of the bucket."
+msgstr "Écrivez le nom du bucket."
+
+#: apps/core/backups/forms.py:124
+msgid "Write the key ID."
+msgstr "Écrivez l'identifiant de la clé."
+
+#: apps/core/backups/forms.py:126
+msgid "For Amazon S3 the region is needed."
+msgstr "Pour Amazon S3, la région est nécessaire."
+
+#: apps/core/backups/forms.py:130
+msgid "Type the secret key."
+msgstr "Saisissez la clé secrète."
+
+#: apps/core/backups/forms.py:147
+msgid "The last eight characters of the key"
+msgstr "Les huit derniers caractères de la clé"
+
+#: apps/core/backups/forms.py:148
+msgid ""
+"Copy them from the paper, or from where you keep the key. Hyphens do not "
+"count."
+msgstr ""
+"Copiez-les depuis le papier, ou depuis l'endroit où vous gardez la clé. Les "
+"tirets ne comptent pas."
+
+#: apps/core/backups/forms.py:165
+msgid "The key does not end like this. Check the paper."
+msgstr "La clé ne se termine pas ainsi. Vérifiez sur le papier."
+
+#: apps/core/backups/models.py:16 templates/core/admin/backups_history.html:35
+msgid "This server"
+msgstr "Ce serveur"
+
+#: apps/core/backups/models.py:17
+msgid "Cloud storage: Amazon S3 or a compatible service"
+msgstr "Stockage cloud : Amazon S3 ou un service compatible"
+
+#: apps/core/backups/models.py:24
+msgid "Never"
+msgstr "Jamais"
+
+#: apps/core/backups/models.py:25
+msgid "Every day"
+msgstr "Chaque jour"
+
+#: apps/core/backups/models.py:26
+msgid "Every week"
+msgstr "Chaque semaine"
+
+#: apps/core/backups/models.py:27
+msgid "Every month"
+msgstr "Chaque mois"
+
+#: apps/core/backups/models.py:30
+msgid "Where the copies go"
+msgstr "Où vont les copies"
+
+#: apps/core/backups/models.py:33
+msgid "How often"
+msgstr "À quelle fréquence"
+
+#: apps/core/backups/models.py:34
+msgid ""
+"The copy starts at night, at 2:00. If it fails, it tries again the next "
+"night."
+msgstr ""
+"La copie démarre la nuit, à 2 h 00. En cas d'échec, elle est retentée la "
+"nuit suivante."
+
+#: apps/core/backups/models.py:37
+msgid "Copies to keep"
+msgstr "Copies à conserver"
+
+#: apps/core/backups/models.py:40
+msgid ""
+"From 2 to 60. The oldest ones are deleted, but only after a new copy has "
+"been made and checked."
+msgstr ""
+"De 2 à 60. Les plus anciennes sont supprimées, mais seulement après qu'une "
+"nouvelle copie a été faite et vérifiée."
+
+#: apps/core/backups/models.py:46
+msgid "Address of the service"
+msgstr "Adresse du service"
+
+#: apps/core/backups/models.py:48
+msgid ""
+"It begins with https:// and your service gives it to you. Leave it empty for"
+" Amazon S3."
+msgstr ""
+"Elle commence par https:// et c'est votre service qui vous la donne. "
+"Laissez-la vide pour Amazon S3."
+
+#: apps/core/backups/models.py:53 templates/core/admin/backup_key.html:27
+msgid "Region"
+msgstr "Région"
+
+#: apps/core/backups/models.py:54
+msgid "The place of the bucket, as the service writes it. Example: eu-south-1"
+msgstr "Le lieu du bucket, tel que le service l'écrit. Exemple : eu-south-1"
+
+#: apps/core/backups/models.py:57 templates/core/admin/backup_key.html:28
+msgid "Bucket"
+msgstr "Bucket"
+
+#: apps/core/backups/models.py:58
+msgid "Make one only for these copies, and make sure that it is not public."
+msgstr ""
+"Créez-en un uniquement pour ces copies et vérifiez qu'il n'est pas public."
+
+#: apps/core/backups/models.py:61 templates/core/admin/backup_key.html:29
+msgid "Folder in the bucket"
+msgstr "Dossier dans le bucket"
+
+#: apps/core/backups/models.py:62
+msgid "Optional. Use it if the bucket also holds other things."
+msgstr "Facultatif. Utile si le bucket contient aussi autre chose."
+
+#: apps/core/backups/models.py:65
+msgid "Key ID"
+msgstr "Identifiant de la clé"
+
+#: apps/core/backups/models.py:66
+msgid "Some services call it access key. It is not the secret one."
+msgstr ""
+"Certains services l'appellent clé d'accès. Ce n'est pas la clé secrète."
+
+#: apps/core/backups/models.py:69
+msgid "Secret key"
+msgstr "Clé secrète"
+
+#: apps/core/backups/models.py:71
+msgid ""
+"The service shows it once, when you create the key. The site keeps it "
+"encrypted and never shows it again."
+msgstr ""
+"Le service la montre une seule fois, quand vous créez la clé. Le site la "
+"conserve chiffrée et ne la montre plus jamais."
+
+#: apps/core/backups/models.py:91 apps/core/backups/models.py:92
+#: apps/core/backups/models.py:96
+msgid "Backup settings"
+msgstr "Paramètres des sauvegardes"
+
+#: apps/core/backups/models.py:108
+msgid "At work"
+msgstr "En cours"
+
+#: apps/core/backups/models.py:109
+msgid "Finished"
+msgstr "Terminée"
+
+#: apps/core/backups/models.py:113
+msgid "Saving the database"
+msgstr "Enregistrement de la base de données"
+
+#: apps/core/backups/models.py:114
+msgid "Saving the images, the documents and the private files"
+msgstr "Enregistrement des images, des documents et des fichiers privés"
+
+#: apps/core/backups/models.py:115
+msgid "Checking the copy"
+msgstr "Vérification de la copie"
+
+#: apps/core/backups/models.py:151
+msgid "Backup"
+msgstr "Sauvegarde"
+
+#: apps/core/backups/models.py:152 apps/core/views_backups.py:38
+#: apps/core/views_backups.py:149 apps/core/wagtail_hooks.py:226
+msgid "Backups"
+msgstr "Sauvegardes"
+
+#: apps/core/backups/problems.py:9
+msgid "There is not enough free space on the disk of the server."
+msgstr "Il n'y a pas assez d'espace libre sur le disque du serveur."
+
+#: apps/core/backups/problems.py:10
+msgid "The database could not be saved."
+msgstr "La base de données n'a pas pu être enregistrée."
+
+#: apps/core/backups/problems.py:11
+msgid "Some files of the site could not be read."
+msgstr "Certains fichiers du site n'ont pas pu être lus."
+
+#: apps/core/backups/problems.py:13
+msgid ""
+"The folder of the images and the documents is empty, but the last copy has "
+"files in it. Check that its disk is connected."
+msgstr ""
+"Le dossier des images et des documents est vide, mais la dernière copie "
+"contient des fichiers. Vérifiez que son disque est connecté."
+
+#: apps/core/backups/problems.py:17
+msgid ""
+"The site cannot read the keys saved on this page, because the SECRET_KEY of "
+"the server has changed. Type the secret key again and create a new recovery "
+"key."
+msgstr ""
+"Le site ne peut pas lire les clés enregistrées sur cette page, car la "
+"SECRET_KEY du serveur a changé. Saisissez de nouveau la clé secrète et créez"
+" une nouvelle clé de récupération."
+
+#: apps/core/backups/problems.py:20
+msgid "The settings of the cloud storage are not complete."
+msgstr "Les paramètres du stockage cloud sont incomplets."
+
+#: apps/core/backups/problems.py:22
+msgid ""
+"The copy took too long and was stopped. The files already sent stay there, "
+"so the next copy goes on from that point."
+msgstr ""
+"La copie a pris trop de temps et a été arrêtée. Les fichiers déjà envoyés "
+"restent sur place, la prochaine copie reprend donc à partir de là."
+
+#: apps/core/backups/problems.py:25
+msgid "The work was interrupted, for example by a restart of the server."
+msgstr ""
+"Le travail a été interrompu, par exemple par un redémarrage du serveur."
+
+#: apps/core/backups/problems.py:27
+msgid ""
+"The background worker did not start within an hour, so no copy was made. "
+"Check that it is running, then try again."
+msgstr ""
+"Le worker en arrière-plan n'a pas commencé dans l'heure, aucune copie n'a "
+"donc été faite. Vérifiez qu'il est en marche, puis réessayez."
+
+#: apps/core/backups/problems.py:30
+msgid "Something unexpected happened."
+msgstr "Il s'est produit quelque chose d'inattendu."
+
+#: apps/core/backups/problems.py:33
+msgid "The service did not answer."
+msgstr "Le service n'a pas répondu."
+
+#: apps/core/backups/problems.py:34
+msgid "The service does not accept the key ID or the secret key."
+msgstr "Le service n'accepte pas l'identifiant de la clé ou la clé secrète."
+
+#: apps/core/backups/problems.py:36
+msgid ""
+"The key does not have all the permissions: it must list, read, write and "
+"delete the files of the bucket."
+msgstr ""
+"La clé n'a pas toutes les autorisations : elle doit pouvoir lister, lire, "
+"écrire et supprimer les fichiers du bucket."
+
+#: apps/core/backups/problems.py:39
+msgid "The service has no bucket with this name."
+msgstr "Le service n'a aucun bucket portant ce nom."
+
+#: apps/core/backups/problems.py:40
+msgid "The bucket is in another region."
+msgstr "Le bucket se trouve dans une autre région."
+
+#: apps/core/backups/problems.py:41
+msgid "The clock of this server is wrong, so the service refuses it."
+msgstr "L'horloge de ce serveur est fausse, le service le refuse donc."
+
+#: apps/core/backups/problems.py:42
+msgid "The storage has no more space."
+msgstr "Le stockage n'a plus d'espace."
+
+#: apps/core/backups/problems.py:43
+msgid "The service gave an answer that the site does not understand."
+msgstr "Le service a donné une réponse que le site ne comprend pas."
+
+#: apps/core/backups/problems.py:46
+msgid "A part of the copy is missing."
+msgstr "Une partie de la copie manque."
+
+#: apps/core/backups/problems.py:47
+msgid ""
+"A part of the copy is damaged, or the recovery key is not the right one."
+msgstr ""
+"Une partie de la copie est endommagée, ou la clé de récupération n'est pas "
+"la bonne."
+
+#: apps/core/backups/problems.py:48
+msgid "A newer version of the site made this copy."
+msgstr "Cette copie a été faite par une version plus récente du site."
+
+#: apps/core/views_backups.py:57
+msgid "The settings are saved."
+msgstr "Les paramètres sont enregistrés."
+
+#: apps/core/views_backups.py:61
+msgid ""
+"The copies already made stay where they are. The list below says where."
+msgstr ""
+"Les copies déjà faites restent où elles sont. La liste ci-dessous indique "
+"où."
+
+#: apps/core/views_backups.py:76
+msgid "The test did not work."
+msgstr "Le test a échoué."
+
+#: apps/core/views_backups.py:78
+#, python-format
+msgid "The service says: %(region)s."
+msgstr "Le service dit : %(region)s."
+
+#: apps/core/views_backups.py:83
+msgid ""
+"The test worked: the site can write, list, read and delete files there."
+msgstr ""
+"Le test a réussi : le site peut y écrire, lister, lire et supprimer des "
+"fichiers."
+
+#: apps/core/views_backups.py:134
+msgid "A copy is already waiting or at work."
+msgstr "Une copie est déjà en attente ou en cours."
+
+#: apps/core/views_backups.py:143 templates/core/admin/backups.html:60
+msgid "Recovery key"
+msgstr "Clé de récupération"
+
+#: apps/core/views_backups.py:173
+msgid "Confirm the recovery key"
+msgstr "Confirmer la clé de récupération"
+
+#: apps/core/views_backups.py:181
+msgid "There is no new recovery key to confirm."
+msgstr "Il n'y a pas de nouvelle clé de récupération à confirmer."
+
+#: apps/core/views_backups.py:199
+msgid "The recovery key is confirmed."
+msgstr "La clé de récupération est confirmée."
+
+#: apps/core/views_backups.py:201
+msgid "Keep the earlier one too: it opens the copies made until now."
+msgstr ""
+"Gardez aussi la précédente : elle ouvre les copies faites jusqu'à présent."
+
+#: apps/core/views_backups.py:203
+msgid "Now you can choose the cloud storage."
+msgstr "Vous pouvez maintenant choisir le stockage cloud."
+
+#: apps/core/wagtail_hooks.py:233
+msgid "Change the recovery key"
+msgstr "Changer la clé de récupération"
+
+#: apps/core/wagtail_hooks.py:233
+msgid "New recovery key of the backups"
+msgstr "Nouvelle clé de récupération des sauvegardes"
+
+#: templates/admin/core/backup_problems.html:5
+msgid "The backups of the site need you"
+msgstr "Les sauvegardes du site ont besoin de vous"
+
+#: templates/admin/core/backup_problems.html:9
+#, python-format
+msgid "No copy has worked since %(moment)s."
+msgstr "Aucune copie n'a réussi depuis le %(moment)s."
+
+#: templates/admin/core/backup_problems.html:13
+msgid "The last good copy is older than it should be."
+msgstr "La dernière bonne copie est plus ancienne qu'elle ne devrait."
+
+#: templates/admin/core/backup_problems.html:15
+msgid "Open the page of the backups"
+msgstr "Ouvrir la page des sauvegardes"
+
+#: templates/core/admin/backup_key.html:14
+msgid "This is the only time that you see this key."
+msgstr "C'est la seule fois que vous voyez cette clé."
+
+#: templates/core/admin/backup_key.html:15
+msgid ""
+"Print this page, or write the key on paper, and keep it away from the "
+"server: at home, or with the papers of the club. Without it nobody can open "
+"the copies in the cloud."
+msgstr ""
+"Imprimez cette page, ou écrivez la clé sur papier, et gardez-la loin du "
+"serveur : chez vous, ou avec les papiers du club. Sans elle, personne ne "
+"peut ouvrir les copies dans le cloud."
+
+#: templates/core/admin/backup_key.html:19
+msgid "Recovery key of the site"
+msgstr "Clé de récupération du site"
+
+#: templates/core/admin/backup_key.html:22
+msgid "Site"
+msgstr "Site"
+
+#: templates/core/admin/backup_key.html:23
+msgid "Made on"
+msgstr "Créée le"
+
+#: templates/core/admin/backup_key.html:24
+msgid "Name of the key"
+msgstr "Nom de la clé"
+
+#: templates/core/admin/backup_key.html:26
+msgid "Service"
+msgstr "Service"
+
+#: templates/core/admin/backup_key.html:32
+msgid ""
+"To bring the site back you also need the account of the cloud service, "
+"because its secret key is not on this page. The steps are in "
+"docs/backups.md, in the code of the site."
+msgstr ""
+"Pour rétablir le site, il vous faut aussi le compte du service cloud, car sa"
+" clé secrète n'est pas sur cette page. Les étapes sont dans docs/backups.md,"
+" dans le code du site."
+
+#: templates/core/admin/backup_key.html:35
+msgid "Print this page"
+msgstr "Imprimer cette page"
+
+#: templates/core/admin/backup_key.html:38
+msgid "Do you have it?"
+msgstr "L'avez-vous ?"
+
+#: templates/core/admin/backup_key.html:39
+msgid "The key comes into use only after this step."
+msgstr "La clé n'est utilisée qu'après cette étape."
+
+#: templates/core/admin/backup_key.html:43
+#: templates/core/admin/backup_key_confirm.html:27
+msgid "I have the key in a safe place"
+msgstr "J'ai la clé en lieu sûr"
+
+#: templates/core/admin/backup_key_confirm.html:15
+msgid "The key is not confirmed."
+msgstr "La clé n'est pas confirmée."
+
+#: templates/core/admin/backup_key_confirm.html:22
+msgid ""
+"The site does not show the key again. If you do not have it, go back to the "
+"page of the backups and create another one."
+msgstr ""
+"Le site ne montre pas la clé une seconde fois. Si vous ne l'avez pas, "
+"retournez à la page des sauvegardes et créez-en une autre."
+
+#: templates/core/admin/backup_key_confirm.html:28
+msgid "Back to the backups"
+msgstr "Retour aux sauvegardes"
+
+#: templates/core/admin/backups.html:16
+msgid "The settings were not saved."
+msgstr "Les paramètres n'ont pas été enregistrés."
+
+#: templates/core/admin/backups.html:24
+msgid "How things are"
+msgstr "Où en sont les copies"
+
+#: templates/core/admin/backups.html:33
+msgid "Make a copy now"
+msgstr "Faire une copie maintenant"
+
+#: templates/core/admin/backups.html:40
+msgid "Where and when"
+msgstr "Où et quand"
+
+#: templates/core/admin/backups.html:45
+msgid "Cloud storage (S3)"
+msgstr "Stockage cloud (S3)"
+
+#: templates/core/admin/backups.html:46
+msgid ""
+"Many services work like Amazon S3, for example Backblaze B2, Cloudflare R2, "
+"Wasabi, Scaleway and Hetzner. Fill in this part only if you use one of them."
+" Everything is encrypted before it leaves the server."
+msgstr ""
+"Beaucoup de services fonctionnent comme Amazon S3, par exemple Backblaze B2,"
+" Cloudflare R2, Wasabi, Scaleway et Hetzner. Remplissez cette partie "
+"seulement si vous utilisez l'un d'eux. Tout est chiffré avant de quitter le "
+"serveur."
+
+#: templates/core/admin/backups.html:48
+msgid ""
+"Before you choose the cloud storage above, <a href=\"#backups-key\">create "
+"the recovery key</a>."
+msgstr ""
+"Avant de choisir le stockage cloud ci-dessus, <a href=\"#backups-key\">créez"
+" la clé de récupération</a>."
+
+#: templates/core/admin/backups.html:54
+msgid "Save and test the connection"
+msgstr "Enregistrer et tester la connexion"
+
+#: templates/core/admin/backups.html:61
+msgid ""
+"The copies in the cloud are encrypted, and only this key opens them. If the "
+"server is lost and you do not have the key, the copies are useless: nobody "
+"can open them for you, not even the service."
+msgstr ""
+"Les copies dans le cloud sont chiffrées, et seule cette clé les ouvre. Si le"
+" serveur est perdu et que vous n'avez pas la clé, les copies ne servent à "
+"rien : personne ne peut les ouvrir pour vous, pas même le service."
+
+#: templates/core/admin/backups.html:65
+msgid "A new key waits for your confirmation."
+msgstr "Une nouvelle clé attend votre confirmation."
+
+#: templates/core/admin/backups.html:66
+msgid ""
+"It is not in use yet. If you did not write it down, create another one."
+msgstr ""
+"Elle n'est pas encore utilisée. Si vous ne l'avez pas notée, créez-en une "
+"autre."
+
+#: templates/core/admin/backups.html:67
+msgid "Confirm that you have it"
+msgstr "Confirmer que vous l'avez"
+
+#: templates/core/admin/backups.html:71
+#, python-format
+msgid ""
+"The key <code>%(key_name)s</code> is in use since %(day)s. This is only its "
+"name, which is also on the page that you printed."
+msgstr ""
+"La clé <code>%(key_name)s</code> est utilisée depuis le %(day)s. Ce n'est "
+"que son nom, qui figure aussi sur la page que vous avez imprimée."
+
+#: templates/core/admin/backups.html:74
+msgid ""
+"If somebody may have seen the key, replace it. The copies already made still"
+" need the old key, so keep both until the old copies are gone."
+msgstr ""
+"Si quelqu'un a pu voir la clé, remplacez-la. Les copies déjà faites ont "
+"encore besoin de l'ancienne, gardez donc les deux tant que les anciennes "
+"copies existent."
+
+#: templates/core/admin/backups.html:76
+msgid "There is no key yet. You need it only for the copies in the cloud."
+msgstr ""
+"Il n'y a pas encore de clé. Vous n'en avez besoin que pour les copies dans "
+"le cloud."
+
+#: templates/core/admin/backups.html:80
+msgid "Replace the recovery key"
+msgstr "Remplacer la clé de récupération"
+
+#: templates/core/admin/backups.html:80
+msgid "Create the recovery key"
+msgstr "Créer la clé de récupération"
+
+#: templates/core/admin/backups.html:87
+msgid "To bring the site back"
+msgstr "Pour rétablir le site"
+
+#: templates/core/admin/backups.html:88
+msgid ""
+"A restore replaces the whole site, so it is not on this page: the person who"
+" runs the server does it with a command, also on a new and empty server. The"
+" guide is docs/backups.md, in the code of the site."
+msgstr ""
+"Une restauration remplace tout le site, elle ne se fait donc pas depuis "
+"cette page : la personne qui gère le serveur la lance avec une commande, y "
+"compris sur un serveur neuf et vide. Le guide est docs/backups.md, dans le "
+"code du site."
+
+#: templates/core/admin/backups_history.html:3
+msgid "Last copies"
+msgstr "Dernières copies"
+
+#: templates/core/admin/backups_history.html:13
+msgid "Where"
+msgstr "Où"
+
+#: templates/core/admin/backups_history.html:14
+msgid "Last check"
+msgstr "Dernière vérification"
+
+#: templates/core/admin/backups_history.html:22
+#, python-format
+msgid "by hand, %(name)s"
+msgstr "à la main, %(name)s"
+
+#: templates/core/admin/backups_history.html:22
+msgid "by hand"
+msgstr "à la main"
+
+#: templates/core/admin/backups_history.html:22
+msgctxt "backup"
+msgid "automatic"
+msgstr "automatique"
+
+#: templates/core/admin/backups_history.html:27
+#, python-format
+msgid "Good, deleted on %(day)s because newer ones are there"
+msgstr "Bonne, supprimée le %(day)s car il y en a de plus récentes"
+
+#: templates/core/admin/backups_history.html:28
+msgid "Damaged"
+msgstr "Endommagée"
+
+#: templates/core/admin/backups_history.html:29
+msgctxt "backup"
+msgid "Good"
+msgstr "Bonne"
+
+#: templates/core/admin/backups_history.html:29
+msgid "The old copies could not be deleted."
+msgstr "Les anciennes copies n'ont pas pu être supprimées."
+
+#: templates/core/admin/backups_history.html:33
+#, python-format
+msgid "%(sent)s new"
+msgstr "%(sent)s nouveaux"
+
+#: templates/core/admin/backups_history.html:33
+msgctxt "size"
+msgid "none"
+msgstr "aucune"
+
+#: templates/core/admin/backups_history.html:35
+#, python-format
+msgid "key %(name)s"
+msgstr "clé %(name)s"
+
+#: templates/core/admin/backups_history.html:36
+msgctxt "check"
+msgid "never"
+msgstr "jamais"
+
+#: templates/core/admin/backups_history.html:43
+msgid "No copy yet."
+msgstr "Aucune copie pour le moment."
+
+#: templates/core/admin/backups_history.html:45
+msgid ""
+"Every new copy is read again as soon as it is made. Then, once a week, the "
+"site reads one of the copies again and tells you if it finds a problem."
+msgstr ""
+"Chaque nouvelle copie est relue dès qu'elle est faite. Ensuite, une fois par"
+" semaine, le site relit l'une des copies et vous prévient s'il trouve un "
+"problème."
+
+#: templates/core/admin/backups_status.html:5
+msgid "A copy is at work:"
+msgstr "Une copie est en cours :"
+
+#: templates/core/admin/backups_status.html:6
+msgid ""
+"The first copy can take hours, the next ones send only what is new. You can "
+"close this page."
+msgstr ""
+"La première copie peut prendre des heures, les suivantes n'envoient que ce "
+"qui est nouveau. Vous pouvez fermer cette page."
+
+#: templates/core/admin/backups_status.html:12
+msgid "The last copy did not work."
+msgstr "La dernière copie a échoué."
+
+#: templates/core/admin/backups_status.html:21
+#, python-format
+msgid "Last good copy: %(moment)s, %(size)s."
+msgstr "Dernière bonne copie : %(moment)s, %(size)s."
+
+#: templates/core/admin/backups_status.html:24
+msgid ""
+"It is older than it should be: the automatic copies have missed their time."
+msgstr ""
+"Elle est plus ancienne qu'elle ne devrait : les copies automatiques n'ont "
+"pas eu lieu à temps."
+
+#: templates/core/admin/backups_status.html:30
+msgid "The automatic copies have missed their time."
+msgstr "Les copies automatiques n'ont pas eu lieu à temps."
+
+#: templates/core/admin/backups_status.html:43
+msgid ""
+"The automatic copies are off. Choose how often, below, to turn them on."
+msgstr ""
+"Les copies automatiques sont désactivées. Pour les activer, choisissez ci-"
+"dessous à quelle fréquence."
+
+#: templates/core/admin/backups_status.html:50
+msgid "The background worker is not running."
+msgstr "Le worker en arrière-plan n'est pas en marche."
+
+#: templates/core/admin/backups_status.html:51
+msgid ""
+"Without it no copy starts, and the site sends no notifications. Ask the "
+"person who runs the server to start it."
+msgstr ""
+"Sans lui, aucune copie ne démarre et le site n'envoie pas de notifications. "
+"Demandez à la personne qui gère le serveur de le démarrer."
+
+#: templates/core/admin/backups_status.html:58
+msgid ""
+"The site can no longer read a key saved on this page, because the SECRET_KEY"
+" of the server has changed. Type the secret key again, or create a new "
+"recovery key."
+msgstr ""
+"Le site ne peut plus lire une clé enregistrée sur cette page, car la "
+"SECRET_KEY du serveur a changé. Saisissez de nouveau la clé secrète, ou "
+"créez une nouvelle clé de récupération."
+
+#: templates/core/admin/backups_status.html:65
+msgid ""
+"The copies are on this same server: if it breaks, or somebody deletes it, "
+"they are lost with the site."
+msgstr ""
+"Les copies sont sur ce même serveur : s'il tombe en panne, ou si quelqu'un "
+"l'efface, elles sont perdues avec le site."
+
+#: templates/core/admin/backups_status.html:66
+msgid ""
+"They help only after a mistake. For a real backup choose the cloud storage."
+msgstr ""
+"Elles ne servent qu'après une erreur. Pour une vraie sauvegarde, choisissez "
+"le stockage cloud."
+
+#: templates/core/admin/backups_status.html:67
+#, python-format
+msgid "Free space on the disk: %(space)s."
+msgstr "Espace libre sur le disque : %(space)s."
+
+#: apps/core/backups/forms.py:148
+msgid "This is the real site, not a test"
+msgstr "C'est le vrai site, pas un essai"
+
+#: apps/core/backups/forms.py:150
+msgid "Tick the box if this is the real site. If it is not, go back."
+msgstr "Cochez la case si c'est le vrai site. Sinon, revenez en arrière."
+
+#: apps/core/views_backups.py:150
+msgid ""
+"This site comes from a copy: it makes no copies until you say that it is the"
+" real one."
+msgstr ""
+"Ce site vient d'une copie : il ne fait pas de copies tant que vous ne dites "
+"pas que c'est le vrai."
+
+#: apps/core/views_backups.py:161
+msgid "Is this the real site?"
+msgstr "Est-ce le vrai site ?"
+
+#: apps/core/views_backups.py:185
+msgid "The site can make copies again."
+msgstr "Le site peut de nouveau faire des copies."
+
+#: apps/core/wagtail_hooks.py:237
+msgid "Start the backups again after a restore"
+msgstr "Relancer les sauvegardes après une restauration"
+
+#: apps/core/wagtail_hooks.py:238
+msgid "The backups can start again after a restore"
+msgstr "Les sauvegardes peuvent reprendre après une restauration"
+
+#: templates/admin/core/backup_problems.html:7
+#: templates/core/admin/backups_status.html:21
+msgid "This site comes from a copy, so it makes no copies for now."
+msgstr ""
+"Ce site vient d'une copie, il ne fait donc pas de copies pour le moment."
+
+#: templates/core/admin/backup_end_pause.html:15
+msgid "The copies are still stopped."
+msgstr "Les copies sont toujours arrêtées."
+
+#: templates/core/admin/backup_end_pause.html:24
+msgid "Only the real site should make copies."
+msgstr "Seul le vrai site doit faire des copies."
+
+#: templates/core/admin/backup_end_pause.html:25
+msgid ""
+"This site was put in place from a copy, so it can be a test. It makes no "
+"copies until you answer."
+msgstr ""
+"Ce site a été rétabli à partir d'une copie, c'est donc peut-être un essai. "
+"Tant que vous n'avez pas répondu, il ne fait pas de copies."
+
+#: templates/core/admin/backup_end_pause.html:26
+msgid "If this is a test, or if you are not sure, do nothing and go back."
+msgstr ""
+"Si c'est un essai, ou si vous avez un doute, ne faites rien et revenez en "
+"arrière."
+
+#: templates/core/admin/backup_end_pause.html:29
+msgid "What happens when the copies start again"
+msgstr "Ce qui se passe quand les copies reprennent"
+
+#: templates/core/admin/backup_end_pause.html:32
+msgid ""
+"The automatic copies stay off, because the settings say so. Choose how often"
+" on the page of the backups."
+msgstr ""
+"Les copies automatiques restent désactivées, comme le prévoient les "
+"paramètres. Choisissez la fréquence sur la page des sauvegardes."
+
+#: templates/core/admin/backup_end_pause.html:34
+msgid "The site makes copies by itself, as the settings say."
+msgstr "Le site fait des copies tout seul, selon les paramètres."
+
+#: templates/core/admin/backup_end_pause.html:39
+msgid ""
+"Nothing changes for the copies that this server made before the restore: "
+"when there are new ones, the site deletes the oldest."
+msgstr ""
+"Rien ne change pour les copies que ce serveur a faites avant la restauration"
+" : quand il y en a de nouvelles, le site supprime les plus anciennes."
+
+#: templates/core/admin/backup_end_pause.html:42
+msgid ""
+"The copies that the site made on another server stay where they are. This "
+"server never deletes them, also when they are old. They hold personal data, "
+"so delete them yourself when there are enough new ones."
+msgstr ""
+"Les copies que le site a faites sur un autre serveur restent où elles sont. "
+"Ce serveur ne les supprime jamais, même quand elles sont anciennes. Elles "
+"contiennent des données personnelles : supprimez-les vous-même quand il y en"
+" a assez de nouvelles."
+
+#: templates/core/admin/backup_end_pause.html:44
+msgid "They are in:"
+msgstr "Elles sont dans :"
+
+#: templates/core/admin/backup_end_pause.html:48
+msgid ""
+"If the earlier server still works, turn it off: only one can be the real "
+"site."
+msgstr ""
+"Si l'ancien serveur fonctionne encore, éteignez-le : il n'y a qu'un seul "
+"vrai site."
+
+#: templates/core/admin/backup_end_pause.html:55
+msgid "Start the copies again"
+msgstr "Relancer les copies"
+
+#: templates/core/admin/backups_status.html:22
+msgid "Only the real site should make them. If this is a test, leave it so."
+msgstr "Seul le vrai site doit en faire. Si c'est un essai, ne changez rien."
+
+#: templates/core/admin/backups_status.html:23
+msgid "This is the real site: start the copies again"
+msgstr "C'est le vrai site : relancer les copies"
+
+#: apps/core/backups/problems.py:31
+msgid ""
+"The site cannot open or change one of its own folders on the server. Usually"
+" a command typed as root made it, so it belongs to root. The person who runs"
+" the server can give it back to the site: see docs/backups.md."
+msgstr ""
+"Le site ne peut pas ouvrir ou modifier un de ses propres dossiers sur le "
+"serveur. En général, une commande lancée en tant que root l'a créé, et il "
+"appartient donc à root. La personne qui gère le serveur peut le rendre au "
+"site : voir docs/backups.md."
+
+#: apps/core/views_backups.py:226
+msgid "Delete old copies"
+msgstr "Supprimer les anciennes copies"
+
+#: apps/core/views_backups.py:258
+msgid "The old copies are deleted."
+msgstr "Les anciennes copies ont été supprimées."
+
+#: apps/core/wagtail_hooks.py:247
+msgid "Delete old backups on the server"
+msgstr "Supprimer les anciennes sauvegardes du serveur"
+
+#: apps/core/wagtail_hooks.py:248
+msgid "Old backups on the server deleted"
+msgstr "Anciennes sauvegardes du serveur supprimées"
+
+#: templates/core/admin/backup_delete_former.html:14
+msgid "Nobody can bring these copies back."
+msgstr "Personne ne pourra récupérer ces copies."
+
+#: templates/core/admin/backup_delete_former.html:15
+msgid ""
+"They go away from the disk of this server. The copies that the site makes "
+"now stay, and so do the ones in the cloud."
+msgstr ""
+"Elles disparaissent du disque de ce serveur. Les copies que le site fait "
+"maintenant restent, tout comme celles du cloud."
+
+#: templates/core/admin/backup_delete_former.html:17
+msgid ""
+"The site has no good copy with its present address yet. Make one first, or "
+"keep these."
+msgstr ""
+"Le site n'a pas encore de bonne copie avec son adresse actuelle. Faites-en "
+"d'abord une, ou gardez celles-ci."
+
+#: templates/core/admin/backup_delete_former.html:23
+msgid ""
+"If another site on this server uses the same folder, these can be its "
+"copies. In that case do not delete them."
+msgstr ""
+"Si un autre site de ce serveur utilise le même dossier, ces copies peuvent "
+"être les siennes. Dans ce cas, ne les supprimez pas."
+
+#: templates/core/admin/backup_delete_former.html:28
+#: templates/core/admin/backups.html:97
+msgid "Delete these copies"
+msgstr "Supprimer ces copies"
+
+#: templates/core/admin/backup_end_pause.html:49
+msgid ""
+"On this server there are also old copies, made with another address or "
+"another database. They stay too: the page of the backups lists them, and you"
+" can delete them there."
+msgstr ""
+"Sur ce serveur, il y a aussi d'anciennes copies, faites avec une autre "
+"adresse ou une autre base de données. Elles restent aussi : la page des "
+"sauvegardes en donne la liste, et vous pouvez les y supprimer."
+
+#: templates/core/admin/backup_former_item.html:1
+#, python-format
+msgid "%(number)s copy of %(day)s, %(size)s, in the folder"
+msgid_plural ""
+"%(number)s copies, the last one of %(day)s, %(size)s, in the folder"
+msgstr[0] "%(number)s copie du %(day)s, %(size)s, dans le dossier"
+msgstr[1] ""
+"%(number)s copies, la dernière du %(day)s, %(size)s, dans le dossier"
+
+#: templates/core/admin/backup_former_item.html:5
+#, python-format
+msgid ""
+"Parts of a copy that did not finish, of %(day)s, %(size)s, in the folder"
+msgstr "Parties d'une copie inachevée, du %(day)s, %(size)s, dans le dossier"
+
+#: templates/core/admin/backups.html:88
+msgid "Old copies on this server"
+msgstr "Anciennes copies sur ce serveur"
+
+#: templates/core/admin/backups.html:89
+msgid ""
+"The site made them when it had another address or another database, so it "
+"does not delete them by itself. They hold personal data and are not "
+"encrypted. Delete them when there are enough new ones."
+msgstr ""
+"Le site les a faites quand il avait une autre adresse ou une autre base de "
+"données, et ne les supprime donc pas de lui-même. Elles contiennent des "
+"données personnelles et ne sont pas chiffrées. Supprimez-les quand il y en a"
+" assez de nouvelles."
+
+#: templates/core/admin/backups.html:95
+msgid ""
+"One of them is the site as it was before the restore, so they stay until the"
+" copies start again."
+msgstr ""
+"L'une d'elles est le site tel qu'il était avant la restauration. Elles "
+"restent donc jusqu'à ce que les copies reprennent."
+
+#: templates/core/admin/backups_history.html:27
+#, python-format
+msgid "Good, deleted on %(day)s"
+msgstr "Bonne, supprimée le %(day)s"
+
+#: templates/core/admin/backups_history.html:36
+msgid "Another server or an earlier address"
+msgstr "Un autre serveur ou une adresse précédente"
+
+#: templates/core/admin/backups_history.html:36
+msgid "made by another server or with an earlier address"
+msgstr "faite par un autre serveur ou avec une adresse précédente"
+
+#: templates/core/admin/backups_status.html:21
+msgid "The site makes no copies for now."
+msgstr "Pour l'instant, le site ne fait pas de copies."
+
+#: templates/core/admin/backups_status.html:82
+#, python-format
+msgid ""
+"%(number)s copy is in another place, or was made with an earlier key, with "
+"an earlier address or by another server."
+msgid_plural ""
+"%(number)s copies are in another place, or were made with an earlier key, "
+"with an earlier address or by another server."
+msgstr[0] ""
+"%(number)s copie se trouve ailleurs, ou a été faite avec une clé ou une "
+"adresse précédente, ou par un autre serveur."
+msgstr[1] ""
+"%(number)s copies se trouvent ailleurs, ou ont été faites avec une clé ou "
+"une adresse précédente, ou par un autre serveur."
+
+#: templates/core/admin/backups_status.html:87
+#, python-format
+msgid ""
+"When there are %(keep)s good copies in the cloud, the site deletes the ones "
+"on the server and the ones of an earlier key. It never touches the ones in "
+"another bucket, with an earlier address or of another server: delete those "
+"yourself at the service."
+msgstr ""
+"Quand il y a %(keep)s bonnes copies dans le cloud, le site supprime celles "
+"du serveur et celles d'une clé précédente. Il ne touche jamais à celles d'un"
+" autre bucket, d'une adresse précédente ou d'un autre serveur : supprimez-"
+"les vous-même auprès du service."
+
 #: templates/core/admin/themes.html:13
 msgid "Theme in use"
 msgstr "Thème utilisé"

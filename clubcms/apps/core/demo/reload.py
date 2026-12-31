@@ -16,7 +16,6 @@ import os
 import shutil
 import subprocess
 import tempfile
-from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from io import StringIO
@@ -27,7 +26,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.color import no_style
-from django.db import DatabaseError, connection, models, transaction
+from django.db import connection, models, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django_q.models import OrmQ
@@ -36,6 +35,7 @@ from wagtail.log_actions import log
 from wagtail.models import ModelLogEntry, Page, Site
 
 from apps.core.demo.loader import DemoLoader
+from apps.core.locks import RELOAD_RUN, RELOAD_START, if_free, is_locked, one_at_a_time
 from apps.members.models import ClubUser
 
 logger = logging.getLogger(__name__)
@@ -48,10 +48,6 @@ MAX_WAIT = timedelta(hours=1)
 PHOTO_SECONDS = 5 * 60
 JOB_SECONDS = 30 * 60
 KEPT_BACKUPS = 3
-
-# PostgreSQL advisory locks. Any numbers that nothing else in the database uses.
-START_LOCK = 7204101
-RUN_LOCK = 7204102
 
 
 class State(models.TextChoices):
@@ -114,20 +110,8 @@ def _status(note, **data):
     return Status(State(data["state"]), note.timestamp, data)
 
 
-def _is_locked(lock):
-    """Whether another process holds the lock."""
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory'"
-            " AND database = (SELECT oid FROM pg_database WHERE datname = current_database())"
-            " AND classid = 0 AND objid = %s AND granted AND pid <> pg_backend_pid())",
-            [lock],
-        )
-        return cursor.fetchone()[0]
-
-
 def _is_alive(note):
-    if _is_locked(RUN_LOCK):
+    if is_locked(RELOAD_RUN):
         return True
     # A slow job leaves the queue before its end, but then it holds the lock.
     return note.data["state"] == State.QUEUED and any(
@@ -149,43 +133,14 @@ def last_reload():
     return None
 
 
-@contextmanager
-def _starting():
-    """One start at a time: the others wait here, then see the note of the first."""
-    with transaction.atomic(), connection.cursor() as cursor:
-        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [START_LOCK])
-        yield
-
-
-@contextmanager
-def _running():
-    """
-    Whether this process may work: False while another one does.
-
-    PostgreSQL gives the lock back also when the process is killed.
-    """
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_try_advisory_lock(%s)", [RUN_LOCK])
-        mine = cursor.fetchone()[0]
-    try:
-        yield mine
-    finally:
-        if mine:
-            try:
-                with connection.cursor() as cursor:
-                    cursor.execute("SELECT pg_advisory_unlock(%s)", [RUN_LOCK])
-            except DatabaseError:
-                connection.close()
-
-
 # ── Starting ───────────────────────────────────────────────────────────────
 
 
 def start(user):
     """Queue a reload for the worker. Raises ``AlreadyRunning``."""
-    with _starting():
+    with one_at_a_time(RELOAD_START):
         last = last_reload()
-        if _is_locked(RUN_LOCK) or (last and last.is_active):
+        if is_locked(RELOAD_RUN) or (last and last.is_active):
             raise AlreadyRunning
         run_id = str(uuid4())
         job = async_task(
@@ -206,14 +161,14 @@ def run(run_id):
     backup still has the job in the queue. So a request works only once, and the note
     that it began is written before the backup.
     """
-    with _running() as mine:
+    with if_free(RELOAD_RUN) as mine:
         if not mine or not _claim(run_id):
             return "nothing to do"
         return _reload(run_id, StringIO(), no_style())
 
 
 def _claim(run_id):
-    with _starting():
+    with one_at_a_time(RELOAD_START):
         note = _last_note()
         if note is None or str(note.uuid) != run_id or note.data["state"] != State.QUEUED:
             return False
@@ -232,8 +187,8 @@ def _claim(run_id):
 def run_now(stdout, style):
     """The same work in this process, for the command. Raises ``AlreadyRunning``."""
     run_id = str(uuid4())
-    with _running() as mine:
-        with _starting():
+    with if_free(RELOAD_RUN) as mine:
+        with one_at_a_time(RELOAD_START):
             last = last_reload()
             if not mine or (last and last.is_active):
                 raise AlreadyRunning

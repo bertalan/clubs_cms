@@ -145,6 +145,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Pages with a publication or expiry date | every 5 minutes |
 | Newsletters with a date, and the rest of those being sent | every 5 minutes |
 | Notice to staff about the bank transfers that did not arrive in time, and about payments that nobody could be told about before | every hour |
+| [Backup of the site](backups.md), if one is due, or the weekly check of an earlier one | every day at 02:00 |
 | Reminders of memberships that expire in 30 or 7 days | every day at 06:00 |
 | Daily digest of the notifications | every day at 07:00 |
 | Weekly digest of the notifications | Monday at 07:00 |
@@ -220,7 +221,8 @@ Staff type these keys in the admin, and the database holds them encrypted:
 
 - the secret keys and the webhook secrets of Stripe, and the secrets of PayPal;
 - the secret key of the CAPTCHA and the key of the maps;
-- the access secrets of the [partner clubs](features/federation.md), in both directions.
+- the access secrets of the [partner clubs](features/federation.md), in both directions;
+- the secret key of the cloud storage and the recovery key of the [backups](backups.md).
 
 They open only with the `SECRET_KEY` in `.env`. Somebody who has a copy of the database and also `.env` can read them, so keep the two copies in different places.
 
@@ -231,10 +233,10 @@ The admin does not show a saved key again. It says that one is there and, if it 
 ### When `SECRET_KEY` changes
 
 1. In `.env`, write the new value in `SECRET_KEY` and the earlier one in `SECRET_KEY_FALLBACKS`. Restart the site and the worker.
-2. In the admin, open the payment settings, the site settings and every partner club, and save each page as it is. A save encrypts the keys with the new value.
+2. In the admin, open the payment settings, the site settings, the backups and every partner club, and save each page as it is. A save encrypts the keys with the new value.
 3. The secrets of [two-step verification](#secrets) are not written again. Before you remove the earlier value, ask who uses an app to set it up again.
 
-Without the earlier value the site cannot read the keys. It works as if nobody had typed them: Stripe and PayPal are not offered, the public forms use only the protections of the site, and the exchange with the partner clubs stops. The page of each key says that you have to type it again, and the log names the field. If the CAPTCHA is on, the site settings cannot be saved until you type its key or choose `Honeypot`. The unreadable keys stay in the database, and they work again if you put the earlier value in `SECRET_KEY_FALLBACKS`.
+Without the earlier value the site cannot read the keys. It works as if nobody had typed them: Stripe and PayPal are not offered, the public forms use only the protections of the site, the exchange with the partner clubs stops, and no copy goes to the cloud. The page of each key says that you have to type it again, and the log names the field. If the CAPTCHA is on, the site settings cannot be saved until you type its key or choose `Honeypot`. The unreadable keys stay in the database, and they work again if you put the earlier value in `SECRET_KEY_FALLBACKS`.
 
 ### Once, after the update that encrypts the keys
 
@@ -282,6 +284,19 @@ The copy does not have the image files. The demo photos stay on the site during 
 
 ## Backup and restore
 
+| Copy | What it has | When to use it |
+|---|---|---|
+| [Backups of the site](backups.md), in the admin under Settings > Backups | Database, media and private files | Always. Send them to a cloud storage: they bring back the whole site, also on a new server |
+| `deploy/backup.sh` | Database | Before an update: `deploy.sh` calls it. Also if the worker cannot run |
+| The monthly script in `clubcms/deploy/` | Database | On a server without Docker that already has it. It does not need the site to work |
+| The copy of a [demo reload](#demo-site) | Database | Only to undo that reload |
+
+The first one starts by itself: after the update that brings it, the site makes a copy every week on its own disk, which needs the space of the media once more. To change that, open the page. It needs `pg_dump`, `pg_restore` and `psql` of the version of the PostgreSQL server or a newer one. They are in the Docker image; without Docker they must be in the `PATH` of the worker.
+
+A restore of the first one is in [its guide](backups.md#restore). The rest of this section is about the scripts.
+
+### The scripts
+
 [`deploy/backup.sh`](../clubcms/deploy/backup.sh) saves the database of the Docker installation in `backups/`, checks that the copy is complete and deletes copies older than 30 days. The deploy script calls it too. For a copy every night, add this line to cron:
 
 ```text
@@ -306,8 +321,11 @@ Save the files of the Docker installation with:
 ```bash
 mkdir -p backups
 (umask 077; docker compose -f docker-compose.prod.yml exec -T web \
-    tar czf - media private_media > backups/files_$(date +%Y%m%d).tar.gz)
+    tar czf - --exclude=private_media/backups media private_media \
+    > backups/files_$(date +%Y%m%d).tar.gz)
 ```
+
+The folder left out holds the [backups of the site](backups.md) on this server and the copies made before a demo reload, each one a whole database.
 
 `backup.sh` does not delete these archives. To restore, use the same version of the code as the backup or a newer one. This replaces the current database, so make a copy of it first:
 
@@ -321,7 +339,7 @@ docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml exec -T -u app web tar xzf - < backups/files_DATE.tar.gz
 ```
 
-Try a restore on another machine from time to time.
+Try a restore on another machine from time to time. A test restored with these commands also has the settings of the [backups](backups.md) of the real site, and starts to make copies by itself, in a [folder of its own](backups.md#more-than-one-server). Start only `web` at first, set the copies to "Never" under Settings > Backups, then start the worker.
 
 ## Web server
 
@@ -387,6 +405,7 @@ Without options the script asks once, prints the answer and sends nothing. The e
 | `rebuild_references_index` | Rebuild the list of where images and documents are used |
 | `restrict_translations`, `clean_photo_uploads`, `remove_card_files` | [Once, after the update to Django 6.1.4](#once-after-the-update-to-django-614) |
 | `fixtree` | Repair the page tree |
+| `backups list`, `backups check`, `backups restore` | [Copies of the site](backups.md#restore): list them, check one, restore one |
 | `build_demo_db`, `load_demo` | Demo content, never on a real site: see [INSTALL.md](../INSTALL.md#demo-content) |
 | `reload_demo` | Put a [demo site](#demo-site) back as new |
 | `reset_two_step_verification` | Let in a person [who has lost the phone and the recovery codes](#when-somebody-cannot-get-in) |

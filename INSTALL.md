@@ -134,7 +134,7 @@ Production needs Docker Compose: Apple `container` cannot read compose files.
 
 ## Production without Docker
 
-ClubCMS also runs on a server with Python 3.12, PostgreSQL 16, gettext and a web server such as nginx. The steps are the same as above, with these differences:
+ClubCMS also runs on a server with Python 3.12, PostgreSQL 16 with its client programs, gettext and a web server such as nginx. The steps are the same as above, with these differences:
 
 1. Create a virtual environment and run `pip install -r requirements.lock`.
 2. Set the variables of `.env.prod.example` in the environment of every process, with `DJANGO_SETTINGS_MODULE=clubcms.settings.prod`.
@@ -146,6 +146,6 @@ ClubCMS also runs on a server with Python 3.12, PostgreSQL 16, gettext and a web
 
 ## After the installation
 
-- Set up backups: [docs/operations.md](docs/operations.md#backup-and-restore).
+- Set up the backups: [docs/backups.md](docs/backups.md). Until then the site makes a copy every week on its own disk, which is lost with the server.
 - Know that every Monday the site sends the names and the versions of its libraries to `api.osv.dev`, a public database, and writes to the superusers if one has a known vulnerability. The first email can arrive in the first week. How it works and how to turn it off: [docs/operations.md](docs/operations.md#known-vulnerabilities).
 - Read how to update a site: [docs/operations.md](docs/operations.md#update-a-site).

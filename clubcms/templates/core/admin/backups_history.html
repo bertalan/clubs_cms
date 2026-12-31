@@ -1,0 +1,47 @@
+{% load i18n wagtailadmin_tags %}
+<section aria-labelledby="backups-history">
+    <h2 id="backups-history">{% trans "Last copies" %}</h2>
+    {% if runs %}
+    {# The table scrolls by itself on a phone, also with the keyboard. #}
+    <div class="backups__table" role="region" aria-labelledby="backups-history" tabindex="0">
+        <table class="listing">
+            <thead>
+                <tr>
+                    <th scope="col">{% trans "Date" %}</th>
+                    <th scope="col">{% trans "Result" %}</th>
+                    <th scope="col">{% trans "Size" %}</th>
+                    <th scope="col">{% trans "Where" %}</th>
+                    <th scope="col">{% trans "Last check" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for run in runs %}
+                <tr>
+                    <th scope="row" class="w-font-normal">
+                        {{ run.created_at|date:"SHORT_DATETIME_FORMAT" }}<br>
+                        <small>{% if run.by_hand %}{% if run.user %}{% blocktrans trimmed with name=run.user.get_username %}by hand, {{ name }}{% endblocktrans %}{% else %}{% trans "by hand" %}{% endif %}{% else %}{% trans "automatic" context "backup" %}{% endif %}</small>
+                    </th>
+                    <td>
+                        {% if run.is_active %}{% icon name="history" %} {{ run.get_state_display }}
+                        {% elif run.state == "failed" %}{% icon name="warning" %} <strong>{% trans "Not completed" %}</strong><br>{{ run.problem_text }}
+                        {% elif run.deleted_at and run.installation != this_installation %}{% icon name="bin" %} {% blocktrans trimmed with day=run.deleted_at|date:"SHORT_DATE_FORMAT" %}Good, deleted on {{ day }}{% endblocktrans %}
+                        {% elif run.deleted_at %}{% icon name="bin" %} {% blocktrans trimmed with day=run.deleted_at|date:"SHORT_DATE_FORMAT" %}Good, deleted on {{ day }} because newer ones are there{% endblocktrans %}
+                        {% elif run.check_problem %}{% icon name="warning" %} <strong>{% trans "Damaged" %}</strong><br>{{ run.check_problem_text }}
+                        {% else %}{% icon name="success" %} {% trans "Good" context "backup" %}{% if run.problem %}<br>{% trans "The old copies could not be deleted." %} {{ run.problem_text }}{% endif %}{% endif %}
+                    </td>
+                    <td>
+                        {% if run.size is not None %}{{ run.size|filesizeformat }}<br>
+                        <small>{% blocktrans trimmed with sent=run.sent|filesizeformat %}{{ sent }} new{% endblocktrans %}</small>{% else %}<span aria-hidden="true">–</span><span class="w-sr-only">{% trans "none" context "size" %}</span>{% endif %}
+                    </td>
+                    <td class="backups__place">{% if run.destination == "local" %}{% if not this_installation or run.installation == this_installation %}{% trans "This server" %}{% else %}{% trans "Another server or an earlier address" %}{% endif %}{% else %}{{ run.place }}{% if run.key_name %}<br><small>{% blocktrans trimmed with name=run.key_name %}key {{ name }}{% endblocktrans %}</small>{% endif %}{% if this_installation and run.installation != this_installation %}<br><small>{% trans "made by another server or with an earlier address" %}</small>{% endif %}{% endif %}</td>
+                    <td>{% if run.checked_at %}{{ run.checked_at|date:"SHORT_DATE_FORMAT" }}{% else %}<span aria-hidden="true">–</span><span class="w-sr-only">{% trans "never" context "check" %}</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p>{% trans "No copy yet." %}</p>
+    {% endif %}
+    <p>{% trans "Every new copy is read again as soon as it is made. Then, once a week, the site reads one of the copies again and tells you if it finds a problem." %}</p>
+</section>
