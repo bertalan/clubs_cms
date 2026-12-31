@@ -15,7 +15,7 @@ from apps.factories import ClubUserFactory, ProductFactory
 from apps.members.models import MembershipRequest
 from apps.website.models import SentNewsletter
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 CARD_ACTIONS = ["issue", "renew", "suspend", "reactivate", "terminate"]
 REQUEST_ACTIONS = ["approve", "reject"]
@@ -68,7 +68,9 @@ def test_editor_cannot_change_a_card(admin_client, member, action):
         member.save()
     before = card_state(member)
     client = admin_client("view_clubuser", "change_membershiprequest")
-    data = {"force_new": "1"} if action == "issue" else {}
+    data = {"shown": member.card_as_shown}
+    if action == "issue":
+        data["force_new"] = "1"
 
     response = client.post(reverse(f"members_{action}_card", args=[member.pk]), data)
 
@@ -106,6 +108,24 @@ def test_change_permission_is_enough(admin_client, member, membership_request):
     client.post(reverse("members_reject_request", args=[membership_request.pk]))
     membership_request.refresh_from_db()
     assert membership_request.status == "rejected"
+
+
+@pytest.mark.parametrize("card_number", ["CARD-1", None])
+@pytest.mark.parametrize("can_decide", [True, False])
+def test_the_link_to_a_pending_request_is_for_who_can_open_it(
+    admin_client, member, membership_request, card_number, can_decide
+):
+    type(member).objects.filter(pk=member.pk).update(card_number=card_number)
+    permissions = ["change_membershiprequest"] if can_decide else ["view_membershiprequest"]
+    client = admin_client("change_clubuser", *permissions)
+
+    page = client.get(reverse("clubusers:edit", args=[member.pk])).text
+
+    address = reverse("membership_requests:edit", args=[membership_request.pk])
+    assert (address in page) is can_decide
+    assert ("somebody who handles the membership requests" in page) is not can_decide
+    assert "This member has a pending request for" in page
+    assert (client.get(address).status_code == 200) is can_decide
 
 
 def test_buttons_are_only_on_pages_that_need_the_permission(

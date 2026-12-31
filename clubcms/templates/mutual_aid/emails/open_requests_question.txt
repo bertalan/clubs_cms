@@ -1,0 +1,15 @@
+{% load i18n %}{% autoescape off %}{% blocktrans trimmed %}
+You offer help on the road to the members of {{ site_name }}. The site now also has a form where people who are not members can ask for help.
+{% endblocktrans %}
+
+{% trans "Do you also accept their requests? A stranger can then write to you with the form, without seeing your contacts. You get the request by email and decide whether to answer." %}
+
+{% trans "You also count, without your name, among the members who can help in your area. Visitors and partner clubs can read the name of a town if at least 3 of you wrote it, and how many you are if you are at least 3." %}
+
+{% trans "Yes, I accept them too" as button %}{% blocktrans trimmed %}
+To accept, open this page, log in and press the button "{{ button }}":
+{% endblocktrans %}
+{{ link }}
+
+{% trans "If you do nothing, only members can ask you for help. The site writes to you about this only once. You can change your answer on that page at any time." %}
+{% endautoescape %}

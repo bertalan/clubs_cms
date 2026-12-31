@@ -5,9 +5,104 @@
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. Font Imports
+   1. Fonts, from the folder of the theme
    -------------------------------------------------------------------------- */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=Lato:wght@400;600;700&display=swap');
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../../themes/heritage/fonts/lato-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../../themes/heritage/fonts/lato-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../../themes/heritage/fonts/lato-700-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../../themes/heritage/fonts/lato-700-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../../themes/heritage/fonts/playfair-display-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../../themes/heritage/fonts/playfair-display-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../../../themes/heritage/fonts/playfair-display-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../../../themes/heritage/fonts/playfair-display-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../../themes/heritage/fonts/playfair-display-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../../themes/heritage/fonts/playfair-display-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url("../../../themes/heritage/fonts/playfair-display-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url("../../../themes/heritage/fonts/playfair-display-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 /* --------------------------------------------------------------------------
    2. Default Color Variables
@@ -138,7 +233,7 @@ a:hover {
 .btn-secondary {
   background: transparent;
   color: var(--color-primary-ink);
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--color-primary-ink);
 }
 
 .btn-secondary:hover {
@@ -191,7 +286,8 @@ a:hover {
   color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
 }
 
-.site-nav__links a {
+.site-nav__links a,
+.site-nav__dropdown-toggle {
   color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
   font-size: 0.9rem;
   font-weight: 600;
@@ -199,6 +295,7 @@ a:hover {
 }
 
 .site-nav__links a:hover,
+.site-nav__dropdown-toggle:hover,
 .site-nav__links a.active {
   color: var(--color-secondary-on-primary);
 }
@@ -222,12 +319,12 @@ a:hover {
   color: var(--color-on-primary);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .site-nav__links { display: flex; }
   .site-nav__toggle { display: none; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .site-nav__links.open {
     background: var(--color-primary);
     border-top-color: rgba(212, 175, 55, 0.25);
@@ -472,6 +569,7 @@ a:hover {
 .page-home__section--partners .page-home__section-head {
   justify-content: center;
   text-align: center;
+  align-items: center;
   position: relative;
 }
 
@@ -843,8 +941,8 @@ a:hover {
   gap: 1.5rem;
 }
 
-.block-cards-grid[data-columns="2"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-.block-cards-grid[data-columns="3"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.block-cards-grid[data-columns="2"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.block-cards-grid[data-columns="3"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 .block-cards-grid[data-columns="4"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 
 .block-card {
@@ -1240,7 +1338,7 @@ a:hover {
 .block-alert[data-type="info"]    { background: #F0F4F8; color: #1E3A5F; border-color: #BFCFE0; }
 .block-alert[data-type="success"] { background: #F0F8F0; color: #1A4A1A; border-color: #B8D8B8; }
 .block-alert[data-type="warning"] { background: #FFF8E8; color: #6B4400; border-color: #E8D5A0; }
-.block-alert[data-type="error"]   { background: #FDF0F0; color: #8B1538; border-color: #E0B0B8; }
+.block-alert[data-type="danger"]  { background: #FDF0F0; color: #8B1538; border-color: #E0B0B8; }
 
 .block-alert__dismiss {
   margin-left: auto;
@@ -1248,12 +1346,7 @@ a:hover {
   border: none;
   font-size: 1.125rem;
   cursor: pointer;
-  opacity: 0.75;
   color: inherit;
-}
-
-.block-alert__dismiss:hover {
-  opacity: 1;
 }
 
 /* --------------------------------------------------------------------------
@@ -1636,7 +1729,7 @@ a:hover {
 
 .block-route__difficulty[data-level="easy"]     { background: #D1FAE5; color: #065F46; }
 .block-route__difficulty[data-level="moderate"] { background: #FEF3C7; color: #92400E; }
-.block-route__difficulty[data-level="hard"]     { background: #FEE2E2; color: #991B1B; }
+.block-route__difficulty[data-level="challenging"] { background: #FEE2E2; color: #991B1B; }
 .block-route__difficulty[data-level="expert"]   { background: #EDE9FE; color: #5B21B6; }
 
 .block-route__map {
@@ -1821,14 +1914,11 @@ a:hover {
 .dark-mode .block-alert[data-type="info"]    { background: rgba(30, 58, 95, 0.3); color: #A0C4E8; border-color: #3A5F7F; }
 .dark-mode .block-alert[data-type="success"] { background: rgba(26, 74, 26, 0.3); color: #88C488; border-color: #2A5A2A; }
 .dark-mode .block-alert[data-type="warning"] { background: rgba(107, 68, 0, 0.3); color: #E8C888; border-color: #6B5A30; }
-.dark-mode .block-alert[data-type="error"]   { background: rgba(139, 21, 56, 0.3); color: #E8A0B0; border-color: #6B2040; }
+.dark-mode .block-alert[data-type="danger"]  { background: rgba(139, 21, 56, 0.3); color: #E8A0B0; border-color: #6B2040; }
 
 /* ===========================================================================
    Theme Interchangeability Fallbacks
 =========================================================================== */
-@media (prefers-color-scheme: dark) {
-  html:not(.light-mode) { /* theme .dark-mode vars apply */ }
-}
 
 .nav-spacer { display: none; }
 .site-footer__brand { display: block; font-weight: 700; margin-bottom: 0.5rem; }
@@ -2336,10 +2426,6 @@ a:hover {
 /* --------------------------------------------------------------------------
    Dropdown / User Menu / Auth — Heritage
    -------------------------------------------------------------------------- */
-.site-nav__dropdown-toggle {
-  font-family: 'Playfair Display', serif;
-  letter-spacing: 0.02em;
-}
 .site-nav__dropdown-menu {
   background: var(--color-primary, #1E3A5F);
   border: 2px solid var(--heritage-border, #c8a96e);
@@ -3561,14 +3647,14 @@ a:hover {
 }
 
 .page-my-events__btn--outline {
-  border-color: var(--color-border);
+  border-color: var(--color-border-control);
   color: var(--color-text-primary);
   border-radius: 0.25rem;
 }
 
 .page-my-events__btn--outline:hover {
   background: var(--color-surface-alt);
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-ink);
   color: var(--color-primary-ink);
 }
 
@@ -3759,9 +3845,6 @@ a:hover {
   border-radius: var(--heritage-radius-sm, 2px);
 }
 .aid-card__distance {
-  border-radius: var(--heritage-radius-sm, 2px);
-}
-.aid-card__source-badge {
   border-radius: var(--heritage-radius-sm, 2px);
 }
 .aid-card__name {

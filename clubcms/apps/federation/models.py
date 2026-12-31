@@ -24,9 +24,13 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
+from apps.core.exceptions import AccessDenied
+from apps.core.secret_field import SecretField
+from apps.core.sections import OnePerLanguageMixin
 from apps.core.seo import dump_json_ld
 from apps.federation.utils import generate_public_key, generate_secret_key, web_address
 from apps.website.blocks import BODY_BLOCKS, FAQBlock, TimelineBlock
+from apps.website.functions import FEDERATION, FunctionPageMixin
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +101,8 @@ class FederatedClub(models.Model):
         editable=False,
         verbose_name=_("Access key we issued"),
     )
-    inbound_secret = models.CharField(
+    inbound_secret = SecretField(
+        context="apps.federation.partners",
         max_length=128,
         default=generate_secret_key,
         editable=False,
@@ -113,7 +118,8 @@ class FederatedClub(models.Model):
             "it exactly as received."
         ),
     )
-    outbound_secret = models.CharField(
+    outbound_secret = SecretField(
+        context="apps.federation.partners",
         max_length=128,
         blank=True,
         verbose_name=_("Partner's access secret"),
@@ -148,6 +154,15 @@ class FederatedClub(models.Model):
             "federation API. Only event data is shared, never member data."
         ),
     )
+    share_our_helpers = models.BooleanField(
+        default=False,
+        verbose_name=_("Share where our members help"),
+        help_text=_(
+            "Lets this partner show the areas where our members offer help on the "
+            "road. It reads how many they are only when they are 3 or more, and "
+            "never a name or a contact."
+        ),
+    )
     auto_import = models.BooleanField(
         default=True,
         verbose_name=_("Publish imported events immediately"),
@@ -157,6 +172,10 @@ class FederatedClub(models.Model):
             "Events until someone approves them."
         ),
     )
+    # The last answer of the partner about its own helpers, without any person: see
+    # sync_aid_areas(). Empty when it gives none.
+    aid_areas = models.JSONField(default=list, blank=True, editable=False)
+    aid_url = models.URLField(max_length=500, blank=True, editable=False)
     last_sync = models.DateTimeField(
         null=True,
         blank=True,
@@ -439,7 +458,7 @@ def _build_event_json_ld(event):
     return data
 
 
-class FederationInfoPage(RoutablePageMixin, Page):
+class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, Page):
     """
     Federation landing page with routable sub-views for
     partner events listing, detail, interest, and comments.
@@ -452,6 +471,8 @@ class FederationInfoPage(RoutablePageMixin, Page):
         /events/<club_code>/<event_id>/comment/   — add comment (POST)
         /events/<club_code>/<event_id>/comment/delete/ — delete comment (POST)
     """
+
+    function = FEDERATION
 
     intro = RichTextField(
         blank=True,
@@ -512,7 +533,6 @@ class FederationInfoPage(RoutablePageMixin, Page):
         FieldPanel("body"),
     ]
 
-    max_count = 1
     subpage_types = []
     parent_page_types = ["wagtailcore.Page", "website.HomePage"]
     template = "federation/federation_info_page.html"
@@ -676,9 +696,7 @@ class FederationInfoPage(RoutablePageMixin, Page):
             ))
 
         if not _is_active_member(request.user):
-            return HttpResponseForbidden(
-                _("Access denied. Active membership is required.")
-            )
+            raise AccessDenied(_("Active membership is required."))
 
         event = self._get_event(club_code, event_id)
 
@@ -716,9 +734,7 @@ class FederationInfoPage(RoutablePageMixin, Page):
             return HttpResponseRedirect(detail_url)
 
         if not _is_active_member(request.user):
-            return HttpResponseForbidden(
-                _("Access denied. Active membership is required.")
-            )
+            raise AccessDenied(_("Active membership is required."))
 
         event = self._get_event(club_code, event_id)
 

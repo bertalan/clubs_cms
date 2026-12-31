@@ -26,12 +26,7 @@
                 <p role="status" tabindex="-1" autofocus>{% trans "One more step: check your address below, then press Subscribe." %}</p>
                 {% endif %}
 
-                {% if form.errors %}
-                <div class="page-newsletter__form-errors" role="alert" aria-live="assertive">
-                    <p>{% trans "Please correct the errors below:" %}</p>
-                    {{ form.non_field_errors }}
-                </div>
-                {% endif %}
+                {% include "includes/form_errors.html" %}
 
                 <div class="page-newsletter__field">
                     <label for="id_email" class="page-newsletter__label">{% trans "Email address" %} <span aria-hidden="true">*</span></label>
@@ -60,6 +55,13 @@
                 {{ form.form_ts }}
 
                 {% include "website/includes/captcha.html" with captcha=form.captcha css_class="page-newsletter__captcha" %}
+
+                {% is_demo_site as is_demo %}
+                {% if not is_demo %}
+                <p><small class="page-newsletter__help-text">{% blocktrans trimmed with days=keep_days %}
+                    We send you an email with a link to confirm. If you do not confirm, we delete your address after {{ days }} days.
+                {% endblocktrans %}</small></p>
+                {% endif %}
 
                 <div class="page-newsletter__submit">
                     <button type="submit" class="btn btn-primary">{% trans "Subscribe" %}</button>

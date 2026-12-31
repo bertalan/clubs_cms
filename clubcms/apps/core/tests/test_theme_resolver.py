@@ -13,7 +13,7 @@ from django.urls import reverse
 from wagtail.models import Site
 
 from apps.core import checks
-from apps.core.theming import registry, resolver
+from apps.core.theming import registry, resolver, sync
 from apps.core.theming.colour import (
     TEXT_MINIMUM,
     UI_MINIMUM,
@@ -21,9 +21,9 @@ from apps.core.theming.colour import (
     lowest_contrast,
 )
 from apps.core.theming.contract import SAMPLE_SCHEMES
+from apps.core.theming.models import Theme
 from apps.factories import ClubUserFactory, ColorSchemeFactory
 from apps.website.models import SiteSettings
-from apps.website.models.settings import THEME_CHOICES
 
 INSTALLED = registry.installed().themes
 PAGE = "/en/account/login/"
@@ -54,9 +54,9 @@ def theme_links(head):
 # -- Registry -------------------------------------------------------------------
 
 
-def test_every_bundled_theme_is_valid_and_can_be_chosen():
+def test_every_bundled_theme_is_valid():
+    assert INSTALLED
     assert not registry.installed().broken
-    assert set(INSTALLED) == {slug for slug, _ in THEME_CHOICES}
 
 
 def test_a_new_folder_is_a_new_theme(make_theme):
@@ -65,7 +65,7 @@ def test_a_new_folder_is_a_new_theme(make_theme):
     assert list(registry.installed().themes) == ["sunrise"]
 
 
-def test_a_broken_theme_is_left_out_with_its_errors(make_theme, caplog):
+def test_a_broken_theme_is_left_out_with_its_errors(make_theme):
     make_theme("good")
     folder = make_theme("bad", changes={'"#C46A1B"': '"red"'})
 
@@ -75,14 +75,6 @@ def test_a_broken_theme_is_left_out_with_its_errors(make_theme, caplog):
     assert installed.broken == {
         folder / "theme.toml": ["tokens.light.accent: invalid value 'red'"]
     }
-    assert f"{folder / 'theme.toml'}: tokens.light.accent: invalid value 'red'" in caplog.text
-
-
-def test_the_folders_are_read_once(make_theme, caplog):
-    make_theme("bad", changes={'"#C46A1B"': '"red"'})
-
-    assert registry.installed() is registry.installed()
-    assert len(caplog.records) == 1
 
 
 def test_hidden_folders_and_files_are_not_themes(make_theme):
@@ -223,9 +215,25 @@ def test_a_state_keeps_its_colour_where_it_can_be_read():
 
 def test_a_new_theme_with_its_own_stylesheet_works(client, site_settings, make_theme):
     make_theme("sunrise", css="body { color: #111111 }")
+    sync.sync()
     save(site_settings, theme="sunrise")
 
     assert theme_links(head_of(client)) == ["/static/css/themes/sunrise/main.css"]
+
+
+def test_a_theme_that_is_off_keeps_the_look_of_its_site(client, site_settings):
+    save(site_settings, theme="zen")
+    Theme.objects.update(is_enabled=False)
+
+    assert theme_links(head_of(client)) == ["/static/css/themes/zen/main.css"]
+
+
+def test_a_missing_folder_does_not_stop_the_page(client, site_settings, make_theme, settings):
+    make_theme("only", css="")
+    sync.sync()
+    save(site_settings, theme="zen")
+
+    assert theme_links(head_of(client)) == [f"/static/css/themes/{settings.FALLBACK_THEME}/main.css"]
 
 
 @pytest.mark.parametrize(
@@ -246,13 +254,14 @@ def test_an_unknown_theme_becomes_the_fallback(client, site_settings, settings, 
 def test_a_theme_with_errors_becomes_the_fallback(client, site_settings, make_theme, settings):
     make_theme("good", css="")
     make_theme("bad", css="", changes={'"#C46A1B"': '"red"'})
+    sync.sync()
     settings.FALLBACK_THEME = "good"
     save(site_settings, theme="bad")
 
     assert theme_links(head_of(client)) == ["/static/css/themes/good/main.css"]
 
 
-def test_a_broken_fallback_is_looked_up_once(settings, monkeypatch):
+def test_a_broken_fallback_is_looked_up_once(db, settings, monkeypatch):
     settings.FALLBACK_THEME = "looked-up-once"
     lookups = []
     monkeypatch.setattr(resolver, "finders", SimpleNamespace(find=lookups.append))
@@ -269,6 +278,7 @@ def test_a_theme_of_values_only_waits_for_the_common_stylesheet(
 ):
     make_theme("good", css="")
     make_theme("values")
+    sync.sync()
     settings.FALLBACK_THEME = "good"
     save(site_settings, theme="values")
 
@@ -276,8 +286,8 @@ def test_a_theme_of_values_only_waits_for_the_common_stylesheet(
     assert "needs the common stylesheet" in caplog.text
 
 
-def test_the_problem_is_logged_once(client, site_settings, make_theme, caplog):
-    make_theme("good", css="")
+def test_the_problem_is_logged_once(client, site_settings, caplog):
+    resolver._log_once.cache_clear()
     save(site_settings, theme="missing")
 
     head_of(client)
@@ -288,14 +298,15 @@ def test_the_problem_is_logged_once(client, site_settings, make_theme, caplog):
 
 def test_a_broken_fallback_keeps_its_stylesheet(client, site_settings, make_theme, settings):
     make_theme("main", css="", changes={'"#C46A1B"': '"red"'})
+    sync.sync()
     settings.FALLBACK_THEME = "main"
     save(site_settings, theme="main")
 
     assert theme_links(head_of(client)) == ["/static/css/themes/main/main.css"]
 
 
-def test_without_any_theme_the_pages_still_answer(client, site_settings, settings, tmp_path):
-    settings.THEME_DIRS = [tmp_path]
+def test_without_any_theme_the_pages_still_answer(client, site_settings, settings):
+    Theme.objects.all().delete()
     settings.FALLBACK_THEME = "nothing"
     save(site_settings, theme="missing")
 
@@ -305,7 +316,7 @@ def test_without_any_theme_the_pages_still_answer(client, site_settings, setting
     assert "/static/css/base.css" in head
 
 
-def test_a_template_without_request_uses_the_fallback(settings):
+def test_a_template_without_request_uses_the_fallback(db, settings):
     html = Template("{% load theme_tags %}{% theme_head %}").render(Context())
 
     assert theme_links(html) == [f"/static/css/themes/{settings.FALLBACK_THEME}/main.css"]
@@ -426,7 +437,7 @@ def test_the_notice_is_only_for_who_can_change_the_settings(client, site_setting
     assert "cannot be used now" not in response.content.decode()
 
 
-def test_a_theme_that_was_not_collected_does_not_stop_the_page(settings):
+def test_a_theme_that_was_not_collected_does_not_stop_the_page(db, settings):
     settings.STORAGES = settings.STORAGES | {
         "staticfiles": {
             "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"

@@ -8,6 +8,7 @@ integration via httpx.
 
 import hashlib
 import logging
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -22,6 +23,7 @@ except ImportError:
     stripe = None
 
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.events.models import EventRegistration, LatePayment
@@ -139,6 +141,37 @@ def generate_payment_reference(registration):
         str(registration.pk).encode()
     ).hexdigest()[:4].upper()
     return f"EVT-{registration.event_id:05d}-{hash_part}"
+
+
+def last_moment_for_transfer(event):
+    """A transfer takes days: the one for this event must arrive the day before."""
+    return event.original.start_date - timedelta(days=1)
+
+
+def is_late_for_transfer(event):
+    """Nobody can start a transfer now. Those started before keep their deadline."""
+    return last_moment_for_transfer(event) < timezone.now()
+
+
+def start_bank_transfer(registration, payment_settings):
+    """
+    The registration waits for a transfer: write down its reference and its deadline.
+
+    Returns False, and writes nothing, if it is too late for a transfer.
+    """
+    event = registration.event
+    if is_late_for_transfer(event):
+        return False
+    expires_at = timezone.now() + timedelta(days=payment_settings.bank_transfer_expiry_days or 5)
+    expires_at = min(expires_at, last_moment_for_transfer(event))
+
+    registration.payment_provider = "bank_transfer"
+    registration.payment_reference = generate_payment_reference(registration)
+    registration.payment_expires_at = expires_at
+    registration.save(
+        update_fields=["payment_provider", "payment_reference", "payment_expires_at"]
+    )
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -340,7 +373,6 @@ def create_paypal_order(registration, payment_settings, request):
                 "experience_context": {
                     "return_url": return_url,
                     "cancel_url": cancel_url,
-                    "brand_name": "Club CMS",
                     "user_action": "PAY_NOW",
                 }
             }

@@ -13,7 +13,7 @@ The apps live in [`clubcms/apps/`](../clubcms/apps/).
 
 | App | What it owns |
 |---|---|
-| `core` | Search page, member contributions, demo content, SEO tags, sitemap, feeds, `robots.txt`, PWA files, health check, spam checks for public forms, image helpers, private file storage, theme manifests |
+| `core` | Search page, member contributions, demo content, SEO tags, sitemap, feeds, `robots.txt`, PWA files, health check, spam checks for public forms, image helpers, private file storage, themes, [backups](backups.md) |
 | `website` | Most page types, StreamField blocks, snippets, site settings, partners and card verification, gallery and photo uploads, newsletter |
 | `members` | The user model, membership requests, the members area, the membership card, sign-in forms |
 | `events` | Registrations, price tiers, favourites, payments, calendar files, the Stripe webhook |
@@ -34,7 +34,7 @@ Addresses without a language prefix:
 - `admin/` is the Wagtail admin, `django-admin/` the Django admin
 - `documents/`, `i18n/` (language switch), `health/`
 - `robots.txt`, `sitemap.xml`, `manifest.json`, `sw.js`, `offline/`
-- `api/federation/`, only when `FEDERATION_ENABLED` is true
+- `api/federation/`, which answers 404 while the club has the exchange switched off
 
 Every page address starts with a language code, for example `/en/` or `/it/`. The root
 `/` redirects to a language. Under the prefix, Django tries the fixed views
@@ -62,6 +62,25 @@ Secrets and addresses come from environment variables. The names are in
 Options that an editor may change, such as the theme, the logo or the payment
 providers, are in the Wagtail admin. See [site settings](content-model.md#site-settings).
 
+The key of an outside service that staff type there is a `SecretField`, from
+[`core/secret_field.py`](../clubcms/apps/core/secret_field.py). The code reads and writes
+it as a text, the database holds it encrypted, and a plain `FieldPanel` gives a form that
+never sends it back:
+
+```python
+s3_secret = SecretField(context="apps.core.backups", blank=True)
+```
+
+- `context` gives each use an encryption key of its own. Do not change it later, or what is
+  saved cannot be read any more.
+- An unreadable key is an empty text, so check that a key is there before you use it.
+  `is_unreadable()` tells the two cases apart.
+- A query cannot search the field. Only the filter for an empty value works.
+- Do not put the value in a message, in a log or in the arguments of a background job.
+
+What the owner of a site needs to know is in
+[operations](operations.md#keys-of-outside-services).
+
 ## Users and permissions
 
 The user model is `members.ClubUser`. Always refer to it with `get_user_model()` or
@@ -76,6 +95,15 @@ Two rules for every view:
   applies the choices of the member and the role of the viewer.
 
 The roles, and what each one can do, are in [features](features/README.md#roles).
+
+Two-step verification uses `allauth.mfa`, which has the codes, the passkeys and their
+forms. The rules of the site are in
+[`two_step.py`](../clubcms/apps/members/two_step.py): who needs it, and whether a session
+has passed it. `TwoStepMiddleware` applies them to both admins. A staff function outside
+the admins calls `two_step.redirect_to_missing_step()` after its own permission check. A
+login that is not one of the allauth pages must extend `StepsLoginView`, which goes
+through the allauth login steps before there is a session. How to run it is in
+[operations](operations.md#two-step-verification).
 
 ## Background tasks
 
@@ -131,20 +159,45 @@ dark mode. Each theme also has a manifest, which will replace level 2 when the
 themes share one stylesheet: see [themes](themes.md) and the
 [decision record](decisions/independent-themes.md).
 
+The `Theme` table of `core` holds a copy of the manifests and says which themes are on.
+`migrate` and `sync_themes` fill it from the folders.
+[`theming/resolver.py`](../clubcms/apps/core/theming/resolver.py) reads it once for each
+page and decides the theme: the one that a member of the staff is trying in that browser,
+then the one of the site, then the fallback. The table is not cached, so all the processes
+change together.
+
 ## External services
 
 | Service | Used for | When |
 |---|---|---|
 | SMTP server | All email | Production |
 | Stripe, PayPal | Event payments | If enabled in the payment settings |
+| Amazon S3 or a compatible service | [Backups](backups.md). It receives encrypted files, and sees their sizes and dates | If a superuser chooses it, off by default |
 | Browser push services | Push notifications | If the VAPID keys are set |
-| Partner clubs | Events and interest totals | If federation is enabled |
-| OpenStreetMap, Nominatim | Map tiles and address search | Pages with a map |
-| cdnjs, unpkg | Icons and the Leaflet map library | Public pages |
-| Google Fonts | Fonts | Themes `heritage`, `tricolore`, `velocity`, `zen` |
-| Cloudflare Turnstile, hCaptcha | Extra check on the contact form and the newsletter subscription. The service receives the IP address of whoever opens one of these pages | If chosen in the site settings, off by default |
+| Partner clubs | Events, interest totals and areas of roadside help | If federation is enabled |
+| OpenStreetMap | Maps | After "Show the map" |
+| Nominatim | Address search. The server asks, never the browser: Nominatim receives the words or a position to about 100 metres, not who searches. The server must reach `nominatim.openstreetmap.org` on port 443 | After somebody presses "Search" or the position button, on the pages of roadside help and in the events of the admin. At most once a second and for one person at a time in the whole site: who comes in the meantime is told to try again. The answers to a text are used again for one day; nothing is kept about a position |
+| Cloudflare Turnstile, hCaptcha | Extra check on the contact form, the open form of roadside help and the newsletter subscription. The service receives the IP address of whoever opens one of these pages | If chosen in the site settings, off by default |
 | OSV | Known vulnerabilities of the installed libraries. It receives their names and versions, and nothing about the site | Every week, on by default |
-| Video sites | Embedded videos | Pages with a video block |
+| YouTube and other sites | Embedded videos and posts | After "Show the video" or "Show the content" |
+| Sites of partner clubs | Images of their events, logos | After "Show the images" |
+| wagtail.org | Notice of a new version of Wagtail | When a superuser opens the first page of the admin |
+
+### What a page loads
+
+Opening a page of the site contacts no other site, unless the club turns on the captcha.
+There is no field for a tracking code, so the site needs no cookie banner. Scripts, styles, icons and fonts are in this repository.
+Their versions and licences are in [THIRD-PARTY.md](../clubcms/THIRD-PARTY.md).
+
+A map, a video or an image of another site waits in a box. The box says who will see the
+IP address of the visitor, and has a button and, for maps and videos, a link to the other
+site. To add one, use the tags in
+[`on_click_tags.py`](../clubcms/apps/core/templatetags/on_click_tags.py) or the template
+`includes/on_click.html`. The script is `static/js/on-click.js`.
+
+[`test_no_third_party.py`](../clubcms/apps/core/tests/test_no_third_party.py) opens every
+type of page, and the main ones in all the themes. It fails if a page loads something from
+another address.
 
 ## Tests
 
@@ -157,4 +210,5 @@ bash clubcms/scripts/dev.sh test apps/ -q
 bash clubcms/scripts/ci.sh
 ```
 
-The second command runs every check of the project. GitHub Actions runs the same script.
+The second command runs every check of the project. GitHub Actions runs the same script,
+divided in parts that run at the same time.

@@ -212,7 +212,7 @@ class TestGuestRegistration(EventE2EBase):
                 "form_ts": str(int(timezone.now().timestamp()) - 10),
             },
         )
-        # Guest free event: redirect to event URL
+        # A guest goes to the page of the registration: test_guest_registration.py
         self.assertEqual(resp.status_code, 302)
         reg = EventRegistration.objects.get(event=event, email="mario@example.com")
         self.assertIsNone(reg.user)

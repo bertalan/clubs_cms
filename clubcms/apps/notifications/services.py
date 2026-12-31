@@ -5,10 +5,10 @@ Core functions for creating notifications, sending via email/push,
 managing unsubscribe tokens, and checking user preferences.
 """
 
-import hashlib
 import hmac
 import json
 import logging
+import re
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import timedelta
@@ -24,7 +24,10 @@ from django.utils.html import strip_tags
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import override
 
+from apps.website.models.settings import club_name
+
 from .models import (
+    IMMEDIATE,
     NOTIFICATION_PREFERENCE_MAP,
     STAFF_TASK,
     NotificationQueue,
@@ -77,14 +80,14 @@ def check_user_preference(user, notification_type, channel):
 
 
 def _email_count_today(user):
-    """Emails sent to *user* in the current day, without the tasks for staff."""
+    """Emails sent to *user* in the current day, without those that cannot wait."""
     today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
     return NotificationQueue.objects.filter(
         recipient=user,
         channel="email",
         status="sent",
         sent_at__gte=today_start,
-    ).exclude(notification_type=STAFF_TASK).count()
+    ).exclude(notification_type__in=IMMEDIATE).count()
 
 
 def _push_count_last_hour(user):
@@ -188,7 +191,7 @@ def create_notification(
     for user in recipients:
         # Determine effective scheduling based on digest preference
         effective_scheduled = scheduled_for
-        if effective_scheduled is None and notification_type != STAFF_TASK:
+        if effective_scheduled is None and notification_type not in IMMEDIATE:
             digest = getattr(user, "digest_frequency", "immediate")
             if digest == "daily":
                 # Schedule for next digest window (processed by daily digest task)
@@ -295,7 +298,7 @@ def build_email_html(notification):
     context = {
         "notification": notification,
         "unsubscribe_url": _unsubscribe_url_of(notification),
-        "site_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
+        "site_name": club_name(),
         "base_url": getattr(settings, "WAGTAILADMIN_BASE_URL", ""),
     }
     return render_to_string("notifications/emails/single.html", context)
@@ -315,20 +318,17 @@ def build_digest_html(user, notifications):
     from apps.notifications.models import NotificationsPage
 
     base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "")
-    try:
-        page = NotificationsPage.objects.live().first()
-        history_url = base_url + page.url if page else base_url + "/notifications/history/"
-    except Exception:
-        history_url = base_url + "/notifications/history/"
+    page = NotificationsPage.objects.live().first()
+    history_path = page.localized.url if page else ""
 
     context = {
         "user": user,
         "notifications": notifications,
         # A digest has one link, for the news
         "unsubscribe_url": get_unsubscribe_url(user, "news_published"),
-        "site_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
+        "site_name": club_name(),
         "base_url": base_url,
-        "history_url": history_url,
+        "history_url": base_url + history_path if history_path else "",
     }
     return render_to_string("notifications/emails/digest.html", context)
 
@@ -337,14 +337,14 @@ def send_email_notification(notification):
     """
     Send a single email notification.
 
-    Respects the rate limit of 5 emails per user per day, except for the tasks of staff.
+    Respects the rate limit of 5 emails per user per day, except for what cannot wait.
     On success sets ``status='sent'``; on failure sets ``status='failed'``.
     """
     user = notification.recipient
 
     # Rate limit: max 5 emails/day
-    is_task = notification.notification_type == STAFF_TASK
-    if not is_task and _email_count_today(user) >= 5:
+    can_wait = notification.notification_type not in IMMEDIATE
+    if can_wait and _email_count_today(user) >= 5:
         notification.status = "skipped"
         notification.error_message = "Rate limit: max 5 emails/day exceeded"
         notification.save(update_fields=["status", "error_message"])
@@ -399,7 +399,7 @@ def send_push_notification(notification):
     """
     Send a Web Push notification via pywebpush.
 
-    Respects the rate limit of 3 pushes per user per hour.
+    Respects the rate limit of 3 pushes per user per hour, except for what cannot wait.
     """
     # A visitor can register any address, and nothing leaves a demo site.
     if settings.DEMO_SITE:
@@ -411,7 +411,8 @@ def send_push_notification(notification):
     user = notification.recipient
 
     # Rate limit: max 3 push/hour
-    if _push_count_last_hour(user) >= 3:
+    can_wait = notification.notification_type not in IMMEDIATE
+    if can_wait and _push_count_last_hour(user) >= 3:
         notification.status = "skipped"
         notification.error_message = "Rate limit: max 3 push/hour exceeded"
         notification.save(update_fields=["status", "error_message"])
@@ -509,13 +510,7 @@ def generate_unsubscribe_token(user, notification_type):
     str
         64-character hex token.
     """
-    secret = settings.SECRET_KEY
-    message = f"{user.pk}:{notification_type}"
-    token = hmac.new(
-        secret.encode("utf-8"),
-        message.encode("utf-8"),
-        hashlib.sha256,
-    ).hexdigest()
+    token = _unsubscribe_token(settings.SECRET_KEY, user.pk, notification_type)
 
     UnsubscribeToken.objects.update_or_create(
         user=user,
@@ -523,6 +518,11 @@ def generate_unsubscribe_token(user, notification_type):
         defaults={"token": token},
     )
     return token
+
+
+def _unsubscribe_token(key, user_pk, notification_type):
+    message = f"{user_pk}:{notification_type}"
+    return hmac.digest(key.encode("utf-8"), message.encode("utf-8"), "sha256").hex()
 
 
 def get_unsubscribe_url(user, notification_type):
@@ -543,11 +543,31 @@ def verify_unsubscribe_token(token):
     """
     Look up *token* and return ``(user, notification_type)`` or ``None``.
     """
-    try:
-        unsub = UnsubscribeToken.objects.select_related("user").get(token=token)
-        return unsub.user, unsub.notification_type
-    except UnsubscribeToken.DoesNotExist:
+    rows = UnsubscribeToken.objects.select_related("user")
+    unsub = rows.filter(token=token).first()
+    if unsub is None and (pk := _made_with_an_earlier_key(token)):
+        unsub = rows.filter(pk=pk).first()
+    return (unsub.user, unsub.notification_type) if unsub else None
+
+
+def _made_with_an_earlier_key(token):
+    """
+    The row of a link sent before SECRET_KEY changed, or None.
+
+    The table has only the last token of each person and type, so the earlier ones are made
+    again, for all the rows. That happens only while SECRET_KEY_FALLBACKS has a key.
+    """
+    keys = settings.SECRET_KEY_FALLBACKS
+    if not keys or not re.fullmatch(r"[0-9a-f]{64}", token):
         return None
+    found = None
+    rows = UnsubscribeToken.objects.values_list("pk", "user_id", "notification_type")
+    for pk, user_pk, notification_type in rows.iterator():
+        for key in keys:
+            earlier = _unsubscribe_token(key, user_pk, notification_type)
+            if hmac.compare_digest(token, earlier):
+                found = pk  # and go on, so the time does not say where it was
+    return found
 
 
 def mask_email(email):

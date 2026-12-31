@@ -1,6 +1,23 @@
 """Custom Wagtail admin panels for the website app."""
 
-from wagtail.admin.panels import Panel
+from wagtail.admin.panels import MultiFieldPanel, Panel
+
+from apps.website.functions import is_on
+
+
+class FunctionPanel(MultiFieldPanel):
+    """Fields that an editor sees only while their function is on."""
+
+    def __init__(self, *args, function=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.function = function
+
+    def clone_kwargs(self):
+        return {**super().clone_kwargs(), "function": self.function}
+
+    class BoundPanel(MultiFieldPanel.BoundPanel):
+        def is_shown(self):
+            return is_on(self.panel.function, self.request) and super().is_shown()
 
 
 class PendingCoverPanel(Panel):

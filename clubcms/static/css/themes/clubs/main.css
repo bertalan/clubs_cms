@@ -254,11 +254,12 @@ a:hover {
 
 .site-nav__links {
   display: none;
-  gap: 2rem;
+  gap: 1.5rem;
   color: #fff;
 }
 
-.site-nav__links a {
+.site-nav__links a,
+.site-nav__dropdown-toggle {
   color: #fff;
   font-size: 0.8rem;
   font-weight: 600;
@@ -305,12 +306,12 @@ a:hover {
   color: #fff;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .site-nav__links { display: flex; }
   .site-nav__toggle { display: none; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .site-nav__links.open {
     background: rgba(10, 10, 10, 0.98);
     border-top-color: rgba(255, 255, 255, 0.08);
@@ -841,8 +842,14 @@ a:hover {
   border-color: var(--color-text-primary);
 }
 
+/* Six in a row on a wide page. Where there is less room they are fewer: a name in
+   capitals has words that do not fit in a narrower card, and would be cut. */
 .home-partners__grid {
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(10.75rem, 100%), 1fr));
+}
+
+.home-partners__card-info {
+  padding-inline: 0.75rem;
 }
 
 .home-partners__card {
@@ -910,18 +917,6 @@ a:hover {
   transform: scale(1.08);
 }
 
-@media (max-width: 1023px) {
-  .home-partners__grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 767px) {
-  .home-partners__grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
 /* --------------------------------------------------------------------------
    8. Card & Cards Grid
    -------------------------------------------------------------------------- */
@@ -946,8 +941,8 @@ a:hover {
   gap: 2rem;
 }
 
-.block-cards-grid[data-columns="2"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-.block-cards-grid[data-columns="3"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.block-cards-grid[data-columns="2"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.block-cards-grid[data-columns="3"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 .block-cards-grid[data-columns="4"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 
 .block-card {
@@ -1038,6 +1033,18 @@ a:hover {
 
 .block-cta[data-style="primary"] h2,
 .block-cta[data-style="primary"] h3 {
+  color: inherit;
+}
+
+/* The main button has the colour of this background. With the colours of a club this one
+   has those of the block, the other way round. */
+.block-cta[data-style="primary"] .btn-primary {
+  background: var(--club-on-secondary, var(--color-primary));
+  color: var(--club-secondary, var(--color-on-primary));
+}
+
+.block-cta[data-style="primary"] .btn-primary:hover {
+  background: transparent;
   color: inherit;
 }
 
@@ -1514,7 +1521,7 @@ a:hover {
 .block-alert[data-type="info"]    { border-color: #3B82F6; }
 .block-alert[data-type="success"] { border-color: #22C55E; }
 .block-alert[data-type="warning"] { border-color: #F59E0B; }
-.block-alert[data-type="error"]   { border-color: var(--color-secondary); }
+.block-alert[data-type="danger"]  { border-color: #C41E3A; }
 
 .block-alert__dismiss {
   margin-left: auto;
@@ -1522,11 +1529,8 @@ a:hover {
   border: none;
   font-size: 1.125rem;
   cursor: pointer;
-  opacity: 0.75;
   color: inherit;
 }
-
-.block-alert__dismiss:hover { opacity: 1; }
 
 /* --------------------------------------------------------------------------
    16. Gallery Block
@@ -1921,7 +1925,7 @@ a:hover {
 
 .block-route__difficulty[data-level="easy"]     { color: var(--club-success-ink, #22C55E); border-color: #22C55E; }
 .block-route__difficulty[data-level="moderate"] { color: var(--club-warning-ink, #F59E0B); border-color: #F59E0B; }
-.block-route__difficulty[data-level="hard"]     { color: var(--color-secondary-ink); border-color: var(--color-secondary); }
+.block-route__difficulty[data-level="challenging"] { color: var(--color-secondary-ink); border-color: var(--color-secondary); }
 .block-route__difficulty[data-level="expert"]   { color: color-mix(in srgb, #AC5DF7, var(--club-text, #AC5DF7) 40%); border-color: #A855F7; }
 
 .block-route__map {
@@ -2162,9 +2166,6 @@ html.dark-mode {
   /* Already dark by default — no variable changes needed */
 }
 
-@media (prefers-color-scheme: dark) {
-  html:not(.light-mode) { /* Already dark by default */ }
-}
 
 .site-footer__tricolore,
 .tricolore-ribbon { display: none; }
@@ -2868,7 +2869,7 @@ html.dark-mode {
 .page-gallery__albums {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
 }
 
 .album-card {
@@ -3010,30 +3011,8 @@ html.dark-mode {
   margin-bottom: 1.5rem;
 }
 
-/* Form row to place fields side by side (name/email) */
-.page-contact__field-row {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
-}
-
-.page-contact__field-row .page-contact__field {
-  margin-bottom: 0;
-}
-
-@media (max-width: 767px) {
-  .page-contact__field-row {
-    grid-template-columns: 1fr;
-  }
-  .page-contact__field-row .page-contact__field {
-    margin-bottom: 1.5rem;
-  }
-  .page-contact__field-row .page-contact__field:last-child {
-    margin-bottom: 0;
-  }
-}
-
-.page-contact__label {
+.page-contact__label,
+.page-newsletter__label {
   display: block;
   font-size: 0.8rem;
   font-weight: 700;
@@ -3197,7 +3176,8 @@ html.dark-mode {
 .page-contact__cta-btn:hover,
 .page-contact__cta-card .btn-primary-inverted:hover {
   transform: scale(1.05);
-  color: #fff;
+  background: var(--color-primary, #0A0A0A);
+  color: var(--color-on-primary);
 }
 
 .page-contact__cta-card .btn-primary-inverted:hover {
@@ -3574,12 +3554,6 @@ html.dark-mode {
 /* --------------------------------------------------------------------------
    Dropdown / User Menu / Auth — Clubs
    -------------------------------------------------------------------------- */
-.site-nav__dropdown-toggle {
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 0.8125rem;
-}
 .site-nav__dropdown-menu {
   background: var(--clubs-surface-dark, #1a1a1a);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -3644,9 +3618,6 @@ html.dark-mode {
   font-size: 0.8125rem;
   letter-spacing: 0.05em;
 }
-.site-nav__user-toggle {
-  color: rgba(255, 255, 255, 0.8);
-}
 .site-nav__search-toggle {
   color: #fff;
 }
@@ -3682,7 +3653,7 @@ html.dark-mode {
 .pricing-card .btn-outline:hover,
 .pricing-card .btn--outline:hover {
   background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
-  border-color: var(--color-secondary, #E53E3E);
+  border-color: var(--color-secondary-ink);
   color: var(--color-accent-ink);
 }
 
@@ -3703,6 +3674,7 @@ html.dark-mode {
 .field-help-btn:focus-visible {
   background: var(--color-secondary, #E53E3E);
   border-color: var(--color-secondary, #E53E3E);
+  color: var(--color-on-secondary);
 }
 .field-help-modal__close {
   border-radius: 0;
@@ -5566,13 +5538,13 @@ html.dark-mode {
 }
 
 .page-my-events__btn--outline {
-  border-color: var(--clubs-border);
+  border-color: var(--color-border-control);
   color: var(--club-text, #E5E7EB); /* High contrast */
 }
 
 .page-my-events__btn--outline:hover {
   background: rgba(196, 30, 58, 0.1);
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-ink);
   color: var(--color-text-primary);
 }
 
@@ -5736,9 +5708,6 @@ html.dark-mode {
   border-radius: var(--clubs-radius-sm, 0);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-}
-.aid-card__source-badge {
-  border-radius: var(--clubs-radius-sm, 0);
 }
 .aid-card__name {
   text-transform: uppercase;

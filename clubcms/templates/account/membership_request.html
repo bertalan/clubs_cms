@@ -6,7 +6,8 @@
 {% block title %}{% trans "Request Membership" %} | {{ block.super }}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "Request Membership" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
 <section class="page-membership-request">
     <div class="container container--narrow">
         <header class="page-card__header">
@@ -27,9 +28,6 @@
                 <ul class="pricing-card__features">
                     {% if product.grants_events %}
                     <li>{% trans "Event registration" %}</li>
-                    {% endif %}
-                    {% if product.grants_vote %}
-                    <li>{% trans "Voting rights" %}</li>
                     {% endif %}
                     {% if product.grants_upload %}
                     <li>{% trans "Gallery upload" %}</li>

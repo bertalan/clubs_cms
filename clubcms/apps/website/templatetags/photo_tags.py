@@ -1,6 +1,7 @@
 """The photos of a gallery: albums, gallery blocks, places."""
 
 from django import template
+from django.utils.translation import gettext
 from wagtail.images.models import Filter
 from wagtail.images.views.serve import generate_image_url
 
@@ -39,7 +40,12 @@ def photo_urls(image, *specs):
 
 @register.inclusion_tag("includes/photo.html")
 def photo(image, caption="", alt="", shape="1x1", opens=True):
-    """One photo of a ``.photo-grid``. With ``opens`` it is a link to its large version."""
+    """
+    One photo of a ``.photo-grid``. With ``opens`` it is a link to its large version.
+
+    ``alt`` is for a photo without a caption. The title of the photo takes no place here: it
+    is often the name of the file. A link has nothing else inside, so it needs a name.
+    """
     small, medium, large = photo_urls(
         image, *(thumbnail_spec(shape, width) for width in WIDTHS), LARGE
     )
@@ -47,7 +53,7 @@ def photo(image, caption="", alt="", shape="1x1", opens=True):
     return {
         "id": image.pk,
         "caption": caption,
-        "alt": alt or caption or image.title,
+        "alt": caption or alt or (gettext("Photo") if opens else ""),
         "small": small,
         "medium": medium,
         "large": large if opens else "",

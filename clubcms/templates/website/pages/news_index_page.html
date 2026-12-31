@@ -23,11 +23,11 @@
         <div class="page-news-index__filters" role="navigation" aria-label="{% trans 'News filters' %}">
             <ul class="page-news-index__filter-list">
                 <li class="page-news-index__filter-item">
-                    <a href="{% pageurl page %}" class="page-news-index__filter-link" {% if not current_category %}data-active{% endif %}>{% trans "All" %}</a>
+                    <a href="{% pageurl page %}" class="page-news-index__filter-link" {% if not current_category %}data-active aria-current="page"{% endif %}>{% trans "All" %}</a>
                 </li>
                 {% for cat in categories %}
                 <li class="page-news-index__filter-item">
-                    <a href="{% pageurl page %}?category={{ cat.slug }}" class="page-news-index__filter-link" {% if current_category == cat.slug %}data-active{% endif %}>
+                    <a href="{% pageurl page %}?category={{ cat.slug }}" class="page-news-index__filter-link" {% if current_category == cat.slug %}data-active aria-current="page"{% endif %}>
                         {{ cat.name }}
                     </a>
                 </li>
@@ -44,8 +44,8 @@
                 {% if post.cover_image %}
                     {% image post.cover_image fill-400x250 as card_img %}
                     <div class="news-card__image">
-                        <a href="{% pageurl post %}">
-                            <img src="{{ card_img.url }}" alt="{{ post.title }}" loading="lazy" width="{{ card_img.width }}" height="{{ card_img.height }}">
+                        <a href="{% pageurl post %}" aria-hidden="true" tabindex="-1">
+                            <img src="{{ card_img.url }}" alt="" loading="lazy" width="{{ card_img.width }}" height="{{ card_img.height }}">
                         </a>
                     </div>
                 {% endif %}
@@ -58,7 +58,7 @@
                     </h2>
                     <div class="news-card__meta">
                         <time datetime="{{ post.display_date|date:'c' }}" class="news-card__date" itemprop="datePublished">
-                            {{ post.display_date|date:"F j, Y" }}
+                            {{ post.display_date|date:"DATE_FORMAT" }}
                         </time>
                         {% if post.author %}
                         <span class="news-card__author" itemprop="author">{{ post.author|visible_name:request.user }}</span>

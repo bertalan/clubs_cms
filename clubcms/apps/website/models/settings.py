@@ -5,12 +5,14 @@ Uses ``BaseSiteSetting`` so each Wagtail Site can have its own configuration.
 Access in templates via ``{{ settings.website.SiteSettings }}``.
 """
 
+from django import forms
 from django.conf import settings as django_settings
 from django.core.exceptions import ValidationError
-from django.core.validators import RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from wagtail.admin.forms import WagtailAdminModelForm
 from wagtail.admin.panels import (
     FieldPanel,
     MultiFieldPanel,
@@ -19,18 +21,12 @@ from wagtail.admin.panels import (
 )
 from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from wagtail.fields import RichTextField
+from wagtail.models import Site
 
+from apps.core.secret_field import SecretField, is_unreadable
 from apps.core.theming.colour import check_typed_colours
+from apps.core.theming.models import theme_choices
 
-
-THEME_CHOICES = [
-    ("velocity", _("Velocity")),
-    ("heritage", _("Heritage")),
-    ("terra", _("Terra / Eco")),
-    ("zen", _("Zen")),
-    ("clubs", _("Clubs")),
-    ("tricolore", _("Tricolore")),
-]
 
 CAPTCHA_PROVIDER_CHOICES = [
     ("honeypot", _("Honeypot (no external service)")),
@@ -38,11 +34,41 @@ CAPTCHA_PROVIDER_CHOICES = [
     ("hcaptcha", _("hCaptcha")),
 ]
 
+APPEARANCE_CHOICES = [
+    ("light", _("Light")),
+    ("dark", _("Dark")),
+    ("auto", _("Automatic")),
+]
+
 MAP_ROUTING_CHOICES = [
     ("openstreetmap", _("OpenStreetMap")),
     ("google", _("Google Maps")),
     ("mapbox", _("Mapbox")),
 ]
+
+
+def club_name(request=None):
+    """
+    The name that people read in the emails. The jobs of the worker have no request: then
+    the default site decides.
+    """
+    if request:
+        site = Site.find_for_request(request)
+    else:
+        site = Site.objects.filter(is_default_site=True).first()
+    return (SiteSettings.for_site(site) if site else SiteSettings()).resolved_site_name
+
+
+class SiteSettingsForm(WagtailAdminModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The model has no list: it would freeze the themes in a migration.
+        field = self.fields["theme"]
+        self.fields["theme"] = forms.ChoiceField(
+            choices=theme_choices(self.instance.theme),
+            label=field.label,
+            help_text=field.help_text,
+        )
 
 
 @register_setting
@@ -87,14 +113,40 @@ class SiteSettings(BaseSiteSetting):
             "Cards already issued keep their number."
         ),
     )
+    former_member_months = models.PositiveSmallIntegerField(
+        default=12,
+        validators=[MinValueValidator(1), MaxValueValidator(120)],
+        verbose_name=_("Months to keep the data of a former member"),
+        help_text=_(
+            "They count from the day the membership expired, or from the day you terminated "
+            "the card if that came first. For an account that never became a member they "
+            "count from the last login. Then the site deletes the account and the data. At "
+            "least 30 days before, the home page of the admin says who and when, and the "
+            "person gets an email. Payments stay, without the name. Staff, partners and "
+            "people with a coming event are never deleted."
+        ),
+    )
 
     # -- Theme tab ----------------------------------------------------------
     theme = models.CharField(
         max_length=20,
-        choices=THEME_CHOICES,
         default="velocity",
         verbose_name=_("Theme"),
-        help_text=_("Visual style of the public site. The admin keeps its own look."),
+        help_text=_(
+            "Visual style of the public site. The admin keeps its own look. "
+            "Only the themes that are on are here: see Settings > Themes."
+        ),
+    )
+    appearance = models.CharField(
+        max_length=5,
+        choices=APPEARANCE_CHOICES,
+        default="light",
+        verbose_name=_("Light or dark"),
+        help_text=_(
+            "“Automatic” follows the phone or the computer of each visitor. With a "
+            "colour scheme, the other two choices follow the “Dark mode” of the scheme. "
+            "The theme “Clubs” is always dark without a light colour scheme."
+        ),
     )
     color_scheme = models.ForeignKey(
         "website.ColorScheme",
@@ -106,6 +158,18 @@ class SiteSettings(BaseSiteSetting):
         help_text=_(
             "Replaces the theme colours with your own palette. "
             "Leave empty to keep the theme's default colours."
+        ),
+    )
+    color_scheme_dark = models.ForeignKey(
+        "website.ColorScheme",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name=_("Colour scheme of the dark version"),
+        help_text=_(
+            "Only for “Automatic”: the colours for visitors in dark mode. "
+            "Leave empty to keep the dark colours of the theme."
         ),
     )
 
@@ -155,6 +219,10 @@ class SiteSettings(BaseSiteSetting):
     # -- Contact tab --------------------------------------------------------
     phone = models.CharField(max_length=30, blank=True, verbose_name=_("Phone"))
     email = models.EmailField(blank=True, verbose_name=_("Email"))
+    certified_email = models.EmailField(
+        blank=True, default="", verbose_name=_("Certified email (PEC)"),
+        help_text=_("Shown on the contact page only. Leave empty if the club has none."),
+    )
     address = models.TextField(blank=True, verbose_name=_("Address"))
     hours = models.CharField(
         max_length=255, blank=True, verbose_name=_("Opening hours"),
@@ -242,14 +310,17 @@ class SiteSettings(BaseSiteSetting):
         help_text=_("Square PNG of 180 x 180 pixels, the size Apple devices expect."),
     )
     pwa_theme_color = models.CharField(
-        max_length=7, default="#0F172A", verbose_name=_("PWA theme colour"),
-        help_text=_("Colour of the browser bar on phones, as a hex code like #0F172A."),
+        max_length=7, blank=True, default="", verbose_name=_("PWA theme colour"),
+        help_text=_(
+            "Colour of the browser bar on phones, as a hex code like #0F172A. "
+            "Leave empty for the colour of the theme."
+        ),
     )
     pwa_background_color = models.CharField(
-        max_length=7, default="#FFFFFF", verbose_name=_("PWA background colour"),
+        max_length=7, blank=True, default="", verbose_name=_("PWA background colour"),
         help_text=_(
             "Colour of the splash screen while the installed app opens, "
-            "as a hex code like #FFFFFF."
+            "as a hex code like #FFFFFF. Leave empty for the colour of the theme."
         ),
     )
 
@@ -275,11 +346,42 @@ class SiteSettings(BaseSiteSetting):
             "after adding this site there."
         ),
     )
-    captcha_secret_key = models.CharField(
+    captcha_secret_key = SecretField(
+        context="apps.website.captcha",
         max_length=255, blank=True, verbose_name=_("CAPTCHA secret key"),
         help_text=_(
             "Found in the same Turnstile or hCaptcha dashboard as the site "
             "key. Never share it."
+        ),
+    )
+
+    # -- Functions tab (see apps/website/functions.py) -----------------------
+    newsletter_enabled = models.BooleanField(
+        default=False, verbose_name=_("Newsletter"),
+        help_text=_(
+            "If on, visitors can subscribe and the club can send them "
+            "newsletters. Ask the club's own adviser before switching it on."
+        ),
+    )
+    mutual_aid_enabled = models.BooleanField(
+        default=False, verbose_name=_("Roadside assistance"),
+        help_text=_(
+            "If on, members can offer help on the road and ask for it. It also opens a "
+            "public form without login: anybody can write to the members who accept "
+            "requests from strangers, and reads in which areas they help, never who they "
+            "are. A partner club can read these areas, and how many members help there, "
+            "if you allow it on the page of that club. "
+            "Ask the club's own adviser before switching it on."
+        ),
+    )
+    federation_enabled = models.BooleanField(
+        default=False, verbose_name=_("Exchange with other clubs"),
+        help_text=_(
+            "If on, the site exchanges public events with the partner clubs and tells them "
+            "how many members are interested in their events. A partner club can also read "
+            "where members help on the road, and how many they are, if you allow it on the "
+            "page of that club. No member's name leaves the site. "
+            "Ask the club's own adviser before switching it on."
         ),
     )
 
@@ -315,15 +417,6 @@ class SiteSettings(BaseSiteSetting):
         ),
     )
 
-    # -- Analytics tab ------------------------------------------------------
-    tracking_code = models.TextField(
-        blank=True, verbose_name=_("Tracking code"),
-        help_text=_(
-            "Paste the full snippet from Matomo, Google Analytics or similar. "
-            "It is added to every page just before the closing body tag."
-        ),
-    )
-
     # -- GitHub tab ---------------------------------------------------------
     github_url = models.URLField(
         blank=True, verbose_name=_("GitHub repository URL"),
@@ -340,7 +433,8 @@ class SiteSettings(BaseSiteSetting):
         default="openstreetmap",
         verbose_name=_("Map routing service"),
     )
-    map_api_key = models.CharField(
+    map_api_key = SecretField(
+        context="apps.website.map",
         max_length=255, blank=True, verbose_name=_("Map API key"),
     )
     map_default_center = models.CharField(
@@ -411,6 +505,8 @@ class SiteSettings(BaseSiteSetting):
 
     # -- Tabbed admin interface ---------------------------------------------
 
+    base_form_class = SiteSettingsForm
+
     general_panels = ObjectList(
         [
             MultiFieldPanel(
@@ -422,8 +518,31 @@ class SiteSettings(BaseSiteSetting):
                 ],
                 heading=_("General"),
             ),
+            MultiFieldPanel(
+                [FieldPanel("former_member_months")],
+                heading=_("Former members"),
+            ),
         ],
         heading=_("General"),
+    )
+
+    functions_panels = ObjectList(
+        [
+            MultiFieldPanel(
+                [
+                    FieldPanel("newsletter_enabled"),
+                    FieldPanel("mutual_aid_enabled"),
+                    FieldPanel("federation_enabled"),
+                ],
+                heading=_("Functions"),
+                help_text=_(
+                    "A function that is off disappears from the site, and what "
+                    "it has saved stays. Online payments are switched on in the "
+                    "payment settings, for Stripe and for PayPal."
+                ),
+            ),
+        ],
+        heading=_("Functions"),
     )
 
     theme_panels = ObjectList(
@@ -431,7 +550,9 @@ class SiteSettings(BaseSiteSetting):
             MultiFieldPanel(
                 [
                     FieldPanel("theme"),
+                    FieldPanel("appearance"),
                     FieldPanel("color_scheme"),
+                    FieldPanel("color_scheme_dark"),
                 ],
                 heading=_("Theme"),
             ),
@@ -449,6 +570,10 @@ class SiteSettings(BaseSiteSetting):
                     FieldPanel("logo_text"),
                 ],
                 heading=_("Branding"),
+                help_text=_(
+                    "The membership card in PDF shows the first of the two logos that "
+                    "can be read on white. Use a PNG or a JPEG."
+                ),
             ),
         ],
         heading=_("Branding"),
@@ -466,6 +591,7 @@ class SiteSettings(BaseSiteSetting):
                             "If empty, the contact form is not shown."
                         ),
                     ),
+                    FieldPanel("certified_email"),
                     FieldPanel("address"),
                     FieldPanel("hours"),
                 ],
@@ -583,18 +709,6 @@ class SiteSettings(BaseSiteSetting):
         heading=_("SEO"),
     )
 
-    analytics_panels = ObjectList(
-        [
-            MultiFieldPanel(
-                [
-                    FieldPanel("tracking_code"),
-                ],
-                heading=_("Statistics & monitoring"),
-            ),
-        ],
-        heading=_("Analytics"),
-    )
-
     github_panels = ObjectList(
         [
             MultiFieldPanel(
@@ -610,6 +724,7 @@ class SiteSettings(BaseSiteSetting):
     edit_handler = TabbedInterface(
         [
             general_panels,
+            functions_panels,
             theme_panels,
             branding_panels,
             contact_panels,
@@ -619,7 +734,6 @@ class SiteSettings(BaseSiteSetting):
             forms_panels,
             map_panels,
             seo_panels,
-            analytics_panels,
             github_panels,
         ]
     )
@@ -634,6 +748,15 @@ class SiteSettings(BaseSiteSetting):
     def clean(self):
         super().clean()
         check_typed_colours(self, ("pwa_theme_color", "pwa_background_color"))
+        if self.color_scheme_dark and not self.color_scheme_dark.is_dark_mode:
+            raise ValidationError(
+                {
+                    "color_scheme_dark": _(
+                        "This colour scheme is for a light page. Choose another one, "
+                        "or turn on its “Dark mode”."
+                    )
+                }
+            )
         self._check_captcha_keys()
 
     def _check_captcha_keys(self):
@@ -688,7 +811,10 @@ class PaymentSettings(BaseSiteSetting):
     # -- Stripe test --------------------------------------------------------
     stripe_test_enabled = models.BooleanField(
         default=False, verbose_name=_("Stripe enabled (test)"),
-        help_text=_("If on, members can pay event fees by card through Stripe."),
+        help_text=_(
+            "If on, members can pay event fees by card through Stripe. "
+            "Ask the club's own adviser before switching it on."
+        ),
     )
     stripe_test_public_key = models.CharField(
         max_length=255, blank=True, verbose_name=_("Stripe public key (test)"),
@@ -697,14 +823,16 @@ class PaymentSettings(BaseSiteSetting):
             "API keys. Copy the publishable key (pk_test_...)."
         ),
     )
-    stripe_test_secret_key = models.CharField(
+    stripe_test_secret_key = SecretField(
+        context="apps.website.payments",
         max_length=255, blank=True, verbose_name=_("Stripe secret key (test)"),
         help_text=_(
             "In the Stripe Dashboard, turn on test mode and open Developers > "
             "API keys. Copy the secret key (sk_test_...) and never share it."
         ),
     )
-    stripe_test_webhook_secret = models.CharField(
+    stripe_test_webhook_secret = SecretField(
+        context="apps.website.payments",
         max_length=255, blank=True, verbose_name=_("Stripe webhook secret (test)"),
         help_text=_(
             "In test mode, open Developers > Webhooks and add the endpoint "
@@ -718,7 +846,10 @@ class PaymentSettings(BaseSiteSetting):
     # -- PayPal test --------------------------------------------------------
     paypal_test_enabled = models.BooleanField(
         default=False, verbose_name=_("PayPal enabled (test)"),
-        help_text=_("If on, members can pay event fees with PayPal."),
+        help_text=_(
+            "If on, members can pay event fees with PayPal. "
+            "Ask the club's own adviser before switching it on."
+        ),
     )
     paypal_test_client_id = models.CharField(
         max_length=255, blank=True, verbose_name=_("PayPal client ID (test)"),
@@ -727,7 +858,8 @@ class PaymentSettings(BaseSiteSetting):
             "Sandbox and copy the Client ID of your app."
         ),
     )
-    paypal_test_secret = models.CharField(
+    paypal_test_secret = SecretField(
+        context="apps.website.payments",
         max_length=255, blank=True, verbose_name=_("PayPal secret (test)"),
         help_text=_(
             "Shown next to the Client ID of the same Sandbox app in PayPal "
@@ -738,7 +870,10 @@ class PaymentSettings(BaseSiteSetting):
     # -- Stripe live --------------------------------------------------------
     stripe_live_enabled = models.BooleanField(
         default=False, verbose_name=_("Stripe enabled (live)"),
-        help_text=_("If on, members can pay event fees by card through Stripe."),
+        help_text=_(
+            "If on, members can pay event fees by card through Stripe. "
+            "Ask the club's own adviser before switching it on."
+        ),
     )
     stripe_live_public_key = models.CharField(
         max_length=255, blank=True, verbose_name=_("Stripe public key (live)"),
@@ -747,14 +882,16 @@ class PaymentSettings(BaseSiteSetting):
             "API keys. Copy the publishable key (pk_live_...)."
         ),
     )
-    stripe_live_secret_key = models.CharField(
+    stripe_live_secret_key = SecretField(
+        context="apps.website.payments",
         max_length=255, blank=True, verbose_name=_("Stripe secret key (live)"),
         help_text=_(
             "In the Stripe Dashboard, turn off test mode and open Developers > "
             "API keys. Copy the secret key (sk_live_...) and never share it."
         ),
     )
-    stripe_live_webhook_secret = models.CharField(
+    stripe_live_webhook_secret = SecretField(
+        context="apps.website.payments",
         max_length=255, blank=True, verbose_name=_("Stripe webhook secret (live)"),
         help_text=_(
             "With test mode off, open Developers > Webhooks and add the endpoint "
@@ -768,7 +905,10 @@ class PaymentSettings(BaseSiteSetting):
     # -- PayPal live --------------------------------------------------------
     paypal_live_enabled = models.BooleanField(
         default=False, verbose_name=_("PayPal enabled (live)"),
-        help_text=_("If on, members can pay event fees with PayPal."),
+        help_text=_(
+            "If on, members can pay event fees with PayPal. "
+            "Ask the club's own adviser before switching it on."
+        ),
     )
     paypal_live_client_id = models.CharField(
         max_length=255, blank=True, verbose_name=_("PayPal client ID (live)"),
@@ -777,7 +917,8 @@ class PaymentSettings(BaseSiteSetting):
             "Live and copy the Client ID of your app."
         ),
     )
-    paypal_live_secret = models.CharField(
+    paypal_live_secret = SecretField(
+        context="apps.website.payments",
         max_length=255, blank=True, verbose_name=_("PayPal secret (live)"),
         help_text=_(
             "Shown next to the Client ID of the same Live app in PayPal "
@@ -838,15 +979,13 @@ class PaymentSettings(BaseSiteSetting):
 
     @property
     def stripe_enabled(self):
-        if self.is_test_mode:
-            return self.stripe_test_enabled
-        return self.stripe_live_enabled
+        enabled = self.stripe_test_enabled if self.is_test_mode else self.stripe_live_enabled
+        return enabled and not is_unreadable(self.stripe_secret_key)
 
     @property
     def paypal_enabled(self):
-        if self.is_test_mode:
-            return self.paypal_test_enabled
-        return self.paypal_live_enabled
+        enabled = self.paypal_test_enabled if self.is_test_mode else self.paypal_live_enabled
+        return enabled and not is_unreadable(self.paypal_secret)
 
     @property
     def stripe_public_key(self):

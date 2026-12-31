@@ -44,9 +44,6 @@ def member(user_factory):
         email="ada@example.com",
         phone="+39 055 111",
         mobile="+39 333 222",
-        birth_date=date(1980, 5, 17),
-        fiscal_code="RSSDAA80E57D612X",
-        document_number="AX1234567",
         address="Via Roma 1",
         city="Firenze",
         card_number="2026-0001",
@@ -310,7 +307,7 @@ def test_a_card_that_is_not_valid_says_it_before_the_date(
     text = said(opened(client, member, card_url).select_one(".membership-card"))
 
     assert "Expired" in text
-    assert text.index("Expired") < text.index("Jan. 1, 2020")
+    assert text.index("Expired") < text.index("1 Jan 2020")
 
 
 def test_every_value_of_the_card_has_a_label_that_people_see(
@@ -323,9 +320,9 @@ def test_every_value_of_the_card_has_a_label_that_people_see(
 
     pairs = {said(dt): said(dt.find_next_sibling("dd")) for dt in card.select("dl dt")}
     assert pairs == {
-        "Valid until": "Jan. 31, 2027",
+        "Valid until": "31 Jan 2027",
         "Card number": "2026-0001",
-        "Member since": "Jan. 15, 2019",
+        "Member since": "15 Jan 2019",
     }
     # A label that only some screen readers say, on tags that may not have one.
     assert not card.select("p[aria-label], span[aria-label], div[aria-label]")
@@ -343,6 +340,28 @@ def test_the_codes_of_the_page_can_be_scanned_and_promise_no_check(
     assert "width" not in bars.attrs
     assert "expiry date" in qr["alt"]
     assert not re.search("verif", said(card) + qr["alt"] + bars["alt"], re.IGNORECASE)
+
+
+WITH_EXPIRY = "QR code with the name, the club, the card number and the expiry date"
+WITHOUT_EXPIRY = "QR code with the name, the club and the card number"
+
+
+@pytest.mark.parametrize(
+    "expiry, text", [(date(2027, 1, 31), WITH_EXPIRY), (None, WITHOUT_EXPIRY)]
+)
+def test_the_text_of_the_qr_code_names_only_what_it_holds(
+    client, member, club, card_url, encoded, expiry, text
+):
+    member.membership_expiry = expiry
+    member.save()
+
+    qr = opened(client, member, card_url).select_one(".membership-card img")
+    with translation.override("en"):
+        content = card_content(member, club)
+
+    assert qr["alt"] == content.qr_text == text
+    client.get(qr["src"])
+    assert ("2027-01-31" in encoded[-1]) is bool(expiry)
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

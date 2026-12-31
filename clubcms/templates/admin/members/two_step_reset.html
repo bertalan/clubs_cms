@@ -1,0 +1,20 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n %}
+
+{% block main_content %}
+<p>
+    {% blocktrans trimmed with name=person.username %}
+    You are about to remove the second step at login from the account {{ name }}: app, passkeys and recovery codes.
+    {% endblocktrans %}
+</p>
+<ul>
+    <li>{% trans "Until the person sets it up again, the password is enough to log in. Whoever works in the admin area has to set it up at the next login." %}</li>
+    <li>{% trans "The person gets an email about it." %}</li>
+</ul>
+<p>{% trans "First make sure that the request really comes from that person: call them, or meet them. An email is not enough." %}</p>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit" class="button no">{% trans "Reset two-step verification" %}</button>
+    <a href="{% url "clubusers:edit" person.pk %}" class="button button-secondary">{% trans "Cancel" %}</a>
+</form>
+{% endblock %}

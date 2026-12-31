@@ -79,6 +79,10 @@ def sanitize_html(html_string):
 
 
 def web_address(url):
-    """Return a partner's link, or "" if it is not http(s): ``javascript:`` runs on click."""
+    """
+    Return a partner's link, or "" if it is not http(s): ``javascript:`` runs on click. The
+    database refuses some of the characters that do not print.
+    """
     url = str(url or "").strip()
-    return url if url.lower().startswith(("http://", "https://")) else ""
+    good = url.isprintable() and url.lower().startswith(("http://", "https://"))
+    return url if good else ""

@@ -127,7 +127,7 @@ a:hover {
 .btn-secondary {
   background: transparent;
   color: var(--color-primary-ink);
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--color-primary-ink);
 }
 
 .btn-secondary:hover {
@@ -179,7 +179,8 @@ a:hover {
   color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
 }
 
-.site-nav__links a {
+.site-nav__links a,
+.site-nav__dropdown-toggle {
   color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
   font-size: 0.9rem;
   font-weight: 600;
@@ -187,6 +188,7 @@ a:hover {
 }
 
 .site-nav__links a:hover,
+.site-nav__dropdown-toggle:hover,
 .site-nav__links a.active {
   color: var(--color-accent-on-primary);
 }
@@ -210,12 +212,12 @@ a:hover {
   color: var(--color-on-primary);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .site-nav__links { display: flex; }
   .site-nav__toggle { display: none; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .site-nav__links.open {
     background: var(--color-primary);
     border-top-color: rgba(255, 255, 255, 0.1);
@@ -475,6 +477,7 @@ a:hover {
 .page-home__section--partners .page-home__section-head {
   justify-content: center;
   text-align: center;
+  align-items: center;
   position: relative;
 }
 
@@ -822,7 +825,7 @@ a:hover {
   gap: 1.5rem;
 }
 
-.block-cards-grid[data-columns="2"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.block-cards-grid[data-columns="2"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 .block-cards-grid[data-columns="3"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .block-cards-grid[data-columns="4"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 
@@ -888,6 +891,18 @@ a:hover {
 
 .block-cta[data-style="primary"] h2,
 .block-cta[data-style="primary"] h3 {
+  color: inherit;
+}
+
+/* The main button has the colour of this background. With the colours of a club this one
+   has those of the block, the other way round. */
+.block-cta[data-style="primary"] .btn-primary {
+  background: var(--club-on-secondary, var(--color-accent));
+  color: var(--club-secondary, var(--color-on-accent));
+}
+
+.block-cta[data-style="primary"] .btn-primary:hover {
+  background: transparent;
   color: inherit;
 }
 
@@ -1205,7 +1220,7 @@ a:hover {
 .block-alert[data-type="info"]    { background: #EDF3ED; color: #2D3B2D; border-color: #4A7C59; }
 .block-alert[data-type="success"] { background: #E8F2E8; color: #1A4A1A; border-color: #4A7C59; }
 .block-alert[data-type="warning"] { background: #F8F0D8; color: #5A4200; border-color: #E8C44A; }
-.block-alert[data-type="error"]   { background: #F8E8E0; color: #7A2A00; border-color: #C47040; }
+.block-alert[data-type="danger"]  { background: #F8E8E0; color: #7A2A00; border-color: #C47040; }
 
 .block-alert__dismiss {
   margin-left: auto;
@@ -1213,11 +1228,8 @@ a:hover {
   border: none;
   font-size: 1.125rem;
   cursor: pointer;
-  opacity: 0.75;
   color: inherit;
 }
-
-.block-alert__dismiss:hover { opacity: 1; }
 
 /* --------------------------------------------------------------------------
    16. Gallery Block
@@ -1593,7 +1605,7 @@ a:hover {
 
 .block-route__difficulty[data-level="easy"]     { background: #D1FAE5; color: #065F46; }
 .block-route__difficulty[data-level="moderate"] { background: #FEF3C7; color: #92400E; }
-.block-route__difficulty[data-level="hard"]     { background: #FEE2E2; color: #991B1B; }
+.block-route__difficulty[data-level="challenging"] { background: #FEE2E2; color: #991B1B; }
 .block-route__difficulty[data-level="expert"]   { background: #EDE9FE; color: #5B21B6; }
 
 .block-route__map {
@@ -1773,7 +1785,7 @@ a:hover {
 .dark-mode .block-alert[data-type="info"]    { background: rgba(74, 124, 89, 0.2); color: #A0D0A8; border-color: #4A7C59; }
 .dark-mode .block-alert[data-type="success"] { background: rgba(74, 124, 89, 0.2); color: #88C488; border-color: #4A7C59; }
 .dark-mode .block-alert[data-type="warning"] { background: rgba(242, 201, 76, 0.15); color: #E8C858; border-color: #8A7530; }
-.dark-mode .block-alert[data-type="error"]   { background: rgba(196, 112, 64, 0.2); color: #E8A880; border-color: #8A4020; }
+.dark-mode .block-alert[data-type="danger"]  { background: rgba(196, 112, 64, 0.2); color: #E8A880; border-color: #8A4020; }
 
 .dark-mode .block-divider[data-style="line"]   { border-color: rgba(255, 255, 255, 0.15); }
 .dark-mode .block-divider[data-style="dashed"] { border-color: rgba(255, 255, 255, 0.15); }
@@ -1781,9 +1793,6 @@ a:hover {
 /* ===========================================================================
    Theme Interchangeability Fallbacks
 =========================================================================== */
-@media (prefers-color-scheme: dark) {
-  html:not(.light-mode) { /* theme .dark-mode vars apply */ }
-}
 
 .nav-spacer { display: none; }
 .site-footer__brand { display: block; font-weight: 700; margin-bottom: 0.5rem; }
@@ -2285,15 +2294,11 @@ a:hover {
    Dropdown / User Menu / Auth — Terra
    -------------------------------------------------------------------------- */
 /* Navbar dropdown/user elements - ensure visible on dark bg */
-.site-nav__dropdown-toggle,
-.site-nav__user-toggle,
 .site-nav__login,
 .site-nav__search-toggle {
   color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
   font-weight: 500;
 }
-.site-nav__dropdown-toggle:hover,
-.site-nav__user-toggle:hover,
 .site-nav__login:hover {
   color: var(--color-accent-on-primary);
 }
@@ -3450,14 +3455,14 @@ a:hover {
 }
 
 .page-my-events__btn--outline {
-  border-color: var(--terra-border);
+  border-color: var(--color-border-control);
   color: var(--color-text-primary);
   border-radius: var(--terra-radius);
 }
 
 .page-my-events__btn--outline:hover {
   background: var(--terra-paper);
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-ink);
   color: var(--color-primary-ink);
 }
 
@@ -3637,9 +3642,6 @@ a:hover {
   color: var(--color-text-primary);
 }
 .aid-card__distance {
-  border-radius: var(--terra-radius-sm, 4px);
-}
-.aid-card__source-badge {
   border-radius: var(--terra-radius-sm, 4px);
 }
 .aid-search__results-summary {

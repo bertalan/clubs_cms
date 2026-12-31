@@ -109,6 +109,23 @@ img {
   object-fit: cover;
 }
 
+/* A theme gives the size and the shape of the frame */
+.block-team-member__photo {
+  overflow: hidden;
+}
+
+.block-team-member__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Until a video of another site arrives */
+.block-hero-video video ~ .block-hero-video__fallback {
+  display: none;
+}
+
 /* A field that no other rule draws. The browser draws the boxes to tick and the files. */
 :where(
   input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="submit"], [type="button"]),
@@ -152,9 +169,42 @@ a {
   text-decoration: none;
 }
 
+/* The very long words, such as the ones of German, break where their language wants */
+@supports (hyphenate-limit-chars: 15 5 5) {
+  :is(h1, h2, h3, h4, h5, h6, legend, label, .btn) {
+    hyphens: auto;
+    hyphenate-limit-chars: 15 5 5;
+  }
+
+  @media (max-width: 767px) {
+    :is(h1, h2, h3, h4, h5, h6, legend, label, .btn) {
+      hyphenate-limit-chars: 12 4 4;
+    }
+  }
+}
+
 ul,
 ol {
   list-style: none;
+}
+
+/* The browser makes it as wide as its longest line */
+fieldset {
+  min-width: 0;
+}
+
+/* The reset takes every margin away. In here, titles, texts, fields and buttons that
+   follow each other have space between them, without a class for each one. */
+.flow > * + * {
+  margin-top: 1rem;
+}
+
+.flow > * + :is(h2, h3) {
+  margin-top: 2rem;
+}
+
+.flow > * + section {
+  margin-top: 3rem;
 }
 
 table {
@@ -319,6 +369,7 @@ table {
 .block-cta__text a:hover,
 .block-alert a,
 .block-alert a:hover,
+.form-errors-box a:hover,
 .block-section[data-bg="primary"] :is(p, li) a,
 .block-section[data-bg="primary"] :is(p, li) a:hover,
 .block-section__bg-image ~ .container :is(p, li) a,
@@ -352,6 +403,45 @@ section.block-cta .block-cta__text p {
   box-shadow: var(--focus-halo);
 }
 
+/* The photo grows with the text, which is in the middle. A theme with the text on the
+   left says it with --hero-text-margin. */
+.block-hero-slider .block-hero-slider__overlay,
+.block-hero-banner .block-hero-banner__overlay,
+.block-hero-video .block-hero-video__overlay {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+}
+
+.block-hero-slider__content,
+.block-hero-banner__content,
+.block-hero-video__content {
+  margin-inline: var(--hero-text-margin, auto);
+}
+
+/* A block inside a page that already has its margins */
+@media (max-width: 767px) {
+  .container :is(.block-hero-slider, .block-hero-banner, .block-hero-video) .container {
+    padding-inline: 0;
+  }
+}
+
+/* The height that the panel chooses. Without a choice, the one of the theme. */
+.block-hero-slider[data-height="50vh"] {
+  min-height: 50vh;
+}
+
+.block-hero-slider[data-height="75vh"] {
+  min-height: 75vh;
+}
+
+.block-hero-slider[data-height="100vh"] {
+  min-height: 100vh;
+}
+
 /* Slider. The slides lie on one another in one cell, so the slider is as tall as the
    tallest. The controls are hidden until js/hero-slider.js runs, and the text of a
    slide leaves them their room. A theme moves them with --slider-bottom. */
@@ -380,11 +470,6 @@ section.block-cta .block-cta__text p {
 
 .block-hero-slider__slide.active {
   opacity: 1;
-}
-
-.block-hero-slider .block-hero-slider__overlay {
-  position: relative;
-  min-width: 0;
 }
 
 .block-hero-slider:has(.block-hero-slider__controls:not([hidden])) .block-hero-slider__overlay {
@@ -428,6 +513,26 @@ section.block-cta .block-cta__text p {
 .block-hero-slider__pause--paused .block-hero-slider__pause-icon,
 .block-hero-slider__pause:not(.block-hero-slider__pause--paused) .block-hero-slider__play-icon {
   display: none;
+}
+
+/* The video has the same button, in its corner, and the text above it */
+.block-hero-video__pause {
+  position: absolute;
+  left: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 3;
+}
+
+.block-hero-video__pause[hidden] {
+  display: none;
+}
+
+.block-hero-video:has(.block-hero-video__pause:not([hidden])) .block-hero-video__overlay {
+  padding-bottom: 4rem;
+}
+
+.block-hero-video__content .on-click {
+  margin-top: 1.5rem;
 }
 
 /* The dots are small, so an empty box of 24px takes the click around each of them: a
@@ -504,6 +609,23 @@ section.block-cta[style*="background-image"] {
 
 section.block-cta[style*="background-image"] .block-cta__title,
 section.block-cta[style*="background-image"] .block-cta__text {
+  color: #fff;
+}
+
+/* Its button is seen on every background: the line around it has the colour of its text,
+   for when the fill is close to what is behind it. On a photo it is white. */
+section.block-cta .btn-primary,
+section.block-cta .btn-primary:hover {
+  border-color: currentColor;
+}
+
+section.block-cta[style*="background-image"] .btn-primary {
+  background: #fff;
+  color: var(--color-primary-on-white);
+}
+
+section.block-cta[style*="background-image"] .btn-primary:hover {
+  background: transparent;
   color: #fff;
 }
 
@@ -762,6 +884,7 @@ input[type="file"] {
   border: 2px solid transparent;
   cursor: pointer;
   transition: all 0.25s ease;
+  text-align: center;
   text-decoration: none;
   white-space: nowrap;
   min-height: 44px;
@@ -786,6 +909,21 @@ input[type="file"] {
 
 .btn--block {
   width: 100%;
+}
+
+/* A long text goes on more lines where there is no room for it on one */
+.btn-block,
+.btn--block,
+.aid-card__actions .btn {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 767px) {
+  .btn {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
 }
 
 .btn[disabled],
@@ -1186,29 +1324,72 @@ input[type="file"] {
   transform: translateY(-7px) rotate(-45deg);
 }
 
+/* The menu on one line, from 1024px: under that width it is wider than the page, and
+   the button opens it. With many entries it goes on more lines. */
+@media (min-width: 1024px) {
+  .site-nav .container {
+    gap: 1rem;
+  }
+  .site-nav .site-nav__links {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    row-gap: 0;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .site-nav .site-nav__links {
+    column-gap: 1rem;
+  }
+  .site-nav .site-nav__search,
+  .site-nav .site-nav__lang {
+    margin-left: 0;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Mobile Navigation Panel
    -------------------------------------------------------------------------- */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .site-nav .container {
     flex-wrap: wrap;
+    column-gap: 0.75rem;
   }
-  /* A long name goes on two lines, and leaves the menu button beside it */
+  /* A long name goes on more lines, a very long word too: the menu button is beside it */
   .site-nav__logo {
     flex: 1 1 0;
     min-width: 0;
     line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  @supports (hyphenate-limit-chars: 16 5 5) {
+    .site-nav__logo {
+      hyphens: auto;
+      hyphenate-limit-chars: 16 5 5;
+    }
   }
   .site-nav__links {
     display: none;
     width: 100%;
     order: 3;
   }
+  /* The page under it does not move, so a menu taller than the screen moves inside:
+     includes/navbar.html writes the room that there is. Its controls stop where they
+     are seen, without the room that the page leaves to the header. */
+  html:has(.site-nav__links.open) {
+    --header-room: 0px;
+  }
   .site-nav__links.open {
     display: flex;
     flex-direction: column;
     gap: 0;
-    padding: 0.75rem 0 1rem;
+    width: calc(100% + 3rem);
+    max-height: var(--menu-room, none);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-inline: -1.5rem; /* over the padding of the .container */
+    padding: 0.75rem 1.5rem 1rem;
     border-top: 1px solid rgba(128, 128, 128, 0.2);
     animation: navSlideDown 0.25s ease-out;
   }
@@ -1273,11 +1454,11 @@ input[type="file"] {
     text-align: center;
     justify-content: center;
   }
-  .site-nav__lang {
+  .site-nav .site-nav__lang {
     margin-left: 0;
     padding-top: 0.5rem;
   }
-  .site-nav__search {
+  .site-nav .site-nav__search {
     margin-top: 0.5rem;
     margin-left: 0;
     width: 100%;
@@ -1447,23 +1628,14 @@ input[type="file"] {
   border-color: var(--color-focus-ring, var(--color-accent, #0066FF));
 }
 
-/* Mobile: full-width search when open */
-@media (max-width: 767px) {
+/* On a phone the search opens under its button, inside the menu */
+@media (max-width: 1023px) {
   .site-nav__search {
-    margin-left: auto;
-  }
-  .site-nav__search.open {
-    position: static;
+    flex-wrap: wrap;
   }
   .site-nav__search-form:not([hidden]) {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    padding: 0.5rem 1rem;
-    background: var(--color-surface, #fff);
-    border-bottom: 1px solid var(--color-border, #ddd);
-    z-index: 100;
+    width: 100%;
+    padding: 0.5rem 0;
   }
   .site-nav__search-input {
     flex: 1;
@@ -1487,10 +1659,10 @@ input[type="file"] {
   margin-bottom: 0.5rem;
   font-size: 0.9375rem;
 }
-.message--success { background: var(--color-success-bg); color: var(--color-success); border: 1px solid var(--color-success-border); }
-.message--error   { background: var(--color-error-bg);   color: var(--color-error);   border: 1px solid var(--color-error-border); }
-.message--warning { background: var(--color-warning-bg); color: var(--color-warning); border: 1px solid var(--color-warning-border); }
-.message--info    { background: var(--color-info-bg);    color: var(--color-info);    border: 1px solid var(--color-info-border); }
+.message--success, .alert-success { background: var(--color-success-bg); color: var(--color-success); border: 1px solid var(--color-success-border); }
+.message--error, .alert-danger   { background: var(--color-error-bg);   color: var(--color-error);   border: 1px solid var(--color-error-border); }
+.message--warning, .alert-warning { background: var(--color-warning-bg); color: var(--color-warning); border: 1px solid var(--color-warning-border); }
+.message--info, .alert-info    { background: var(--color-info-bg);    color: var(--color-info);    border: 1px solid var(--color-info-border); }
 
 /* ==========================================================================
    Home — Structural shell only
@@ -1730,7 +1902,7 @@ input[type="file"] {
 }
 
 .home-events__grid {
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
 }
 
 .home-partners__grid {
@@ -1800,6 +1972,7 @@ input[type="file"] {
 
 .home-partners__card-info {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
   padding: 0.85rem 1rem;
 }
@@ -1809,6 +1982,14 @@ input[type="file"] {
   font-size: 0.92rem;
   font-weight: 700;
   line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@supports (hyphenate-limit-chars: 12 4 4) {
+  .home-partners__card-name {
+    hyphens: auto;
+    hyphenate-limit-chars: 12 4 4;
+  }
 }
 
 .home-partners__card-category {
@@ -1875,13 +2056,21 @@ input[type="file"] {
     align-items: center;
   }
 
-  .home-partners__viewall {
+  /* Beside the title there is no room: it goes under it, also in the themes that
+     put it on the right */
+  .page-home__section .page-home__section-head :is(.page-home__viewall, .home-partners__viewall) {
     position: static;
     transform: none;
+    white-space: normal;
   }
 
   .home-partners__grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  }
+
+  /* A block inside a page that already has its margins */
+  .container .block-timeline > .container {
+    padding-inline: 0;
   }
 }
 
@@ -1936,6 +2125,7 @@ input[type="file"] {
 .page-verification,
 .page-unsubscribe,
 .page-federation,
+.page-mutual-aid,
 .page-search,
 .page-notification-history,
 .page-notification-prefs,
@@ -1996,6 +2186,7 @@ input[type="file"] {
 .page-my-uploads__title,
 .page-moderation__title {
   margin-bottom: 0.5rem;
+  overflow-wrap: anywhere; /* also in a header that is a grid */
 }
 
 .page-events__intro,
@@ -2952,6 +3143,12 @@ input[type="file"] {
   border-color: rgba(255,255,255,0.1);
 }
 
+/* On the first line of the message. */
+.block-alert__icon {
+  flex: none;
+  margin-top: 0.3em;
+}
+
 /* StreamField blocks: add spacing between real block wrappers, not raw rich text
    nodes. Rich text paragraphs/headings keep their own typography rhythm. */
 .page-about__body > :where(section, article, aside, nav, figure, details, div[class]),
@@ -2970,6 +3167,15 @@ input[type="file"] {
 .page-news-detail__body > :where(section, article, aside, nav, figure, details, div[class]):last-child,
 .page-event-detail__body > :where(section, article, aside, nav, figure, details, div[class]):last-child {
   margin-bottom: 0;
+}
+
+.page-contact__cta-card p {
+  margin-bottom: 1rem;
+}
+
+/* A certified email is often longer than the box on a phone. */
+.page-contact__contact-list a {
+  overflow-wrap: anywhere;
 }
 
 .page-about__cover,
@@ -2999,6 +3205,13 @@ input[type="file"] {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+/* The row makes the space */
+.page-contact__field-row .page-contact__field,
+.page-newsletter__field-row .page-newsletter__field {
+  margin-bottom: 0;
 }
 
 @media (min-width: 640px) {
@@ -3006,10 +3219,12 @@ input[type="file"] {
   .page-newsletter__field-row {
     grid-template-columns: 1fr 1fr;
   }
-  .page-contact__field-row .page-contact__field,
-  .page-newsletter__field-row .page-newsletter__field {
-    margin-bottom: 0;
-  }
+}
+
+/* Room for a finger */
+.page-contact__map-link a {
+  display: inline-block;
+  line-height: 24px;
 }
 
 /* Safety-net: bare inputs inside form fields inherit themed styling */
@@ -3141,22 +3356,119 @@ input[type="file"] {
   line-height: 1.4;
 }
 
-/* --- Newsletter Archive / Detail (structural only — aesthetics in each theme) --- */
+/* --- Newsletter: sign-up, unsubscribe, archive, one newsletter --- */
+.page-newsletter__intro {
+  margin-bottom: 0;
+  line-height: 1.7;
+}
+
+.page-newsletter__form-section {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.page-newsletter__form > [role="status"],
+.page-newsletter__field {
+  margin-bottom: 1.5rem;
+}
+
+.page-newsletter__label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.page-newsletter__field input[aria-invalid="true"] {
+  border-color: var(--color-danger-ink);
+}
+
+.page-newsletter__error {
+  display: block;
+  margin-top: 0.375rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-danger-ink);
+}
+
+.page-newsletter__submit {
+  margin-top: 2rem;
+}
+
+.page-newsletter__links {
+  margin-top: 1.5rem;
+  text-align: center;
+}
+
+.page-newsletter__meta,
+.newsletter-archive__item-meta {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
 .newsletter-archive__categories {
   display: flex;
   flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+
+.newsletter-archive__item {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .newsletter-archive__item-inner {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
 }
 
+.newsletter-archive__item-title {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+}
+.newsletter-archive__item-title a {
+  display: inline-block;
+  min-height: 24px;
+}
+
+.newsletter-archive__empty {
+  padding: 2rem 0;
+  color: var(--color-text-muted);
+}
+
+.newsletter-archive__cta {
+  margin-top: 2.5rem;
+  padding: 1.5rem;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 4px);
+  text-align: center;
+}
+
+.newsletter-archive__cta p {
+  margin-bottom: 1rem;
+}
+
+/* The email as it was sent: it brings its own dark text, made for white paper */
 .newsletter-detail__body {
   max-width: 640px;
   margin: 0 auto;
+  padding: 1.5rem;
+  background: #fff;
+  color: #333;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 4px);
+  overflow-wrap: anywhere;
+}
+
+.newsletter-detail__back {
+  margin-top: 2rem;
+  text-align: center;
 }
 
 /* --- Press Page sections --- */
@@ -4099,6 +4411,10 @@ input[type="file"] {
   display: block;
 }
 
+.register-fieldset > p {
+  margin-bottom: 1rem;
+}
+
 /* --- Form label row (label + help button) --- */
 .form-label-row {
   display: flex;
@@ -4108,7 +4424,9 @@ input[type="file"] {
 }
 
 .form-label-row .form-label {
+  min-width: 0;
   margin-bottom: 0;
+  overflow-wrap: anywhere;
 }
 
 .form-required {
@@ -4121,8 +4439,8 @@ input[type="file"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
@@ -4222,7 +4540,7 @@ input[type="file"] {
   gap: 0.5rem;
 }
 
-.form-check input[type="checkbox"] {
+.form-check input:is([type="checkbox"], [type="radio"]) {
   width: 20px;
   height: 20px;
   margin-top: 0.15rem;
@@ -4235,12 +4553,42 @@ input[type="file"] {
   font-weight: 600;
   font-size: 0.875rem;
   color: var(--color-text-primary, #111);
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
 .form-check .field-help-btn {
   margin-left: 0.25rem;
   margin-top: 0.1rem;
+}
+
+/* The help goes under the box and its label: at their side it leaves no room for them */
+.form-check:has(.form-help-text) {
+  flex-wrap: wrap;
+}
+
+.form-check:has(.form-help-text) label {
+  flex: 1 1 0;
+}
+
+.form-check .form-help-text {
+  flex: 1 0 100%;
+  margin-top: 0;
+}
+
+/* With an error, the texts go under the box and its label, each on its own line. */
+.form-check.form-group--error {
+  flex-wrap: wrap;
+}
+
+.form-check.form-group--error label {
+  flex: 1 1 0;
+}
+
+.form-check.form-group--error .form-help-text,
+.form-check.form-group--error .form-errors {
+  flex: 1 0 100%;
+  margin-top: 0;
 }
 
 /* --- Form errors --- */
@@ -4282,10 +4630,44 @@ input[type="file"] {
   margin-top: 0.5rem;
 }
 
+/* With an icon on the left */
+.alert--error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.alert__icon {
+  flex-shrink: 0;
+}
+
+.alert--error,
 .alert-error {
   background: #FEF2F2;
   border: 1px solid #FECACA;
   color: #991B1B;
+}
+
+/* What is wrong in a form, at the top of the page: includes/form_errors.html */
+.form-errors-box {
+  scroll-margin-top: 7rem;
+}
+
+/* A link of the box leads to a field: its label stays in sight above it. */
+main form :is(input, select, textarea) {
+  scroll-margin-top: 3rem;
+}
+
+.form-errors-box ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.form-errors-box a {
+  display: inline-block;
+  min-height: 24px;
+  color: inherit;
+  text-decoration: underline;
 }
 
 /* --- Passenger fields container --- */
@@ -4381,10 +4763,16 @@ input[type="file"] {
   border-color: rgba(255, 255, 255, 0.1);
 }
 
-.dark-mode .alert-error {
+.dark-mode .alert-error,
+.dark-mode .alert--error {
   background: rgba(220, 38, 38, 0.1);
   border-color: rgba(220, 38, 38, 0.3);
   color: #FCA5A5;
+}
+
+/* The themes colour the text of one of these boxes for the light page only */
+.dark-mode .alert--error p {
+  color: inherit;
 }
 
 .dark-mode .form-error,
@@ -4402,11 +4790,6 @@ input[type="file"] {
 
 .dark-mode .field-help-modal__content {
   background: var(--color-surface, #1a1a1a);
-}
-
-.dark-mode .field-help-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
 }
 
 /* Dark mode: auth form inputs */
@@ -4498,10 +4881,6 @@ input[type="file"] {
   right: 0;
   left: auto;
 }
-.site-nav__user-toggle {
-  font-weight: 600;
-  font-size: 0.875rem;
-}
 .site-nav__user-icon {
   font-size: 1.25rem;
   line-height: 1;
@@ -4531,23 +4910,6 @@ input[type="file"] {
   padding: 2rem;
   box-shadow: 0 2px 8px rgba(0,0,0,0.06);
 }
-
-/* Fallback for allauth pages that pass through the layout chain
-   without an explicit .auth-container wrapper (e.g. password_reset_done,
-   account_inactive). body.page-auth is set by allauth/layouts/base.html. */
-.page-auth #main-content:not(:has(.auth-container)) {
-  max-width: 480px;
-  margin: 3rem auto;
-  padding: 2rem;
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, rgba(0,0,0,0.08));
-  border-radius: var(--radius-md, 8px);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-}
-.page-auth #main-content:not(:has(.auth-container)) h1 {
-  font-size: 1.5rem;
-  margin-bottom: 0.5rem;
-}
 .auth-card h1 {
   font-size: 1.5rem;
   margin-bottom: 0.5rem;
@@ -4564,8 +4926,37 @@ input[type="file"] {
   color: var(--color-text-muted, #666);
 }
 .auth-switch a {
+  display: inline-block;
+  line-height: 1.5rem; /* room for a finger */
   color: var(--color-primary-ink);
   font-weight: 600;
+}
+.auth-heading {
+  margin: 2rem 0 1rem;
+  font-size: 1.125rem;
+}
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.auth-card hr {
+  margin-top: 1.5rem;
+}
+.auth-card .form-help-text a {
+  display: inline-block;
+  line-height: 1.5rem;
+  text-decoration: underline;
+}
+/* The rules for a new password */
+.auth-card .form-help-text ul {
+  padding-left: 1.125rem;
+  list-style: disc;
+}
+/* An email address, where a hyphen at the end of a line would seem a part of it */
+.auth-card input[type="radio"] + label {
+  hyphens: manual;
 }
 
 /* Signup CTA box on login page */
@@ -4589,7 +4980,7 @@ input[type="file"] {
    -------------------------------------------------------------------------- */
 .pricing-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 1.5rem;
   margin: 2rem 0;
 }
@@ -4774,6 +5165,11 @@ input[type="file"] {
   font-size: 0.9375rem;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
+.auth-card .form-group input[aria-invalid="true"],
+.auth-card .form-group select[aria-invalid="true"],
+.auth-card .form-group textarea[aria-invalid="true"] {
+  border-color: var(--color-danger-ink);
+}
 .auth-card input:focus,
 .auth-card select:focus,
 .auth-card textarea:focus {
@@ -4811,7 +5207,7 @@ input[type="file"] {
 .btn--outline {
   background: transparent;
   color: var(--color-primary-ink);
-  border: 2px solid var(--color-primary, #1d4ed8);
+  border: 2px solid var(--color-primary-ink);
 }
 .btn-outline:hover,
 .btn--outline:hover {
@@ -4844,12 +5240,12 @@ input[type="file"] {
 .pricing-card .btn--outline {
   background: transparent;
   color: var(--color-text-primary, #111);
-  border: 2px solid var(--color-border, rgba(0,0,0,0.35));
+  border: 2px solid var(--color-border-control);
 }
 .pricing-card .btn-outline:hover,
 .pricing-card .btn--outline:hover {
   background: var(--color-surface-alt, #f5f5f5);
-  border-color: var(--color-primary, #1d4ed8);
+  border-color: var(--color-primary-ink);
   color: var(--color-primary-ink);
 }
 
@@ -5658,7 +6054,7 @@ input[type="file"] {
 }
 
 .request-stepper__step--current .request-stepper__dot {
-  border-color: var(--color-primary, #3b82f6);
+  border-color: var(--color-primary-ink);
 }
 
 /* Detail card */
@@ -6128,6 +6524,72 @@ input[type="file"] {
 }
 
 /* --------------------------------------------------------------------------
+   My registrations: on a phone each row is a card, with nothing off the screen
+   -------------------------------------------------------------------------- */
+.page-registrations__amount {
+  white-space: nowrap;
+}
+
+@media (min-width: 769px) {
+  .page-registrations__cell--actions .btn + .page-registrations__cancel-form {
+    margin-top: 0.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-registrations__table,
+  .page-registrations__table tbody,
+  .page-registrations__table tr {
+    display: block;
+  }
+
+  /* Out of sight and not removed: it names the columns for screen readers. */
+  .page-registrations__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .page-registrations__table tbody tr {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .page-registrations__table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .page-registrations__table tr td {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    padding: 0.375rem 0;
+    border: 0;
+    font-size: 0.9375rem;
+  }
+
+  .page-registrations__table tr td::before {
+    content: attr(data-label);
+    /* The header of the column already says it aloud. */
+    content: attr(data-label) / "";
+    flex: 0 0 6rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+
+  .page-registrations__table tr .page-registrations__cell--event {
+    font-size: 1.0625rem;
+  }
+
+  .page-registrations__table tr .page-registrations__cell--event::before,
+  .page-registrations__table tr .page-registrations__cell--actions::before {
+    content: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Notification Preferences Page (structural only — aesthetics in each theme)
    -------------------------------------------------------------------------- */
 .page-notification-prefs__form {
@@ -6144,7 +6606,20 @@ input[type="file"] {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+}
+
+/* A browser draws a legend on the edge of its box: this puts it inside, above the rest */
+.page-privacy__legend,
+.page-notification-prefs__legend {
+  float: left;
   width: 100%;
+}
+
+.page-privacy__legend + *,
+.page-notification-prefs__legend + * {
+  clear: both;
 }
 
 .page-notification-prefs__legend-icon {
@@ -6156,15 +6631,23 @@ input[type="file"] {
 .page-notification-prefs__fields {
   display: flex;
   flex-direction: column;
+  gap: 1rem;
+}
+
+.page-notification-prefs__field {
+  padding: 1rem 1.25rem;
 }
 
 .page-notification-prefs__actions {
   display: flex;
+  gap: 1rem;
+  padding: 1.5rem 2rem;
 }
 
 .page-notification-prefs__submit {
   display: inline-flex;
   align-items: center;
+  padding: 0.875rem 2rem;
   cursor: pointer;
   border: none;
 }
@@ -6358,7 +6841,7 @@ main .page-payment .container {
 
 .page-payment__bank-info {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0.75rem 1.5rem;
   margin: 0 0 1.5rem 0;
   font-size: 0.9375rem;
@@ -6371,7 +6854,18 @@ main .page-payment .container {
 
 .page-payment__bank-info dd {
   margin: 0;
-  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .page-payment__bank-info {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+
+  .page-payment__bank-info dd {
+    margin-bottom: 0.75rem;
+  }
 }
 
 .page-payment__iban {
@@ -6379,7 +6873,7 @@ main .page-payment .container {
   letter-spacing: 0.08em;
 }
 
-.page-payment__reference {
+.page-payment__copy-row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -6397,6 +6891,20 @@ main .page-payment .container {
 .page-payment__copy-btn {
   font-size: 0.75rem;
   padding: 0.25rem 0.75rem;
+}
+
+.page-payment__copy-btn[hidden] {
+  display: none;
+}
+
+.page-payment__text {
+  margin: 0 0 1rem;
+}
+
+.page-payment__copy-status {
+  min-height: 1.5rem;
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
 }
 
 .page-payment__extra-instructions {
@@ -6671,13 +7179,13 @@ main .page-payment .container {
 
 .page-my-events__btn--outline {
   background: transparent;
-  border-color: var(--color-border, rgba(0, 0, 0, 0.2));
+  border-color: var(--color-border-control);
   color: var(--color-text, #1f2937);
 }
 
 .page-my-events__btn--outline:hover {
   background: var(--color-surface-alt, #f9fafb);
-  border-color: var(--color-primary, #3b82f6);
+  border-color: var(--color-primary-ink);
   color: var(--color-primary-ink);
 }
 
@@ -6815,7 +7323,7 @@ main .page-payment .container {
 
 .dark-mode .page-my-events__btn--outline {
   color: var(--color-text-primary, #e5e7eb);
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--color-border-control);
 }
 
 .dark-mode .page-my-events__btn--outline:hover {
@@ -6856,14 +7364,6 @@ main .page-payment .container {
   max-width: 700px;
   margin: 0 auto;
   padding: 2rem 1rem;
-}
-.helper-detail .breadcrumb {
-  margin-bottom: 1.5rem;
-  font-size: 0.875rem;
-}
-.helper-detail .breadcrumb a {
-  color: var(--color-primary-ink);
-  text-decoration: none;
 }
 
 /* Emergency banner */
@@ -6965,38 +7465,6 @@ main .page-payment .container {
   color: var(--color-text-muted, #6b7280);
 }
 
-/* Restricted view (non-members) */
-.helper-detail__restricted {
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, #e5e7eb);
-  border-radius: var(--radius-md, 8px);
-  padding: 2rem;
-  margin-bottom: 1.5rem;
-}
-.helper-detail__restricted h2 {
-  font-size: 1.25rem;
-  margin: 0 0 0.75rem 0;
-}
-.helper-detail__restricted p {
-  margin: 0 0 1rem 0;
-  color: var(--color-text-muted, #6b7280);
-}
-.helper-detail__steps {
-  margin-bottom: 1.5rem;
-}
-.helper-detail__steps h3 {
-  font-size: 1rem;
-  margin: 0 0 0.5rem 0;
-}
-.helper-detail__steps ol {
-  padding-left: 1.5rem;
-  margin: 0;
-}
-.helper-detail__steps ol li {
-  padding: 0.25rem 0;
-  line-height: 1.5;
-}
-
 /* Profile header */
 .helper-detail__header {
   display: flex;
@@ -7062,6 +7530,7 @@ main .page-payment .container {
 .helper-detail__info-row {
   display: flex;
   justify-content: space-between;
+  gap: 1rem;
   padding: 0.375rem 0;
   border-bottom: 1px solid var(--color-border, #e5e7eb);
 }
@@ -7074,6 +7543,8 @@ main .page-payment .container {
 }
 .helper-detail__info-value {
   font-size: 0.9rem;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 /* Guidance section */
@@ -7178,6 +7649,9 @@ main .page-payment .container {
   position: relative;
   margin-bottom: 1rem;
 }
+.form-help-text + .geocoder {
+  margin-top: 0.75rem;
+}
 .geocoder__search-row {
   display: flex;
   gap: 0.5rem;
@@ -7253,6 +7727,9 @@ main .page-payment .container {
 .geocoder__manual-toggle:hover {
   text-decoration: underline;
 }
+.geocoder__manual-row[hidden] {
+  display: none;
+}
 .geocoder__manual-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -7286,6 +7763,11 @@ main .page-payment .container {
   }
   .geocoder__map {
     height: 220px;
+  }
+  .geocoder__map:has(> .on-click) {
+    display: grid;
+    height: auto;
+    min-height: 220px;
   }
 }
 
@@ -7328,6 +7810,10 @@ main .page-payment .container {
 }
 .aid-search__locate-btn svg {
   display: block;
+}
+.aid-search__locate-text {
+  display: none;
+  margin-left: 0.5rem;
 }
 .aid-search__radius {
   flex-shrink: 0;
@@ -7393,6 +7879,10 @@ main .page-payment .container {
 }
 
 /* Map */
+.aid-map__note {
+  margin-bottom: 0.75rem;
+  font-size: 0.9375rem;
+}
 .aid-map {
   height: 400px;
   border-radius: var(--radius-sm, 4px);
@@ -7401,13 +7891,21 @@ main .page-payment .container {
   z-index: 1;
 }
 
+/* The partner clubs come after our members */
+.aid-partners {
+  margin-top: 3rem;
+}
+
 /* Helpers grid */
 .aid-grid__heading {
   margin-bottom: 1rem;
 }
+.aid-open-requests {
+  margin-bottom: 2rem;
+}
 .aid-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 1.25rem;
   margin-bottom: 2rem;
 }
@@ -7462,18 +7960,6 @@ main .page-payment .container {
 }
 .aid-card--federated {
   border-left: 3px solid #f57c00;
-}
-.aid-card__source-badge {
-  display: inline-block;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-federated-ink);
-  background: rgba(245,124,0,0.1);
-  padding: 0.125rem 0.5rem;
-  border-radius: 9999px;
-  margin-bottom: 0.5rem;
 }
 .aid-card__name {
   margin: 0 0 0.5rem 0;
@@ -7609,10 +8095,6 @@ main .page-payment .container {
   background: rgba(46,125,50,0.25);
   color: #81c784;
 }
-.dark-mode .aid-card__source-badge {
-  background: rgba(245,124,0,0.2);
-  color: #ffb74d;
-}
 .dark-mode .aid-card__icon {
   opacity: 0.7;
 }
@@ -7666,10 +8148,6 @@ main .page-payment .container {
 .dark-mode .helper-detail__club-contact {
   border-bottom-color: var(--color-border, rgba(255,255,255,0.1));
 }
-.dark-mode .helper-detail__restricted {
-  background: var(--color-surface, #1e1e1e);
-  border-color: var(--color-border, rgba(255,255,255,0.15));
-}
 .dark-mode .helper-detail__radius-badge {
   background: rgba(21,101,192,0.25);
   color: #93c5fd;
@@ -7692,7 +8170,18 @@ main .page-payment .container {
   color: #93c5fd;
 }
 
-/* Map popup */
+/* Map popup. The stylesheet of Leaflet comes later, with a white box and links of its own:
+   the box takes the colours of the theme, as the words in it. */
+.leaflet-container .leaflet-popup-content-wrapper,
+.leaflet-container .leaflet-popup-tip {
+  background: var(--color-surface, #fff);
+  color: var(--color-text-primary, #333);
+}
+.leaflet-container .leaflet-popup a.leaflet-popup-close-button,
+.leaflet-container .leaflet-popup a.leaflet-popup-close-button:hover,
+.leaflet-container .leaflet-popup a.leaflet-popup-close-button:focus {
+  color: inherit;
+}
 .aid-popup {
   min-width: 180px;
   font-size: 0.8125rem;
@@ -7712,25 +8201,16 @@ main .page-payment .container {
   color: var(--color-text-muted, #888);
   margin-bottom: 0.375rem;
 }
-.aid-popup__badge {
-  display: inline-block;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: #A65200;
-  background: rgba(245,124,0,0.1);
-  padding: 0.0625rem 0.375rem;
-  border-radius: 9999px;
-  margin-bottom: 0.375rem;
-}
 .aid-popup__actions {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
   margin-top: 0.375rem;
   padding-top: 0.375rem;
   border-top: 1px solid rgba(0,0,0,0.1);
 }
-.aid-popup__link {
+.leaflet-container .aid-popup__link {
+  padding: 0.25rem 0;
   font-size: 0.75rem;
   font-weight: 600;
   text-decoration: none;
@@ -7739,20 +8219,20 @@ main .page-payment .container {
 .aid-popup__link:hover {
   text-decoration: underline;
 }
-.aid-popup__link--primary {
-  color: var(--color-on-primary);
-  background: var(--color-primary, #1565c0);
-  padding: 0.1875rem 0.5rem;
+/* The colours of the main button of the page */
+.leaflet-container .aid-popup__link--primary {
+  color: var(--color-on-action, var(--color-on-secondary));
+  background: var(--color-action, var(--color-secondary));
+  padding: 0.25rem 0.625rem;
   border-radius: var(--radius-sm, 4px);
-}
-.aid-popup__link--primary:hover {
-  opacity: 0.9;
-  text-decoration: none;
 }
 
 @media (max-width: 640px) {
   .aid-search__row {
     flex-direction: column;
+  }
+  .aid-search__locate-text {
+    display: inline;
   }
   .aid-search__radius-select {
     width: 100%;
@@ -8242,6 +8722,103 @@ main .page-payment .container {
 }
 
 
+/* --- Content of other sites, shown after a click (includes/on_click.html) --- */
+.on-click {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 100%;
+  padding: 1rem;
+  border-radius: inherit;
+  text-align: center;
+  color: var(--color-text-primary);
+  background: var(--color-surface-alt);
+}
+
+.on-click__text {
+  max-width: 45ch;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.on-click__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.on-click__button {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.on-click__link {
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}
+
+.on-click__map {
+  height: 100%;
+  border-radius: inherit;
+}
+
+/* A stop of a route on the map, with its icon. Leaflet's own rule would win over one class. */
+.on-click__map .on-click__stop {
+  display: grid;
+  place-items: center;
+  color: var(--color-on-primary, #fff);
+  background: var(--color-primary, #0F172A);
+  border: 2px solid var(--color-on-primary, #fff);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+
+.block-route__waypoint-type {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+
+.page-contact__map .on-click {
+  min-height: 280px;
+}
+
+/* The themes keep the shape of a video with padding: the box needs its own. */
+.block-video-embed__wrapper:has(> .on-click) {
+  padding-bottom: 0;
+}
+
+.block-video-embed__wrapper .on-click {
+  min-height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.on-click + .page-events__grid,
+.on-click + .page-federation__grid {
+  margin-top: 1.5rem;
+}
+
+/* The initial of a club leaves its place to the logo. */
+.federation-club-card__logo + .federation-club-card__logo--placeholder {
+  display: none;
+}
+
+@media (scripting: none) {
+  .on-click__button {
+    display: none;
+  }
+}
+
 /* --- Map Widget (shared Leaflet) --- */
 #place-map {
   border: 1px solid rgba(128, 128, 128, 0.15);
@@ -8316,6 +8893,112 @@ main .page-payment .container {
   font-weight: 600;
   border: none;
   cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   Two-step verification (templates/mfa/)
+   Text and lines take the colors of the card around them, in every theme.
+   -------------------------------------------------------------------------- */
+.auth-subtitle a,
+.two-step a:not(.btn) {
+  color: inherit;
+  text-decoration: underline;
+}
+.two-step p + .btn,
+.two-step .btn + .alert {
+  margin-top: 0.75rem;
+}
+.two-step .btn {
+  max-width: 100%;
+  white-space: normal;
+}
+/* .btn sets its own display */
+.two-step [hidden] {
+  display: none;
+}
+.two-step__heading {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.125rem;
+}
+.two-step__notice {
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm, 4px);
+  font-weight: 600;
+}
+.two-step__note {
+  margin: 1.5rem 0;
+  font-size: 0.875rem;
+}
+.two-step__next {
+  margin-top: 2rem;
+}
+.two-step__steps {
+  margin-top: 1rem;
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+.two-step__steps > li {
+  margin-bottom: 1.5rem;
+}
+/* Cameras need dark squares on white, also in dark mode. */
+.two-step__qr {
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+  margin: 1rem 0;
+  padding: 0.5rem;
+  background: #fff;
+}
+.two-step__secret code,
+.two-step__codes code {
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+.two-step__codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 1.5rem 0;
+  padding-left: 1.75rem;
+}
+.two-step__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.two-step__list {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.two-step__list > li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--color-border, rgba(0, 0, 0, 0.35));
+}
+/* Room for a finger */
+.two-step__list a {
+  display: inline-block;
+  margin-right: 1rem;
+  padding: 0.5rem 0;
+}
+.page-privacy__login,
+.page-account-profile__calendar {
+  margin-top: 3rem;
+}
+/* .btn sets its own display */
+.page-account-profile__calendar [hidden] {
+  display: none;
+}
+.page-account-profile__calendar form {
+  margin-top: 1.5rem;
+}
+@media print {
+  .two-step__codes code {
+    color: #000;
+  }
 }
 
 /* Demo site: the bar above the header, the note about the data, the way in */

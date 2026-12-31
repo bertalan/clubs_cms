@@ -227,7 +227,7 @@ def _back(canvas, content, palette):
         _paint(canvas, palette.band, 0, HEIGHT - BACK_BAND, WIDTH, BACK_BAND)
         _paint(canvas, palette.stripe, 0, HEIGHT - BACK_BAND - STRIPE, WIDTH, STRIPE)
     top = HEIGHT - BACK_BAND - STRIPE - 4 * mm
-    _qr_code(canvas, content.qr, top - QR_SIZE)
+    _qr_code(canvas, content.qr, content.qr_text, top - QR_SIZE)
 
     x = MARGIN + QR_SIZE + GAP
     width = WIDTH - MARGIN - x
@@ -244,7 +244,7 @@ def _back(canvas, content, palette):
     _contacts(canvas, content, x, below - 2.5 * mm, width, floor)
 
 
-def _qr_code(canvas, rows, bottom):
+def _qr_code(canvas, rows, alternative, bottom):
     module = QR_SIZE / len(rows)
     dots = []
     for number, row in enumerate(rows):
@@ -257,9 +257,6 @@ def _qr_code(canvas, rows, bottom):
                 x = MARGIN + start * module
                 dots.append((x, y, (column - start) * module, module))
                 start = None
-    alternative = _(
-        "QR code with the name, the club, the card number and the expiry date"
-    )
     box = (MARGIN, bottom, MARGIN + QR_SIZE, bottom + QR_SIZE)
     _figure(canvas, dots, alternative, box)
 

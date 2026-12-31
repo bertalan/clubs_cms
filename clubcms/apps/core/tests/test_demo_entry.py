@@ -4,6 +4,7 @@ from datetime import timedelta
 from importlib import import_module
 
 import pytest
+from allauth.mfa.models import Authenticator
 from django.contrib.auth.models import Group, Permission
 from django.test import Client
 from django.urls import reverse
@@ -155,6 +156,20 @@ OPEN = {
     "social/login/error/",
     "social/signup/",
     "social/connections/",
+    # Two-step verification. A demo member cannot turn it on, and has nothing to remove.
+    "mfa_index",
+    "mfa_authenticate",
+    "mfa_reauthenticate",
+    "mfa_activate_totp",
+    "mfa_deactivate_totp",
+    "mfa_list_webauthn",
+    "mfa_add_webauthn",
+    "mfa_edit_webauthn",
+    "mfa_remove_webauthn",
+    "mfa_reauthenticate_webauthn",
+    "mfa_view_recovery_codes",
+    "mfa_generate_recovery_codes",
+    "mfa_download_recovery_codes",
 }
 
 
@@ -183,6 +198,20 @@ def test_the_pages_that_take_an_account_are_closed(client, marco, name, method, 
     assert response.status_code == 403
     assert "Here nobody can create an account" in response.text
     assert (BUTTON in response.text) != is_inside
+
+
+@pytest.mark.parametrize(
+    "name", ["mfa_activate_totp", "mfa_add_webauthn", "mfa_generate_recovery_codes"]
+)
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_a_demo_member_cannot_get_a_second_step(client, marco, name, method):
+    """The first phone would lock out all the other visitors."""
+    enter(client)
+
+    response = client.generic(method, reverse(name), content_type="application/x-www-form-urlencoded")
+
+    assert response.status_code in (302, 403)
+    assert not Authenticator.objects.exists()
 
 
 def test_a_superuser_can_still_change_the_password(client):

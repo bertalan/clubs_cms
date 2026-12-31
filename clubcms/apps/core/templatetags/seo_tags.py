@@ -26,6 +26,7 @@ from apps.core.seo import (
     get_organization_schema,
     get_twitter_tags,
 )
+from apps.website.functions import switched_off_pages
 
 register = template.Library()
 
@@ -152,6 +153,8 @@ def hreflang_tags_tag(context):
     """
     Output ``<link rel="alternate" hreflang="...">`` tags for all
     translations of the current page (using Wagtail's i18n API).
+
+    x-default is the page in the main language, as in the sitemap: see sitemaps.py.
     """
     request = context.get("request")
     page = context.get("self")
@@ -159,6 +162,8 @@ def hreflang_tags_tag(context):
         return ""
 
     lines = []
+    main_language = settings.LANGUAGE_CODE.split("-")[0]
+    x_default = ""
     try:
         translations = page.get_translations(inclusive=True)
         for translation in translations:
@@ -169,12 +174,10 @@ def hreflang_tags_tag(context):
             lines.append(
                 f'<link rel="alternate" hreflang="{lang_code}" href="{url}">'
             )
-        # Add x-default pointing to the page in its own locale
-        if lines:
-            own_url = request.build_absolute_uri(page.url)
-            lines.append(
-                f'<link rel="alternate" hreflang="x-default" href="{own_url}">'
-            )
+            if lang_code == main_language:
+                x_default = f'<link rel="alternate" hreflang="x-default" href="{url}">'
+        if x_default:
+            lines.append(x_default)
     except Exception:
         # Translations not available (wagtail_localize not configured, etc.)
         pass
@@ -429,13 +432,14 @@ def get_page_translations(context):
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-@register.simple_tag
-def localized_slugurl(slug):
+@register.simple_tag(takes_context=True)
+def localized_slugurl(context, slug):
     """
     Find a page by slug and return its localized URL.
 
     Unlike Wagtail's built-in ``{% slugurl %}``, this applies ``.localized``
-    so the resulting URL matches the active language.
+    so the resulting URL matches the active language. It is empty if the club has
+    switched off the function of the page.
 
     Usage:
         {% localized_slugurl 'federazione' as fed_url %}
@@ -443,6 +447,6 @@ def localized_slugurl(slug):
     from wagtail.models import Page
 
     page = Page.objects.filter(slug=slug).live().first()
-    if page:
+    if page and page.specific_class not in switched_off_pages(context.get("request")):
         return page.localized.url
     return ""

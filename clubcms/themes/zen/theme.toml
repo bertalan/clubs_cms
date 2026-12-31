@@ -12,6 +12,9 @@ en = "Zen"
 [description]
 en = "Comic panels with thick black borders and solid shadows"
 it = "Vignette a fumetto con bordi neri spessi e ombre piene"
+de = "Comic-Panels mit dicken schwarzen Rändern und harten Schatten"
+fr = "Cases de bande dessinée aux bordures noires épaisses et aux ombres pleines"
+es = "Viñetas de cómic con bordes negros gruesos y sombras sólidas"
 
 [tokens]
 font-body        = "'Segoe UI', system-ui, sans-serif"

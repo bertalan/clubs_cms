@@ -26,6 +26,12 @@ FEDERATED_CLUB_GUIDE = AdminGuide(
                     "partner reads our events. Interest counts are exchanged "
                     "as totals only."
                 ),
+                _(
+                    "If you tick \"Share where our members help\", the partner "
+                    "also shows in which areas our members offer help on the "
+                    "road, with a button that opens our site. Below 3 members "
+                    "it reads only that some member is available."
+                ),
             ),
         ),
         GuideSection(
@@ -56,8 +62,8 @@ FEDERATED_CLUB_GUIDE = AdminGuide(
                 _(
                     "Agree on the link with the partner's administrator. You "
                     "need the address of their site and the club code they "
-                    "use for themselves. Federation must be enabled on both "
-                    "servers (FEDERATION_ENABLED setting)."
+                    "use for themselves. The exchange with other clubs must be "
+                    "switched on in the site settings of both sites."
                 ),
             ),
         ),
@@ -70,11 +76,11 @@ FEDERATED_CLUB_GUIDE = AdminGuide(
                     "without any path), then save."
                 ),
                 _(
-                    "After saving, \"Access we grant to this partner\" shows "
-                    "an access key (pk_…) and an access secret (sk_…). Send "
-                    "both to the partner's administrator, if you can over two "
-                    "channels: the key by email, the secret by phone or "
-                    "encrypted message."
+                    "The next page shows an access key (pk_…) and an access "
+                    "secret (sk_…). Copy them there, because the site does not "
+                    "show the secret again. Send both to the partner's "
+                    "administrator, if you can over two channels: the key by "
+                    "email, the secret by phone or encrypted message."
                 ),
                 _(
                     "The partner does the same on its site and sends you its "

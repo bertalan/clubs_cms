@@ -21,12 +21,12 @@
         {% if categories %}
         <nav class="newsletter-archive__categories" aria-label="{% trans 'Newsletter categories' %}">
             <a href="{% pageurl page %}"
-               class="btn btn-sm {% if not active_category %}btn-primary{% else %}btn-outline{% endif %}">
+               class="btn btn-sm {% if not active_category %}btn-primary{% else %}btn-outline{% endif %}"{% if not active_category %} aria-current="page"{% endif %}>
                 {% trans "All" %}
             </a>
             {% for cat in categories %}
             <a href="{% pageurl page %}?category={{ cat.slug }}"
-               class="btn btn-sm {% if active_category.pk == cat.pk %}btn-primary{% else %}btn-outline{% endif %}">
+               class="btn btn-sm {% if active_category.pk == cat.pk %}btn-primary{% else %}btn-outline{% endif %}"{% if active_category.pk == cat.pk %} aria-current="page"{% endif %}>
                 {{ cat.name }}
             </a>
             {% endfor %}
@@ -40,11 +40,11 @@
                 <article class="newsletter-archive__item">
                     <div class="newsletter-archive__item-inner">
                         <div>
-                            <h3 class="newsletter-archive__item-title">
+                            <h2 class="newsletter-archive__item-title">
                                 <a href="{% routablepageurl page "detail" nl.pk %}">{{ nl.subject }}</a>
-                            </h3>
+                            </h2>
                             <p class="newsletter-archive__item-meta">
-                                {{ nl.sent_at|date:"d M Y" }}
+                                {{ nl.sent_at|date:"DATE_FORMAT" }}
                                 {% if nl.category %}
                                     &middot; <span class="badge badge--subtle">{{ nl.category.name }}</span>
                                 {% endif %}

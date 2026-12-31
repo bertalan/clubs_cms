@@ -92,6 +92,15 @@ VULNERABILITY_CHECK = os.environ.get("VULNERABILITY_CHECK", "True").lower() in (
     "true", "1", "yes"
 )
 
+# Two-step verification for the people who can enter the admin: "required", "optional",
+# or the day from which it is required, such as 2027-02-28. See apps/members/two_step.py.
+STAFF_TWO_STEP = os.environ.get("STAFF_TWO_STEP") or "required"
+
+# Earlier values of SECRET_KEY. It also encrypts the secrets of two-step verification and
+# the keys of outside services, which stay readable after a change only while the value
+# of before is here.
+SECRET_KEY_FALLBACKS = env_list("SECRET_KEY_FALLBACKS")
+
 # --------------------------------------------------------------------------
 # Application definition
 # --------------------------------------------------------------------------
@@ -150,11 +159,11 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "wagtail.contrib.redirects.middleware.RedirectMiddleware",
-    # Only on a demo site: elsewhere it removes itself at the start.
-    "apps.core.demo.middleware.DemoSiteMiddleware",
 ]
 
 ROOT_URLCONF = "clubcms.urls"
+# The other pages that say no are the handlers in clubcms/urls.py.
+CSRF_FAILURE_VIEW = "apps.core.views_errors.csrf_failure"
 
 TEMPLATES = [
     {
@@ -222,6 +231,7 @@ try:
         "django.contrib.sites",
         "allauth",
         "allauth.account",
+        "allauth.mfa",
         "allauth.socialaccount",
     ]
 
@@ -231,6 +241,7 @@ try:
 
     MIDDLEWARE += [
         "allauth.account.middleware.AccountMiddleware",
+        "apps.members.middleware.TwoStepMiddleware",
     ]
 
     SITE_ID = 1
@@ -252,9 +263,29 @@ try:
     ACCOUNT_FORMS = {
         "signup": "apps.members.forms.RegistrationForm",
     }
+    # Every way to sign up asks for the declaration of age. With a social account allauth
+    # would make the user without showing a form.
+    ACCOUNT_SIGNUP_FORM_CLASS = "apps.members.signup.AdultDeclarationForm"
+    SOCIALACCOUNT_AUTO_SIGNUP = False
+    # Only those about two-step verification: see AccountAdapter.
+    ACCOUNT_EMAIL_NOTIFICATIONS = True
+
+    # Two-step verification
+    MFA_ADAPTER = "apps.members.adapter.MFAAdapter"
+    MFA_SUPPORTED_TYPES = ["totp", "webauthn", "recovery_codes"]
+    MFA_RECOVERY_CODES_SHOW_ONCE = True
+    # Also the code before and the one after: for who types slowly, or has a phone with
+    # a clock that is not exact.
+    MFA_TOTP_TOLERANCE = 1
+    # two_step.reason_against() refuses the members, but not the staff.
+    MFA_ALLOW_UNVERIFIED_EMAIL = True
 
 except ImportError:
     pass
+
+# Only on a demo site: elsewhere it removes itself at the start. Always the last one: it
+# runs the view of a form with files by itself, so what comes after it would not check it.
+MIDDLEWARE += ["apps.core.demo.middleware.DemoSiteMiddleware"]
 
 # --------------------------------------------------------------------------
 # Internationalization
@@ -274,7 +305,10 @@ WAGTAIL_CONTENT_LANGUAGES = LANGUAGES = [
     ("es", "Español"),
 ]
 
-LOCALE_PATHS = [BASE_DIR / "locale"]
+# The first is the one that makemessages fills.
+LOCALE_PATHS = [BASE_DIR / "locale", BASE_DIR / "clubcms" / "formats" / "locale"]
+# How each language writes a date. See docs/i18n-seo.md.
+FORMAT_MODULE_PATH = "clubcms.formats"
 
 # --------------------------------------------------------------------------
 # Static files (CSS, JavaScript, Images)
@@ -282,7 +316,6 @@ LOCALE_PATHS = [BASE_DIR / "locale"]
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_DIRS = [BASE_DIR / "static"]
 
 # --------------------------------------------------------------------------
 # Themes. See docs/themes.md.
@@ -290,6 +323,17 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 
 # Each folder holds one subfolder for each theme.
 THEME_DIRS = [BASE_DIR / "themes"]
+# The fonts of a theme are at /static/themes/<slug>/fonts/.
+STATICFILES_DIRS = [
+    BASE_DIR / "static",
+    *(("themes", folder) for folder in THEME_DIRS),
+]
+STATICFILES_FINDERS = [
+    "django.contrib.staticfiles.finders.FileSystemFinder",
+    "django.contrib.staticfiles.finders.AppDirectoriesFinder",
+    # For the sites that are light or dark like the device of the visitor.
+    "apps.core.theming.automatic.AutomaticStylesheets",
+]
 # In place of a theme that is missing or has errors.
 FALLBACK_THEME = "velocity"
 
@@ -336,6 +380,8 @@ WAGTAILIMAGES_EXTENSIONS = ["avif", "gif", "jpg", "jpeg", "png", "webp"]
 WAGTAILIMAGES_FORMAT_CONVERSIONS = {"avif": "webp"}
 
 WAGTAIL_SITE_NAME = "Club CMS"
+# The list of members in the admin would send a hash of every email to Gravatar.
+WAGTAIL_GRAVATAR_PROVIDER_URL = None
 WAGTAILADMIN_USER_LOGIN_FORM = "apps.members.login_forms.WagtailAdminLoginForm"
 WAGTAILADMIN_BASE_URL = os.environ.get(
     "WAGTAILADMIN_BASE_URL", "http://localhost:8000"
@@ -360,10 +406,7 @@ NOTIFICATION_MAX_AGE_HOURS = int(
 # Federation settings
 # --------------------------------------------------------------------------
 
-FEDERATION_ENABLED = os.environ.get(
-    "FEDERATION_ENABLED", "False"
-).lower() in ("true", "1", "yes")
-
+# The exchange is switched on in the site settings, not here.
 FEDERATION_OUR_CLUB_CODE = os.environ.get("FEDERATION_OUR_CLUB_CODE", "")
 FEDERATION_OUR_CLUB_NAME = os.environ.get("FEDERATION_OUR_CLUB_NAME", "")
 

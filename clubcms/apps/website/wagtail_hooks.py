@@ -5,6 +5,9 @@ Registers the Maintenance admin page under Settings and
 the Newsletter admin group in the sidebar.
 """
 
+from django.db.models import Count, Q
+from django.db.models.functions import TruncDate
+from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.urls import path, reverse
 from django.utils.html import format_html
@@ -15,7 +18,9 @@ from wagtail.admin import messages
 from wagtail.admin.menu import AdminOnlyMenuItem
 from wagtail.admin.ui.components import Component
 from wagtail.admin.viewsets.base import ViewSetGroup
+from wagtail.permissions import policy_registry
 
+from apps.core.theming.readability import club_warning
 from apps.core.theming.resolver import for_settings
 from apps.website.admin_contact import ContactMessageViewSet
 from apps.website.admin_newsletter import (
@@ -23,7 +28,8 @@ from apps.website.admin_newsletter import (
     NewsletterSubscriptionViewSet,
     SentNewsletterViewSet,
 )
-from apps.website.models import SiteSettings
+from apps.website.functions import NEWSLETTER, FunctionMenuMixin, is_on
+from apps.website.models import ColorScheme, NewsletterSubscription, SiteSettings
 
 
 @hooks.register("register_admin_urls")
@@ -94,9 +100,10 @@ def register_maintenance_menu_item():
 # ── Newsletter admin group ─────────────────────────────────────────────────
 
 
-class NewsletterViewSetGroup(ViewSetGroup):
+class NewsletterViewSetGroup(FunctionMenuMixin, ViewSetGroup):
     """Groups newsletter viewsets under a single sidebar item."""
 
+    function = NEWSLETTER
     menu_label = _("Newsletter")
     menu_icon = "mail"
     menu_order = 650
@@ -112,38 +119,59 @@ def register_newsletter_viewset_group():
     return NewsletterViewSetGroup()
 
 
+class UnconfirmedAddressesPanel(Component):
+    """
+    Tells who manages the newsletter that old addresses are about to disappear.
+
+    Only the ones from before the site asked for a confirmation: the others got an email.
+    While the newsletter is off the days do not pass, so there is nothing to tell.
+    """
+
+    template_name = "admin/website/newsletter_unconfirmed.html"
+    order = 60
+
+    def get_context_data(self, parent_context):
+        if not is_on(NEWSLETTER, parent_context["request"]):
+            return {}
+        user = parent_context["request"].user
+        policy = policy_registry.get_by_type(NewsletterSubscription)
+        if not policy.user_has_any_permission(user, ["view", "change", "delete"]):
+            return {}
+        days = (
+            NewsletterSubscription.objects.filter(
+                is_active=True, confirmed_at=None, confirm_by__isnull=False
+            )
+            .annotate(day=TruncDate("confirm_by"))
+            .order_by("day")
+            .values("day")
+            .annotate(count=Count("pk"))
+        )
+        return {"days": days}
+
+
+@hooks.register("construct_homepage_panels")
+def add_unconfirmed_addresses(request, panels):
+    panels.append(UnconfirmedAddressesPanel())
+
+
 @hooks.register("register_admin_viewset")
 def register_contact_message_viewset():
     return ContactMessageViewSet("contactmessage")
 
 
-# ── Admin geocoder (Leaflet + Nominatim for EventDetailPage) ───────────────
-
-
-LEAFLET_CSS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+# ── Admin geocoder (address search and map for EventDetailPage) ───────────
 
 
 @hooks.register("insert_global_admin_css")
 def admin_geocoder_css():
     return format_html(
-        '<link rel="stylesheet" href="{leaflet}">'
-        '<link rel="stylesheet" href="{geocoder}">',
-        leaflet=LEAFLET_CSS,
-        geocoder=static("css/admin_geocoder.css"),
+        '<link rel="stylesheet" href="{}">', static("css/admin_geocoder.css")
     )
 
 
 @hooks.register("insert_global_admin_js")
 def admin_geocoder_js():
-    return format_html(
-        '<script src="{leaflet}"></script>'
-        '<script src="{widget}"></script>'
-        '<script src="{bridge}"></script>',
-        leaflet=LEAFLET_JS,
-        widget=static("js/geocoder-widget.js"),
-        bridge=static("js/admin_geocoder.js"),
-    )
+    return render_to_string("admin/website/geocoder_scripts.html")
 
 
 # ── Theme ──────────────────────────────────────────────────────────────────
@@ -170,7 +198,7 @@ class ThemeProblemsPanel(Component):
                     {
                         "theme": site_settings.theme,
                         "site": site_settings.site,
-                        "shown": active.theme.label["en"],
+                        "shown": active.label,
                         "url": reverse(
                             "wagtailsettings:edit",
                             args=["website", "sitesettings", site_settings.site_id],
@@ -183,3 +211,50 @@ class ThemeProblemsPanel(Component):
 @hooks.register("construct_homepage_panels")
 def add_theme_problems(request, panels):
     panels.append(ThemeProblemsPanel())
+
+
+def _warn_about_colours(request, site_settings):
+    warning = club_warning(for_settings(site_settings))
+    if warning:
+        messages.warning(request, warning)
+
+
+def _warn_about_the_version(request, site_settings):
+    """The colour scheme decides between light and dark, not the choice in the settings."""
+    scheme, wanted = site_settings.color_scheme, site_settings.appearance
+    if not scheme or wanted not in ("light", "dark"):
+        return
+    if scheme.is_dark_mode and wanted == "light":
+        warning = _(
+            "You chose “Light”, but the site stays dark, like the colour scheme “%(name)s”. "
+            "To change it, choose a light colour scheme."
+        )
+    elif not scheme.is_dark_mode and wanted == "dark":
+        warning = _(
+            "You chose “Dark”, but the site stays light, like the colour scheme “%(name)s”. "
+            "To change it, choose a dark colour scheme or none."
+        )
+    else:
+        return
+    messages.warning(request, warning % {"name": scheme.name})
+
+
+@hooks.register("after_edit_setting")
+def warn_about_the_colours_of_the_site(request, instance):
+    if isinstance(instance, SiteSettings):
+        _warn_about_the_version(request, instance)
+        _warn_about_colours(request, instance)
+
+
+@hooks.register("after_create_snippet")
+@hooks.register("after_edit_snippet")
+def warn_about_the_colours_of_a_scheme(request, instance):
+    """With the sites that use it. If none does, as if all of them did."""
+    if not isinstance(instance, ColorScheme):
+        return
+    sites = SiteSettings.objects.select_related("site")
+    using = sites.filter(Q(color_scheme=instance) | Q(color_scheme_dark=instance))
+    for site_settings in using or sites:
+        if not using:
+            site_settings.color_scheme = instance
+        _warn_about_colours(request, site_settings)

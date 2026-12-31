@@ -19,12 +19,11 @@ from apps.events.utils import promote_from_waitlist
 from apps.factories import (
     ClubUserFactory,
     ExternalEventFactory,
-    FederatedClubFactory,
     NewsletterFactory,
     NewsletterSubscriptionFactory,
 )
 from apps.federation.models import ExternalEventComment, FederationInfoPage
-from apps.mutual_aid.models import FederatedAidAccess, MutualAidPage
+from apps.mutual_aid.models import MutualAidPage
 from apps.notifications.models import NotificationQueue
 from apps.notifications.services import create_notification
 from apps.notifications.tasks import check_expiring_memberships
@@ -37,7 +36,7 @@ from apps.website.models.pages import EventsAreaPage
 from apps.website.models.settings import PaymentSettings
 from apps.website.services_newsletter import send_newsletter
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 
 def reader(language, **fields):
@@ -137,7 +136,7 @@ def test_registration_and_unpaid_transfer(home, add_translations):
     )
     title, body = _text(member)
     assert title == "Iscritto: Winter ride"
-    assert "15 Gennaio 2099 09:30" in body
+    assert "15 gennaio 2099 09:30" in body
     NotificationQueue.objects.all().delete()
 
     expire_pending_bank_transfers()
@@ -227,9 +226,13 @@ def aid_page(home):
 def test_aid_request(aid_page, client, active_member, add_translations):
     add_translations(
         "it",
-        {"{name} needs help: {issue}": "{name} chiede aiuto: {issue}", "Flat tire": "Foratura"},
+        {
+            "Request for help on the road: {issue}": "Richiesta di aiuto in strada: {issue}",
+            "Open the request to read who asks, where, and the number to call.": "Apri la richiesta.",
+            "Flat tire": "Foratura",
+        },
     )
-    helper = reader("it", aid_available=True)
+    helper = reader("it", aid_available=True, membership_expiry=timezone.localdate())
     client.force_login(active_member)
 
     response = client.post(
@@ -246,27 +249,7 @@ def test_aid_request(aid_page, client, active_member, add_translations):
     )
 
     assert response.status_code == 302
-    assert _text(helper)[1] == "Ada chiede aiuto: Foratura"
-
-
-def test_access_request_of_a_partner(aid_page, client, active_member, add_translations):
-    add_translations(
-        "it", {"New federation access request": "Nuova richiesta di accesso"}
-    )
-    admin = reader("it", is_staff=True)
-    access = FederatedAidAccess.objects.create(
-        source_club=FederatedClubFactory(),
-        external_user_id="1",
-        external_display_name="Ada",
-    )
-    client.force_login(active_member)
-    session = client.session
-    session["federated_access_id"] = str(access.pk)
-    session.save()
-
-    client.post(aid_page.url + aid_page.reverse_subpage("request_access"))
-
-    assert _text(admin)[0] == "Nuova richiesta di accesso"
+    assert _text(helper) == ("Richiesta di aiuto in strada: Foratura", "Apri la richiesta.")
 
 
 def test_news_without_introduction(home, add_translations):

@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import tempfile
 import time
-from contextlib import contextmanager, suppress
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from io import StringIO
@@ -28,7 +28,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.color import no_style
-from django.db import DatabaseError, connection, models, transaction
+from django.db import connection, models, transaction
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext
@@ -38,9 +38,10 @@ from django_q.tasks import async_task
 from wagtail.log_actions import log
 from wagtail.models import ModelLogEntry, Page, Site
 
+from apps.core.administrators import email_administrators
 from apps.core.demo import automatic, wipe
 from apps.core.demo.loader import DemoLoader
-from apps.core.mail import email_superusers
+from apps.core.locks import RELOAD_RUN, RELOAD_START, if_free, is_locked, one_at_a_time
 from apps.members.models import ClubUser
 
 logger = logging.getLogger(__name__)
@@ -53,10 +54,6 @@ FOLDER = "clubcms-demo-reload-"  # of the files that a reload needs for some sec
 MAX_WAIT = timedelta(hours=1)
 JOB_SECONDS = 30 * 60
 KEPT_BACKUPS = 3
-
-# PostgreSQL advisory locks. Any numbers that nothing else in the database uses.
-START_LOCK = 7204101
-RUN_LOCK = 7204102
 
 
 class State(models.TextChoices):
@@ -129,20 +126,8 @@ def _status(note, **data):
     return Status(State(data["state"]), note.timestamp, data)
 
 
-def _is_locked(lock):
-    """Whether another process holds the lock."""
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory'"
-            " AND database = (SELECT oid FROM pg_database WHERE datname = current_database())"
-            " AND classid = 0 AND objid = %s AND granted AND pid <> pg_backend_pid())",
-            [lock],
-        )
-        return cursor.fetchone()[0]
-
-
 def _is_alive(note):
-    if _is_locked(RUN_LOCK):
+    if is_locked(RELOAD_RUN):
         return True
     # A slow job leaves the queue before its end, but then it holds the lock.
     return note.data["state"] == State.QUEUED and any(
@@ -168,7 +153,7 @@ def last_address():
 
 
 def is_running():
-    return _is_locked(RUN_LOCK)
+    return is_locked(RELOAD_RUN)
 
 
 def last_reload():
@@ -185,35 +170,6 @@ def last_reload():
     return None
 
 
-@contextmanager
-def _starting():
-    """One start at a time: the others wait here, then see the note of the first."""
-    with transaction.atomic(), connection.cursor() as cursor:
-        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [START_LOCK])
-        yield
-
-
-@contextmanager
-def _running():
-    """
-    Whether this process may work: False while another one does.
-
-    PostgreSQL gives the lock back also when the process is killed.
-    """
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_try_advisory_lock(%s)", [RUN_LOCK])
-        mine = cursor.fetchone()[0]
-    try:
-        yield mine
-    finally:
-        if mine:
-            try:
-                with connection.cursor() as cursor:
-                    cursor.execute("SELECT pg_advisory_unlock(%s)", [RUN_LOCK])
-            except DatabaseError:
-                connection.close()
-
-
 # ── Starting ───────────────────────────────────────────────────────────────
 
 
@@ -223,9 +179,9 @@ def start(user):
 
     With a user, who typed the name of the site, it also turns on the automatic reload.
     """
-    with _starting():
+    with one_at_a_time(RELOAD_START):
         last = last_reload()
-        if _is_locked(RUN_LOCK) or (last and last.is_active):
+        if is_locked(RELOAD_RUN) or (last and last.is_active):
             raise AlreadyRunning
         run_id = str(uuid4())
         job = async_task(
@@ -246,7 +202,7 @@ def run(run_id):
     backup still has the job in the queue. So a request works only once, and the note
     that it began is written before the backup.
     """
-    with _running() as mine:
+    with if_free(RELOAD_RUN) as mine:
         request = _claim(run_id) if mine else None
         if not request:
             return "nothing to do"
@@ -255,7 +211,7 @@ def run(run_id):
 
 def _claim(run_id):
     """The note of the request, or None if there is nothing to do."""
-    with _starting():
+    with one_at_a_time(RELOAD_START):
         note = _last_note()
         if note is None or str(note.uuid) != run_id or note.data["state"] != State.QUEUED:
             return None
@@ -288,8 +244,8 @@ def _first_step():
 def run_now(stdout, style):
     """The same work in this process, for the command. Raises ``AlreadyRunning``."""
     run_id = str(uuid4())
-    with _running() as mine:
-        with _starting():
+    with if_free(RELOAD_RUN) as mine:
+        with one_at_a_time(RELOAD_START):
             last = last_reload()
             if not mine or (last and last.is_active):
                 raise AlreadyRunning
@@ -333,7 +289,7 @@ def _reload(run_id, stdout, style, by_hand=False):
             is_new = not _files_left_before(run_id)
             _note(run_id, State.DONE, **done, files_left=left)
             if is_new:
-                email_superusers(_email_about_files)
+                email_administrators("the files of the demo", _email_about_files)
         if "backup" not in details:
             for copy in (Path(settings.PRIVATE_MEDIA_ROOT) / wipe.BACKUPS).glob("demo_reload_*"):
                 copy.unlink()
@@ -401,7 +357,7 @@ def _email_about_files():
         f"{site}{reverse('reload_demo')}",
     ]
     subject = gettext("The demo site could not delete some files")
-    return f"[{site.split('://')[-1]}] {subject}", "\n\n".join(text)
+    return subject, "\n\n".join(text)
 
 
 def call_after_the_load(stdout):

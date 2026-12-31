@@ -1,7 +1,7 @@
 """
 Newsletter sending service.
 
-A newsletter goes to the active subscribers of its category, or to all of them. The
+A newsletter goes to the subscribers of its category who confirmed, or to all of them. The
 first run notes who they are in ``NewsletterDelivery``. Every run sends a batch and
 notes the outcome of each address; the periodic job goes on with the next batch.
 """
@@ -20,11 +20,13 @@ from django.utils import timezone
 from django.utils.translation import gettext, override
 
 from apps.notifications.services import get_email_language
+from apps.website.functions import NEWSLETTER, is_on
 from apps.website.models.newsletter import (
     NewsletterDelivery,
     NewsletterSubscription,
     SentNewsletter,
 )
+from apps.website.models.settings import club_name
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +50,9 @@ def send_newsletter(newsletter_id, sent_by_id=None, deadline=None, requested_at=
     dict
         Addresses ``sent`` and ``failed`` in this run.
     """
+    if not is_on(NEWSLETTER):
+        logger.info("Newsletter %s not sent: the newsletter is off", newsletter_id)
+        return {"sent": 0, "failed": 0}
     newsletter = _start(newsletter_id, sent_by_id, requested_at)
     if newsletter is None:
         return {"sent": 0, "failed": 0}
@@ -98,7 +103,7 @@ def _start(newsletter_id, sent_by_id, requested_at):
     if newsletter.status == "sending" and newsletter.deliveries.exists():
         return newsletter
 
-    subscriptions = NewsletterSubscription.objects.filter(is_active=True)
+    subscriptions = NewsletterSubscription.objects.receiving()
     if newsletter.category:
         subscriptions = subscriptions.filter(categories=newsletter.category)
     # Sent a second time, a newsletter goes only to those who did not get it.
@@ -181,7 +186,7 @@ def _deliver(delivery, email):
             pk=delivery.pk, status=expected
         ).update(status=outcome)
 
-    if not delivery.subscription.is_active:
+    if not delivery.subscription.receives:
         return "skipped" if note("skipped", expected="pending") else None
 
     with get_connection() as connection:
@@ -210,7 +215,7 @@ def _prepare_email(newsletter):
         "context": {
             "subject": newsletter.subject,
             "body_html": render_newsletter_body_html(newsletter, base_url=base_url),
-            "site_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
+            "site_name": club_name(),
             "base_url": base_url,
         },
     }
@@ -260,6 +265,8 @@ def send_scheduled_newsletters():
 
     Runs every 5 minutes, see apps/core/schedules.py.
     """
+    if not is_on(NEWSLETTER):
+        return {"dispatched": 0}
     due = SentNewsletter.objects.filter(
         Q(status="scheduled", scheduled_at__lte=timezone.now()) | Q(status="sending")
     ).order_by("pk")

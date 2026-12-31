@@ -1,6 +1,7 @@
 """Contributions: who may submit, what is stored, and the cover image."""
 
 import io
+import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -25,7 +26,7 @@ from apps.website.models import (
 from apps.website.models.uploads import PhotoUpload
 from apps.website.signals import on_news_page_published
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 WagtailImage = get_image_model()
 SCRIPT = "<script>alert(1)</script>"
@@ -88,7 +89,7 @@ def test_only_active_members_submit(client, contributions, inactive_user, path, 
     response = getattr(client, method)(f"{contributions.url}submit/{path}")
 
     assert response.status_code == 403
-    assert "Access denied. Active membership is required." in response.content.decode()
+    assert "Active membership is required." in response.content.decode()
 
 
 def test_expired_member_creates_nothing(client, contributions, active_member):
@@ -153,7 +154,8 @@ def test_body_is_escaped_text(client, contributions, active_member):
 
 
 def test_event_place_is_escaped_in_the_map_popup(client, events_page):
-    # The popup is HTML built in JavaScript: escaping for the string is not enough.
+    # on-click.js reads the names from an attribute and writes them as text: see
+    # test_names_go_into_the_popups_as_text.
     event = events_page.add_child(
         instance=EventDetailPage(
             title="Rally",
@@ -167,9 +169,9 @@ def test_event_place_is_escaped_in_the_map_popup(client, events_page):
 
     content = client.get(event.url).content.decode()
 
-    assert "bindPopup" in content
-    assert "\\u003Cimg src" not in content
-    assert content.count("\\u0026lt\\u003Bimg src") == 2
+    [data] = re.findall(r' data-map="([^"]+)"', content)
+    assert "&lt;img src=x" in data and "&lt;img src=y" in data
+    assert "<" not in data
 
 
 def test_news_intro_is_escaped_in_the_automatic_newsletter(news_index):

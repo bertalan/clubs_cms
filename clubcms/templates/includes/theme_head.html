@@ -1,10 +1,14 @@
-{% if stylesheet %}<link rel="stylesheet" href="{{ stylesheet }}">{% endif %}
-    {% if colours %}
-        <style>
+{% if follows_device %}{# The background before the stylesheets arrive. #}
+    <meta name="color-scheme" content="light dark">
+    {% endif %}<link rel="stylesheet" href="{{ base }}">
+    {% for font in fonts %}<link rel="preload" href="{{ font }}" as="font" type="font/woff2" crossorigin>
+    {% endfor %}{% if stylesheet %}<link rel="stylesheet" href="{{ stylesheet }}">{% endif %}
+    {% for media, variables in colours %}{% if variables %}
+        <style{% if media %} media="{{ media }}"{% endif %}>
             :root {
-                {% for name, value in colours.items %}
+                {% for name, value in variables.items %}
                 {{ name }}: {{ value }};
                 {% endfor %}
             }
         </style>
-    {% endif %}
+    {% endif %}{% endfor %}

@@ -43,7 +43,7 @@ from apps.federation.models import (
     FederationInfoPage,
 )
 from apps.members.models import ClubUser, MembershipRequest, MembersAreaPage
-from apps.mutual_aid.models import AidRequest, FederatedHelper, MutualAidPage
+from apps.mutual_aid.models import AidPrivacySettings, AidRequest, MutualAidPage
 from apps.notifications.models import NotificationQueue
 from apps.notifications.services import pause_notifications
 from apps.website.models.pages import EventsAreaPage
@@ -58,6 +58,7 @@ from apps.places.models import (
 )
 from apps.core.demo.photos import photo_path
 from apps.core.demo.schema import PRODUCT_TRANSLATION_KEYS, TRANSLATION_KEYS
+from apps.website import functions
 from apps.website.models import (
     AboutPage,
     AidSkill,
@@ -83,6 +84,7 @@ from apps.website.models import (
     PartnerCategory,
     PartnerIndexPage,
     PartnerPage,
+    PaymentSettings,
     PhotoTag,
     PressPage,
     PressRelease,
@@ -466,7 +468,6 @@ class DemoLoader:
                     name=row["name"],
                     description=row["description"],
                     price=Decimal(str(row["price"])),
-                    grants_vote=bool(row["grants_vote"]),
                     grants_events=bool(row["grants_events"]),
                     grants_upload=bool(row["grants_upload"]),
                     grants_discount=bool(row["grants_discount"]),
@@ -884,7 +885,7 @@ class DemoLoader:
             name="Main Footer",
             description=s.get(
                 "footer_description",
-                "<p>Moto Club Aquile Rosse ASD</p>",
+                "<p>Moto Club Aquile Rosse</p>",
             ),
             copyright_text=s.get("copyright_text", ""),
             phone=s.get("phone", ""),
@@ -968,7 +969,8 @@ class DemoLoader:
         settings.tagline = s.get("tagline", "")
         settings.description = s.get("description", "")
         settings.theme = s.get("theme", "velocity")
-        settings.color_scheme = None
+        settings.appearance = "light"
+        settings.color_scheme = settings.color_scheme_dark = None
         settings.navbar = navbar
         settings.footer = footer
         settings.phone = s.get("phone", "")
@@ -980,8 +982,33 @@ class DemoLoader:
         settings.youtube_url = s.get("youtube_url", "")
         settings.map_default_center = s.get("map_default_center", "")
         settings.map_default_zoom = int(s.get("map_default_zoom", "12"))
+        # The demo shows every function. On a new site they are off.
+        for function in functions.ALL:
+            setattr(settings, function, True)
         settings.save()
         self.stdout.write("  Updated SiteSettings")
+
+        # Online payments need keys, which are not part of the demo.
+        payments = PaymentSettings.for_site(site)
+        if payments.stripe_test_secret_key:
+            payments.stripe_test_enabled = True
+        if payments.paypal_test_secret:
+            payments.paypal_test_enabled = True
+        # Without a way to pay, a visitor would not see how a registration goes on.
+        # The number is the example of the help text, not an account of anybody.
+        if not payments.bank_iban:
+            payments.bank_transfer_enabled = True
+            payments.bank_account_holder = s.get("site_name", "")
+            payments.bank_iban = "IT60X0542811101000000123456"
+        payments.save(
+            update_fields=[
+                "stripe_test_enabled",
+                "paypal_test_enabled",
+                "bank_transfer_enabled",
+                "bank_account_holder",
+                "bank_iban",
+            ]
+        )
 
     # ---- images ----------------------------------------------------------
 
@@ -1147,18 +1174,21 @@ class DemoLoader:
 
             data = dict(row)
             image_key = data.pop("image_key", "")
+            exact_position = data.pop("aid_exact_position", False)
             # Convert dates
-            for df in ("birth_date", "membership_date", "membership_expiry"):
+            for df in ("membership_date", "membership_expiry"):
                 if data[df]:
                     data[df] = self._parse_date(data[df])
             # Convert booleans
             for bf in (
                 "aid_available", "show_in_directory",
-                "public_profile", "newsletter",
+                "public_profile",
             ):
                 data[bf] = bool(data[bf])
 
             member = ClubUser(**data)
+            # These people do not exist: the open form has somebody to show.
+            member.accept_open_requests(member.aid_available)
             password = demo_member_password()
             if password:
                 member.set_password(password)
@@ -1167,6 +1197,9 @@ class DemoLoader:
             if image_key and image_key in self.images:
                 member.photo = self.images[image_key]
             member.save()
+            # Some have a pin on the helpers map, the others share only their town.
+            if exact_position:
+                AidPrivacySettings.objects.create(user=member, show_exact_location=True)
             # Verify email so allauth doesn't block login
             from allauth.account.models import EmailAddress
             EmailAddress.objects.get_or_create(
@@ -1504,24 +1537,12 @@ class DemoLoader:
                     content=row["content"],
                 )
 
-        # Federated helpers
-        helpers = []
-        for row in self._rows("federated_helpers"):
+        # What the partners answer about roadside help
+        for row in self._rows("partner_aid_areas"):
             club = clubs.get(row["club_short_code"])
             if club:
-                helpers.append(FederatedHelper(
-                    source_club=club,
-                    external_id=row["external_id"],
-                    display_name=row["display_name"],
-                    city=row["city"],
-                    latitude=row["latitude"],
-                    longitude=row["longitude"],
-                    radius_km=row["radius_km"],
-                    notes=row["notes"],
-                ))
-        if helpers:
-            FederatedHelper.objects.bulk_create(helpers)
-        self.stdout.write(f"  Created {len(helpers)} federated helpers")
+                club.aid_areas.append({"area": row["area"], "members": row["members"]})
+                club.save(update_fields=["aid_areas"])
 
         # Enable federation on MutualAidPage
         aid_page = MutualAidPage.objects.live().first()

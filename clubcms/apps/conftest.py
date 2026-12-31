@@ -19,7 +19,7 @@ from django.test import override_settings
 from django.utils.translation import deactivate, trans_real
 from wagtail.contrib.settings.registry import registry as settings_registry
 
-from apps.core.theming import registry, resolver
+from apps.core.theming import resolver
 from apps.factories import (
     ClubUserFactory,
     ColorSchemeFactory,
@@ -30,6 +30,19 @@ from apps.factories import (
     NavbarItemFactory,
     ProductFactory,
 )
+from apps.suite_groups import group, keep
+
+
+def pytest_addoption(parser):
+    parser.addoption("--group", type=group, help="run one part of the tests, for example 3/8")
+
+
+def pytest_collection_modifyitems(config, items):
+    # Without a path in apps/ this file loads too late for its option to exist.
+    chosen = config.getoption("--group", default=None)
+    if chosen:
+        items[:], others = keep(items, *chosen)
+        config.hook.pytest_deselected(items=others)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -85,6 +98,48 @@ def in_threads(db):
 
 
 # ---------------------------------------------------------------------------
+# The functions of the site
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def switch(db):
+    """Switch functions of the site on or off: ``switch(newsletter_enabled=True)``."""
+    from wagtail.models import Site
+
+    from apps.website.models import SiteSettings
+
+    def set_switches(**switches):
+        site = Site.objects.get(is_default_site=True)
+        SiteSettings.objects.update_or_create(site=site, defaults=switches)
+
+    return set_switches
+
+
+@pytest.fixture()
+def all_functions_on(switch):
+    """The site of a club that uses everything: on a new one they are off."""
+    from apps.website import functions
+
+    switch(**dict.fromkeys(functions.ALL, True))
+
+
+@pytest.fixture()
+def admin_menu_urls(admin_client):
+    """A function that returns the addresses in the menu of the admin."""
+    from django.urls import reverse
+    from wagtail.admin.menu import admin_menu
+
+    def read():
+        request = admin_client.get(reverse("wagtailadmin_home")).wsgi_request
+        items = admin_menu.menu_items_for_request(request)
+        menus = [item.menu for item in items if hasattr(item, "menu")]
+        return [item.url for menu in menus for item in menu.menu_items_for_request(request)]
+
+    return read
+
+
+# ---------------------------------------------------------------------------
 # User fixtures
 # ---------------------------------------------------------------------------
 
@@ -112,7 +167,6 @@ def active_member(db):
     product = ProductFactory(
         name="Full Membership",
         slug="full-membership",
-        grants_vote=True,
         grants_upload=True,
         grants_events=True,
         grants_discount=True,
@@ -227,7 +281,6 @@ def make_theme(tmp_path, settings):
     static.mkdir()
     settings.THEME_DIRS = [root]
     settings.STATICFILES_DIRS = [static, *settings.STATICFILES_DIRS]
-    registry._scan.cache_clear()
     resolver._log_once.cache_clear()
 
     def make(slug="sample", changes=None, add="", css=None, parent=root):
@@ -245,11 +298,9 @@ def make_theme(tmp_path, settings):
         folder.mkdir(parents=True)
         (folder / "theme.toml").write_text(text + add)
         (folder / "README.md").write_text("Author, licence, idea.")
-        registry._scan.cache_clear()
         return folder
 
     yield make
-    registry._scan.cache_clear()
     resolver._log_once.cache_clear()
 
 

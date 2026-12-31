@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags i18n l10n %}
+{% load wagtailcore_tags wagtailimages_tags i18n demo_tags on_click_tags %}
 
 {% block body_class %}page-partner{% endblock %}
 
@@ -34,7 +34,7 @@
                 <figure class="page-partner__hero">
                     {% image page.cover_image fill-800x450 as cover %}
                     <img src="{{ cover.url }}"
-                         alt="{{ page.title }}"
+                         alt="{{ page.cover_image|photo_description }}"
                          class="page-partner__hero-image"
                          itemprop="image"
                          width="{{ cover.width }}"
@@ -145,12 +145,12 @@
                     <h2 class="page-partner__info-heading">{% trans "Partnership" %}</h2>
                     <div class="page-partner__info-item">
                         <span class="page-partner__info-label">{% trans "Since" %}</span>
-                        <div class="page-partner__info-value">{{ page.partnership_start|date:"F Y" }}</div>
+                        <div class="page-partner__info-value">{{ page.partnership_start|date:"YEAR_MONTH_FORMAT" }}</div>
                     </div>
                     {% if page.partnership_end %}
                     <div class="page-partner__info-item">
                         <span class="page-partner__info-label">{% trans "Until" %}</span>
-                        <div class="page-partner__info-value">{{ page.partnership_end|date:"F Y" }}</div>
+                        <div class="page-partner__info-value">{{ page.partnership_end|date:"YEAR_MONTH_FORMAT" }}</div>
                     </div>
                     {% endif %}
                 </div>
@@ -158,42 +158,13 @@
             </aside>
         </div>
 
-        {# OpenStreetMap #}
         {% if page.latitude and page.longitude %}
         <section class="page-partner__map-section" aria-label="{% trans 'Location' %}">
             <h2 class="page-partner__map-heading">{% trans "Location" %}</h2>
-            <div class="page-partner__map" id="partner-map"></div>
+            <div class="page-partner__map" id="partner-map">
+                {% point_map page.latitude page.longitude page.title page.address page.contact_city directions=True %}
+            </div>
         </section>
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-              integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-              crossorigin="" />
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-                integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-                crossorigin=""></script>
-        <script>
-        (function() {
-            {% localize off %}
-            var lat = {{ page.latitude }};
-            var lng = {{ page.longitude }};
-            {% endlocalize %}
-            var map = L.map('partner-map').setView([lat, lng], 14);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 19,
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            }).addTo(map);
-            var popup = '<strong>{{ page.title|force_escape|escapejs }}</strong>';
-            {% if page.address %}
-            popup += '<br>{{ page.address|force_escape|escapejs }}';
-            {% endif %}
-            {% if page.contact_city %}
-            popup += '<br>{{ page.contact_city|force_escape|escapejs }}';
-            {% endif %}
-            popup += '<br><a href="https://maps.google.com/maps?daddr=' + lat + ',' + lng + '"'
-                   + ' target="_blank" rel="noopener" style="color:#1a73e8;font-weight:600;">'
-                   + '{% filter escapejs %}{% trans "Get directions" %}{% endfilter %} &#8594;</a>';
-            L.marker([lat, lng]).addTo(map).bindPopup(popup).openPopup();
-        })();
-        </script>
         {% endif %}
     </div>
 </article>

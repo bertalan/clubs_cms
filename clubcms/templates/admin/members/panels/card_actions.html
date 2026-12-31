@@ -84,7 +84,7 @@
                         <p style="margin: 0.25rem 0 0 0;">{{ card_status_reason }}</p>
                         {% if card_status_changed %}
                         <span style="font-size: 0.75rem; color: var(--w-color-text-label);">
-                            {{ card_status_changed|date:"d/m/Y H:i" }}
+                            {{ card_status_changed|date:"SHORT_DATETIME_FORMAT" }}
                         </span>
                         {% endif %}
                     </div>
@@ -103,7 +103,7 @@
                             <div>
                                 <span style="font-weight: 600;">{{ product.name }}</span>
                                 <div style="font-size: 0.75rem; color: var(--w-color-text-label);">
-                                    €{{ product.price }} · {{ product.validity_days }} {% trans "days" %}
+                                    €{{ product.price }} · {{ product.validity_label }}
                                 </div>
                             </div>
                         </div>
@@ -124,12 +124,17 @@
                     <div style="font-size: 0.875rem; color: var(--w-color-text-label); width: 100%; margin-bottom: 0.5rem; font-weight: 600;">
                         {% trans "Card Actions:" %}
                     </div>
+                    {% if pending_request %}
+                        {% include "admin/members/panels/pending_request.html" %}
+                    {% endif %}
                     {% if card_status == "active" %}
                         {# Renew button #}
+                        {% if not pending_request %}
                         <button type="submit" form="card-renew" class="button button-secondary" title="{% trans 'Extend expiry date by 1 year' %}" style="padding: 0.5rem 1rem;">
                             <svg class="icon icon-time" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-time"></use></svg>
                             {% trans "Renew (+1Y)" %}
                         </button>
+                        {% endif %}
 
                         {# Suspend button - opens modal #}
                         <button type="button" class="button button-secondary" onclick="document.getElementById('suspend-modal').showModal();" title="{% trans 'Temporarily suspend this card (can be reactivated)' %}" style="padding: 0.5rem 1rem;">
@@ -169,10 +174,12 @@
                         </div>
 
                         {# Issue new card button #}
+                        {% if not pending_request %}
                         <button type="submit" form="card-issue" name="force_new" value="1" class="button" title="{% trans 'Issue a new card number' %}" style="padding: 0.5rem 1rem;">
                             <svg class="icon icon-plus" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-plus"></use></svg>
                             {% trans "Issue New Card" %}
                         </button>
+                        {% endif %}
                     {% endif %}
                 </div>
                 
@@ -218,6 +225,9 @@
                 </div>
 
                 <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--w-color-border-furniture);">
+                    {% if pending_request %}
+                    {% include "admin/members/panels/pending_request.html" %}
+                    {% else %}
                     <p style="font-size: 0.875rem; color: var(--w-color-text-label); margin: 0 0 0.75rem 0;">
                         {% trans "To enable this member, issue a new membership card:" %}
                     </p>
@@ -225,6 +235,7 @@
                         <svg class="icon icon-plus" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-plus"></use></svg>
                         {% trans "Issue Card" %}
                     </button>
+                    {% endif %}
                 </div>
             {% endif %}
         {% else %}

@@ -9,8 +9,11 @@ Newsletter models.
   archive, and detail views.
 """
 
+from datetime import timedelta
+
 from django.conf import settings
-from django.db import models
+from django.core import signing
+from django.db import models, transaction
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -23,8 +26,9 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.admin.panels import FieldPanel
 from wagtail.models import Page
 
-from apps.core.http import get_client_ip
+from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks.email import NEWSLETTER_BLOCKS
+from apps.website.functions import NEWSLETTER, FunctionPageMixin
 
 
 class NewsletterCategory(models.Model):
@@ -72,8 +76,23 @@ class NewsletterCategory(models.Model):
         return self.name
 
 
+# Days to confirm an address. After that the site deletes it.
+KEEP_DAYS = 30
+
+
+class NewsletterSubscriptionQuerySet(models.QuerySet):
+    def receiving(self):
+        """Who gets the newsletters: subscribed, and with a confirmation."""
+        return self.filter(is_active=True, confirmed_at__isnull=False)
+
+
 class NewsletterSubscription(models.Model):
-    """Stores a newsletter email subscription."""
+    """
+    An address that asked for the newsletter.
+
+    A new one is not active until the person confirms it. The active ones without a
+    confirmation come from the versions that did not ask for it.
+    """
 
     # As the person wrote it. The same address with other capitals is the same person:
     # look it up with ``email__iexact``.
@@ -102,11 +121,26 @@ class NewsletterSubscription(models.Model):
         blank=True,
         verbose_name=_("Unsubscribed at"),
     )
+    confirmed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("Confirmed at"),
+        help_text=_("An address without a confirmation receives no newsletter."),
+    )
+    # Empty also for who left the newsletter before the site asked for a confirmation.
+    confirm_by = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("Confirm by"),
+        help_text=_("If the address is still not confirmed, the site deletes it."),
+    )
     ip_address = models.GenericIPAddressField(
         null=True,
         blank=True,
         verbose_name=_("IP address"),
     )
+
+    objects = NewsletterSubscriptionQuerySet.as_manager()
 
     class Meta:
         verbose_name = _("Newsletter subscription")
@@ -124,10 +158,21 @@ class NewsletterSubscription(models.Model):
         status = "active" if self.is_active else "inactive"
         return f"{self.email} ({status})"
 
+    @property
+    def receives(self):
+        """The same rule as ``receiving``, for one row."""
+        return self.is_active and self.confirmed_at is not None
+
     def make_unsubscribe_token(self):
         """Proof for the links of the emails. It can only unsubscribe this address."""
+        return self._unsubscribe_token(settings.SECRET_KEY)
+
+    def _unsubscribe_token(self, key):
         return salted_hmac(
-            "newsletter.unsubscribe", f"{self.pk}:{self.email}", algorithm="sha256"
+            "newsletter.unsubscribe",
+            f"{self.pk}:{self.email}",
+            secret=key,
+            algorithm="sha256",
         ).hexdigest()
 
     def get_unsubscribe_url(self):
@@ -140,13 +185,81 @@ class NewsletterSubscription(models.Model):
 
     @classmethod
     def from_unsubscribe_token(cls, pk, token):
-        """The subscription of an unsubscribe link, or None if the link is wrong."""
+        """
+        The subscription of an unsubscribe link, or None if the link is wrong.
+
+        The keys in SECRET_KEY_FALLBACKS count too, for the emails sent before a new key.
+        """
         subscription = cls.objects.filter(pk=pk).first()
-        if subscription and constant_time_compare(
-            token, subscription.make_unsubscribe_token()
-        ):
-            return subscription
-        return None
+        if subscription is None:
+            return None
+        keys = [settings.SECRET_KEY, *settings.SECRET_KEY_FALLBACKS]
+        # A list, so all the keys are compared: the time does not say which one was right.
+        is_right = any([
+            constant_time_compare(token, subscription._unsubscribe_token(key))
+            for key in keys
+        ])
+        return subscription if is_right else None
+
+    def _confirmation_salt(self):
+        """The link confirms this address, not another one that took its place."""
+        return f"newsletter.confirm:{self.pk}:{self.email}"
+
+    def get_confirmation_url(self, categories=()):
+        """
+        Full address of the page that confirms, in the active language.
+
+        The chosen categories travel in the link and not in the row: until the
+        confirmation nobody knows whether the request comes from the owner of the address.
+        """
+        token = signing.dumps(
+            [category.pk for category in categories], salt=self._confirmation_salt()
+        )
+        path = reverse("website:newsletter_confirm", args=[self.pk, token])
+        return getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/") + path
+
+    @classmethod
+    def from_confirmation_token(cls, pk, token):
+        """The subscription of a link and the chosen categories, or two empty values."""
+        subscription = cls.objects.filter(pk=pk).first()
+        if subscription is None:
+            return None, []
+        try:
+            # It accepts the keys in SECRET_KEY_FALLBACKS too.
+            categories = signing.loads(
+                token,
+                salt=subscription._confirmation_salt(),
+                max_age=timedelta(days=KEEP_DAYS),
+            )
+        except signing.BadSignature:
+            return None, []
+        return subscription, NewsletterCategory.objects.filter(pk__in=categories)
+
+    def topics_after(self, categories):
+        """The categories of this address once it confirms a link with these ones."""
+        if categories:
+            return list(categories)
+        current = list(self.categories.all())
+        if current or self.confirmed_at:
+            return current
+        return list(NewsletterCategory.objects.filter(is_default=True))
+
+    @transaction.atomic
+    def confirm(self, categories):
+        """Return False if the address was deleted in the meantime."""
+        # The lock makes the daily job wait, see services_subscription.
+        rows = type(self).objects.select_for_update()
+        if rows.filter(pk=self.pk).first() is None:
+            return False
+        self.categories.set(self.topics_after(categories))
+        self.is_active = True
+        self.unsubscribed_at = None
+        self.confirmed_at = timezone.now()
+        self.confirm_by = None
+        self.save(
+            update_fields=["is_active", "unsubscribed_at", "confirmed_at", "confirm_by"]
+        )
+        return True
 
     @classmethod
     def unsubscribe(cls, **lookup):
@@ -323,13 +436,18 @@ class NewsletterDelivery(models.Model):
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-class NewsletterPage(RoutablePageMixin, Page):
+class NewsletterPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, Page):
     """
     Newsletter area served as a Wagtail page.
 
     Index (serve) → archive listing.
     Sub-routes: subscribe, unsubscribe, detail/<pk>.
+
+    Who is subscribed can leave also after the club has switched the newsletter off.
     """
+
+    function = NEWSLETTER
+    always_open = ("unsubscribe_view",)
 
     intro = RichTextField(
         blank=True,
@@ -340,7 +458,6 @@ class NewsletterPage(RoutablePageMixin, Page):
         FieldPanel("intro"),
     ]
 
-    max_count = 1
     parent_page_types = ["website.HomePage"]
     subpage_types = []
     template = "website/newsletter_archive.html"
@@ -368,8 +485,8 @@ class NewsletterPage(RoutablePageMixin, Page):
 
         is_subscriber = False
         if request.user.is_authenticated:
-            is_subscriber = NewsletterSubscription.objects.filter(
-                email__iexact=request.user.email, is_active=True
+            is_subscriber = NewsletterSubscription.objects.receiving().filter(
+                email__iexact=request.user.email
             ).exists()
 
         if not is_subscriber:
@@ -397,6 +514,12 @@ class NewsletterPage(RoutablePageMixin, Page):
         from django.contrib import messages as msg_framework
         from apps.website import captcha
         from apps.website.forms import NewsletterSubscribeForm
+        from apps.website.services_subscription import (
+            ask_to_confirm,
+            next_step,
+            not_sent,
+            within_limit,
+        )
 
         check = captcha.for_request(request)
         # The sign-up box of the other pages sends only the address. The checks are
@@ -405,34 +528,23 @@ class NewsletterPage(RoutablePageMixin, Page):
         if request.method == "POST" and not from_box:
             form = NewsletterSubscribeForm(request.POST, captcha=check)
             if form.is_valid():
-                email = form.cleaned_data["email"]
-                categories = form.cleaned_data.get("categories", [])
-                sub, created = NewsletterSubscription.objects.get_or_create(
-                    email__iexact=email,
-                    defaults={"email": email, "ip_address": get_client_ip(request)},
-                )
-                if not created and not sub.is_active:
-                    sub.is_active = True
-                    sub.unsubscribed_at = None
-                    sub.ip_address = get_client_ip(request)
-                    sub.save(
-                        update_fields=["is_active", "unsubscribed_at", "ip_address"]
+                data = form.cleaned_data
+                if not within_limit(request, "newsletter_subscribe"):
+                    form.add_error(
+                        None,
+                        _("You have sent too many requests. Please try again in an hour."),
                     )
-
-                if categories:
-                    sub.categories.set(categories)
-                elif created:
-                    defaults = NewsletterCategory.objects.filter(is_default=True)
-                    if defaults.exists():
-                        sub.categories.set(defaults)
-
-                msg_framework.success(request, _("Thanks for subscribing!"))
-                return redirect(self.url + self.reverse_subpage("subscribe"))
+                elif ask_to_confirm(request, data["email"], data["categories"]):
+                    # The same answer for every address: who is subscribed is private.
+                    msg_framework.success(request, next_step())
+                    return redirect(self.url + self.reverse_subpage("subscribe"))
+                else:
+                    form.add_error(None, not_sent())
         else:
             initial = {"email": request.POST.get("email", "")}
             form = NewsletterSubscribeForm(initial=initial, captcha=check)
 
-        ctx = {"form": form, "page": self, "from_box": from_box}
+        ctx = {"form": form, "page": self, "from_box": from_box, "keep_days": KEEP_DAYS}
         return render(request, "website/newsletter_subscribe.html", ctx)
 
     # ------------------------------------------------------------------
@@ -480,8 +592,8 @@ class NewsletterPage(RoutablePageMixin, Page):
         if not newsletter.is_public:
             is_subscriber = False
             if request.user.is_authenticated:
-                is_subscriber = NewsletterSubscription.objects.filter(
-                    email__iexact=request.user.email, is_active=True
+                is_subscriber = NewsletterSubscription.objects.receiving().filter(
+                    email__iexact=request.user.email
                 ).exists()
             if not is_subscriber:
                 raise Http404

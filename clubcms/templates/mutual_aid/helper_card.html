@@ -6,14 +6,8 @@
 {% block title %}{{ helper.get_visible_name }} | {% trans "Mutual Aid" %}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% include "includes/breadcrumbs.html" with subpage=helper.get_visible_name %}
 <div class="helper-detail">
-    <nav class="breadcrumb" aria-label="{% trans 'Breadcrumb' %}">
-        <a href="{% routablepageurl page 'map_view' %}">{% trans "Mutual Aid" %}</a>
-        &rsaquo;
-        <span>{{ helper.get_visible_name }}</span>
-    </nav>
-
     {# Emergency banner — always visible #}
     <div class="helper-detail__emergency" role="alert">
         <h2>{% trans "Need immediate help?" %}</h2>
@@ -48,30 +42,6 @@
         </div>
     {% endif %}
 
-    {% if not is_active_member %}
-        {# Non-member: show restricted view with instructions #}
-        <div class="helper-detail__restricted">
-            <h2>{% trans "Membership required" %}</h2>
-            <p>{% trans "To view helper details and request roadside assistance, you need an active club membership." %}</p>
-            <div class="helper-detail__steps">
-                <h3>{% trans "What you can do:" %}</h3>
-                <ol>
-                    <li>{% trans "Use the emergency numbers above for immediate help" %}</li>
-                    <li>{% trans "Go back to the map to find other helpers" %}</li>
-                    <li>{% trans "Become a member to access the full mutual aid network" %}</li>
-                </ol>
-            </div>
-            <div class="helper-detail__actions">
-                <a href="{% routablepageurl page 'map_view' %}" class="btn btn-outline">
-                    {% trans "Back to map" %}
-                </a>
-                <a href="/" class="btn btn-primary">
-                    {% trans "Become a member" %}
-                </a>
-            </div>
-        </div>
-    {% else %}
-        {# Active member: full helper profile #}
         <div class="helper-detail__profile">
             <div class="helper-detail__header">
                 {% if privacy.show_photo_on_aid and helper.photo %}
@@ -95,12 +65,12 @@
                 <a href="tel:{{ helper.mobile }}" class="helper-detail__call-btn helper-detail__call-btn--primary">
                     <span aria-hidden="true">&#9742;</span> {% trans "Call" %} {{ helper.mobile }}
                 </a>
-                {% if privacy.show_whatsapp_on_aid %}
-                    <a href="https://wa.me/{{ helper.mobile }}" target="_blank" rel="noopener noreferrer"
+                {% with number=privacy.whatsapp_number %}{% if number %}
+                    <a href="https://wa.me/{{ number }}" target="_blank" rel="noopener noreferrer"
                        class="helper-detail__call-btn helper-detail__call-btn--whatsapp">
                         {% trans "WhatsApp" %}
                     </a>
-                {% endif %}
+                {% endif %}{% endwith %}
             {% elif privacy.show_phone_on_aid and helper.phone %}
                 <a href="tel:{{ helper.phone }}" class="helper-detail__call-btn helper-detail__call-btn--primary">
                     <span aria-hidden="true">&#9742;</span> {% trans "Call" %} {{ helper.phone }}
@@ -131,7 +101,7 @@
         </div>
 
         {# Contact details #}
-        {% if privacy.show_phone_on_aid or privacy.show_mobile_on_aid or privacy.show_email_on_aid %}
+        {% if privacy.show_phone_on_aid and helper.phone or privacy.show_mobile_on_aid and helper.mobile or privacy.show_email_on_aid and helper.email %}
             <div class="helper-detail__info-section">
                 <h3>{% trans "Contact details" %}</h3>
                 {% if privacy.show_phone_on_aid and helper.phone %}
@@ -172,6 +142,5 @@
                 {% trans "Back to map" %}
             </a>
         </div>
-    {% endif %}
 </div>
 {% endblock %}

@@ -6,7 +6,8 @@
 {% block title %}{% trans "Privacy Settings" %} | {{ block.super }}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "Privacy Settings" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
 <section class="page-privacy" aria-labelledby="privacy-heading">
     <div class="container container--narrow">
         <header class="page-privacy__header">
@@ -44,6 +45,12 @@
                 <a href="{% routablepageurl page 'profile' %}" class="btn btn--secondary">{% trans "Back to Profile" %}</a>
             </div>
         </form>
+
+        <section class="page-privacy__login flow" aria-labelledby="privacy-login">
+            <h2 id="privacy-login">{% trans "Two-step verification" %}</h2>
+            <p>{% trans "Protect your account: at login the site also asks for a code from an app, or for a passkey." %}</p>
+            <a href="{% url "mfa_index" %}" class="btn btn--secondary">{% trans "Open two-step verification" %}</a>
+        </section>
     </div>
 </section>
 

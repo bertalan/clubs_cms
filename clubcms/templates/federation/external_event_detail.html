@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n l10n wagtailroutablepage_tags %}
+{% load i18n l10n wagtailroutablepage_tags on_click_tags %}
 
 {% block title %}{{ event.event_name }} | {% trans "Partner Events" %}{% endblock %}
 
@@ -36,8 +36,7 @@
     <div class="event-detail__meta">
         <div class="event-detail__meta-item">
             <strong>{% trans "Date" %}:</strong>
-            {{ event.start_date|date:"D, d M Y H:i" }}
-            {% if event.end_date %} &ndash; {{ event.end_date|date:"D, d M Y H:i" }}{% endif %}
+            {% include "includes/event_dates.html" with start=event.start_date end=event.end_date %}
         </div>
         <div class="event-detail__meta-item">
             <strong>{% trans "Club" %}:</strong>
@@ -47,8 +46,18 @@
 
     {# Image #}
     {% if event.image_url %}
+        {% other_site event.image_url as image_site %}
         <div class="event-detail__image">
+            {% if image_site %}
+            {% blocktrans trimmed with site=image_site asvar image_text %}
+            This content comes from {{ site }}, which sees your IP address and can use cookies when you open it.
+            {% endblocktrans %}
+            {% trans "Show the image" as image_button %}
+            {% include "includes/on_click.html" with text=image_text button=image_button address=event.image_url site=image_site group="partner-images" only %}
+            <template data-on-click="partner-images">
+            {% endif %}
             <img src="{{ event.image_url }}" alt="{{ event.event_name }}" loading="lazy">
+            {% if image_site %}</template>{% endif %}
         </div>
     {% endif %}
 

@@ -14,11 +14,14 @@ import soupsieve
 from bs4 import BeautifulSoup
 from django.conf import settings
 
+from apps.core.theming.automatic import DARK, LIGHT, follow_device
 from apps.core.theming.colour import contrast
 
 CSS = Path(settings.BASE_DIR) / "static" / "css"
 SCREEN_WIDTH = 1280
 STATES = ("hover", "focus")
+# The conditions of the stylesheets that the page meets, whatever its width.
+TRUE = ("@media (hover: hover)", "@supports (hyphenate-limit-chars: 15 5 5)")
 
 PIECE = re.compile(r""""[^"]*"|'[^']*'|[{};]|[^{};"']+""")
 # Up to two pairs of parentheses inside the fallback of a variable.
@@ -32,6 +35,7 @@ NAMES = {
     "transparent": "#00000000",
 }
 WHITE = (255, 255, 255, 1)
+BLACK = (0, 0, 0, 1)
 
 
 # -- Stylesheets ------------------------------------------------------------------
@@ -55,22 +59,27 @@ def _blocks(pieces):
     return found
 
 
-def _on_a_wide_screen(prelude):
-    width = re.fullmatch(r"@media \((min|max)-width: (\d+)px\)", prelude)
-    if not width:
-        return prelude == "@media (hover: hover)"
-    return (width[1] == "min") == (int(width[2]) <= SCREEN_WIDTH)
+def _on_a_screen(prelude, width):
+    asked = re.fullmatch(r"@media (\(m\w+-width: \d+px\)(?: and |$))+", prelude)
+    if not asked:
+        return prelude in TRUE
+    limits = re.findall(r"(min|max)-width: (\d+)px", prelude)
+    return all(
+        width >= int(limit) if side == "min" else width <= int(limit)
+        for side, limit in limits
+    )
 
 
-def _style_rules(blocks):
+def _style_rules(blocks, device, width):
+    asked = {"dark": f"@media {DARK}", "light": f"@media {LIGHT}"}
     for prelude, content in blocks:
         if content is None:
             continue
         if not prelude.startswith("@"):
             pairs = (text.partition(":") for text, nested in content if nested is None)
             yield prelude, {name.strip(): value.strip() for name, _, value in pairs}
-        elif _on_a_wide_screen(prelude):
-            yield from _style_rules(content)
+        elif _on_a_screen(prelude, width) or prelude == asked.get(device):
+            yield from _style_rules(content, device, width)
 
 
 def split(text):
@@ -90,27 +99,31 @@ def _specificity(selector):
 
 
 @cache
-def _read(sheet):
-    text = re.sub(r"/\*.*?\*/", "", (CSS / sheet).read_text(), flags=re.DOTALL)
-    return list(_style_rules(_blocks(iter(PIECE.findall(text)))))
+def _read(sheet, device=None, width=SCREEN_WIDTH):
+    """With a device, what the automatic version of the stylesheet says to it."""
+    text = (CSS / sheet).read_text()
+    if device:
+        text = follow_device(text)
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
+    return list(_style_rules(_blocks(iter(PIECE.findall(text))), device, width))
 
 
-def declared(selector, theme):
+def declared(selector, theme, width=SCREEN_WIDTH):
     """What the rules with exactly this selector say. For the pseudo-elements."""
     found = {}
     for sheet in ("base.css", f"themes/{theme}/main.css"):
-        for prelude, declarations in _read(sheet):
+        for prelude, declarations in _read(sheet, width=width):
             if selector in split(prelude):
                 found |= declarations
     return found
 
 
 @cache
-def rules(*sheets):
+def rules(*sheets, device=None, width=SCREEN_WIDTH):
     """``(order, selector, declarations)``, from the weakest to the strongest."""
     found = []
     for sheet in sheets:
-        for prelude, declarations in _read(sheet):
+        for prelude, declarations in _read(sheet, device, width):
             for selector in split(prelude):
                 if "::" in selector or ":focus-within" in selector:
                     continue
@@ -199,13 +212,31 @@ def colours(value):
 
 
 class Page:
-    """A page in a theme, in light or dark mode, in one state of its elements."""
+    """
+    A page in a theme, in light or dark mode, in one state of its elements.
 
-    def __init__(self, theme, mode, html, state=None, club=None):
+    An automatic page is the one of a site that follows a device in that mode.
+    """
+
+    # After the stylesheets of the theme.
+    more_sheets = ("search.css",)
+
+    def __init__(
+        self,
+        theme,
+        mode,
+        html,
+        state=None,
+        club=None,
+        automatic=False,
+        width=SCREEN_WIDTH,
+    ):
         self.theme = theme
+        self.width = width
         self.club = club or {}
+        self.device = mode if automatic else None
         self.soup = BeautifulSoup(html, "html.parser")
-        if mode == "dark":
+        if mode == "dark" and not automatic:
             self.soup.html["class"] = ["dark-mode"]
         if state:
             for element in self.soup.find_all(True):
@@ -215,7 +246,8 @@ class Page:
     def styles(self):
         """The declarations of each element that win."""
         found = {}
-        sheets = rules("base.css", f"themes/{self.theme}/main.css", "search.css")
+        names = ("base.css", f"themes/{self.theme}/main.css", *self.more_sheets)
+        sheets = rules(*names, device=self.device, width=self.width)
         for important in (False, True):
             for _, selector, declarations in sheets:
                 chosen = {
@@ -281,6 +313,10 @@ class Page:
         """The colours that can be behind the content of an element."""
         if element is None or element is self.soup:
             return [WHITE]
+        if "background-image" in element.get("style", ""):
+            # A photo has any colour, under the layer that the box has inside.
+            veil = colours(self.property(element, "box-shadow") or "")[0]
+            return [over(veil, photo) for photo in (WHITE, BLACK)]
         behind = self.backgrounds(element.parent)
         own = [] if self.paints_its_text(element) else self.fills(element)
         return [over(colour, one) for colour in own for one in behind] or behind

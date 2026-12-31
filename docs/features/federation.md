@@ -1,13 +1,17 @@
 # Federation
 
-Clubs that run ClubCMS can show each other's events. Federation is off until the owner sets
-`FEDERATION_ENABLED`, `FEDERATION_OUR_CLUB_CODE` and `FEDERATION_OUR_CLUB_NAME` in the
-environment. While it is off, the API has no address and no synchronisation runs.
+Clubs that run ClubCMS can show each other's events. Federation is off until the club
+[switches it on](README.md#functions-that-start-switched-off), and it also needs
+`FEDERATION_OUR_CLUB_CODE` and `FEDERATION_OUR_CLUB_NAME` in the environment. While it is
+off, the API answers 404 and no synchronisation runs.
 
 ## What clubs exchange
 
 - Events that are live and public.
 - For each event, how many people are interested, going or maybe going.
+- The areas where the members of a club can help on the road, and how many they are when they
+  are 3 or more. Below 3 the partner reads only that some member is available. The request for
+  help is made on the site of their club: see [mutual aid](mutual-aid.md).
 
 Names, email addresses, comments and any other data about a member stay on the member's own
 site. This is a [decision](../decisions/federation-no-personal-data.md), and any new API
@@ -19,9 +23,15 @@ Each club issues the credentials that the other club uses to read its events, so
 directions are independent. The federation section of the Wagtail admin has a step-by-step
 guide. A partner club works only when it is both approved and active.
 
+The site shows the secret it issues only once, on the page that opens after it creates it.
+If the secret gets lost, staff create a new key and secret on the page of the partner club,
+and the old ones stop working. The database holds the secrets of both directions
+[encrypted](../operations.md#keys-of-outside-services).
+
 | Setting on the partner club | Effect |
 |---|---|
 | Share our events | The partner can read our events |
+| Share where our members help | The partner can read the areas where our members can help. Off by default |
 | Automatic import | Its events appear on our site as soon as they arrive. When it is off, staff approve each one |
 
 Staff can approve an imported event, withdraw the approval or hide it. The next
@@ -30,7 +40,11 @@ exception. When automatic import is off and the partner changes the name, descri
 venue, address, image or link, the event leaves the site and waits for a new approval.
 A new date or a cancellation appears at once.
 
-The worker synchronises every hour. To do it by hand:
+The areas of roadside help are read in the same synchronisation. If a partner does not give
+a good answer, its areas leave the site until the next one. A partner with an older version
+refuses the request, and nothing else happens.
+
+The worker synchronises every hour with the partners whose key and secret are filled in. By hand:
 
 ```bash
 python manage.py sync_federation --dry-run

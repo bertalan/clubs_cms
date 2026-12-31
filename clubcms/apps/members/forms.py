@@ -11,11 +11,37 @@ Provides forms for:
 
 from django import forms
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import get_user_model
+from django.utils import timezone
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
-from apps.core.forms_helpers import _apply_wcag_attrs
+from apps.core.forms_helpers import SaveOwnFieldsMixin, _apply_wcag_attrs
 from apps.core.mail import with_email_note
+from apps.core.phones import validate_phone
+from apps.members.signup import AdultDeclarationForm
+from apps.website import functions
+from apps.website.services_subscription import (
+    has_verified_address,
+    is_subscribed,
+    not_sent,
+    subscribe_account,
+)
+
+FIELDS_OF_FUNCTIONS = {
+    functions.NEWSLETTER: ["newsletter"],
+    functions.MUTUAL_AID: ["aid_requests"],
+    functions.FEDERATION: ["partner_updates", "partner_events", "partner_event_comments"],
+}
+
+
+def _drop_fields_of_functions_off(form):
+    """Ask nothing about a function that is off. What a member chose before stays saved."""
+    for function, names in FIELDS_OF_FUNCTIONS.items():
+        if not functions.is_on(function):
+            for name in names:
+                form.fields.pop(name, None)
 
 
 # ---------------------------------------------------------------------------
@@ -51,12 +77,18 @@ try:
         )
         newsletter = forms.BooleanField(
             label=_("Subscribe to newsletter"),
-            help_text=with_email_note(_("Receive club news and updates by email.")),
+            help_text=with_email_note(_(
+                "You get an email with a link: the newsletter arrives only after you "
+                "follow it and confirm."
+            )),
             required=False,
         )
 
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
+            _drop_fields_of_functions_off(self)
+            # The declaration, which comes from AdultDeclarationForm, goes last.
+            self.fields["is_adult"] = self.fields.pop("is_adult")
             _apply_wcag_attrs(self)
 
         def save(self, request):
@@ -64,14 +96,15 @@ try:
             user.first_name = self.cleaned_data["first_name"]
             user.last_name = self.cleaned_data["last_name"]
             user.display_name = self.cleaned_data.get("display_name", "")
-            user.newsletter = self.cleaned_data.get("newsletter", False)
             user.save()
+            if self.cleaned_data.get("newsletter") and not subscribe_account(request, user):
+                messages.error(request, not_sent())
             return user
 
 except ImportError:
     from django.contrib.auth.forms import UserCreationForm
 
-    class RegistrationForm(UserCreationForm):
+    class RegistrationForm(AdultDeclarationForm, UserCreationForm):
         """
         Fallback registration form using Django's UserCreationForm
         when allauth is not installed.
@@ -102,11 +135,6 @@ except ImportError:
             ),
             required=True,
         )
-        newsletter = forms.BooleanField(
-            label=_("Subscribe to newsletter"),
-            help_text=with_email_note(_("Receive club news and updates by email.")),
-            required=False,
-        )
 
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
@@ -130,7 +158,7 @@ except ImportError:
             user.first_name = self.cleaned_data["first_name"]
             user.last_name = self.cleaned_data["last_name"]
             user.display_name = self.cleaned_data.get("display_name", "")
-            user.newsletter = self.cleaned_data.get("newsletter", False)
+            user.adult_declared_on = timezone.localdate()
             if commit:
                 user.save()
             return user
@@ -140,7 +168,7 @@ except ImportError:
 # 2. Profile Form
 # ---------------------------------------------------------------------------
 
-class ProfileForm(forms.ModelForm):
+class ProfileForm(SaveOwnFieldsMixin, forms.ModelForm):
     """Form for editing personal data and address fields."""
 
     class Meta:
@@ -151,8 +179,6 @@ class ProfileForm(forms.ModelForm):
             "display_name",
             "phone",
             "mobile",
-            "birth_date",
-            "birth_place",
             "bio",
             # Address fields
             "address",
@@ -162,10 +188,6 @@ class ProfileForm(forms.ModelForm):
             "country",
         ]
         widgets = {
-            "birth_date": forms.DateInput(
-                attrs={"type": "date"},
-                format="%Y-%m-%d",
-            ),
             "bio": forms.Textarea(attrs={"rows": 4}),
             "province": forms.TextInput(attrs={"maxlength": 2}),
             "postal_code": forms.TextInput(attrs={"maxlength": 5}),
@@ -179,11 +201,6 @@ class ProfileForm(forms.ModelForm):
             ),
             "phone": _("Landline number with country prefix. Example: +39 02 1234567"),
             "mobile": _("Mobile number with country prefix. Example: +39 333 1234567"),
-            "birth_date": _(
-                "Your date of birth. Used for birthday greetings and age-restricted "
-                "events."
-            ),
-            "birth_place": _("City or town where you were born."),
             "bio": _(
                 "A short description about yourself. Visible on your profile page."
             ),
@@ -196,6 +213,8 @@ class ProfileForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        for name in ("phone", "mobile"):
+            self.fields[name].validators.append(validate_phone)
         _apply_wcag_attrs(self)
 
 
@@ -203,8 +222,23 @@ class ProfileForm(forms.ModelForm):
 # 3. Privacy Settings Form
 # ---------------------------------------------------------------------------
 
-class PrivacySettingsForm(forms.ModelForm):
-    """Form for privacy and directory visibility preferences."""
+class PrivacySettingsForm(SaveOwnFieldsMixin, forms.ModelForm):
+    """
+    Form for privacy and directory visibility preferences.
+
+    The newsletter is not on the account: the view reads this box and changes the
+    subscription of the address.
+    """
+
+    newsletter = forms.BooleanField(
+        required=False,
+        label=_("Subscribe to newsletter"),
+        help_text=with_email_note(_(
+            "The newsletter arrives at the address of your account. Untick the box to stop."
+        )),
+        # A page left open must not subscribe again who has left in the meantime.
+        show_hidden_initial=True,
+    )
 
     class Meta:
         model = get_user_model()
@@ -212,7 +246,6 @@ class PrivacySettingsForm(forms.ModelForm):
             "show_in_directory",
             "public_profile",
             "show_real_name_to_members",
-            "newsletter",
         ]
         # Member-facing help, kept here so the model help can address staff.
         help_texts = {
@@ -227,9 +260,6 @@ class PrivacySettingsForm(forms.ModelForm):
             "show_real_name_to_members": _(
                 "When enabled, active members can see your real first and last name."
             ),
-            "newsletter": with_email_note(_(
-                "Receive our periodic newsletter with club news and upcoming events."
-            )),
         }
 
     def __init__(self, *args, **kwargs):
@@ -239,7 +269,16 @@ class PrivacySettingsForm(forms.ModelForm):
         self.fields["show_real_name_to_members"].label = _(
             "Show my real name to other members"
         )
-        self.fields["newsletter"].label = _("Subscribe to newsletter")
+        self.initial["newsletter"] = is_subscribed(self.instance)
+        if not self.instance.email:
+            del self.fields["newsletter"]
+        elif not has_verified_address(self.instance):
+            self.fields["newsletter"].help_text = with_email_note(_(
+                "Your address is not verified, so this box cannot show whether it is "
+                "subscribed. If you tick it you get an email with a link: the newsletter "
+                "arrives only after you follow it and confirm."
+            ))
+        _drop_fields_of_functions_off(self)
         _apply_wcag_attrs(self)
 
 
@@ -310,6 +349,7 @@ class NotificationPreferencesForm(forms.ModelForm):
         self.fields["digest_frequency"].label = _("Digest frequency")
         if settings.DEMO_SITE:
             del self.fields["push_notifications"]
+        _drop_fields_of_functions_off(self)
         _apply_wcag_attrs(self)
 
 
@@ -317,8 +357,30 @@ class NotificationPreferencesForm(forms.ModelForm):
 # 5. Aid Availability Form
 # ---------------------------------------------------------------------------
 
-class AidAvailabilityForm(forms.ModelForm):
+class AidAvailabilityForm(SaveOwnFieldsMixin, forms.ModelForm):
     """Form for mutual-aid availability settings."""
+
+    # ``accept_open_requests()`` writes them from the box ``aid_from_everybody``
+    other_columns = ("aid_open_since", "aid_question_due")
+
+    aid_from_everybody = forms.BooleanField(
+        required=False,
+        label=_("I also accept requests from people who are not members"),
+        help_text=format_lazy(
+            "{} {}",
+            with_email_note(_(
+                "A stranger can then write to you with the open form of the site, without "
+                "seeing your contacts. You get the request by email and decide whether to "
+                "answer. If this is off, only members can ask you for help."
+            )),
+            # The same text is in templates/mutual_aid/includes/open_requests.html.
+            _(
+                "You also count, without your name, among the members who can help in your "
+                "area. Visitors and partner clubs can read the name of a town if at least "
+                "3 of you wrote it, and how many you are if you are at least 3."
+            ),
+        ),
+    )
 
     class Meta:
         model = get_user_model()
@@ -361,4 +423,9 @@ class AidAvailabilityForm(forms.ModelForm):
         self.fields["aid_location_city"].label = _("City")
         self.fields["aid_coordinates"].label = _("Coordinates (lat,lon)")
         self.fields["aid_notes"].label = _("Notes")
+        self.initial["aid_from_everybody"] = bool(self.instance.aid_open_since)
         _apply_wcag_attrs(self)
+
+    def save(self, commit=True):
+        self.instance.accept_open_requests(self.cleaned_data["aid_from_everybody"])
+        return super().save(commit)

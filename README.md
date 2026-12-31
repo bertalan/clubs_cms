@@ -36,6 +36,7 @@ The site is at <http://localhost:8888/en/> and the admin at <http://localhost:88
 | Page | Content |
 |---|---|
 | [INSTALL.md](INSTALL.md) | Installation for development and production |
+| [docs/backups.md](docs/backups.md) | Copies of the site in the cloud, and how to restore them |
 | [docs/operations.md](docs/operations.md) | Settings, updates, worker, backups, commands, tests |
 | [docs/architecture.md](docs/architecture.md) | How the project is organised |
 | [docs/content-model.md](docs/content-model.md) | Pages, blocks and snippets |
@@ -75,7 +76,7 @@ To report a vulnerability, follow [SECURITY.md](SECURITY.md) and do not open an 
 
 ## Licence
 
-The code of ClubCMS is released under the [MIT licence](LICENSE).
+The code of ClubCMS is released under the [MIT licence](LICENSE). The libraries and fonts of others that it contains keep their own: see [THIRD-PARTY.md](clubcms/THIRD-PARTY.md).
 
 The licence does not cover the photos of the demo. Each one has its own, public domain or Creative Commons Attribution: [credits.csv](clubcms/apps/core/demo/photos/credits.csv) has the authors, the licences and what was changed. If you use a photo with an Attribution licence, name its author. The portraits of the members are drawings made for the project, under the MIT licence.
 

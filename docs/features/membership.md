@@ -4,6 +4,14 @@ An account and a membership are two separate things. Anyone can create an accoun
 confirm the email address. The account becomes a membership when staff approve a request or
 issue a card.
 
+Who signs up ticks "I am at least 18 years old". Without the tick there is no account. The
+site saves the day in `adult_declared_on`, and the member's page in the admin shows it. The
+members who were there before, and those added by staff, have no declaration: the admin says
+so and nothing is closed to them. The site has no date of birth and computes no age.
+
+The box is in `apps/members/signup.py`. allauth builds every sign-up form on it, so it also
+holds for a social account, if a club adds one.
+
 ## From request to card
 
 1. The user chooses a product on the membership plans page and sends a request. The site
@@ -14,18 +22,98 @@ issue a card.
    the product. If the membership is still valid, the new period starts from the current
    expiry date. A user without a card number gets one.
 
+The validity is a number of days. 365 days count as one year, 730 as two, and so on, and end on
+the same day of the year: a yearly membership that expires on 31 December always does. One that
+expires on 29 February goes on to 28 February. Any other number, 366 included, counts days. The
+date comes from one function, `new_expiry()` in `apps/members/utils.py`.
+
+A member can ask again for a product that they have from 30 days before the expiry date, the day
+of the first reminder. The number is `RENEWAL_DAYS` in `apps/members/models.py`. Before that day
+the pages say from when the renewal opens, and have no button. After the expiry date, or once
+staff terminated the card, the member can ask for any product. Who has no expiry date cannot
+ask again for the product that they have.
+
+A member has one pending request at a time for a product, in any language. The reminder of who
+has already asked says that the club has the request. The buttons and the answer of the site come
+from the same method, `ClubUser.with_request_state()`.
+
+The expiry date is one for the whole membership, not one for each product. Who has two products
+and renews one keeps both until the new date. If staff approve two requests, the periods of both
+are added.
+
+If the card was terminated, the approval gives a new one: another number, "member since" that
+day, and the validity counted from that day. The days left of the closed membership are lost.
+A suspended card stays suspended until staff reactivate it.
+
 A request is pending, approved, rejected or cancelled. Users see only their own requests
 and can cancel the pending ones.
 
 Staff can also issue, renew, suspend, reactivate or terminate a card from the user's page
-in the admin, with the permission to change users. A suspended or terminated card makes the
-member inactive, whatever the expiry date says.
+in the admin, with the permission to change users. While the user has a pending request, that
+page has a link to it in place of the buttons to renew and to issue: the approval adds its own
+period, and the two together would count twice. Renewing and issuing also do nothing when the
+card number or the expiry date is no longer the one on the page: a double click adds one
+period. A suspended or terminated card makes the member inactive, whatever the expiry date
+says.
+
+## When somebody leaves the club
+
+The site deletes the account and the data of who is no longer a member after 12 months. The
+number of months is in the site settings, under General. The day from which they count:
+
+| Who | From when |
+|---|---|
+| Former member | The expiry date of the membership |
+| Former member whose card staff terminated before the expiry date | The day staff did it. It no longer counts after a new card or a new request that staff approved. Suspending a card changes nothing |
+| Account that never became a member | The last login, or the registration if there was none |
+
+Nobody can undo it, so at least 30 days before the home page of the admin says who and when, and
+the site writes to the person: the day, how to stay, how to get a copy of the data. It is one
+email, in the language of the person. This also holds if the term passed long ago or the club just
+lowered the number.
+
+- The 30 days start with the email. If the mail server refuses it, the site tries again every day
+  and the day of the deletion moves on. The panel says "no email sent" next to the name.
+- A former member reads where to ask for a plan. Who cannot come back that way, because the
+  card is suspended, the account is off or the club has no plan on the site, reads only to
+  write to the club.
+- Who receives the newsletter reads that it goes on, with the link that stops it.
+- Without an email address, and on a demo site, the 30 days start with the notice in the admin.
+- If the worker was off for more than two days, or the site comes back from an older copy, the
+  days off do not count.
+- A renewal stops it, and so does a login for who never became a member. Who leaves again later
+  gets a new email.
+
+The site has no button to download the data. The email says to ask the club, and a reply goes to
+the email address in the site settings, under Contact.
+
+These people are never deleted:
+
+- staff, superusers and whoever can enter the admin through a group;
+- the owner of a partner page;
+- whoever has a registration for an event that is not over, also as a passenger;
+- whoever has a membership request that staff have not answered;
+- a member added by staff with a card, a product or a "member since" date but no expiry date,
+  until staff terminate the card: nothing says when that membership ended.
+
+What stays and what goes:
+
+| Data | What happens |
+|---|---|
+| Registrations with a price or a payment | They stay with the amounts and the payment IDs, without names, notes and contacts |
+| Approved membership requests | They stay with product and dates, without the person and the notes |
+| Other registrations and requests, comments and the replies to them, contributions, uploads, requests for help, notifications, devices | Deleted |
+| Portrait | Deleted, unless it is used elsewhere or staff put it in a collection |
+| Published articles and approved photos | They stay on the site, without the author |
+| Newsletter subscription | It stays: it is a choice of its own, and each email has a link to unsubscribe |
+| History in the two admins | The entries about the account are deleted. The ones about its comments, requests and the like stay without their title, which names the person |
+| Backups | A copy made before keeps the data until it is deleted |
 
 ## The card
 
 - Only the owner can open the card page and download the PDF, QR code or barcode.
 - The QR code holds the name, the club, the card number and the expiry date. It never holds
-  the email address, phone, tax code, home address or date of birth.
+  the email address, phone or home address.
 - The site builds these files in memory at each request.
 
 The PDF has the size of a credit card, front and back. The card page says everything that
@@ -50,7 +138,7 @@ black or white, whichever reads better.
 The PDF has tags, a language, a title and alternatives for the pictures, so a screen reader
 can read it. In December 2026 the validator veraPDF found no error against PDF/UA-1. Names in
 Latin, Greek and Cyrillic letters are printed as they are. Names in other scripts are written
-in Latin letters. An SVG logo is left out.
+in Latin letters. The logo is a PNG, a JPEG, a WebP, an AVIF or a GIF: the admin takes no SVG.
 
 Partners check a card with the [verification page](partners.md#checking-a-membership).
 
@@ -64,7 +152,14 @@ Three choices in the member's privacy settings, all off by default:
 | Public profile | Anyone can open the profile page: visible name, city and province, bio, member since, active membership |
 | Real name | Active members see the full name in place of the display name |
 
-Email address, phone, tax code and home address appear in none of these pages.
+Email address, phone and home address appear in none of these pages.
+
+The site does not ask for a tax code, an identity document, or the date and place of birth. For the
+passenger of an event it asks the name, a phone number, an email address and an emergency
+contact, and for the extra guests their names. It [deletes them 12 months after the
+event](events.md#after-the-event). Do not add a field for health data: the notes of a
+registration say to write only that there is a food intolerance, and to tell the details in
+person.
 
 Someone who is signed in without an active membership reads why the directory is closed. The
 rule is `ClubUser.can_see_directory`.
@@ -79,6 +174,3 @@ rule is `ClubUser.can_see_directory`.
   measures it, and draw inside `tag()` or `decoration()`. The tests fail when two texts
   overlap, a text is smaller than 6 points or a drawing has no tag.
 - What you add to the PDF goes on the card page too.
-
-Not complete: a product can give the right to vote, and the card shows it. The site has no
-online voting.

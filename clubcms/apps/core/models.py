@@ -26,11 +26,15 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Locale, Page
 
+from apps.core.backups.models import BackupRun, BackupSettings  # noqa: F401
 from apps.core.page_access import visible_pages
+from apps.core.sections import OnePerLanguageMixin
+from apps.core.theming.models import Theme  # noqa: F401
 from apps.core.translation_privacy import RestrictionCopy  # noqa: F401
 from apps.core.vulnerabilities import LibraryVulnerability  # noqa: F401
 from apps.members.decorators import active_member_required
 from apps.website.blocks import BODY_BLOCKS
+from apps.website.functions import FEDERATION, is_on
 
 
 # ---------------------------------------------------------------------------
@@ -378,11 +382,13 @@ PER_PAGE_CHOICES = [25, 50, 100]
 DEFAULT_PER_PAGE = 25
 
 
-class SearchPage(RoutablePageMixin, Page):
+class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     """
     Site-wide search page with full-text and geo-proximity filtering.
 
-    Query params: q, lat, lng, radius, type, per_page, page.
+    Query params: q, type, per_page, page. A search near a position is a POST with the
+    same names and with lat, lng and radius: in the address the position would end up in
+    the history of the browser and in the logs of the web server.
     """
 
     intro = RichTextField(blank=True, verbose_name=_("Introduction"))
@@ -391,7 +397,7 @@ class SearchPage(RoutablePageMixin, Page):
         FieldPanel("intro"),
     ]
 
-    max_count = 1
+    subpage_types = []
     template = "search/search_results.html"
 
     class Meta:
@@ -414,16 +420,21 @@ class SearchPage(RoutablePageMixin, Page):
         except (TypeError, ValueError):
             return None
 
+    @staticmethod
+    def _searched(request):
+        return request.POST if request.method == "POST" else request.GET
+
     def _get_params(self, request):
-        """Extract and validate query parameters."""
-        query = request.GET.get("q", "").strip()
-        lat = self._safe_float(request.GET.get("lat"))
-        lng = self._safe_float(request.GET.get("lng"))
-        radius = self._safe_float(request.GET.get("radius")) or DEFAULT_RADIUS_KM
-        result_type = request.GET.get("type", "all")
+        """Extract and validate the parameters. The position counts only in a POST."""
+        searched = self._searched(request)
+        query = searched.get("q", "").strip()
+        lat = self._safe_float(request.POST.get("lat"))
+        lng = self._safe_float(request.POST.get("lng"))
+        radius = self._safe_float(searched.get("radius")) or DEFAULT_RADIUS_KM
+        result_type = searched.get("type", "all")
         if result_type not in ("all", "events", "news", "pages"):
             result_type = "all"
-        per_page = self._safe_int(request.GET.get("per_page")) or DEFAULT_PER_PAGE
+        per_page = self._safe_int(searched.get("per_page")) or DEFAULT_PER_PAGE
         if per_page not in PER_PAGE_CHOICES:
             per_page = DEFAULT_PER_PAGE
         return query, lat, lng, radius, result_type, per_page
@@ -466,8 +477,8 @@ class SearchPage(RoutablePageMixin, Page):
         return events, pages
 
     @staticmethod
-    def _search_external_events(query):
-        if not getattr(settings, "FEDERATION_ENABLED", False):
+    def _search_external_events(query, request):
+        if not is_on(FEDERATION, request):
             return []
         try:
             from apps.federation.models import ExternalEvent
@@ -546,7 +557,7 @@ class SearchPage(RoutablePageMixin, Page):
 
         events, pages = self._search_pages(query, result_type, request)
         external_events = (
-            self._search_external_events(query)
+            self._search_external_events(query, request)
             if result_type in ("all", "events")
             else []
         )
@@ -561,7 +572,7 @@ class SearchPage(RoutablePageMixin, Page):
             all_events.sort(key=lambda e: getattr(e, "distance_km", 9999))
 
         paginator = Paginator(all_events + list(pages), per_page)
-        page_number = request.GET.get("page")
+        page_number = self._searched(request).get("page")
         try:
             page_obj = paginator.page(page_number)
         except PageNotAnInteger:
@@ -628,7 +639,7 @@ SUBMITTABLE_PAGE_TYPES = {
 _SUBMITTABLE_CT_MODELS = ["newspage", "eventdetailpage", "contributionpage"]
 
 
-class ContributionsPage(RoutablePageMixin, Page):
+class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     """
     Member contributions hub: list own submissions & submit new content.
 
@@ -648,7 +659,6 @@ class ContributionsPage(RoutablePageMixin, Page):
     ]
 
     subpage_types = ["core.ContributionPage"]
-    max_count = 1
     template = "account/my_contributions.html"
 
     class Meta:

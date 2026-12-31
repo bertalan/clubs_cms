@@ -13,6 +13,7 @@ from wagtail.snippets.models import register_snippet
 
 from apps.core.demo.uploads import help_for_files
 from apps.core.page_access import visible_pages
+from apps.core.sections import OnePerLanguageMixin
 
 
 # ---------------------------------------------------------------------------
@@ -85,7 +86,7 @@ class PlaceTag(models.Model):
 # PlaceIndexPage
 # ---------------------------------------------------------------------------
 
-class PlaceIndexPage(Page):
+class PlaceIndexPage(OnePerLanguageMixin, Page):
     """Pagina indice che elenca tutti i luoghi con mappa globale."""
 
     intro = RichTextField(blank=True, verbose_name=_("Introduction"))
@@ -95,8 +96,7 @@ class PlaceIndexPage(Page):
     ]
 
     subpage_types = ["places.PlacePage", "places.RoutePage"]
-    parent_page_types = ["wagtailcore.Page"]
-    max_count = 1
+    parent_page_types = ["wagtailcore.Page", "website.HomePage"]
     template = "places/place_index_page.html"
 
     class Meta:

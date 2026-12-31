@@ -14,7 +14,7 @@ is the [starter](../apps/core/theming/starter/theme.toml).
 | `author` | Required |
 | `license` | Required |
 | `modes` | `["light"]`, `["dark"]` or both. The first is the default |
-| `label` | The name people read. `en` is required; `it`, `de`, `fr` and `es` are optional |
+| `label` | The name people read. `en` is required and stands in for `it`, `de`, `fr` and `es` if they are missing |
 | `description` | One sentence, in the same languages |
 | `files` | Every file of the folder except `theme.toml` and `README.md` |
 | `tokens` | Fonts, sizes and shadows, then the colours in `[tokens.light]` and `[tokens.dark]` |

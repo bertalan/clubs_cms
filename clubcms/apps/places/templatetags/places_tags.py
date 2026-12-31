@@ -1,3 +1,5 @@
+import json
+
 from django import template
 from django.utils.safestring import mark_safe
 
@@ -34,13 +36,13 @@ def place_schema_jsonld(page):
 @register.inclusion_tag("places/includes/map_widget.html")
 def place_map(place=None, geojson=None, height="400px"):
     """
-    Renderizza una mappa Leaflet per un singolo luogo o per un GeoJSON.
+    The map of one place, or of the places in a GeoJSON text.
 
-    Uso singolo:   {% place_map place=self %}
-    Uso indice:    {% place_map geojson=places_geojson %}
+    One place:  {% place_map place=self %}
+    An index:   {% place_map geojson=places_geojson %}
     """
     return {
         "place": place,
-        "geojson": geojson,
+        "features": json.loads(geojson)["features"] if geojson else [],
         "height": height,
     }

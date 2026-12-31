@@ -1,0 +1,64 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n static wagtailadmin_tags %}
+
+{% block extra_css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin_backups.css' %}">
+{% endblock %}
+
+{% block main_content %}
+<div class="backups w-mt-8">
+
+    {% if form.errors %}
+    <div class="help-block help-critical" role="alert">
+        {% icon name="warning" %}
+        <p><strong>{% trans "The copies are still stopped." %}</strong></p>
+        <ul>
+            {% for error in form.is_real.errors %}<li><a href="#{{ form.is_real.id_for_label }}">{{ error }}</a></li>{% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <div class="help-block help-warning">
+        {% icon name="warning" %}
+        <p><strong>{% trans "Only the real site should make copies." %}</strong>
+        {% trans "This site was put in place from a copy, so it can be a test. It makes no copies until you answer." %}</p>
+        <p>{% trans "If this is a test, or if you are not sure, do nothing and go back." %}</p>
+    </div>
+
+    <h2>{% trans "What happens when the copies start again" %}</h2>
+    <ul>
+        {% if is_off %}
+        <li>{% trans "The automatic copies stay off, because the settings say so. Choose how often on the page of the backups." %}</li>
+        {% else %}
+        <li>{% trans "The site makes copies by itself, as the settings say." %}
+            {% trans "How often" %}: {{ backup_settings.get_frequency_display }}.
+            {% trans "Where the copies go" %}: {{ backup_settings.get_destination_display }}.</li>
+        {% endif %}
+        {% if made_here %}
+        <li>{% trans "Nothing changes for the copies that this server made before the restore: when there are new ones, the site deletes the oldest." %}</li>
+        {% endif %}
+        {% if made_elsewhere or not made_here %}
+        <li>{% trans "The copies that the site made on another server stay where they are. This server never deletes them, also when they are old. They hold personal data, so delete them yourself when there are enough new ones." %}
+            {% if folders %}
+            <br>{% trans "They are in:" %}
+            <ul>{% for folder in folders %}<li><code>{{ folder }}</code></li>{% endfor %}</ul>
+            {% endif %}</li>
+        {% endif %}
+        {% if has_formers %}
+        <li>{% trans "On this server there are also old copies, made with another address or another database. They stay too: the page of the backups lists them, and you can delete them there." %}</li>
+        {% endif %}
+        <li>{% trans "If the earlier server still works, turn it off: only one can be the real site." %}</li>
+    </ul>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% formattedfield form.is_real error_message_id=form.is_real.error_id %}
+        <div class="backups__buttons">
+            <button type="submit" class="button">{% trans "Start the copies again" %}</button>
+            <a href="{% url 'backups' %}" class="button button-secondary">{% trans "Back to the backups" %}</a>
+        </div>
+    </form>
+
+</div>
+{% endblock %}

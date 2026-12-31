@@ -20,18 +20,18 @@
 
         {# Category filters #}
         {% if categories %}
-        <div class="page-partners__filters" role="navigation" aria-label="Partner filters">
+        <div class="page-partners__filters" role="navigation" aria-label="{% trans 'Partner filters' %}">
             <ul class="page-partners__filter-list">
                 <li class="page-partners__filter-item">
                     <a href="{% pageurl page %}"
-                       class="page-partners__filter-link" {% if not current_category %}data-active{% endif %}>
+                       class="page-partners__filter-link" {% if not current_category %}data-active aria-current="page"{% endif %}>
                         {% trans "All" %}
                     </a>
                 </li>
                 {% for cat in categories %}
                 <li class="page-partners__filter-item">
                     <a href="{% pageurl page %}?category={{ cat.slug }}"
-                       class="page-partners__filter-link" {% if current_category == cat.slug %}data-active{% endif %}>
+                       class="page-partners__filter-link" {% if current_category == cat.slug %}data-active aria-current="page"{% endif %}>
                         {{ cat.name }}
                     </a>
                 </li>

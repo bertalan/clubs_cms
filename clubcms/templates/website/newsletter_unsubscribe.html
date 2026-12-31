@@ -22,12 +22,7 @@
             <form method="post" action="{% routablepageurl page "unsubscribe" %}" class="page-newsletter__form" novalidate>
                 {% csrf_token %}
 
-                {% if form.errors %}
-                <div class="page-newsletter__form-errors" role="alert" aria-live="assertive">
-                    <p>{% trans "Please correct the errors below:" %}</p>
-                    {{ form.non_field_errors }}
-                </div>
-                {% endif %}
+                {% include "includes/form_errors.html" %}
 
                 <div class="page-newsletter__field">
                     <label for="id_email" class="page-newsletter__label">{% trans "Email address" %} <span aria-hidden="true">*</span></label>
@@ -48,9 +43,11 @@
                 </div>
             </form>
 
+            {% if settings.website.SiteSettings.newsletter_enabled %}
             <p class="page-newsletter__links">
                 <a href="{% routablepageurl page "subscribe" %}">{% trans "Want to subscribe instead?" %}</a>
             </p>
+            {% endif %}
         </section>
     </div>
 </section>

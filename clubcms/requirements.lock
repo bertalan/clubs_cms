@@ -29,6 +29,7 @@ Django==6.1.4
 djangorestframework==3.18.3
 draftjs_exporter==7.3.1
 et_xmlfile==2.0.0
+fido2==2.3.0
 filetype==1.2.0
 frozenlist==1.8.0
 gunicorn==26.2.0

@@ -19,6 +19,8 @@ from django.db import Error, connection
 from django.utils import timezone
 from django_q.models import Schedule
 
+from apps.core.secret_field import is_unreadable
+
 NAME = "demo-reset"
 FUNCTION = "apps.core.demo.automatic.run"
 # The worker can start a turn up to half a minute late. Later than this it does not run.
@@ -116,9 +118,14 @@ def live_payments():
 
     live = [f.attname for f in PaymentSettings._meta.concrete_fields if "_live_" in f.name]
     return any(
-        row.payment_mode != "test" or any(getattr(row, name) for name in live)
+        row.payment_mode != "test" or any(_is_saved(getattr(row, name)) for name in live)
         for row in PaymentSettings.objects.all()
     )
+
+
+def _is_saved(value):
+    """Also a key that this server cannot read, because its SECRET_KEY has changed."""
+    return bool(value) or is_unreadable(value)
 
 
 def is_late():

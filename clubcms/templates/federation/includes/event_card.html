@@ -1,10 +1,13 @@
-{% load i18n wagtailroutablepage_tags %}
+{% load i18n wagtailroutablepage_tags on_click_tags %}
 {# Event card for the external events grid listing #}
 <article class="event-card federation-event-card">
     {% if event.image_url %}
+        {% other_site event.image_url as image_site %}
+        {% if image_site %}<template data-on-click="partner-images">{% endif %}
         <a href="{% routablepageurl page 'event_detail' event.source_club.short_code event.pk %}" class="event-card__image">
             <img src="{{ event.image_url }}" alt="{{ event.event_name }}" loading="lazy">
         </a>
+        {% if image_site %}</template>{% endif %}
     {% endif %}
     <div class="event-card__content">
         <div class="event-card__meta">
@@ -21,7 +24,7 @@
             </a>
         </h3>
         <p class="event-card__date">
-            {{ event.start_date|date:"D, d M Y - H:i" }}
+            {{ event.start_date|date:"WEEKDAY_DATE_FORMAT" }}, {{ event.start_date|date:"TIME_FORMAT" }}
         </p>
         {% if event.location_name %}
             <p class="event-card__location">

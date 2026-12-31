@@ -114,11 +114,12 @@ KEPT = {
     "wagtailcore.GroupPagePermission": ALL_ROWS,
     "wagtailcore.GroupCollectionPermission": ALL_ROWS,
     "wagtailcore.GroupSitePermission": ALL_ROWS,
-    # The superusers and their login
+    # The superusers and their login, with the second step
     "members.ClubUser": _of_superusers(),
     "members.ClubUser_groups": _of_superusers("clubuser__"),
     "members.ClubUser_user_permissions": _of_superusers("clubuser__"),
     "account.EmailAddress": _of_superusers("user__"),
+    "mfa.Authenticator": _of_superusers("user__"),
     "wagtailusers.UserProfile": _of_superusers("user__"),
     "sessions.Session": _sessions_of_superusers,
     # Only the test keys: wipe_database() empties the other fields
@@ -129,6 +130,10 @@ KEPT = {
     "django_q.OrmQ": _periodic_jobs,
     "wagtailcore.ModelLogEntry": _last_notes,
     "core.LibraryVulnerability": ALL_ROWS,
+    # What only a superuser can change. The themes come from the folders of the server
+    "core.Theme": ALL_ROWS,
+    "core.BackupSettings": ALL_ROWS,
+    "core.BackupRun": ALL_ROWS,
     # The photos of the demo and their smaller copies: to make them again takes time
     "wagtailimages.Image": lambda: Q(pk__in=_demo_photos()),
     "wagtailimages.Rendition": lambda: _copies_of(_demo_photos()),

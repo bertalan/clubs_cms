@@ -4,6 +4,7 @@ Core views: robots.txt generation, PWA support, health check.
 Search is handled by SearchPage, contributions by ContributionsPage.
 """
 
+import hashlib
 import json
 import logging
 
@@ -17,6 +18,7 @@ from django.views import View
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 
+from apps.core.templatetags.theme_tags import browser_bar, page_is_dark, theme_head
 from apps.core.theming.resolver import for_settings
 
 logger = logging.getLogger(__name__)
@@ -118,18 +120,30 @@ class PWAServiceWorkerView(View):
         except Exception:
             pass
 
+        context = {"request": request}
+        look = theme_head(context)
+        files = [look["base"], look["stylesheet"], *look["fonts"]]
+        look = [look, page_is_dark(context), browser_bar(context)]
+        version = hashlib.sha256(json.dumps(look).encode()).hexdigest()[:12]
+
         sw_js = """
 // ClubCMS Service Worker
 // Change the name to delete what earlier versions stored on members' devices.
 const CACHE_NAME = 'static-v2';
 const OFFLINE_URL = '/offline/';
+// The stylesheets and the fonts of that page. The version is the look of the site: when it
+// changes the browser installs this file again, and with it the offline page.
+const OFFLINE_FILES = __OFFLINE_FILES__; // __VERSION__
 const STATIC_BASE = new URL(__STATIC_URL__, self.location.origin).href;
 
 // Install: cache offline page
 self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME).then(cache => {
-            return cache.addAll([OFFLINE_URL]);
+            return cache.addAll([OFFLINE_URL]).then(() =>
+                // Without one of these the page is still there, only plainer.
+                Promise.allSettled(OFFLINE_FILES.map(file => cache.add(file)))
+            );
         })
     );
     self.skipWaiting();
@@ -216,6 +230,8 @@ self.addEventListener('notificationclick', event => {
 });
 """.replace("__PWA_NOTIFICATION_TITLE__", json.dumps(notification_title)).replace(
             "__STATIC_URL__", json.dumps(settings.STATIC_URL)
+        ).replace("__OFFLINE_FILES__", json.dumps([name for name in files if name])).replace(
+            "__VERSION__", version
         )
         return HttpResponse(
             sw_js.strip(),

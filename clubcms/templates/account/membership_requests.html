@@ -6,7 +6,8 @@
 {% block title %}{% trans "My Membership Requests" %} | {{ block.super }}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "My Membership Requests" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
 <section class="page-requests" aria-labelledby="requests-heading">
     <div class="container">
         <header class="page-requests__header">
@@ -28,7 +29,7 @@
                     <div class="request-card__body">
                         <span class="request-card__price">&euro;{{ req.product.price }}<small>/ {{ req.product.duration_label }}</small></span>
                         <span class="request-card__date">
-                            <time datetime="{{ req.created_at|date:'Y-m-d' }}">{{ req.created_at|date:"d/m/Y" }}</time>
+                            <time datetime="{{ req.created_at|date:'Y-m-d' }}">{{ req.created_at|date:"SHORT_DATE_FORMAT" }}</time>
                         </span>
                     </div>
                     {% if req.notes %}
@@ -64,9 +65,9 @@
                         <span class="request-card__price">&euro;{{ req.product.price }}<small>/ {{ req.product.duration_label }}</small></span>
                         <span class="request-card__date">
                             {% if req.processed_at %}
-                            <time datetime="{{ req.processed_at|date:'Y-m-d' }}">{{ req.processed_at|date:"d/m/Y" }}</time>
+                            <time datetime="{{ req.processed_at|date:'Y-m-d' }}">{{ req.processed_at|date:"SHORT_DATE_FORMAT" }}</time>
                             {% else %}
-                            <time datetime="{{ req.created_at|date:'Y-m-d' }}">{{ req.created_at|date:"d/m/Y" }}</time>
+                            <time datetime="{{ req.created_at|date:'Y-m-d' }}">{{ req.created_at|date:"SHORT_DATE_FORMAT" }}</time>
                             {% endif %}
                         </span>
                     </div>

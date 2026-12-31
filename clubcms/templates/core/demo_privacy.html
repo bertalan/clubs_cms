@@ -23,7 +23,8 @@
     <h2>{% trans "Cookies and addresses" %}</h2>
     <p>{% trans "The site sets cookies for your login, for the safety of the forms and for the language. Your browser also remembers the theme that you choose." %}</p>
     <p>{% trans "When you send a form the site notes your IP address, to stop people who send too many. These notes are deleted together with what you write." %}</p>
-    <p>{% trans "The pages load some files, such as icons and maps, from the servers of others, which see your IP address." %}</p>
+    <p>{% trans "Maps, videos and some images come from the servers of others, which see your IP address. They load only when you ask for them." %}</p>
+    <p>{% include "includes/address_source.html" %}</p>
 
     <h2>{% trans "What this program cannot delete" %}</h2>
     <p>{% trans "The server that hosts the site can keep logs with your IP address and the pages that you open, and backup copies. They are outside this program, so a reload does not delete them. Ask the person who runs the site how long they stay." %}</p>

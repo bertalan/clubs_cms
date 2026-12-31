@@ -1,4 +1,4 @@
-{% load wagtailimages_tags %}
+{% load demo_tags wagtailimages_tags %}
 
 <figure class="block-image" data-align="{{ self.alignment|default:'full' }}">
     {% if self.alignment == 'full' %}
@@ -8,7 +8,7 @@
     {% else %}
         {% image self.image width-800 as img %}
     {% endif %}
-    <img src="{{ img.url }}" alt="{{ self.caption|default:'' }}" loading="lazy" width="{{ img.width }}" height="{{ img.height }}">
+    <img src="{{ img.url }}" alt="{% firstof self.caption self.image|photo_description %}" loading="lazy" width="{{ img.width }}" height="{{ img.height }}">
     {% if self.caption %}
     <figcaption class="block-image__caption">{{ self.caption }}</figcaption>
     {% endif %}

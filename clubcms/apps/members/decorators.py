@@ -8,9 +8,11 @@ Provides two decorators:
 
 import functools
 
-from django.http import HttpResponseForbidden
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
 from django.utils.translation import gettext as _
+
+from apps.core.exceptions import AccessDenied
 
 
 def active_member_required(view_func):
@@ -30,9 +32,7 @@ def active_member_required(view_func):
             return redirect(f"{login_url}?next={request.path}")
 
         if not getattr(request.user, "is_active_member", False):
-            return HttpResponseForbidden(
-                _("Access denied. Active membership is required.")
-            )
+            raise AccessDenied(_("Active membership is required."))
 
         return view_func(request, *args, **kwargs)
 
@@ -72,9 +72,7 @@ def member_with_product(product_slug):
                 slug=product_slug
             ).exists()
             if not has_product:
-                return HttpResponseForbidden(
-                    f"Access denied. Product '{product_slug}' is required."
-                )
+                raise PermissionDenied
 
             return view_func(request, *args, **kwargs)
 

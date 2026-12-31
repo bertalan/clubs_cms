@@ -16,6 +16,7 @@ from django.core.files import File
 from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext, override
 from django.utils.translation import gettext_lazy as _
 from wagtail.images import get_image_model
@@ -30,12 +31,12 @@ POSITION_CONFIRM_DAYS = 90
 
 def other_uses(image, row):
     """
-    Where a public image appears, apart from the upload or page it came with.
+    Where a public image appears, apart from the upload, page or member it belongs to.
 
     From the reference index of Wagtail, which does not know images used only in
     the unpublished changes of a page.
     """
-    model = PhotoUpload if isinstance(row, PhotoUpload) else Page
+    model = Page if isinstance(row, Page) else type(row)
     references = (
         ReferenceIndex.get_references_to(image)
         .exclude(
@@ -123,8 +124,9 @@ class PhotoAlbum(models.Model):
         album = same_name.exclude(pk__in=others).first()
         if album is None:
             if event and same_name:
-                day = timezone.localtime(event.start_date).date().isoformat()
-                name = f"{name[:240]} ({day})"
+                with override(gallery.locale.language_code):
+                    day = date_format(timezone.localtime(event.start_date))
+                name = f"{name[:225]} ({day})"
             album = root.add_child(instance=Collection(name=name))
         cls.objects.update_or_create(event_key=key, defaults={"collection": album})
         return album

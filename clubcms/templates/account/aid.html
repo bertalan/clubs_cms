@@ -1,23 +1,21 @@
 {% extends "base.html" %}
-{% load i18n static wagtailcore_tags %}
+{% load i18n l10n static wagtailcore_tags %}
 
 {% block body_class %}page-aid{% endblock %}
 
 {% block title %}{% trans "Mutual Aid Availability" %} | {{ block.super }}{% endblock %}
 
-{% block extra_css %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-{% endblock %}
-
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "Mutual Aid Availability" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
+<section class="page-mutual-aid" aria-labelledby="own-aid-heading">
 <div class="container container--narrow">
-    <h1>{% trans "Mutual Aid Availability" %}</h1>
+    <header class="page-mutual-aid__header">
+        <h1 class="page-mutual-aid__title" id="own-aid-heading">{% trans "Mutual Aid Availability" %}</h1>
+        <p class="page-mutual-aid__intro">{% trans "Set your availability for the mutual aid network. When enabled, other members in need can see you are available to help within your specified radius." %}</p>
+    </header>
 
-    <p>{% trans "Set your availability for the mutual aid network. When enabled, other members in need can see you are available to help within your specified radius." %}</p>
-
-    {% if form.errors %}
+    {% if form.errors or contacts.errors %}
     <div class="alert alert-error" role="alert">
         <p>{% trans "Please correct the errors below." %}</p>
     </div>
@@ -28,6 +26,7 @@
 
         {# Availability toggle #}
         {% include "includes/_form_field.html" with field=form.aid_available %}
+        {% include "includes/_form_field.html" with field=form.aid_from_everybody %}
 
         {# City (auto-populated by geocoder, also editable) #}
         {% include "includes/_form_field.html" with field=form.aid_location_city %}
@@ -37,14 +36,13 @@
             <div class="form-label-row">
                 <label class="form-label">{% trans "Location" %}</label>
             </div>
-            <p class="form-help-text">{% trans "Search an address, click the map, or use your GPS to set your position. You can also enter coordinates manually." %}</p>
+            <p class="form-help-text">{% trans "Search an address, click the map, or use your GPS to set your position. You can also enter coordinates manually." %} {% include "includes/address_source.html" %}</p>
             <div data-geocoder-widget
                  data-target-coordinates="#id_aid_coordinates"
                  data-target-city="#id_aid_location_city"
-                 data-search-placeholder="{% trans 'Search address…' %}"
                  {% if initial_lat and initial_lng %}
-                 data-initial-lat="{{ initial_lat }}"
-                 data-initial-lng="{{ initial_lng }}"
+                 data-initial-lat="{{ initial_lat|unlocalize }}"
+                 data-initial-lng="{{ initial_lng|unlocalize }}"
                  {% endif %}>
             </div>
             {# Hidden coordinates field (populated by JS) #}
@@ -57,15 +55,25 @@
         {# Notes #}
         {% include "includes/_form_field.html" with field=form.aid_notes %}
 
+        {# What the members read: AidPrivacySettings #}
+        <fieldset class="register-fieldset" aria-describedby="aid-contacts-readers">
+            <legend class="register-fieldset__legend">{% trans "What members can see about you" %}</legend>
+            <p id="aid-contacts-readers">{% trans "While you offer help, the active members and the staff of the club can see what you turn on here. Visitors and partner clubs never see it." %}</p>
+            {% for field in contacts %}
+            {% include "includes/_form_field.html" with field=field %}
+            {% endfor %}
+        </fieldset>
+
         <button type="submit" class="btn btn-primary">{% trans "Save Availability" %}</button>
     </form>
 </div>
+</section>
 
 {% include "includes/_field_help_modal.html" %}
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+{% include "includes/geocoder_map.html" %}
+{% include "includes/address_search.html" %}
 <script src="{% static 'js/geocoder-widget.js' %}"></script>
 {% endblock %}

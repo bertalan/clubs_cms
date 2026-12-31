@@ -1,0 +1,14 @@
+{% load i18n %}
+<div class="form-group{% if form.code.errors %} has-error{% endif %}">
+    <label for="id_code">{{ label }}</label>
+    <input type="text" name="code" id="id_code" inputmode="numeric" autocomplete="one-time-code"
+           required aria-describedby="id_code_help{% if form.code.errors %} id_code_error{% endif %}"
+           {% if form.code.errors %}aria-invalid="true"{% endif %}>
+    <span class="form-help" id="id_code_help">{{ help }}</span>
+    {% if form.code.errors %}
+    <span class="form-error" id="id_code_error" role="alert">
+        {% for error in form.code.errors %}{{ error }} {% endfor %}
+        {% trans "If the code comes from the app, wait for the next one and check that the clock of the phone is right." %}
+    </span>
+    {% endif %}
+</div>

@@ -7,6 +7,7 @@ GuestRegistrationForm for non-logged-in visitors.
 
 from django import forms
 from django.core.validators import MaxValueValidator, MinValueValidator
+from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _, gettext
 
@@ -15,18 +16,6 @@ from apps.core.forms_helpers import _apply_wcag_attrs
 from apps.core.mail import with_email_note
 from apps.events.models import EventRegistration
 from apps.events.utils import MAX_GUESTS
-
-
-def _privacy_url():
-    """Return the URL of the live PrivacyPage, falling back to '/privacy/'."""
-    try:
-        from apps.website.models import PrivacyPage
-        page = PrivacyPage.objects.live().first()
-        if page:
-            return page.url
-    except Exception:
-        pass
-    return "/privacy/"
 
 
 # ---------------------------------------------------------------------------
@@ -63,8 +52,6 @@ class EventRegistrationForm(forms.ModelForm):
             "passenger_last_name",
             "passenger_email",
             "passenger_phone",
-            "passenger_fiscal_code",
-            "passenger_birth_date",
             "passenger_emergency_contact",
         ]
         labels = {
@@ -76,8 +63,6 @@ class EventRegistrationForm(forms.ModelForm):
             "passenger_last_name": _("Passenger last name"),
             "passenger_email": _("Passenger email"),
             "passenger_phone": _("Passenger phone"),
-            "passenger_fiscal_code": _("Fiscal code (Codice Fiscale)"),
-            "passenger_birth_date": _("Passenger date of birth"),
             "passenger_emergency_contact": _("Emergency contact"),
         }
         help_texts = {
@@ -90,8 +75,8 @@ class EventRegistrationForm(forms.ModelForm):
                 "Example:\nMario Rossi\nLucia Bianchi"
             ),
             "notes": _(
-                "Allergies, dietary needs, special requests, or anything the "
-                "organizers should know."
+                "If you have a food intolerance, write only that there is one. "
+                "Tell the organisers the details in person."
             ),
             "has_passenger": _(
                 "Check this if someone will ride with you as a passenger on "
@@ -103,11 +88,6 @@ class EventRegistrationForm(forms.ModelForm):
             "passenger_phone": _(
                 "Include country prefix. Example: +39 333 1234567"
             ),
-            "passenger_fiscal_code": _(
-                "Italian tax identification code, 16 characters. "
-                "Example: VRDMRC85M01H501Z"
-            ),
-            "passenger_birth_date": _("Example: 1985-08-01"),
             "passenger_emergency_contact": _(
                 "Name and phone number to call in case of emergency. "
                 "Example: Anna Verdi +39 340 7654321"
@@ -123,21 +103,9 @@ class EventRegistrationForm(forms.ModelForm):
                 "rows": 3,
                 "placeholder": "Mario Rossi\nLucia Bianchi",
             }),
-            "notes": forms.Textarea(attrs={
-                "rows": 3,
-                "placeholder": "e.g. vegetarian meal, wheelchair access...",
-            }),
-            "passenger_birth_date": forms.DateInput(
-                attrs={"type": "date"},
-                format="%Y-%m-%d",
-            ),
+            "notes": forms.Textarea(attrs={"rows": 3}),
             "passenger_phone": forms.TextInput(attrs={
                 "placeholder": "+39 333 1234567",
-            }),
-            "passenger_fiscal_code": forms.TextInput(attrs={
-                "maxlength": "16",
-                "placeholder": "VRDMRC85M01H501Z",
-                "style": "text-transform: uppercase;",
             }),
             "passenger_emergency_contact": forms.TextInput(attrs={
                 "placeholder": "Anna Verdi +39 340 7654321",
@@ -147,13 +115,13 @@ class EventRegistrationForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.event_page = kwargs.pop("event_page", None)
         self.user = kwargs.pop("user", None)
+        privacy_url = kwargs.pop("privacy_url", "")
         super().__init__(*args, **kwargs)
 
-        # Build accept_terms label with the correct i18n privacy URL
-        url = _privacy_url()
-        self.fields["accept_terms"].label = mark_safe(
-            gettext("I accept the <a href='%(url)s' target='_blank' rel='noopener'>terms and conditions</a>")
-            % {"url": url}
+        # Without a page to open the same words have no link
+        terms = gettext("I accept the <a href='%(url)s' target='_blank' rel='noopener'>terms and conditions</a>")
+        self.fields["accept_terms"].label = (
+            mark_safe(terms % {"url": privacy_url}) if privacy_url else strip_tags(terms)
         )
 
         # The browser limits are not enough: -1 guests would make the total 0
@@ -168,8 +136,6 @@ class EventRegistrationForm(forms.ModelForm):
             "passenger_last_name",
             "passenger_email",
             "passenger_phone",
-            "passenger_fiscal_code",
-            "passenger_birth_date",
             "passenger_emergency_contact",
         ]
         for field_name in passenger_fields:

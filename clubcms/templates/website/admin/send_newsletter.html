@@ -58,7 +58,7 @@
 
     {% if subscriber_count == 0 %}
     <div class="help-block help-warning" style="margin-bottom: 1.5rem;">
-        {% trans "There are no active subscribers. The newsletter cannot be sent." %}
+        {% trans "No subscriber has a confirmed address. The newsletter cannot be sent." %}
     </div>
     <a href="{% url 'sentnewsletter:index' %}" class="button">{% trans "Back to campaigns" %}</a>
     {% else %}
@@ -73,7 +73,7 @@
         {% csrf_token %}
         <div style="display: flex; gap: 1rem; align-items: center;">
             <button type="submit" class="button action-save">
-                <svg class="icon icon-mail" aria-hidden="true"><use href="#icon-mail"></use></svg>
+                <svg class="icon icon-mail" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-mail"></use></svg>
                 {% trans "Send now" %}
             </button>
             <a href="{% url 'sentnewsletter:index' %}" class="button button-secondary">{% trans "Cancel" %}</a>

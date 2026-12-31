@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% if done %}{% trans "Subscription confirmed" %}{% elif masked_email %}{% trans "Confirm your subscription" %}{% else %}{% trans "Invalid link" %}{% endif %} | {{ block.super }}{% endblock %}
+{# The same look as the page of the unsubscribe link. #}
+{% block body_class %}page-unsubscribe{% endblock %}
+
+{% block content %}
+<section class="page-unsubscribe" aria-labelledby="confirm-title">
+    <div class="container page-unsubscribe__container">
+        <header class="page-unsubscribe__header">
+            <h1 id="confirm-title" class="page-unsubscribe__title">
+                {% if done %}{% trans "Subscription confirmed" %}
+                {% elif masked_email %}{% trans "Confirm your subscription" %}
+                {% else %}{% trans "Invalid link" %}{% endif %}
+            </h1>
+        </header>
+
+        <div class="page-unsubscribe__body">
+            {% if done %}
+            <div class="alert alert-success page-unsubscribe__alert" role="status">
+                <p>{% blocktrans with email=masked_email trimmed %}
+                    <strong>{{ email }}</strong> now receives our newsletter. Every email has a link to unsubscribe.
+                {% endblocktrans %}</p>
+            </div>
+
+            {% elif masked_email %}
+            <p>{% blocktrans with email=masked_email trimmed %}
+                Do you want to receive our newsletter at <strong>{{ email }}</strong>?
+            {% endblocktrans %}</p>
+            {% if topics %}
+            <p>{% trans "Topics" %}: {{ topics|join:", " }}{% if replaced %}<br>
+                {% trans "They replace the ones you have now" %}: {{ replaced|join:", " }}{% endif %}</p>
+            {% endif %}
+            <form method="post" class="page-unsubscribe__form">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary page-unsubscribe__btn">
+                    {% trans "Confirm subscription" %}
+                </button>
+            </form>
+
+            {% else %}
+            <div class="alert alert-warning page-unsubscribe__alert" role="alert">
+                <p>{% trans "This link is not valid. It may be too old, or part of it may be missing." %}</p>
+            </div>
+            {% if subscribe_url %}
+            <p class="page-unsubscribe__note">
+                <a href="{{ subscribe_url }}">{% trans "Subscribe to newsletter" %}</a>
+            </p>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

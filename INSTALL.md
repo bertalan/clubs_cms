@@ -30,7 +30,7 @@ bash scripts/dev.sh manage createsuperuser
 | `web` | Django development server on port 8888, with the code mounted from the folder |
 | `db` | PostgreSQL 16, reachable only from the other container |
 
-At each start the web container applies the migrations and creates the cache table (see [`entrypoint.sh`](clubcms/entrypoint.sh)).
+At each start the web container applies the migrations and creates the cache table (see [`entrypoint.sh`](clubcms/entrypoint.sh)). If a setting is wrong, the database does not answer or a migration fails, the container stops and the log says why.
 
 | Address | Page |
 |---|---|
@@ -130,22 +130,25 @@ Production needs Docker Compose: Apple `container` cannot read compose files.
    docker compose -f docker-compose.prod.yml ps
    ```
 
-5. Log in to `/admin/`, open Settings > Site Settings and enter name, theme and contacts. The [manual](clubcms/MANUAL.md) continues from here.
+5. Log in to `/admin/`. After the password the site asks for a second step, and the first time it opens the page to set it up: add an authenticator app or a passkey, and keep the ten recovery codes away from the phone. The admin stays closed until then. `STAFF_TWO_STEP` in `.env` decides who needs it and from which day: [docs/operations.md](docs/operations.md#two-step-verification).
+
+6. Open Settings > Site Settings and enter name, theme and contacts. The [manual](clubcms/MANUAL.md) continues from here.
 
 ## Production without Docker
 
-ClubCMS also runs on a server with Python 3.12, PostgreSQL 16, gettext and a web server such as nginx. The steps are the same as above, with these differences:
+ClubCMS also runs on a server with Python 3.12, PostgreSQL 16 with its client programs, gettext and a web server such as nginx. The steps are the same as above, with these differences:
 
-1. Create a virtual environment and run `pip install -r requirements.lock`.
-2. Set the variables of `.env.prod.example` in the environment of every process, with `DJANGO_SETTINGS_MODULE=clubcms.settings.prod`.
-3. Run `migrate`, `createcachetable`, `collectstatic --noinput`, `configure_sites` and `createsuperuser` with `python manage.py`.
-4. Keep two services running from the `clubcms/` folder: `gunicorn clubcms.wsgi:application` and `python manage.py qcluster`.
-5. Configure the web server as described in [docs/operations.md](docs/operations.md#web-server).
+1. In `postgresql.conf` set `max_locks_per_transaction = 256` and restart PostgreSQL: with the default, 64, bringing back a [backup](docs/backups.md#when-the-command-refuses) can fail. The Docker files do it already.
+2. Create a virtual environment and run `pip install -r requirements.lock`.
+3. Set the variables of `.env.prod.example` in the environment of every process, with `DJANGO_SETTINGS_MODULE=clubcms.settings.prod`.
+4. Run `migrate`, `createcachetable`, `collectstatic --noinput`, `configure_sites` and `createsuperuser` with `python manage.py`.
+5. Keep two services running from the `clubcms/` folder: `gunicorn clubcms.wsgi:application` and `python manage.py qcluster`.
+6. Configure the web server as described in [docs/operations.md](docs/operations.md#web-server).
 
 `clubcms/deploy/` has a script, systemd units and an nginx file written for one site. Use them as an example: paths and names must change.
 
 ## After the installation
 
-- Set up backups: [docs/operations.md](docs/operations.md#backup-and-restore).
+- Set up the backups: [docs/backups.md](docs/backups.md). Until then the site makes a copy every week on its own disk, which is lost with the server.
 - Know that every Monday the site sends the names and the versions of its libraries to `api.osv.dev`, a public database, and writes to the superusers if one has a known vulnerability. The first email can arrive in the first week. How it works and how to turn it off: [docs/operations.md](docs/operations.md#known-vulnerabilities).
 - Read how to update a site: [docs/operations.md](docs/operations.md#update-a-site).

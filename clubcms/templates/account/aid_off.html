@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block body_class %}page-aid{% endblock %}
+
+{% block title %}{% trans "Mutual Aid Availability" %} | {{ block.super }}{% endblock %}
+
+{% block content %}
+{% trans "Mutual Aid Availability" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
+<section class="page-mutual-aid" aria-labelledby="own-aid-heading">
+<div class="container container--narrow flow">
+    <header class="page-mutual-aid__header">
+        <h1 class="page-mutual-aid__title" id="own-aid-heading">{% trans "Mutual Aid Availability" %}</h1>
+        <p class="page-mutual-aid__intro">{% trans "Roadside assistance is switched off on this site, so nobody can ask you for help. The site still keeps the details that you saved. If you do not want that, delete them." %}</p>
+    </header>
+
+    <dl class="request-detail-info">
+        <div class="request-detail-info__row">
+            <dt>{% trans "Available for mutual aid" %}</dt>
+            <dd>{% if request.user.aid_available %}{% trans "Yes" %}{% else %}{% trans "No" %}{% endif %}</dd>
+        </div>
+        <div class="request-detail-info__row">
+            <dt>{% trans "Radius (km)" %}</dt>
+            <dd>{{ request.user.aid_radius_km }}</dd>
+        </div>
+        {% if request.user.aid_location_city %}
+        <div class="request-detail-info__row">
+            <dt>{% trans "City" %}</dt>
+            <dd>{{ request.user.aid_location_city }}</dd>
+        </div>
+        {% endif %}
+        {% if request.user.aid_coordinates %}
+        <div class="request-detail-info__row">
+            <dt>{% trans "Coordinates (lat,lon)" %}</dt>
+            <dd>{{ request.user.aid_coordinates }}</dd>
+        </div>
+        {% endif %}
+        {% if request.user.aid_open_since %}
+        <div class="request-detail-info__row">
+            <dt>{% trans "Requests from people who are not members" %}</dt>
+            <dd>{{ request.user.get_aid_open_since_display }}</dd>
+        </div>
+        {% endif %}
+        {% if request.user.aid_notes %}
+        <div class="request-detail-info__row">
+            <dt>{% trans "Notes" %}</dt>
+            <dd>{{ request.user.aid_notes|linebreaksbr }}</dd>
+        </div>
+        {% endif %}
+        {% for choice in request.user.aid_contact_choices %}
+        <div class="request-detail-info__row">
+            <dt>{{ choice }}</dt>
+            <dd>{% trans "Yes" %}</dd>
+        </div>
+        {% endfor %}
+    </dl>
+
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">{% trans "Delete these details" %}</button>
+    </form>
+</div>
+</section>
+{% endblock %}

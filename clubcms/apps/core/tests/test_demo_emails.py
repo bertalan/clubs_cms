@@ -7,14 +7,14 @@ from django.core.mail import EmailMessage, get_connection, send_mail
 from django.urls import reverse
 from wagtail.models import Page, Site
 
-from apps.core.mail import email_superusers
+from apps.core.administrators import email_administrators
 from apps.events.forms import GuestRegistrationForm
 from apps.factories import ClubUserFactory, ProductFactory
 from apps.members.forms import NotificationPreferencesForm, PrivacySettingsForm
 from apps.members.models import MembersAreaPage
 from apps.website.models import ContactPage, NewsletterPage, SiteSettings
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 NOTE = "(This is a demo: it sends no emails.)"
 
@@ -57,7 +57,7 @@ def test_the_warnings_to_the_superusers_leave(demo, server):
     ClubUserFactory(is_superuser=True, email="")
     ClubUserFactory(is_superuser=False, email="member@example.com")
 
-    assert email_superusers(lambda: ("Problem", "Text"))
+    assert email_administrators("the test", lambda: ("Problem", "Text"))
 
     assert server == ["owner@example.com"]
 

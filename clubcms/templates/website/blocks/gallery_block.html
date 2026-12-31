@@ -1,4 +1,4 @@
-{% load static photo_tags %}
+{% load demo_tags static photo_tags %}
 
 <section class="block-gallery" data-cols="{{ self.columns|default:'3' }}" data-ratio="{{ self.aspect_ratio|default:'auto' }}">
     {% if self.title %}
@@ -6,7 +6,7 @@
     {% endif %}
     <div class="block-gallery__grid photo-grid" {% if self.lightbox %}{% include "includes/lightbox_labels.html" %}{% endif %}>
         {% for item in self.images %}
-        {% if item.image %}{% photo item.image caption=item.caption shape=self.aspect_ratio opens=self.lightbox %}{% endif %}
+        {% if item.image %}{% photo item.image caption=item.caption alt=item.image|photo_description shape=self.aspect_ratio opens=self.lightbox %}{% endif %}
         {% endfor %}
     </div>
     {% if self.lightbox %}<script type="module" src="{% static 'js/photo-preview.js' %}"></script>{% endif %}

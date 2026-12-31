@@ -1,0 +1,106 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n static wagtailadmin_tags %}
+
+{% block extra_css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin_themes.css' %}">
+{% endblock %}
+
+{% block main_content %}
+<div class="w-mt-8">
+
+    <section aria-labelledby="themes-sites">
+        <h2 id="themes-sites">{% trans "Theme in use" %}</h2>
+        {% for item in sites %}
+        <form class="theme-choice" action="{% url 'themes_choose' item.site.pk %}" method="post">
+            {% csrf_token %}
+            <label for="theme-of-{{ item.site.pk }}">{% blocktrans trimmed with site=item.site %}Theme of {{ site }}{% endblocktrans %}</label>
+            <select name="theme" id="theme-of-{{ item.site.pk }}">
+                {% for slug, label in item.choices %}
+                <option value="{{ slug }}"{% if slug == item.theme %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="button">{% trans "Use this theme" %}</button>
+        </form>
+        {% if item.problem %}
+        <div class="help-block help-warning">
+            {% icon name="warning" %}
+            <p>{% blocktrans trimmed with theme=item.theme site=item.site shown=item.shown %}
+                The theme “{{ theme }}” of {{ site }} cannot be used now: the site shows “{{ shown }}”. Choose another theme.
+            {% endblocktrans %}</p>
+        </div>
+        {% endif %}
+        {% for colours, spots in item.weak %}
+        <div class="help-block help-warning">
+            {% icon name="warning" %}
+            <p>{% blocktrans trimmed with theme=item.shown %}
+                The colours “{{ colours }}” make some texts hard to read with the theme “{{ theme }}”:
+            {% endblocktrans %}</p>
+            <ul>{% for spot in spots %}<li>{{ spot }}</li>{% endfor %}</ul>
+        </div>
+        {% endfor %}
+        {% endfor %}
+    </section>
+
+    <section aria-labelledby="themes-all">
+        <h2 id="themes-all">{% trans "All the themes" %}</h2>
+        <p>{% trans "Only the themes that are on can be chosen. When you try a theme, nobody else sees it: the site changes only for you, in this browser." %}</p>
+        <ul class="theme-cards">
+            {% for card in cards %}
+            <li class="theme-card" id="theme-{{ card.theme.slug }}">
+                {% for colours in card.pictures %}{% include "core/admin/theme_picture.html" %}{% endfor %}
+                <h3>{{ card.theme.label }}</h3>
+                <p class="theme-card__state">
+                    {% if card.users %}{% icon name="success" %} <strong>{% blocktrans trimmed with sites=card.users %}In use: {{ sites }}{% endblocktrans %}</strong>
+                    {% elif card.theme.is_enabled %}{% icon name="check" %} <strong>{% trans "On" context "theme" %}</strong>
+                    {% else %}{% icon name="no-view" %} <strong>{% trans "Off" context "theme" %}</strong>{% endif %}
+                </p>
+                {% if card.theme.description %}<p>{{ card.theme.description }}</p>{% endif %}
+                {% if card.theme.problem %}
+                <div class="help-block help-warning">
+                    {% icon name="warning" %}
+                    <p>{{ card.theme.problem }}</p>
+                    {% if card.theme.errors %}<ul>{% for error in card.theme.errors %}<li><code>{{ error }}</code></li>{% endfor %}</ul>{% endif %}
+                </div>
+                {% endif %}
+                {% with theme=card.theme.definition %}{% if theme %}
+                <dl>
+                    <div><dt>{% trans "Author" %}</dt><dd>{{ theme.author }}</dd></div>
+                    <div><dt>{% trans "Version" %}</dt><dd>{{ theme.version }}</dd></div>
+                    <div><dt>{% trans "Colours" %}</dt><dd>{% if "light" in theme.modes %}{% trans "Light" context "theme" %}{% endif %}{% if theme.modes|length > 1 %}, {% endif %}{% if "dark" in theme.modes %}{% trans "Dark" context "theme" %}{% endif %}</dd></div>
+                </dl>
+                {% endif %}{% endwith %}
+                {% if card.weak %}
+                <details>
+                    <summary>{% trans "Some texts of this theme are hard to read" %}</summary>
+                    <ul>{% for spot in card.weak %}<li>{{ spot }}</li>{% endfor %}</ul>
+                </details>
+                {% endif %}
+                <div class="theme-card__actions">
+                    {% if card.theme.is_usable %}
+                    <form action="{% url 'themes_try' card.theme.slug %}" method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="button button-secondary">{% blocktrans trimmed with theme=card.theme.label %}Try “{{ theme }}”{% endblocktrans %}</button>
+                    </form>
+                    {% endif %}
+                    {% if card.theme.is_enabled and not card.users %}
+                    <form action="{% url 'themes_switch' card.theme.slug %}" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="on" value="">
+                        <button type="submit" class="button button-secondary">{% blocktrans trimmed with theme=card.theme.label %}Switch off “{{ theme }}”{% endblocktrans %}</button>
+                    </form>
+                    {% elif card.theme.is_usable and not card.theme.is_enabled %}
+                    <form action="{% url 'themes_switch' card.theme.slug %}" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="on" value="1">
+                        <button type="submit" class="button button-secondary">{% blocktrans trimmed with theme=card.theme.label %}Switch on “{{ theme }}”{% endblocktrans %}</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+</div>
+{% endblock %}

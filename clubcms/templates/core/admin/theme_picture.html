@@ -1,0 +1,33 @@
+{% comment %}
+A small page in the colours of the theme. Decoration: the card says the rest in words.
+The values are colours checked by apps.core.theming.tokens.
+{% endcomment %}
+{% load theme_tags %}
+<svg class="theme-card__picture" viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+    <rect width="320" height="200" fill="{{ colours|token:'bg' }}"/>
+    <rect width="320" height="26" fill="{{ colours|token:'nav-bg' }}"/>
+    <rect x="14" y="10" width="44" height="6" fill="{{ colours|token:'nav-fg' }}"/>
+    <rect x="226" y="10" width="22" height="6" fill="{{ colours|token:'nav-fg-active' }}"/>
+    <rect x="256" y="10" width="22" height="6" fill="{{ colours|token:'nav-fg' }}"/>
+    <rect x="286" y="10" width="22" height="6" fill="{{ colours|token:'nav-fg' }}"/>
+    <rect y="26" width="320" height="62" fill="{{ colours|token:'brand' }}"/>
+    <rect x="14" y="40" width="130" height="10" fill="{{ colours|token:'on-brand' }}"/>
+    <rect x="14" y="62" width="60" height="16" fill="{{ colours|token:'action' }}"/>
+    <rect x="24" y="68" width="40" height="4" fill="{{ colours|token:'on-action' }}"/>
+    <rect x="14" y="100" width="90" height="70" fill="{{ colours|token:'surface' }}"/>
+    <rect x="115" y="100" width="90" height="70" fill="{{ colours|token:'surface' }}"/>
+    <rect x="216" y="100" width="90" height="70" fill="{{ colours|token:'surface-muted' }}"/>
+    <rect x="22" y="110" width="54" height="7" fill="{{ colours|token:'heading' }}"/>
+    <rect x="22" y="126" width="72" height="4" fill="{{ colours|token:'text' }}"/>
+    <rect x="22" y="135" width="62" height="4" fill="{{ colours|token:'text-muted' }}"/>
+    <rect x="22" y="152" width="34" height="4" fill="{{ colours|token:'link' }}"/>
+    <rect x="123" y="110" width="54" height="7" fill="{{ colours|token:'heading' }}"/>
+    <rect x="123" y="126" width="72" height="4" fill="{{ colours|token:'text' }}"/>
+    <rect x="123" y="135" width="62" height="4" fill="{{ colours|token:'text-muted' }}"/>
+    <rect x="123" y="152" width="34" height="4" fill="{{ colours|token:'link' }}"/>
+    <rect x="224" y="110" width="20" height="20" fill="{{ colours|token:'accent' }}"/>
+    <rect x="224" y="138" width="66" height="4" fill="{{ colours|token:'text' }}"/>
+    <rect x="224" y="147" width="54" height="4" fill="{{ colours|token:'text-muted' }}"/>
+    <rect y="180" width="320" height="20" fill="{{ colours|token:'footer-bg' }}"/>
+    <rect x="14" y="188" width="70" height="4" fill="{{ colours|token:'footer-fg' }}"/>
+</svg>

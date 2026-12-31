@@ -16,8 +16,8 @@ English is the source language. Write every string in English and mark it:
 - in a template, `{% trans "Register" %}` or `{% blocktrans %}`
 - in Python, `_("Register")`; use `gettext_lazy` for models, forms and blocks
 
-The catalogues are `clubcms/locale/<language>/LC_MESSAGES/django.po`. Leave `msgstr`
-empty in the English catalogue: Django then shows the source string.
+The catalogues are `clubcms/locale/<language>/LC_MESSAGES/django.po`. In the English
+one, `msgstr` repeats the source string.
 
 ### After you change a string
 
@@ -37,7 +37,12 @@ empty in the English catalogue: Django then shows the source string.
    ```
 
 3. Edit the Italian, German, French and Spanish catalogues. Keep the placeholders, such
-   as `%(name)s`, exactly as they are in the source.
+   as `%(name)s`, exactly as they are in the source. The English one fills itself:
+
+   ```bash
+   bash scripts/dev.sh exec sh -c 'cd locale/en/LC_MESSAGES && msgattrib --clear-fuzzy --clear-previous --empty django.po | msgen -o django.po -'
+   ```
+
 4. Compile. The `.mo` files are in the repository, so commit them with the `.po` files.
 
    ```bash
@@ -51,8 +56,34 @@ empty in the English catalogue: Django then shows the source string.
    ```
 
 The tests find broken entries, `fuzzy` marks, wrong labels on the most important buttons
-and large gaps. They pass with a few missing translations, so check the numbers from step 2
-as well. No test can tell that a guess is wrong: read each one before you remove its mark.
+and every string that is not in a catalogue or has no text there. No test can tell that a
+guess is wrong: read each one before you remove its mark.
+
+### Dates
+
+Each language has its own order: "9 Dec 2026", "9 dicembre 2026", "9. Dezember 2026".
+In a template never write the order by hand (`date:"d/m/Y"`), use the name of a format:
+
+| Format | In Italian |
+|---|---|
+| `DATE_FORMAT` | 9 dicembre 2026 |
+| `WEEKDAY_DATE_FORMAT` | mercoledì 9 dicembre 2026 |
+| `DATETIME_FORMAT` | mercoledì 9 dicembre 2026 16:30 |
+| `SHORT_DATE_FORMAT`, `SHORT_DATETIME_FORMAT` | "9 dic 2026", "9 dic 2026, 16:30" |
+| `YEAR_MONTH_FORMAT`, `TIME_FORMAT` | dicembre 2026, 16:30 |
+
+In Python use `date_format(day, "DATE_FORMAT")`, and `timezone.localtime()` first for a
+moment. The formats are those of Django, except the few in
+[`clubcms/formats/`](../clubcms/clubcms/formats/__init__.py). `test_dates.py` checks the
+languages, the templates and the texts in Python.
+
+A month is never a number: 04/03/2026 is 3 April for some readers and 4 March for others. The
+short dates follow the CLDR, with the day first in English too: 3 Apr 2026, 3 apr 2026,
+3. Apr. 2026, 3 avr. 2026, 3 abr 2026. In English every format has the month in three letters.
+
+A new language needs a file there with `WEEKDAY_DATE_FORMAT`, which Django does not have, and
+with the two short formats. If a short name of a month in Django is not the one of the CLDR,
+correct it in `formats/locale/`.
 
 ## Page content
 
@@ -78,7 +109,8 @@ code repeats it on the translations:
 - A restriction on the original page reaches its translations, the existing and the new
   ones, and follows when staff change or remove it.
 - A restriction that staff set on a translation is never changed. When it differs from the
-  one of the original, Wagtail asks for both.
+  one of the original, Wagtail asks for both. The privacy dialog of the translation changes
+  the one of the staff and has a link to the original page, where the other one is.
 - A restriction set only on a translation does not reach the original.
 - Staff can open one translation in its privacy settings. It is restricted again when they
   next save the privacy of the original.
@@ -136,7 +168,8 @@ These options are in the SEO tab of the site settings:
 ## Sitemap and feeds
 
 `/sitemap.xml` lists the live public pages of every language. Each entry names its
-translations, and `x-default` is the English version.
+translations, and `x-default` is the English version, the same as in the tags of the page. A
+page without an English version has no `x-default`.
 
 | Feed | Address | Contents |
 |---|---|---|

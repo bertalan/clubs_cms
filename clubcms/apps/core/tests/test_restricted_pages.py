@@ -35,7 +35,7 @@ from apps.website.models import (
 )
 from apps.website.models.pages import EventsAreaPage
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 LOGIN = PageViewRestriction.LOGIN
 GROUPS = PageViewRestriction.GROUPS

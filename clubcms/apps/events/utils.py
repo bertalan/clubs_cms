@@ -17,6 +17,7 @@ from django.utils.formats import number_format
 from django.utils.translation import get_language, override
 from django.utils.translation import gettext_lazy as _
 from wagtail.coreutils import get_supported_content_language_variant
+from wagtail.models import Locale
 
 from apps.core.page_access import visible_pages
 
@@ -31,27 +32,30 @@ MAX_GUESTS = 20
 # ---------------------------------------------------------------------------
 
 
-def events_area_url(route_name, args=None):
+def events_area_url(route_name, args=None, default="/"):
     """
-    Resolve a URL for an EventsAreaPage routable sub-page.
+    Resolve a URL for an EventsAreaPage routable sub-page, in the active language.
 
     Args:
         route_name: The route name (e.g. "my_registrations", "payment_choice").
         args: Optional list of positional args for the route.
+        default: What to return on a site without the page.
 
     Returns:
-        str: The resolved URL path, or "/" as fallback.
+        str: The resolved URL path, or *default*.
     """
     from apps.website.models.pages import EventsAreaPage
 
-    page = EventsAreaPage.objects.live().first()
+    # Not page.localized: the versions made by code can have nothing in common.
+    pages = EventsAreaPage.objects.live()
+    page = pages.filter(locale=Locale.get_active()).first() or pages.first()
     if page and page.url:
         if args:
             return page.url + page.reverse_subpage(
                 route_name, args=[str(a) for a in args]
             )
         return page.url + page.reverse_subpage(route_name)
-    return "/"
+    return default
 
 
 # ---------------------------------------------------------------------------
@@ -519,11 +523,13 @@ def promote_from_waitlist(event_page):
 
 def _announce_promotion(registration):
     """Tell the person about the place, and how to pay if there is something to pay."""
+    from apps.events.guests import offer_transfer
     from apps.events.signals import send_guest_email
-    from apps.notifications.services import create_notification
+    from apps.notifications.services import create_notification, get_email_language
 
     event = registration.event
     if not registration.user:
+        offer_transfer(registration)
         # The active language is the one of who freed the place.
         with override(event.locale.language_code):
             send_guest_email(registration)
@@ -534,14 +540,16 @@ def _announce_promotion(registration):
             "A spot has opened up! You have been promoted from the waitlist for "
             "{event}. You can now choose how to pay."
         )
-        url = events_area_url("payment_choice", args=[registration.pk])
+        page = ("payment_choice", [registration.pk])
     else:
         text = _(
             "A spot has opened up! You have been promoted "
             "from the waitlist for {event}."
         )
-        url = events_area_url("my_registrations")
+        page = ("my_registrations", None)
 
+    with override(get_email_language(registration.user)):
+        url = events_area_url(*page, default=event.url)
     create_notification(
         notification_type="waitlist_promoted",
         title=lambda: _("Spot available: {event}").format(event=event.title),

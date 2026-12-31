@@ -15,6 +15,7 @@ from wagtail.models import ModelLogEntry, Site
 
 from apps.core.demo import automatic, loader, reload
 from apps.core.demo.reload import Problem, State
+from apps.core.locks import RELOAD_RUN, if_free
 from apps.core.schedules import sync_schedules
 from apps.factories import ClubUserFactory
 from apps.website.models import FAQ, PaymentSettings
@@ -195,6 +196,15 @@ def test_with_live_payments_nothing_is_deleted(admin, armed, live):
     assert reload.last_reload().problem == Problem.PAYMENTS
     assert FAQ.objects.exists()
     assert str(Problem.PAYMENTS.label) in admin.get(reverse("reload_demo")).content.decode()
+
+
+def test_a_live_key_that_cannot_be_read_stops_it_too(armed, settings):
+    """It is empty for the code, but in the database it is still there."""
+    PaymentSettings.objects.create(site=Site.objects.get(), stripe_live_secret_key="sk_live_1")
+    settings.SECRET_KEY = "a-new-secret-key"
+
+    assert PaymentSettings.objects.get().stripe_live_secret_key == ""
+    assert automatic.live_payments()
 
 
 def test_the_test_keys_do_not_stop_it(armed):
@@ -378,7 +388,7 @@ def test_a_real_club_does_not_ask(client, settings, monkeypatch):
 
 def test_the_lock_of_a_reload_is_seen_from_outside(in_threads):
     def work():
-        with reload._running():
+        with if_free(RELOAD_RUN):
             (seen,) = in_threads(reload.is_running)
             return seen
 

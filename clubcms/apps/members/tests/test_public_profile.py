@@ -20,7 +20,7 @@ from wagtail.models import Page
 
 from apps.members.models import MembersAreaPage
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 User = get_user_model()
 
@@ -136,6 +136,7 @@ def sign_up(client):
             "password2": PASSWORD,
             "first_name": "Grace",
             "last_name": "Bianchi",
+            "is_adult": "on",
             "profile_code": UNKNOWN_CODE,
         },
     )
@@ -192,13 +193,15 @@ def test_saving_a_member_keeps_the_code(member):
 
 def test_no_form_can_change_the_code(client, area, member):
     code = member.profile_code
-    data = {"profile_code": UNKNOWN_CODE, "bio": "Hi", "country": "IT", "newsletter": "on"}
+    data = {
+        "profile_code": UNKNOWN_CODE, "bio": "Hi", "country": "IT", "public_profile": "on",
+    }  # fmt: skip
     client.force_login(member)
     for route in ("profile", "privacy"):
         client.post(f"{area.url}{route}/", data)
 
     member.refresh_from_db()
-    assert (member.bio, member.newsletter) == ("Hi", True)
+    assert (member.bio, member.public_profile) == ("Hi", True)
     assert member.profile_code == code
     assert "profile_code" not in modelform_factory(User, fields="__all__").base_fields
 
@@ -226,15 +229,20 @@ def test_migration_covers_old_members_and_the_old_code_still_running():
     before = [("members", "0010_alter_clubuser_address_alter_clubuser_aid_available_and_more")]
     after = [("members", "0011_clubuser_profile_code")]
 
+    # The queued foreign key checks would block an ALTER TABLE; outside a test they
+    # end with the request that saved the row. The switches of the site are saved
+    # before this test begins, the members here below.
+    def end_the_queued_checks():
+        with connection.cursor() as cursor:
+            cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
+    end_the_queued_checks()
     MigrationExecutor(connection).migrate(before)
     executor = MigrationExecutor(connection)
     # The model as the previous version of the code knows it.
     OldUser = executor.loader.project_state(before).apps.get_model("members", "ClubUser")
     OldUser.objects.bulk_create(OldUser(username=f"old{n}") for n in range(50))
-    # The queued foreign key checks would block the ALTER TABLE; outside a test
-    # they end with the request that saved the member.
-    with connection.cursor() as cursor:
-        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    end_the_queued_checks()
     executor.migrate(after)
 
     for n in range(50):

@@ -11,7 +11,7 @@ to the signed-in user.
 | Read events, download the event or the public calendar | yes | yes | yes |
 | Register for an event | with name and email | yes, if their products allow it | same as a user |
 | Save favourites, see and cancel their own registrations | no | yes | same as a user |
-| Choose how to pay | no | for their own registrations | same as a user |
+| Choose how to pay | bank transfer only | for their own registrations | same as a user |
 | See and edit all registrations | no | no | in the Wagtail admin |
 
 A user without any product can register. A user with products needs one that gives the event
@@ -21,6 +21,14 @@ Registrations close when the deadline passes, when the event is full or when it 
 a price tier is marked as the deadline, it wins over the date written on the event.
 
 Users can cancel until the event starts.
+
+"My registrations" is an `EventsAreaPage`. Without one, users can still register: the event page
+tells them so and, if there is something to pay, to write to the club.
+
+A visitor gets a page below the event with the date, the places, the amount and the account
+details for a bank transfer. Its address holds a signature and is the only way back to the
+registration: the page asks to keep it, and the email repeats it. The page shows no name, no
+email and no notes. The code is in [`guests.py`](../../clubcms/apps/events/guests.py).
 
 ## Places
 
@@ -77,6 +85,28 @@ original.
 Removing the page in one language moves its registrations to the original. They are deleted
 with the last page of the event.
 
+## After the event
+
+A job runs every night at 03:45. The code is in
+[`retention.py`](../../clubcms/apps/events/retention.py).
+
+- The notes of all the registrations are emptied in the night after the event ends. They can
+  say something about health, and only the organisers need them.
+- The registrations of guests without an account are deleted 12 months after the event. Nobody is
+  told: a guest has no account to keep. Those with a price or a payment stay for the accounts,
+  without names, contacts, guest names and passenger. What stays is the event, the dates, the
+  status, the number of people, the amount, and the IDs and the reference of the payment. The
+  provider still knows who paid, by the ID.
+- What a member wrote about who came along is emptied 12 months after the event: the names of the
+  extra guests, and the name, email, phone and emergency contact of the passenger. The
+  registration stays, with the number of people and the payment. Nobody is told.
+- The rest of the registrations of somebody with an account stays until
+  [the account goes](membership.md#when-somebody-leaves-the-club). This is also true of the link to
+  a passenger who is a member.
+
+An event without an end date counts as over 3 days after its start, so the notes of a weekend
+are not lost on Saturday. If the languages have different dates, the latest one counts.
+
 ## Price
 
 The final price starts from the base fee of the event:
@@ -93,12 +123,20 @@ The passenger has a separate fee, set on the event. The code is `calculate_price
 
 Stripe, PayPal and bank transfer are switched on in the payment settings, with separate
 credentials for test and live mode. The help text of the Stripe fields explains how to
-register the webhook.
+register the webhook. All three are off on a new site. With Stripe and PayPal off, a
+registration can still be paid by bank transfer or in person, and the site still records an
+online payment that had already started.
 
 - A card or PayPal payment counts as paid only after the provider confirms it to the server.
   The page the browser returns to is never the proof.
 - For a bank transfer, the site shows the account details and a reference. Staff check the
   bank account and mark the transfer as received in the admin.
+- For a visitor the bank transfer starts with the registration. Card and PayPal need an account.
+  If the club takes no transfers, the page says to write to the club.
+- Nobody can start a transfer when the event begins within a day: the page says to write to the
+  club. A transfer started earlier keeps its reference and its deadline.
+- Until the payment arrives, messages and pages say that the registration is received. They say
+  confirmed when there is nothing left to pay.
 - A transfer that does not arrive in time cancels nothing. Staff get one notice and decide.
   The people keep their places until then, because the transfer may be on its way. The code
   is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
@@ -115,5 +153,8 @@ register the webhook.
 
 - The public calendar and the event file contain the event and nobody's name.
 - The personal calendar contains the favourite events of one user and has a private address.
+  The profile shows the address to its owner, with a button to copy it. Whoever has the
+  address sees these events without a login, so another button replaces it: from then on the
+  earlier addresses do not work, also the ones made with an earlier `SECRET_KEY`.
 - The passenger's name is typed by hand. Staff can link a passenger to a member in the
   admin.

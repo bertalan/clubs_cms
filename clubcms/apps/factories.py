@@ -6,7 +6,7 @@ Usage in tests::
     from apps.factories import ClubUserFactory, ProductFactory
 
     user = ClubUserFactory(first_name="Mario")
-    product = ProductFactory(grants_vote=True, price=Decimal("99.00"))
+    product = ProductFactory(grants_events=True, price=Decimal("99.00"))
 """
 
 import io
@@ -22,9 +22,15 @@ from wagtail.models import Locale, Page, Site
 
 from apps.events.models import EventRegistration
 from apps.federation.models import ExternalEvent, FederatedClub
+from apps.mutual_aid.models import AidRequest
 from apps.website.models.contact import ContactMessage
 from apps.website.models.newsletter import NewsletterSubscription, SentNewsletter
-from apps.website.models.pages import ContactPage, EventDetailPage, PrivacyPage
+from apps.website.models.pages import (
+    ContactPage,
+    EventDetailPage,
+    EventsAreaPage,
+    PrivacyPage,
+)
 from apps.website.models.snippets import (
     ColorScheme,
     Footer,
@@ -81,7 +87,6 @@ class ProductFactory(factory.django.DjangoModelFactory):
     price = Decimal("50.00")
     is_active = True
     order = 0
-    grants_vote = False
     grants_upload = False
     grants_events = False
     grants_discount = False
@@ -100,7 +105,7 @@ class ColorSchemeFactory(factory.django.DjangoModelFactory):
     name = factory.Sequence(lambda n: f"Scheme {n}")
     primary = "#0F172A"
     secondary = "#F59E0B"
-    accent = "#8B5CF6"
+    accent = "#8453ED"
     surface = "#F8FAFC"
     surface_alt = "#FFFFFF"
     text_primary = "#111111"
@@ -212,6 +217,13 @@ class PrivacyPageFactory(PageFactory):
     title = "Privacy"
 
 
+class EventsAreaPageFactory(PageFactory):
+    class Meta:
+        model = EventsAreaPage
+
+    title = "My registrations"
+
+
 # ---------------------------------------------------------------------------
 # Events
 # ---------------------------------------------------------------------------
@@ -295,6 +307,7 @@ class NewsletterSubscriptionFactory(factory.django.DjangoModelFactory):
         model = NewsletterSubscription
 
     email = factory.Sequence(lambda n: f"subscriber{n}@example.com")
+    confirmed_at = factory.LazyFunction(timezone.now)
 
 
 class NewsletterFactory(factory.django.DjangoModelFactory):
@@ -313,6 +326,15 @@ class ContactMessageFactory(factory.django.DjangoModelFactory):
     email = "ada@example.org"
     subject = "Sunday ride"
     message = "Can I join you?"
+
+
+class AidRequestFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = AidRequest
+
+    requester_name = "Luca Bianchi"
+    issue_type = "flat_tire"
+    description = "The rear tire has a hole."
 
 
 # ---------------------------------------------------------------------------

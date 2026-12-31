@@ -14,7 +14,7 @@ from wagtail.models import Page, Site
 
 from apps.core.schedules import JOBS
 from apps.factories import ClubUserFactory
-from apps.members.models import MembersAreaPage
+from apps.members.models import ClubUser, MembersAreaPage
 from apps.notifications.models import NotificationQueue, PushSubscription
 from apps.notifications.services import send_push_notification
 from apps.website.models import HomePage
@@ -46,21 +46,29 @@ def clean_up():
     import_string(JOBS["cleanup-push-devices"].func)()
 
 
+def last_visit(member, days):
+    seen = None if days is None else timezone.now() - timedelta(days=days)
+    ClubUser.objects.filter(pk=member.pk).update(last_login=seen)
+
+
 @pytest.mark.parametrize(
-    "registered, used, is_active, stays",
+    "registered, used, seen, is_active, stays",
     [
-        (200, 89, True, True),
-        (200, 91, True, False),
-        (89, None, True, True),
-        (91, None, True, False),
-        (1, 1, False, False),
+        (200, 200, 89, True, True),
+        (200, None, 89, True, True),
+        (200, 1, 91, True, False),
+        (200, 1, None, True, False),
+        (89, None, 91, True, True),
+        (1, 1, 1, False, False),
     ],
-    ids=["used", "idle", "new", "never-used", "no-longer-valid"],
+    ids=["quiet-club", "no-notice-yet", "gone", "never-seen", "new", "no-longer-valid"],
 )
 def test_the_daily_job_deletes_idle_and_invalid_devices(
-    member, registered, used, is_active, stays
+    member, registered, used, seen, is_active, stays
 ):
+    """The days count from the last visit of the member, not from the last notice."""
     device(member, registered, used, is_active=is_active)
+    last_visit(member, seen)
 
     clean_up()
 
@@ -77,6 +85,7 @@ def test_a_device_registered_again_is_not_idle(client, member):
         json.dumps({"endpoint": ENDPOINT, "keys": {"p256dh": "k", "auth": "a"}}),
         content_type="application/json",
     )
+    last_visit(member, 100)  # a session can be older than the choice of the device
     clean_up()
 
     assert PushSubscription.objects.get().is_active
@@ -104,6 +113,44 @@ def test_the_settings_page_knows_which_devices_the_site_still_has(client, member
 
     [known] = re.findall(r'<script id="push-devices"[^>]*>(.*?)</script>', html)
     assert json.loads(known) == [ENDPOINT]
+
+
+def test_the_settings_page_takes_the_token_from_its_form(client, member, preferences):
+    """In production no script can read the cookie: CSRF_COOKIE_HTTPONLY."""
+    client.force_login(member)
+
+    html = client.get(preferences).content.decode()
+
+    assert '<input type="hidden" name="csrfmiddlewaretoken"' in html
+    assert html.count("'X-CSRFToken': csrfToken") == 2
+    assert "querySelector('[name=csrfmiddlewaretoken]')" in html
+    assert "getCookie(" not in html
+
+
+@pytest.fixture
+def staff(client):
+    client.force_login(ClubUserFactory(is_staff=True, is_superuser=True))
+    return client
+
+
+def test_staff_see_a_device_without_its_address_and_its_keys(staff, member):
+    """With them anybody could send notices to the device."""
+    row = device(member, registered=1, p256dh_key="the-first-key", auth_key="the-second-key")
+
+    for page in ("", f"inspect/{row.pk}/"):
+        html = staff.get(f"/admin/pushsubscription/{page}").content.decode()
+        assert str(member) in html or member.username in html
+        for secret in (ENDPOINT, "the-first-key", "the-second-key"):
+            assert secret not in html
+
+
+def test_staff_can_only_look_at_a_device_and_delete_it(staff, member):
+    row = device(member, registered=1)
+
+    for page in ("new/", f"edit/{row.pk}/"):
+        assert staff.get(f"/admin/pushsubscription/{page}").status_code == 302
+    assert staff.post(f"/admin/pushsubscription/delete/{row.pk}/").status_code == 302
+    assert not PushSubscription.objects.exists()
 
 
 @pytest.mark.parametrize("name", ["push_subscribe", "push_unsubscribe"])

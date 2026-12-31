@@ -13,13 +13,15 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.mail import EmailMultiAlternatives, get_connection
 from django.db import transaction
-from django.db.models import F, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext, gettext_noop, override
 from django_q.tasks import async_task
 
-from .models import STAFF_TASK, NotificationQueue, PushSubscription
+from apps.website.models.settings import club_name
+
+from .models import IMMEDIATE, NotificationQueue, PushSubscription
 from .services import (
     build_digest_html,
     create_notification,
@@ -90,7 +92,7 @@ def process_notification_queue():
         Q(scheduled_for__isnull=True) | Q(scheduled_for__lte=now),
     ).exclude(
         # The digest jobs send these
-        ~Q(notification_type=STAFF_TASK),
+        ~Q(notification_type__in=IMMEDIATE),
         channel="email",
         recipient__digest_frequency__in=["daily", "weekly"],
     ).select_related("recipient").order_by("created_at")[:200]
@@ -164,7 +166,7 @@ def send_weekly_digest(user_ids=None):
 
 def _for_digests():
     return NotificationQueue.objects.filter(channel="email", status="pending").exclude(
-        notification_type=STAFF_TASK
+        notification_type__in=IMMEDIATE
     )
 
 
@@ -238,9 +240,8 @@ def _digest_email(user, notifications, subject, connection):
     with override(get_email_language(user)):
         html_body = build_digest_html(user, notifications)
         subject = gettext(subject).format(date=date_format(timezone.localdate()))
-    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS")
     msg = EmailMultiAlternatives(
-        subject=f"[{site_name}] {subject}",
+        subject=f"[{club_name()}] {subject}",
         body="\n".join(f"- {n.title}: {n.body}" for n in notifications),
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[user.email],
@@ -255,36 +256,56 @@ def _digest_email(user, notifications, subject, connection):
 # ---------------------------------------------------------------------------
 
 
+def _card_url(member):
+    """The page with the card, the expiry and the plans, in the language of the member."""
+    from apps.members.models import MembersAreaPage
+
+    area = MembersAreaPage.objects.live().first()
+    if not area:
+        return ""
+    with override(get_email_language(member)):
+        area = area.localized
+    return area.full_url + area.reverse_subpage("card")
+
+
 def check_expiring_memberships():
     """
-    Queue membership expiry reminders at 30 and 7 days before expiry.
+    Queue membership expiry reminders on the day the renewal opens and 7 days before expiry.
 
-    Expects ``ClubUser.membership_expiry`` (DateField) on the user model.
-    If the field does not exist this task is a no-op.
+    A terminated card has nothing to renew. Who has already asked is not told to ask.
     """
+    from apps.members.models import RENEWAL_DAYS, MembershipRequest
+
     today = timezone.localdate()
+    waiting = MembershipRequest.objects.filter(user=OuterRef("pk"), status="pending")
 
     total_queued = 0
-    for days in (30, 7):
+    for days in (RENEWAL_DAYS, 7):
         target_date = today + timedelta(days=days)
-        expiring_users = User.objects.filter(
-            is_active=True,
-            membership_expiry=target_date,
+        expiring_users = (
+            User.objects.filter(is_active=True, membership_expiry=target_date)
+            .exclude(card_status="terminated")
+            .annotate(has_asked=Exists(waiting))
         )
 
-        if not expiring_users.exists():
-            continue
-
         for user in expiring_users:
+            text = (
+                gettext_noop(
+                    "Your membership expires on {date}. The club has your request and has "
+                    "not answered yet."
+                )
+                if user.has_asked
+                else gettext_noop(
+                    "Your membership expires on {date}. Renew it to keep your benefits."
+                )
+            )
             create_notification(
                 notification_type="membership_expiring",
                 title=lambda: gettext(
                     "Your membership expires in {days} days"
                 ).format(days=days),
-                body=lambda: gettext(
-                    "Your membership expires on {date}. Renew it to keep your benefits."
-                ).format(date=date_format(target_date)),
-                url="/account/membership/",
+                body=lambda: gettext(text).format(date=date_format(target_date)),
+                url=_card_url(user),
                 recipients=[user],
                 channels=["email", "push"],
             )
@@ -315,17 +336,17 @@ def cleanup_old_notifications():
 def cleanup_inactive_subscriptions():
     """
     Delete the push devices that the push service reported as no longer valid and
-    those that received nothing for 90 days.  Runs daily.
+    those of members who have not come to the site for 90 days.  Runs daily.
 
-    A device can be idle only because the club sent nothing: the club chose to delete
-    it anyway. The member can turn it on again in the notification settings.
+    The days count from the last login, or from the day the member turned the device on
+    if that is later. The notices do not count: a club can be quiet for months. The
+    member can turn the device on again in the notification settings.
     """
     cutoff = timezone.now() - timedelta(days=90)
 
     deleted_count, _ = PushSubscription.objects.filter(
         Q(is_active=False)
-        | Q(last_used__lt=cutoff)
-        | Q(last_used__isnull=True, created_at__lt=cutoff)
+        | Q(created_at__lt=cutoff) & ~Q(user__last_login__gte=cutoff)
     ).delete()
 
     logger.info("Cleaned up %d inactive push subscriptions", deleted_count)

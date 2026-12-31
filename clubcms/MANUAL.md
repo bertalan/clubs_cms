@@ -54,6 +54,23 @@ Access the Wagtail admin at `/admin/`. The sidebar provides:
 | **Snippets** | Reusable content blocks (navbar, footer, categories, etc.) |
 | **Settings** | Site-wide configuration |
 
+### Logging in
+
+After the password the site asks for a second step: a code from an app on your phone, or a passkey (fingerprint, face, PIN or security key). A stolen password is then not enough to enter the admin.
+
+The first time, the site takes you to the page **Two-step verification**:
+
+1. Choose **Set up an app** or **Add a passkey**, and write your password again when the site asks.
+2. For the app: scan the QR code with an authenticator app or a password manager, then write the code it shows. If you cannot scan, copy the key written below it.
+3. For the passkey: press the button and follow the browser.
+4. The site shows ten recovery codes, only this once. Print them, or save them in a password manager. Keep them away from the password.
+
+You can have both methods, and more than one passkey. A second method saves you when a phone breaks.
+
+If you do not have the phone, write a recovery code in place of the app code. Each one works once. If you have lost the codes too, ask an administrator to reset the second step; they will call you to make sure that it is you. The site sends you an email at every change.
+
+To change a method or make new codes, open **Settings** in your account menu, then **Two-step verification**. The administrator of the server finds the details in [docs/operations.md](../docs/operations.md#two-step-verification).
+
 ### Page Tree Structure
 
 ```
@@ -91,14 +108,16 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 - **Card number prefix**: First part of new card numbers (`AQR` by default)
 
 ### Theme Tab
-- **Theme**: Choose from 6 visual themes
+- **Theme**: Choose one of the themes that are on. **Settings → Themes** shows them all, lets you try one without changing the site for the others, and turns them on or off
   - `Velocity` - Modern, dynamic design
   - `Heritage` - Classic, vintage feel
   - `Terra` - Natural, earth tones
   - `Zen` - Minimal, clean layout
   - `Clubs` - Bold, club-oriented
   - `Tricolore` - Italian tricolor accent
+- **Light or dark**: `Light`, `Dark` or `Automatic`. With `Automatic` the phone or the computer of each visitor decides. With a colour scheme, `Light` and `Dark` follow the **Dark mode** of the scheme
 - **Colour scheme**: Select a predefined color palette
+- **Colour scheme of the dark version**: Only for `Automatic`, the palette for visitors in dark mode. Leave empty to keep the dark colours of the theme
 
 ### Branding Tab
 - **Logo**: Main site logo
@@ -106,7 +125,8 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 - **Favicon**: Browser tab icon
 
 ### Contact Tab
-- Phone, email, address, opening hours
+- Phone, email, certified email, address, opening hours
+- **Certified email (PEC)**: optional, shown on the contact page only
 - **Email** also receives the messages sent from the contact page. Reply to one of these
   emails to answer the visitor.
 - The site keeps a copy of each message for 90 days, then deletes it. The copies are under
@@ -129,9 +149,11 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 
 ### Forms Tab
 - **CAPTCHA provider**: `Honeypot` (default, no external service), `Cloudflare Turnstile` or
-  `hCaptcha`. It works on the contact form and on the newsletter subscription.
+  `hCaptcha`. It works on the contact form, on the open form of roadside help and on the
+  newsletter subscription.
 - **Site key** and **secret key**: copy both from the dashboard of the service, after you add
-  the domain of the site there. When you save, the site asks the service about the secret key.
+  the domain of the site there. The site does not show a saved secret key again: leave the
+  field empty to keep it. When you save, the site asks the service about the secret key.
   hCaptcha does not report a wrong one at this point, so send yourself a message from the
   contact page after every change of the keys.
 
@@ -386,7 +408,7 @@ Create and manage footers:
 Create custom color palettes:
 1. Go to **Snippets → Colour schemes**
 2. Define colors: primary, secondary, accent, surface, text
-3. Toggle dark mode if needed
+3. Turn on **Dark mode** if the background is dark
 4. Assign in **Settings → Site Settings → Theme**
 
 ### Other Snippets
@@ -410,7 +432,7 @@ Create custom color palettes:
 
 ### Member Registration
 
-Members register through the site's registration form. After registration:
+Members register through the site's registration form, where they declare to be at least 18 years old. The member's **Personal** tab shows the day of the declaration, or "No declaration" for who was there before or was added by staff. After registration:
 1. Email verification is sent
 2. Profile can be completed (personal data, motorcycle info)
 3. Membership card with QR code and barcode is generated
@@ -425,18 +447,23 @@ Go to **Snippets → Club users** (or the Members section):
 - Manage membership products
 - Export member data
 
+### Two-Step Verification
+
+Any member can turn it on from **Settings** in the account menu; nobody has to. Who can enter the admin needs it, unless the server says otherwise.
+
+A superuser sees in the member's **Personal** tab whether it is on. **Reset two-step verification** removes the app, the passkeys and the recovery codes of a person who has lost them. Call the person first: the request may come from whoever has stolen the password. The person gets an email, and the reset stays in the history of the member.
+
 ### Membership Products
 
 Products define membership tiers. Manage under **Snippets → Products**:
 
 | Product | Price | Privileges |
 |---------|-------|-----------|
-| Socio Ordinario | €50 | Vote, events, gallery upload |
+| Socio Ordinario | €50 | Events, gallery upload |
 | Socio Sostenitore | €30 | Events, 10% discount |
 | Socio Premium | €100 | All privileges, 20% discount |
 
 Each product has privilege flags:
-- `grants_vote` - Assembly voting rights
 - `grants_events` - Event registration access
 - `grants_upload` - Gallery upload permission
 - `grants_discount` - Event fee discounts
@@ -495,9 +522,10 @@ Federation allows multiple clubs to share events and coordinate activities throu
 
 ### Setting Up Federation
 
-1. Go to the federation admin section
+1. Switch on "Exchange with other clubs" in Settings > Site settings > Functions, then open the federation section of the admin
 2. Register partner clubs with their API endpoint URLs
-3. Exchange API keys (public key `pk_` and secret key `sk_`)
+3. Exchange API keys (public key `pk_` and secret key `sk_`). The site shows the secret it
+   creates only once: copy it from that page
 4. API calls are signed with HMAC-SHA256 for security
 
 ### Security

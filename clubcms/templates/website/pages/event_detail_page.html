@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags i18n l10n website_tags %}
+{% load wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags i18n demo_tags website_tags on_click_tags %}
 
 {% block body_class %}page-event-detail{% endblock %}
 
@@ -12,7 +12,7 @@
         {% if page.cover_image %}
         <div class="page-event-detail__cover">
             {% image page.cover_image fill-1200x500 as cover_img %}
-            <img src="{{ cover_img.url }}" alt="{{ page.title }}" class="page-event-detail__cover-image" itemprop="image" width="{{ cover_img.width }}" height="{{ cover_img.height }}">
+            <img src="{{ cover_img.url }}" alt="{{ page.cover_image|photo_description }}" class="page-event-detail__cover-image" itemprop="image" width="{{ cover_img.width }}" height="{{ cover_img.height }}">
             {% if page.is_past %}
             <span class="page-event-detail__badge" data-variant="past" aria-label="{% trans "Past Event" %}">{% trans "Past Event" %}</span>
             {% endif %}
@@ -54,20 +54,7 @@
                     <div class="page-event-detail__info-item">
                         <span class="page-event-detail__info-label" id="event-date-label">{% trans "Date" %}</span>
                         <div class="page-event-detail__info-value" aria-labelledby="event-date-label">
-                            <time datetime="{{ page.original.start_date|date:'c' }}" itemprop="startDate">
-                                {{ page.original.start_date|date:"l j F Y" }}
-                                <br>{{ page.original.start_date|date:"H:i" }}
-                            </time>
-                            {% if page.original.end_date %}
-                            <br>
-                            <span class="page-event-detail__info-separator">{% trans "to" %}</span>
-                            <time datetime="{{ page.original.end_date|date:'c' }}" itemprop="endDate">
-                                {% if page.original.end_date|date:"Y-m-d" != page.original.start_date|date:"Y-m-d" %}
-                                    {{ page.original.end_date|date:"l j F Y" }},
-                                {% endif %}
-                                {{ page.original.end_date|date:"H:i" }}
-                            </time>
-                            {% endif %}
+                            {% include "includes/event_dates.html" with start=page.original.start_date end=page.original.end_date itemprops=True %}
                         </div>
                     </div>
 
@@ -96,7 +83,7 @@
                                 <br>
                                 <small class="page-event-detail__early-bird">
                                     {% trans "Early bird" %}: -{{ pricing.early_bird_discount_percent }}%
-                                    ({% trans "until" %} {{ page.original.early_bird_deadline|date:"j M Y, H:i" }})
+                                    ({% trans "until" %} {{ page.original.early_bird_deadline|date:"DATETIME_FORMAT" }})
                                 </small>
                             {% elif pricing.tier_discount_percent > 0 %}
                                 <br>
@@ -130,7 +117,7 @@
                                 {% if page.original.registration_deadline %}
                                     <br>
                                     <small class="page-event-detail__deadline">
-                                        {% trans "Deadline" %}: {{ page.original.registration_deadline|date:"j M Y, H:i" }}
+                                        {% trans "Deadline" %}: {{ page.original.registration_deadline|date:"DATETIME_FORMAT" }}
                                     </small>
                                 {% endif %}
                             {% else %}
@@ -157,9 +144,12 @@
                     <div class="page-event-detail__registered-badge" role="status">
                         <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                         <span>{% if user_registration.holds_seats %}{% trans "You are registered" %}{% else %}{% trans "You are on the waiting list" %}{% endif %}</span>
-                        <a href="{% events_area_url 'my_registrations' %}" class="page-event-detail__my-regs-link">
+                        {% events_area_url 'my_registrations' as my_registrations_url %}
+                        {% if my_registrations_url %}
+                        <a href="{{ my_registrations_url }}" class="page-event-detail__my-regs-link">
                             {% trans "My registrations" %} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                         </a>
+                        {% endif %}
                     </div>
                     {% elif page.is_registration_open and not page.is_past %}
                     {# Register button #}
@@ -215,39 +205,13 @@
                 {% endwith %}
             </aside>
         </div>
-        {# OpenStreetMap #}
         {% if page.latitude and page.longitude %}
         <section class="page-event-detail__map-section">
             <h2 class="page-event-detail__map-heading">{% trans "Location" %}</h2>
-            <div class="page-event-detail__map" id="event-map"></div>
+            <div class="page-event-detail__map" id="event-map">
+                {% point_map page.latitude page.longitude page.location_name page.location_address directions=True %}
+            </div>
         </section>
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-              integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-              crossorigin="" />
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-                integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-                crossorigin=""></script>
-        <script>
-        (function() {
-            {% localize off %}
-            var lat = {{ page.latitude }};
-            var lng = {{ page.longitude }};
-            {% endlocalize %}
-            var map = L.map('event-map').setView([lat, lng], 14);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 19,
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            }).addTo(map);
-            var popup = '<strong>{{ page.location_name|force_escape|escapejs }}</strong>';
-            {% if page.location_address %}
-            popup += '<br>{{ page.location_address|force_escape|escapejs }}';
-            {% endif %}
-            popup += '<br><a href="https://maps.google.com/maps?daddr=' + lat + ',' + lng + '"'
-                   + ' target="_blank" rel="noopener" style="color:#1a73e8;font-weight:600;">'
-                   + '{% filter escapejs %}{% trans "Get directions" %}{% endfilter %} &#8594;</a>';
-            L.marker([lat, lng]).addTo(map).bindPopup(popup).openPopup();
-        })();
-        </script>
         {% endif %}
     </div>
 </article>

@@ -91,6 +91,7 @@ class ManifestError(Exception):
 @dataclass(frozen=True)
 class Theme:
     folder: Path
+    source: dict  # theme.toml as it was read
     slug: str
     version: str
     author: str
@@ -114,6 +115,19 @@ class Theme:
         if scheme:
             return tokens.with_scheme(self.tokens[mode], self.scheme, scheme)
         return tokens.resolve(self.tokens[mode])[0]
+
+    def shown(self, mode: str, scheme: dict[str, str]):
+        """
+        The values that the pages show now, to warn about them.
+
+        The old stylesheets correct what is written with or on the colours of the club:
+        see ``ActiveTheme.scheme_css``. Only its two texts stay as they are.
+        """
+        values = self.values(mode, scheme)
+        if self.stack != "legacy":
+            return values
+        club = tokens.scheme_tokens(self.scheme, scheme)
+        return values | {name: club[name] for name in ("text", "text-muted") if name in club}
 
 
 def load(folder: Path) -> Theme:
@@ -227,6 +241,7 @@ class _Parser:
         tones = self.tones(modes, values)
         theme = Theme(
             folder=self.folder,
+            source=data,
             slug=slug,
             version=version,
             author=self.text(data.get("author"), "author", True),

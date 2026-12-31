@@ -1,0 +1,6 @@
+{% load i18n %}
+{% if group %}
+{% trans "The images come from the sites of partner clubs, which see your IP address when you open them." as text %}
+{% trans "Show the images" as button %}
+{% include "includes/on_click.html" %}
+{% endif %}

@@ -1,0 +1,53 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n static wagtailadmin_tags %}
+
+{% block extra_css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin_backups.css' %}">
+{% endblock %}
+
+{% block main_content %}
+<div class="backups w-mt-8">
+
+    <div class="help-block help-warning">
+        {% icon name="warning" %}
+        <p><strong>{% trans "This is the only time that you see this key." %}</strong>
+        {% trans "Print this page, or write the key on paper, and keep it away from the server: at home, or with the papers of the club. Without it nobody can open the copies in the cloud." %}</p>
+    </div>
+
+    <section class="backups__sheet" aria-labelledby="key-title">
+        <h2 id="key-title">{% trans "Recovery key of the site" %}</h2>
+        <p class="backups__key"><code>{{ key }}</code></p>
+        <dl>
+            <div><dt>{% trans "Site" %}</dt><dd>{{ site_address }}</dd></div>
+            <div><dt>{% trans "Made on" %}</dt><dd>{{ today|date:"DATE_FORMAT" }}</dd></div>
+            <div><dt>{% trans "Name of the key" %}</dt><dd><code>{{ key_name }}</code></dd></div>
+            {% if backup_settings.s3_bucket %}
+            <div><dt>{% trans "Service" %}</dt><dd>{{ backup_settings.s3_endpoint|default:"Amazon S3" }}</dd></div>
+            <div><dt>{% trans "Region" %}</dt><dd>{{ backup_settings.s3_region|default:"–" }}</dd></div>
+            <div><dt>{% trans "Bucket" %}</dt><dd>{{ backup_settings.s3_bucket }}</dd></div>
+            <div><dt>{% trans "Folder in the bucket" %}</dt><dd>{{ backup_settings.s3_folder|default:"–" }}</dd></div>
+            {% endif %}
+        </dl>
+        <p>{% trans "To bring the site back you also need the account of the cloud service, because its secret key is not on this page. The steps are in docs/backups.md, in the code of the site." %}</p>
+    </section>
+
+    <p class="backups__no-print"><button type="button" class="button button-secondary" data-print hidden>{% trans "Print this page" %}</button></p>
+
+    <section class="backups__no-print" aria-labelledby="key-confirm">
+        <h2 id="key-confirm">{% trans "Do you have it?" %}</h2>
+        <p>{% trans "The key comes into use only after this step." %}</p>
+        <form action="{% url 'backups_confirm_key' %}" method="post" novalidate>
+            {% csrf_token %}
+            {% formattedfield form.ending error_message_id=form.ending.error_id %}
+            <button type="submit" class="button">{% trans "I have the key in a safe place" %}</button>
+        </form>
+    </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    {{ block.super }}
+    <script src="{% static 'js/admin_backups.js' %}" defer></script>
+{% endblock %}

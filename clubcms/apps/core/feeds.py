@@ -13,6 +13,7 @@ from django.contrib.syndication.views import Feed
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.feedgenerator import Atom1Feed
+from django.utils.formats import date_format
 from django.utils.html import escape
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
@@ -186,10 +187,11 @@ class UpcomingEventsFeed(BrowsableFeed):
             parts.append(intro)
         location = getattr(item, "location_name", "")
         if location:
-            parts.append(f"Location: {location}")
+            parts.append(f"{_('Location:')} {location}")
         start = getattr(item, "start_date", None)
         if start:
-            parts.append(f"Date: {start.strftime('%d/%m/%Y %H:%M')}")
+            moment = date_format(timezone.localtime(start), "DATETIME_FORMAT")
+            parts.append(_("Date: %(date)s") % {"date": moment})
         return escape(" | ".join(parts))
 
     def item_pubdate(self, item):

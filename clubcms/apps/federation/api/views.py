@@ -19,6 +19,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from apps.federation.api.security import claim_nonce, verify_request
 from apps.federation.models import FederatedClub
+from apps.website.functions import FEDERATION, MUTUAL_AID, is_on
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,11 @@ def _authenticate_partner(request):
     -------
     tuple[FederatedClub | None, JsonResponse | None]
         ``(club, None)`` on success, ``(None, error_response)`` on failure.
+        A club that has switched the exchange off answers 404 to everybody.
     """
+    if not is_on(FEDERATION, request):
+        return None, JsonResponse({"error": "Not found"}, status=404)
+
     federation_key = request.headers.get("X-Federation-Key", "")
     timestamp = request.headers.get("X-Timestamp", "")
     nonce = request.headers.get("X-Nonce", "")
@@ -209,6 +214,42 @@ class FederationEventsAPIView(View):
                 "total": len(events_data),
                 "last_updated": timezone.now().isoformat(),
             }
+        )
+
+
+# ---------------------------------------------------------------------------
+# Mutual aid API
+# ---------------------------------------------------------------------------
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class FederationAidAreasAPIView(View):
+    """
+    GET /api/federation/aid-areas/
+
+    The areas where our members help: ``{"url": …, "areas": [{"area", "members"}]}``.
+    ``members`` is null below 3. It takes no parameters: a partner that could choose the
+    area would find a low number with more questions. See ``apps/mutual_aid/areas.py``.
+    """
+
+    http_method_names = ["get"]
+
+    def get(self, request):
+        club, error = _authenticate_partner(request)
+        if error:
+            return error
+
+        from apps.mutual_aid.areas import public_areas
+        from apps.mutual_aid.models import MutualAidPage
+
+        page = MutualAidPage.objects.live().public().first()
+        if not (club.share_our_helpers and page and is_on(MUTUAL_AID, request)):
+            return JsonResponse(
+                {"error": "Mutual aid is not shared with this partner"}, status=403
+            )
+        url = page.get_url(request) + page.reverse_subpage("ask_for_help")
+        return JsonResponse(
+            {"url": request.build_absolute_uri(url), "areas": public_areas()}
         )
 
 

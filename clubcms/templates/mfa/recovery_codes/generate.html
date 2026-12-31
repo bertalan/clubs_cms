@@ -1,0 +1,15 @@
+{% extends "mfa/base.html" %}
+{% load i18n %}
+
+{% block head_title %}{% trans "Make new codes" %}{% endblock %}
+
+{% block two_step %}
+<h1>{% trans "Make new codes" %}</h1>
+<p>{% trans "The codes that you have now will not work any more. You will get an email about it." %}</p>
+{% for error in form.non_field_errors %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endfor %}
+<form method="post" action="{% url "mfa_generate_recovery_codes" %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary btn-block">{% trans "Make new codes" %}</button>
+</form>
+<p class="auth-switch"><a href="{% url "mfa_index" %}">{% trans "Back" %}</a></p>
+{% endblock %}

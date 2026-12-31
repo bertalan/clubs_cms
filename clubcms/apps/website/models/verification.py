@@ -6,6 +6,8 @@ VerificationLog: audit trail for partner-initiated member card verifications.
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 
@@ -69,7 +71,5 @@ class VerificationLog(models.Model):
         ]
 
     def __str__(self) -> str:
-        return (
-            f"{self.card_number} - {self.get_result_display()} "
-            f"({self.created_at:%Y-%m-%d %H:%M})"
-        )
+        when = date_format(timezone.localtime(self.created_at), "SHORT_DATETIME_FORMAT")
+        return f"{self.card_number} - {self.get_result_display()} ({when})"

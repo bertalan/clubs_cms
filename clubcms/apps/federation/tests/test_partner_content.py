@@ -17,7 +17,7 @@ from apps.federation.models import ExternalEvent, FederationInfoPage
 from apps.federation.sync.tasks import sync_club_events
 from apps.federation.utils import sanitize_html
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 
 def test_partner_event_cannot_close_the_json_ld_script(client, active_member):
@@ -192,8 +192,7 @@ def test_automatic_import_never_asks_again(approved, is_approved):
 # ---------------------------------------------------------------------------
 
 
-def test_a_stored_link_that_runs_code_is_not_shown(client, active_member, settings):
-    settings.FEDERATION_ENABLED = True
+def test_a_stored_link_that_runs_code_is_not_shown(client, active_member):
     event = ExternalEventFactory(event_name="Raduno")
     ExternalEvent.objects.update(detail_url="javascript:alert(1)", image_url="data:text/html,x")
     home = Page.objects.get(depth=2)

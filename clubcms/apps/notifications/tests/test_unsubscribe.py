@@ -17,6 +17,7 @@ from apps.notifications.services import (
     create_notification,
     generate_unsubscribe_token,
     send_email_notification,
+    verify_unsubscribe_token,
 )
 
 pytestmark = pytest.mark.django_db
@@ -121,6 +122,58 @@ def test_opening_the_link_changes_nothing(one_click):
     member.refresh_from_db()
     assert member.news_updates
     assert not UnsubscribeToken.objects.exclude(unsubscribed_at=None).exists()
+
+
+@pytest.mark.parametrize("kind", ["news_published", "photo_position"])
+def test_the_links_of_earlier_emails_work_after_a_new_key(client, settings, kind):
+    """The table has one token for each person and type, and the next email changes it."""
+    member, other = ClubUserFactory(), ClubUserFactory()
+    settings.SECRET_KEY, settings.SECRET_KEY_FALLBACKS = "the oldest key", []
+    oldest = generate_unsubscribe_token(member, kind)
+    settings.SECRET_KEY = "the key of before"
+    before = generate_unsubscribe_token(member, kind)
+    settings.SECRET_KEY = "the new key"
+    settings.SECRET_KEY_FALLBACKS = ["the key of before", "the oldest key"]
+    new = generate_unsubscribe_token(member, kind)
+    generate_unsubscribe_token(other, kind)
+    generate_unsubscribe_token(member, "event_published")
+
+    assert len({oldest, before, new}) == 3
+    for token in (oldest, before, new):
+        assert verify_unsubscribe_token(token) == (member, kind)
+
+    response = client.post(reverse("notifications:unsubscribe", args=[oldest]))
+
+    assert "Successfully unsubscribed" in response.content.decode()
+    member.refresh_from_db()
+    assert not check_user_preference(member, kind, "email")
+    assert check_user_preference(member, "event_published", "email")
+    assert check_user_preference(other, kind, "email")
+
+
+def test_a_key_that_is_not_in_the_list_any_more_makes_no_links(settings):
+    member = ClubUserFactory()
+    settings.SECRET_KEY = "a stolen key"
+    stolen = generate_unsubscribe_token(member, "news_published")
+    settings.SECRET_KEY, settings.SECRET_KEY_FALLBACKS = "the new key", ["the key of before"]
+    generate_unsubscribe_token(member, "news_published")
+
+    assert verify_unsubscribe_token(stolen) is None
+    assert verify_unsubscribe_token("é" * 64) is None
+
+
+def test_only_an_earlier_key_makes_the_search_long(settings, django_assert_num_queries):
+    member = ClubUserFactory()
+    token = generate_unsubscribe_token(member, "news_published")
+    settings.SECRET_KEY_FALLBACKS = []
+    with django_assert_num_queries(1):
+        assert verify_unsubscribe_token("0" * 64) is None
+
+    settings.SECRET_KEY_FALLBACKS = ["the key of before"]
+    with django_assert_num_queries(1):
+        assert verify_unsubscribe_token(token) == (member, "news_published")
+    with django_assert_num_queries(1):
+        assert verify_unsubscribe_token("success") is None
 
 
 def test_a_wrong_token_changes_nothing(one_click):

@@ -106,13 +106,12 @@ class Command(BaseCommand):
         # products
         for row in data.get("products", []):
             conn.execute(
-                "INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (
                     row["name"], row["slug"],
                     row.get("translation_key", ""),
                     row.get("description", ""),
                     float(row["price"]),
-                    int(row.get("grants_vote", False)),
                     int(row.get("grants_events", False)),
                     int(row.get("grants_upload", False)),
                     int(row.get("grants_discount", False)),
@@ -238,29 +237,27 @@ class Command(BaseCommand):
 
         # members
         for row in data.get("members", []):
-            conn.execute(
-                "INSERT INTO members VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (
-                    row["username"], row["first_name"], row["last_name"],
-                    row["email"], row.get("display_name", ""),
-                    row.get("phone", ""), row.get("mobile", ""),
-                    row.get("birth_date"), row.get("birth_place", ""),
-                    row.get("fiscal_code", ""), row.get("city", ""),
-                    row.get("province", ""), row.get("postal_code", ""),
-                    row.get("address", ""), row.get("card_number", ""),
-                    row.get("membership_date"), row.get("membership_expiry"),
-                    row.get("bio", ""),
-                    int(row.get("aid_available", False)),
-                    row.get("aid_radius_km", 0),
-                    row.get("aid_location_city", ""),
-                    row.get("aid_coordinates", ""),
-                    row.get("aid_notes", ""),
-                    int(row.get("show_in_directory", False)),
-                    int(row.get("public_profile", False)),
-                    int(row.get("newsletter", False)),
-                    row.get("image_key", ""),
-                ),
+            values = (
+                row["username"], row["first_name"], row["last_name"],
+                row["email"], row.get("display_name", ""),
+                row.get("phone", ""), row.get("mobile", ""),
+                row.get("city", ""),
+                row.get("province", ""), row.get("postal_code", ""),
+                row.get("address", ""), row.get("card_number", ""),
+                row.get("membership_date"), row.get("membership_expiry"),
+                row.get("bio", ""),
+                int(row.get("aid_available", False)),
+                row.get("aid_radius_km", 0),
+                row.get("aid_location_city", ""),
+                row.get("aid_coordinates", ""),
+                int(row.get("aid_exact_position", False)),
+                row.get("aid_notes", ""),
+                int(row.get("show_in_directory", False)),
+                int(row.get("public_profile", False)),
+                row.get("image_key", ""),
             )
+            marks = ",".join("?" * len(values))
+            conn.execute(f"INSERT INTO members VALUES ({marks})", values)
 
         # aid_requests
         for row in data.get("aid_requests", []):
@@ -321,15 +318,10 @@ class Command(BaseCommand):
                 (row["username"], row["event_external_id"], row["content"]),
             )
 
-        for row in data.get("federated_helpers", []):
+        for row in data.get("partner_aid_areas", []):
             conn.execute(
-                "INSERT INTO federated_helpers VALUES (?,?,?,?,?,?,?,?)",
-                (
-                    row["club_short_code"], row["external_id"],
-                    row["display_name"], row.get("city", ""),
-                    row.get("latitude"), row.get("longitude"),
-                    row.get("radius_km", 0), row.get("notes", ""),
-                ),
+                "INSERT INTO partner_aid_areas VALUES (?,?,?)",
+                (row["club_short_code"], row["area"], row["members"]),
             )
 
         for row in data.get("notifications", []):

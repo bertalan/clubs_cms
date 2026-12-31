@@ -8,4 +8,5 @@ class MembersConfig(AppConfig):
     verbose_name = _("Members")
 
     def ready(self):
+        import apps.members.checks  # noqa: F401
         import apps.members.signals  # noqa: F401

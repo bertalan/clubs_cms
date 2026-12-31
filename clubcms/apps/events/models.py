@@ -7,12 +7,13 @@ and EventFavorite for user bookmarks.
 """
 
 from collections import defaultdict
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Case, F, Sum, When
+from django.db.models import Case, F, Q, Sum, When
 from django.db.models.functions import Greatest
 from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
@@ -34,6 +35,9 @@ REGISTRATION_STATUS_CHOICES = [
 
 # The statuses that take places away from the limit of the event.
 SEAT_STATUSES = ("registered", "confirmed")
+
+# A weekend, for the events whose page has no end date.
+DAYS_WITHOUT_AN_END = timedelta(days=3)
 
 PAYMENT_STATUS_CHOICES = [
     ("pending", _("Pending")),
@@ -103,6 +107,23 @@ class EventRegistrationQuerySet(EventQuerySet):
         """The same as ``EventRegistration.is_overdue``."""
         return self.holding_seats().filter(payment_status="expired")
 
+    def ending_since(self, moment):
+        """
+        The registrations to the events that end at or after this moment.
+
+        For the jobs that delete personal data, so in doubt the event still goes on: the
+        latest date of all the language versions counts, and without an end date it lasts
+        ``DAYS_WITHOUT_AN_END``.
+        """
+        from apps.website.models import EventDetailPage
+
+        pages = EventDetailPage.objects.filter(
+            Q(start_date__gte=moment)
+            | Q(end_date__gte=moment)
+            | Q(end_date=None, start_date__gte=moment - DAYS_WITHOUT_AN_END)
+        )
+        return self.filter(event__translation_key__in=pages.values("translation_key"))
+
     def seats(self):
         """Count the people of these registrations, as ``EventRegistration.seats``."""
         people = (
@@ -169,8 +190,8 @@ class EventRegistration(models.Model):
         blank=True,
         verbose_name=_("Notes"),
         help_text=_(
-            "Written by the registrant: allergies, dietary needs or other "
-            "requests for the organizers."
+            "Written by the registrant: requests for the organizers. The site empties them "
+            "when the event is over."
         ),
     )
     payment_status = models.CharField(
@@ -274,17 +295,6 @@ class EventRegistration(models.Model):
         max_length=30,
         blank=True,
         verbose_name=_("Passenger phone"),
-    )
-    passenger_fiscal_code = models.CharField(
-        max_length=16,
-        blank=True,
-        verbose_name=_("Passenger fiscal code"),
-        help_text=_("Italian tax code, 16 characters. Example: VRDMRC85M01H501Z"),
-    )
-    passenger_birth_date = models.DateField(
-        null=True,
-        blank=True,
-        verbose_name=_("Passenger birth date"),
     )
     passenger_emergency_contact = models.CharField(
         max_length=255,

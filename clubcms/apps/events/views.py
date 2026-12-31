@@ -9,11 +9,13 @@ EventsAreaPage (RoutablePageMixin in apps.website.models.pages).
 import hashlib
 import hmac
 import logging
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import get_language
@@ -37,19 +39,45 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
+def my_events_address(request):
+    """The full address for the calendar app of who is signed in: a secret of that person."""
+    token = _generate_user_token(request.user)
+    query = urlencode({"uid": request.user.pk, "token": token})
+    return request.build_absolute_uri(f"{reverse('events:my_events_ics')}?{query}")
+
+
 def _generate_user_token(user):
     """
     Generate a token for ICS feed authentication.
 
-    Uses HMAC-SHA256 of user PK with SECRET_KEY so the token is
-    stable but not guessable.
+    Uses HMAC-SHA256 with SECRET_KEY, so the token is not guessable. It is stable until
+    the member replaces the address, which changes ``calendar_version``.
     """
-    secret = getattr(settings, "SECRET_KEY", "")
+    return _token_with(settings.SECRET_KEY, user)
+
+
+def _token_with(key, user):
+    text = str(user.pk)
+    # Without a number: an address made before the members could replace it still works.
+    if user.calendar_version:
+        text += f":{user.calendar_version}"
     return hmac.new(
-        secret.encode(),
-        str(user.pk).encode(),
+        key.encode(),
+        text.encode(),
         hashlib.sha256,
     ).hexdigest()[:32]
+
+
+def _is_user_token(user, token):
+    """
+    Whether the token was made with SECRET_KEY, or with an earlier value that is still in
+    SECRET_KEY_FALLBACKS: a calendar app keeps its address for years.
+    """
+    keys = [settings.SECRET_KEY, *settings.SECRET_KEY_FALLBACKS]
+    # A list, so all the keys are compared: the time does not say which one was right.
+    return any([
+        hmac.compare_digest(token.encode(), _token_with(key, user).encode()) for key in keys
+    ])
 
 
 class MyEventsICSView(View):
@@ -77,12 +105,12 @@ class MyEventsICSView(View):
 
             User = get_user_model()
             try:
-                user = User.objects.get(pk=uid)
+                # A closed account cannot sign in, so its calendar stops too.
+                user = User.objects.get(pk=uid, is_active=True)
             except (User.DoesNotExist, ValueError):
                 raise Http404
 
-            expected_token = _generate_user_token(user)
-            if not hmac.compare_digest(token, expected_token):
+            if not _is_user_token(user, token):
                 raise Http404
             # The privacy settings of the events are checked against the owner.
             request.user = user

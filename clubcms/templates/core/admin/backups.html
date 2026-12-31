@@ -1,0 +1,117 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n static wagtailadmin_tags %}
+
+{% block extra_css %}
+    {{ block.super }}
+    {{ form.media.css }}
+    <link rel="stylesheet" href="{% static 'css/admin_backups.css' %}">
+{% endblock %}
+
+{% block main_content %}
+<div class="backups w-mt-8">
+
+    {% if form.errors %}
+    <div class="help-block help-critical" role="alert">
+        {% icon name="warning" %}
+        <p><strong>{% trans "The settings were not saved." %}</strong></p>
+        <ul>
+            {% for field in form %}{% for error in field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}</a>: {{ error }}</li>{% endfor %}{% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <section aria-labelledby="backups-state">
+        <h2 id="backups-state">{% trans "How things are" %}</h2>
+        {# admin_backups.js replaces the content while a copy is at work. #}
+        <div id="backups-status" role="status" tabindex="-1"{% if active %} data-active{% endif %}>
+            {% include "core/admin/backups_status.html" %}
+        </div>
+        <div id="backups-start">
+            {% if not active and not is_paused %}
+            <form action="{% url 'backups_start' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="button">{% trans "Make a copy now" %}</button>
+            </form>
+            {% endif %}
+        </div>
+    </section>
+
+    <section aria-labelledby="backups-settings">
+        <h2 id="backups-settings">{% trans "Where and when" %}</h2>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% for field in form.general_fields %}{% formattedfield field error_message_id=field.error_id %}{% endfor %}
+            <fieldset class="backups__cloud">
+                <legend>{% trans "Cloud storage (S3)" %}</legend>
+                <p>{% trans "Many services work like Amazon S3, for example Backblaze B2, Cloudflare R2, Wasabi, Scaleway and Hetzner. Fill in this part only if you use one of them. Everything is encrypted before it leaves the server." %}</p>
+                {% if not backup_settings.recovery_key %}
+                <p>{% blocktrans trimmed %}Before you choose the cloud storage above, <a href="#backups-key">create the recovery key</a>.{% endblocktrans %}</p>
+                {% endif %}
+                {% for field in form.cloud_fields %}{% formattedfield field error_message_id=field.error_id %}{% endfor %}
+            </fieldset>
+            <div class="backups__buttons">
+                <button type="submit" class="button">{% trans "Save" %}</button>
+                <button type="submit" name="test" value="1" class="button button-secondary">{% trans "Save and test the connection" %}</button>
+            </div>
+        </form>
+    </section>
+
+    <section aria-labelledby="backups-key">
+        <h2 id="backups-key" tabindex="-1">{% trans "Recovery key" %}</h2>
+        <p>{% trans "The copies in the cloud are encrypted, and only this key opens them. If the server is lost and you do not have the key, the copies are useless: nobody can open them for you, not even the service." %}</p>
+        {% if backup_settings.new_recovery_key %}
+        <div class="help-block help-warning">
+            {% icon name="warning" %}
+            <p><strong>{% trans "A new key waits for your confirmation." %}</strong>
+            {% trans "It is not in use yet. If you did not write it down, create another one." %}</p>
+            <p><a href="{% url 'backups_confirm_key' %}">{% trans "Confirm that you have it" %}</a></p>
+        </div>
+        {% endif %}
+        {% if key_name %}
+        <p>{% icon name="success" %} {% blocktrans trimmed with day=backup_settings.recovery_key_since|date:"DATE_FORMAT" %}
+            The key <code>{{ key_name }}</code> is in use since {{ day }}. This is only its name, which is also on the page that you printed.
+        {% endblocktrans %}</p>
+        <p>{% trans "If somebody may have seen the key, replace it. The copies already made still need the old key, so keep both until the old copies are gone." %}</p>
+        {% elif not backup_settings.new_recovery_key %}
+        <p>{% trans "There is no key yet. You need it only for the copies in the cloud." %}</p>
+        {% endif %}
+        <form action="{% url 'backups_new_key' %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="button button-secondary">{% if key_name %}{% trans "Replace the recovery key" %}{% else %}{% trans "Create the recovery key" %}{% endif %}</button>
+        </form>
+    </section>
+
+    {% include "core/admin/backups_history.html" %}
+
+    {% if formers %}
+    <section aria-labelledby="backups-former">
+        <h2 id="backups-former">{% trans "Old copies on this server" %}</h2>
+        <p>{% trans "The site made them when it had another address or another database, so it does not delete them by itself. They hold personal data and are not encrypted. Delete them when there are enough new ones." %}</p>
+        <ul class="backups__former">
+            {% for former in formers %}
+            <li>
+                <p>{% include "core/admin/backup_former_item.html" %}</p>
+                {% if former.has_way_back %}
+                <p>{% trans "One of them is the site as it was before the restore, so they stay until the copies start again." %}</p>
+                {% else %}
+                <a href="{% url 'backups_delete_former' former.installation %}" class="button button-small button-secondary">{% trans "Delete these copies" %}</a>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    <section aria-labelledby="backups-restore">
+        <h2 id="backups-restore">{% trans "To bring the site back" %}</h2>
+        <p>{% trans "A restore replaces the whole site, so it is not on this page: the person who runs the server does it with a command, also on a new and empty server. The guide is docs/backups.md, in the code of the site." %}</p>
+        <p><code>python manage.py backups list</code></p>
+    </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    {{ block.super }}
+    <script src="{% static 'js/admin_backups.js' %}" defer></script>
+{% endblock %}

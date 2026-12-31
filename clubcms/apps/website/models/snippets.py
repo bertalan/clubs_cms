@@ -14,6 +14,7 @@ See docs/content-model.md for how pages use them.
 
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _, ngettext
 
 from modelcluster.fields import ParentalKey
@@ -25,6 +26,7 @@ from wagtail.models import Orderable, TranslatableMixin, Locale
 from wagtail.snippets.models import register_snippet
 
 from apps.core.theming.colour import check_typed_colours, typed_colour
+from apps.members.utils import whole_years
 from apps.website.links import LINK_HELP, LinkField
 
 
@@ -52,7 +54,7 @@ class ColorScheme(models.Model):
         max_length=7, default="#F59E0B", verbose_name=_("Secondary colour"),
     )
     accent = models.CharField(
-        max_length=7, default="#8B5CF6", verbose_name=_("Accent colour"),
+        max_length=7, default="#8453ED", verbose_name=_("Accent colour"),
     )
     surface = models.CharField(
         max_length=7, default="#F8FAFC", verbose_name=_("Surface colour"),
@@ -671,7 +673,7 @@ class PressRelease(models.Model):
         verbose_name_plural = _("press releases")
 
     def __str__(self) -> str:
-        return f"{self.title} ({self.date})"
+        return f"{self.title} ({date_format(self.date)})"
 
 
 # ---------------------------------------------------------------------------
@@ -834,10 +836,6 @@ class Product(TranslatableMixin, models.Model):
     )
 
     # Privilege flags
-    grants_vote = models.BooleanField(
-        default=False, verbose_name=_("Grants voting rights"),
-        help_text=_("Listed as a benefit on the membership plans page."),
-    )
     grants_upload = models.BooleanField(
         default=False, verbose_name=_("Grants gallery upload"),
         help_text=_("Members with this product can upload photos to the gallery."),
@@ -869,7 +867,8 @@ class Product(TranslatableMixin, models.Model):
         help_text=_(
             "Days added to the membership expiry when staff approve a request "
             "for this product, counted from the current expiry if still valid, "
-            "otherwise from today."
+            "otherwise from today. 365 means one year, 730 two years, and so on: "
+            "the membership then ends on the same day of the year."
         ),
     )
     available_from = models.DateField(
@@ -903,7 +902,6 @@ class Product(TranslatableMixin, models.Model):
         ),
         MultiFieldPanel(
             [
-                FieldPanel("grants_vote"),
                 FieldPanel("grants_upload"),
                 FieldPanel("grants_events"),
                 FieldPanel("grants_discount"),
@@ -931,13 +929,18 @@ class Product(TranslatableMixin, models.Model):
         return self.name
 
     @property
-    def duration_label(self):
-        """How long the product lasts, to show after the price ("/ year")."""
-        if self.validity_days in (365, 366):
-            return _("year")
+    def validity_label(self):
+        """How long the product lasts, as ``new_expiry()`` counts it."""
+        if years := whole_years(self.validity_days):
+            return ngettext("%(count)d year", "%(count)d years", years) % {"count": years}
         return ngettext(
             "%(count)d day", "%(count)d days", self.validity_days
         ) % {"count": self.validity_days}
+
+    @property
+    def duration_label(self):
+        """The same, to show after the price ("/ year")."""
+        return _("year") if whole_years(self.validity_days) == 1 else self.validity_label
 
     @property
     def is_purchasable(self):

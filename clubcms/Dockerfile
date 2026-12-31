@@ -7,14 +7,18 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# gettext: compilemessages. libpq5: pg_dump. The Python packages bring their own
+# gettext: compilemessages. libpq5: the programs below. The Python packages bring their own
 # libraries.
 RUN apt-get update && apt-get install -y --no-install-recommends gettext libpq5 \
     && rm -rf /var/lib/apt/lists/*
 
-# For the backup before the demo data are loaded again. Same version as the server in
-# the compose files: PostgreSQL 16 cannot load the copies of a newer pg_dump.
-COPY --from=postgres:16-trixie /usr/lib/postgresql/16/bin/pg_dump /usr/local/bin/pg_dump
+# For the copies of the site and the way back. Same version as the server in the
+# compose files: PostgreSQL 16 cannot load the copies of a newer pg_dump.
+COPY --from=postgres:16-trixie \
+    /usr/lib/postgresql/16/bin/pg_dump \
+    /usr/lib/postgresql/16/bin/pg_restore \
+    /usr/lib/postgresql/16/bin/psql \
+    /usr/local/bin/
 
 COPY requirements.txt requirements.lock ./
 RUN pip install --no-cache-dir -r requirements.lock
@@ -37,7 +41,7 @@ FROM base AS prod
 COPY . .
 
 # entrypoint.sh runs the site as this user. It writes only in these folders:
-# uploads, collectstatic and compilemessages.
+# uploads and collectstatic. The compiled translations come from the repository.
 RUN useradd --uid 10001 --create-home app \
     && mkdir -p staticfiles media private_media \
-    && chown -R app:app staticfiles media private_media locale
+    && chown -R app:app staticfiles media private_media

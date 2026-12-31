@@ -19,11 +19,11 @@
         </header>
 
         {# Toggle upcoming / past #}
-        <div class="page-events__toggle" role="tablist" aria-label="{% trans 'Event period' %}">
-            <a href="{% pageurl page %}?show=upcoming{% if search_query %}&q={{ search_query }}{% endif %}" role="tab" class="btn btn-secondary" {% if show == 'upcoming' or not show %}data-active aria-selected="true"{% endif %}>
+        <div class="page-events__toggle" role="navigation" aria-label="{% trans 'Event period' %}">
+            <a href="{% pageurl page %}?show=upcoming{% if search_query %}&q={{ search_query }}{% endif %}" class="btn btn-secondary" {% if show != 'past' %}data-active aria-current="page"{% endif %}>
                 {% trans "Upcoming" %}
             </a>
-            <a href="{% pageurl page %}?show=past{% if search_query %}&q={{ search_query }}{% endif %}" role="tab" class="btn btn-secondary" {% if show == 'past' %}data-active aria-selected="true"{% endif %}>
+            <a href="{% pageurl page %}?show=past{% if search_query %}&q={{ search_query }}{% endif %}" class="btn btn-secondary" {% if show == 'past' %}data-active aria-current="page"{% endif %}>
                 {% trans "Past" %}
             </a>
         </div>
@@ -35,11 +35,11 @@
         <div class="page-events__filters" role="navigation" aria-label="{% trans 'Event filters' %}">
             <ul class="page-events__filter-list">
                 <li class="page-events__filter-item">
-                    <a href="{% pageurl page %}?show={{ show|default:'upcoming' }}" class="page-events__filter-link" {% if not current_category %}data-active{% endif %}>{% trans "All" %}</a>
+                    <a href="{% pageurl page %}?show={{ show|default:'upcoming' }}" class="page-events__filter-link" {% if not current_category %}data-active aria-current="page"{% endif %}>{% trans "All" %}</a>
                 </li>
                 {% for cat in categories %}
                 <li class="page-events__filter-item">
-                    <a href="{% pageurl page %}?show={{ show|default:'upcoming' }}&category={{ cat.slug }}" class="page-events__filter-link" {% if current_category == cat.slug %}data-active{% endif %}>
+                    <a href="{% pageurl page %}?show={{ show|default:'upcoming' }}&category={{ cat.slug }}" class="page-events__filter-link" {% if current_category == cat.slug %}data-active aria-current="page"{% endif %}>
                         {{ cat.name }}
                     </a>
                 </li>
@@ -56,8 +56,8 @@
                 {% if event.cover_image %}
                     {% image event.cover_image fill-800x450 as card_img %}
                     <div class="event-card__image">
-                        <a href="{% pageurl event %}">
-                            <img src="{{ card_img.url }}" alt="{{ event.title }}" loading="lazy" width="{{ card_img.width }}" height="{{ card_img.height }}">
+                        <a href="{% pageurl event %}" aria-hidden="true" tabindex="-1">
+                            <img src="{{ card_img.url }}" alt="" loading="lazy" width="{{ card_img.width }}" height="{{ card_img.height }}">
                         </a>
                         {% if event.is_past %}
                         <span class="event-card__badge" data-variant="past">{% trans "Past" %}</span>
@@ -74,7 +74,7 @@
                         {% endif %}
                         {% if event.start_date %}
                         <span class="event-card__date" itemprop="startDate" content="{{ event.start_date|date:'c' }}">
-                            {{ event.start_date|date:"M j, Y" }}{% if event.end_date and event.end_date != event.start_date %} – {{ event.end_date|date:"M j, Y" }}{% endif %}
+                            {{ event.start_date|date:"DATE_FORMAT" }}{% if event.end_date and event.end_date|date:"Y-m-d" != event.start_date|date:"Y-m-d" %} – {{ event.end_date|date:"DATE_FORMAT" }}{% endif %}
                         </span>
                         {% endif %}
                     </div>

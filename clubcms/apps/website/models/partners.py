@@ -23,6 +23,7 @@ from wagtail.models import Page
 from wagtail.search import index
 
 from apps.core.page_access import visible_pages
+from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks import BODY_BLOCKS
 
 
@@ -31,7 +32,7 @@ from apps.website.blocks import BODY_BLOCKS
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-class PartnerIndexPage(Page):
+class PartnerIndexPage(OnePerLanguageMixin, Page):
     """
     Listing page for all partner organisations.  Supports category filtering
     and pagination of child PartnerPages.
@@ -51,7 +52,6 @@ class PartnerIndexPage(Page):
     )
 
     # --- Wagtail config ---
-    max_count = 1
     subpage_types = ["website.PartnerPage"]
     template = "website/pages/partner_index_page.html"
 

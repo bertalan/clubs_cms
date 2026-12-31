@@ -4,7 +4,7 @@ slug    = "velocity"
 version = "1.0.0"
 author  = "ClubCMS"
 license = "MIT"
-modes = ["light"]
+modes = ["light", "dark"]
 
 [label]
 en = "Velocity"
@@ -12,6 +12,29 @@ en = "Velocity"
 [description]
 en = "Fast and modern, with condensed capital headings and pill buttons"
 it = "Veloce e moderno, con titoli maiuscoli stretti e pulsanti a pillola"
+de = "Schnell und modern, mit schmalen Überschriften in Großbuchstaben und Schaltflächen in Pillenform"
+fr = "Rapide et moderne, titres étroits en majuscules et boutons en forme de pilule"
+es = "Rápido y moderno, con títulos estrechos en mayúsculas y botones en forma de píldora"
+
+[files]
+fonts = [
+  "fonts/inter-latin-ext.woff2",
+  "fonts/inter-latin.woff2",
+  "fonts/rajdhani-400-latin-ext.woff2",
+  "fonts/rajdhani-400-latin.woff2",
+  "fonts/rajdhani-600-latin-ext.woff2",
+  "fonts/rajdhani-600-latin.woff2",
+  "fonts/rajdhani-700-latin-ext.woff2",
+  "fonts/rajdhani-700-latin.woff2",
+]
+preload = [
+  "fonts/inter-latin.woff2",
+  "fonts/rajdhani-700-latin.woff2",
+]
+licenses = [
+  "fonts/OFL-inter.txt",
+  "fonts/OFL-rajdhani.txt",
+]
 
 [tokens]
 font-body        = "'Inter', system-ui, -apple-system, sans-serif"
@@ -64,6 +87,44 @@ error-border    = "#EF4444"
 info-bg         = "#EFF6FF"
 info-fg         = "#1E40AF"
 info-border     = "#3B82F6"
+nav-fg          = "#ABAEB4"
+nav-fg-active   = "{accent}"
+nav-border      = "#F59E0B26"
+footer-fg       = "#B7B9BF"
+footer-muted    = "#9FA2AA"
+footer-link     = "#B7B9BF"
+
+[tokens.dark]
+bg              = "#0F172A"
+surface         = "#1E293B"
+surface-muted   = "{bg}"
+text            = "#F1F5F9"
+text-muted      = "#94A3B8"
+heading         = "{text}"
+border          = "#F59E0B1F"
+brand           = "#0F172A"
+on-brand        = "#FFFFFF"
+action          = "#F59E0B"
+on-action       = "{brand}"
+action-hover    = "#7047C9"
+on-action-hover = "#FFFFFF"
+link            = "#A684FF"
+link-hover      = "#F59E0B"
+accent          = "#F59E0B"
+accent-text     = "#F59E0B"
+focus           = "#A684FF"
+success-bg      = "#113031"
+success-fg      = "#86EFAC"
+success-border  = "#22C55E"
+warning-bg      = "#312B25"
+warning-fg      = "#FCD34D"
+warning-border  = "#F59E0B"
+error-bg        = "#301D2D"
+error-fg        = "#FCA5A5"
+error-border    = "#F87171"
+info-bg         = "#1A2C48"
+info-fg         = "#93C5FD"
+info-border     = "#60A5FA"
 nav-fg          = "#ABAEB4"
 nav-fg-active   = "{accent}"
 nav-border      = "#F59E0B26"

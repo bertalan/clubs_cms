@@ -1,0 +1,37 @@
+{% extends "mfa/base.html" %}
+{% load i18n %}
+
+{% block head_title %}{% trans "Add a passkey" %}{% endblock %}
+
+{% block two_step %}
+<h1>{% trans "Add a passkey" %}</h1>
+<p class="auth-subtitle">
+    {% blocktrans trimmed with address=request.get_host %}
+    When you press the button, the browser asks where to keep it: this device, your phone or a security key. The passkey works only at this address, {{ address }}.
+    {% endblocktrans %}
+</p>
+<form method="post" action="{% url "mfa_add_webauthn" %}">
+    {% csrf_token %}
+    {{ form.credential }}
+    {% if form.errors %}
+    <p class="alert alert-error" role="alert">{% trans "The site did not accept this passkey. Try again, or use another method." %}</p>
+    {% endif %}
+    <div class="form-group">
+        <label for="{{ form.name.auto_id }}">{% trans "Name of the passkey" %}</label>
+        <input type="text" name="name" id="{{ form.name.auto_id }}" value="{{ form.name.value|default:"" }}" maxlength="100" autocomplete="off" aria-describedby="passkey-name-help">
+        <span class="form-help" id="passkey-name-help">{% trans "To recognize it in the list, for example “Phone”." %}</span>
+    </div>
+    {% trans "Add a passkey" as label %}
+    {% include "mfa/includes/passkey_button.html" %}
+</form>
+<p class="auth-switch"><a href="{% url "mfa_index" %}">{% trans "Back" %}</a></p>
+{{ js_data|json_script:"js_data" }}
+{% include "mfa/webauthn/snippets/scripts.html" %}
+<script data-allauth-onload="allauth.webauthn.forms.addForm" type="application/json">{
+    "ids": {
+        "add": "two-step-passkey",
+        "credential": "{{ form.credential.auto_id|escapejs }}",
+        "data": "js_data"
+    }
+}</script>
+{% endblock %}

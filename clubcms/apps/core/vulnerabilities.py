@@ -14,7 +14,6 @@ from dataclasses import dataclass, field
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from time import monotonic
-from urllib.parse import urlsplit
 
 import httpx
 from django.conf import settings
@@ -23,7 +22,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from apps.core.mail import email_superusers
+from apps.core.administrators import email_administrators
 
 logger = logging.getLogger(__name__)
 
@@ -179,7 +178,7 @@ def _store(findings, complete):
 def _tell_the_administrators():
     """One email to each administrator with what nobody has been told yet."""
     new = list(LibraryVulnerability.objects.filter(emailed_at=None))
-    if new and email_superusers(lambda: _email(new)):
+    if new and email_administrators("the libraries", lambda: _email(new)):
         LibraryVulnerability.objects.filter(pk__in=[item.pk for item in new]).update(
             emailed_at=timezone.now()
         )
@@ -205,7 +204,7 @@ def _email(found):
         + f"\n{site}{reverse('wagtailadmin_home')}"
     )
     subject = _("Known vulnerabilities in the libraries of the site")
-    return f"[{urlsplit(site).hostname}] {subject}", "\n\n".join(parts)
+    return subject, "\n\n".join(parts)
 
 
 # -- The service ------------------------------------------------------------------------

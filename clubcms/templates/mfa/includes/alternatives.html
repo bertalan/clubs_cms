@@ -1,0 +1,15 @@
+{% load i18n %}
+{% if reauthentication_alternatives %}
+<h2 class="two-step__heading">{% trans "Another method" %}</h2>
+<ul class="two-step__list">
+    {% for method in reauthentication_alternatives %}
+    <li>
+        <a href="{{ method.url }}">
+            {% if method.id == "reauthenticate" %}{% trans "Use your password" %}
+            {% elif method.id == "mfa_reauthenticate:webauthn" %}{% trans "Use a passkey" %}
+            {% else %}{% trans "Use a code from the app or a recovery code" %}{% endif %}
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}

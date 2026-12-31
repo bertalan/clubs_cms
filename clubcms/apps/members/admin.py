@@ -5,12 +5,23 @@ Registers ClubUser via a Wagtail ModelViewSet with full list/filter/search
 capabilities, accessible from the Wagtail admin sidebar through wagtail_hooks.
 """
 
+import allauth.mfa.admin  # noqa: F401  (registers Authenticator, removed below)
+from allauth.mfa.models import Authenticator
+from django import forms
+from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
+from wagtail.admin.forms import WagtailAdminModelForm
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel, TabbedInterface, ObjectList
 from wagtail.admin.viewsets.model import ModelViewSet
 
+from apps.core.forms_helpers import SaveOwnFieldsMixin
 from apps.members.models import ClubUser, MembershipRequest
-from apps.members.panels import CardActionsPanel, RequestActionsPanel
+from apps.members.panels import (
+    CardActionsPanel,
+    DisplayPanel,
+    RequestActionsPanel,
+    TwoStepPanel,
+)
 
 
 class ClubUserViewSet(ModelViewSet):
@@ -29,8 +40,11 @@ class ClubUserViewSet(ModelViewSet):
     add_to_admin_menu = True
     inspect_view_enabled = True
     # The password is a hash that staff must not read; the code is only of use in
-    # the address of the profile, linked from the directory.
-    inspect_view_fields_exclude = ["password", "profile_code"]
+    # the address of the profile, linked from the directory; the number is only a part
+    # of the address of the calendar; the last one is a note for a job of the worker.
+    inspect_view_fields_exclude = [
+        "password", "profile_code", "calendar_version", "aid_question_due",
+    ]  # fmt: skip
     list_per_page = 30
     exclude_form_fields = []
 
@@ -46,7 +60,6 @@ class ClubUserViewSet(ModelViewSet):
         "is_active",
         "show_in_directory",
         "public_profile",
-        "newsletter",
         "aid_available",
         "digest_frequency",
     ]
@@ -68,17 +81,10 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("display_name"),
         FieldPanel("phone"),
         FieldPanel("mobile"),
-        FieldPanel("birth_date"),
-        FieldPanel("birth_place"),
         FieldPanel("photo"),
         FieldPanel("bio"),
-    ]
-
-    identity_panels = [
-        FieldPanel("fiscal_code"),
-        FieldPanel("document_type"),
-        FieldPanel("document_number"),
-        FieldPanel("document_expiry"),
+        DisplayPanel("adult_declared_on"),
+        TwoStepPanel(heading=_("Two-step verification")),
     ]
 
     address_panels = [
@@ -93,6 +99,8 @@ class ClubUserViewSet(ModelViewSet):
     # expiry and card status: no read-only duplicates of those fields.
     membership_panels = [
         CardActionsPanel(),
+        FieldPanel("delete_on", read_only=True),
+        FieldPanel("delete_email_sent_on", read_only=True),
         FieldPanel("is_active"),
         FieldPanel("products"),
     ]
@@ -101,7 +109,6 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("show_in_directory"),
         FieldPanel("public_profile"),
         FieldPanel("show_real_name_to_members"),
-        FieldPanel("newsletter"),
     ]
 
     notification_panels = [
@@ -120,6 +127,8 @@ class ClubUserViewSet(ModelViewSet):
 
     aid_panels = [
         FieldPanel("aid_available"),
+        DisplayPanel("aid_open_since"),
+        FieldPanel("aid_question_sent_on", read_only=True),
         FieldPanel("aid_radius_km"),
         FieldPanel("aid_location_city"),
         FieldPanel("aid_coordinates"),
@@ -129,7 +138,6 @@ class ClubUserViewSet(ModelViewSet):
     edit_handler = TabbedInterface(
         [
             ObjectList(personal_panels, heading=_("Personal")),
-            ObjectList(identity_panels, heading=_("Identity")),
             ObjectList(address_panels, heading=_("Address")),
             ObjectList(membership_panels, heading=_("Membership")),
             ObjectList(privacy_panels, heading=_("Privacy")),
@@ -140,6 +148,26 @@ class ClubUserViewSet(ModelViewSet):
 
 
 clubuser_viewset = ClubUserViewSet("clubusers")
+
+
+class MembershipRequestForm(SaveOwnFieldsMixin, WagtailAdminModelForm):
+    """
+    Writes only the response, and only if this person changed it: a colleague may decide
+    while the page is open, and the reason of a refusal goes in the same column.
+    """
+
+    #: The response as the page showed it. Wagtail adds it to the page.
+    admin_notes_shown = forms.CharField(widget=forms.HiddenInput, required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["admin_notes_shown"] = self.instance.admin_notes
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("admin_notes") == cleaned.get("admin_notes_shown"):
+            cleaned.pop("admin_notes", None)
+        return cleaned
 
 
 class MembershipRequestViewSet(ModelViewSet):
@@ -179,24 +207,32 @@ class MembershipRequestViewSet(ModelViewSet):
     ]
     ordering = ["-created_at"]
 
-    panels = [
-        RequestActionsPanel(),
-        MultiFieldPanel(
-            [
-                FieldPanel("notes", read_only=True),
-                FieldPanel("admin_notes"),
-            ],
-            heading=_("Notes"),
-        ),
-        MultiFieldPanel(
-            [
-                FieldPanel("created_at", read_only=True),
-                FieldPanel("processed_at", read_only=True),
-                FieldPanel("processed_by", read_only=True),
-            ],
-            heading=_("Processing info"),
-        ),
-    ]
+    edit_handler = ObjectList(
+        [
+            RequestActionsPanel(),
+            MultiFieldPanel(
+                [
+                    FieldPanel("notes", read_only=True),
+                    FieldPanel("admin_notes"),
+                ],
+                heading=_("Notes"),
+            ),
+            MultiFieldPanel(
+                [
+                    FieldPanel("created_at", read_only=True),
+                    FieldPanel("processed_at", read_only=True),
+                    FieldPanel("processed_by", read_only=True),
+                ],
+                heading=_("Processing info"),
+            ),
+        ],
+        base_form_class=MembershipRequestForm,
+    )
 
 
 membership_request_viewset = MembershipRequestViewSet("membership_requests")
+
+
+# allauth lists there the secrets of the accounts. A reset has its own page, which tells
+# the person: see ResetTwoStepView.
+admin.site.unregister(Authenticator)

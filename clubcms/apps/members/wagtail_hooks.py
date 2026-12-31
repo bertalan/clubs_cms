@@ -6,17 +6,24 @@ Registers the ClubUser and MembershipRequest ModelViewSets with the Wagtail admi
 
 from django.http import HttpResponseRedirect
 from django.contrib import messages
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 from wagtail import hooks
 from wagtail.admin.auth import permission_required
+from wagtail.admin.ui.components import Component
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
+from wagtail.log_actions import LogFormatter
+from wagtail.permissions import policy_registry
 
+from apps.members import two_step
 from apps.members.admin import clubuser_viewset, membership_request_viewset
 from apps.members.models import ClubUser, MembershipRequest
+from apps.members.views_admin import ResetTwoStepView
 
 
 @hooks.register("register_admin_viewset")
@@ -44,13 +51,31 @@ def _user_edit_redirect(user_id):
     )
 
 
+def _why_no_period(request, user):
+    """Why "Renew" and "Issue" must add nothing now, or None. The row must be locked."""
+    if waiting := user.request_before_renewal:
+        return waiting.reason_to_decide_first
+    if request.POST.get("shown") != user.card_as_shown:
+        return _(
+            "Nothing was added: the membership changed after you opened the page, for "
+            "example with a double click. Check the expiry date below before you try again."
+        )
+    return None
+
+
 @require_POST
 @permission_required("members.change_clubuser")
+@transaction.atomic
 def issue_card_view(request, user_id):
     """Admin action to issue a membership card."""
-    user = get_object_or_404(ClubUser, pk=user_id)
+    # The lock of ClubUser.ask_for(): no request arrives in the meantime
+    user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
     force_new = request.POST.get("force_new") == "1"
-    
+
+    if reason := _why_no_period(request, user):
+        messages.warning(request, reason)
+        return _user_edit_redirect(user_id)
+
     if user.issue_card(force_new=force_new):
         messages.success(
             request,
@@ -67,14 +92,29 @@ def issue_card_view(request, user_id):
 
 @require_POST
 @permission_required("members.change_clubuser")
+@transaction.atomic
 def renew_card_view(request, user_id):
     """Admin action to renew a membership card."""
-    user = get_object_or_404(ClubUser, pk=user_id)
-    
+    user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
+
+    if user.card_status == "terminated":
+        # A later expiry date alone would not make the member valid.
+        closed, advice = (
+            _("This card is permanently terminated."),
+            _("To restore membership, issue a new card."),
+        )
+        messages.error(request, f"{closed} {advice}")
+        return _user_edit_redirect(user_id)
+
+    if reason := _why_no_period(request, user):
+        messages.warning(request, reason)
+        return _user_edit_redirect(user_id)
+
     if user.renew_card():
         messages.success(
             request,
-            _("Card renewed until %(expiry)s") % {"expiry": user.membership_expiry}
+            _("Card renewed until %(expiry)s")
+            % {"expiry": date_format(user.membership_expiry)}
         )
     else:
         messages.error(
@@ -244,4 +284,82 @@ def register_card_action_urls():
             reject_request_view,
             name="members_reject_request"
         ),
+        path(
+            "members/reset-two-step/<int:user_id>/",
+            ResetTwoStepView.as_view(),
+            name="members_reset_two_step"
+        ),
     ]
+
+
+# ---------------------------------------------------------------------------
+# Two-step verification
+# ---------------------------------------------------------------------------
+
+
+class TwoStepSoonPanel(Component):
+    """Before the day in STAFF_TWO_STEP, for who still has to set it up."""
+
+    template_name = "admin/members/two_step_soon.html"
+    order = 30
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        missing = (
+            two_step.may_be_required(user)
+            and not two_step.is_required(user)
+            and not two_step.is_on(user)
+        )
+        return {"day": two_step.required_from() if missing else None}
+
+
+@hooks.register("construct_homepage_panels")
+def add_two_step_soon(request, panels):
+    panels.append(TwoStepSoonPanel())
+
+
+# ---------------------------------------------------------------------------
+# Former members
+# ---------------------------------------------------------------------------
+
+
+class FormerMembersPanel(Component):
+    """Who is about to be deleted, and when, for who manages the members."""
+
+    template_name = "admin/members/former_members.html"
+    order = 55
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        policy = policy_registry.get_by_type(ClubUser)
+        if not policy.user_has_any_permission(user, ["view", "change", "delete"]):
+            return {}
+        return {
+            "former_members": [
+                {
+                    "pk": member.pk,
+                    "name": member.get_visible_name(viewer=user),
+                    "day": member.delete_on,
+                    "never_a_member": not (member.membership_expiry or member.card_number),
+                    "was_told": bool(member.delete_email_sent_on),
+                }
+                for member in ClubUser.objects.filter(delete_on__isnull=False).order_by(
+                    "delete_on", "last_name", "first_name"
+                )
+            ]
+        }
+
+
+@hooks.register("construct_homepage_panels")
+def add_former_members(request, panels):
+    panels.append(FormerMembersPanel())
+
+
+@hooks.register("register_log_actions")
+def register_two_step_log(actions):
+    @actions.register_action(two_step.RESET_ACTION)
+    class ResetTwoStepFormatter(LogFormatter):
+        label = _("Reset two-step verification")
+
+        def format_message(self, log_entry):
+            return _("Two-step verification reset")

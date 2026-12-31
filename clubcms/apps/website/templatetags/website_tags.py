@@ -13,6 +13,7 @@ from django.utils.translation import get_language, gettext
 from wagtail.models import Page, Site
 
 from apps.core.page_access import visible_pages
+from apps.website.functions import switched_off_pages
 
 register = template.Library()
 
@@ -72,6 +73,41 @@ def _resolve_link(url, request):
 def link_href(context, url):
     """The address of a link written by hand (see links.py), in the current language."""
     return _resolve_link(url, context.get("request"))[0]
+
+
+@register.simple_tag(takes_context=True)
+def open_items(context, items):
+    """
+    The items of a menu, without the links to a function that the club has switched off.
+
+    The ones below an item of the main menu are in its ``open_children``.
+    """
+    request = context.get("request")
+    off = switched_off_pages(request)
+    pages = Page.objects.exact_type(*off) if off else []
+    closed_paths = tuple(urlsplit(page.url).path for page in pages if page.url)
+
+    def is_open(item):
+        if item.link_page:
+            return item.link_page.specific_class not in off
+        address, is_this_site = _resolve_link(item.link_url, request)
+        return not is_this_site or not urlsplit(address).path.startswith(closed_paths)
+
+    shown = []
+    for item in items:
+        children = item.children.all() if hasattr(item, "children") else []
+        item.open_children = [child for child in children if is_open(child)]
+        if item.open_children or is_open(item):
+            shown.append(item)
+    return shown
+
+
+@register.simple_tag(takes_context=True)
+def open_page(context, page):
+    """The page that a button leads to, or nothing if its function is switched off."""
+    if page and page.specific_class in switched_off_pages(context.get("request")):
+        return None
+    return page
 
 
 @register.simple_tag(takes_context=True)
@@ -226,25 +262,30 @@ def partner_index_url():
 
 @register.simple_tag
 def events_index_url():
-    """Return the URL of the EventsPage, or '#' if not found."""
+    """Return the URL of the EventsPage in the active language, or "" if not found."""
+    from wagtail.models import Locale
+
     from apps.website.models import EventsPage
 
-    page = EventsPage.objects.live().first()
-    if page:
-        return page.localized.url
-    return "#"
+    # Not page.localized: pages made by code can have nothing in common.
+    pages = EventsPage.objects.live()
+    page = pages.filter(locale=Locale.get_active()).first() or pages.first()
+    return page.url if page else ""
 
 
 @register.simple_tag
 def events_area_url(route_name, *args):
-    """Return the URL for an EventsAreaPage routable sub-page."""
-    from apps.website.models.pages import EventsAreaPage
+    """Return the URL for an EventsAreaPage sub-page, empty if the site has no such page."""
+    from apps.events.utils import events_area_url
 
-    page = EventsAreaPage.objects.live().first()
-    if not page:
-        return "#"
-    str_args = [str(a) for a in args] if args else None
-    return page.url + page.reverse_subpage(route_name, args=str_args)
+    return events_area_url(route_name, args, default="")
+
+
+@register.filter
+def in_fours(iban):
+    """An IBAN as people read it, in groups of four, however it was written."""
+    compact = "".join(str(iban).split())
+    return " ".join(compact[i : i + 4] for i in range(0, len(compact), 4))
 
 
 @register.filter

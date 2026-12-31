@@ -1,0 +1,13 @@
+{% load i18n on_click_tags %}
+{# The box of the map for geocoder-widget.js, with the texts of the widget. #}
+<template id="geocoder-map"
+          data-msg-placeholder="{% trans 'Search address…' %}"
+          data-msg-address="{% trans 'Search address' %}"
+          data-msg-search="{% trans 'Search' %}"
+          data-msg-position="{% trans 'Use my position' %}"
+          data-msg-places="{% trans 'Location suggestions' %}"
+          data-msg-latitude="{% trans 'Latitude' %}"
+          data-msg-longitude="{% trans 'Longitude' %}"
+          data-msg-manual="{% trans 'Enter coordinates manually' %}"
+          data-msg-hide="{% trans 'Hide manual coordinates' %}"
+          data-msg-town="{% trans 'Town not found. Write it in the City field.' %}">{% map_on_click %}</template>

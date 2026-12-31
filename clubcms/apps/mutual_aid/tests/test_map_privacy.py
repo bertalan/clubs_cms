@@ -12,15 +12,14 @@ import pytest
 from django.contrib.auth import get_user_model
 from wagtail.models import Page, Site
 
-from apps.factories import FederatedClubFactory
-from apps.mutual_aid.models import AidPrivacySettings, FederatedHelper, MutualAidPage
+from apps.mutual_aid.models import AidPrivacySettings, MutualAidPage
 from apps.website.templatetags.website_tags import visible_name
 
 User = get_user_model()
 
 
 @pytest.fixture
-def aid_page(db):
+def aid_page(all_functions_on):
     root = Page.objects.filter(depth=1).first() or Page.add_root(title="Root")
     home = Page.objects.filter(depth=2).first()
     if not home:
@@ -132,42 +131,13 @@ def test_search_still_finds_a_helper_near_the_start(client, aid_page):
         assert helper.pk not in [h.get("pk") for h in response.context["all_helpers"]]
 
 
-def test_shared_position_gives_the_exact_distance_to_active_members_only(client, aid_page):
+def test_shared_position_gives_the_exact_distance(client, aid_page):
     helper = _helper("exact", HOME, exact=True)
     client.force_login(_member("viewer"))
     before = _found(client, aid_page, helper)
     assert before[0] == [(0, 0.0)]
     _move(helper, SAME_AREA)
     assert _found(client, aid_page, helper) != before
-
-    # Users who are not active members cannot see the map either.
-    client.force_login(User.objects.create_user(username="guest", password="x"))
-    before = _found(client, aid_page, helper)
-    _move(helper, HOME)
-    assert _found(client, aid_page, helper) == before
-
-
-def test_partner_helper_position_is_coarse_for_inactive_users(client, aid_page):
-    aid_page.enable_federation = True
-    aid_page.save()
-    helper = FederatedHelper.objects.create(
-        source_club=FederatedClubFactory(), external_id="h1", display_name="Partner rider",
-        city="Bergamo", latitude=45.6612, longitude=9.6534,
-    )
-
-    def distances():
-        return [
-            [h["distance_km"] for h in client.get(
-                aid_page.url, {"lat": lat, "lng": lng, "radius": 10}
-            ).context["all_helpers"]]
-            for lat, lng in STARTS
-        ]
-
-    client.force_login(User.objects.create_user(username="guest", password="x"))
-    before = distances()
-    assert any(before)
-    FederatedHelper.objects.filter(pk=helper.pk).update(latitude=45.7421, longitude=9.7411)
-    assert distances() == before
 
 
 def test_helpers_api_ignores_a_position_that_is_not_shared(client, aid_page):

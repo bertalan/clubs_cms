@@ -34,7 +34,7 @@
                         {% blocktrans with name=upload.uploaded_by|visible_name:request.user %}Uploaded by: {{ name }}{% endblocktrans %}
                     </p>
                     <p class="moderation-card__meta">
-                        {% blocktrans with date=upload.uploaded_at|date:"F j, Y H:i" %}Date: {{ date }}{% endblocktrans %}
+                        {% blocktrans with date=upload.uploaded_at|date:"DATETIME_FORMAT" %}Date: {{ date }}{% endblocktrans %}
                     </p>
 
                     {% with position=upload|position_for:request.user %}{% if position %}

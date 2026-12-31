@@ -6,15 +6,17 @@ the rules between them.
 
 ## Page types
 
-"One" means that the class sets `max_count = 1`. Wagtail counts the pages of every
-language, so the "Add child page" menu offers these types only while no copy exists.
-Create the copy in another language with the "Translate this page" action.
+"One" means one in each language: "Add child page" offers the type only while the home page
+of that language does not have it. The rule is `OnePerLanguageMixin`, in
+[`core/sections.py`](../clubcms/apps/core/sections.py). The copy in another language comes
+from the "Translate this page" action. A section added by hand in a second language becomes
+the translation of the first one, so the language menu connects the two.
 
 ### Sections with child pages
 
 | Section | How many | Child pages | Defined in |
 |---|---|---|---|
-| `HomePage` | one, below the root | declares none | `website` |
+| `HomePage` | one, below the root | the sections | `website` |
 | `AboutPage` | one | `BoardPage` | `website` |
 | `NewsIndexPage` | one | `NewsPage` | `website` |
 | `EventsPage` | one | `EventDetailPage` | `website` |
@@ -22,21 +24,22 @@ Create the copy in another language with the "Translate this page" action.
 | `PlaceIndexPage` | one | `PlacePage`, `RoutePage` | `places` |
 | `ContributionsPage` | one | `ContributionPage` | `core` |
 
-`HomePage` lists no child types, so the admin does not offer "Add child page" on it.
-The demo loader (`load_demo`) places all the sections below the home page.
+`HomePage` accepts every page type that has it among its parents: these sections and the ones
+below. The demo loader (`load_demo`) creates them all.
 
 ### Sections without child pages
 
 | Section | How many | Defined in |
 |---|---|---|
-| `GalleryPage`, `ContactPage`, `PrivacyPage`, `TransparencyPage`, `PressPage` | one of each | `website` |
+| `GalleryPage`, `ContactPage`, `PrivacyPage`, `PressPage` | one of each | `website` |
 | `MembershipPlansPage`, `EventsAreaPage` | one of each | `website` |
+| `TransparencyPage` | no limit | `website` |
 | `NewsletterPage` (only below `HomePage`) | one | `website` |
 | `MembersAreaPage` | one | `members` |
 | `FederationInfoPage` | one | `federation` |
 | `SearchPage` | one | `core` |
 | `NotificationsPage` (only below `HomePage`) | one | `notifications` |
-| `MutualAidPage` | no limit | `mutual_aid` |
+| `MutualAidPage` | one | `mutual_aid` |
 
 `EventsAreaPage`, `EventDetailPage`, `GalleryPage`, `NewsletterPage`, `MembersAreaPage`,
 `FederationInfoPage`, `NotificationsPage`, `MutualAidPage` and `ContributionsPage` have
@@ -83,7 +86,7 @@ migration and style it in `base.css` and in the six themes.
 |---|---|
 | `website` | `ColorScheme`, `Navbar`, `Footer`, `FAQ`, `Testimonial`, `NewsCategory`, `EventCategory`, `PhotoTag`, `PartnerCategory`, `PressRelease`, `BrandAsset`, `AidSkill`, `Product` |
 | `federation` | `FederatedClub`, `ExternalEvent` |
-| `mutual_aid` | `AidRequest`, `FederatedAidAccess`, `FederatedAidAccessRequest` |
+| `mutual_aid` | `AidRequest` |
 | `places` | `PlaceTag` |
 
 - `Product` is a membership type. It sets the price, how long the membership lasts and

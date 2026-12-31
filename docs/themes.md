@@ -5,7 +5,7 @@ A theme is a folder in [`clubcms/themes/`](../clubcms/themes/) with a manifest,
 of the page.
 
 Six themes come with the project: `velocity`, `heritage`, `terra`, `zen`, `clubs` and
-`tricolore`. Choose one in the admin, under Settings > Site Settings > Theme.
+`tricolore`. Choose one in the admin, under Settings > Themes.
 
 ## What works today
 
@@ -17,6 +17,45 @@ The other values wait for the common stylesheet, which is in the
 [planned work](BACKLOG.md). You can write and check a new theme now, but a site cannot
 use it until then: it would get the fallback theme.
 
+## The page of the themes
+
+Settings > Themes shows a card for each theme: a small picture in its colours, the author,
+light or dark, the texts that are hard to read, and its state. From there you can:
+
+- choose the theme of each site, among those that are on
+- turn a theme on or off. The theme of a site cannot go off: choose another one first
+- try a theme, also one that is off. Only you see it, in that browser, until you press
+  "Stop the trial" in the bar at the bottom of the pages or log out. The trial works on the
+  site with the same address as the admin
+
+The page needs the permission "Can manage the themes". Superusers have it, and a group can
+get it under Settings > Groups. People who can change the site settings can still choose
+the theme there, among those that are on.
+
+On and off are about what can be chosen. They never change the look of a site that already
+has the theme. On a [demo site](operations.md#demo-site) the menu for visitors offers the
+themes that are on.
+
+## From the folders to the database
+
+The folders hold the files. The `Theme` table says which themes exist and which are on,
+and it has a copy of each manifest. The pages read only the table, so a change reaches
+every process at the next request, without a restart.
+
+`migrate` copies the manifests from the folders to the table. To do it by hand, after a
+change to a folder:
+
+```bash
+python manage.py sync_themes            # only shows what would change
+python manage.py sync_themes --apply
+```
+
+- On a new site every theme is on. A theme added later arrives off.
+- A row is never deleted. When a missing folder comes back, its theme is as it was.
+- If no theme is found at all, the table stays as it is.
+- The command ends with an error if a site uses a theme that cannot be used, and names the
+  site.
+
 ## Write a theme
 
 1. Copy the [starter manifest](../clubcms/apps/core/theming/starter/theme.toml) to
@@ -25,7 +64,7 @@ use it until then: it would get the fallback theme.
    [manifest reference](../clubcms/themes/README.md) lists every name.
 3. Add a `README.md` with the author, the licence and the idea behind the look.
 4. From the `clubcms/` folder, run `python manage.py check_theme <slug>`.
-5. Restart the site. Each process reads the themes once, when it needs them first.
+5. Run `python manage.py sync_themes --apply`, then turn the theme on in the admin.
 
 Keep the values that repeat in one place. `link = "{brand}"` follows the brand colour when
 somebody changes it.
@@ -71,7 +110,46 @@ accent = "accent"
 The site then chooses the text on brand and action again, and makes the other texts
 lighter or darker if they need it to stay readable. The body text of the club stays as it
 is. Today this applies to the browser bar and the installed app. The pages will follow
-with the common stylesheet.
+with the common stylesheet: until then they use the colours of the club as they are.
+
+If those colours leave a text under 4.5:1, or the focus outline under 3:1, the admin names
+it and saves all the same. The warning appears after saving the site settings or a colour
+scheme, and it stays on the page of the themes. The calculation is in
+[`readability.py`](../clubcms/apps/core/theming/readability.py) and follows the manifest,
+so a colour that only the old stylesheet has is not checked.
+
+## Light, dark and automatic
+
+In the site settings a club chooses the light version, the dark one or "Automatic". With
+"Automatic" the phone or the computer of each visitor decides, without a script.
+
+A colour scheme is made for one version: its "Dark mode" says which one. With a scheme,
+"Light" and "Dark" follow it, and the settings say so after saving if they differ. With
+"Automatic" each scheme colours its own version, and a version without a scheme keeps the
+colours of the theme.
+
+In the old stylesheets a dark rule starts with `.dark-mode`, and a rule for the light version
+only with `html:not(.dark-mode)`. Write each rule once, and never write
+`prefers-color-scheme`: a club that chooses the light version would get a dark piece. From
+`css/base.css` the site makes `css/base.auto.css`, where the same rules ask the device, and
+does the same for the stylesheet of each theme. The code is in
+[`automatic.py`](../clubcms/apps/core/theming/automatic.py). `collectstatic` writes these
+files with the others.
+
+That code cannot rewrite every shape of a dark rule. Write `.dark-mode .card { }`, one
+selector for each rule or a list with commas, and keep `.dark-mode`:
+
+- out of a block with other rules inside: not `.dark-mode { .card { } }`
+- out of parentheses: not `:is(.dark-mode .card, .box)` but `.dark-mode .card, .box`. Only
+  `html:not(.dark-mode)`, at the start of the selector, is right
+- out of `@scope` and `@supports`, and never as an attribute: not `[class~="dark-mode"]`
+
+With another shape `python manage.py check` and `collectstatic` give the warning
+`core.W005` with the selector, and go on. A site with that theme works, but "Automatic" is
+then the light version for everybody. Correct the rule, run `collectstatic` and restart.
+
+The membership card, the emails and the installed app are the same for every visitor. With
+"Automatic" the card and the app use the colours of the light version.
 
 ## The stylesheet of a theme
 
@@ -88,18 +166,43 @@ theme can have one `theme.css`, listed in `[files]`:
 These rules keep the themes tidy. They do not make the stylesheet of a stranger safe:
 install only themes that you trust.
 
+## Fonts
+
+The site serves the fonts itself. They are `.woff2` files in the folder of the theme, each
+with its licence, and the `[files]` section of the manifest lists both:
+
+```toml
+[files]
+fonts = ["fonts/montserrat-latin.woff2"]
+preload = ["fonts/montserrat-latin.woff2"]
+licenses = ["fonts/OFL-montserrat.txt"]
+```
+
+- Take only the weights and the characters that the theme uses.
+- `preload` is for the fonts of the first screen. The browser asks for them before it
+  reads the stylesheet.
+- In `@font-face` write `font-display: swap`, and give the family a system font as
+  fallback.
+- `collectstatic` copies the folder of the theme to `/static/themes/<slug>/`. The old
+  stylesheets reach a font with `../../../themes/<slug>/fonts/`.
+
+[THIRD-PARTY.md](../clubcms/THIRD-PARTY.md) has the version, the source and the licence of
+the fonts of the project. Add yours there.
+
 ## When a theme cannot be used
 
 If the folder is missing or the manifest has an error, the theme is left out and the rest
 of the site keeps working:
 
 - The pages use the theme in the `FALLBACK_THEME` setting, `velocity`.
-- The admin home shows a notice to the people who can change the site settings.
+- The admin home shows a notice to the people who can change the site settings, and the
+  page of the themes says what is wrong.
 - The log has an error with the name of the theme.
 - `python manage.py check` gives the warning `core.W003` with the errors of the manifest.
 
-The choice in the site settings does not change. The theme comes back when its folder is
-in order and the site restarts.
+The choice in the site settings does not change, also when somebody saves the other
+settings. The theme comes back when its folder is in order and `migrate` or
+`sync_themes --apply` has run.
 
 ## Use the colours in Python
 

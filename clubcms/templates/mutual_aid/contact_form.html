@@ -6,15 +6,10 @@
 {% block title %}{% trans "Request Help" %} — {{ helper.get_visible_name }} | {% trans "Mutual Aid" %}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "Request Help" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
 <div class="helper-detail">
-    <nav class="breadcrumb" aria-label="{% trans 'Breadcrumb' %}">
-        <a href="{% routablepageurl page 'map_view' %}">{% trans "Mutual Aid" %}</a>
-        &rsaquo;
-        <a href="{% routablepageurl page 'helper_detail' helper.pk %}">{{ helper.get_visible_name }}</a>
-        &rsaquo;
-        <span>{% trans "Request Help" %}</span>
-    </nav>
+    {% include "includes/form_errors.html" %}
 
     {# Emergency banner #}
     <div class="helper-detail__emergency" role="alert">
@@ -35,7 +30,7 @@
     {# Helper summary card #}
     <div class="helper-detail__profile">
         <div class="helper-detail__header">
-            {% if helper.photo %}
+            {% if privacy.show_photo_on_aid and helper.photo %}
                 {% image helper.photo fill-80x80 as photo_img %}
                 <img src="{{ photo_img.url }}" alt="{{ helper.get_visible_name }}" class="helper-detail__avatar">
             {% endif %}
@@ -63,14 +58,6 @@
     {# Contact form #}
     <div class="helper-detail__info-section">
         <h3>{% trans "Your details" %}</h3>
-
-        {% if form.non_field_errors %}
-        <div class="alert alert-error" role="alert">
-            {% for error in form.non_field_errors %}
-            <p>{{ error }}</p>
-            {% endfor %}
-        </div>
-        {% endif %}
 
         <form method="post" novalidate>
             {% csrf_token %}

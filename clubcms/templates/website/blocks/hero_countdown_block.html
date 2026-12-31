@@ -43,7 +43,7 @@
 
             {% if event.start_date %}
             <p>
-                <time datetime="{{ event.start_date|date:'c' }}">{{ event.start_date|date:"F j, Y - g:i A" }}</time>
+                <time datetime="{{ event.start_date|date:'c' }}">{{ event.start_date|date:"DATETIME_FORMAT" }}</time>
             </p>
             {% endif %}
 

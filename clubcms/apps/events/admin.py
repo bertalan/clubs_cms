@@ -187,8 +187,6 @@ class EventRegistrationViewSet(ModelViewSet):
         FieldPanel("passenger_last_name"),
         FieldPanel("passenger_email"),
         FieldPanel("passenger_phone"),
-        FieldPanel("passenger_fiscal_code"),
-        FieldPanel("passenger_birth_date"),
         FieldPanel("passenger_emergency_contact"),
     ]
 

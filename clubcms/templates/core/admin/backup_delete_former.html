@@ -1,0 +1,34 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n static wagtailadmin_tags %}
+
+{% block extra_css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin_backups.css' %}">
+{% endblock %}
+
+{% block main_content %}
+<div class="backups w-mt-8">
+
+    <div class="help-block help-warning">
+        {% icon name="warning" %}
+        <p><strong>{% trans "Nobody can bring these copies back." %}</strong>
+        {% trans "They go away from the disk of this server. The copies that the site makes now stay, and so do the ones in the cloud." %}</p>
+        {% if not has_good_copy %}
+        <p><strong>{% trans "The site has no good copy with its present address yet. Make one first, or keep these." %}</strong></p>
+        {% endif %}
+    </div>
+
+    <h2>{% trans "What will be deleted" %}</h2>
+    <p>{% include "core/admin/backup_former_item.html" %}</p>
+    <p>{% trans "If another site on this server uses the same folder, these can be its copies. In that case do not delete them." %}</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="backups__buttons">
+            <button type="submit" class="button serious">{% trans "Delete these copies" %}</button>
+            <a href="{% url 'backups' %}" class="button button-secondary">{% trans "Back to the backups" %}</a>
+        </div>
+    </form>
+
+</div>
+{% endblock %}

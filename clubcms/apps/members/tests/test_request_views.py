@@ -8,6 +8,7 @@ Tests for membership request tracking views:
 from datetime import date, timedelta
 
 import pytest
+from bs4 import BeautifulSoup
 from django.contrib.auth import get_user_model
 from django.test import Client
 from django.utils import timezone
@@ -107,6 +108,19 @@ class TestRequestDetailView:
         assert steps[1]["done"] is False  # Under Review
         assert steps[2]["done"] is False  # Decision
 
+    def test_a_new_request_is_under_review_and_not_at_the_decision(self, client):
+        client.force_login(self.user)
+        soup = BeautifulSoup(client.get(self._url(self.req_pending.pk)).content, "html.parser")
+
+        [current] = soup.select("[aria-current=step]")
+        assert soup.select(".request-stepper__step--current") == [current]
+        assert "Under Review" in current.get_text()
+
+    def test_a_request_with_an_answer_has_no_current_step(self, client):
+        client.force_login(self.user)
+        for request in (self.req_approved, self.req_rejected, self.req_cancelled):
+            assert 'aria-current="step"' not in client.get(self._url(request.pk)).text
+
     def test_approved_stepper_all_done(self, client):
         client.force_login(self.user)
         resp = client.get(self._url(self.req_approved.pk))
@@ -204,15 +218,42 @@ class TestCancelRequestView:
         self.req_pending.refresh_from_db()
         assert self.req_pending.status == "cancelled"
 
-    def test_post_non_pending_returns_404(self, client):
+    @pytest.mark.parametrize("status", ["approved", "rejected", "cancelled"])
+    def test_who_cancels_too_late_reads_why(self, client, status):
+        type(self.req_approved).objects.filter(pk=self.req_approved.pk).update(status=status)
         client.force_login(self.user)
-        resp = client.post(self._url(self.req_approved.pk))
-        assert resp.status_code == 404
+        resp = client.post(self._url(self.req_approved.pk), follow=True)
+        assert "This request has already been processed." in resp.text
+        self.req_approved.refresh_from_db()
+        assert self.req_approved.status == status
 
     def test_non_owner_returns_404(self, client):
         client.force_login(self.other_user)
-        resp = client.post(self._url(self.req_pending.pk))
-        assert resp.status_code == 404
+        for membership_req in (self.req_pending, self.req_approved):
+            resp = client.post(self._url(membership_req.pk))
+            assert resp.status_code == 404
+
+    def test_an_approval_that_comes_first_stays(self, client, monkeypatch):
+        """The page has read the request as pending when staff approve it."""
+        from apps.members.models import MembershipRequest
+
+        lock = MembershipRequest._lock_if_pending
+
+        def approved_meanwhile(membership_req):
+            monkeypatch.setattr(MembershipRequest, "_lock_if_pending", lock)
+            assert MembershipRequest.objects.get(pk=membership_req.pk).approve()
+            return lock(membership_req)
+
+        monkeypatch.setattr(MembershipRequest, "_lock_if_pending", approved_meanwhile)
+        client.force_login(self.user)
+
+        resp = client.post(self._url(self.req_pending.pk), follow=True)
+
+        self.req_pending.refresh_from_db()
+        assert self.req_pending.status == "approved"
+        assert self.req_pending.processed_at
+        said = [str(message) for message in resp.context["messages"]]
+        assert said == ["This request has already been processed."]
 
     def test_nonexistent_pk_returns_404(self, client):
         client.force_login(self.user)

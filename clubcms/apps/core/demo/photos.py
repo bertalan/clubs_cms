@@ -6,9 +6,13 @@ demo with the credits is written from it, so an author is named in one place onl
 """
 
 import csv
+from collections import defaultdict
+from functools import cache
 from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from django.utils.translation import get_language
 
 FOLDER = Path(__file__).parent / "photos"
 
@@ -21,6 +25,37 @@ def read_credits() -> dict[str, dict[str, str]]:
     """The lines of credits.csv, by the key of the photo."""
     with open(FOLDER / "credits.csv", encoding="utf-8", newline="") as file:
         return {Path(row["file"]).stem: row for row in csv.DictReader(file)}
+
+
+@cache
+def _versions() -> dict[str, dict[str, str]]:
+    """
+    From each description of a photo, name of an album and text of the footer, in any
+    language of the data, to all its versions by language.
+    """
+    from apps.core.demo import data_en, data_it  # they import this module
+
+    texts = defaultdict(dict)
+    for language, data in (("en", data_en.DATA), ("it", data_it.DATA)):
+        for image in data["images"]:
+            texts[image["key"]][language] = image["description"]
+        for album in data["gallery_albums"]:
+            texts[tuple(album["photos"])][language] = album["name"]
+        for key in ("footer_description", "copyright_text"):
+            texts[key][language] = data["site_settings"][key]
+    return {text: versions for versions in texts.values() for text in versions.values()}
+
+
+def in_current_language(text: str) -> str:
+    """
+    The version of ``text`` for the page that shows it.
+
+    All the languages of a site share a photo, an album and the footer, so on the site each
+    has one text only. In English when the data has no version for the page, and unchanged if
+    somebody wrote it.
+    """
+    versions = _versions().get(text)
+    return versions.get(get_language(), versions["en"]) if versions else text
 
 
 def credits_body(images: list[dict], words: dict[str, str]) -> list[dict]:

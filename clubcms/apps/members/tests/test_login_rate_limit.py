@@ -257,6 +257,7 @@ def test_signup_and_confirmation_still_work(client, member_login, mailoutbox):
             "password2": PASSWORD,
             "first_name": "Grace",
             "last_name": "Bianchi",
+            "is_adult": "on",
         },
         **visitor,
     )

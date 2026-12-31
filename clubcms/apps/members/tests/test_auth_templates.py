@@ -153,7 +153,7 @@ class TestMembershipPlansPage:
         from apps.website.models.snippets import Product
         product = Product.objects.create(
             name="Premium", slug="premium", price=50,
-            is_active=True, grants_vote=True, grants_events=True,
+            is_active=True, grants_events=True,
         )
         user = User.objects.create_user(
             username="memberuser", password="testpass123!"

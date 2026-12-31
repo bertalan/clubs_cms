@@ -83,6 +83,10 @@ IMAGES = [
     {"key": "member_alessandro", "description": "Disegno di una persona con un casco arancione, occhiali da moto e una sciarpa scura sul viso"},
     {"key": "member_chiara", "description": "Disegno di una persona con un casco integrale blu a striscia gialla"},
     {"key": "member_roberto", "description": "Disegno di una persona con un casco verde scuro, occhiali da moto e una sciarpa chiara sul viso"},
+    {"key": "board_francesca", "description": "Disegno di una persona con un casco rosso scuro e le lettere FM"},
+    {"key": "board_luca", "description": "Disegno di una persona con un casco verde e le lettere LB"},
+    {"key": "board_davide", "description": "Disegno di una persona con un casco viola e le lettere DM"},
+    {"key": "board_elena", "description": "Disegno di una persona con un casco marrone e le lettere ER"},
 ]
 
 # The words of the page with the credits. Authors and licences are in photos/credits.csv
@@ -179,9 +183,9 @@ DATA = {
     # PRODUCTS
     # ==================================================================
     "products": [
-        {"name": "Tessera Socio Ordinario",    "slug": "socio-ordinario",    "translation_key": "standard",  "description": "Tessera associativa annuale con diritto di voto e partecipazione eventi.",          "price": "50.00",  "grants_vote": True,  "grants_events": True,  "grants_upload": True,  "grants_discount": False, "discount_percent": 0,  "sort_order": 1},
-        {"name": "Tessera Socio Sostenitore",  "slug": "socio-sostenitore",  "translation_key": "supporter", "description": "Tessera sostenitore con sconto eventi e accesso gallery.",                         "price": "30.00",  "grants_vote": False, "grants_events": True,  "grants_upload": False, "grants_discount": True,  "discount_percent": 10, "sort_order": 2},
-        {"name": "Tessera Socio Premium",      "slug": "socio-premium",      "translation_key": "premium",   "description": "Tessera premium con tutti i privilegi e 20% sconto eventi.",                       "price": "100.00", "grants_vote": True,  "grants_events": True,  "grants_upload": True,  "grants_discount": True,  "discount_percent": 20, "sort_order": 3},
+        {"name": "Tessera Socio Ordinario",    "slug": "socio-ordinario",    "translation_key": "standard",  "description": "Tessera associativa annuale con partecipazione eventi e accesso gallery.",          "price": "50.00","grants_events": True,  "grants_upload": True,  "grants_discount": False, "discount_percent": 0,  "sort_order": 1},
+        {"name": "Tessera Socio Sostenitore",  "slug": "socio-sostenitore",  "translation_key": "supporter", "description": "Tessera sostenitore con sconto eventi e accesso gallery.",                         "price": "30.00","grants_events": True,  "grants_upload": False, "grants_discount": True,  "discount_percent": 10, "sort_order": 2},
+        {"name": "Tessera Socio Premium",      "slug": "socio-premium",      "translation_key": "premium",   "description": "Tessera premium con tutti i privilegi e 20% sconto eventi.",                       "price": "100.00","grants_events": True,  "grants_upload": True,  "grants_discount": True,  "discount_percent": 20, "sort_order": 3},
     ],
 
     # ==================================================================
@@ -197,8 +201,8 @@ DATA = {
     # FAQs
     # ==================================================================
     "faqs": [
-        {"question": "Come posso iscrivermi al Moto Club?", "answer": "<p>Puoi iscriverti compilando il modulo di registrazione online sul nostro sito, oppure presentandoti presso la sede sociale durante gli orari di apertura (Mercoledì e Venerdì 20:30\u201323:00, Sabato 15:00\u201318:00). È necessario un documento di identità valido e il pagamento della quota associativa.</p>", "category": "Iscrizione", "sort_order": 1},
-        {"question": "Quali sono i costi della tessera socio?", "answer": "<p>Offriamo tre tipologie di tessera:</p><ul><li><strong>Socio Ordinario</strong>: \u20ac50/anno \u2013 diritto di voto, eventi, upload gallery</li><li><strong>Socio Sostenitore</strong>: \u20ac30/anno \u2013 eventi, 10% sconto</li><li><strong>Socio Premium</strong>: \u20ac100/anno \u2013 tutti i privilegi, 20% sconto eventi</li></ul>", "category": "Iscrizione", "sort_order": 2},
+        {"question": "Come posso iscrivermi al Moto Club?", "answer": "<p>Puoi iscriverti compilando il modulo di registrazione online sul nostro sito, oppure presentandoti presso la sede sociale durante gli orari di apertura (Mercoledì e Venerdì 20:30\u201323:00, Sabato 15:00\u201318:00). Bisogna avere almeno 18 anni e pagare la quota associativa.</p>", "category": "Iscrizione", "sort_order": 1},
+        {"question": "Quali sono i costi della tessera socio?", "answer": "<p>Offriamo tre tipologie di tessera:</p><ul><li><strong>Socio Ordinario</strong>: \u20ac50/anno \u2013 eventi, upload gallery</li><li><strong>Socio Sostenitore</strong>: \u20ac30/anno \u2013 eventi, 10% sconto</li><li><strong>Socio Premium</strong>: \u20ac100/anno \u2013 tutti i privilegi, 20% sconto eventi</li></ul>", "category": "Iscrizione", "sort_order": 2},
         {"question": "Posso partecipare agli eventi senza essere socio?", "answer": "<p>Alcuni eventi sono aperti anche ai non soci (come il Ride for Children). Per la maggior parte degli eventi organizzati dal club è necessaria la tessera socio in corso di validità. I non soci possono partecipare come ospiti per un massimo di 2 uscite prima di dover effettuare l\u2019iscrizione.</p>", "category": "Eventi", "sort_order": 3},
         {"question": "Come funziona il mutuo soccorso?", "answer": "<p>Il sistema di mutuo soccorso permette ai soci di richiedere e offrire assistenza in caso di guasto o emergenza stradale. Ogni socio può indicare nel proprio profilo le competenze (meccanica, trasporto, logistica) e il raggio di disponibilità. In caso di necessità, il sistema notifica i soci disponibili nella zona.</p>", "category": "Servizi", "sort_order": 4},
     ],
@@ -224,7 +228,7 @@ DATA = {
             "title": "Moto Club Aquile Rosse annuncia il nuovo calendario eventi",
             "pub_date": "-12",
             "body": (
-                "<p>Il Moto Club Aquile Rosse ASD di Bergamo ha presentato il "
+                "<p>Il Moto Club Aquile Rosse di Bergamo ha presentato il "
                 "calendario ufficiale degli eventi per la nuova stagione, che prevede "
                 "oltre 50 appuntamenti tra raduni, tour, track day e iniziative "
                 "benefiche.</p>"
@@ -280,7 +284,7 @@ DATA = {
     "images": IMAGES,
 
     # The albums of the gallery. The second language uses the ones of the first: a photo
-    # is in one album only, and an album has one name.
+    # is in one album only. The page shows its own name for each: see in_current_language().
     "gallery_albums": [
         {
             "name": "In viaggio",
@@ -325,7 +329,9 @@ DATA = {
                 "hero_title": "Moto Club Aquile Rosse",
                 "hero_subtitle": "Passione, avventura e fratellanza su due ruote dal 1987",
                 "primary_cta_text": "Prossimi Eventi",
+                "primary_cta_link_id": "{page:eventi}",
                 "secondary_cta_text": "Diventa Socio",
+                "secondary_cta_link_id": "{page:diventa-socio}",
                 "body": [
                     _rt(
                         "<h2>Benvenuti nel Moto Club Aquile Rosse</h2>"
@@ -409,12 +415,12 @@ DATA = {
                 "intro": "<p>Il Consiglio Direttivo guida il club con passione e dedizione.</p>",
                 "body": [
                     _team_grid(3, [
-                        {"name": "Roberto Colombo", "role": "Presidente", "bio": "Motociclista da 40 anni, guida il club dal 2015. Appassionato di viaggi lungo raggio."},
-                        {"name": "Francesca Moretti", "role": "Vicepresidente", "bio": "Ingegnere meccanico e istruttrice di guida sicura. Organizza i corsi di formazione del club."},
-                        {"name": "Luca Bernardi", "role": "Segretario", "bio": "Gestisce le iscrizioni, la comunicazione e il sito web del club."},
-                        {"name": "Chiara Fontana", "role": "Tesoriere", "bio": "Commercialista di professione, tiene i conti del club in ordine dal 2020."},
-                        {"name": "Davide Marchetti", "role": "Resp. Eventi", "bio": "Pianifica e organizza tutti gli eventi del club. Specialista in logistica e percorsi."},
-                        {"name": "Elena Rizzo", "role": "Resp. Comunicazione", "bio": "Giornalista e social media manager. Cura la newsletter e i canali social del club."},
+                        {"name": "Roberto Colombo", "photo": "{photo:member_roberto}", "role": "Presidente","bio": "Motociclista da 40 anni, guida il club dal 2015. Appassionato di viaggi lungo raggio."},
+                        {"name": "Francesca Moretti", "photo": "{photo:board_francesca}", "role":"Vicepresidente", "bio": "Ingegnere meccanico e istruttrice di guida sicura. Organizza i corsi di formazione del club."},
+                        {"name": "Luca Bernardi", "photo": "{photo:board_luca}", "role":"Segretario", "bio": "Gestisce le iscrizioni, la comunicazione e il sito web del club."},
+                        {"name": "Chiara Fontana", "photo": "{photo:member_chiara}", "role":"Tesoriere", "bio": "Commercialista di professione, tiene i conti del club in ordine dal 2020."},
+                        {"name": "Davide Marchetti", "photo": "{photo:board_davide}", "role":"Resp. Eventi", "bio": "Pianifica e organizza tutti gli eventi del club. Specialista in logistica e percorsi."},
+                        {"name": "Elena Rizzo", "photo": "{photo:board_elena}", "role":"Resp. Comunicazione", "bio": "Giornalista e social media manager. Cura la newsletter e i canali social del club."},
                     ]),
                 ],
             },
@@ -902,6 +908,7 @@ DATA = {
                 ),
                 "membership_price": "Quota annuale \u20ac80",
                 "membership_cta_text": "Iscriviti Ora",
+                "membership_cta_url": "/diventa-socio/",
             },
         },
 
@@ -916,23 +923,21 @@ DATA = {
                 "last_updated": "0",
                 "body": [_rt(
                     "<h2>Informativa sulla Privacy</h2>"
-                    "<p>Ai sensi del Regolamento (UE) 2016/679 (GDPR), "
-                    "il Moto Club Aquile Rosse ASD, in qualità di Titolare "
-                    "del trattamento, informa che i dati personali raccolti "
-                    "attraverso questo sito web saranno trattati nel rispetto "
-                    "della normativa vigente.</p>"
-                    "<h3>Dati Raccolti</h3>"
-                    "<p>I dati raccolti comprendono: nome, cognome, indirizzo email, "
-                    "numero di telefono (facoltativi) e dati di navigazione.</p>"
-                    "<h3>Finalità del Trattamento</h3>"
+                    "<p>Il Moto Club Aquile Rosse è responsabile dei dati personali "
+                    "raccolti su questo sito. Qui trovi quali dati raccoglie, a che cosa "
+                    "gli servono e che cosa puoi chiedere.</p>"
+                    "<h3>Dati raccolti</h3>"
+                    "<p>Nome, cognome, indirizzo email, numero di telefono (facoltativo) "
+                    "e dati di navigazione.</p>"
+                    "<h3>A che cosa servono</h3>"
                     "<ul>"
-                    "<li>Gestione delle iscrizioni al club</li>"
-                    "<li>Organizzazione di eventi e comunicazioni</li>"
-                    "<li>Adempimenti di legge</li>"
+                    "<li>Gestire le iscrizioni al club</li>"
+                    "<li>Organizzare gli eventi e mandare le comunicazioni</li>"
+                    "<li>Tenere i documenti che il club deve conservare</li>"
                     "</ul>"
-                    "<h3>Diritti dell\u2019Interessato</h3>"
-                    "<p>L\u2019utente può esercitare i diritti di accesso, rettifica, "
-                    "cancellazione e portabilità dei dati scrivendo a "
+                    "<h3>Che cosa puoi chiedere</h3>"
+                    "<p>Puoi avere una copia dei tuoi dati, farli correggere o cancellare, "
+                    "oppure portarli a un altro servizio. Scrivi a "
                     "privacy@example.com.</p>"
                 )],
             },
@@ -946,17 +951,14 @@ DATA = {
             "translation_key": TK["transparency"],
             "title": "Trasparenza",
             "fields": {
-                "intro": (
-                    "<p>In ottemperanza alla normativa sulle associazioni sportive "
-                    "dilettantistiche, pubblichiamo i documenti del club.</p>"
-                ),
+                "intro": "<p>Qui trovi i documenti ufficiali del club.</p>",
                 "body": [_rt(
                     "<h2>Documenti del Club</h2>"
                     "<p>Statuto, bilanci e verbali assembleari sono disponibili "
                     "per la consultazione da parte dei soci e degli enti "
                     "di controllo.</p>"
                     "<h3>Statuto</h3>"
-                    "<p>Lo Statuto del Moto Club Aquile Rosse ASD è stato "
+                    "<p>Lo Statuto del Moto Club Aquile Rosse è stato "
                     "approvato nell\u2019assemblea costitutiva del 15 marzo 1987 "
                     "e aggiornato l\u2019ultima volta il 20 gennaio 2024.</p>"
                     "<h3>Bilanci</h3>"
@@ -1138,6 +1140,16 @@ DATA = {
                 "directory_intro": "<p>Sfoglia l'elenco dei soci per trovare e connetterti con gli altri membri del club.</p>",
                 "card_help_text": "<p>La tua tessera digitale. Presentala agli eventi o scarica una copia PDF.</p>",
             },
+        },
+
+        # ---- Registrations of the member ----
+        {
+            "slug": "iscrizioni",
+            "page_type": "events_area",
+            "parent_slug": "home",
+            "translation_key": TK["events_area"],
+            "title": "Le mie iscrizioni",
+            "fields": {},
         },
 
         # ---- Partner Index ----
@@ -1420,7 +1432,7 @@ DATA = {
     "site_settings": {
         "site_name": "Moto Club Aquile Rosse",
         "tagline": "Passione, avventura e fratellanza su due ruote dal 1987",
-        "description": "Sito ufficiale del Moto Club Aquile Rosse ASD di Bergamo. Organizzazione di raduni, tour, track day ed eventi benefici per motociclisti di tutte le marche.",
+        "description": "Sito ufficiale del Moto Club Aquile Rosse di Bergamo. Organizzazione di raduni, tour, track day ed eventi benefici per motociclisti di tutte le marche.",
         "theme": "velocity",
         "phone": "+39 035 123 4567",
         "email": "info@example.com",
@@ -1431,8 +1443,8 @@ DATA = {
         "youtube_url": "https://www.youtube.com/@aquilerossemc",
         "map_default_center": "45.6983,9.6773",
         "map_default_zoom": "12",
-        "footer_description": "<p>Moto Club Aquile Rosse ASD \u2013 Passione, avventura e fratellanza su due ruote dal 1987.</p>",
-        "copyright_text": "\u00a9 Moto Club Aquile Rosse ASD. Tutti i diritti riservati.",
+        "footer_description": "<p>Moto Club Aquile Rosse \u2013 Passione, avventura e fratellanza su due ruote dal 1987.</p>",
+        "copyright_text": "\u00a9 Moto Club Aquile Rosse. Tutti i diritti riservati.",
     },
 
     # ==================================================================
@@ -1443,56 +1455,48 @@ DATA = {
             "username": "demo_marco", "first_name": "Marco", "last_name": "Bianchi",
             "email": "marco.bianchi@example.com", "display_name": "Marco B.",
             "phone": "+39 333 111 2222", "mobile": "+39 333 111 2222",
-            "birth_date": "1985-03-15", "birth_place": "Bergamo",
-            "fiscal_code": "BNCMRC85C15A794X",
             "city": "Bergamo", "province": "BG", "postal_code": "24121",
             "address": "Via Roma 10", "card_number": "AQR-2024-001",
             "membership_date": "2019-01-15", "membership_expiry": "+330",
             "bio": "Motociclista dal 1998. Appassionato di V7 e strade di montagna. Meccanico hobbista, sempre pronto a dare una mano ai compagni di viaggio.",
             "aid_available": True, "aid_radius_km": 30,
-            "aid_location_city": "Bergamo", "aid_coordinates": "45.6983,9.6773",
+            "aid_location_city": "Bergamo", "aid_coordinates": "45.6983,9.6773", "aid_exact_position": True,
             "aid_notes": "Ho attrezzi base e cavi per batteria. Disponibile weekend.",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_marco",
         },
         {
             "username": "demo_giulia", "first_name": "Giulia", "last_name": "Ferrara",
             "email": "giulia.ferrara@example.com", "display_name": "Giulia F.",
             "phone": "+39 333 222 3333", "mobile": "+39 333 222 3333",
-            "birth_date": "1990-07-22", "birth_place": "Milano",
-            "fiscal_code": "FRRGLI90L62F205Y",
             "city": "Seriate", "province": "BG", "postal_code": "24068",
             "address": "Via Nazionale 45", "card_number": "AQR-2024-002",
             "membership_date": "2021-03-01", "membership_expiry": "+210",
             "bio": "Infermiera e motociclista. Certificata primo soccorso, porto sempre il kit emergenza in moto.",
             "aid_available": True, "aid_radius_km": 50,
-            "aid_location_city": "Seriate", "aid_coordinates": "45.6847,9.7267",
+            "aid_location_city": "Bergamo", "aid_coordinates": "45.6847,9.7267",
             "aid_notes": "Competenze primo soccorso. Disponibile anche in settimana dopo le 18.",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_giulia",
         },
         {
             "username": "demo_alessandro", "first_name": "Alessandro", "last_name": "Rossi",
             "email": "alessandro.rossi@example.com", "display_name": "Alex R.",
             "phone": "+39 333 333 4444", "mobile": "+39 333 333 4444",
-            "birth_date": "1975-11-08", "birth_place": "Lecco",
-            "fiscal_code": "RSSLSN75S08E507Z",
             "city": "Lecco", "province": "LC", "postal_code": "23900",
             "address": "Corso Matteotti 88", "card_number": "AQR-2024-003",
             "membership_date": "1987-03-15", "membership_expiry": "+290",
             "bio": "Socio fondatore del club. Ex meccanico a Mandello. Ho un furgone attrezzato per trasporto moto. Guido una V85 TT.",
             "aid_available": True, "aid_radius_km": 100,
-            "aid_location_city": "Lecco", "aid_coordinates": "45.8566,9.3977",
+            "aid_location_city": "Lecco", "aid_coordinates": "45.8566,9.3977", "aid_exact_position": True,
             "aid_notes": "Furgone con rampa per trasporto moto. Meccanica avanzata. Disponibile quasi sempre, chiamare al cellulare.",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_alessandro",
         },
         {
             "username": "demo_chiara", "first_name": "Chiara", "last_name": "Fontana",
             "email": "chiara.fontana@example.com", "display_name": "Chiara F.",
             "phone": "+39 333 444 5555", "mobile": "+39 333 444 5555",
-            "birth_date": "1988-05-30", "birth_place": "Brescia",
-            "fiscal_code": "FNTCHR88E70B157W",
             "city": "Treviglio", "province": "BG", "postal_code": "24047",
             "address": "Via Cavour 12", "card_number": "AQR-2024-004",
             "membership_date": "2020-06-01", "membership_expiry": "+30",
@@ -1500,15 +1504,13 @@ DATA = {
             "aid_available": True, "aid_radius_km": 25,
             "aid_location_city": "Treviglio", "aid_coordinates": "45.5200,9.5900",
             "aid_notes": "Posso ospitare motociclisti di passaggio (garage e camera ospiti).",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_chiara",
         },
         {
             "username": "demo_roberto", "first_name": "Roberto", "last_name": "Colombo",
             "email": "roberto.colombo@example.com", "display_name": "Roberto C.",
             "phone": "+39 333 555 6666", "mobile": "+39 333 555 6666",
-            "birth_date": "1970-09-03", "birth_place": "Bergamo",
-            "fiscal_code": "CLMRRT70P03A794V",
             "city": "Bergamo", "province": "BG", "postal_code": "24122",
             "address": "Via Borgo Palazzo 22", "card_number": "AQR-2024-005",
             "membership_date": "2015-01-01", "membership_expiry": "+150",
@@ -1516,7 +1518,7 @@ DATA = {
             "aid_available": True, "aid_radius_km": 40,
             "aid_location_city": "Bergamo", "aid_coordinates": "45.6983,9.6773",
             "aid_notes": "Ampia esperienza meccanica su moto classiche e moderne. Attrezzi professionali in sede club.",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_roberto",
         },
     ],
@@ -1565,11 +1567,10 @@ DATA = {
         {"username": "demo_alessandro", "event_external_id": "mandello-open-day",      "content": "L\u2019Open Day è sempre un\u2019esperienza unica. Consigliatissimo."},
     ],
 
-    "federated_helpers": [
-        {"club_short_code": "MANDELLO", "external_id": "mandello-helper-01", "display_name": "Luca M.",    "city": "Mandello del Lario", "latitude": 45.9170, "longitude": 9.3170, "radius_km": 30, "notes": "Meccanico esperto, disponibile con furgone attrezzato."},
-        {"club_short_code": "MANDELLO", "external_id": "mandello-helper-02", "display_name": "Stefano B.", "city": "Lecco",              "latitude": 45.8530, "longitude": 9.3900, "radius_km": 40, "notes": "Carro attrezzi per moto. Disponibile weekend."},
-        {"club_short_code": "PISA",     "external_id": "pisa-helper-01",     "display_name": "Andrea P.",  "city": "Pontedera",           "latitude": 43.6631, "longitude": 10.6322, "radius_km": 35, "notes": "Officina mobile, riparazioni su strada."},
-        {"club_short_code": "PISA",     "external_id": "pisa-helper-02",     "display_name": "Marco T.",   "city": "Pisa",                "latitude": 43.7228, "longitude": 10.4017, "radius_km": 25, "notes": "Trasporto moto con carrello. Disponibile 24/7."},
+    "partner_aid_areas": [
+        {"club_short_code": "MANDELLO", "area": "Lecco", "members": 4},
+        {"club_short_code": "MANDELLO", "area": "", "members": None},
+        {"club_short_code": "PISA", "area": "Pisa", "members": 3},
     ],
 
     # ==================================================================

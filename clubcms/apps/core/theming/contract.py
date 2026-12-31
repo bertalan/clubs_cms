@@ -51,7 +51,7 @@ SAMPLE_SCHEMES = {
         {
             "primary": "#1E293B",
             "secondary": "#F59E0B",
-            "accent": "#8B5CF6",
+            "accent": "#8453ED",
             "surface": "#0F172A",
             "surface_alt": "#1E293B",
             "text_primary": "#F1F5F9",
@@ -115,7 +115,10 @@ def check(theme: Theme) -> Report:
 
 
 def contrast_pairs(theme: Theme, mode: str, scheme=None) -> list[Pair]:
-    values = theme.values(mode, scheme)
+    return pairs_of(theme, mode, theme.values(mode, scheme))
+
+
+def pairs_of(theme: Theme, mode: str, values: dict[str, str]) -> list[Pair]:
     pairs = []
     for table, minimum in ((TEXT_ON, TEXT_MINIMUM), (UI_ON, UI_MINIMUM)):
         for name, backgrounds in table.items():

@@ -69,6 +69,9 @@
 .geocoder__manual-toggle:hover {
   text-decoration: underline;
 }
+.geocoder__manual-row[hidden] {
+  display: none;
+}
 .geocoder__manual-row {
   display: flex;
   gap: 1em;
@@ -85,4 +88,37 @@
   font-size: 0.85rem;
   color: var(--w-color-text-meta, #888);
   margin-bottom: 0.5em;
+}
+
+/* The map waits for a click: includes/on_click.html */
+.on-click {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75em;
+  height: 100%;
+  padding: 1em;
+  border: 1px solid var(--w-color-border-furniture, #ccc);
+  border-radius: 4px;
+  text-align: center;
+}
+.on-click__text,
+.on-click__actions {
+  margin: 0;
+}
+.on-click__button {
+  margin-inline-end: 1em;
+  padding: 0.5em 1em;
+  border: 0;
+  border-radius: 4px;
+  background: var(--w-color-surface-button-default, #007d7e);
+  color: var(--w-color-text-button, #fff);
+  cursor: pointer;
+}
+.on-click__button:hover {
+  background: var(--w-color-surface-button-hover, #005b5e);
+}
+.on-click__map {
+  height: 100%;
 }

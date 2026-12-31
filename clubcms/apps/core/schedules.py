@@ -21,6 +21,13 @@ def publish_scheduled_pages():
     call_command("publish_scheduled")
 
 
+def delete_expired_cache():
+    """The cache in the database deletes an old row only when somebody asks for it again."""
+    table = connection.ops.quote_name(settings.CACHES["default"]["LOCATION"])
+    with connection.cursor() as cursor:
+        cursor.execute(f"DELETE FROM {table} WHERE expires < %s", [timezone.now()])
+
+
 @dataclass(frozen=True)
 class Job:
     """
@@ -87,6 +94,8 @@ JOBS = {
     "membership-expiry": Job(
         "apps.notifications.tasks.check_expiring_memberships", at=time(6)
     ),
+    # In the morning, after the digests: people read it, and the staff see an error.
+    "ask-helpers": Job("apps.mutual_aid.question.ask_helpers", at=time(10)),
     "bank-transfer-expiry": Job(
         "apps.events.tasks.expire_pending_bank_transfers", minutes=60
     ),
@@ -96,11 +105,25 @@ JOBS = {
     "send-scheduled-newsletters": Job(
         "apps.website.services_newsletter.send_scheduled_newsletters", minutes=5
     ),
+    # Every night: the job reads the settings and decides if a copy or a check is due.
+    "site-backup": Job("apps.core.backups.jobs.nightly", at=time(2)),
     "cleanup-notifications": Job(
         "apps.notifications.tasks.cleanup_old_notifications", at=time(3)
     ),
     "cleanup-contact-messages": Job(
         "apps.website.services_contact.delete_old_messages", at=time(3, 5)
+    ),
+    "cleanup-newsletter-addresses": Job(
+        "apps.website.services_subscription.delete_unconfirmed", at=time(3, 25)
+    ),
+    "delete-former-members": Job(
+        "apps.members.retention.delete_former_members", at=time(3, 40)
+    ),
+    "clean-past-registrations": Job(
+        "apps.events.retention.clean_past_registrations", at=time(3, 45)
+    ),
+    "cleanup-card-checks": Job(
+        "apps.website.services_verification.delete_old_checks", at=time(3, 35)
     ),
     "cleanup-push-devices": Job(
         "apps.notifications.tasks.cleanup_inactive_subscriptions", at=time(3, 10)
@@ -111,26 +134,25 @@ JOBS = {
     "delete-held-photos": Job(
         "apps.core.held_photos.delete_old_held_photos", at=time(3, 20)
     ),
+    "cleanup-aid-requests": Job(
+        "apps.mutual_aid.services.delete_old_requests", at=time(3, 25)
+    ),
+    "cleanup-cache": Job("apps.core.schedules.delete_expired_cache", at=time(3, 50)),
     "library-vulnerabilities": Job(
         "apps.core.vulnerabilities.check_libraries",
         at=time(5),
         weekday=MONDAY,
         setting="VULNERABILITY_CHECK",
     ),
+    # The first two do nothing while the club has the exchange switched off.
     "federation-sync-events": Job(
-        "apps.federation.sync.tasks.sync_all_clubs",
-        minutes=60,
-        setting="FEDERATION_ENABLED",
+        "apps.federation.sync.tasks.sync_all_clubs", minutes=60
     ),
     "federation-sync-interests": Job(
-        "apps.federation.sync.tasks.sync_interest_counts",
-        minutes=60,
-        setting="FEDERATION_ENABLED",
+        "apps.federation.sync.tasks.sync_interest_counts", minutes=60
     ),
     "federation-cleanup": Job(
-        "apps.federation.sync.tasks.cleanup_past_events",
-        at=time(3, 30),
-        setting="FEDERATION_ENABLED",
+        "apps.federation.sync.tasks.cleanup_past_events", at=time(3, 30)
     ),
 }
 

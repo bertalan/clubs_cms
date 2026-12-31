@@ -1,0 +1,12 @@
+{% extends "mfa/base.html" %}
+{% load i18n %}
+
+{% block head_title %}{% trans "Confirm that it is you" %}{% endblock %}
+
+{% block two_step %}
+<h1>{% trans "Confirm that it is you" %}</h1>
+<p class="auth-subtitle">{% trans "The page that you asked for needs the second step." %}</p>
+{% trans "Use a passkey" as label %}
+{% include "mfa/includes/passkey_form.html" with passkey_form=form action="" %}
+{% include "mfa/includes/alternatives.html" %}
+{% endblock %}

@@ -62,7 +62,7 @@ class TestPressReleaseModel(TestCase):
             body="Report content",
         )
         self.assertIn("Annual Report", str(pr))
-        self.assertIn("2026-01-15", str(pr))
+        self.assertIn("15 Jan 2026", str(pr))
 
     def test_ordering_newest_first(self):
         PressRelease.objects.create(
@@ -94,7 +94,3 @@ class TestPressPageModel(TestCase):
         self.assertTrue(hasattr(PressPage, "press_phone"))
         self.assertTrue(hasattr(PressPage, "press_contact"))
         self.assertTrue(hasattr(PressPage, "intro"))
-
-    def test_press_page_max_count_is_one(self):
-        from apps.website.models.pages import PressPage
-        self.assertEqual(PressPage.max_count, 1)

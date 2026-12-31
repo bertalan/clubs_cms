@@ -40,11 +40,14 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 # StreamField block imports from apps.website.blocks (created by AG-3)
 # ---------------------------------------------------------------------------
 from apps.core.demo import automatic
+from apps.core.exceptions import AccessDenied
 from apps.core.mail import with_email_note
 from apps.core.page_access import visible_pages
+from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
+from apps.website.functions import NEWSLETTER
 from apps.website.links import LINK_HELP, LinkField
-from apps.website.panels import OriginalEventPanel, PendingCoverPanel
+from apps.website.panels import FunctionPanel, OriginalEventPanel, PendingCoverPanel
 
 
 # ---------------------------------------------------------------------------
@@ -177,7 +180,7 @@ class HomePage(Page):
 
     # --- Wagtail config ---
     max_count = 1
-    subpage_types = []
+    # No list of child types: each section says that it goes here, and how many times.
     parent_page_types = ["wagtailcore.Page"]
     template = "website/pages/home_page.html"
 
@@ -313,7 +316,7 @@ class HomePage(Page):
 # 2. AboutPage
 # ═══════════════════════════════════════════════════════════════════════════
 
-class AboutPage(Page):
+class AboutPage(OnePerLanguageMixin, Page):
     """
     Main 'About Us' page.  Allows BoardPage as only child type.
     """
@@ -342,7 +345,6 @@ class AboutPage(Page):
     )
 
     # --- Wagtail config ---
-    max_count = 1
     subpage_types = ["website.BoardPage"]
     template = "website/pages/about_page.html"
 
@@ -412,7 +414,7 @@ class BoardPage(Page):
 # 4. NewsIndexPage
 # ═══════════════════════════════════════════════════════════════════════════
 
-class NewsIndexPage(Page):
+class NewsIndexPage(OnePerLanguageMixin, Page):
     """
     Listing page for all news articles, with filtering and pagination.
     """
@@ -431,7 +433,6 @@ class NewsIndexPage(Page):
     )
 
     # --- Wagtail config ---
-    max_count = 1
     subpage_types = ["website.NewsPage"]
     template = "website/pages/news_index_page.html"
 
@@ -596,7 +597,9 @@ class NewsPage(Page):
             ],
             heading=_("Categorisation"),
         ),
-        MultiFieldPanel([FieldPanel("send_newsletter")], heading=_("Newsletter")),
+        FunctionPanel(
+            [FieldPanel("send_newsletter")], heading=_("Newsletter"), function=NEWSLETTER
+        ),
     ]
 
     promote_panels = Page.promote_panels
@@ -631,7 +634,7 @@ class NewsPage(Page):
 # 6. EventsPage (Index)
 # ═══════════════════════════════════════════════════════════════════════════
 
-class EventsPage(Page):
+class EventsPage(OnePerLanguageMixin, Page):
     """
     Listing page for upcoming and past events with filtering and pagination.
     """
@@ -650,7 +653,6 @@ class EventsPage(Page):
     )
 
     # --- Wagtail config ---
-    max_count = 1
     subpage_types = ["website.EventDetailPage"]
     template = "website/pages/events_page.html"
 
@@ -1219,15 +1221,19 @@ class EventDetailPage(RoutablePageMixin, Page):
 
         user = request.user if request.user.is_authenticated else None
         form_class = EventRegistrationForm if user else GuestRegistrationForm
+        privacy_page = PrivacyPage.for_visitor(request, self.locale)
+        options = {
+            "event_page": self,
+            "user": user,
+            "privacy_url": privacy_page.get_url(request) if privacy_page else "",
+        }
 
         if request.method == "POST":
-            form = form_class(
-                request.POST, event_page=self, user=user,
-            )
+            form = form_class(request.POST, **options)
             if form.is_valid():
                 return self._process_registration(request, form, user)
         else:
-            form = form_class(event_page=self, user=user)
+            form = form_class(**options)
 
         return self._render_register_form(request, form, user)
 
@@ -1304,10 +1310,10 @@ class EventDetailPage(RoutablePageMixin, Page):
         from django.shortcuts import redirect
         from django.utils import timezone as tz
 
+        from apps.events.guests import guest_url, offer_transfer
         from apps.events.models import EventRegistration
         from apps.events.utils import (
             calculate_price,
-            events_area_url,
             lock_event,
             price_key,
             registration_total,
@@ -1397,6 +1403,22 @@ class EventDetailPage(RoutablePageMixin, Page):
             else:
                 registration.status = "registered"
             registration.save()
+            offer_transfer(registration)  # the email of the commit says how to pay
+
+        if user:
+            return self._after_member_registration(request, registration)
+        return redirect(guest_url(registration))
+
+    def _after_member_registration(self, request, registration):
+        """Say how it went and open the page where the member pays or sees the registration."""
+        from django.utils.formats import date_format, number_format
+
+        from apps.events.utils import events_area_url
+
+        if registration.awaits_payment:
+            area = events_area_url("payment_choice", args=[registration.pk], default="")
+        else:
+            area = events_area_url("my_registrations", default="")
 
         if registration.status == "waitlist":
             messages.info(
@@ -1406,14 +1428,50 @@ class EventDetailPage(RoutablePageMixin, Page):
                     "We will write to you if a place becomes free."
                 )),
             )
+        elif registration.awaits_payment and not area:
+            messages.warning(
+                request,
+                _(
+                    "You are registered. This site has no page for payments: write to the "
+                    "club to agree how to pay {amount} \u20ac."
+                ).format(amount=number_format(registration.payment_amount, decimal_pos=2)),
+            )
+        else:
+            messages.success(
+                request,
+                _("You are registered for {event} on {date}.").format(
+                    event=self.title,
+                    date=date_format(
+                        timezone.localtime(self.original.start_date), "DATETIME_FORMAT"
+                    ),
+                ),
+            )
+        return redirect(area or self.url)
 
-        # Redirect to payment choice for paid events
-        if registration.awaits_payment and user:
-            return redirect(events_area_url("payment_choice", args=[registration.pk]))
+    @route(r"^registration/(\d+)/([\w-]+)/$", name="guest_registration")
+    def guest_registration_view(self, request, pk, signature):
+        """What a guest, who has no account, needs to know about the registration."""
+        from django.utils.cache import add_never_cache_headers
 
-        if user:
-            return redirect(events_area_url("my_registrations"))
-        return redirect(self.url)
+        from apps.events.guests import registration_of
+        from apps.website.models.settings import PaymentSettings
+
+        registration = registration_of(pk, signature, self)
+        if registration is None:
+            raise Http404
+        response = self.render(
+            request,
+            template="events/guest_registration.html",
+            context_overrides={
+                "registration": registration,
+                "event": self,
+                "payment_settings": PaymentSettings.for_request(request),
+                "contact_page": ContactPage.for_visitor(request, self.locale),
+                "page": self,
+            },
+        )
+        add_never_cache_headers(response)
+        return response
 
     def _render_register_form(self, request, form, user):
         """Render the register form with its prices."""
@@ -1438,7 +1496,7 @@ class EventDetailPage(RoutablePageMixin, Page):
 # 7b. EventsAreaPage
 # ═══════════════════════════════════════════════════════════════════════════
 
-class EventsAreaPage(RoutablePageMixin, Page):
+class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     """
     Container page for authenticated event-management views.
 
@@ -1459,7 +1517,6 @@ class EventsAreaPage(RoutablePageMixin, Page):
         verbose_name=_("Introduction"),
     )
 
-    max_count = 1
     parent_page_types = ["wagtailcore.Page", "website.HomePage"]
     subpage_types = []
     template = "events/my_registrations.html"
@@ -1687,10 +1744,22 @@ class EventsAreaPage(RoutablePageMixin, Page):
         return self._render_payment_choice(request, registration, payment_settings)
 
     def _render_payment_choice(self, request, registration, payment_settings, error=None):
+        from apps.events.payment import is_late_for_transfer
+
+        providers = payment_settings.available_providers
+        transfer_too_late = (
+            "bank_transfer" in providers
+            and not registration.payment_expires_at
+            and is_late_for_transfer(registration.event)
+        )
+        if transfer_too_late:
+            providers.remove("bank_transfer")
         ctx = {
             "registration": registration,
-            "event": registration.event,
-            "available_providers": payment_settings.available_providers,
+            "event": registration.event.localized,
+            "available_providers": providers,
+            "transfer_too_late": transfer_too_late,
+            "contact_page": ContactPage.for_visitor(request, self.locale),
             "payment_settings": payment_settings,
             "page": self,
         }
@@ -1703,14 +1772,13 @@ class EventsAreaPage(RoutablePageMixin, Page):
         )
 
     def _setup_bank_transfer(self, request, registration, payment_settings):
-        import logging
-        from datetime import timedelta
-
         from django.shortcuts import redirect
 
-        from apps.events.payment import generate_payment_reference
+        from apps.events.payment import is_late_for_transfer, start_bank_transfer
 
-        if registration.is_overdue and registration.payment_expires_at:
+        if registration.payment_expires_at and (
+            registration.is_overdue or is_late_for_transfer(registration.event)
+        ):
             # The deadline has passed: staff decide, a new choice does not move it.
             registration.payment_provider = "bank_transfer"
             registration.save(update_fields=["payment_provider"])
@@ -1721,22 +1789,8 @@ class EventsAreaPage(RoutablePageMixin, Page):
                 )
             )
 
-        now = timezone.now()
-        expiry_days = payment_settings.bank_transfer_expiry_days or 5
-        expires_at = now + timedelta(days=expiry_days)
-
-        start_date = registration.event.original.start_date
-        if start_date:
-            max_expires = start_date - timedelta(days=1)
-            if expires_at > max_expires:
-                expires_at = max_expires
-
-        registration.payment_provider = "bank_transfer"
-        registration.payment_reference = generate_payment_reference(registration)
-        registration.payment_expires_at = expires_at
-        registration.save(
-            update_fields=["payment_provider", "payment_reference", "payment_expires_at"]
-        )
+        if not start_bank_transfer(registration, payment_settings):
+            return self._render_payment_choice(request, registration, payment_settings)
 
         if registration.user:
             try:
@@ -1845,7 +1899,7 @@ class EventsAreaPage(RoutablePageMixin, Page):
             template="events/payment_bank_transfer.html",
             context_overrides={
                 "registration": registration,
-                "event": registration.event,
+                "event": registration.event.localized,
                 "payment_settings": payment_settings,
                 "page": self,
             },
@@ -1910,7 +1964,7 @@ class EventsAreaPage(RoutablePageMixin, Page):
             template="events/payment_success.html",
             context_overrides={
                 "registration": registration,
-                "event": registration.event,
+                "event": registration.event.localized,
                 "payment_verified": registration.payment_status == "paid",
                 "page": self,
             },
@@ -1939,7 +1993,7 @@ class EventsAreaPage(RoutablePageMixin, Page):
             template="events/payment_cancel.html",
             context_overrides={
                 "registration": registration,
-                "event": registration.event,
+                "event": registration.event.localized,
                 "page": self,
             },
         )
@@ -1949,7 +2003,7 @@ class EventsAreaPage(RoutablePageMixin, Page):
 # 8. GalleryPage
 # ═══════════════════════════════════════════════════════════════════════════
 
-class GalleryPage(RoutablePageMixin, Page):
+class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     """
     Main gallery hub.  Displays albums from Wagtail collections.
 
@@ -1983,7 +2037,6 @@ class GalleryPage(RoutablePageMixin, Page):
     )
 
     # --- Wagtail config ---
-    max_count = 1
     subpage_types = []
     template = "website/pages/gallery_page.html"
 
@@ -2069,7 +2122,6 @@ class GalleryPage(RoutablePageMixin, Page):
         import logging
 
         from django.contrib.auth.decorators import login_required
-        from django.http import HttpResponseForbidden
 
         from apps.core.held_photos import delete_used
         from apps.members.decorators import active_member_required
@@ -2084,14 +2136,11 @@ class GalleryPage(RoutablePageMixin, Page):
             return redirect(f"{login_url}?next={request.path}")
 
         if not getattr(request.user, "is_active_member", False):
-            return HttpResponseForbidden(
-                _("Access denied. Active membership is required.")
-            )
+            raise AccessDenied(_("Active membership is required."))
 
         if not request.user.can_upload:
-            return HttpResponseForbidden(
-                _("Access denied. Your membership does not include "
-                  "gallery upload privileges.")
+            raise AccessDenied(
+                _("Your membership does not include gallery upload privileges.")
             )
 
         if request.method == "POST":
@@ -2243,9 +2292,9 @@ class GalleryPage(RoutablePageMixin, Page):
 
     @route(r"^moderation/$", name="moderation_queue")
     def moderation_queue_view(self, request):
-        from django.http import HttpResponseForbidden
         from django.shortcuts import redirect, render
 
+        from apps.members import two_step
         from apps.website.models.uploads import PhotoUpload
 
         if not request.user.is_authenticated:
@@ -2255,9 +2304,10 @@ class GalleryPage(RoutablePageMixin, Page):
             return redirect(f"{login_url}?next={request.path}")
 
         if not request.user.is_staff:
-            return HttpResponseForbidden(
-                _("Access denied. Staff only.")
-            )
+            raise AccessDenied(_("Staff only."))
+        missing = two_step.redirect_to_missing_step(request, then=request.get_full_path())
+        if missing:
+            return missing
 
         uploads_qs = PhotoUpload.objects.pending().select_related(
             "image", "uploaded_by", "event", "page"
@@ -2289,16 +2339,22 @@ class GalleryPage(RoutablePageMixin, Page):
 
     @route(r"^moderation/approve/(?P<pk>\d+)/$", name="approve_photo")
     def approve_photo_view(self, request, pk):
-        from django.http import HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
+        from django.http import HttpResponseNotAllowed, JsonResponse
         from django.shortcuts import get_object_or_404
 
+        from apps.members import two_step
         from apps.website.models.uploads import PhotoUpload
 
         if not request.user.is_authenticated or not request.user.is_staff:
-            return HttpResponseForbidden(_("Access denied."))
+            raise AccessDenied(_("Staff only."))
 
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
+        missing = two_step.redirect_to_missing_step(
+            request, then=self.url + self.reverse_subpage("moderation_queue")
+        )
+        if missing:
+            return missing
 
         error = None
         try:
@@ -2348,16 +2404,22 @@ class GalleryPage(RoutablePageMixin, Page):
 
     @route(r"^moderation/reject/(?P<pk>\d+)/$", name="reject_photo")
     def reject_photo_view(self, request, pk):
-        from django.http import HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
+        from django.http import HttpResponseNotAllowed, JsonResponse
         from django.shortcuts import get_object_or_404
 
+        from apps.members import two_step
         from apps.website.models.uploads import PhotoUpload
 
         if not request.user.is_authenticated or not request.user.is_staff:
-            return HttpResponseForbidden(_("Access denied."))
+            raise AccessDenied(_("Staff only."))
 
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
+        missing = two_step.redirect_to_missing_step(
+            request, then=self.url + self.reverse_subpage("moderation_queue")
+        )
+        if missing:
+            return missing
 
         reason = request.POST.get("reason", "").strip()
 
@@ -2387,7 +2449,7 @@ class GalleryPage(RoutablePageMixin, Page):
 # 9. ContactPage
 # ═══════════════════════════════════════════════════════════════════════════
 
-class ContactPage(Page):
+class ContactPage(OnePerLanguageMixin, Page):
     """
     Contact information and contact form.
     """
@@ -2475,7 +2537,6 @@ class ContactPage(Page):
     )
 
     # --- Wagtail config ---
-    max_count = 1
     subpage_types = []
     template = "website/pages/contact_page.html"
 
@@ -2536,10 +2597,7 @@ class ContactPage(Page):
         )
         if not automatic.minutes():  # a demo site deletes the messages much earlier
             context["keep_days"] = KEEP_DAYS
-        privacy_pages = visible_pages(PrivacyPage.objects.all(), request)
-        context["privacy_page"] = (
-            privacy_pages.filter(locale=self.locale).first() or privacy_pages.first()
-        )
+        context["privacy_page"] = PrivacyPage.for_visitor(request, self.locale)
         return context
 
     def serve(self, request, *args, **kwargs):
@@ -2583,7 +2641,7 @@ class ContactPage(Page):
 # 10. PrivacyPage
 # ═══════════════════════════════════════════════════════════════════════════
 
-class PrivacyPage(Page):
+class PrivacyPage(OnePerLanguageMixin, Page):
     """
     Privacy policy and legal information.
     """
@@ -2602,7 +2660,6 @@ class PrivacyPage(Page):
     )
 
     # --- Wagtail config ---
-    max_count = 1
     subpage_types = []
     template = "website/pages/privacy_page.html"
 
@@ -2647,7 +2704,7 @@ class TransparencyPage(Page):
     )
 
     # --- Wagtail config ---
-    max_count = 1
+    # A club can have more than one, for example with the credits of the photos.
     subpage_types = []
     template = "website/pages/transparency_page.html"
 
@@ -2672,7 +2729,7 @@ class TransparencyPage(Page):
 # 12. PressPage
 # ═══════════════════════════════════════════════════════════════════════════
 
-class PressPage(Page):
+class PressPage(OnePerLanguageMixin, Page):
     """
     Press office / media page with brand kit, press releases, and contact.
     """
@@ -2712,7 +2769,6 @@ class PressPage(Page):
     )
 
     # --- Wagtail config ---
-    max_count = 1
     subpage_types = []
     template = "website/pages/press_page.html"
 
@@ -2756,7 +2812,7 @@ class PressPage(Page):
 # ---------------------------------------------------------------------------
 
 
-class MembershipPlansPage(Page):
+class MembershipPlansPage(OnePerLanguageMixin, Page):
     """
     Public page showing available membership products/plans.
 
@@ -2775,7 +2831,6 @@ class MembershipPlansPage(Page):
     )
 
     # --- Wagtail config ---
-    max_count = 1
     subpage_types = []
     template = "website/pages/membership_plans_page.html"
 
@@ -2801,9 +2856,11 @@ class MembershipPlansPage(Page):
             is_active=True, locale=self.locale
         ).order_by("order")
         if request.user.is_authenticated:
+            held = request.user.held_products.values("translation_key")
             context["user_products"] = {
-                p.pk for p in request.user.products.all()
+                p.pk for p in context["products"].filter(translation_key__in=held)
             }
+            context["products"] = request.user.with_request_state(context["products"])
         else:
             context["user_products"] = set()
         return context

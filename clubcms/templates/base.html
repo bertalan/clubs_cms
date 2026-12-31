@@ -1,6 +1,7 @@
 {% load static demo_tags i18n theme_tags wagtailcore_tags wagtailimages_tags wagtailsettings_tags %}
+{% page_is_dark as is_dark %}
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE|default:'en' }}" {% if settings.website.SiteSettings.color_scheme.is_dark_mode %}class="dark-mode"{% endif %}>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" {% if is_dark %}class="dark-mode"{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,18 +20,15 @@
     {% endif %}
 
     {# Font Awesome 6 (icons) #}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
 
-    {# Base CSS (shared across all themes) #}
-    <link rel="stylesheet" href="{% static 'css/base.css' %}">
-
-    {# Theme and colour scheme of the club #}
+    {# Base CSS (shared across all themes), theme and colour scheme of the club #}
     {% theme_head %}
 
     {# PWA manifest #}
     {% if settings.website.SiteSettings.pwa_name %}
     <link rel="manifest" href="{% url 'pwa-manifest' %}">
-    <meta name="theme-color" content="{% browser_bar_colour %}">
+    {% browser_bar %}
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="{{ settings.website.SiteSettings.resolved_pwa_short_name }}">
@@ -46,6 +44,7 @@
 
     {# Skip to content for accessibility #}
     <a href="#main-content" class="skip-link">{% trans "Skip to main content" %}</a>
+    {% theme_trial_bar %}
 
     {% demo_bar %}
 
@@ -65,7 +64,8 @@
             {% endfor %}
         </div>
         {% endif %}
-        {% block content %}{% endblock %}
+        {# The pages of allauth draw their card around "content" #}
+        {% block page %}{% block content %}{% endblock %}{% endblock page %}
     </main>
 
     {# PWA install banner — universal, platform-adaptive #}
@@ -220,16 +220,12 @@
 
     {# GitHub "Fork me" ribbon — diagonal corner #}
     {% if settings.website.SiteSettings.github_url %}
-    <a href="{{ settings.website.SiteSettings.github_url }}" class="github-ribbon" target="_blank" rel="noopener noreferrer" aria-label="Fork me on GitHub">
-        <span>Fork me on GitHub</span>
+    <a href="{{ settings.website.SiteSettings.github_url }}" class="github-ribbon" target="_blank" rel="noopener noreferrer">
+        <span>{% trans "Fork me on GitHub" %}</span>
     </a>
     {% endif %}
 
+    {% include "includes/on_click_script.html" %}
     {% block extra_js %}{% endblock %}
-
-    {# Analytics tracking code — injected just before </body> #}
-    {% if settings.website.SiteSettings.tracking_code %}
-    {{ settings.website.SiteSettings.tracking_code|safe }}
-    {% endif %}
 </body>
 </html>

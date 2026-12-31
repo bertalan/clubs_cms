@@ -87,3 +87,12 @@ def test_the_links_under_the_newsletter_form_do_not_touch(slug):
     for link in page.soup.select("a"):
         assert page.property(link, "display") == "inline-block"
         assert pixels(page.property(link, "line-height")) >= SMALLEST_TARGET
+
+
+@every_theme
+def test_the_help_button_of_a_field_is_large_enough(slug):
+    html = "<html><body><button class=field-help-btn>?</button></body></html>"
+    page = Page(slug, "light", html)
+
+    for side in ("width", "height"):
+        assert pixels(page.property(page.soup.button, side)) >= SMALLEST_TARGET

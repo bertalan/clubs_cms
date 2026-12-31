@@ -16,6 +16,7 @@ import barcode
 import pytest
 import qrcode
 from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.formats import date_format
@@ -392,7 +393,7 @@ def position(paper, words):
 def test_the_front_says_who_until_when_which_club_and_number(draw):
     paper = draw("en")
 
-    expected = ["Ada Rossi", "Valid until", "Dec. 31, 2099", "Riders of Testville", "AQR-2024-001"]  # fmt: skip
+    expected = ["Ada Rossi", "Valid until", "31 Dec 2099", "Riders of Testville", "AQR-2024-001"]  # fmt: skip
     places = [position(paper, words) for words in expected]
     assert places == sorted(places)
     assert {paper.texts[place].page for place in places} == {1}
@@ -404,7 +405,7 @@ def test_the_name_and_the_validity_are_the_largest_texts(draw):
     paper = draw("en")
 
     sizes = {text.words: text.size for text in paper.texts}
-    name, expiry = sizes.pop("Ada Rossi"), sizes.pop("Dec. 31, 2099")
+    name, expiry = sizes.pop("Ada Rossi"), sizes.pop("31 Dec 2099")
     assert name >= expiry > max(sizes.values())
 
 
@@ -428,7 +429,7 @@ def test_nothing_is_said_twice(draw):
 @pytest.mark.parametrize(
     ("member", "said"),
     [
-        ({"membership_expiry": date(2020, 1, 1)}, ["Expired", "Valid until Jan. 1, 2020"]),
+        ({"membership_expiry": date(2020, 1, 1)}, ["Expired", "Valid until 1 Jan 2020"]),
         ({"membership_expiry": None}, ["Not valid", "The expiry date is missing"]),
         ({"card_status": "suspended"}, ["Suspended", "This card is not valid"]),
         ({"card_status": "terminated"}, ["Terminated", "This card is not valid"]),
@@ -482,9 +483,6 @@ def test_the_card_has_no_personal_data_beyond_name_number_and_dates(draw):
         "email": "ada.private@example.net",
         "phone": "+39 055 111999",
         "mobile": "+39 333 222888",
-        "birth_date": date(1980, 5, 17),
-        "fiscal_code": "RSSDAA80E57D612X",
-        "document_number": "AX1234567",
         "address": "Via Segreta 1",
         "city": "Firenze",
         "card_status": "suspended",
@@ -493,7 +491,7 @@ def test_the_card_has_no_personal_data_beyond_name_number_and_dates(draw):
     paper = draw("en", username="ada_secret", **private)
 
     everything = paper.words + paper.pdf.decode("latin-1")
-    for value in [*private.values(), "ada_secret", "1980"]:
+    for value in [*private.values(), "ada_secret"]:
         if value != "suspended":
             assert str(value) not in everything
 
@@ -780,9 +778,9 @@ def test_a_label_and_its_value_are_two_words_for_who_listens(draw, monkeypatch):
     draw("en", **LONG_NAME)
     said = "".join(spoken)
 
-    assert "Valid until Dec. 31, 2099" in said
+    assert "Valid until 31 Dec 2099" in said
     assert "Membership card no. AQR-2024-001" in said
-    assert "Member since Jan. 15, 2019" in said
+    assert "Member since 15 Jan 2019" in said
     assert " ".join(LONG_NAME.values()) in said
     assert "Via Borgo Palazzo 22 24121 Bergamo (BG) Italy" in said
 
@@ -797,13 +795,39 @@ def test_the_file_declares_the_standard_of_accessible_documents(draw):
     assert said == ["Membership card of Ada Rossi, Riders & <Friends>", "Riders & <Friends>", "en", "1"]  # fmt: skip
 
 
-def test_the_codes_have_a_text_alternative(draw):
-    alternatives = [alt for kind, alt in elements(draw("en").pdf) if kind == "Figure"]
+@pytest.mark.parametrize(
+    "expiry, qr",
+    [
+        (date(2099, 12, 31), "the name, the club, the card number and the expiry date"),
+        (None, "the name, the club and the card number"),
+    ],
+)
+def test_the_codes_have_a_text_alternative(draw, expiry, qr):
+    pdf = draw("en", membership_expiry=expiry).pdf
+    alternatives = [alt for kind, alt in elements(pdf) if kind == "Figure"]
 
-    assert alternatives == [
-        "QR code with the name, the club, the card number and the expiry date",
-        "Barcode with the card number",
-    ]
+    assert alternatives == [f"QR code with {qr}", "Barcode with the card number"]
+
+
+def test_the_panel_says_which_logo_the_card_shows(admin_client, site_settings):
+    address = reverse(
+        "wagtailsettings:edit", args=["website", "sitesettings", site_settings.site_id]
+    )
+
+    text = " ".join(admin_client.get(address).text.split())
+
+    assert "first of the two logos that can be read on white. Use a PNG or a JPEG." in text
+
+
+def test_the_panel_takes_no_svg(admin_client):
+    """An SVG has no pixels to draw on the card."""
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"></svg>'
+    file = SimpleUploadedFile("logo.svg", svg, content_type="image/svg+xml")
+
+    answer = admin_client.post(reverse("wagtailimages:add"), {"title": "Logo", "file": file})
+
+    assert "Not a supported image format" in answer.text
+    assert not get_image_model().objects.filter(title="Logo").exists()
 
 
 def test_everything_drawn_is_tagged_or_marked_as_decoration(draw, monkeypatch):

@@ -7,8 +7,10 @@ from io import StringIO
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from django.conf import settings
 from django.core.management import call_command
+from django.utils import translation
 from PIL import Image as PILImage
 from wagtail.images.models import Image
 from wagtail.images.tests.utils import get_test_image_file_jpeg
@@ -21,6 +23,7 @@ from apps.members.models import ClubUser
 from apps.places.models import RoutePage
 from apps.website.models import (
     AboutPage,
+    BoardPage,
     ContactPage,
     EventDetailPage,
     Footer,
@@ -141,7 +144,7 @@ def test_a_load_from_scratch_needs_no_network(fixtures, no_network):
 
     images = Image.objects.all()
     assert {image.title for image in images} == {f"Demo: {key}" for key in photos.read_credits()}
-    assert images.count() == 21
+    assert images.count() == len(photos.read_credits())
     described = {row["key"]: row["description"] for row in data_en.DATA["images"]}
     for photo in images:
         key = photo.title.removeprefix("Demo: ")
@@ -204,7 +207,7 @@ def test_old_photos_are_replaced_and_uploads_are_not(
         assert files()[upload[0]["file"]] == before[upload[0]["file"]]
     # Nothing is left of the old photos
     assert not [name for name in files() if "4e5f6a7b" in name or "0a1b2c3d" in name]
-    assert len(files()) == 21 + 2
+    assert len(files()) == len(photos.read_credits()) + 2
 
 
 @pytest.mark.parametrize("options", [[], ["--primary", "--flush"]], ids=["load", "new load"])
@@ -214,7 +217,8 @@ def test_the_dry_run_says_which_photos_it_would_replace(old_site, options):
     output = load_demo(*options)
 
     _, plan = output.split("Photos: ")
-    assert plan.startswith("0 to add, 3 to replace, 18 already there")
+    unchanged = len(photos.read_credits()) - 3
+    assert plan.startswith(f"0 to add, 3 to replace, {unchanged} already there")
     listed = set(re.findall(r"^ +replace  (\w+)$", plan, re.M))
     assert listed == {"hero_homepage", "event_pisa", "news_pisa"}
     assert re.search(r"^ +1  wagtailimages\.Image$", output, re.M)  # old_garage
@@ -223,7 +227,9 @@ def test_the_dry_run_says_which_photos_it_would_replace(old_site, options):
 
 
 def test_the_dry_run_of_an_empty_site_adds_all_the_photos(fixtures):
-    assert "Photos: 21 to add, 0 to replace, 0 already there" in load_demo("--primary", "--flush")
+    count = len(photos.read_credits())
+    plan = load_demo("--primary", "--flush")
+    assert f"Photos: {count} to add, 0 to replace, 0 already there" in plan
     assert not Image.objects.exists()
 
 
@@ -235,7 +241,8 @@ def test_a_load_brings_a_photo_to_a_site_that_had_none_for_that_page(fixtures):
         page.save_revision().publish()
     Image.objects.get(title="Demo: hero_contact").delete()
 
-    assert "Photos: 1 to add, 0 to replace, 20 already there" in load_demo()
+    unchanged = len(photos.read_credits()) - 1
+    assert f"Photos: 1 to add, 0 to replace, {unchanged} already there" in load_demo()
     load_both()
 
     photo = Image.objects.get(title="Demo: hero_contact")
@@ -284,6 +291,25 @@ def test_the_footer_leads_to_the_credits(fixtures, client):
     for home, url in zip(("/en/", "/it/"), CREDITS_PAGES):
         footer = client.get(home).content.decode().split('<footer class="site-footer">')[1]
         assert f'href="{url}"' in footer
+
+
+@pytest.mark.parametrize("first, second", [("en", "it"), ("it", "en")])
+def test_the_footer_speaks_the_language_of_the_page(fixtures, client, first, second):
+    """The languages share one footer, with the texts of the first load."""
+    load_demo("--primary", "--flush", "--apply", lang=first)
+    load_demo("--apply", lang=second)
+
+    for language, data in LANGUAGES.items():
+        texts = data["site_settings"]
+        [home] = HomePage.objects.filter(locale__language_code=language)
+        footer = BeautifulSoup(client.get(home.url).content, "html.parser").footer
+        about = footer.select_one(".site-footer__about").decode_contents()
+        assert about.strip() == texts["footer_description"]
+        assert texts["copyright_text"] in footer.select_one(".site-footer__bottom").get_text()
+
+    Footer.objects.update(description="<p>Written by the club</p>", copyright_text="Ours")
+    footer = client.get(home.url).content.decode().split('<footer class="site-footer">')[1]
+    assert "<p>Written by the club</p>" in footer and "Ours" in footer
 
 
 def test_a_load_without_flush_brings_the_credits_to_an_older_site(fixtures, client):
@@ -373,6 +399,23 @@ def test_the_contact_page_works_with_and_without_its_photo(fixtures, client, url
     assert ("og:image" in page) is photo
 
 
+def test_the_people_of_the_board_have_drawn_portraits(fixtures, no_network, client):
+    """They are invented: nobody lends them a face."""
+    load_both()
+    credit = photos.read_credits()
+
+    pages = list(BoardPage.objects.live())
+    assert {page.locale.language_code for page in pages} == {"en", "it"}
+    for page in pages:
+        [team] = [block.value["members"] for block in page.body if block.block_type == "team_grid"]
+        portraits = [member["photo"].title.removeprefix("Demo: ") for member in team]
+        assert len(set(portraits)) == len(team) == 6
+        assert all("drawing" in credit[key]["title"] for key in portraits)
+        main = BeautifulSoup(client.get(page.url).content, "html.parser").main
+        shown = [img["alt"] for img in main.select(".block-team-member__photo img")]
+        assert shown == [member["name"] for member in team]
+
+
 # ── The gallery ────────────────────────────────────────────────────────────
 
 
@@ -418,16 +461,49 @@ def test_the_gallery_shows_its_albums_in_every_language(fixtures, client, first,
     load_demo("--primary", "--flush", "--apply", lang=first)
     load_demo("--apply", lang=second)
 
-    # A collection has one name: in the main language of the site
+    # A collection has one name and a photo one description: in the main language of the site
     expected = {row["name"]: set(row["photos"]) for row in LANGUAGES[first]["gallery_albums"]}
     assert albums() == expected
-    for page in galleries().values():
+    for language, page in galleries().items():
+        data = LANGUAGES[language]
+        names = {frozenset(row["photos"]): row["name"] for row in data["gallery_albums"]}
+        described = {row["key"]: row["description"] for row in data["images"]}
         response = client.get(page.url)
         assert [album["name"] for album in response.context["albums"]] == sorted(expected)
+        shown = BeautifulSoup(response.content, "html.parser").select(".album-card__title")
+        assert sorted(title.get_text() for title in shown) == sorted(names.values())
         for album in response.context["albums"]:
-            assert html.escape(album["name"]) in response.content.decode()
-            shown = client.get(page.url, {"album": album["id"]}).context["photos"]
-            assert len(shown) == album["image_count"] == len(expected[album["name"]])
+            keys = expected[album["name"]]
+            response = client.get(page.url, {"album": album["id"]})
+            assert len(response.context["photos"]) == album["image_count"] == len(keys)
+            main = BeautifulSoup(response.content, "html.parser").main
+            assert main.h2.get_text() == names[frozenset(keys)]
+            captions = {described[key] for key in keys}
+            assert {img["alt"] for img in main.select("img")} == captions
+            assert {caption.get_text() for caption in main.select("figcaption")} == captions
+            links = main.select("a[data-lightbox-caption]")
+            assert {link["data-lightbox-caption"] for link in links} == captions
+
+
+def test_the_covers_are_described_in_the_language_of_the_page(fixtures, client):
+    load_both()
+
+    for language, data in LANGUAGES.items():
+        described = {row["key"]: row["description"] for row in data["images"]}
+        [page] = AboutPage.objects.filter(locale__language_code=language)
+        main = BeautifulSoup(client.get(page.url).content, "html.parser").main
+        assert main.select_one(".page-about__cover-image")["alt"] == described["hero_about"]
+
+
+def test_the_texts_of_the_photos_fall_back(fixtures):
+    english, italian = (LANGUAGES[code]["gallery_albums"][0]["name"] for code in ("en", "it"))
+
+    with translation.override("de"):  # no demo data in German
+        assert photos.in_current_language(italian) == english
+    with translation.override("it"):
+        assert photos.in_current_language(english) == italian
+        assert photos.in_current_language("Photos of a member") == "Photos of a member"
+        assert photos.in_current_language("") == ""
 
 
 @pytest.mark.parametrize("options", [[], ["--flush"]], ids=["load", "new load"])
@@ -528,7 +604,9 @@ def test_no_page_reads_out_the_technical_title(fixtures, client):
             response = client.get(page.url, {"album": album.pk})
             assert "Demo: " not in response.content.decode()
             for photo in response.context["photos"]:
-                assert f'alt="{html.escape(photo.description)}"' in response.content.decode()
+                with translation.override(page.locale.language_code):
+                    description = photos.in_current_language(photo.description)
+                assert f'alt="{html.escape(description)}"' in response.content.decode()
 
 
 def test_the_photos_of_a_club_keep_their_title_in_an_album(fixtures, client):

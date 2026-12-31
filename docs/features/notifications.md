@@ -32,9 +32,11 @@ only their own history. Push needs the VAPID keys in the environment and the con
 browser.
 
 Every day the site deletes the devices that the push service reports as no longer valid, and
-those that received nothing for 90 days. This includes the devices of a club that sent no push
-for 90 days. Nobody is told: the member sees "Push notifications disabled" in the notification
-settings and can turn the device on again there.
+those of members who have not signed in for 90 days. The count starts again when the member turns
+the device on. Notices do not count, so a club that sends none for months keeps its devices, and
+a member who only reads the notices has to sign in from time to time. Nobody is told: the member
+sees "Push notifications disabled" in the notification settings and can turn the device on again
+there.
 
 ### Adding a notification
 
@@ -51,10 +53,47 @@ settings and can turn the device on again there.
 
 ## Newsletter
 
+The newsletter works only after the club has
+[switched it on](README.md#functions-that-start-switched-off).
+
 Anyone can subscribe on the newsletter page and choose the categories. The sign-up box of the
 other pages leads there. An address has one subscription, also if it is written with other
 capital letters: earlier versions could have two, and the update merged them. Whoever had
 unsubscribed with one of the two spellings stays unsubscribed.
+
+The site then sends one email with a link. The link opens a page, and only the button of that
+page confirms, because mail filters open the links by themselves. Until then the address
+receives no newsletter and no reminder, and after 30 days the worker deletes it. If the
+worker was off for more than two days, or the site comes back from an older copy, the days off
+do not count. The topics
+chosen in the form count from the confirmation too: the email and the page name them, and
+the page also names the ones that they replace.
+
+The answer of the form is the same for every address, also for one that is already
+subscribed, and each of them gets the same email. So nobody can find out who is subscribed. A
+visitor can send the form 5 times an hour, and an address gets at most 3 of these emails a
+day and 6 in 30 days, whoever asks for them. A demo site sends no email, and the page says so.
+
+Staff cannot add an address or change it in the admin: only its owner can confirm it. They can
+switch a subscription off, not on again. The
+list of the subscribers shows when each one confirmed, or by when it must.
+
+Whoever subscribed before the site asked for a confirmation counts as not confirmed. These
+people get no newsletter and no request to confirm, and the site deletes their addresses 30
+days after the update. Until then the home page of the admin says to whoever manages the
+newsletter how many they are and on what day they disappear. To stay, a person subscribes
+again and confirms. The box that members ticked in their account before this update subscribed
+nobody, so it does not count: the lists start from zero.
+
+The box "Subscribe to newsletter" in the privacy settings of the account shows whether the
+address of the account receives the newsletter, and changes it:
+
+- A verified address is subscribed at once, to the default categories if it had none. The
+  link of the sign-up already proved that it belongs to the member.
+- An address that is not verified gets the usual email with the link. The box cannot show its
+  state and cannot unsubscribe it, because it could be the address of somebody else.
+- The same box in the sign-up form sends the usual email, next to the one that verifies the
+  address.
 
 Editors write a newsletter in the admin with the
 [email blocks](../content-model.md#streamfield-blocks) and leave it as a draft, send it or
@@ -82,7 +121,9 @@ again, only they and the new subscribers get it.
 Each email has a link that unsubscribes its address, without an account. The page asks for
 a confirmation, and mail programs that offer an unsubscribe button use the same address.
 Whoever comes from the site writes the email address in a form. The answer is the same for
-every address, because it must not say who is subscribed.
+every address, because it must not say who is subscribed. The links of old emails stay valid
+after a new `SECRET_KEY`, if the earlier one is in `SECRET_KEY_FALLBACKS`. When an address is
+already deleted, its old link says that it may be off the list.
 
 A newsletter marked as public appears in the archive for everyone. The others appear only
 to a signed-in user whose email address is subscribed.

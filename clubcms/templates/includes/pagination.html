@@ -23,7 +23,7 @@
             </li>
             {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
             <li class="pagination__item">
-                <a href="{% querystring page=num %}" class="pagination__link" aria-label="Page {{ num }}">
+                <a href="{% querystring page=num %}" class="pagination__link" aria-label="{% blocktrans with number=num %}Page {{ number }}{% endblocktrans %}">
                     {{ num }}
                 </a>
             </li>

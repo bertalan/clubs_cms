@@ -46,6 +46,7 @@ TRANSLATION_KEYS = {
     "notifications": _tk("notifications"),
     "newsletter": _tk("newsletter"),
     "members_area": _tk("members_area"),
+    "events_area": _tk("events_area"),
     "partner_index": _tk("partner_index"),
     "place_index": _tk("place_index"),
     # Partners
@@ -115,7 +116,6 @@ CREATE TABLE IF NOT EXISTS products (
     translation_key  TEXT NOT NULL,
     description      TEXT DEFAULT '',
     price            REAL NOT NULL,
-    grants_vote      INTEGER DEFAULT 0,
     grants_events    INTEGER DEFAULT 0,
     grants_upload    INTEGER DEFAULT 0,
     grants_discount  INTEGER DEFAULT 0,
@@ -231,9 +231,6 @@ CREATE TABLE IF NOT EXISTS members (
     display_name      TEXT DEFAULT '',
     phone             TEXT DEFAULT '',
     mobile            TEXT DEFAULT '',
-    birth_date        TEXT,
-    birth_place       TEXT DEFAULT '',
-    fiscal_code       TEXT DEFAULT '',
     city              TEXT DEFAULT '',
     province          TEXT DEFAULT '',
     postal_code       TEXT DEFAULT '',
@@ -246,10 +243,10 @@ CREATE TABLE IF NOT EXISTS members (
     aid_radius_km     INTEGER DEFAULT 0,
     aid_location_city TEXT DEFAULT '',
     aid_coordinates   TEXT DEFAULT '',
+    aid_exact_position INTEGER DEFAULT 0,
     aid_notes         TEXT DEFAULT '',
     show_in_directory INTEGER DEFAULT 0,
     public_profile    INTEGER DEFAULT 0,
-    newsletter        INTEGER DEFAULT 0,
     image_key         TEXT DEFAULT ''
 );
 
@@ -306,15 +303,10 @@ CREATE TABLE IF NOT EXISTS event_comments (
     content           TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS federated_helpers (
+CREATE TABLE IF NOT EXISTS partner_aid_areas (
     club_short_code TEXT NOT NULL,
-    external_id     TEXT NOT NULL,
-    display_name    TEXT NOT NULL,
-    city            TEXT DEFAULT '',
-    latitude        REAL,
-    longitude       REAL,
-    radius_km       INTEGER DEFAULT 0,
-    notes           TEXT DEFAULT ''
+    area            TEXT NOT NULL,
+    members         INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS notifications (

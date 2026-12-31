@@ -1,6 +1,6 @@
-{% load wagtailcore_tags wagtailimages_tags website_tags %}
+{% load i18n wagtailcore_tags wagtailimages_tags website_tags %}
 
-<section class="block-hero-banner" data-overlay="{{ self.overlay|default:'dark' }}" data-text-position="{{ self.text_position|default:'center' }}" aria-label="Banner">
+<section class="block-hero-banner" data-overlay="{{ self.overlay|default:'dark' }}" data-text-position="{{ self.text_position|default:'center' }}" aria-label="{% trans 'Banner' %}">
     {% if self.image %}
         {% image self.image fill-1920x900 as banner_img %}
         <img src="{{ banner_img.url }}" alt="{{ self.title|default:'' }}" loading="eager" width="{{ banner_img.width }}" height="{{ banner_img.height }}">
@@ -20,15 +20,15 @@
                 {% if self.cta_text or self.secondary_cta_text %}
                 <div class="block-hero-banner__actions">
                     {% if self.cta_text %}
-                        {% if self.cta_link %}
-                        <a href="{% pageurl self.cta_link %}" class="btn btn-primary">{{ self.cta_text }}</a>
+                        {% open_page self.cta_link as open_link %}{% if open_link %}
+                        <a href="{% pageurl open_link %}" class="btn btn-primary">{{ self.cta_text }}</a>
                         {% elif self.cta_url %}
                         <a {% link_attrs self.cta_url %} class="btn btn-primary">{{ self.cta_text }}</a>
                         {% endif %}
                     {% endif %}
                     {% if self.secondary_cta_text %}
-                        {% if self.secondary_cta_link %}
-                        <a href="{% pageurl self.secondary_cta_link %}" class="btn btn-outline-light">{{ self.secondary_cta_text }}</a>
+                        {% open_page self.secondary_cta_link as open_link %}{% if open_link %}
+                        <a href="{% pageurl open_link %}" class="btn btn-outline-light">{{ self.secondary_cta_text }}</a>
                         {% elif self.secondary_cta_url %}
                         <a {% link_attrs self.secondary_cta_url %} class="btn btn-outline-light">{{ self.secondary_cta_text }}</a>
                         {% endif %}

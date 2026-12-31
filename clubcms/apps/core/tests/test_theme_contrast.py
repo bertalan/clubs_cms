@@ -14,7 +14,7 @@ from apps.core.theming import registry, resolver
 from apps.core.theming.colour import TEXT_MINIMUM, UI_MINIMUM, contrast
 from apps.core.theming.contract import SAMPLE_SCHEMES
 
-from .css_page import Page, colours, over, parse, ratio, to_hex
+from .css_page import BLACK, WHITE, Page, colours, over, parse, ratio, to_hex
 
 LEGACY = [
     theme.slug
@@ -66,10 +66,14 @@ SAMPLE = """
     <span class="page-federation__stat-number">12</span>
     <span class="page-federation__stat-label">Clubs</span>
   </div>
-  <div class="block-alert" data-type="info"><p>Bring <a href="#">your card</a>.</p></div>
-  <div class="block-alert" data-type="success"><p>Bring <a href="#">your card</a>.</p></div>
-  <div class="block-alert" data-type="warning"><p>Bring <a href="#">your card</a>.</p></div>
-  <div class="block-alert" data-type="error"><p>Bring <a href="#">your card</a>.</p></div>
+  <div class="block-alert" data-type="info"><p>Bring <a href="#">your card</a>.</p>
+    <button type="button" class="block-alert__dismiss" aria-label="Close">×</button></div>
+  <div class="block-alert" data-type="success"><p>Bring <a href="#">your card</a>.</p>
+    <button type="button" class="block-alert__dismiss" aria-label="Close">×</button></div>
+  <div class="block-alert" data-type="warning"><p>Bring <a href="#">your card</a>.</p>
+    <button type="button" class="block-alert__dismiss" aria-label="Close">×</button></div>
+  <div class="block-alert" data-type="danger"><p>Bring <a href="#">your card</a>.</p>
+    <button type="button" class="block-alert__dismiss" aria-label="Close">×</button></div>
   <section class="block-section" data-bg="primary">
     <h2 class="block-section__title">Garage</h2><p>Every <a href="#">Tuesday</a>.</p>
   </section>
@@ -258,6 +262,10 @@ STATES_SAMPLE = """
   <div class="message message--info">You already have a request.</div>
   <div class="message message--warning">Your card is about to expire.</div>
   <div class="message message--error">The card was refused.</div>
+  <div class="alert alert-success">Saved.</div>
+  <div class="alert alert-info">You already have a request.</div>
+  <div class="alert alert-warning">Your card is about to expire.</div>
+  <div class="alert alert-danger">The card was refused.</div>
   <div class="request-banner request-banner--approved">
     <p class="request-banner__text">Approved.</p>
     <a href="#" class="request-banner__link">Details</a>
@@ -280,7 +288,9 @@ STATES_SAMPLE = """
     <button class="comments-section__delete-btn">Delete</button>
   </form>
   <article class="aid-card aid-card--federated">
-    <div class="aid-card__source-badge">Another club</div>
+    <h3 class="aid-card__name">Another club</h3>
+    <p class="aid-card__notes">3 members available in the Bergamo area</p>
+    <div class="aid-card__actions"><a href="/" class="btn btn-secondary btn--sm">Ask for help</a></div>
   </article>
   <div class="page-route-detail__info">
     <span class="page-route-detail__difficulty" data-level="easy">Easy</span>
@@ -300,12 +310,18 @@ STATES_SAMPLE = """
   </form>
   <div class="form-group">
     <label>Name <span class="required">*</span></label>
+    <button class="field-help-btn">?</button>
     <span class="form-error">Write your name.</span>
   </div>
   <div class="page-contact__success"><h2>Thank you</h2><p>We have your message.</p></div>
   <div class="page-contact__form-errors"><p>Something is missing.</p></div>
   <div class="page-contact__field"><span class="page-contact__error">Write it.</span></div>
-  <div class="page-newsletter__form-errors"><p>Something is missing.</p></div>
+  <div class="alert alert-error form-errors-box"><p>Correct this:</p><ul><li><a href="#">Name</a></li></ul></div>
+  <div class="page-newsletter__field"><span class="page-newsletter__error">Write it.</span></div>
+  <div class="newsletter-detail__body"><p>The text of an email.</p></div>
+  <div class="auth-card"><p class="auth-subtitle">Write to <a href="#">us</a></p>
+    <span class="badge badge--success">Verified</span> <span class="badge badge--warning">Unverified</span>
+    <span class="badge badge--muted">Primary</span></div>
   <div class="page-privacy__alert"><p>This cannot be undone.</p></div>
 </main></body></html>
 """
@@ -392,6 +408,7 @@ CLUB_SAMPLE = """
     <h3 class="page-contact__info-card-title">Become a member</h3>
     <p>Join our community.</p>
     <p class="page-contact__cta-price">50 euro</p>
+    <a href="#" class="btn btn-primary page-contact__cta-btn">Join</a>
   </div>
   <ul class="page-news-index__filter"><li>
     <a href="#" class="page-news-index__filter-link" data-active>All</a>
@@ -437,6 +454,16 @@ PHOTO_SAMPLE = """
   </section>
 </div></main></body></html>
 """
+CALL_STYLES = ("default", "primary", "dark", "light", "gradient", "image")
+CALLS_SAMPLE = "<html><body><main>{}</main></body></html>".format(
+    "".join(
+        f"""<section class="block-cta" data-style="{style}"{photo}><div class="container">
+          <a href="#" class="btn btn-primary">{style}{" on a photo" if photo else ""}</a>
+        </div></section>"""
+        for style in CALL_STYLES
+        for photo in ("", """ style="background-image: url('photo.jpg');" """)
+    )
+)
 HERO_SAMPLE = """
 <html><body><main>
   <section class="block-hero-banner">
@@ -601,8 +628,10 @@ LISTS_SAMPLE = """
   <div class="block-route"><div class="block-route__meta">
     <span class="block-route__difficulty" data-level="easy">Easy</span>
     <span class="block-route__difficulty" data-level="moderate">Moderate</span>
-    <span class="block-route__difficulty" data-level="hard">Hard</span>
+    <span class="block-route__difficulty" data-level="challenging">Challenging</span>
     <span class="block-route__difficulty" data-level="expert">Expert</span>
+    <div class="block-route__waypoint"><span class="block-route__waypoint-name">Stelvio
+      <span class="block-route__waypoint-type">Photo spot</span></span></div>
   </div></div>
   <a href="#" class="helper-detail__call-btn helper-detail__call-btn--emergency">Call</a>
 </main></body></html>
@@ -641,6 +670,19 @@ LINKS = """
   <a href="#" class="btn btn-primary">Join</a>
   <a href="#" class="btn btn--primary">Send</a>
   <a href="#" class="btn btn-outline">Details</a>
+</main></body></html>
+"""
+# Nothing but the border says that they are buttons.
+OUTLINED = """
+<html><body><main>
+  <a href="#" class="btn btn-outline">Details</a>
+  <a href="#" class="btn btn--outline">Details</a>
+  <a href="#" class="btn btn-secondary">Details</a>
+  <div class="pricing-card"><a href="#" class="btn btn-outline">Details</a></div>
+  <div class="page-requests__actions"><a href="#" class="btn btn--outline">Back</a></div>
+  <article class="page-my-events__card">
+    <button class="page-my-events__btn page-my-events__btn--outline">Remove</button>
+  </article>
 </main></body></html>
 """
 FIELDS = ("primary", "secondary", "accent")
@@ -746,6 +788,49 @@ def test_the_border_of_a_card_that_is_a_link_is_visible(slug, mode, state):
     assert faint_borders(Page(slug, mode, FIELDS_SAMPLE, state), CARDS) == ""
 
 
+@every_theme
+@every_mode
+@every_state
+def test_the_border_of_an_outline_button_is_visible(slug, mode, state):
+    page = Page(slug, mode, OUTLINED, state)
+
+    assert faint_borders(page, ".btn, .page-my-events__btn") == ""
+
+
+@every_theme
+def test_a_portrait_is_as_round_as_its_frame(slug):
+    photo = '<div class="block-team-member__photo"><img src="a.jpg" width="300" height="300"></div>'
+    page = Page(slug, "light", f"<html><body>{photo}</body></html>")
+
+    assert page.property(page.soup.div, "border-radius") == "50%"
+    assert page.property(page.soup.div, "overflow") == "hidden"
+    assert page.property(page.soup.img, "width") == "100%"
+    assert page.property(page.soup.img, "height") == "100%"
+    assert page.property(page.soup.img, "object-fit") == "cover"
+
+
+@every_theme
+@every_mode
+@every_state
+def test_the_button_of_the_contacts_is_not_as_its_card(slug, mode, state):
+    card = '<div class="page-contact__cta-card"><a href="#" class="{}">Join</a></div>'
+    button = card.format("btn btn-primary page-contact__cta-btn")
+    page = Page(slug, mode, f"<html><body>{button}</body></html>", state)
+
+    assert page.fills(page.soup.a) != page.fills(page.soup.div)
+
+
+@every_mode
+def test_the_main_button_of_tricolore_is_not_white_on_white(mode):
+    """White is for the green of a hero, as in its example."""
+    page = Page("tricolore", mode, LINKS)
+    hero = Page("tricolore", mode, f"<html><body><main>{HERO_BUTTONS}</main></body></html>")
+
+    assert faint_borders(page, ".btn-primary, .btn--primary") == ""
+    for button in hero.soup.select(".btn-primary"):
+        assert hero.fills(button) == [WHITE]
+
+
 every_scheme = pytest.mark.parametrize("scheme", SAMPLE_SCHEMES.values(), ids=SAMPLE_SCHEMES)
 
 
@@ -769,13 +854,43 @@ def test_the_borders_and_the_focus_are_visible_with_the_club_colours(slug, schem
     fields = Page(slug, mode, FIELDS_SAMPLE, club=variables)
     focus = Page(slug, mode, CLUB_SAMPLE, "focus", club=variables)
 
+    outlined = Page(slug, mode, OUTLINED, club=variables)
+
     assert faint_borders(fields, f"{CONTROLS}, {CARDS}") == ""
+    assert faint_borders(outlined, ".btn, .page-my-events__btn") == ""
     assert faint_outlines(focus) == ""
+
+
+def alert_lines(page):
+    """The colour of the line of each type of alert. The box may be the same for all."""
+    names = ("border", "border-left", "border-color")
+    return {
+        box["data-type"]: to_hex(colours(page.property(box, *names))[-1])
+        for box in page.soup.select(".block-alert")
+    }
 
 
 @every_theme
 @every_mode
-@pytest.mark.parametrize("style", ("default", "primary", "dark", "light", "gradient", "image"))
+def test_an_alert_of_danger_has_its_own_colour(slug, mode):
+    lines = alert_lines(Page(slug, mode, SAMPLE))
+
+    assert lines.pop("danger") not in lines.values()
+
+
+@every_theme
+@every_scheme
+def test_an_alert_of_danger_has_its_own_colour_with_the_club_colours(slug, scheme):
+    """A club may have for its brand the yellow of a warning."""
+    mode, colours = scheme
+    lines = alert_lines(Page(slug, mode, SAMPLE, club=club(slug, mode, colours)))
+
+    assert lines.pop("danger") not in lines.values()
+
+
+@every_theme
+@every_mode
+@pytest.mark.parametrize("style", CALL_STYLES)
 def test_a_call_to_action_is_readable_on_any_photo(slug, mode, style):
     page = Page(slug, mode, PHOTO_SAMPLE.format(style=style))
     section = page.soup.section
@@ -786,6 +901,27 @@ def test_a_call_to_action_is_readable_on_any_photo(slug, mode, style):
             behind = over(veil, parse(photo))
             text = to_hex(over(page.texts(element)[0], behind))
             assert contrast(text, to_hex(behind)) >= TEXT_MINIMUM, name_of(element)
+
+
+@every_theme
+@every_mode
+@every_state
+def test_the_button_of_a_call_to_action_is_seen_on_every_background(slug, mode, state):
+    page = Page(slug, mode, CALLS_SAMPLE, state)
+
+    assert faint_borders(page, ".btn") == ""
+    assert unreadable(page) == ""
+
+
+@every_theme
+@every_scheme
+@every_state
+def test_the_button_of_a_call_to_action_is_seen_with_the_club_colours(slug, scheme, state):
+    mode, colours = scheme
+    page = Page(slug, mode, CALLS_SAMPLE, state, club=club(slug, mode, colours))
+
+    assert faint_borders(page, ".btn") == ""
+    assert unreadable(page) == ""
 
 
 @every_theme
@@ -931,6 +1067,18 @@ def tokens_of(page):
 
 
 @every_theme
+def test_the_manifest_says_what_automatic_shows(slug):
+    """The page of the themes and the colours of the app come from the manifest."""
+    shown = set()
+    for mode in MODES:
+        page = Page(slug, mode, SAMPLE, automatic=True)
+        (paper,) = page.backgrounds(page.soup.body)
+        shown.add("light" if ratio(paper, BLACK) > ratio(paper, WHITE) else "dark")
+
+    assert set(registry.installed().themes[slug].modes) == shown
+
+
+@every_theme
 def test_the_stylesheet_has_the_colours_of_the_manifest(slug):
     """Until the theme moves to the common stylesheet, its values are in two places."""
     theme = registry.installed().themes[slug]
@@ -953,6 +1101,20 @@ def test_the_stylesheet_has_the_colours_of_the_manifest(slug):
         if to_hex(colours(outline)[0]) != values["focus"].upper():
             wrong.append(f"{mode} focus {values['focus']}: {outline}")
     assert "\n".join(wrong) == ""
+
+
+@every_theme
+@every_mode
+def test_an_automatic_page_has_the_colours_of_the_fixed_one(slug, mode):
+    """
+    So everything that is checked here holds for a site that follows the device too.
+
+    One sample is enough: test_theme_automatic.py compares all the rules.
+    """
+    fixed, automatic = Page(slug, mode, SAMPLE), Page(slug, mode, SAMPLE, automatic=True)
+
+    for one, other in zip(fixed.soup.find_all(True), automatic.soup.find_all(True)):
+        assert fixed.style(one) == automatic.style(other), name_of(one)
 
 
 @every_theme

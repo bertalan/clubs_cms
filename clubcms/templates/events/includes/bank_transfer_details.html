@@ -1,0 +1,53 @@
+{# How to make the bank transfer of `registration`, from `payment_settings`. The page needs js/copy-button.js. #}
+{% load i18n demo_tags website_tags %}
+{% is_demo_site as is_demo_site %}
+<div class="page-payment__bank-details">
+    <h3 class="page-payment__bank-heading">{% trans "Transfer Details" %}</h3>
+    {% if is_demo_site %}
+    <p><strong>{% trans "This is a demo: do not send money to this account." %}</strong></p>
+    {% endif %}
+    <dl class="page-payment__bank-info">
+        <dt>{% trans "Account holder" %}</dt>
+        <dd>{{ payment_settings.bank_account_holder }}</dd>
+
+        <dt>{% trans "IBAN" %}</dt>
+        <dd class="page-payment__copy-row">
+            <span class="page-payment__iban">{{ payment_settings.bank_iban|in_fours }}</span>
+            {# Without JavaScript the buttons stay hidden: the text can be selected #}
+            <button type="button" class="btn btn--sm page-payment__copy-btn" data-copy="{{ payment_settings.bank_iban|cut:" " }}" data-status="copy-status" data-done="{% trans "IBAN copied." %}" data-failed="{% trans "It was not copied. Select it and copy it by hand." %}" aria-label="{% trans "Copy the IBAN" %}" hidden>{% trans "Copy" %}</button>
+        </dd>
+
+        {% if payment_settings.bank_bic %}
+        <dt>{% trans "BIC / SWIFT" %}</dt>
+        <dd>{{ payment_settings.bank_bic }}</dd>
+        {% endif %}
+
+        {% if payment_settings.bank_name %}
+        <dt>{% trans "Bank" %}</dt>
+        <dd>{{ payment_settings.bank_name }}</dd>
+        {% endif %}
+
+        <dt>{% trans "Amount" %}</dt>
+        <dd><strong class="page-payment__amount">{{ registration.payment_amount }}&nbsp;&euro;</strong></dd>
+
+        <dt>{% trans "Payment Reference" %}</dt>
+        <dd class="page-payment__copy-row">
+            <code class="page-payment__reference-code">{{ registration.payment_reference }}</code>
+            <button type="button" class="btn btn--sm page-payment__copy-btn" data-copy="{{ registration.payment_reference }}" data-status="copy-status" data-done="{% trans "Payment reference copied." %}" data-failed="{% trans "It was not copied. Select it and copy it by hand." %}" aria-label="{% trans "Copy payment reference" %}" hidden>{% trans "Copy" %}</button>
+        </dd>
+
+        <dt>{% trans "Deadline" %}</dt>
+        <dd>{{ registration.payment_expires_at }}</dd>
+    </dl>
+    <p id="copy-status" class="page-payment__copy-status" role="status"></p>
+
+    {% if payment_settings.bank_transfer_instructions %}
+    <div class="page-payment__extra-instructions">
+        {{ payment_settings.bank_transfer_instructions|safe }}
+    </div>
+    {% endif %}
+
+    <div class="alert alert-info page-payment__alert">
+        <p>{% trans "Please include the payment reference in the transfer description. Your registration will be confirmed once the payment is verified by the organiser." %}</p>
+    </div>
+</div>

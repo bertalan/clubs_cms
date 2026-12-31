@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailroutablepage_tags i18n %}
+{% load wagtailcore_tags wagtailroutablepage_tags i18n on_click_tags %}
 
 {% block body_class %}page-federation{% endblock %}
 
@@ -57,16 +57,21 @@
         {% if partner_clubs %}
         <section class="page-federation__section" aria-labelledby="clubs-heading">
             <h2 id="clubs-heading" class="page-federation__section-title">{% trans "Partner Clubs" %}</h2>
+            {% partner_images partner_clubs "logo_url" %}
             <div class="page-federation__grid">
                 {% for club in partner_clubs %}
                 <article class="federation-club-card">
+                    {% other_site club.logo_url as logo_site %}
                     {% if club.logo_url %}
+                    {% if logo_site %}<template data-on-click="partner-images">{% endif %}
                     <div class="federation-club-card__logo">
                         <img src="{{ club.logo_url }}"
                              alt="{{ club.name }}"
                              loading="lazy">
                     </div>
-                    {% else %}
+                    {% if logo_site %}</template>{% endif %}
+                    {% endif %}
+                    {% if logo_site or not club.logo_url %}
                     <div class="federation-club-card__logo federation-club-card__logo--placeholder" aria-hidden="true">
                         <span>{{ club.name|first }}</span>
                     </div>
@@ -83,7 +88,7 @@
                             </span>
                             {% if club.created_at %}
                             <span class="federation-club-card__stat">
-                                {% trans "since" %} {{ club.created_at|date:"M Y" }}
+                                {% trans "since" %} {{ club.created_at|date:"YEAR_MONTH_FORMAT" }}
                             </span>
                             {% endif %}
                         </div>

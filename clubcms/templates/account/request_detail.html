@@ -6,7 +6,8 @@
 {% block title %}{% trans "Request Detail" %} | {{ block.super }}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "Request Detail" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
 <section class="page-request-detail" aria-labelledby="request-detail-heading">
     <div class="container container--narrow">
         <header class="page-request-detail__header">
@@ -20,8 +21,8 @@
         <nav class="request-stepper" aria-label="{% trans 'Request progress' %}">
             <ol class="request-stepper__list">
                 {% for step in steps %}
-                <li class="request-stepper__step {% if step.done %}request-stepper__step--done{% endif %} {% if forloop.last and not step.done %}request-stepper__step--current{% endif %} {% if membership_req.status == 'rejected' and forloop.last %}request-stepper__step--rejected{% endif %} {% if membership_req.status == 'cancelled' and forloop.last %}request-stepper__step--cancelled{% endif %}"
-                    {% if forloop.last and not step.done %}aria-current="step"{% endif %}>
+                <li class="request-stepper__step {% if step.done %}request-stepper__step--done{% endif %} {% if step == current_step %}request-stepper__step--current{% endif %} {% if membership_req.status == 'rejected' and forloop.last %}request-stepper__step--rejected{% endif %} {% if membership_req.status == 'cancelled' and forloop.last %}request-stepper__step--cancelled{% endif %}"
+                    {% if step == current_step %}aria-current="step"{% endif %}>
                     <span class="request-stepper__indicator" aria-hidden="true">
                         {% if step.done %}
                             {% if membership_req.status == 'rejected' and forloop.last %}
@@ -37,7 +38,7 @@
                     </span>
                     <span class="request-stepper__label">{{ step.label }}</span>
                     {% if step.date %}
-                    <time class="request-stepper__date" datetime="{{ step.date|date:'Y-m-d' }}">{{ step.date|date:"d/m/Y" }}</time>
+                    <time class="request-stepper__date" datetime="{{ step.date|date:'Y-m-d' }}">{{ step.date|date:"SHORT_DATE_FORMAT" }}</time>
                     {% endif %}
                 </li>
                 {% endfor %}
@@ -76,12 +77,12 @@
             </div>
             <div class="request-detail-info__row">
                 <dt>{% trans "Submitted" %}</dt>
-                <dd><time datetime="{{ membership_req.created_at|date:'Y-m-d' }}">{{ membership_req.created_at|date:"d/m/Y H:i" }}</time></dd>
+                <dd><time datetime="{{ membership_req.created_at|date:'Y-m-d' }}">{{ membership_req.created_at|date:"SHORT_DATETIME_FORMAT" }}</time></dd>
             </div>
             {% if membership_req.processed_at %}
             <div class="request-detail-info__row">
                 <dt>{% trans "Processed" %}</dt>
-                <dd><time datetime="{{ membership_req.processed_at|date:'Y-m-d' }}">{{ membership_req.processed_at|date:"d/m/Y H:i" }}</time></dd>
+                <dd><time datetime="{{ membership_req.processed_at|date:'Y-m-d' }}">{{ membership_req.processed_at|date:"SHORT_DATETIME_FORMAT" }}</time></dd>
             </div>
             {% endif %}
             {% if membership_req.notes %}

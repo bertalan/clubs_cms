@@ -20,6 +20,8 @@ from django.views import View
 from wagtail.admin.auth import any_permission_required, permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
+from apps.website.functions import NEWSLETTER, is_on
+
 logger = logging.getLogger(__name__)
 
 
@@ -137,6 +139,14 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
     template_name = "website/admin/send_newsletter.html"
     page_title = gettext_lazy("Send Newsletter")
 
+    def dispatch(self, request, *args, **kwargs):
+        if not is_on(NEWSLETTER, request):
+            messages.error(
+                request, _("The newsletter is switched off in the site settings.")
+            )
+            return redirect("wagtailadmin_home")
+        return super().dispatch(request, *args, **kwargs)
+
     def get(self, request, pk):
         from apps.website.models.newsletter import (
             NewsletterSubscription,
@@ -154,7 +164,7 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
             return redirect("sentnewsletter:index")
 
         # Count subscribers — filter by category if set
-        qs = NewsletterSubscription.objects.filter(is_active=True)
+        qs = NewsletterSubscription.objects.receiving()
         if newsletter.category:
             qs = qs.filter(categories=newsletter.category)
         subscriber_count = qs.count()

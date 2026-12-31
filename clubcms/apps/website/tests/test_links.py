@@ -341,7 +341,7 @@ def test_the_buttons_of_the_home_and_of_the_contacts(client, site):
     assert len(to_the_members) == 2
     assert not any("target=" in tag for tag in to_the_members)
     assert f'<a href="https://example.com/"{NEW_TAB}' in page
-    assert re.search(r'<a href="/it/soci/" class="page-contact__cta-btn">', contacts)
+    assert re.search(r'<a href="/it/soci/" class="btn btn-primary page-contact__cta-btn">', contacts)
 
 
 def test_the_menu_and_the_footer(rf, site):

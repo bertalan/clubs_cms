@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailroutablepage_tags %}
+{% load i18n wagtailroutablepage_tags on_click_tags %}
 
 {% block title %}{% trans "Partner Events" %} | {{ block.super }}{% endblock %}
 
@@ -46,6 +46,7 @@
 
         {# Events grid #}
         {% if events %}
+            {% partner_images events "image_url" %}
             <div class="page-events__grid">
                 {% for event in events %}
                     {% include "federation/includes/event_card.html" with event=event %}

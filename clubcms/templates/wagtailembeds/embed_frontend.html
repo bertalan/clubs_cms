@@ -1,0 +1,14 @@
+{% load i18n on_click_tags %}
+{# Replaces the template of Wagtail: the video or the post waits for a click. #}
+{% other_site embed.url as host %}
+{% firstof embed.provider_name host as site %}
+{% blocktrans trimmed asvar text %}
+This content comes from {{ site }}, which sees your IP address and can use cookies when you open it.
+{% endblocktrans %}
+{% trans "Show the video" as video_button %}
+{% trans "Show the content" as other_button %}
+{% if embed.type == "video" %}
+{% include "includes/on_click.html" with button=video_button address=embed.url content=embed.html %}
+{% else %}
+{% include "includes/on_click.html" with button=other_button address=embed.url content=embed.html %}
+{% endif %}

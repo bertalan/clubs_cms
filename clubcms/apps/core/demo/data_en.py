@@ -83,6 +83,10 @@ IMAGES = [
     {"key": "member_alessandro", "description": "Drawing of a person in an orange helmet, with goggles and a dark scarf over the face"},
     {"key": "member_chiara", "description": "Drawing of a person in a closed blue helmet with a yellow stripe"},
     {"key": "member_roberto", "description": "Drawing of a person in a dark green helmet, with goggles and a light scarf over the face"},
+    {"key": "board_francesca", "description": "Drawing of a person in a dark red helmet with the letters FM"},
+    {"key": "board_luca", "description": "Drawing of a person in a green helmet with the letters LB"},
+    {"key": "board_davide", "description": "Drawing of a person in a purple helmet with the letters DM"},
+    {"key": "board_elena", "description": "Drawing of a person in a brown helmet with the letters ER"},
 ]
 
 # The words of the page with the credits. Authors and licences are in photos/credits.csv
@@ -177,9 +181,9 @@ DATA = {
     # PRODUCTS
     # ==================================================================
     "products": [
-        {"name": "Standard Membership", "slug": "standard-membership", "translation_key": "standard", "description": "Annual membership with voting rights and event participation.", "price": "50.00", "grants_vote": True, "grants_events": True, "grants_upload": True, "grants_discount": False, "discount_percent": 0, "sort_order": 1},
-        {"name": "Supporter Membership", "slug": "supporter-membership", "translation_key": "supporter", "description": "Supporter membership with event discounts and gallery access.", "price": "30.00", "grants_vote": False, "grants_events": True, "grants_upload": False, "grants_discount": True, "discount_percent": 10, "sort_order": 2},
-        {"name": "Premium Membership", "slug": "premium-membership", "translation_key": "premium", "description": "Premium membership with all privileges and 20% event discount.", "price": "100.00", "grants_vote": True, "grants_events": True, "grants_upload": True, "grants_discount": True, "discount_percent": 20, "sort_order": 3},
+        {"name": "Standard Membership", "slug": "standard-membership", "translation_key": "standard", "description": "Annual membership with event participation and gallery access.", "price": "50.00","grants_events": True, "grants_upload": True, "grants_discount": False, "discount_percent": 0, "sort_order": 1},
+        {"name": "Supporter Membership", "slug": "supporter-membership", "translation_key": "supporter", "description": "Supporter membership with event discounts and gallery access.", "price": "30.00","grants_events": True, "grants_upload": False, "grants_discount": True, "discount_percent": 10, "sort_order": 2},
+        {"name": "Premium Membership", "slug": "premium-membership", "translation_key": "premium", "description": "Premium membership with all privileges and 20% event discount.", "price": "100.00","grants_events": True, "grants_upload": True, "grants_discount": True, "discount_percent": 20, "sort_order": 3},
     ],
 
     # ==================================================================
@@ -195,8 +199,8 @@ DATA = {
     # FAQs
     # ==================================================================
     "faqs": [
-        {"question": "How can I join the Moto Club?", "answer": "<p>You can join by completing the online registration form on our website, or by visiting the club premises during opening hours (Wednesday and Friday 20:30\u201323:00, Saturday 15:00\u201318:00). A valid photo ID and payment of the membership fee are required.</p>", "category": "Membership", "sort_order": 1},
-        {"question": "How much does a membership card cost?", "answer": "<p>We offer three membership tiers:</p><ul><li><strong>Standard</strong>: \u20ac50/year \u2013 voting rights, events, gallery</li><li><strong>Supporter</strong>: \u20ac30/year \u2013 events, 10% discount</li><li><strong>Premium</strong>: \u20ac100/year \u2013 all privileges, 20% discount</li></ul>", "category": "Membership", "sort_order": 2},
+        {"question": "How can I join the Moto Club?", "answer": "<p>You can join by completing the online registration form on our website, or by visiting the club premises during opening hours (Wednesday and Friday 20:30\u201323:00, Saturday 15:00\u201318:00). You must be at least 18 years old and pay the membership fee.</p>", "category": "Membership", "sort_order": 1},
+        {"question": "How much does a membership card cost?", "answer": "<p>We offer three membership tiers:</p><ul><li><strong>Standard</strong>: \u20ac50/year \u2013 events, gallery</li><li><strong>Supporter</strong>: \u20ac30/year \u2013 events, 10% discount</li><li><strong>Premium</strong>: \u20ac100/year \u2013 all privileges, 20% discount</li></ul>", "category": "Membership", "sort_order": 2},
         {"question": "Can I participate in events without being a member?", "answer": "<p>Some events are open to non-members (e.g. Ride for Children). For most club events a valid membership card is required. Non-members may attend as guests for a maximum of 2 outings before registering.</p>", "category": "Events", "sort_order": 3},
         {"question": "How does mutual aid work?", "answer": "<p>The mutual aid system lets members request and offer assistance for breakdowns or roadside emergencies. Each member indicates their skills (mechanics, transport, logistics) and availability radius on their profile. When help is needed the system notifies available members nearby.</p>", "category": "Services", "sort_order": 4},
     ],
@@ -221,7 +225,7 @@ DATA = {
         {
             "title": "Moto Club Aquile Rosse announces the new events calendar",
             "pub_date": "-12",
-            "body": "<p>Moto Club Aquile Rosse ASD of Bergamo has presented the official events calendar for the new season, featuring over 50 appointments including rallies, tours, track days and charitable initiatives.</p><p>Press contact: press@example.com</p>",
+            "body": "<p>Moto Club Aquile Rosse of Bergamo has presented the official events calendar for the new season, featuring over 50 appointments including rallies, tours, track days and charitable initiatives.</p><p>Press contact: press@example.com</p>",
             "is_archived": False,
         },
         {
@@ -259,7 +263,7 @@ DATA = {
     "images": IMAGES,
 
     # The albums of the gallery. The second language uses the ones of the first: a photo
-    # is in one album only, and an album has one name.
+    # is in one album only. The page shows its own name for each: see in_current_language().
     "gallery_albums": [
         {
             "name": "On the road",
@@ -304,7 +308,9 @@ DATA = {
                 "hero_title": "Moto Club Aquile Rosse",
                 "hero_subtitle": "Passion, adventure and brotherhood on two wheels since 1987",
                 "primary_cta_text": "Upcoming Events",
+                "primary_cta_link_id": "{page:events}",
                 "secondary_cta_text": "Become a Member",
+                "secondary_cta_link_id": "{page:membership}",
                 "body": [
                     _rt("<h2>Welcome to Moto Club Aquile Rosse</h2><p>Since 1987, we have turned a passion for two wheels into memorable rides, lasting friendships and initiatives that connect the road with a true club spirit.</p><p>With more than 250 active members across Lombardy, we organise rallies, scenic tours, track days and charity events for riders who want every season to feel alive.</p>"),
                     _stats([
@@ -351,12 +357,12 @@ DATA = {
                 "intro": "<p>The Board of Directors leads the club with passion and dedication.</p>",
                 "body": [
                     _team_grid(3, [
-                        {"name": "Roberto Colombo", "role": "President", "bio": "Motorcyclist for 40 years, leading the club since 2015. Passionate about long-distance touring."},
-                        {"name": "Francesca Moretti", "role": "Vice President", "bio": "Mechanical engineer and safe-riding instructor. Organises the club\u2019s training courses."},
-                        {"name": "Luca Bernardi", "role": "Secretary", "bio": "Manages memberships, communications and the club website."},
-                        {"name": "Chiara Fontana", "role": "Treasurer", "bio": "Accountant by profession, has kept the club\u2019s finances in order since 2020."},
-                        {"name": "Davide Marchetti", "role": "Events Manager", "bio": "Plans and organises all club events. Specialist in logistics and route planning."},
-                        {"name": "Elena Rizzo", "role": "Communications Manager", "bio": "Journalist and social media manager. Handles newsletter and social channels."},
+                        {"name": "Roberto Colombo", "photo": "{photo:member_roberto}", "role": "President","bio": "Motorcyclist for 40 years, leading the club since 2015. Passionate about long-distance touring."},
+                        {"name": "Francesca Moretti", "photo": "{photo:board_francesca}", "role":"Vice President", "bio": "Mechanical engineer and safe-riding instructor. Organises the club\u2019s training courses."},
+                        {"name": "Luca Bernardi", "photo": "{photo:board_luca}", "role":"Secretary", "bio": "Manages memberships, communications and the club website."},
+                        {"name": "Chiara Fontana", "photo": "{photo:member_chiara}", "role":"Treasurer", "bio": "Accountant by profession, has kept the club\u2019s finances in order since 2020."},
+                        {"name": "Davide Marchetti", "photo": "{photo:board_davide}", "role":"Events Manager", "bio": "Plans and organises all club events. Specialist in logistics and route planning."},
+                        {"name": "Elena Rizzo", "photo": "{photo:board_elena}", "role":"Communications Manager", "bio": "Journalist and social media manager. Handles newsletter and social channels."},
                     ]),
                 ],
             },
@@ -677,6 +683,7 @@ DATA = {
                 "membership_description": "Join our community of over 250 motorcyclists. Access to all events, partner discounts, insurance and roadside assistance included.",
                 "membership_price": "Annual fee \u20ac80",
                 "membership_cta_text": "Join Now",
+                "membership_cta_url": "/membership/",
             },
         },
 
@@ -689,7 +696,7 @@ DATA = {
             "title": "Privacy Policy",
             "fields": {
                 "last_updated": "0",
-                "body": [_rt("<h2>Privacy Notice</h2><p>Pursuant to Regulation (EU) 2016/679 (GDPR), Moto Club Aquile Rosse ASD, acting as Data Controller, informs you that personal data collected through this website will be processed in accordance with applicable legislation.</p><h3>Data Collected</h3><p>First name, last name, email address, telephone number (optional) and browsing data.</p><h3>Purposes</h3><ul><li>Managing club memberships</li><li>Organising events and communications</li><li>Legal compliance</li></ul><h3>Your Rights</h3><p>Access, rectification, erasure and portability: privacy@example.com</p>")],
+                "body": [_rt("<h2>Privacy Notice</h2><p>Moto Club Aquile Rosse is responsible for the personal data collected on this website. This page says which data the club collects, what it uses them for and what you can ask.</p><h3>Data Collected</h3><p>First name, last name, email address, telephone number (optional) and browsing data.</p><h3>What We Use Them For</h3><ul><li>Managing club memberships</li><li>Organising events and sending news about them</li><li>Keeping the records that the club must keep</li></ul><h3>What You Can Ask</h3><p>You can have a copy of your data, have them corrected or deleted, or take them to another service. Write to privacy@example.com.</p>")],
             },
         },
 
@@ -701,7 +708,7 @@ DATA = {
             "translation_key": TK["transparency"],
             "title": "Transparency",
             "fields": {
-                "intro": "<p>In compliance with regulations governing amateur sports associations, we publish the club\u2019s official documents.</p>",
+                "intro": "<p>Here are the official documents of the club.</p>",
                 "body": [_rt("<h2>Club Documents</h2><p>The articles of association, financial statements and AGM minutes are available for inspection by members and supervisory bodies.</p><h3>Articles of Association</h3><p>Approved at the founding meeting on 15 March 1987, last updated 20 January 2024.</p><h3>Financial Statements</h3><ul><li>Accounts of the last financial year, approved by the general meeting</li><li>Accounts of the year before, approved by the general meeting</li></ul>")],
             },
         },
@@ -850,6 +857,16 @@ DATA = {
                 "directory_intro": "<p>Browse the club directory to find and connect with other members.</p>",
                 "card_help_text": "<p>Your digital membership card. Present it at events or download a PDF copy.</p>",
             },
+        },
+
+        # ---- Registrations of the member ----
+        {
+            "slug": "registrations",
+            "page_type": "events_area",
+            "parent_slug": "home",
+            "translation_key": TK["events_area"],
+            "title": "My registrations",
+            "fields": {},
         },
 
         # ---- Partner Index ----
@@ -1118,7 +1135,7 @@ DATA = {
     "site_settings": {
         "site_name": "Moto Club Aquile Rosse",
         "tagline": "Passion, adventure and brotherhood on two wheels since 1987",
-        "description": "Official website of Moto Club Aquile Rosse ASD of Bergamo. Rallies, tours, track days and charity events for motorcyclists of all makes.",
+        "description": "Official website of Moto Club Aquile Rosse of Bergamo. Rallies, tours, track days and charity events for motorcyclists of all makes.",
         "theme": "velocity",
         "phone": "+39 035 123 4567",
         "email": "info@example.com",
@@ -1129,8 +1146,8 @@ DATA = {
         "youtube_url": "https://www.youtube.com/@aquilerossemc",
         "map_default_center": "45.6983,9.6773",
         "map_default_zoom": "12",
-        "footer_description": "<p>Moto Club Aquile Rosse ASD \u2013 Passion, adventure and brotherhood on two wheels since 1987.</p>",
-        "copyright_text": "\u00a9 Moto Club Aquile Rosse ASD. All rights reserved.",
+        "footer_description": "<p>Moto Club Aquile Rosse \u2013 Passion, adventure and brotherhood on two wheels since 1987.</p>",
+        "copyright_text": "\u00a9 Moto Club Aquile Rosse. All rights reserved.",
     },
 
     # ==================================================================
@@ -1141,56 +1158,48 @@ DATA = {
             "username": "demo_marco", "first_name": "Marco", "last_name": "Bianchi",
             "email": "marco.bianchi@example.com", "display_name": "Marco B.",
             "phone": "+39 333 111 2222", "mobile": "+39 333 111 2222",
-            "birth_date": "1985-03-15", "birth_place": "Bergamo",
-            "fiscal_code": "BNCMRC85C15A794X",
             "city": "Bergamo", "province": "BG", "postal_code": "24121",
             "address": "Via Roma 10", "card_number": "AQR-2024-001",
             "membership_date": "2019-01-15", "membership_expiry": "+330",
             "bio": "Motorcycle rider since 1998. Passionate about V7s and mountain roads. Hobby mechanic, always ready to lend a hand.",
             "aid_available": True, "aid_radius_km": 30,
-            "aid_location_city": "Bergamo", "aid_coordinates": "45.6983,9.6773",
+            "aid_location_city": "Bergamo", "aid_coordinates": "45.6983,9.6773", "aid_exact_position": True,
             "aid_notes": "Basic tools and battery cables. Available weekends.",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_marco",
         },
         {
             "username": "demo_giulia", "first_name": "Giulia", "last_name": "Ferrara",
             "email": "giulia.ferrara@example.com", "display_name": "Giulia F.",
             "phone": "+39 333 222 3333", "mobile": "+39 333 222 3333",
-            "birth_date": "1990-07-22", "birth_place": "Milano",
-            "fiscal_code": "FRRGLI90L62F205Y",
             "city": "Seriate", "province": "BG", "postal_code": "24068",
             "address": "Via Nazionale 45", "card_number": "AQR-2024-002",
             "membership_date": "2021-03-01", "membership_expiry": "+210",
             "bio": "Nurse and rider. First-aid certified, always carry an emergency kit on the bike.",
             "aid_available": True, "aid_radius_km": 50,
-            "aid_location_city": "Seriate", "aid_coordinates": "45.6847,9.7267",
+            "aid_location_city": "Bergamo", "aid_coordinates": "45.6847,9.7267",
             "aid_notes": "First-aid skills. Also available weekdays after 18:00.",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_giulia",
         },
         {
             "username": "demo_alessandro", "first_name": "Alessandro", "last_name": "Rossi",
             "email": "alessandro.rossi@example.com", "display_name": "Alex R.",
             "phone": "+39 333 333 4444", "mobile": "+39 333 333 4444",
-            "birth_date": "1975-11-08", "birth_place": "Lecco",
-            "fiscal_code": "RSSLSN75S08E507Z",
             "city": "Lecco", "province": "LC", "postal_code": "23900",
             "address": "Corso Matteotti 88", "card_number": "AQR-2024-003",
             "membership_date": "1987-03-15", "membership_expiry": "+290",
             "bio": "Founding member. Former motorcycle mechanic at Mandello. Have an equipped van for bike transport. Ride a V85 TT.",
             "aid_available": True, "aid_radius_km": 100,
-            "aid_location_city": "Lecco", "aid_coordinates": "45.8566,9.3977",
+            "aid_location_city": "Lecco", "aid_coordinates": "45.8566,9.3977", "aid_exact_position": True,
             "aid_notes": "Van with ramp for motorcycle transport. Advanced mechanics. Almost always available, call mobile.",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_alessandro",
         },
         {
             "username": "demo_chiara", "first_name": "Chiara", "last_name": "Fontana",
             "email": "chiara.fontana@example.com", "display_name": "Chiara F.",
             "phone": "+39 333 444 5555", "mobile": "+39 333 444 5555",
-            "birth_date": "1988-05-30", "birth_place": "Brescia",
-            "fiscal_code": "FNTCHR88E70B157W",
             "city": "Treviglio", "province": "BG", "postal_code": "24047",
             "address": "Via Cavour 12", "card_number": "AQR-2024-004",
             "membership_date": "2020-06-01", "membership_expiry": "+30",
@@ -1198,15 +1207,13 @@ DATA = {
             "aid_available": True, "aid_radius_km": 25,
             "aid_location_city": "Treviglio", "aid_coordinates": "45.5200,9.5900",
             "aid_notes": "Can host passing riders (garage and guest room).",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_chiara",
         },
         {
             "username": "demo_roberto", "first_name": "Roberto", "last_name": "Colombo",
             "email": "roberto.colombo@example.com", "display_name": "Roberto C.",
             "phone": "+39 333 555 6666", "mobile": "+39 333 555 6666",
-            "birth_date": "1970-09-03", "birth_place": "Bergamo",
-            "fiscal_code": "CLMRRT70P03A794V",
             "city": "Bergamo", "province": "BG", "postal_code": "24122",
             "address": "Via Borgo Palazzo 22", "card_number": "AQR-2024-005",
             "membership_date": "2015-01-01", "membership_expiry": "+150",
@@ -1214,7 +1221,7 @@ DATA = {
             "aid_available": True, "aid_radius_km": 40,
             "aid_location_city": "Bergamo", "aid_coordinates": "45.6983,9.6773",
             "aid_notes": "Broad mechanical experience on classic and modern bikes. Professional tools at the clubhouse.",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_roberto",
         },
     ],
@@ -1263,11 +1270,10 @@ DATA = {
         {"username": "demo_alessandro", "event_external_id": "mandello-open-day",      "content": "The Open Day is always a unique experience. Highly recommended."},
     ],
 
-    "federated_helpers": [
-        {"club_short_code": "MANDELLO", "external_id": "mandello-helper-01", "display_name": "Luca M.",    "city": "Mandello del Lario", "latitude": 45.9170, "longitude": 9.3170, "radius_km": 30, "notes": "Expert mechanic, available with equipped van."},
-        {"club_short_code": "MANDELLO", "external_id": "mandello-helper-02", "display_name": "Stefano B.", "city": "Lecco",              "latitude": 45.8530, "longitude": 9.3900, "radius_km": 40, "notes": "Motorcycle tow truck. Available weekends."},
-        {"club_short_code": "PISA",     "external_id": "pisa-helper-01",     "display_name": "Andrea P.",  "city": "Pontedera",           "latitude": 43.6631, "longitude": 10.6322, "radius_km": 35, "notes": "Mobile workshop, roadside repairs."},
-        {"club_short_code": "PISA",     "external_id": "pisa-helper-02",     "display_name": "Marco T.",   "city": "Pisa",                "latitude": 43.7228, "longitude": 10.4017, "radius_km": 25, "notes": "Motorcycle trailer transport. Available 24/7."},
+    "partner_aid_areas": [
+        {"club_short_code": "MANDELLO", "area": "Lecco", "members": 4},
+        {"club_short_code": "MANDELLO", "area": "", "members": None},
+        {"club_short_code": "PISA", "area": "Pisa", "members": 3},
     ],
 
     # ==================================================================

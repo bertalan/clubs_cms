@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from allauth.account.models import EmailAddress
+from allauth.mfa.models import Authenticator
 from django.apps import apps
 from django.conf import settings as django_settings
 from django.contrib.auth.models import Group
@@ -26,10 +27,12 @@ from django_q.tasks import async_task
 from wagtail.images.models import Image, Rendition
 from wagtail.models import Collection, GroupPagePermission, ModelLogEntry, Page, Site
 
+from apps.core.backups.models import BackupRun, BackupSettings
 from apps.core.demo import reload, wipe
 from apps.core.models import LibraryVulnerability
 from apps.core.storage import PrivateMediaStorage
 from apps.core.tests.test_demo_photos import image as demo_photo
+from apps.core.theming.models import Theme
 from apps.factories import ClubUserFactory, ImageFactory, PhotoUploadFactory
 from apps.members.models import ClubUser
 from apps.website.models import HomePage, PaymentSettings
@@ -92,7 +95,10 @@ def test_what_the_site_keeps_of_its_own():
     ours = {label for label in wipe.KEPT if apps.get_model(label).__module__.startswith("apps.")}
 
     assert ours == {
+        "core.BackupRun",
+        "core.BackupSettings",
         "core.LibraryVulnerability",
+        "core.Theme",
         "members.ClubUser",
         "members.ClubUser_groups",
         "members.ClubUser_user_permissions",
@@ -201,6 +207,32 @@ def test_the_superusers_keep_their_login(client, superuser):
     assert list(Session.objects.values_list("pk", flat=True)) == [client.session.session_key]
     superuser.refresh_from_db()
     assert superuser.photo is None
+
+
+def test_the_second_step_of_the_superusers_stays(superuser):
+    visitor = ClubUserFactory(username=MARK)
+    for user in (superuser, visitor):
+        for type_ in Authenticator.Type:
+            Authenticator.objects.create(user=user, type=type_, data={"secret": "encrypted"})
+
+    wipe.wipe_database()
+
+    left = Authenticator.objects.values_list("user", "type")
+    assert sorted(left) == sorted((superuser.pk, type_) for type_ in Authenticator.Type)
+
+
+def test_the_themes_and_the_settings_of_the_backups_stay(superuser):
+    themes = list(Theme.objects.values())
+    backups = BackupSettings.load()
+    backups.s3_secret = "key-of-the-storage"
+    backups.save()
+    BackupRun.objects.create(user=superuser, state=BackupRun.State.DONE)
+
+    wipe.wipe_database()
+
+    assert themes and list(Theme.objects.values()) == themes
+    assert BackupSettings.load().s3_secret == "key-of-the-storage"
+    assert BackupRun.objects.get().user == superuser
 
 
 def test_only_the_test_keys_of_the_payments_stay():

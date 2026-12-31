@@ -1,0 +1,10 @@
+{% load i18n %}
+{# In place of the buttons that renew or issue the card by hand. #}
+<div style="width: 100%; padding: 0.75rem; background: var(--w-color-warning-50); border-left: 3px solid var(--w-color-warning-100); border-radius: 0 4px 4px 0;">
+    <p style="margin: 0 0 0.75rem 0;">{{ pending_request.reason_to_decide_first }}</p>
+    {% if can_decide %}
+    <a href="{% url 'membership_requests:edit' pending_request.pk %}" class="button button-secondary">{% trans "Open the request" %}</a>
+    {% else %}
+    <p style="margin: 0;">{% trans "You cannot open it: ask somebody who handles the membership requests." %}</p>
+    {% endif %}
+</div>
