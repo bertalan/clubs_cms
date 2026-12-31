@@ -84,6 +84,12 @@ A job runs every night at 03:45. The code is in
 
 - The notes of all the registrations are emptied in the night after the event ends. They can
   say something about health, and only the organisers need them.
+- The registrations of guests without an account are deleted 12 months after the event. Nobody is
+  told: a guest has no account to keep. Those with a price or a payment stay for the accounts,
+  without names, contacts, guest names and passenger. What stays is the event, the dates, the
+  status, the number of people, the amount, and the IDs and the reference of the payment. The
+  provider still knows who paid, by the ID.
+- The registrations of somebody with an account stay until [the account goes](membership.md#when-somebody-leaves-the-club).
 
 An event without an end date counts as over 3 days after its start, so the notes of a weekend
 are not lost on Saturday. If the languages have different dates, the latest one counts.

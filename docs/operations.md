@@ -127,7 +127,7 @@ print(Subscription.objects.filter(is_active=True).count())"
 
 Going back to the earlier version brings no deleted address back, and loses the confirmations: a copy of the database has them.
 
-The same update deletes, from the first night, the card checks of the partners older than 90 days. It also starts to [delete the data of former members](features/membership.md#when-somebody-leaves-the-club). The first night only announces: the site writes to each person, and the home page of the admin has the list. Read it, because 30 days later the site deletes those people. Accounts that never became members are in the list too, if nobody used them for 12 months. Before the update, check that the emails of the site leave and that the site settings have the address of the club, under Contact: the answers go there. To keep them longer, change the months in the site settings, under General.
+The same update deletes, from the first night, the card checks of the partners older than 90 days. It also starts to [delete the data of former members](features/membership.md#when-somebody-leaves-the-club). The first night only announces: the site writes to each person, and the home page of the admin has the list. Read it, because 30 days later the site deletes those people. Accounts that never became members are in the list too, if nobody used them for 12 months. Before the update, check that the emails of the site leave and that the site settings have the address of the club, under Contact: the answers go there. To keep them longer, change the months in the site settings, under General. In the first night it also empties the notes of the registrations to past events, and deletes the guests without an account of the events that ended more than 12 months ago: there is no notice for these, and only a copy of the database brings them back.
 
 ### Once, after the update to Django 6.1.4
 
@@ -172,7 +172,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Deletion of the newsletter addresses that nobody confirmed in 30 days, if the newsletter is on | every day at 03:25 |
 | Deletion of the card checks of the partners older than 90 days | every day at 03:35 |
 | [Deletion of the data of former members and unused accounts](features/membership.md#when-somebody-leaves-the-club), and the notice of the next ones, with an email to each | every day at 03:40 |
-| [Notes of the registrations to past events](features/events.md#after-the-event) emptied | every day at 03:45 |
+| [Notes of the registrations to past events emptied, and guests without an account deleted 12 months after the event](features/events.md#after-the-event) | every day at 03:45 |
 | Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
 | Events, interest counts and roadside help areas of partner clubs, if the exchange is on | every hour |
 | New load of the demo, only on a [demo site that reloads itself](#a-demo-that-reloads-itself) | every `DEMO_RESET_MINUTES` |
