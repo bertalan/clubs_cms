@@ -5,6 +5,7 @@ from bs4 import BeautifulSoup
 from wagtail.images import get_image_model
 from wagtail.models import Collection, Page
 
+from apps.core.demo import reload
 from apps.factories import ImageFactory
 from apps.website.models import GalleryPage
 
@@ -49,6 +50,23 @@ def test_a_version_is_made_when_it_is_asked_for(client, album):
     after = photo_link(client, album)
     large = Rendition.objects.get(image=album.photo, filter_spec="max-1600x1200")
     assert after["href"] == large.url, "once made, the page goes straight to the file"
+
+
+def test_a_new_version_does_not_wait_for_a_reload_of_the_demo(client, album, settings, monkeypatch):
+    """It would hold a process of the web server until the end: a few stop the site."""
+    settings.DEMO_SITE = True
+    link = photo_link(client, album)
+    client.get(link.img["src"])
+    monkeypatch.setattr(reload, "is_running", lambda: True)
+
+    answer = client.get(link["href"])
+
+    assert answer.status_code == 503
+    assert (answer["Retry-After"], answer["Cache-Control"]) == ("60", "no-store")
+    assert Rendition.objects.get(image=album.photo).filter_spec == "fill-300x300"
+    assert client.get(link.img["src"]).status_code == 302, "this one was there already"
+    settings.DEMO_SITE = False
+    assert client.get(link["href"]).status_code == 302, "a real club has no reloads"
 
 
 def test_only_the_versions_of_a_public_page_can_be_asked_for(client, album):

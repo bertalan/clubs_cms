@@ -9,6 +9,7 @@
 
 const SWIPE = 50; // pixels
 const PATIENCE = 20000; // milliseconds, for a page of an album
+const AGAIN = [5000, 15000, 45000]; // milliseconds, before each new request of a thumbnail
 
 const prepared = new Map(); // large photos, by address
 const arriving = new Map(); // pages of an album, by address
@@ -117,7 +118,7 @@ async function addPage(gallery, side, address) {
     const link = item.querySelector('[data-photo]');
     return link && !known.has(link.dataset.photo);
   });
-  announceWindow(items);
+  adopt(items);
   if (side === 'next') {
     gallery.append(...items);
     gallery.dataset.total = other.dataset.total;
@@ -279,12 +280,26 @@ function release() {
 
 /* The page */
 
-function announceWindow(items) {
-  items.forEach((item) => item.querySelector('[data-lightbox-src]')?.setAttribute('aria-haspopup', 'dialog'));
+/** What each photo needs, also those that arrive later. */
+function adopt(items) {
+  for (const item of items) {
+    item.querySelector('[data-lightbox-src]')?.setAttribute('aria-haspopup', 'dialog');
+    askAgain(item.querySelector('img'));
+  }
+}
+
+/** A site can be busy for a minute: a thumbnail that did not arrive does not stay broken. */
+function askAgain(image) {
+  const waits = [...AGAIN];
+  const later = () => {
+    if (waits.length) setTimeout(() => { image.src = image.src; }, waits.shift());
+  };
+  image.addEventListener('error', later);
+  if (image.complete && !image.naturalWidth) later(); // it failed before this script
 }
 
 document.querySelectorAll('[data-lightbox]').forEach((gallery) => {
-  announceWindow([...gallery.children]);
+  adopt([...gallery.children]);
   gallery.addEventListener('click', (event) => {
     const link = event.target.closest('[data-lightbox-src]');
     // With these keys the person asks for a new tab or a download.
