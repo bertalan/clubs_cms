@@ -330,21 +330,52 @@ def test_the_expired_answers_are_deleted_at_night(nominatim):
 
 
 def test_the_whole_site_asks_once_a_second(client, member, nominatim, clock):
-    """Two searches wait for their turn, the third is told to try again."""
-    start = clock.now
     times = []
+    nominatim.on_request = lambda: times.append(clock.now)
 
-    def note_and_go_back():
-        times.append(clock.now - start)
-        clock.now = start  # they all arrive together
+    for number in range(3):
+        assert ask(client, q=f"Via Roma {number}").json()["places"]
+    clock.now -= 3600  # somebody set the clock of the server
+    assert ask(client, q="Via Roma 4").json()["places"]
 
-    nominatim.on_request = note_and_go_back
+    assert times[1] - times[0] >= 1 and times[2] - times[1] >= 1
+    assert len(clock.slept) == 3 and max(clock.slept) < 1.3
 
-    answers = [ask(client, q=f"Via Roma {number}").json() for number in range(4)]
 
-    assert [bool(answer["places"]) for answer in answers] == [True, True, True, False]
-    assert all(later - earlier >= 1 for earlier, later in zip(times, times[1:]))
-    assert "does not answer" in answers[3]["message"]
+def test_a_slow_service_holds_one_process_only(client, member, nominatim, clock):
+    """The site has few processes: who comes second is told at once to try again."""
+    other = connection.copy()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SET LOCAL lock_timeout = '1s'")  # an error, not a test without end
+        with other.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(%s)", [ADDRESS_TURN])
+
+        assert ask(client, q=SEARCH).json() == {"places": [], "message": OUT}
+        assert ask(client, lat="45.695", lng="9.686").json()["message"] == OUT
+        assert (nominatim.requests, clock.slept) == ([], [])
+    finally:
+        other.close()  # also when that process dies
+
+    assert ask(client, q=SEARCH).json()["places"]
+
+
+@pytest.mark.parametrize("response", [None, httpx.ConnectError("no network")], ids=str)
+def test_the_next_search_finds_the_way_free(client, member, nominatim, response):
+    nominatim.response = response
+    ask(client, q=SEARCH)
+
+    assert not is_held(ADDRESS_TURN)
+
+
+def is_held(lock):
+    other = connection.copy()
+    try:
+        with other.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(%s)", [lock])
+            return not cursor.fetchone()[0]
+    finally:
+        other.close()
 
 
 def test_one_connection_has_a_limit(client, member, nominatim, clock):
