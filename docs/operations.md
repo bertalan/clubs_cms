@@ -56,7 +56,7 @@ With `--apply` the script does this:
 1. Back up the database. If the backup is not valid, stop before any change.
 2. Pull the code. Only a fast-forward is accepted.
 3. Build the image `clubcms-app`, which the site and the worker share. The image of the running site stays as `clubcms-app:previous`.
-4. Run `migrate`, `collectstatic` and `compilemessages`.
+4. Run `migrate` and `collectstatic`.
 5. Start the services with the new image and wait until `web` passes its health check.
 
 If step 4 or 5 fails, the script prints the last lines of the log, starts the earlier image with its static files and exits with an error. The database keeps the new migrations. If the earlier version does not work with them, restore the copy made in step 1, as described in [Backup and restore](#backup-and-restore).
@@ -66,6 +66,8 @@ Try the script on a test machine before you use it on a real site. When `deploy/
 ```bash
 docker compose -f docker-compose.prod.yml restart nginx
 ```
+
+`docker compose -f docker-compose.prod.yml logs` shows the last 50 MB of each service, the visits in the log of nginx included. To keep more, raise `max-file` under `x-logging` in the compose file.
 
 To go back to the earlier version after a deploy that worked:
 
@@ -79,10 +81,10 @@ Without Docker the order is the same: back up, pull, `pip install -r requirement
 
 What the commands are for:
 
-- `migrate` updates the database, creates the periodic jobs of the worker and copies the [themes](themes.md#from-the-folders-to-the-database) from their folders. With Docker it also runs each time a container starts.
+- `migrate` updates the database, creates the periodic jobs of the worker and copies the [themes](themes.md#from-the-folders-to-the-database) from their folders. With Docker it also runs each time a container starts: if it fails, the site and the worker do not start, and the log says why. The other commands go on with a warning, so `backups restore` can repair the site.
 - `createcachetable` creates the cache table. The cache is in the database because all the processes must share it: it holds the counters of the rate limits.
 - `collectstatic` copies CSS and JavaScript to `staticfiles/`. Restart the application afterwards, because it reads the list of files only once.
-- `compilemessages` builds the `.mo` files from the translations.
+- `compilemessages` builds the `.mo` files from the translations. The repository has them already, and the Docker image takes them from there.
 - `configure_sites` writes the main domain in the database. Pass `--domain=` to choose another one.
 
 ### Once, before the update to Django 6.1.4

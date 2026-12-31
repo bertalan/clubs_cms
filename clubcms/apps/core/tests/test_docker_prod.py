@@ -4,6 +4,7 @@ T09 — Test configurazione Docker produzione.
 Verifica che i file di deploy esistano e siano correttamente configurati.
 """
 
+import gettext
 import gzip
 import os
 import re
@@ -210,16 +211,20 @@ def test_the_worker_runs_the_image_built_for_the_site():
     assert "build:" not in services["qcluster"]
 
 
-def _run_entrypoint(tmp_path, failing=""):
+def _run_entrypoint(tmp_path, failing="", command=("echo", "started"), database="exit 0"):
+    """``database`` is what the stub does when the script tries to connect."""
     calls = tmp_path / "calls"
     stub = tmp_path / "python"
     stub.write_text(
         f'#!/bin/bash\necho "$*" >> "{calls}"\n'
+        f'if [ "$1" = -c ]; then {database}; fi\n'
         f'if [ "$2" = "{failing}" ]; then echo "{failing} is broken" >&2; exit 1; fi\n'
     )
     stub.chmod(0o755)
+    (tmp_path / "sleep").write_text("#!/bin/bash\n")
+    (tmp_path / "sleep").chmod(0o755)
     return subprocess.run(
-        ["bash", str(Path(settings.BASE_DIR) / "entrypoint.sh"), "echo", "started"],
+        ["bash", str(Path(settings.BASE_DIR) / "entrypoint.sh"), *command],
         env={"PATH": f"{tmp_path}:{os.environ['PATH']}"},
         capture_output=True,
         text=True,
@@ -241,6 +246,89 @@ def test_the_container_stops_when_the_cache_table_cannot_be_made(tmp_path):
     assert result.returncode != 0
     assert "started" not in result.stdout
     assert "createcachetable is broken" in result.stderr
+
+
+SERVERS = [
+    ["gunicorn", "clubcms.wsgi:application"],
+    ["python", "manage.py", "qcluster"],
+    ["python", "manage.py", "runserver", "0.0.0.0:8888"],
+]
+
+
+@pytest.mark.parametrize("command", SERVERS, ids=["site", "worker", "development"])
+def test_the_container_stops_when_the_migrations_fail(tmp_path, command):
+    result = _run_entrypoint(tmp_path, failing="migrate", command=command)
+
+    assert result.returncode != 0
+    assert "migrate is broken" in result.stderr
+    assert "ERROR: migrate failed" in result.stderr
+    assert "Starting application" not in result.stdout
+    assert command[-1] not in (tmp_path / "calls").read_text()
+
+
+def test_the_commands_of_the_compose_files_are_the_ones_that_stop():
+    base = Path(settings.BASE_DIR)
+    text = (base / "docker-compose.prod.yml").read_text()
+    text += (base / "docker-compose.yml").read_text()
+    starts = re.findall(r"^    command: (?:>-\n +)?(.*)$", text, re.M)
+    starts = [line for line in starts if not line.startswith("postgres")]
+
+    assert sorted(line.split()[:3] for line in starts) == sorted(line[:3] for line in SERVERS)
+
+
+def test_a_command_that_can_repair_the_database_runs_also_when_the_migrations_fail(tmp_path):
+    command = ["python", "manage.py", "backups", "restore", "latest"]
+    result = _run_entrypoint(tmp_path, failing="migrate", command=command)
+
+    assert result.returncode == 0
+    assert "WARNING: migrate failed" in result.stderr
+    assert "backups restore latest" in (tmp_path / "calls").read_text()
+
+
+def test_the_wait_for_the_database_says_why_and_has_an_end(tmp_path):
+    result = _run_entrypoint(tmp_path, database="echo wrong password >&2; exit 1")
+
+    assert result.returncode != 0
+    assert result.stdout.count("wrong password") == 1  # not a line for each try
+    assert "ERROR: the database does not answer" in result.stderr
+    assert "migrate" not in (tmp_path / "calls").read_text()
+
+
+def test_the_wait_for_the_database_goes_on_when_it_answers(tmp_path):
+    late = f'if mkdir "{tmp_path}/tried" 2>/dev/null; then echo starting up; exit 1; fi'
+    result = _run_entrypoint(tmp_path, database=late)
+
+    assert result.returncode == 0
+    assert "starting up" in result.stdout
+    assert result.stdout.endswith("started\n")
+
+
+@pytest.mark.parametrize("name", ["docker-compose.yml", "docker-compose.prod.yml"])
+def test_the_logs_of_every_service_have_a_limit(name):
+    content = (Path(settings.BASE_DIR) / name).read_text()
+    head, services = content.split("\nvolumes:\n")[0].split("services:\n")
+    blocks = re.findall(r"^  (\w+):\n((?:    .*\n|\n)+)", services + "\n", re.M)
+
+    assert "\nx-logging: &logging\n" in "\n" + head
+    assert re.search(r"^    max-size: \d+m\n    max-file: \"\d+\"\n", head, re.M)
+    assert {"web", "db"} <= {service for service, _ in blocks}
+    assert [service for service, block in blocks if "    logging: *logging\n" not in block] == []
+
+
+@pytest.mark.parametrize("language", ["it", "en", "de", "fr", "es"])
+def test_the_image_gets_the_compiled_translations_from_the_repository(tmp_path, language):
+    """The Docker deploy compiles nothing: the files in the repository must be up to date."""
+    folder = Path(settings.BASE_DIR) / "locale" / language / "LC_MESSAGES"
+    compiled = tmp_path / "django.mo"
+    subprocess.run(["msgfmt", "-o", compiled, folder / "django.po"], check=True)
+
+    def catalog(path):
+        with path.open("rb") as file:
+            texts = dict(gettext.GNUTranslations(file)._catalog)
+        texts.pop("", None)  # the header has the date
+        return texts
+
+    assert catalog(folder / "django.mo") == catalog(compiled)
 
 
 def _run_script(tmp_path, name, pg_dump, docker="", args=None):
@@ -299,9 +387,9 @@ def test_the_dry_run_lists_the_steps_of_the_docker_deploy(tmp_path):
     dry, _, _ = _run_script(tmp_path / "dry", "deploy.sh", DUMP, args=[])
     real, _, _ = _run_script(tmp_path / "real", "deploy.sh", DUMP)
 
-    steps = re.findall(r"\[\d/7\] [^.\n]+", real.stdout)
-    assert len(steps) == 7
-    assert re.findall(r"\[\d/7\] [^.\n]+", dry.stdout) == steps
+    steps = re.findall(r"\[\d/6\] [^.\n]+", real.stdout)
+    assert len(steps) == 6
+    assert re.findall(r"\[\d/6\] [^.\n]+", dry.stdout) == steps
 
 
 @pytest.mark.parametrize("args", [["--aply"], ["--apply", "now"], ["--force"]], ids=" ".join)
