@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags i18n demo_tags %}
+{% load wagtailcore_tags wagtailimages_tags static i18n demo_tags %}
 
 {% block body_class %}page-gallery{% endblock %}
 
@@ -28,7 +28,7 @@
                 <h2 class="page-gallery__album-title">{{ album.name }}</h2>
 
                 {% if photos %}
-                <div class="page-gallery__photos" data-lightbox="gallery">
+                <div class="page-gallery__photos" data-lightbox="gallery" data-preview-label="{% trans 'Image preview' %}" data-close-label="{% trans 'Close' %}">
                     {% for photo in photos %}
                     <figure class="page-gallery__photo">
                         {% image photo fill-300x300 as thumb %}
@@ -42,6 +42,7 @@
                     </figure>
                     {% endfor %}
                 </div>
+                <script type="module" src="{% static 'js/photo-preview.js' %}"></script>
 
                 {# Pagination for photos #}
                 {% include "includes/pagination.html" with paginator=paginator page_obj=photos %}
@@ -90,83 +91,4 @@
         {% endif %}
     </div>
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-    {# Simple lightbox initialization #}
-    document.addEventListener('DOMContentLoaded', function() {
-        var lightboxLinks = document.querySelectorAll('[data-lightbox-src]');
-        if (lightboxLinks.length === 0) return;
-
-        function addElement(parent, tag, className) {
-            var element = document.createElement(tag);
-            element.className = className;
-            return parent.appendChild(element);
-        }
-
-        lightboxLinks.forEach(function(link) {
-            link.addEventListener('click', function(e) {
-                e.preventDefault();
-                var trigger = this;
-                var src = this.getAttribute('data-lightbox-src');
-                var caption = this.getAttribute('data-lightbox-caption') || '';
-
-                var overlay = document.createElement('div');
-                overlay.className = 'lightbox';
-                overlay.setAttribute('role', 'dialog');
-                overlay.setAttribute('aria-modal', 'true');
-                overlay.setAttribute('aria-label', caption || '{% filter escapejs %}{% trans "Image preview" %}{% endfilter %}');
-
-                {# Members write the caption: it goes in as text, never as HTML. #}
-                addElement(overlay, 'div', 'lightbox__backdrop');
-                var content = addElement(overlay, 'div', 'lightbox__content');
-                var closeBtn = addElement(content, 'button', 'lightbox__close');
-                closeBtn.setAttribute('aria-label', '{% filter escapejs %}{% trans "Close" %}{% endfilter %}');
-                closeBtn.textContent = '\u00d7';
-                var image = addElement(content, 'img', 'lightbox__image');
-                image.src = src;
-                image.alt = caption;
-                if (caption) {
-                    addElement(content, 'p', 'lightbox__caption').textContent = caption;
-                }
-
-                document.body.appendChild(overlay);
-                document.body.style.overflow = 'hidden';
-
-                closeBtn.focus();
-
-                function closeLightbox() {
-                    document.body.removeChild(overlay);
-                    document.body.style.overflow = '';
-                    document.removeEventListener('keydown', onKeyDown);
-                    trigger.focus();
-                }
-
-                var focusable = overlay.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])');
-                function onKeyDown(e) {
-                    if (e.key === 'Escape') {
-                        closeLightbox();
-                        return;
-                    }
-                    if (e.key === 'Tab' && focusable.length) {
-                        var first = focusable[0];
-                        var last = focusable[focusable.length - 1];
-                        if (e.shiftKey && document.activeElement === first) {
-                            e.preventDefault();
-                            last.focus();
-                        } else if (!e.shiftKey && document.activeElement === last) {
-                            e.preventDefault();
-                            first.focus();
-                        }
-                    }
-                }
-
-                closeBtn.addEventListener('click', closeLightbox);
-                overlay.querySelector('.lightbox__backdrop').addEventListener('click', closeLightbox);
-                document.addEventListener('keydown', onKeyDown);
-            });
-        });
-    });
-</script>
 {% endblock %}

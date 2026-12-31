@@ -1,10 +1,10 @@
-{% load wagtailimages_tags %}
+{% load static i18n wagtailimages_tags %}
 
 <section class="block-gallery" data-cols="{{ self.columns|default:'3' }}" data-ratio="{{ self.aspect_ratio|default:'auto' }}">
     {% if self.title %}
     <h2 class="block-gallery__title">{{ self.title }}</h2>
     {% endif %}
-    <div class="block-gallery__grid" {% if self.lightbox %}data-lightbox="gallery-{{ block.id }}"{% endif %}>
+    <div class="block-gallery__grid" {% if self.lightbox %}data-lightbox="gallery-{{ block.id }}" data-preview-label="{% trans 'Image preview' %}" data-close-label="{% trans 'Close' %}"{% endif %}>
         {% for item in self.images %}
         <figure class="block-gallery__item">
             {% image item.image fill-400x400 as thumb %}
@@ -22,4 +22,5 @@
         </figure>
         {% endfor %}
     </div>
+    {% if self.lightbox %}<script type="module" src="{% static 'js/photo-preview.js' %}"></script>{% endif %}
 </section>
