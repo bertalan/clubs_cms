@@ -262,6 +262,10 @@ STATES_SAMPLE = """
   <div class="message message--info">You already have a request.</div>
   <div class="message message--warning">Your card is about to expire.</div>
   <div class="message message--error">The card was refused.</div>
+  <div class="alert alert-success">Saved.</div>
+  <div class="alert alert-info">You already have a request.</div>
+  <div class="alert alert-warning">Your card is about to expire.</div>
+  <div class="alert alert-danger">The card was refused.</div>
   <div class="request-banner request-banner--approved">
     <p class="request-banner__text">Approved.</p>
     <a href="#" class="request-banner__link">Details</a>
@@ -311,7 +315,12 @@ STATES_SAMPLE = """
   <div class="page-contact__success"><h2>Thank you</h2><p>We have your message.</p></div>
   <div class="page-contact__form-errors"><p>Something is missing.</p></div>
   <div class="page-contact__field"><span class="page-contact__error">Write it.</span></div>
-  <div class="page-newsletter__form-errors"><p>Something is missing.</p></div>
+  <div class="alert alert-error form-errors-box"><p>Correct this:</p><ul><li><a href="#">Name</a></li></ul></div>
+  <div class="page-newsletter__field"><span class="page-newsletter__error">Write it.</span></div>
+  <div class="newsletter-detail__body"><p>The text of an email.</p></div>
+  <div class="auth-card"><p class="auth-subtitle">Write to <a href="#">us</a></p>
+    <span class="badge badge--success">Verified</span> <span class="badge badge--warning">Unverified</span>
+    <span class="badge badge--muted">Primary</span></div>
   <div class="page-privacy__alert"><p>This cannot be undone.</p></div>
 </main></body></html>
 """

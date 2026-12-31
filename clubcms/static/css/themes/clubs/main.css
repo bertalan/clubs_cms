@@ -3034,7 +3034,8 @@ html.dark-mode {
   }
 }
 
-.page-contact__label {
+.page-contact__label,
+.page-newsletter__label {
   display: block;
   font-size: 0.8rem;
   font-weight: 700;
