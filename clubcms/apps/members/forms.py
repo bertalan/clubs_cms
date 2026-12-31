@@ -179,7 +179,6 @@ class ProfileForm(forms.ModelForm):
             "display_name",
             "phone",
             "mobile",
-            "birth_place",
             "bio",
             # Address fields
             "address",
@@ -202,7 +201,6 @@ class ProfileForm(forms.ModelForm):
             ),
             "phone": _("Landline number with country prefix. Example: +39 02 1234567"),
             "mobile": _("Mobile number with country prefix. Example: +39 333 1234567"),
-            "birth_place": _("City or town where you were born."),
             "bio": _(
                 "A short description about yourself. Visible on your profile page."
             ),

@@ -76,7 +76,6 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("display_name"),
         FieldPanel("phone"),
         FieldPanel("mobile"),
-        FieldPanel("birth_place"),
         FieldPanel("photo"),
         FieldPanel("bio"),
         DisplayPanel("adult_declared_on"),

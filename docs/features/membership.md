@@ -62,7 +62,7 @@ What stays and what goes:
 
 - Only the owner can open the card page and download the PDF, QR code or barcode.
 - The QR code holds the name, the club, the card number and the expiry date. It never holds
-  the email address, phone, home address or place of birth.
+  the email address, phone or home address.
 - The site builds these files in memory at each request.
 
 The PDF has the size of a credit card, front and back. The card page says everything that
@@ -103,7 +103,7 @@ Three choices in the member's privacy settings, all off by default:
 
 Email address, phone and home address appear in none of these pages.
 
-The site does not ask for a tax code, an identity document or a date of birth. For the
+The site does not ask for a tax code, an identity document, or the date and place of birth. For the
 passenger of an event it asks the name, a phone number, an email address and an emergency
 contact. Do not add a field for health data: the notes of a registration say to write only
 that there is a food intolerance, and to tell the details in person.

@@ -121,10 +121,6 @@ class ClubUser(AbstractUser):
             "contact number when the member asks for mutual aid."
         ),
     )
-    birth_place = models.CharField(
-        max_length=100, blank=True,
-        verbose_name=_("Place of birth"),
-    )
     photo = models.ForeignKey(
         "wagtailimages.Image",
         null=True,

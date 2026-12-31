@@ -230,7 +230,6 @@ CREATE TABLE IF NOT EXISTS members (
     display_name      TEXT DEFAULT '',
     phone             TEXT DEFAULT '',
     mobile            TEXT DEFAULT '',
-    birth_place       TEXT DEFAULT '',
     city              TEXT DEFAULT '',
     province          TEXT DEFAULT '',
     postal_code       TEXT DEFAULT '',
