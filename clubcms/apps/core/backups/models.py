@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.backups.problems import Problem
@@ -153,7 +154,8 @@ class BackupRun(models.Model):
         default_permissions = ()
 
     def __str__(self):
-        return self.copy_id or f"{self.created_at:%Y-%m-%d %H:%M}"
+        when = timezone.localtime(self.created_at)
+        return self.copy_id or date_format(when, "SHORT_DATETIME_FORMAT")
 
     @property
     def folder(self):

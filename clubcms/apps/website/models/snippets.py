@@ -14,6 +14,7 @@ See docs/content-model.md for how pages use them.
 
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _, ngettext
 
 from modelcluster.fields import ParentalKey
@@ -671,7 +672,7 @@ class PressRelease(models.Model):
         verbose_name_plural = _("press releases")
 
     def __str__(self) -> str:
-        return f"{self.title} ({self.date})"
+        return f"{self.title} ({date_format(self.date)})"
 
 
 # ---------------------------------------------------------------------------

@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 from wagtail import hooks
@@ -79,7 +80,8 @@ def renew_card_view(request, user_id):
     if user.renew_card():
         messages.success(
             request,
-            _("Card renewed until %(expiry)s") % {"expiry": user.membership_expiry}
+            _("Card renewed until %(expiry)s")
+            % {"expiry": date_format(user.membership_expiry)}
         )
     else:
         messages.error(
