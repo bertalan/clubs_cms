@@ -465,6 +465,23 @@ def test_the_copies_on_the_server_go_when_there_are_enough_in_the_cloud(service,
     assert places.local_store().copies() == []
 
 
+def test_the_copies_before_a_restore_do_not_go_with_the_ones_of_the_server(service, request):  # noqa: F811
+    """Somebody linked the two folders: here the site cannot tell which copy is of which."""
+    copy()
+    site_folder = backups_folder() / "site"
+    (backups_folder() / "before-restore").symlink_to(site_folder)
+    engine.make_copy(places.safety_store())
+    before = places.local_store().copies()
+    assert len(before) == 2
+    request.getfixturevalue("in_the_cloud")
+    change(keep=1)
+
+    run = copy()
+
+    assert run.is_good and run.problem == Problem.OTHER
+    assert places.local_store().copies() == before
+
+
 def test_the_copies_in_the_cloud_stay_when_the_new_ones_are_on_the_server(in_the_cloud, service):  # noqa: F811
     copy()
     before = set(service.files)

@@ -2,6 +2,7 @@
 
 import logging
 
+from apps.core.backups.destinations.local import disk_errors, is_among, reached_from
 from apps.core.backups.problems import BackupError, Problem
 from apps.core.backups.store import OURS, folder_name
 
@@ -47,6 +48,20 @@ def delete_old(store, current, keep, damaged=(), protected=()):
         if name not in needed:
             store.delete(name)
     return old
+
+
+def check_apart(store, other):
+    """
+    An error if the local folder ``other`` leads to files of this store, through a link for
+    example. Whoever deletes here counts only the copies of this store, and would take away
+    the ones of the other.
+    """
+    reached = reached_from([other.folder])
+    for name in store.sizes():
+        with disk_errors():
+            shared = is_among(store.destination.folder / store.folder / name, reached)
+        if shared:
+            raise BackupError(Problem.OTHER, "other copies are in the same folder")
 
 
 def delete_halves(store, sizes):

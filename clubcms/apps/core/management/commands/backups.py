@@ -257,9 +257,10 @@ class Command(BaseCommand):
             raise
         if safety:
             try:
+                store = places.safety_store()
+                cleaning.check_apart(store, places.local_store().destination)
                 cleaning.delete_old(
-                    places.safety_store(), safety, KEPT_BEFORE_RESTORE,
-                    protected={installation.way_back()},
+                    store, safety, KEPT_BEFORE_RESTORE, protected={installation.way_back()}
                 )
             except BackupError as error:
                 self.stderr.write(f"The older copies made before a restore are still there: {error}")

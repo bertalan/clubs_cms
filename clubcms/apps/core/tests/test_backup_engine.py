@@ -627,6 +627,20 @@ def test_a_damaged_copy_stays_until_there_are_enough_good_ones(store):  # noqa: 
     assert store.copies() == [second, first]
 
 
+def test_two_folders_with_one_file_behind_a_link_are_not_apart():
+    mine, safety = places.local_store(), places.safety_store()
+    make(mine), make(safety)
+    cleaning.check_apart(safety, mine.destination)
+    photo = next(name for name in mine.sizes("files/"))
+    path, other = (s.destination.folder / s.folder / photo for s in (mine, safety))
+    path.unlink()
+    path.symlink_to(other)
+
+    assert problem_of(cleaning.check_apart, safety, mine.destination) == Problem.OTHER
+    # The other way round only the link would go.
+    cleaning.check_apart(mine, safety.destination)
+
+
 def test_parts_of_an_interrupted_copy_go_away(store, five):  # noqa: F811
     store.put("copies/20260101T120000Z-abcdef/database.dump", [b"half"], 4)
 

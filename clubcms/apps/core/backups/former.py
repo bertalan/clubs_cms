@@ -10,7 +10,6 @@ An earlier name can also lead to the copies in use, because somebody has linked 
 folders. Then it is not an old one: nobody sees it here, and nobody can delete it.
 """
 
-import os
 import re
 from contextlib import suppress
 from dataclasses import dataclass
@@ -19,13 +18,10 @@ from datetime import UTC, datetime
 from django.utils import timezone
 
 from apps.core.backups import cleaning, installation, places
-from apps.core.backups.destinations.local import disk_errors
+from apps.core.backups.destinations.local import disk_errors, is_among, reached_from
 from apps.core.backups.models import BackupRun, Destination
-from apps.core.backups.problems import BackupError, Problem
+from apps.core.backups.problems import BackupError
 from apps.core.backups.store import INSTALLATION, OURS, moment_of
-
-# The site makes a few hundred folders. With so many, a link leads out of them.
-TOO_MANY_FOLDERS = 20_000
 
 
 class NotThere(Exception):
@@ -88,38 +84,8 @@ def _names():
 
 
 def _in_use():
-    """
-    Everything that the folders of this installation lead to, by its ``_identity``: all the
-    folders, and the files behind a link. A second name of a file (a hard link) is not among
-    them, because the file stays when the other name goes away.
-    """
-    here, found = installation.name(), set()
-    folders = [place.folder / here for place in places.folders_of_this_server()]
-    with disk_errors():
-        while folders:
-            with suppress(FileNotFoundError):  # a link to nothing, or a copy just deleted
-                folder = folders.pop()
-                if (identity := _identity(folder)) in found:
-                    continue
-                found.add(identity)
-                if len(found) > TOO_MANY_FOLDERS:
-                    raise BackupError(Problem.OTHER, "a link out of the folder of the copies")
-                for entry in list(os.scandir(folder)):
-                    if entry.is_dir():  # also behind a link
-                        folders.append(entry.path)
-                    elif entry.is_symlink():
-                        with suppress(FileNotFoundError):
-                            found.add(_identity(entry.path))
-    return found
-
-
-def _identity(path):
-    """
-    The same for every path to one file or folder. The paths themselves say too little: a
-    link, a mounted folder or another case of the letters are not always in the real one.
-    """
-    status = os.stat(path)
-    return status.st_dev, status.st_ino
+    here = installation.name()
+    return reached_from(place.folder / here for place in places.folders_of_this_server())
 
 
 def _look(name, in_use, way_back):
@@ -133,7 +99,7 @@ def _look(name, in_use, way_back):
             size += item.size
             with disk_errors():
                 file = place.folder / item.name
-                if in_use & {_identity(file), _identity(file.parent)}:
+                if is_among(file, in_use):
                     return None
                 changed = max(changed, file.stat().st_mtime)
             if path.endswith("/manifest.json"):

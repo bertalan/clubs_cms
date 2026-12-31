@@ -17,6 +17,7 @@ from apps.core.backups import (
 )
 from apps.core.backups.models import BackupRun, BackupSettings
 from apps.core.backups.problems import BackupError, Problem
+from apps.core.backups.store import backups_folder
 from apps.core.management.commands import backups
 from apps.core.tests.backup_fixtures import (  # noqa: F401
     FILES, RECOVERY_KEY, cloud, service, site,
@@ -245,6 +246,29 @@ def test_the_reason_of_a_failure_is_not_lost_with_the_folder_of_the_copies(old, 
     error = fails("restore", "latest", "--from", "server", "--apply", "--database", old)
 
     assert str(Problem.FULL.label) in error
+
+
+@pytest.mark.parametrize("linked", ["the whole folder", "the one of the installation"])
+def test_a_restore_keeps_all_the_copies_of_a_site_with_linked_folders(old, site, linked):  # noqa: F811
+    """After a restore only two safety copies stay, but here the others are the ones of the site."""
+    for _number in range(4):
+        engine.make_copy(places.local_store(), using=old)
+    copies = places.local_store().copies()
+    here, before = backups_folder() / "site", backups_folder() / "before-restore"
+    if linked == "the whole folder":
+        before.symlink_to(here)
+    else:
+        before.mkdir()
+        (before / installation.name()).symlink_to(here / installation.name())
+
+    errors = StringIO()
+    call_command(
+        "backups", "restore", copies[0], "--from", "server", "--apply", "--database", old,
+        stdout=StringIO(), stderr=errors,
+    )
+
+    assert set(copies) < set(places.local_store().copies())
+    assert "still there" in errors.getvalue() and "in the same folder" in errors.getvalue()
 
 
 def test_a_site_without_its_images_can_be_restored(old, site):  # noqa: F811

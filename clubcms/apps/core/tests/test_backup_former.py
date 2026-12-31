@@ -202,7 +202,7 @@ def test_a_link_out_of_the_folder_of_the_copies_stops_the_search(moved, monkeypa
     """Nobody can say where it ends, so nothing is an old copy."""
     copy()
     assert former.listed()
-    monkeypatch.setattr(former, "TOO_MANY_FOLDERS", 3)
+    monkeypatch.setattr("apps.core.backups.destinations.local.TOO_MANY_FOLDERS", 3)
 
     assert former.listed() == []
     with pytest.raises(BackupError):

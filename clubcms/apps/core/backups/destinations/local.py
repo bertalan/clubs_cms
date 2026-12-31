@@ -18,6 +18,8 @@ BLOCK = 1024 * 1024
 # almost full.
 RESERVE = 10 * 1024**3
 SMALL_RESERVE = 500 * 1024**2
+# The site makes a few hundred folders. With so many, a link leads out of them.
+TOO_MANY_FOLDERS = 20_000
 
 
 @contextmanager
@@ -37,6 +39,45 @@ def room(folder, reserve=SMALL_RESERVE):
     """The bytes that a copy or a restore may write on this disk."""
     disk = shutil.disk_usage(folder)
     return disk.free - min(disk.total // 10, reserve)
+
+
+def reached_from(folders):
+    """
+    Everything that these folders lead to, by its ``_identity``: all the folders, and the
+    files behind a link. A second name of a file (a hard link) is not among them, because
+    the file stays when the other name goes away.
+    """
+    folders, reached = list(folders), set()
+    with disk_errors():
+        while folders:
+            with suppress(FileNotFoundError):  # a link to nothing, or a copy just deleted
+                folder = folders.pop()
+                if (identity := _identity(folder)) in reached:
+                    continue
+                reached.add(identity)
+                if len(reached) > TOO_MANY_FOLDERS:
+                    raise BackupError(Problem.OTHER, "a link out of the folder of the copies")
+                for entry in list(os.scandir(folder)):
+                    if entry.is_dir():  # also behind a link
+                        folders.append(entry.path)
+                    elif entry.is_symlink():
+                        with suppress(FileNotFoundError):
+                            reached.add(_identity(entry.path))
+    return reached
+
+
+def is_among(file, reached):
+    """Whether something ``reached_from`` other folders loses this file when it goes away."""
+    return not reached.isdisjoint([_identity(file), _identity(file.parent)])
+
+
+def _identity(path):
+    """
+    The same for every path to one file or folder. The paths themselves say too little: a
+    link, a mounted folder or another case of the letters are not always in the real one.
+    """
+    status = os.stat(path)
+    return status.st_dev, status.st_ino
 
 
 class LocalFolder(Destination):
