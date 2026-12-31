@@ -11564,6 +11564,23 @@ msgstr "Noch keine Alben."
 msgid "Image preview"
 msgstr "Bildvorschau"
 
+#: templates/includes/lightbox_labels.html:1
+msgid "Previous photo"
+msgstr "Vorheriges Foto"
+
+#: templates/includes/lightbox_labels.html:1
+msgid "Next photo"
+msgstr "Nächstes Foto"
+
+#: templates/includes/lightbox_labels.html:1
+#, python-brace-format
+msgid "Photo {position} of {total}"
+msgstr "Foto {position} von {total}"
+
+#: templates/includes/lightbox_labels.html:1
+msgid "More photos could not be loaded. Try again."
+msgstr "Weitere Fotos konnten nicht geladen werden. Bitte versuchen Sie es erneut."
+
 #: templates/website/pages/home_page.html:8
 msgid "Hero"
 msgstr "Hero-Bereich"
