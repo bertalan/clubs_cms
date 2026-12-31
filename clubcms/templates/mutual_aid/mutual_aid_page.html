@@ -83,21 +83,52 @@
                 within {{ radius }} km of {{ loc }}
             {% endblocktrans %}
         {% endif %}
+        {% if without_position %}
+        <span>
+        {% blocktrans count total=without_position trimmed %}
+            {{ total }} other helper gave no position: check the town.
+        {% plural %}
+            {{ total }} other helpers gave no position: check the town.
+        {% endblocktrans %}
+        </span>
+        {% endif %}
         <a href="{% routablepageurl page 'map_view' %}" class="aid-search__clear">{% trans "Clear search" %}</a>
     </div>
     {% endif %}
 
     {# ── Leaflet Map ────────────────────────────────────────── #}
+    <p class="aid-map__note" id="aid-map-note">
+        {% if not all_helpers %}
+        {% trans "No helpers are currently available." %}
+        {% elif on_the_map %}
+        {% blocktrans count total=on_the_map trimmed %}
+            {{ total }} helper shares the exact position and is on the map.
+        {% plural %}
+            {{ total }} helpers share their exact position and are on the map.
+        {% endblocktrans %}
+        {% else %}
+        {% trans "Nobody here shares the exact position, so the map shows no one." %}
+        {% endif %}
+        {% if only_the_town %}
+        {% blocktrans count total=only_the_town trimmed %}
+            {{ total }} helper shares only the town: you find them in the list.
+        {% plural %}
+            {{ total }} helpers share only their town: you find them in the list.
+        {% endblocktrans %}
+        {% endif %}
+    </p>
     <div class="aid-map" id="aid-map"
          role="region"
          aria-label="{% trans 'Map of available helpers' %}"
+         aria-describedby="aid-map-note"
          data-api-url="{% routablepageurl page 'helpers_api' %}"
          data-search-lat="{% if search_lat != None %}{% localize off %}{{ search_lat }}{% endlocalize %}{% endif %}"
          data-search-lng="{% if search_lng != None %}{% localize off %}{{ search_lng }}{% endlocalize %}{% endif %}"
          data-search-radius="{{ search_radius|default:'50' }}"
          data-msg-details="{% trans 'Details' %}"
          data-msg-request="{% trans 'Request Help' %}"
-         data-msg-position="{% trans 'Your position' %}">
+         data-msg-position="{% trans 'Your position' %}"
+         data-msg-failed="{% trans 'The map could not read the helpers. Use the list below.' %}">
         {% map_on_click %}
     </div>
 
@@ -125,9 +156,10 @@
                     {% if h.distance_km != None %}
                         <span class="aid-card__distance" aria-label="{% trans 'Distance from you' %}">
                             <svg class="aid-card__icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                            {% if h.distance_is_approximate %}≈ {% endif %}{{ h.distance_km }} km
+                            {% if not h.is_on_the_map %}≈ {% endif %}{{ h.distance_km }} km
                         </span>
                     {% endif %}
+                    <span class="aid-card__position">{% if h.is_on_the_map %}{% trans "On the map" %}{% else %}{% trans "Only the town" %}{% endif %}</span>
                 </div>
                 {% if h.notes %}
                     <p class="aid-card__notes">{{ h.notes|truncatewords:30 }}</p>

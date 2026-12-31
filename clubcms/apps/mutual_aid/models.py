@@ -186,14 +186,31 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
             for club in clubs.exclude(aid_areas=[]).order_by("name")
         ]
 
-    def _has_geo_search(self, request):
-        searched = self._searched(request)
-        try:
-            self._parse_float_locale(searched.get("lat", ""))
-            self._parse_float_locale(searched.get("lng", ""))
-            return True
-        except (ValueError, TypeError):
-            return False
+    def _helpers(self, request):
+        """
+        Who can help, the nearest first. The page and its map both start here: the number on
+        the page and the pins must speak of the same people.
+
+        ``pin`` is the exact position, only of who shares it. ``distance_km`` is None when
+        nobody searched near a place, or when the helper gave no position.
+        """
+        from apps.mutual_aid.geo import distance_within, parse_coordinates
+
+        lat, lng, radius = self._parse_geo_params(request)
+        helpers = []
+        for helper in helpers_today().exclude(aid_location_city="").order_by("aid_location_city"):
+            helper.shares = self._get_privacy(helper)
+            position = parse_coordinates(helper.aid_coordinates)
+            helper.pin = position if helper.shares.show_exact_location else None
+            helper.distance_km = None
+            if lat is not None and position:
+                helper.distance_km = distance_within(
+                    lat, lng, position, radius, exact=bool(helper.pin)
+                )
+                if helper.distance_km is None:
+                    continue
+            helpers.append(helper)
+        return sorted(helpers, key=lambda h: (h.distance_km is None, h.distance_km or 0))
 
     # ------------------------------------------------------------------
     # Route: landing / map  (^$)
@@ -202,57 +219,33 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     @route(r"^$")
     def map_view(self, request):
         from apps.mutual_aid.forms import GeoSearchForm
-        from apps.mutual_aid.geo import distance_within, parse_coordinates
 
         # Who needs help on the road must not stop at a login: that page has a link to it.
         if not self._is_active_member(request.user):
             return self._to_open_form(request)
 
-        is_geo = self._has_geo_search(request)
         user_lat, user_lng, radius = self._parse_geo_params(request)
-
-        # Base queryset
-        qs = helpers_today().exclude(aid_location_city="").order_by("aid_location_city")
-
-        helpers_list = list(qs)
-        privacy_of = {helper.pk: self._get_privacy(helper) for helper in helpers_list}
-        if is_geo and user_lat is not None:
-            filtered = []
-            for helper in helpers_list:
-                coords = parse_coordinates(getattr(helper, "aid_coordinates", ""))
-                if coords:
-                    exact = privacy_of[helper.pk].show_exact_location
-                    helper.distance_km = distance_within(
-                        user_lat, user_lng, coords, radius, exact
-                    )
-                    helper.distance_is_approximate = not exact
-                    if helper.distance_km is not None:
-                        filtered.append(helper)
-                else:
-                    helper.distance_km = None
-                    filtered.append(helper)
-            filtered.sort(key=lambda h: (h.distance_km is None, h.distance_km or 0))
-            helpers_list = filtered
-
-        all_helpers = []
-        for h in helpers_list:
-            privacy = privacy_of[h.pk]
-            all_helpers.append({
-                "pk": h.pk,
-                "display_name": h.get_visible_name(viewer=request.user),
-                "city": h.aid_location_city,
-                "radius_km": h.aid_radius_km,
-                "notes": h.aid_notes if privacy.show_bio_on_aid else "",
-                "distance_km": getattr(h, "distance_km", None),
-                "distance_is_approximate": getattr(h, "distance_is_approximate", False),
-            })
-        all_helpers.sort(
-            key=lambda h: (h["distance_km"] is None, h["distance_km"] or 0)
-        )
+        is_geo = user_lat is not None
+        helpers = self._helpers(request)
+        on_the_map = sum(1 for helper in helpers if helper.pin)
+        # Nobody knows if they are near: they do not count, and the page says it.
+        without_position = sum(1 for h in helpers if h.distance_km is None) if is_geo else 0
 
         context = {
-            "helpers": helpers_list,
-            "all_helpers": all_helpers,
+            "all_helpers": [
+                {
+                    "pk": h.pk,
+                    "display_name": h.get_visible_name(viewer=request.user),
+                    "city": h.aid_location_city,
+                    "radius_km": h.aid_radius_km,
+                    "notes": h.aid_notes if h.shares.show_bio_on_aid else "",
+                    "is_on_the_map": bool(h.pin),
+                    "distance_km": h.distance_km,
+                }
+                for h in helpers
+            ],
+            "on_the_map": on_the_map,
+            "only_the_town": len(helpers) - on_the_map,
             "partner_areas": self.partner_areas(request),
             "geo_form": GeoSearchForm(self._searched(request) or None),
             "search_active": is_geo,
@@ -261,7 +254,8 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
             "search_radius": radius,
             "search_location": self._searched(request).get("location", ""),
             "aid_page": self,
-            "total_count": len(helpers_list),
+            "total_count": len(helpers) - without_position,
+            "without_position": without_position,
         }
 
         return self.render(
@@ -469,31 +463,12 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     @route(r"^api/helpers/$", name="helpers_api")
     @method_decorator(login_required)
     def helpers_api_view(self, request):
-        from apps.mutual_aid.geo import haversine_km, parse_coordinates
-
         if not self._is_active_member(request.user):
             return JsonResponse({"error": "Active membership required"}, status=403)
 
-        searched = self._searched(request)
-        try:
-            user_lat = self._parse_float_locale(searched.get("lat", ""))
-            user_lng = self._parse_float_locale(searched.get("lng", ""))
-        except (ValueError, TypeError):
-            user_lat = user_lng = None
-        try:
-            radius = int(searched.get("radius", str(self.default_radius_km)))
-            radius = max(5, min(500, radius))
-        except (ValueError, TypeError):
-            radius = self.default_radius_km
-
-        has_geo = user_lat is not None and user_lng is not None
-
-        helpers = helpers_today().exclude(aid_location_city="")
-
         data = []
-        for helper in helpers:
-            privacy = self._get_privacy(helper)
-
+        for helper in self._helpers(request):
+            privacy = helper.shares
             helper_data = {
                 "id": helper.pk,
                 "display_name": helper.get_visible_name(viewer=request.user),
@@ -501,18 +476,10 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
                 "radius_km": helper.aid_radius_km,
                 "notes": helper.aid_notes if privacy.show_bio_on_aid else "",
             }
-
-            if privacy.show_exact_location and helper.aid_coordinates:
-                coords = parse_coordinates(helper.aid_coordinates)
-                if coords:
-                    helper_data["lat"] = coords[0]
-                    helper_data["lon"] = coords[1]
-
-                    if has_geo:
-                        dist = haversine_km(user_lat, user_lng, coords[0], coords[1])
-                        helper_data["distance_km"] = round(dist, 1)
-                        if dist > radius:
-                            continue
+            if helper.pin:
+                helper_data["lat"], helper_data["lon"] = helper.pin
+                if helper.distance_km is not None:
+                    helper_data["distance_km"] = helper.distance_km
 
             if privacy.show_photo_on_aid and helper.photo:
                 try:
@@ -522,9 +489,6 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
                     pass
 
             data.append(helper_data)
-
-        if has_geo:
-            data.sort(key=lambda h: h.get("distance_km", 99999))
 
         return JsonResponse({"helpers": data, "total": len(data)})
 

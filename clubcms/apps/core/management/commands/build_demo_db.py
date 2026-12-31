@@ -250,6 +250,7 @@ class Command(BaseCommand):
                 row.get("aid_radius_km", 0),
                 row.get("aid_location_city", ""),
                 row.get("aid_coordinates", ""),
+                int(row.get("aid_exact_position", False)),
                 row.get("aid_notes", ""),
                 int(row.get("show_in_directory", False)),
                 int(row.get("public_profile", False)),

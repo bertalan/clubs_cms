@@ -7620,6 +7620,10 @@ main .page-payment .container {
 }
 
 /* Map */
+.aid-map__note {
+  margin-bottom: 0.75rem;
+  font-size: 0.9375rem;
+}
 .aid-map {
   height: 400px;
   border-radius: var(--radius-sm, 4px);

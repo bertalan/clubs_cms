@@ -87,7 +87,11 @@
       body.set('csrfmiddlewaretoken', form.elements.csrfmiddlewaretoken.value);
 
       fetch(apiUrl, { method: 'POST', body: body })
-        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          // An expired form or session answers with a page
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
         .then(function (data) {
           renderMarkers(data.helpers || []);
 
@@ -98,6 +102,7 @@
         })
         .catch(function (err) {
           console.error('Failed to load helpers:', err);
+          statusEl.textContent = texts.msgFailed;
         });
     }
 
