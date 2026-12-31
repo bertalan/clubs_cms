@@ -308,7 +308,7 @@ def test_events(add, read, language):
 
     page = read(short.url)
     assert f"{written['WEEKDAY_DATE_FORMAT']} {written['TIME_FORMAT']}" in page
-    deadline = written["DATETIME_FORMAT"].replace("16:30", "15:30").replace("4:30", "3:30")
+    deadline = written["DATETIME_FORMAT"].replace("16:30", "15:30")
     assert page.count(deadline) == 2
 
 
