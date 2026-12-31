@@ -131,7 +131,8 @@ class SiteSettings(BaseSiteSetting):
         verbose_name=_("Light or dark"),
         help_text=_(
             "“Automatic” follows the phone or the computer of each visitor. With a "
-            "colour scheme, the other two choices follow the “Dark mode” of the scheme."
+            "colour scheme, the other two choices follow the “Dark mode” of the scheme. "
+            "The theme “Clubs” is always dark without a light colour scheme."
         ),
     )
     color_scheme = models.ForeignKey(
