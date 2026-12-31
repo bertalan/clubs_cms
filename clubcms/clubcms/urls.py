@@ -18,7 +18,6 @@ from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.contrib.sitemaps.views import sitemap
 from wagtail.documents import urls as wagtaildocs_urls
-from wagtail.images.views.serve import ServeView
 
 from apps.core.sitemaps import MultilingualSitemap
 from apps.core.views import HealthCheckView, PWAManifestView, PWAOfflineView, PWAServiceWorkerView, RobotsTxtView
@@ -28,6 +27,7 @@ from apps.members.password_views import (
     document_password,
     page_password,
 )
+from apps.website.views import photo_version
 
 admin.site.login_form = DjangoAdminLoginForm
 
@@ -53,13 +53,7 @@ urlpatterns = [
         "documents/authenticate_with_password/<int:restriction_id>/", document_password
     ),
     path("documents/", include(wagtaildocs_urls)),
-    # A version of a photo, made when it is asked for. The address is signed: only the
-    # ones that a page writes work (website/templatetags/photo_tags.py).
-    re_path(
-        r"^images/([^/]*)/(\d*)/([^/]*)/[^/]*$",
-        ServeView.as_view(action="redirect"),
-        name="photo_version",
-    ),
+    re_path(r"^images/([^/]*)/(\d*)/([^/]*)/[^/]*$", photo_version, name="photo_version"),
     # Language switcher helper
     path("i18n/", include("django.conf.urls.i18n")),
 ]

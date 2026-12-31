@@ -4,6 +4,7 @@ Views for the website app.
 Provides views for:
 - Partner member verification (VerifyMemberView)
 - Preview of a photo waiting for approval (photo_upload_preview)
+- Version of a photo, made when a browser asks for it (photo_version)
 - Unsubscribe link of the newsletter emails (newsletter_unsubscribe)
 
 The other newsletter views are served by NewsletterPage (RoutablePageMixin)
@@ -13,7 +14,9 @@ in apps.website.models.newsletter.
 import logging
 import re
 
+from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseForbidden
@@ -21,8 +24,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_safe
 from django.views.generic import FormView
+from PIL.Image import DecompressionBombError
+from wagtail.images import get_image_model
+from wagtail.images.models import Filter
+from wagtail.images.utils import verify_signature
 
+from apps.core.demo import reload
 from apps.core.http import get_client_ip
 from apps.notifications.services import mask_email
 from apps.website.forms import VerificationForm
@@ -234,6 +243,32 @@ def photo_upload_preview(request, pk):
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@require_safe
+def photo_version(request, signature, image_id, spec):
+    """
+    Lead to a version of a photo. The first time it makes it.
+
+    The address is signed: only the ones that a page writes work, see
+    ``templatetags/photo_tags.py``.
+    """
+    if not verify_signature(signature.encode(), image_id, spec):
+        raise PermissionDenied
+    image = get_object_or_404(get_image_model(), pk=image_id)
+    version = Filter(spec)
+    if settings.DEMO_SITE and not image.find_existing_renditions(version) and reload.is_running():
+        # It would wait for the end of the reload. A few of these stop every process.
+        return HttpResponse(status=503, headers={"Retry-After": "60", "Cache-Control": "no-store"})
+    try:
+        response = redirect(image.get_rendition(version).url)
+    except (OSError, DecompressionBombError) as error:
+        if getattr(error, "errno", None):
+            raise  # the disk has a problem, not the photo
+        logger.warning("Photo %s is missing or damaged: %s", image.pk, error)
+        return HttpResponse(status=410, headers={"Cache-Control": "no-store"})
+    response["Cache-Control"] = "public, max-age=3600"
+    return response
 
 
 @csrf_exempt

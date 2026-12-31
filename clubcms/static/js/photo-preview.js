@@ -9,6 +9,7 @@
 
 const SWIPE = 50; // pixels
 const PATIENCE = 20000; // milliseconds, for a page of an album
+const AGAIN = [5000, 15000, 45000]; // milliseconds, before each new request of a thumbnail
 
 const prepared = new Map(); // large photos, by address
 const arriving = new Map(); // pages of an album, by address
@@ -66,12 +67,27 @@ function build(labels) {
     prepared.clear();
     current.focus({ preventScroll: true });
     current.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (history.state?.lightbox) history.back(); // without the Back button: see addStep
+  });
+  window.addEventListener('popstate', (event) => {
+    if (!event.state?.lightbox) dialog.close();
+    // Later: the browser reads it after this event.
+    setTimeout(() => { history.scrollRestoration = 'auto'; });
   });
   // The page never stops these gestures: zoom and the vertical one stay with the browser.
   dialog.addEventListener('touchstart', touch, { passive: true });
   dialog.addEventListener('touchmove', drag, { passive: true });
   dialog.addEventListener('touchend', swipe, { passive: true });
   dialog.addEventListener('touchcancel', release, { passive: true });
+}
+
+/** While the window is open the history has one step more, for the Back button to close it. */
+function addStep() {
+  if (history.state?.lightbox) return; // the page was reloaded there, or came back with Forward
+  // The page is already at the last photo seen: Back must not move it to where it was.
+  history.scrollRestoration = 'manual';
+  history.pushState({ lightbox: true }, '');
+  history.scrollRestoration = 'auto';
 }
 
 /* The photos: those of the page, then those of the other pages of the album. */
@@ -102,7 +118,7 @@ async function addPage(gallery, side, address) {
     const link = item.querySelector('[data-photo]');
     return link && !known.has(link.dataset.photo);
   });
-  announceWindow(items);
+  adopt(items);
   if (side === 'next') {
     gallery.append(...items);
     gallery.dataset.total = other.dataset.total;
@@ -165,6 +181,7 @@ function show(link, side) {
     if (current !== link || !ui.dialog.open) return;
     ui.stage.removeAttribute('aria-busy');
     if (image.naturalWidth) ui.stage.replaceChildren(image);
+    else addElement(ui.stage, 'p', 'lightbox__missing', { role: 'alert' }).textContent = grid.dataset.missingLabel;
     prepareBeside('next', link);
     prepareBeside('previous', link);
   };
@@ -180,6 +197,7 @@ function show(link, side) {
   sketch.alt = thumbnail.alt;
   sketch.src = thumbnail.currentSrc || thumbnail.src;
   sketch.dataset.from = side || '';
+  sketch.addEventListener('error', () => sketch.remove());
   delete image.dataset.from;
   ui.stage.setAttribute('aria-busy', 'true');
   ui.stage.replaceChildren(sketch);
@@ -264,12 +282,26 @@ function release() {
 
 /* The page */
 
-function announceWindow(items) {
-  items.forEach((item) => item.querySelector('[data-lightbox-src]')?.setAttribute('aria-haspopup', 'dialog'));
+/** What each photo needs, also those that arrive later. */
+function adopt(items) {
+  for (const item of items) {
+    item.querySelector('[data-lightbox-src]')?.setAttribute('aria-haspopup', 'dialog');
+    askAgain(item.querySelector('img'));
+  }
+}
+
+/** A site can be busy for a minute: a thumbnail that did not arrive does not stay broken. */
+function askAgain(image) {
+  const waits = [...AGAIN];
+  const later = () => {
+    if (waits.length) setTimeout(() => { image.src = image.src; }, waits.shift());
+  };
+  image.addEventListener('error', later);
+  if (image.complete && !image.naturalWidth) later(); // it failed before this script
 }
 
 document.querySelectorAll('[data-lightbox]').forEach((gallery) => {
-  announceWindow([...gallery.children]);
+  adopt([...gallery.children]);
   gallery.addEventListener('click', (event) => {
     const link = event.target.closest('[data-lightbox-src]');
     // With these keys the person asks for a new tab or a download.
@@ -278,6 +310,7 @@ document.querySelectorAll('[data-lightbox]').forEach((gallery) => {
     grid = gallery;
     if (!ui) build(gallery.dataset);
     ui.dialog.showModal();
+    addStep();
     show(link);
   });
 });

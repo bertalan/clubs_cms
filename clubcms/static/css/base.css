@@ -8675,6 +8675,15 @@ html:has(.lightbox[open]) {
 .lightbox__image--sketch {
   opacity: 0.6;
 }
+/* In place of a photo that did not arrive, or over its thumbnail */
+.lightbox__missing {
+  grid-area: 1 / 1;
+  z-index: 1;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: rgba(10, 10, 10, 0.85);
+  text-align: center;
+}
 .lightbox__stage[aria-busy="true"]::after {
   content: "";
   grid-area: 1 / 1;

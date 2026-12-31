@@ -10701,6 +10701,10 @@ msgstr ""
 msgid "More photos could not be loaded. Try again."
 msgstr ""
 
+#: templates/includes/lightbox_labels.html:1
+msgid "This photo cannot be shown right now."
+msgstr ""
+
 #: templates/website/pages/home_page.html:8
 msgid "Hero"
 msgstr ""
