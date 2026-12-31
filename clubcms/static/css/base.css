@@ -6883,14 +6883,6 @@ main .page-payment .container {
   margin: 0 auto;
   padding: 2rem 1rem;
 }
-.helper-detail .breadcrumb {
-  margin-bottom: 1.5rem;
-  font-size: 0.875rem;
-}
-.helper-detail .breadcrumb a {
-  color: var(--color-primary-ink);
-  text-decoration: none;
-}
 
 /* Emergency banner */
 .helper-detail__emergency {

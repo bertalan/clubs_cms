@@ -49,6 +49,9 @@ class CardActionsPanel(Panel):
                 context["card_status_reason"] = instance.card_status_reason
                 context["card_status_changed"] = instance.card_status_changed
                 context["pending_request"] = instance.request_before_renewal
+                context["can_decide"] = self.request.user.has_perm(
+                    "members.change_membershiprequest"
+                )
                 
                 # Get user's products with locale info
                 from wagtail.models import Locale
