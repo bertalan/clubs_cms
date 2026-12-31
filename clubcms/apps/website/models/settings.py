@@ -8,7 +8,7 @@ Access in templates via ``{{ settings.website.SiteSettings }}``.
 from django import forms
 from django.conf import settings as django_settings
 from django.core.exceptions import ValidationError
-from django.core.validators import RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -92,6 +92,17 @@ class SiteSettings(BaseSiteSetting):
             "First part of the numbers of new membership cards. Example: AQR "
             "gives AQR-2026-0001. Leave empty to have only year and number. "
             "Cards already issued keep their number."
+        ),
+    )
+    former_member_months = models.PositiveSmallIntegerField(
+        default=12,
+        validators=[MinValueValidator(1), MaxValueValidator(120)],
+        verbose_name=_("Months to keep the data of a former member"),
+        help_text=_(
+            "They count from the day the membership expired. Then the site deletes the "
+            "account and the data. The home page of the admin says who and when at least "
+            "30 days before. Payments stay, without the name. Staff, partners and people "
+            "with a coming event are never deleted."
         ),
     )
 
@@ -434,6 +445,10 @@ class SiteSettings(BaseSiteSetting):
                     FieldPanel("card_number_prefix"),
                 ],
                 heading=_("General"),
+            ),
+            MultiFieldPanel(
+                [FieldPanel("former_member_months")],
+                heading=_("Former members"),
             ),
         ],
         heading=_("General"),

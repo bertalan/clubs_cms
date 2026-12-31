@@ -115,6 +115,20 @@ Earlier versions did not run all the [periodic jobs](#background-worker). After 
    print(addresses.annotate(rows=Count('pk')).filter(rows__gt=1).count())"
    ```
 
+### Once, before the update that asks to confirm the newsletter addresses
+
+From this update on, only the [addresses with a confirmation](features/notifications.md#newsletter) receive the newsletter. Nobody has confirmed yet, so at first a newsletter reaches no one, and 30 days after the update the site deletes the addresses that are still not confirmed. The site does not write to these people. If the club wants to tell them, the last newsletter before the update is the way: ask them to subscribe again after it. This counts them:
+
+```bash
+python manage.py shell -c "
+from apps.website.models import NewsletterSubscription as Subscription
+print(Subscription.objects.filter(is_active=True).count())"
+```
+
+Going back to the earlier version brings no deleted address back, and loses the confirmations: a copy of the database has them.
+
+The same update deletes, from the first night, the card checks of the partners older than 90 days. It also starts to [delete the data of former members](features/membership.md#when-somebody-leaves-the-club). The first night only announces: read the list on the home page of the admin, because 30 days later the site deletes those people. To keep them longer, change the months in the site settings, under General.
+
 ### Once, after the update to Django 6.1.4
 
 A site that was already online needs these steps once, in this order. A new site does not.
@@ -155,6 +169,9 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
 | Deletion of the requests for roadside help older than 90 days | every day at 03:25 |
+| Deletion of the newsletter addresses that nobody confirmed in 30 days | every day at 03:25 |
+| Deletion of the card checks of the partners older than 90 days | every day at 03:35 |
+| [Deletion of the data of former members](features/membership.md#when-somebody-leaves-the-club), and the notice of the next ones | every day at 03:40 |
 | Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
 | Events, interest counts and roadside help areas of partner clubs, if federation is on | every hour |
 | New load of the demo, only on a [demo site that reloads itself](#a-demo-that-reloads-itself) | every `DEMO_RESET_MINUTES` |

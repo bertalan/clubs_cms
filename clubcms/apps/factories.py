@@ -294,6 +294,7 @@ class NewsletterSubscriptionFactory(factory.django.DjangoModelFactory):
         model = NewsletterSubscription
 
     email = factory.Sequence(lambda n: f"subscriber{n}@example.com")
+    confirmed_at = factory.LazyFunction(timezone.now)
 
 
 class NewsletterFactory(factory.django.DjangoModelFactory):

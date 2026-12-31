@@ -29,6 +29,33 @@ Staff can also issue, renew, suspend, reactivate or terminate a card from the us
 in the admin, with the permission to change users. A suspended or terminated card makes the
 member inactive, whatever the expiry date says.
 
+## When somebody leaves the club
+
+The site deletes the account and the data of a former member 12 months after the membership
+expired, if nobody renewed it. The number of months is in the site settings, under General.
+Nobody can undo it, so the home page of the admin says who and when at least 30 days before,
+also if the term passed long ago or the club just lowered the number. A renewal stops it. The
+former member gets no email about it.
+
+These people are never deleted, even with an expired membership:
+
+- staff, superusers and whoever can enter the admin through a group;
+- the owner of a partner page;
+- whoever has a registration for an event that is not over, also as a passenger;
+- an account that never had a membership.
+
+What stays and what goes:
+
+| Data | What happens |
+|---|---|
+| Registrations with a price or a payment | They stay with the amounts and the payment IDs, without names, notes and contacts |
+| Approved membership requests | They stay with product and dates, without the person and the notes |
+| Other registrations and requests, comments and the replies to them, contributions, uploads, requests for help, notifications, devices | Deleted |
+| Portrait | Deleted, unless it is used elsewhere or staff put it in a collection |
+| Published articles and approved photos | They stay on the site, without the author |
+| Newsletter subscription | It stays: it is a choice of its own, and each email has a link to unsubscribe |
+| Backups | A copy made before keeps the data until it is deleted |
+
 ## The card
 
 - Only the owner can open the card page and download the PDF, QR code or barcode.

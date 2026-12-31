@@ -199,6 +199,16 @@ class ClubUser(AbstractUser):
         blank=True,
         verbose_name=_("Card status changed at"),
     )
+    # Written only by apps/members/retention.py.
+    delete_on = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Data deleted on"),
+        help_text=_(
+            "The membership expired long ago: on this day the site deletes the "
+            "account and the data. To avoid it, renew the membership."
+        ),
+    )
 
     # ---- Preferences ----
     newsletter = models.BooleanField(
@@ -557,9 +567,11 @@ class MembershipRequest(models.Model):
         ("cancelled", _("Cancelled")),
     ]
 
+    # Empty in the approved requests of who was deleted: the accounts need the rest.
     user = models.ForeignKey(
         ClubUser,
         on_delete=models.CASCADE,
+        null=True,
         related_name="membership_requests",
         verbose_name=_("User"),
     )
@@ -612,7 +624,8 @@ class MembershipRequest(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.user.username} - {self.product.name} ({self.get_status_display()})"
+        name = self.user.username if self.user else _("Former member")
+        return f"{name} - {self.product.name} ({self.get_status_display()})"
 
     def _lock_if_pending(self):
         """

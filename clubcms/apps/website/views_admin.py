@@ -154,7 +154,7 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
             return redirect("sentnewsletter:index")
 
         # Count subscribers — filter by category if set
-        qs = NewsletterSubscription.objects.filter(is_active=True)
+        qs = NewsletterSubscription.objects.receiving()
         if newsletter.category:
             qs = qs.filter(categories=newsletter.category)
         subscriber_count = qs.count()

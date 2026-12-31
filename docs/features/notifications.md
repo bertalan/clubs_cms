@@ -56,6 +56,26 @@ other pages leads there. An address has one subscription, also if it is written 
 capital letters: earlier versions could have two, and the update merged them. Whoever had
 unsubscribed with one of the two spellings stays unsubscribed.
 
+The site then sends one email with a link. The link opens a page, and only the button of that
+page confirms, because mail filters open the links by themselves. Until then the address
+receives no newsletter and no reminder, and after 30 days the worker deletes it. The topics
+chosen in the form count from the confirmation too.
+
+The answer of the form is the same for every address, also for one that is already
+subscribed, and each of them gets the same email. So nobody can find out who is subscribed. A
+visitor can send the form 5 times an hour, and an address gets at most 3 of these emails a
+day, whoever asks for them. A demo site sends no email, and the page says so.
+
+Staff cannot add an address or change it in the admin: only its owner can confirm it. The
+list of the subscribers shows when each one confirmed, or by when it must.
+
+Whoever subscribed before the site asked for a confirmation counts as not confirmed. These
+people get no newsletter and no request to confirm, and the site deletes their addresses 30
+days after the update. Until then the home page of the admin says to whoever manages the
+newsletter how many they are and on what day they disappear. To stay, a person subscribes
+again and confirms. The box "Subscribe to newsletter" in the account of a member subscribes
+nobody by itself, and staff can change it too, so it does not count as a confirmation.
+
 Editors write a newsletter in the admin with the
 [email blocks](../content-model.md#streamfield-blocks) and leave it as a draft, send it or
 schedule it. The [worker](../architecture.md#background-tasks) sends it.
@@ -82,7 +102,9 @@ again, only they and the new subscribers get it.
 Each email has a link that unsubscribes its address, without an account. The page asks for
 a confirmation, and mail programs that offer an unsubscribe button use the same address.
 Whoever comes from the site writes the email address in a form. The answer is the same for
-every address, because it must not say who is subscribed.
+every address, because it must not say who is subscribed. The links of old emails stay valid
+after a new `SECRET_KEY`, if the earlier one is in `SECRET_KEY_FALLBACKS`. When an address is
+already deleted, its old link says that it may be off the list.
 
 A newsletter marked as public appears in the archive for everyone. The others appear only
 to a signed-in user whose email address is subscribed.
