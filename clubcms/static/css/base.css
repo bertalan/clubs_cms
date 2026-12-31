@@ -8402,3 +8402,65 @@ main .page-payment .container {
 .demo-privacy h2 {
   margin-bottom: 0.75rem;
 }
+
+/* --------------------------------------------------------------------------
+   Photo preview (js/photo-preview.js): the same dark room in every theme, so
+   that the photo keeps its colours and the button its contrast.
+   -------------------------------------------------------------------------- */
+.lightbox {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  background: rgba(10, 10, 10, 0.95);
+  color: #fff;
+}
+.lightbox::backdrop {
+  background: transparent;
+}
+.lightbox[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  justify-items: center;
+}
+html:has(.lightbox[open]) {
+  overflow: hidden;
+}
+.lightbox__close {
+  justify-self: end;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #0a0a0a;
+  color: #fff;
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.lightbox__close:hover {
+  background: #fff;
+  color: #0a0a0a;
+}
+.lightbox__close:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.lightbox__image {
+  align-self: center;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.lightbox__caption {
+  max-width: 60rem;
+  margin: 0;
+  color: #fff;
+  text-align: center;
+}
