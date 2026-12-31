@@ -22,11 +22,24 @@ holds for a social account, if a club adds one.
    the product. If the membership is still valid, the new period starts from the current
    expiry date. A user without a card number gets one.
 
-Nobody can ask for a product that they have already. The product counts until the expiry
-date, that day included, also while the card is suspended. From the day after, or once staff
-terminated the card, the member can ask for the same product again. Who wants to renew
-earlier writes to the club: staff renew the card from the user's page. The rule is
-`ClubUser.held_products`.
+The validity is a number of days. 365 days count as one year, 730 as two, and so on, and end on
+the same day of the year: a yearly membership that expires on 31 December always does. One that
+expires on 29 February goes on to 28 February. Any other number, 366 included, counts days. The
+date comes from one function, `new_expiry()` in `apps/members/utils.py`.
+
+A member can ask again for a product that they have from 30 days before the expiry date, the day
+of the first reminder. The number is `RENEWAL_DAYS` in `apps/members/models.py`. Before that day
+the pages say from when the renewal opens, and have no button. After the expiry date, or once
+staff terminated the card, the member can ask for any product. Who has no expiry date cannot
+ask again for the product that they have.
+
+A member has one pending request at a time for a product, in any language. The reminder of who
+has already asked says that the club has the request. The buttons and the answer of the site come
+from the same method, `ClubUser.with_request_state()`.
+
+The expiry date is one for the whole membership, not one for each product. Who has two products
+and renews one keeps both until the new date. If staff approve two requests, the periods of both
+are added.
 
 If the card was terminated, the approval gives a new one: another number, "member since" that
 day, and the validity counted from that day. The days left of the closed membership are lost.
@@ -36,8 +49,12 @@ A request is pending, approved, rejected or cancelled. Users see only their own 
 and can cancel the pending ones.
 
 Staff can also issue, renew, suspend, reactivate or terminate a card from the user's page
-in the admin, with the permission to change users. A suspended or terminated card makes the
-member inactive, whatever the expiry date says.
+in the admin, with the permission to change users. While the user has a pending request, that
+page has a link to it in place of the buttons to renew and to issue: the approval adds its own
+period, and the two together would count twice. Renewing and issuing also do nothing when the
+card number or the expiry date is no longer the one on the page: a double click adds one
+period. A suspended or terminated card makes the member inactive, whatever the expiry date
+says.
 
 ## When somebody leaves the club
 
@@ -121,7 +138,7 @@ black or white, whichever reads better.
 The PDF has tags, a language, a title and alternatives for the pictures, so a screen reader
 can read it. In December 2026 the validator veraPDF found no error against PDF/UA-1. Names in
 Latin, Greek and Cyrillic letters are printed as they are. Names in other scripts are written
-in Latin letters. An SVG logo is left out.
+in Latin letters. The logo is a PNG, a JPEG, a WebP, an AVIF or a GIF: the admin takes no SVG.
 
 Partners check a card with the [verification page](partners.md#checking-a-membership).
 

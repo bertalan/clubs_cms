@@ -6,7 +6,8 @@
 {% block title %}{% trans "Mutual Aid Availability" %} | {{ block.super }}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "Mutual Aid Availability" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
 <div class="container container--narrow">
     <h1>{% trans "Mutual Aid Availability" %}</h1>
 
@@ -45,6 +46,12 @@
             <dd>{{ request.user.aid_notes|linebreaksbr }}</dd>
         </div>
         {% endif %}
+        {% for choice in request.user.aid_contact_choices %}
+        <div class="request-detail-info__row">
+            <dt>{{ choice }}</dt>
+            <dd>{% trans "Yes" %}</dd>
+        </div>
+        {% endfor %}
     </dl>
 
     <form method="post">

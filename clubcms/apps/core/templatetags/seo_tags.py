@@ -153,6 +153,8 @@ def hreflang_tags_tag(context):
     """
     Output ``<link rel="alternate" hreflang="...">`` tags for all
     translations of the current page (using Wagtail's i18n API).
+
+    x-default is the page in the main language, as in the sitemap: see sitemaps.py.
     """
     request = context.get("request")
     page = context.get("self")
@@ -160,6 +162,8 @@ def hreflang_tags_tag(context):
         return ""
 
     lines = []
+    main_language = settings.LANGUAGE_CODE.split("-")[0]
+    x_default = ""
     try:
         translations = page.get_translations(inclusive=True)
         for translation in translations:
@@ -170,12 +174,10 @@ def hreflang_tags_tag(context):
             lines.append(
                 f'<link rel="alternate" hreflang="{lang_code}" href="{url}">'
             )
-        # Add x-default pointing to the page in its own locale
-        if lines:
-            own_url = request.build_absolute_uri(page.url)
-            lines.append(
-                f'<link rel="alternate" hreflang="x-default" href="{own_url}">'
-            )
+            if lang_code == main_language:
+                x_default = f'<link rel="alternate" hreflang="x-default" href="{url}">'
+        if x_default:
+            lines.append(x_default)
     except Exception:
         # Translations not available (wagtail_localize not configured, etc.)
         pass

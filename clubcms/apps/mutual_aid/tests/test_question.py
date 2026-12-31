@@ -26,6 +26,7 @@ from apps.members.models import ClubUser
 from apps.mutual_aid import question
 from apps.mutual_aid.models import MutualAidPage
 from apps.mutual_aid.tests.test_areas import add_helpers
+from apps.mutual_aid.tests.test_open_requests import COUNTS
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on", "aid_page")]
 
@@ -394,6 +395,7 @@ def test_the_link_alone_changes_nothing_and_the_button_answers(client, aid_page,
     run()
     [message] = mail.outbox
     assert "without seeing your contacts" in message.body
+    assert COUNTS in message.body
     assert "If you do nothing, only members can ask you for help" in message.body
     link = re.search(r"https?://\S+", message.body)[0]
     path = "/" + link.split("/", 3)[3]

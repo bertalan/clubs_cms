@@ -6,6 +6,7 @@ Registers the ClubUser and MembershipRequest ModelViewSets with the Wagtail admi
 
 from django.http import HttpResponseRedirect
 from django.contrib import messages
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
 from django.utils import timezone
@@ -50,13 +51,31 @@ def _user_edit_redirect(user_id):
     )
 
 
+def _why_no_period(request, user):
+    """Why "Renew" and "Issue" must add nothing now, or None. The row must be locked."""
+    if waiting := user.request_before_renewal:
+        return waiting.reason_to_decide_first
+    if request.POST.get("shown") != user.card_as_shown:
+        return _(
+            "Nothing was added: the membership changed after you opened the page, for "
+            "example with a double click. Check the expiry date below before you try again."
+        )
+    return None
+
+
 @require_POST
 @permission_required("members.change_clubuser")
+@transaction.atomic
 def issue_card_view(request, user_id):
     """Admin action to issue a membership card."""
-    user = get_object_or_404(ClubUser, pk=user_id)
+    # The lock of ClubUser.ask_for(): no request arrives in the meantime
+    user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
     force_new = request.POST.get("force_new") == "1"
-    
+
+    if reason := _why_no_period(request, user):
+        messages.warning(request, reason)
+        return _user_edit_redirect(user_id)
+
     if user.issue_card(force_new=force_new):
         messages.success(
             request,
@@ -73,9 +92,10 @@ def issue_card_view(request, user_id):
 
 @require_POST
 @permission_required("members.change_clubuser")
+@transaction.atomic
 def renew_card_view(request, user_id):
     """Admin action to renew a membership card."""
-    user = get_object_or_404(ClubUser, pk=user_id)
+    user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
 
     if user.card_status == "terminated":
         # A later expiry date alone would not make the member valid.
@@ -85,7 +105,11 @@ def renew_card_view(request, user_id):
         )
         messages.error(request, f"{closed} {advice}")
         return _user_edit_redirect(user_id)
-    
+
+    if reason := _why_no_period(request, user):
+        messages.warning(request, reason)
+        return _user_edit_redirect(user_id)
+
     if user.renew_card():
         messages.success(
             request,

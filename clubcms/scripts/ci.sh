@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The checks of ClubCMS: the same ones here (make ci, pre-push hook) and on GitHub
-# Actions. They run in the development container `web`, with Docker or with Apple
-# `container`: scripts/dev.sh chooses the engine.
+# Actions. They run in the development container `web`, and the tests in a container
+# of their own, with Docker or with Apple `container`: scripts/dev.sh chooses the engine.
 #
 #   bash clubcms/scripts/ci.sh              everything
 #   bash clubcms/scripts/ci.sh checks       everything but the tests
@@ -117,7 +117,7 @@ fi
 if [[ "$PART" != checks ]]; then
 
 step 8 "Test${GROUP:+ ($2)}"
-"${EXEC[@]}" pytest apps/ -q -p no:cacheprovider --tb=short ${GROUP[@]+"${GROUP[@]}"}
+"${DEV[@]}" test apps/ -q -p no:cacheprovider --tb=short ${GROUP[@]+"${GROUP[@]}"}
 
 fi
 

@@ -13,17 +13,40 @@ if [ "$(id -u)" = 0 ] && id app >/dev/null 2>&1; then
 fi
 
 echo "Waiting for database..."
-while ! python -c "
+problem=""
+for attempt in {1..60}; do
+    if message=$(python -c "
 import os, psycopg
-conn = psycopg.connect(os.environ['DATABASE_URL'])
-conn.close()
-" 2>/dev/null; do
+try:
+    psycopg.connect(os.environ['DATABASE_URL'], connect_timeout=5).close()
+except psycopg.Error as error:
+    raise SystemExit(f'  Not yet: {error}')
+" 2>&1); then
+        break
+    fi
+    # Once, and not at every attempt.
+    if [ "$message" != "$problem" ]; then
+        echo "$message"
+        problem="$message"
+    fi
+    if [ "$attempt" = 60 ]; then
+        echo "ERROR: the database does not answer. The reason is above." >&2
+        exit 1
+    fi
     sleep 1
 done
 echo "Database ready."
 
 echo "Running migrations..."
-python manage.py migrate --noinput || echo "WARNING: migrate failed, app may need manual migration"
+if ! python manage.py migrate --noinput; then
+    # The site and the worker must not run on a database that does not match the code.
+    # The other commands go on, because one of them may be the repair.
+    if [ "$1 $2" != "python manage.py" ] || [ "$3" = qcluster ] || [ "$3" = runserver ]; then
+        echo "ERROR: migrate failed, so the start stops here. The reason is above." >&2
+        exit 1
+    fi
+    echo "WARNING: migrate failed, the database may not match the code." >&2
+fi
 
 echo "Creating cache table..."
 # The rate limits live there: without it the site must not start.

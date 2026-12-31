@@ -1,13 +1,14 @@
 """A club without roadside help: no page, no form, no menu item."""
 
 import pytest
+from bs4 import BeautifulSoup
 from django.urls import reverse
 from wagtail.models import Page, Site
 
 from apps.factories import ClubUserFactory
 from apps.members.forms import NotificationPreferencesForm
 from apps.members.models import MembersAreaPage
-from apps.mutual_aid.models import AidRequest, MutualAidPage
+from apps.mutual_aid.models import AidPrivacySettings, AidRequest, MutualAidPage
 
 pytestmark = pytest.mark.django_db
 
@@ -85,6 +86,35 @@ def test_a_member_sees_and_clears_what_is_saved(client, home, saved):
     assert client.get(url).status_code == 404
     other.refresh_from_db()
     assert other.aid_available and other.aid_notes == "Tools"
+
+
+@pytest.mark.parametrize("choice", ["show_mobile_on_aid", "show_hours_on_aid", None])
+def test_the_contact_choices_alone_can_be_deleted(client, home, choice):
+    area = home.add_child(instance=MembersAreaPage(title="Members", slug="members"))
+    member = ClubUserFactory()
+    # Opening the page is enough to make the row: without a choice it says nothing.
+    AidPrivacySettings.objects.create(user=member, **({choice: True} if choice else {}))
+    client.force_login(member)
+    url = area.url + "aid/"
+
+    assert (url in client.get(area.url + "privacy/").text) is bool(choice)
+    page = client.get(url)
+
+    assert page.status_code == (200 if choice else 404)
+    if choice:
+        soup = BeautifulSoup(page.content, "html.parser")
+        shown = [dt.get_text(strip=True) for dt in soup.select("dt")]
+        assert str(AidPrivacySettings._meta.get_field(choice).verbose_name) in shown
+        client.post(url)
+        assert not AidPrivacySettings.objects.filter(user=member).exists()
+        assert client.get(url).status_code == 404
+
+
+def test_a_radius_alone_can_be_deleted(client, home):
+    area = home.add_child(instance=MembersAreaPage(title="Members", slug="members"))
+    client.force_login(ClubUserFactory(aid_radius_km=40))
+
+    assert client.get(area.url + "aid/").status_code == 200
 
 
 def test_a_visitor_finds_no_page_of_the_availability(client, home):

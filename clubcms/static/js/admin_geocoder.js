@@ -38,7 +38,6 @@
     var widget = document.createElement('div');
     widget.setAttribute('data-geocoder-widget', '');
     widget.setAttribute('data-target-coordinates', '#' + COORDS_ID);
-    widget.setAttribute('data-search-placeholder', 'Search address…');
     if (initialLat !== '' && initialLng !== '') {
       widget.setAttribute('data-initial-lat', String(initialLat));
       widget.setAttribute('data-initial-lng', String(initialLng));
@@ -58,57 +57,17 @@
       }
     }
 
-    /* Pre-fill search box with address value so user sees context */
-    if (addrField.value) {
-      /* The geocoder-widget will create the search input;
-         we store the value and patch it after init */
-      widget.setAttribute('data-prefill-search', addrField.value);
-    }
+    window._initGeocoderWidgets();
+    var searchInput = widget.querySelector('.geocoder__search-input');
 
-    /* ── Initialise the geocoder widget ───────────────────────── */
-    if (typeof window._initGeocoderWidgets === 'function') {
-      window._initGeocoderWidgets();
-    } else {
-      /* geocoder-widget.js uses querySelectorAll on load, but we
-         added the element dynamically — re-trigger init */
-      var evt = new CustomEvent('geocoder:init');
-      document.dispatchEvent(evt);
-    }
-
-    /* ── Wire address field sync ──────────────────────────────── */
-    /* When user selects an address from geocoder suggestions,
-       also update the address field */
-    var observer = new MutationObserver(function () {
-      var searchInput = widget.querySelector('.geocoder__search-input');
-      if (!searchInput) return;
-      observer.disconnect();
-
-      /* Prefill search from existing address */
-      if (widget.dataset.prefillSearch) {
-        searchInput.value = widget.dataset.prefillSearch;
-      }
-
-      /* When a suggestion is selected, sync to address field */
-      searchInput.addEventListener('change', function () {
-        if (searchInput.value) {
-          addrField.value = searchInput.value;
-        }
-      });
-
-      /* Also watch for programmatic value changes via suggestions */
-      var origSetValue = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype, 'value'
-      );
-      /* Use a lighter approach: poll after suggestion clicks */
-      widget.addEventListener('click', function () {
-        setTimeout(function () {
-          if (searchInput.value && searchInput.value !== addrField.value) {
-            addrField.value = searchInput.value;
-          }
-        }, 300);
-      });
+    /* The search starts from the address of the event, and gives it back */
+    searchInput.value = addrField.value;
+    searchInput.addEventListener('change', function () {
+      if (searchInput.value) addrField.value = searchInput.value;
     });
-    observer.observe(widget, { childList: true, subtree: true });
+    widget.addEventListener('geocoder:chosen', function (event) {
+      addrField.value = event.detail.label;
+    });
   }
 
   /* Wait for DOM + Wagtail tab system to be ready */

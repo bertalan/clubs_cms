@@ -7,6 +7,7 @@ GuestRegistrationForm for non-logged-in visitors.
 
 from django import forms
 from django.core.validators import MaxValueValidator, MinValueValidator
+from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _, gettext
 
@@ -15,18 +16,6 @@ from apps.core.forms_helpers import _apply_wcag_attrs
 from apps.core.mail import with_email_note
 from apps.events.models import EventRegistration
 from apps.events.utils import MAX_GUESTS
-
-
-def _privacy_url():
-    """Return the URL of the live PrivacyPage, falling back to '/privacy/'."""
-    try:
-        from apps.website.models import PrivacyPage
-        page = PrivacyPage.objects.live().first()
-        if page:
-            return page.url
-    except Exception:
-        pass
-    return "/privacy/"
 
 
 # ---------------------------------------------------------------------------
@@ -126,13 +115,13 @@ class EventRegistrationForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.event_page = kwargs.pop("event_page", None)
         self.user = kwargs.pop("user", None)
+        privacy_url = kwargs.pop("privacy_url", "")
         super().__init__(*args, **kwargs)
 
-        # Build accept_terms label with the correct i18n privacy URL
-        url = _privacy_url()
-        self.fields["accept_terms"].label = mark_safe(
-            gettext("I accept the <a href='%(url)s' target='_blank' rel='noopener'>terms and conditions</a>")
-            % {"url": url}
+        # Without a page to open the same words have no link
+        terms = gettext("I accept the <a href='%(url)s' target='_blank' rel='noopener'>terms and conditions</a>")
+        self.fields["accept_terms"].label = (
+            mark_safe(terms % {"url": privacy_url}) if privacy_url else strip_tags(terms)
         )
 
         # The browser limits are not enough: -1 guests would make the total 0

@@ -1222,15 +1222,19 @@ class EventDetailPage(RoutablePageMixin, Page):
 
         user = request.user if request.user.is_authenticated else None
         form_class = EventRegistrationForm if user else GuestRegistrationForm
+        privacy_page = PrivacyPage.for_visitor(request, self.locale)
+        options = {
+            "event_page": self,
+            "user": user,
+            "privacy_url": privacy_page.get_url(request) if privacy_page else "",
+        }
 
         if request.method == "POST":
-            form = form_class(
-                request.POST, event_page=self, user=user,
-            )
+            form = form_class(request.POST, **options)
             if form.is_valid():
                 return self._process_registration(request, form, user)
         else:
-            form = form_class(event_page=self, user=user)
+            form = form_class(**options)
 
         return self._render_register_form(request, form, user)
 
@@ -2819,9 +2823,11 @@ class MembershipPlansPage(Page):
             is_active=True, locale=self.locale
         ).order_by("order")
         if request.user.is_authenticated:
+            held = request.user.held_products.values("translation_key")
             context["user_products"] = {
-                p.pk for p in request.user.held_products
+                p.pk for p in context["products"].filter(translation_key__in=held)
             }
+            context["products"] = request.user.with_request_state(context["products"])
         else:
             context["user_products"] = set()
         return context

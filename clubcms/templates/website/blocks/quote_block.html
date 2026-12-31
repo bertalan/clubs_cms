@@ -4,7 +4,7 @@
     {% if self.image %}
         {% image self.image fill-80x80 as quote_img %}
         <div class="block-quote__image">
-            <img src="{{ quote_img.url }}" alt="{% if self.author %}{{ self.author }}{% else %}Quote author{% endif %}" loading="lazy" width="{{ quote_img.width }}" height="{{ quote_img.height }}">
+            <img src="{{ quote_img.url }}" alt="{{ self.author|default:'' }}" loading="lazy" width="{{ quote_img.width }}" height="{{ quote_img.height }}">
         </div>
     {% endif %}
     <div class="block-quote__body">{{ self.quote }}</div>

@@ -176,18 +176,17 @@ change together.
 | Browser push services | Push notifications | If the VAPID keys are set |
 | Partner clubs | Events, interest totals and areas of roadside help | If federation is enabled |
 | OpenStreetMap | Maps | After "Show the map" |
-| Nominatim | Address search | While somebody writes in an address search, or after its position button |
+| Nominatim | Address search. The server asks, never the browser: Nominatim receives the words or a position to about 100 metres, not who searches. The server must reach `nominatim.openstreetmap.org` on port 443 | After somebody presses "Search" or the position button, on the pages of roadside help and in the events of the admin. At most once a second for the whole site, and the answers are kept for a week |
 | Cloudflare Turnstile, hCaptcha | Extra check on the contact form, the open form of roadside help and the newsletter subscription. The service receives the IP address of whoever opens one of these pages | If chosen in the site settings, off by default |
 | OSV | Known vulnerabilities of the installed libraries. It receives their names and versions, and nothing about the site | Every week, on by default |
 | YouTube and other sites | Embedded videos and posts | After "Show the video" or "Show the content" |
 | Sites of partner clubs | Images of their events, logos | After "Show the images" |
-| The services in the tracking code of the club | Statistics | Every page, if the club has filled in that field |
 | wagtail.org | Notice of a new version of Wagtail | When a superuser opens the first page of the admin |
 
 ### What a page loads
 
-Opening a page of the site contacts no other site, unless the club turns on the captcha
-or fills in the tracking code. Scripts, styles, icons and fonts are in this repository.
+Opening a page of the site contacts no other site, unless the club turns on the captcha.
+There is no field for a tracking code, so the site needs no cookie banner. Scripts, styles, icons and fonts are in this repository.
 Their versions and licences are in [THIRD-PARTY.md](../clubcms/THIRD-PARTY.md).
 
 A map, a video or an image of another site waits in a box. The box says who will see the

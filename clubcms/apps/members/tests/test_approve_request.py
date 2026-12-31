@@ -84,3 +84,14 @@ def test_approval_and_refusal_together_give_one_result(committed, decide_togethe
     assert sorted(results) == [False, True]
     assert request.status == ("approved" if results[0] else "rejected")
     assert days_left(member) == (110 if results[0] else 10)
+
+
+def test_approval_and_cancellation_together_give_one_result(committed, decide_together):
+    member, (request, _) = committed
+
+    results = decide_together((request.pk, "approve"), (request.pk, "cancel"))
+
+    request.refresh_from_db()
+    assert sorted(results) == [False, True]
+    assert request.status == ("approved" if results[0] else "cancelled")
+    assert days_left(member) == (110 if results[0] else 10)

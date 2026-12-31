@@ -1,6 +1,6 @@
-{% load wagtailcore_tags wagtailimages_tags website_tags %}
+{% load i18n wagtailcore_tags wagtailimages_tags website_tags %}
 
-<section class="block-hero-banner" data-overlay="{{ self.overlay|default:'dark' }}" data-text-position="{{ self.text_position|default:'center' }}" aria-label="Banner">
+<section class="block-hero-banner" data-overlay="{{ self.overlay|default:'dark' }}" data-text-position="{{ self.text_position|default:'center' }}" aria-label="{% trans 'Banner' %}">
     {% if self.image %}
         {% image self.image fill-1920x900 as banner_img %}
         <img src="{{ banner_img.url }}" alt="{{ self.title|default:'' }}" loading="eager" width="{{ banner_img.width }}" height="{{ banner_img.height }}">

@@ -92,6 +92,7 @@ HELP_ONLY = {"privacy": lambda: part(add(MembersAreaPage), "privacy")}
 WRONG = {
     "has_passenger": "on",
     "aid_radius_km": "far",
+    "show_whatsapp_on_aid": "on",
     "digest_frequency": "never",
     "event": "0",
     "form_ts": "1",

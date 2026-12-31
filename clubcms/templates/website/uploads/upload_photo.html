@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load i18n static wagtailcore_tags wagtailroutablepage_tags %}
 
 {% block body_class %}page-upload{% endblock %}
 
@@ -102,3 +102,5 @@
     </div>
 </div>
 {% endblock %}
+
+{% block extra_js %}<script type="module" src="{% static 'js/upload-size.js' %}"></script>{% endblock %}

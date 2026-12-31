@@ -6,7 +6,8 @@
 {% block title %}{% trans "Member Directory" %} | {{ block.super }}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "Member Directory" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
 <section class="page-directory">
     <div class="container">
         <header class="page-directory__header">

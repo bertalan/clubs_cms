@@ -53,7 +53,7 @@ class SearchViewContextTests(TestCase):
         self.assertEqual(rtype, "events")
 
     def test_geo_params(self):
-        request = self.factory.get("/search/?lat=45.46&lng=9.19&radius=25")
+        request = self.factory.post("/search/", {"lat": "45.46", "lng": "9.19", "radius": "25"})
         q, lat, lng, radius, rtype, per_page = self.view._get_params(request)
         self.assertAlmostEqual(lat, 45.46)
         self.assertAlmostEqual(lng, 9.19)

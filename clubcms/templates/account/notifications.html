@@ -6,7 +6,8 @@
 {% block title %}{% trans "Notification Preferences" %} | {{ block.super }}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "Notification Preferences" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
 <section class="page-notification-prefs" aria-labelledby="notif-prefs-heading">
     <div class="container container--narrow">
         <header class="page-notification-prefs__header">
@@ -133,9 +134,11 @@
         return outputArray;
     }
 
-    function getCookie(name) {
-        var v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
-        return v ? v.pop() : '';
+    // From the form: in production no script can read the cookie.
+    var csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    function refuseErrors(response) {
+        if (!response.ok) throw new Error(response.status);
     }
 
     function updateUI(subscription) {
@@ -177,11 +180,11 @@
                     applicationServerKey: urlBase64ToUint8Array(VAPID_KEY)
                 }).then(function(sub) {
                     var data = sub.toJSON();
-                    fetch('{% url "notifications:push_subscribe" %}', {
+                    return fetch('{% url "notifications:push_subscribe" %}', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
                         body: JSON.stringify({ endpoint: data.endpoint, keys: data.keys })
-                    }).then(function() { updateUI(sub); });
+                    }).then(refuseErrors).then(function() { updateUI(sub); });
                 }).catch(function() {
                     statusEl.textContent = '{% filter escapejs %}{% trans "Subscription failed" %}{% endfilter %}';
                     enableBtn.disabled = false;
@@ -199,7 +202,7 @@
                 sub.unsubscribe().then(function() {
                     fetch('{% url "notifications:push_unsubscribe" %}', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
                         body: JSON.stringify({ endpoint: endpoint })
                     }).then(function() { updateUI(null); disableBtn.disabled = false; });
                 });

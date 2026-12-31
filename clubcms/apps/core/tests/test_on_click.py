@@ -214,14 +214,14 @@ def test_the_map_of_the_aid_form(client, active_member, home):
 
     html = client.get("/en/members-x/aid/").content.decode()
 
-    assert '<template id="geocoder-map">' in html
+    assert '<template id="geocoder-map"' in html
     assert box_of(html)["links"] == ["https://www.openstreetmap.org/"]
 
 
 def test_the_map_in_the_admin(admin_client):
     html = admin_client.get("/admin/").content.decode()
 
-    assert '<template id="geocoder-map">' in html
+    assert '<template id="geocoder-map"' in html
     assert "js/on-click.js" in html
     assert "leaflet.js" in html
     assert not [src for src in Boxes(html).shown if src and "leaflet" in src]

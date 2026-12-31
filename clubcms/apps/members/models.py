@@ -10,6 +10,7 @@ all member-account views (profile, card, directory, etc.) as sub-routes.
 """
 
 import secrets
+from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AbstractUser
@@ -26,6 +27,10 @@ from wagtail.models import Page
 
 from apps.core.mail import with_email_note
 from apps.website.functions import MUTUAL_AID, is_on
+
+# How many days before the expiry a member can ask again for a plan. The first reminder
+# leaves on that day.
+RENEWAL_DAYS = 30
 
 
 def new_profile_code():
@@ -456,11 +461,21 @@ class ClubUser(AbstractUser):
         """The member said something about roadside help, which can be read and deleted."""
         return bool(
             self.aid_available
+            or self.aid_radius_km != self._meta.get_field("aid_radius_km").default
             or self.aid_location_city
             or self.aid_coordinates
             or self.aid_notes
             or self.aid_open_since
+            or self.aid_contact_choices
         )
+
+    @property
+    def aid_contact_choices(self):
+        """What the member lets the others see: the labels of the choices that are on."""
+        from apps.mutual_aid.models import AidPrivacySettings
+
+        choices = AidPrivacySettings.objects.filter(user=self).first()
+        return choices.labels_on if choices else []
 
     def accept_open_requests(self, accepted):
         """Requests from people who are not members. The caller saves."""
@@ -476,6 +491,9 @@ class ClubUser(AbstractUser):
         return _("Accepted on %(day)s") % {"day": date_format(self.aid_open_since)}
 
     def clear_aid_data(self):
+        from apps.mutual_aid.models import AidPrivacySettings
+
+        AidPrivacySettings.objects.filter(user=self).delete()
         names = (
             "aid_available", "aid_radius_km", "aid_location_city", "aid_coordinates",
             "aid_notes", "aid_open_since", "aid_question_due", "aid_question_sent_on",
@@ -504,12 +522,74 @@ class ClubUser(AbstractUser):
         }
 
     @property
+    def renewal_opens_on(self):
+        """The first day to ask again for a plan that the member has. None without an expiry."""
+        return self.membership_expiry and self.membership_expiry - timedelta(days=RENEWAL_DAYS)
+
+    @property
+    def is_renewal_open(self):
+        from django.utils import timezone
+
+        opens_on = self.renewal_opens_on
+        return bool(opens_on) and opens_on <= timezone.localdate()
+
+    def with_request_state(self, products):
+        """
+        The products as a list, each with ``request_state``: what happens to a request for
+        it now. The site takes it when the word is "new" or "renewal", and refuses it when
+        it is "pending" or "held". The pages show the button with the same word.
+
+        A plan is the same one in every language.
+        """
+        held = set(self.held_products.values_list("translation_key", flat=True))
+        pending = set(
+            self.membership_requests.filter(status="pending").values_list(
+                "product__translation_key", flat=True
+            )
+        )
+        products = list(products)
+        for product in products:
+            if product.translation_key in pending:
+                product.request_state = "pending"
+            elif product.translation_key not in held:
+                product.request_state = "new"
+            else:
+                product.request_state = "renewal" if self.is_renewal_open else "held"
+        return products
+
+    def ask_for(self, product, notes=""):
+        """Send the request, if the site takes it now. Return the ``request_state``."""
+        with transaction.atomic():
+            # Two clicks, or an approval at the same moment, come one after the other.
+            member = ClubUser.objects.select_for_update().get(pk=self.pk)
+            state = member.with_request_state([product])[0].request_state
+            if state in ("new", "renewal"):
+                MembershipRequest.objects.create(user=member, product=product, notes=notes)
+        return state
+
+    @property
+    def card_as_shown(self):
+        """
+        What "Renew" and "Issue" change. The page sends it back with the button: when it is
+        no longer the same, the button was pressed twice or somebody else came first.
+        """
+        return f"{self.card_number or ''} {self.membership_expiry or ''}"
+
+    @property
+    def request_before_renewal(self):
+        """
+        The pending request that staff must decide before they renew or issue the card by
+        hand: its approval adds a period of its own. Any plan counts, because the period
+        given by hand belongs to none.
+        """
+        return self.membership_requests.filter(status="pending").first()
+
+    @property
     def held_products(self):
         """
-        The products that the member has now, and so cannot ask for again. After the expiry
-        date, or with a terminated card, there are none: who comes back asks for the same
-        one. Not ``is_active_member``: a suspended member still has them, and so does who
-        has no expiry date.
+        The products that the member has now. After the expiry date, or with a terminated
+        card, there are none. Not ``is_active_member``: a suspended member still has them,
+        and so does who has no expiry date.
         """
         from django.utils import timezone
 
@@ -543,10 +623,10 @@ class ClubUser(AbstractUser):
         Issue a new membership card to the user.
         
         Generates card_number if not present, sets membership_date to today,
-        and sets expiry to validity_days from today.
+        and counts the validity from today.
         
         Args:
-            validity_days: Number of days the card is valid (default 365).
+            validity_days: Length of the membership, see ``new_expiry()``.
             force_new: If True, issues a new card number even if one exists
                        (used when re-issuing after termination).
         
@@ -554,7 +634,7 @@ class ClubUser(AbstractUser):
         """
         from django.utils import timezone
 
-        from apps.members.utils import generate_card_number
+        from apps.members.utils import generate_card_number, new_expiry
 
         # Don't re-issue if already has active card (unless forcing)
         if self.card_number and self.card_status == "active" and self.is_active_member and not force_new:
@@ -569,7 +649,7 @@ class ClubUser(AbstractUser):
         if not self.membership_date or force_new:
             self.membership_date = today
         
-        self.membership_expiry = today + timezone.timedelta(days=validity_days)
+        self.membership_expiry = new_expiry(validity_days)
         
         # Reset card status to active
         self.card_status = "active"
@@ -586,20 +666,12 @@ class ClubUser(AbstractUser):
         Extends expiry from current expiry date (if in future) or from today.
         Returns True if renewed, False if no card exists.
         """
-        from django.utils import timezone
+        from apps.members.utils import new_expiry
 
         if not self.card_number:
             return False
 
-        today = timezone.localdate()
-        
-        # Extend from current expiry if still valid, otherwise from today
-        if self.membership_expiry and self.membership_expiry > today:
-            base_date = self.membership_expiry
-        else:
-            base_date = today
-        
-        self.membership_expiry = base_date + timezone.timedelta(days=validity_days)
+        self.membership_expiry = new_expiry(validity_days, self.membership_expiry)
         self.save()
         return True
 
@@ -704,6 +776,14 @@ class MembershipRequest(models.Model):
         name = self.user.username if self.user else _("Former member")
         return f"{name} - {self.product.name} ({self.get_status_display()})"
 
+    @property
+    def reason_to_decide_first(self):
+        """Why staff find no renewal by hand, see ``ClubUser.request_before_renewal``."""
+        return _(
+            "This member has a pending request for %(plan)s. Approve or reject it first: the "
+            "approval extends the membership, and a renewal from here would be added to it."
+        ) % {"plan": self.product.name}
+
     def _lock_if_pending(self):
         """
         Lock the row until the end of the transaction and read it again.
@@ -724,9 +804,8 @@ class MembershipRequest(models.Model):
         card. A suspended card stays suspended: only staff open it again.
         """
         from django.utils import timezone
-        from datetime import timedelta
 
-        from apps.members.utils import generate_card_number
+        from apps.members.utils import generate_card_number, new_expiry
 
         if not self._lock_if_pending():
             return False
@@ -750,12 +829,7 @@ class MembershipRequest(models.Model):
             if not self.user.membership_date:
                 self.user.membership_date = timezone.localdate()
 
-            # Extend expiry using product's validity_days
-            if self.user.membership_expiry and self.user.membership_expiry > timezone.localdate():
-                new_expiry = self.user.membership_expiry + timedelta(days=validity_days)
-            else:
-                new_expiry = timezone.localdate() + timedelta(days=validity_days)
-            self.user.membership_expiry = new_expiry
+            self.user.membership_expiry = new_expiry(validity_days, self.user.membership_expiry)
 
             self.user.save()
 
@@ -782,6 +856,15 @@ class MembershipRequest(models.Model):
             self.admin_notes = reason
         self.save()
 
+        return True
+
+    @transaction.atomic
+    def cancel(self):
+        """The member takes the request back, unless staff decided it first."""
+        if not self._lock_if_pending():
+            return False
+        self.status = "cancelled"
+        self.save(update_fields=["status", "updated_at"])
         return True
 
 
@@ -933,7 +1016,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
         if redir:
             return redir
 
-        from apps.members.card.content import card_validity, club_address
+        from apps.members.card.content import card_validity, club_address, qr_text
         from apps.members.utils import card_name, has_barcode
         from apps.website.models.settings import SiteSettings
 
@@ -944,6 +1027,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
             "user": user,
             "card_name": card_name(user),
             "validity": card_validity(user),
+            "qr_text": qr_text(user),
             "has_barcode": has_barcode(user),
             "club": club,
             "club_name": club.resolved_site_name,
@@ -951,21 +1035,19 @@ class MembersAreaPage(RoutablePageMixin, Page):
             "page": self,
         }
 
-        # User's products
-        ctx["user_products"] = user.held_products
+        # User's products: in the language of the page, each one once
+        ctx["user_products"] = list(dict.fromkeys(p.localized for p in user.held_products))
 
         # Available products for purchase
         from apps.website.models.snippets import Product
         from wagtail.models import Locale
 
         locale = Locale.get_active()
-        ctx["available_products"] = Product.objects.filter(
-            is_active=True, locale=locale
-        ).order_by("order")
+        ctx["available_products"] = user.with_request_state(
+            Product.objects.filter(is_active=True, locale=locale).order_by("order")
+        )
 
         # Membership request status for banner
-        from datetime import timedelta
-
         from django.utils import timezone
 
         ctx["pending_requests"] = MembershipRequest.objects.filter(
@@ -1113,18 +1195,24 @@ class MembersAreaPage(RoutablePageMixin, Page):
                 request, template="account/aid_off.html", context_overrides={"page": self}
             )
 
-        if request.method == "POST":
-            form = AidAvailabilityForm(request.POST, instance=user)
-            if form.is_valid():
+        from apps.mutual_aid.forms import AidPrivacyForm
+        from apps.mutual_aid.models import AidPrivacySettings
+
+        data = request.POST if request.method == "POST" else None
+        form = AidAvailabilityForm(data, instance=user)
+        # Always the row of who is logged in: nothing in the request chooses it
+        choices, _created = AidPrivacySettings.objects.get_or_create(user=user)
+        contacts = AidPrivacyForm(data, instance=choices)
+        if all([form.is_valid(), contacts.is_valid()]):
+            with transaction.atomic():
                 form.save()
-                messages.success(request, _("Mutual aid availability saved."))
-                from django.shortcuts import redirect
+                contacts.save()
+            messages.success(request, _("Mutual aid availability saved."))
+            from django.shortcuts import redirect
 
-                return redirect(self.url + self.reverse_subpage("aid"))
-        else:
-            form = AidAvailabilityForm(instance=user)
+            return redirect(self.url + self.reverse_subpage("aid"))
 
-        ctx = {"form": form, "page": self}
+        ctx = {"form": form, "contacts": contacts, "page": self}
         coords = user.aid_coordinates
         if coords and "," in coords:
             parts = coords.split(",", 1)
@@ -1210,16 +1298,22 @@ class MembersAreaPage(RoutablePageMixin, Page):
         user = request.user
         card_url = self.url + self.reverse_subpage("card")
 
-        # Already has this product
-        if product in user.held_products:
-            messages.info(request, _("You already have this membership."))
+        if request.method == "POST":
+            state = user.ask_for(product, request.POST.get("notes", "").strip())
+        else:
+            state = user.with_request_state([product])[0].request_state
+
+        if state == "held":
+            refusal = _("You already have this membership.")
+            if user.renewal_opens_on:
+                opens = _("You can renew this membership from %(day)s.") % {
+                    "day": date_format(user.renewal_opens_on)
+                }
+                refusal = f"{refusal} {opens}"
+            messages.info(request, refusal)
             return redirect(card_url)
 
-        # Pending request exists
-        pending = MembershipRequest.objects.filter(
-            user=user, product=product, status="pending"
-        ).exists()
-        if pending:
+        if state == "pending":
             messages.info(
                 request,
                 _("You already have a pending request for this product."),
@@ -1227,10 +1321,6 @@ class MembersAreaPage(RoutablePageMixin, Page):
             return redirect(card_url)
 
         if request.method == "POST":
-            notes = request.POST.get("notes", "").strip()
-            MembershipRequest.objects.create(
-                user=user, product=product, notes=notes
-            )
             messages.success(
                 request,
                 with_email_note(_(
@@ -1378,9 +1468,10 @@ class MembersAreaPage(RoutablePageMixin, Page):
 
         from django.contrib import messages
 
-        membership_req.status = "cancelled"
-        membership_req.save(update_fields=["status", "updated_at"])
-        messages.success(request, _("Your membership request has been cancelled."))
+        if membership_req.cancel():
+            messages.success(request, _("Your membership request has been cancelled."))
+        else:
+            messages.warning(request, _("This request has already been processed."))
         return redirect(
             self.url + self.reverse_subpage("membership_requests")
         )

@@ -16,6 +16,7 @@ import barcode
 import pytest
 import qrcode
 from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.formats import date_format
@@ -794,13 +795,39 @@ def test_the_file_declares_the_standard_of_accessible_documents(draw):
     assert said == ["Membership card of Ada Rossi, Riders & <Friends>", "Riders & <Friends>", "en", "1"]  # fmt: skip
 
 
-def test_the_codes_have_a_text_alternative(draw):
-    alternatives = [alt for kind, alt in elements(draw("en").pdf) if kind == "Figure"]
+@pytest.mark.parametrize(
+    "expiry, qr",
+    [
+        (date(2099, 12, 31), "the name, the club, the card number and the expiry date"),
+        (None, "the name, the club and the card number"),
+    ],
+)
+def test_the_codes_have_a_text_alternative(draw, expiry, qr):
+    pdf = draw("en", membership_expiry=expiry).pdf
+    alternatives = [alt for kind, alt in elements(pdf) if kind == "Figure"]
 
-    assert alternatives == [
-        "QR code with the name, the club, the card number and the expiry date",
-        "Barcode with the card number",
-    ]
+    assert alternatives == [f"QR code with {qr}", "Barcode with the card number"]
+
+
+def test_the_panel_says_which_logo_the_card_shows(admin_client, site_settings):
+    address = reverse(
+        "wagtailsettings:edit", args=["website", "sitesettings", site_settings.site_id]
+    )
+
+    text = " ".join(admin_client.get(address).text.split())
+
+    assert "first of the two logos that can be read on white. Use a PNG or a JPEG." in text
+
+
+def test_the_panel_takes_no_svg(admin_client):
+    """An SVG has no pixels to draw on the card."""
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"></svg>'
+    file = SimpleUploadedFile("logo.svg", svg, content_type="image/svg+xml")
+
+    answer = admin_client.post(reverse("wagtailimages:add"), {"title": "Logo", "file": file})
+
+    assert "Not a supported image format" in answer.text
+    assert not get_image_model().objects.filter(title="Logo").exists()
 
 
 def test_everything_drawn_is_tagged_or_marked_as_decoration(draw, monkeypatch):

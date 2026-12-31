@@ -83,6 +83,10 @@ IMAGES = [
     {"key": "member_alessandro", "description": "Drawing of a person in an orange helmet, with goggles and a dark scarf over the face"},
     {"key": "member_chiara", "description": "Drawing of a person in a closed blue helmet with a yellow stripe"},
     {"key": "member_roberto", "description": "Drawing of a person in a dark green helmet, with goggles and a light scarf over the face"},
+    {"key": "board_francesca", "description": "Drawing of a person in a dark red helmet with the letters FM"},
+    {"key": "board_luca", "description": "Drawing of a person in a green helmet with the letters LB"},
+    {"key": "board_davide", "description": "Drawing of a person in a purple helmet with the letters DM"},
+    {"key": "board_elena", "description": "Drawing of a person in a brown helmet with the letters ER"},
 ]
 
 # The words of the page with the credits. Authors and licences are in photos/credits.csv
@@ -221,7 +225,7 @@ DATA = {
         {
             "title": "Moto Club Aquile Rosse announces the new events calendar",
             "pub_date": "-12",
-            "body": "<p>Moto Club Aquile Rosse ASD of Bergamo has presented the official events calendar for the new season, featuring over 50 appointments including rallies, tours, track days and charitable initiatives.</p><p>Press contact: press@example.com</p>",
+            "body": "<p>Moto Club Aquile Rosse of Bergamo has presented the official events calendar for the new season, featuring over 50 appointments including rallies, tours, track days and charitable initiatives.</p><p>Press contact: press@example.com</p>",
             "is_archived": False,
         },
         {
@@ -259,7 +263,7 @@ DATA = {
     "images": IMAGES,
 
     # The albums of the gallery. The second language uses the ones of the first: a photo
-    # is in one album only, and an album has one name.
+    # is in one album only. The page shows its own name for each: see in_current_language().
     "gallery_albums": [
         {
             "name": "On the road",
@@ -304,7 +308,9 @@ DATA = {
                 "hero_title": "Moto Club Aquile Rosse",
                 "hero_subtitle": "Passion, adventure and brotherhood on two wheels since 1987",
                 "primary_cta_text": "Upcoming Events",
+                "primary_cta_link_id": "{page:events}",
                 "secondary_cta_text": "Become a Member",
+                "secondary_cta_link_id": "{page:membership}",
                 "body": [
                     _rt("<h2>Welcome to Moto Club Aquile Rosse</h2><p>Since 1987, we have turned a passion for two wheels into memorable rides, lasting friendships and initiatives that connect the road with a true club spirit.</p><p>With more than 250 active members across Lombardy, we organise rallies, scenic tours, track days and charity events for riders who want every season to feel alive.</p>"),
                     _stats([
@@ -351,12 +357,12 @@ DATA = {
                 "intro": "<p>The Board of Directors leads the club with passion and dedication.</p>",
                 "body": [
                     _team_grid(3, [
-                        {"name": "Roberto Colombo", "role": "President", "bio": "Motorcyclist for 40 years, leading the club since 2015. Passionate about long-distance touring."},
-                        {"name": "Francesca Moretti", "role": "Vice President", "bio": "Mechanical engineer and safe-riding instructor. Organises the club\u2019s training courses."},
-                        {"name": "Luca Bernardi", "role": "Secretary", "bio": "Manages memberships, communications and the club website."},
-                        {"name": "Chiara Fontana", "role": "Treasurer", "bio": "Accountant by profession, has kept the club\u2019s finances in order since 2020."},
-                        {"name": "Davide Marchetti", "role": "Events Manager", "bio": "Plans and organises all club events. Specialist in logistics and route planning."},
-                        {"name": "Elena Rizzo", "role": "Communications Manager", "bio": "Journalist and social media manager. Handles newsletter and social channels."},
+                        {"name": "Roberto Colombo", "photo": "{photo:member_roberto}", "role": "President","bio": "Motorcyclist for 40 years, leading the club since 2015. Passionate about long-distance touring."},
+                        {"name": "Francesca Moretti", "photo": "{photo:board_francesca}", "role":"Vice President", "bio": "Mechanical engineer and safe-riding instructor. Organises the club\u2019s training courses."},
+                        {"name": "Luca Bernardi", "photo": "{photo:board_luca}", "role":"Secretary", "bio": "Manages memberships, communications and the club website."},
+                        {"name": "Chiara Fontana", "photo": "{photo:member_chiara}", "role":"Treasurer", "bio": "Accountant by profession, has kept the club\u2019s finances in order since 2020."},
+                        {"name": "Davide Marchetti", "photo": "{photo:board_davide}", "role":"Events Manager", "bio": "Plans and organises all club events. Specialist in logistics and route planning."},
+                        {"name": "Elena Rizzo", "photo": "{photo:board_elena}", "role":"Communications Manager", "bio": "Journalist and social media manager. Handles newsletter and social channels."},
                     ]),
                 ],
             },
@@ -677,6 +683,7 @@ DATA = {
                 "membership_description": "Join our community of over 250 motorcyclists. Access to all events, partner discounts, insurance and roadside assistance included.",
                 "membership_price": "Annual fee \u20ac80",
                 "membership_cta_text": "Join Now",
+                "membership_cta_url": "/membership/",
             },
         },
 
@@ -701,7 +708,7 @@ DATA = {
             "translation_key": TK["transparency"],
             "title": "Transparency",
             "fields": {
-                "intro": "<p>In compliance with regulations governing amateur sports associations, we publish the club\u2019s official documents.</p>",
+                "intro": "<p>Here are the official documents of the club.</p>",
                 "body": [_rt("<h2>Club Documents</h2><p>The articles of association, financial statements and AGM minutes are available for inspection by members and supervisory bodies.</p><h3>Articles of Association</h3><p>Approved at the founding meeting on 15 March 1987, last updated 20 January 2024.</p><h3>Financial Statements</h3><ul><li>Accounts of the last financial year, approved by the general meeting</li><li>Accounts of the year before, approved by the general meeting</li></ul>")],
             },
         },
@@ -1118,7 +1125,7 @@ DATA = {
     "site_settings": {
         "site_name": "Moto Club Aquile Rosse",
         "tagline": "Passion, adventure and brotherhood on two wheels since 1987",
-        "description": "Official website of Moto Club Aquile Rosse ASD of Bergamo. Rallies, tours, track days and charity events for motorcyclists of all makes.",
+        "description": "Official website of Moto Club Aquile Rosse of Bergamo. Rallies, tours, track days and charity events for motorcyclists of all makes.",
         "theme": "velocity",
         "phone": "+39 035 123 4567",
         "email": "info@example.com",
@@ -1129,8 +1136,8 @@ DATA = {
         "youtube_url": "https://www.youtube.com/@aquilerossemc",
         "map_default_center": "45.6983,9.6773",
         "map_default_zoom": "12",
-        "footer_description": "<p>Moto Club Aquile Rosse ASD \u2013 Passion, adventure and brotherhood on two wheels since 1987.</p>",
-        "copyright_text": "\u00a9 Moto Club Aquile Rosse ASD. All rights reserved.",
+        "footer_description": "<p>Moto Club Aquile Rosse \u2013 Passion, adventure and brotherhood on two wheels since 1987.</p>",
+        "copyright_text": "\u00a9 Moto Club Aquile Rosse. All rights reserved.",
     },
 
     # ==================================================================
