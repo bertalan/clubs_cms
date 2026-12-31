@@ -1,5 +1,5 @@
 #!/bin/bash
-# ClubCMS — Deploy script per clubs.betabi.it (aaPanel, bare metal)
+# ClubCMS — Deploy script per clubs.betabi.it (bare metal)
 # Eseguire dalla macchina locale:
 #   bash deploy/clubs.betabi.it/deploy.sh           # prova: elenca i passi
 #   bash deploy/clubs.betabi.it/deploy.sh --apply   # deploy
@@ -118,7 +118,7 @@ if [[ -z "$APPLY" ]]; then
         echo "    4. crea il file .env, se manca"
         echo "    5. crea l'utente clubcms, se manca, e la cartella private_media; assegna i permessi"
         echo "    6. scrive e abilita i servizi clubcms e clubcms-qcluster, sostituendo quelli presenti"
-        echo "    7. copia nginx.conf nel vhost di aaPanel, sostituendo quello presente"
+        echo "    7. copia nginx.conf nel vhost del sito, sostituendo quello presente"
     else
         # I titoli stampati dai passi qui sotto: l'elenco non può restare indietro.
         sed -nE 's/^echo "(\[[0-9]+\/[0-9]+\] .*)\.\.\."$/    \1/p' "$0"
@@ -248,7 +248,7 @@ systemctl daemon-reload
 systemctl enable clubcms clubcms-qcluster
 echo "  Servizi systemd installati e abilitati."
 
-# ── Nginx vhost aaPanel ──────────────────────────────────────────────────────
+# ── Nginx vhost ──────────────────────────────────────────────────────────────
 VHOST_DIR="/www/server/panel/vhost/nginx"
 if [ -d "$VHOST_DIR" ]; then
     cp "$DOMAIN_DIR/clubcms/clubcms/deploy/clubs.betabi.it/nginx.conf" \
@@ -262,7 +262,7 @@ ENDSSH
     echo ""
     echo "[SETUP] Completato. Prossimi passi:"
     echo "  1. Modifica /www/wwwroot/clubs.betabi.it/.env con i valori reali"
-    echo "  2. Configura SSL in aaPanel per clubs.betabi.it"
+    echo "  2. Configura SSL nel pannello del server per clubs.betabi.it"
     echo "  3. Esegui: bash deploy/clubs.betabi.it/deploy.sh (elenca i passi), poi lo stesso con --apply"
     exit 0
 fi
@@ -381,7 +381,7 @@ done
 echo "  Servizi attivi (utente: \$(ps -o user= -p \$(systemctl show -p MainPID --value clubcms)))"
 
 echo "[10/10] Verifica frontend nginx..."
-# aaPanel spesso gestisce nginx via init.d; su altri host puo' essere systemd.
+# Alcuni pannelli gestiscono nginx via init.d; su altri host puo' essere systemd.
 if [ -x /etc/init.d/nginx ]; then
     /etc/init.d/nginx status >/dev/null 2>&1 || /etc/init.d/nginx start >/dev/null 2>&1 || true
 else
