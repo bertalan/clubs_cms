@@ -89,12 +89,12 @@ A job runs every night at 03:45. The code is in
   without names, contacts, guest names and passenger. What stays is the event, the dates, the
   status, the number of people, the amount, and the IDs and the reference of the payment. The
   provider still knows who paid, by the ID.
-- What a member wrote about a passenger is emptied 12 months after the event: name, email, phone
-  and emergency contact. The registration stays, with the number of people and the payment. The
-  passenger is told nothing.
+- What a member wrote about who came along is emptied 12 months after the event: the names of the
+  extra guests, and the name, email, phone and emergency contact of the passenger. The
+  registration stays, with the number of people and the payment. Nobody is told.
 - The rest of the registrations of somebody with an account stays until
-  [the account goes](membership.md#when-somebody-leaves-the-club). This is also true of the names
-  of the extra guests, and of a passenger that staff linked to a member.
+  [the account goes](membership.md#when-somebody-leaves-the-club). This is also true of the link to
+  a passenger who is a member.
 
 An event without an end date counts as over 3 days after its start, so the notes of a weekend
 are not lost on Saturday. If the languages have different dates, the latest one counts.
