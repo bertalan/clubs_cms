@@ -8,6 +8,8 @@ purpose, and every public answer comes from ``public_areas``:
   its place or its size, so it cannot be divided in small pieces, and areas never overlap.
 - The number is there only from ``MIN_MEMBERS`` up. Below, the answer is ``None``, the same
   for one member and for two.
+- So is the name: at least ``MIN_MEMBERS`` members wrote it. The others are together in the
+  other areas, wherever they are.
 - The list changes once a day. Two answers of the same day are equal, so nobody sees the
   moment when one member comes or goes.
 - The order is alphabetical: an order by number would tell which areas are the smallest.
@@ -30,7 +32,7 @@ MIN_MEMBERS = 3
 # Side of a square, in degrees.
 SQUARE = 0.5
 
-# The members of a place that has no name, or that would point at one person.
+# The members of all the places without a name.
 OTHER_AREAS = ""
 
 # A member writes the town by hand: a text with digits can be a street or a phone number.
@@ -69,14 +71,16 @@ def helpers_by_area():
         places[square or town].append((helper, town))
 
     areas = defaultdict(list)
-    for place, members in places.items():
+    for members in places.values():
         towns = Counter(town for _helper, town in members if town)
-        name = _first(towns) if towns else OTHER_AREAS
-        # Without a position there is only the town, and one town can be a village.
-        if isinstance(place, str) and len(members) < MIN_MEMBERS:
-            name = OTHER_AREAS
-        areas[name] += [helper for helper, _town in members]
+        areas[_name(towns)] += [helper for helper, _town in members]
     return areas
+
+
+def _name(towns):
+    """The town that most members of a place wrote. It must not be the word of one of them."""
+    town = _first(towns) if towns else OTHER_AREAS
+    return town if towns[town] >= MIN_MEMBERS else OTHER_AREAS
 
 
 def public_areas():

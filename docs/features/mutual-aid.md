@@ -70,16 +70,16 @@ member who is alone in an area can be recognised:
 - The number is there from 3 members up. Below, the answer says only that some member is
   available, the same for one and for two.
 - An area is a square of a fixed grid, half a degree on each side: about 55 by 39 km in
-  Italy. Its name is the town that most of its members wrote. Who asks cannot choose the
-  place or the size.
-- Members without a position join the area of the others in the same town. If nobody there
-  has a position, the town gets a name only from 3 members up. The others are in "other
-  areas".
+  Italy. Who asks cannot choose the place or the size.
+- Its name is the town that most of its members wrote, if at least 3 wrote it. A member
+  writes the town by hand, and the word of one person must not leave the site. All the
+  members of the areas without a name are together in "other areas".
+- Members without a position join the area of the others in the same town.
 - The list changes once a day, so two answers of the same day do not show that one member
   came or left. The request itself goes to who is available at that moment.
 
-One limit stays: when an area goes from a number to "some members" between one day and the
-next, the partner knows that it has fewer than 3.
+One limit stays: when an area leaves the list between one day and the next, the partner
+knows that fewer than 3 members of that town are left.
 
 With "Show where partner clubs can help" on, the page and the open form show one sentence for
 each area of the partners, for example "3 members available in the Bergamo area", and a

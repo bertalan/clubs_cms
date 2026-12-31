@@ -15,6 +15,7 @@ from wagtail.users.models import UserProfile
 
 from apps.core.schedules import JOBS
 from apps.factories import FederatedClubFactory, PrivacyPageFactory
+from apps.mutual_aid.forms import OpenAidRequestForm
 from apps.mutual_aid.models import AidRequest, MutualAidPage
 from apps.mutual_aid.tests.test_areas import LECCO, add_helpers
 from apps.notifications.models import NotificationQueue
@@ -39,7 +40,8 @@ def url(aid_page):
 
 def request_data(**changes):
     return {
-        "area": "Bergamo",
+        # One or two members have no area with a name.
+        "area": OpenAidRequestForm.OTHER,
         "requester_name": "Luca Bianchi",
         "requester_phone": "+39 333 000009",
         "requester_email": VISITOR,
@@ -111,7 +113,7 @@ def test_nothing_of_the_helper_is_shown_to_who_asks(client, url, helper):
 def test_no_helper_sees_another_one(client, url, helper, mailoutbox):
     others = add_helpers(2)
 
-    client.post(url, request_data())
+    client.post(url, request_data(area="Bergamo"))
 
     assert sorted(mail.to[0] for mail in mailoutbox) == sorted(
         person.email for person in (helper, *others)
@@ -131,17 +133,17 @@ def test_the_page_gives_no_number(client, url):
     html = html_of(client.get(url))
 
     assert re.findall(r'<option value="([^"]*)"', html.split('name="location"')[0]) == [
-        "", "Bergamo", "Lecco",
+        "", "Bergamo", "-",
     ]  # fmt: skip
     assert "members available" not in html
 
 
 def test_only_the_chosen_area_receives_the_request(client, url, helper, mailoutbox):
-    [far] = add_helpers(1, "Lecco", LECCO)
+    far = add_helpers(3, "Lecco", LECCO)
 
     client.post(url, request_data(area="Lecco"))
 
-    assert [mail.to for mail in mailoutbox] == [[far.email]]
+    assert [mail.to for mail in mailoutbox] == [[person.email] for person in far]
     saved = AidRequest.objects.get()
     assert (saved.area, saved.helper, saved.requester_user) == ("Lecco", None, None)
 
@@ -150,7 +152,7 @@ def test_who_cannot_be_placed_is_in_the_other_areas(client, url, mailoutbox):
     [lonely] = add_helpers(1, "Carenno", "")
 
     assert "Carenno" not in html_of(client.get(url))
-    client.post(url, request_data(area="-"))
+    client.post(url, request_data())
 
     assert [mail.to for mail in mailoutbox] == [[lonely.email]]
 

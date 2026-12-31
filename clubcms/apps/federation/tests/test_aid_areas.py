@@ -52,7 +52,7 @@ def test_the_partner_reads_areas_and_numbers_from_three_up(client, aid_page, par
 
     assert answer.pop("url").startswith("http://testserver/")
     assert answer == {
-        "areas": [{"area": "Bergamo", "members": 3}, {"area": "Lecco", "members": None}]
+        "areas": [{"area": "Bergamo", "members": 3}, {"area": "", "members": None}]
     }
 
 
@@ -66,7 +66,7 @@ def test_no_data_of_a_member_is_in_the_answer(client, aid_page, partner):
 
     for value in (
         helper.username, helper.email, helper.phone, helper.mobile, "AdaRider", "Rossi",
-        "ramp", "77", "45.6",
+        "ramp", "77", "45.6", "Bergamo",
     ):  # fmt: skip
         assert value not in text
 

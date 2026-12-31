@@ -1164,7 +1164,7 @@ DATA = {
             "membership_date": "2021-03-01", "membership_expiry": "+210",
             "bio": "Nurse and rider. First-aid certified, always carry an emergency kit on the bike.",
             "aid_available": True, "aid_radius_km": 50,
-            "aid_location_city": "Seriate", "aid_coordinates": "45.6847,9.7267",
+            "aid_location_city": "Bergamo", "aid_coordinates": "45.6847,9.7267",
             "aid_notes": "First-aid skills. Also available weekdays after 18:00.",
             "show_in_directory": True, "public_profile": True, "newsletter": True,
             "image_key": "member_giulia",
@@ -1265,7 +1265,7 @@ DATA = {
 
     "partner_aid_areas": [
         {"club_short_code": "MANDELLO", "area": "Lecco", "members": 4},
-        {"club_short_code": "MANDELLO", "area": "Sondrio", "members": None},
+        {"club_short_code": "MANDELLO", "area": "", "members": None},
         {"club_short_code": "PISA", "area": "Pisa", "members": 3},
     ],
 
