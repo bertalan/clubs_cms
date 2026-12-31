@@ -6991,38 +6991,6 @@ main .page-payment .container {
   color: var(--color-text-muted, #6b7280);
 }
 
-/* Restricted view (non-members) */
-.helper-detail__restricted {
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, #e5e7eb);
-  border-radius: var(--radius-md, 8px);
-  padding: 2rem;
-  margin-bottom: 1.5rem;
-}
-.helper-detail__restricted h2 {
-  font-size: 1.25rem;
-  margin: 0 0 0.75rem 0;
-}
-.helper-detail__restricted p {
-  margin: 0 0 1rem 0;
-  color: var(--color-text-muted, #6b7280);
-}
-.helper-detail__steps {
-  margin-bottom: 1.5rem;
-}
-.helper-detail__steps h3 {
-  font-size: 1rem;
-  margin: 0 0 0.5rem 0;
-}
-.helper-detail__steps ol {
-  padding-left: 1.5rem;
-  margin: 0;
-}
-.helper-detail__steps ol li {
-  padding: 0.25rem 0;
-  line-height: 1.5;
-}
-
 /* Profile header */
 .helper-detail__header {
   display: flex;
@@ -7683,10 +7651,6 @@ main .page-payment .container {
 }
 .dark-mode .helper-detail__club-contact {
   border-bottom-color: var(--color-border, rgba(255,255,255,0.1));
-}
-.dark-mode .helper-detail__restricted {
-  background: var(--color-surface, #1e1e1e);
-  border-color: var(--color-border, rgba(255,255,255,0.15));
 }
 .dark-mode .helper-detail__radius-badge {
   background: rgba(21,101,192,0.25);
