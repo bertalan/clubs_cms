@@ -20,6 +20,7 @@ from wagtail.documents import urls as wagtaildocs_urls
 
 from apps.core.sitemaps import MultilingualSitemap
 from apps.core.views import HealthCheckView, PWAManifestView, PWAOfflineView, PWAServiceWorkerView, RobotsTxtView
+from apps.core.views_addresses import address_search
 from apps.members.login_views import (
     AdminLoginView,
     DjangoAdminLoginView,
@@ -56,6 +57,8 @@ urlpatterns = [
         "documents/authenticate_with_password/<int:restriction_id>/", document_password
     ),
     path("documents/", include(wagtaildocs_urls)),
+    # For the scripts of the pages with an address search
+    path("address-search/", address_search, name="address_search"),
     # Language switcher helper
     path("i18n/", include("django.conf.urls.i18n")),
     # Answers 404 while the club has the exchange with other clubs switched off

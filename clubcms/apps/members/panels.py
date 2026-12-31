@@ -48,6 +48,7 @@ class CardActionsPanel(Panel):
                 context["card_status_display"] = instance.get_card_status_display()
                 context["card_status_reason"] = instance.card_status_reason
                 context["card_status_changed"] = instance.card_status_changed
+                context["pending_request"] = instance.request_before_renewal
                 
                 # Get user's products with locale info
                 from wagtail.models import Locale
@@ -126,7 +127,7 @@ class RequestActionsPanel(Panel):
                 context["product"] = product
                 context["product_name"] = product.name
                 context["product_price"] = product.price
-                context["product_validity_days"] = product.validity_days
+                context["product_validity"] = product.validity_label
                 context["product_available_from"] = product.available_from
                 context["product_available_until"] = product.available_until
                 context["product_is_purchasable"] = product.is_purchasable

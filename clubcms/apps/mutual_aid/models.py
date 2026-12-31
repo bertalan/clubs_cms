@@ -152,14 +152,20 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
         privacy, _ = AidPrivacySettings.objects.get_or_create(user=user)
         return privacy
 
+    @staticmethod
+    def _searched(request):
+        """The form uses POST, so that no place is in the logs of the web server."""
+        return request.POST if request.method == "POST" else request.GET
+
     def _parse_geo_params(self, request):
+        searched = self._searched(request)
         try:
-            lat = self._parse_float_locale(request.GET.get("lat", ""))
-            lng = self._parse_float_locale(request.GET.get("lng", ""))
+            lat = self._parse_float_locale(searched.get("lat", ""))
+            lng = self._parse_float_locale(searched.get("lng", ""))
         except (ValueError, TypeError):
             return None, None, self.default_radius_km
         try:
-            radius = int(request.GET.get("radius", str(self.default_radius_km)))
+            radius = int(searched.get("radius", str(self.default_radius_km)))
             radius = max(5, min(500, radius))
         except (ValueError, TypeError):
             radius = self.default_radius_km
@@ -182,9 +188,10 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
         ]
 
     def _has_geo_search(self, request):
+        searched = self._searched(request)
         try:
-            self._parse_float_locale(request.GET.get("lat", ""))
-            self._parse_float_locale(request.GET.get("lng", ""))
+            self._parse_float_locale(searched.get("lat", ""))
+            self._parse_float_locale(searched.get("lng", ""))
             return True
         except (ValueError, TypeError):
             return False
@@ -248,12 +255,12 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
             "helpers": helpers_list,
             "all_helpers": all_helpers,
             "partner_areas": self.partner_areas(request),
-            "geo_form": GeoSearchForm(request.GET or None),
+            "geo_form": GeoSearchForm(self._searched(request) or None),
             "search_active": is_geo,
             "search_lat": user_lat,
             "search_lng": user_lng,
             "search_radius": radius,
-            "search_location": request.GET.get("location", ""),
+            "search_location": self._searched(request).get("location", ""),
             "aid_page": self,
             "total_count": len(helpers_list),
         }
@@ -456,13 +463,14 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
         if not self._is_active_member(request.user):
             return JsonResponse({"error": "Active membership required"}, status=403)
 
+        searched = self._searched(request)
         try:
-            user_lat = self._parse_float_locale(request.GET.get("lat", ""))
-            user_lng = self._parse_float_locale(request.GET.get("lng", ""))
+            user_lat = self._parse_float_locale(searched.get("lat", ""))
+            user_lng = self._parse_float_locale(searched.get("lng", ""))
         except (ValueError, TypeError):
             user_lat = user_lng = None
         try:
-            radius = int(request.GET.get("radius", str(self.default_radius_km)))
+            radius = int(searched.get("radius", str(self.default_radius_km)))
             radius = max(5, min(500, radius))
         except (ValueError, TypeError):
             radius = self.default_radius_km
@@ -581,6 +589,11 @@ class AidPrivacySettings(models.Model):
 
     def __str__(self):
         return f"Aid privacy for {self.user}"
+
+    @property
+    def labels_on(self):
+        names = [field for field in self._meta.fields if field.name.startswith("show_")]
+        return [field.verbose_name for field in names if getattr(self, field.name)]
 
     @property
     def whatsapp_number(self):

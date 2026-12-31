@@ -3,12 +3,14 @@
 from datetime import date, timedelta
 
 import pytest
+from bs4 import BeautifulSoup
 from django.test import Client
 from django.urls import reverse
 
 from apps.core.tests.browser_page import BrowserPage
 from apps.factories import ClubUserFactory, ProductFactory
 from apps.members.models import MembershipRequest
+from apps.members.utils import new_expiry
 
 pytestmark = pytest.mark.django_db
 
@@ -94,6 +96,53 @@ def test_the_first_card(browser):
 
     member.refresh_from_db()
     assert member.card_number
+
+
+WAITING = (
+    "This member has a pending request for %s. Approve or reject it first: the "
+    "approval extends the membership, and a renewal from here would be added to it."
+)
+
+
+@pytest.mark.parametrize(
+    "card, button",
+    [
+        ({"card_number": "C-1", "membership_expiry": date.today() + timedelta(days=10)}, "Renew"),
+        ({"card_number": "C-1", "membership_expiry": date.today() - timedelta(days=9)}, "Renew"),
+        ({"card_number": "C-1", "card_status": "terminated"}, "Issue New Card"),
+        ({"card_number": None}, "Issue Card"),
+    ],
+)
+def test_a_pending_request_gives_one_period_only(browser, card, button):
+    """The approval adds its own period to the one of the button."""
+    member = ClubUserFactory(**card)
+    address = reverse("clubusers:edit", args=[member.pk])
+    page = BrowserPage(browser.get(address).text)
+    asked = MembershipRequest.objects.create(
+        user=member, product=ProductFactory(name="Gold & more")
+    )
+
+    # The page was open before the request
+    response = page.press(browser, button)
+
+    before = member.membership_expiry
+    member.refresh_from_db()
+    assert member.membership_expiry == before
+    opened = browser.get(response.url)
+    assert [str(m) for m in opened.context["messages"]] == [WAITING % "Gold & more"]
+
+    # From now on it has the way to the request in place of the button
+    soup = BeautifulSoup(opened.content, "html.parser")
+    assert not soup.select("button[form='card-renew'], button[form='card-issue']")
+    request_page = reverse("membership_requests:edit", args=[asked.pk])
+    assert soup.select_one(f".card-actions-panel a[href='{request_page}']")
+    assert WAITING % "Gold & more" in soup.select_one(".card-actions-panel").get_text()
+
+    assert "Card" in press(browser, request_page, "Approve & Issue Card")
+    member.refresh_from_db()
+    assert member.membership_expiry == new_expiry(
+        asked.product.validity_days, before if card.get("card_status") is None else None
+    )
 
 
 def test_a_card_that_somebody_terminated_meanwhile_is_not_renewed(browser):

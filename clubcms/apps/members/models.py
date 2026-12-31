@@ -461,11 +461,21 @@ class ClubUser(AbstractUser):
         """The member said something about roadside help, which can be read and deleted."""
         return bool(
             self.aid_available
+            or self.aid_radius_km != self._meta.get_field("aid_radius_km").default
             or self.aid_location_city
             or self.aid_coordinates
             or self.aid_notes
             or self.aid_open_since
+            or self.aid_contact_choices
         )
+
+    @property
+    def aid_contact_choices(self):
+        """What the member lets the others see: the labels of the choices that are on."""
+        from apps.mutual_aid.models import AidPrivacySettings
+
+        choices = AidPrivacySettings.objects.filter(user=self).first()
+        return choices.labels_on if choices else []
 
     def accept_open_requests(self, accepted):
         """Requests from people who are not members. The caller saves."""
@@ -558,6 +568,15 @@ class ClubUser(AbstractUser):
         return state
 
     @property
+    def request_before_renewal(self):
+        """
+        The pending request that staff must decide before they renew or issue the card by
+        hand: its approval adds a period of its own. Any plan counts, because the period
+        given by hand belongs to none.
+        """
+        return self.membership_requests.filter(status="pending").first()
+
+    @property
     def held_products(self):
         """
         The products that the member has now. After the expiry date, or with a terminated
@@ -596,10 +615,10 @@ class ClubUser(AbstractUser):
         Issue a new membership card to the user.
         
         Generates card_number if not present, sets membership_date to today,
-        and sets expiry to validity_days from today.
+        and counts the validity from today.
         
         Args:
-            validity_days: Number of days the card is valid (default 365).
+            validity_days: Length of the membership, see ``new_expiry()``.
             force_new: If True, issues a new card number even if one exists
                        (used when re-issuing after termination).
         
@@ -607,7 +626,7 @@ class ClubUser(AbstractUser):
         """
         from django.utils import timezone
 
-        from apps.members.utils import generate_card_number
+        from apps.members.utils import generate_card_number, new_expiry
 
         # Don't re-issue if already has active card (unless forcing)
         if self.card_number and self.card_status == "active" and self.is_active_member and not force_new:
@@ -622,7 +641,7 @@ class ClubUser(AbstractUser):
         if not self.membership_date or force_new:
             self.membership_date = today
         
-        self.membership_expiry = today + timezone.timedelta(days=validity_days)
+        self.membership_expiry = new_expiry(validity_days)
         
         # Reset card status to active
         self.card_status = "active"
@@ -639,20 +658,12 @@ class ClubUser(AbstractUser):
         Extends expiry from current expiry date (if in future) or from today.
         Returns True if renewed, False if no card exists.
         """
-        from django.utils import timezone
+        from apps.members.utils import new_expiry
 
         if not self.card_number:
             return False
 
-        today = timezone.localdate()
-        
-        # Extend from current expiry if still valid, otherwise from today
-        if self.membership_expiry and self.membership_expiry > today:
-            base_date = self.membership_expiry
-        else:
-            base_date = today
-        
-        self.membership_expiry = base_date + timezone.timedelta(days=validity_days)
+        self.membership_expiry = new_expiry(validity_days, self.membership_expiry)
         self.save()
         return True
 
@@ -757,6 +768,14 @@ class MembershipRequest(models.Model):
         name = self.user.username if self.user else _("Former member")
         return f"{name} - {self.product.name} ({self.get_status_display()})"
 
+    @property
+    def reason_to_decide_first(self):
+        """Why staff find no renewal by hand, see ``ClubUser.request_before_renewal``."""
+        return _(
+            "This member has a pending request for %(plan)s. Approve or reject it first: the "
+            "approval extends the membership, and a renewal from here would be added to it."
+        ) % {"plan": self.product.name}
+
     def _lock_if_pending(self):
         """
         Lock the row until the end of the transaction and read it again.
@@ -777,9 +796,8 @@ class MembershipRequest(models.Model):
         card. A suspended card stays suspended: only staff open it again.
         """
         from django.utils import timezone
-        from datetime import timedelta
 
-        from apps.members.utils import generate_card_number
+        from apps.members.utils import generate_card_number, new_expiry
 
         if not self._lock_if_pending():
             return False
@@ -803,12 +821,7 @@ class MembershipRequest(models.Model):
             if not self.user.membership_date:
                 self.user.membership_date = timezone.localdate()
 
-            # Extend expiry using product's validity_days
-            if self.user.membership_expiry and self.user.membership_expiry > timezone.localdate():
-                new_expiry = self.user.membership_expiry + timedelta(days=validity_days)
-            else:
-                new_expiry = timezone.localdate() + timedelta(days=validity_days)
-            self.user.membership_expiry = new_expiry
+            self.user.membership_expiry = new_expiry(validity_days, self.user.membership_expiry)
 
             self.user.save()
 
@@ -835,6 +848,15 @@ class MembershipRequest(models.Model):
             self.admin_notes = reason
         self.save()
 
+        return True
+
+    @transaction.atomic
+    def cancel(self):
+        """The member takes the request back, unless staff decided it first."""
+        if not self._lock_if_pending():
+            return False
+        self.status = "cancelled"
+        self.save(update_fields=["status", "updated_at"])
         return True
 
 
@@ -986,7 +1008,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
         if redir:
             return redir
 
-        from apps.members.card.content import card_validity, club_address
+        from apps.members.card.content import card_validity, club_address, qr_text
         from apps.members.utils import card_name, has_barcode
         from apps.website.models.settings import SiteSettings
 
@@ -997,6 +1019,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
             "user": user,
             "card_name": card_name(user),
             "validity": card_validity(user),
+            "qr_text": qr_text(user),
             "has_barcode": has_barcode(user),
             "club": club,
             "club_name": club.resolved_site_name,
@@ -1437,9 +1460,10 @@ class MembersAreaPage(RoutablePageMixin, Page):
 
         from django.contrib import messages
 
-        membership_req.status = "cancelled"
-        membership_req.save(update_fields=["status", "updated_at"])
-        messages.success(request, _("Your membership request has been cancelled."))
+        if membership_req.cancel():
+            messages.success(request, _("Your membership request has been cancelled."))
+        else:
+            messages.warning(request, _("This request has already been processed."))
         return redirect(
             self.url + self.reverse_subpage("membership_requests")
         )

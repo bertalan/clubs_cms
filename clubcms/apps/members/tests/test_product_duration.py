@@ -49,7 +49,7 @@ def product_page(request, client, user_factory):
 
 @pytest.mark.parametrize(
     "days, duration",
-    [(365, "year"), (366, "year"), (180, "180 days"), (1, "1 day"), (730, "730 days")],
+    [(365, "year"), (366, "366 days"), (180, "180 days"), (1, "1 day"), (730, "2 years")],
 )
 def test_price_shows_the_duration_of_the_product(product_page, days, duration):
     product = ProductFactory(validity_days=days, price="40.00")

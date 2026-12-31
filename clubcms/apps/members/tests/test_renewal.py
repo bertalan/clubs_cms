@@ -23,6 +23,7 @@ from apps.members.tests.test_ask_again import (
     plan,
     plans_page,
 )
+from apps.members.utils import new_expiry
 from apps.notifications.models import NotificationQueue
 from apps.notifications.tasks import check_expiring_memberships
 
@@ -163,9 +164,9 @@ def test_two_clicks_send_one_request(in_threads):
 
 @pytest.mark.parametrize("way", ["request", "card panel"])
 @pytest.mark.parametrize(
-    "expiry, new_expiry", [(30, 395), (1, 366), (0, 365), (-1, 365), (-40, 365)]
+    "expiry, start", [(30, 30), (1, 1), (0, 0), (-1, 0), (-40, 0)]
 )
-def test_the_new_period_starts_from_the_old_expiry(admin_client, plan, way, expiry, new_expiry):
+def test_the_new_period_starts_from_the_old_expiry(admin_client, plan, way, expiry, start):
     member = member_with(plan, membership_expiry=in_days(expiry))
     if way == "request":
         request = MembershipRequest.objects.create(user=member, product=plan)
@@ -176,7 +177,7 @@ def test_the_new_period_starts_from_the_old_expiry(admin_client, plan, way, expi
     admin_client.post(address)
 
     member.refresh_from_db()
-    assert member.membership_expiry == in_days(new_expiry)
+    assert member.membership_expiry == new_expiry(365, in_days(start))
 
 
 def test_a_late_approval_counts_from_its_own_day(at, plan):
@@ -187,7 +188,7 @@ def test_a_late_approval_counts_from_its_own_day(at, plan):
     assert MembershipRequest.objects.get().approve()
 
     member.refresh_from_db()
-    assert member.membership_expiry == in_days(10 + 365)
+    assert member.membership_expiry == new_expiry(365, in_days(10))
 
 
 def test_a_membership_that_ends_on_a_leap_day(at, plan):
@@ -211,7 +212,7 @@ def test_the_expiry_is_one_for_all_the_plans_of_a_member(plan):
     assert MembershipRequest.objects.get().approve()
 
     member.refresh_from_db()
-    assert member.membership_expiry == in_days(375)
+    assert member.membership_expiry == new_expiry(365, in_days(10))
     assert {p.request_state for p in member.with_request_state([plan, other])} == {"held"}
 
 

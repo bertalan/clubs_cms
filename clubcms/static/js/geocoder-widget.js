@@ -2,7 +2,7 @@
  * Geocoder Widget — Assisted geocoding with Leaflet map picker.
  *
  * Provides:
- * - Address search via Nominatim (OpenStreetMap, no API key)
+ * - Address search, after Enter or its button (address-search.js)
  * - Interactive Leaflet map with draggable marker
  * - "Use my position" browser geolocation button
  * - Manual lat/lng input fields
@@ -17,21 +17,19 @@
  *          data-initial-lng="9.1900">
  *     </div>
  *
- *   Needs on-click.js, and <template id="geocoder-map"> with the box of the map.
+ *   Needs on-click.js, address-search.js and includes/geocoder_map.html, which has the
+ *   box of the map and the texts. When somebody chooses a place, the element gets
+ *   "geocoder:chosen" with it.
  */
 (function () {
   'use strict';
 
-  var NOMINATIM_SEARCH = 'https://nominatim.openstreetmap.org/search';
-  var NOMINATIM_REVERSE = 'https://nominatim.openstreetmap.org/reverse';
   var DEFAULT_LAT = 45.4642;
   var DEFAULT_LNG = 9.1900;
   var DEFAULT_ZOOM = 6;
   var MARKER_ZOOM = 14;
-  var DEBOUNCE_MS = 400;
-  var MIN_QUERY_LEN = 3;
-
-  var lang = document.documentElement.lang || 'it';
+  var box = document.getElementById('geocoder-map');
+  var texts = box.dataset;
 
   document.querySelectorAll('[data-geocoder-widget]').forEach(initWidget);
 
@@ -39,7 +37,6 @@
   window._initGeocoderWidgets = function () {
     document.querySelectorAll('[data-geocoder-widget]:not([data-geocoder-ready])').forEach(initWidget);
   };
-  document.addEventListener('geocoder:init', window._initGeocoderWidgets);
 
   function initWidget(container) {
     container.setAttribute('data-geocoder-ready', '1');
@@ -63,29 +60,35 @@
     var searchRow = el('div', 'geocoder__search-row');
     var searchInput = el('input', 'geocoder__search-input form-input');
     searchInput.type = 'text';
-    searchInput.placeholder = container.dataset.searchPlaceholder || gettext('Search address…');
+    searchInput.placeholder = texts.msgPlaceholder;
     searchInput.setAttribute('autocomplete', 'off');
-    searchInput.setAttribute('aria-label', gettext('Search address'));
+    searchInput.setAttribute('aria-label', texts.msgAddress);
+
+    var searchBtn = el('button', 'geocoder__locate-btn btn btn-secondary');
+    searchBtn.type = 'button';
+    searchBtn.textContent = texts.msgSearch;
 
     var locateBtn = el('button', 'geocoder__locate-btn btn btn-secondary');
     locateBtn.type = 'button';
-    locateBtn.setAttribute('aria-label', gettext('Use my position'));
+    locateBtn.setAttribute('aria-label', texts.msgPosition);
     locateBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4m10-10h-4M6 12H2"/></svg>';
 
     searchRow.appendChild(searchInput);
+    searchRow.appendChild(searchBtn);
     searchRow.appendChild(locateBtn);
     container.appendChild(searchRow);
 
-    // Suggestions dropdown
-    var suggestions = el('ul', 'geocoder__suggestions');
-    suggestions.setAttribute('role', 'listbox');
-    suggestions.hidden = true;
-    container.appendChild(suggestions);
-
-    // Status message
+    // Before the list, which covers what comes after it
     var statusEl = el('div', 'geocoder__status');
     statusEl.setAttribute('aria-live', 'polite');
     container.appendChild(statusEl);
+
+    // Places found
+    var suggestions = el('ul', 'geocoder__suggestions');
+    suggestions.setAttribute('role', 'listbox');
+    suggestions.setAttribute('aria-label', texts.msgPlaces);
+    suggestions.hidden = true;
+    container.appendChild(suggestions);
 
     // Map container
     var mapDiv = el('div', 'geocoder__map');
@@ -93,8 +96,8 @@
 
     // Manual coordinate row
     var manualRow = el('div', 'geocoder__manual-row');
-    var latField = createManualField('lat', gettext('Latitude'), initialLat);
-    var lngField = createManualField('lng', gettext('Longitude'), initialLng);
+    var latField = createManualField('lat', texts.msgLatitude, initialLat);
+    var lngField = createManualField('lng', texts.msgLongitude, initialLng);
     manualRow.appendChild(latField.wrap);
     manualRow.appendChild(lngField.wrap);
     container.appendChild(manualRow);
@@ -102,7 +105,7 @@
     // Manual toggle link
     var manualToggle = el('button', 'geocoder__manual-toggle');
     manualToggle.type = 'button';
-    manualToggle.textContent = gettext('Enter coordinates manually');
+    manualToggle.textContent = texts.msgManual;
     manualToggle.setAttribute('aria-expanded', 'false');
     container.insertBefore(manualToggle, manualRow);
     manualRow.hidden = true;
@@ -111,7 +114,7 @@
     var map = null;
     var marker = null;
     var position = hasInitial ? [initialLat, initialLng] : null;
-    mapDiv.appendChild(document.getElementById('geocoder-map').content.cloneNode(true));
+    mapDiv.appendChild(box.content.cloneNode(true));
     mapDiv.addEventListener('map:ready', function (e) {
       map = L.map(e.target, {
         center: position || [DEFAULT_LAT, DEFAULT_LNG],
@@ -126,115 +129,32 @@
       });
     });
 
-    // ── Address search (Nominatim) ─────────────────────────────────
-    var debounceTimer = null;
-    searchInput.addEventListener('input', function () {
-      clearTimeout(debounceTimer);
-      var q = searchInput.value.trim();
-      if (q.length < MIN_QUERY_LEN) {
-        suggestions.hidden = true;
-        return;
-      }
-      debounceTimer = setTimeout(function () { searchNominatim(q); }, DEBOUNCE_MS);
+    // ── Address search ─────────────────────────────────────────────
+    var search = addressSearch.create({
+      input: searchInput,
+      list: suggestions,
+      status: statusEl,
+      box: container,
+      optionClass: 'geocoder__suggestion',
+      onChoose: function (place) {
+        setPosition(place.lat, place.lng, true);
+        if (cityInput && place.city) cityInput.value = place.city;
+        container.dispatchEvent(new CustomEvent('geocoder:chosen', { detail: place }));
+      },
     });
-
+    searchBtn.addEventListener('click', search);
     searchInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') {
-        suggestions.hidden = true;
-      }
-      if (e.key === 'ArrowDown' && !suggestions.hidden) {
-        e.preventDefault();
-        var first = suggestions.querySelector('li');
-        if (first) first.focus();
-      }
+      if (e.key !== 'Enter') return;
+      e.preventDefault(); // Enter must not save the form around the widget
+      search();
     });
-
-    // Close suggestions on click outside
-    document.addEventListener('click', function (e) {
-      if (!container.contains(e.target)) {
-        suggestions.hidden = true;
-      }
-    });
-
-    function searchNominatim(query) {
-      var url = NOMINATIM_SEARCH + '?format=json&limit=5&addressdetails=1&q=' +
-                encodeURIComponent(query);
-
-      fetch(url, { headers: { 'Accept-Language': lang } })
-        .then(function (r) { return r.json(); })
-        .then(function (results) {
-          suggestions.innerHTML = '';
-          if (!results.length) {
-            suggestions.hidden = true;
-            return;
-          }
-          results.forEach(function (item) {
-            var li = el('li', 'geocoder__suggestion');
-            li.textContent = item.display_name;
-            li.setAttribute('role', 'option');
-            li.setAttribute('tabindex', '0');
-
-            function select() {
-              var lat = parseFloat(item.lat);
-              var lng = parseFloat(item.lon);
-              setPosition(lat, lng, true);
-              searchInput.value = item.display_name;
-              suggestions.hidden = true;
-
-              // Extract city from address details
-              if (cityInput && item.address) {
-                var city = item.address.city || item.address.town ||
-                           item.address.village || item.address.municipality || '';
-                if (city) cityInput.value = city;
-              }
-            }
-
-            li.addEventListener('click', select);
-            li.addEventListener('keydown', function (e) {
-              if (e.key === 'Enter') { e.preventDefault(); select(); }
-              if (e.key === 'ArrowDown') { e.preventDefault(); if (li.nextElementSibling) li.nextElementSibling.focus(); }
-              if (e.key === 'ArrowUp') { e.preventDefault(); if (li.previousElementSibling) li.previousElementSibling.focus(); else searchInput.focus(); }
-              if (e.key === 'Escape') { suggestions.hidden = true; searchInput.focus(); }
-            });
-
-            suggestions.appendChild(li);
-          });
-          suggestions.hidden = false;
-        })
-        .catch(function () { suggestions.hidden = true; });
-    }
 
     // ── Browser geolocation ────────────────────────────────────────
     locateBtn.addEventListener('click', function () {
-      if (!navigator.geolocation) {
-        statusEl.textContent = gettext('Geolocation not supported by your browser');
-        return;
-      }
-
-      statusEl.textContent = gettext('Detecting position…');
-      locateBtn.disabled = true;
-
-      navigator.geolocation.getCurrentPosition(
-        function (pos) {
-          locateBtn.disabled = false;
-          var lat = pos.coords.latitude;
-          var lng = pos.coords.longitude;
-          setPosition(lat, lng, true);
-          statusEl.textContent = '';
-
-          // Reverse geocode to get city name
-          reverseGeocode(lat, lng);
-        },
-        function (err) {
-          locateBtn.disabled = false;
-          if (err.code === err.PERMISSION_DENIED) {
-            statusEl.textContent = gettext('Location access denied');
-          } else {
-            statusEl.textContent = gettext('Could not detect position');
-          }
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-      );
+      addressSearch.locate(locateBtn, statusEl, function (lat, lng) {
+        setPosition(lat, lng, true);
+        nameThePosition(lat, lng);
+      });
     });
 
     // ── Manual coordinate toggle ───────────────────────────────────
@@ -243,8 +163,8 @@
       manualRow.hidden = !isHidden;
       manualToggle.setAttribute('aria-expanded', String(isHidden));
       manualToggle.textContent = isHidden
-        ? gettext('Hide manual coordinates')
-        : gettext('Enter coordinates manually');
+        ? texts.msgHide
+        : texts.msgManual;
     });
 
     // Manual input → update map
@@ -293,28 +213,17 @@
       m.on('dragend', function () {
         var pos = m.getLatLng();
         setPosition(pos.lat, pos.lng, false);
-        reverseGeocode(pos.lat, pos.lng);
+        nameThePosition(pos.lat, pos.lng);
       });
     }
 
-    // ── Reverse geocode (city name) ────────────────────────────────
-    function reverseGeocode(lat, lng) {
-      var url = NOMINATIM_REVERSE + '?format=json&lat=' + lat + '&lon=' + lng +
-                '&zoom=12&addressdetails=1';
-
-      fetch(url, { headers: { 'Accept-Language': lang } })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-          if (data && data.address) {
-            var city = data.address.city || data.address.town ||
-                       data.address.village || data.address.municipality || '';
-            if (city) {
-              if (cityInput) cityInput.value = city;
-              searchInput.value = data.display_name || city;
-            }
-          }
-        })
-        .catch(function () { /* silent */ });
+    // ── Name of a position ─────────────────────────────────────────
+    function nameThePosition(lat, lng) {
+      addressSearch.nameOf(lat, lng).then(function (place) {
+        if (!place || !place.city) return;
+        if (cityInput) cityInput.value = place.city;
+        searchInput.value = place.label;
+      });
     }
 
     // ── Helpers ────────────────────────────────────────────────────
@@ -338,11 +247,6 @@
       wrap.appendChild(lbl);
       wrap.appendChild(input);
       return { wrap: wrap, input: input };
-    }
-
-    // gettext fallback if django i18n JS not loaded
-    function gettext(s) {
-      return (typeof window.gettext === 'function') ? window.gettext(s) : s;
     }
   }
 })();

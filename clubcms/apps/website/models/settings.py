@@ -401,15 +401,6 @@ class SiteSettings(BaseSiteSetting):
         ),
     )
 
-    # -- Analytics tab ------------------------------------------------------
-    tracking_code = models.TextField(
-        blank=True, verbose_name=_("Tracking code"),
-        help_text=_(
-            "Paste the full snippet from Matomo, Google Analytics or similar. "
-            "It is added to every page just before the closing body tag."
-        ),
-    )
-
     # -- GitHub tab ---------------------------------------------------------
     github_url = models.URLField(
         blank=True, verbose_name=_("GitHub repository URL"),
@@ -563,6 +554,10 @@ class SiteSettings(BaseSiteSetting):
                     FieldPanel("logo_text"),
                 ],
                 heading=_("Branding"),
+                help_text=_(
+                    "The membership card in PDF shows the first of the two logos that "
+                    "can be read on white. Use a PNG or a JPEG."
+                ),
             ),
         ],
         heading=_("Branding"),
@@ -698,18 +693,6 @@ class SiteSettings(BaseSiteSetting):
         heading=_("SEO"),
     )
 
-    analytics_panels = ObjectList(
-        [
-            MultiFieldPanel(
-                [
-                    FieldPanel("tracking_code"),
-                ],
-                heading=_("Statistics & monitoring"),
-            ),
-        ],
-        heading=_("Analytics"),
-    )
-
     github_panels = ObjectList(
         [
             MultiFieldPanel(
@@ -735,7 +718,6 @@ class SiteSettings(BaseSiteSetting):
             forms_panels,
             map_panels,
             seo_panels,
-            analytics_panels,
             github_panels,
         ]
     )

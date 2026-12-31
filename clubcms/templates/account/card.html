@@ -6,7 +6,8 @@
 {% block title %}{% trans "Membership Card" %} | {{ block.super }}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "Membership Card" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
 <section class="page-card" aria-labelledby="card-heading">
     <div class="container">
         <header class="page-card__header">
@@ -105,7 +106,7 @@
             {# Served by views that require login, never from /media/ #}
             <div class="membership-card__codes">
                 <figure class="membership-card__code">
-                    <img src="{% url 'account:card_qr' %}" alt="{% trans 'QR code with the name, the club, the card number and the expiry date' %}" width="200" height="200">
+                    <img src="{% url 'account:card_qr' %}" alt="{{ qr_text }}" width="200" height="200">
                     <figcaption class="membership-card__caption">{% trans "Scan with a phone to read name, club and card number." %}</figcaption>
                 </figure>
                 {% if has_barcode %}

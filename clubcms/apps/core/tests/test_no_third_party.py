@@ -275,13 +275,9 @@ def test_the_captcha_is_the_only_exception_and_the_club_turns_it_on(
 
 # ── The files of the project ─────────────────────────────────────────────
 
-# Services that a script calls when somebody asks: the map after its button, the
-# address search while they type or after a button. The third is only a link.
-SCRIPT_HOSTS = {
-    "tile.openstreetmap.org",
-    "nominatim.openstreetmap.org",
-    "www.openstreetmap.org",
-}
+# The map after its button, and a link. The address search asks this site: see
+# apps/core/addresses.py.
+SCRIPT_HOSTS = {"tile.openstreetmap.org", "www.openstreetmap.org"}
 
 
 def project_files(pattern):
@@ -314,6 +310,14 @@ def test_no_template_names_a_file_of_another_site():
 
     assert "templates/notifications/emails/base.html" in files
     assert {name: hosts for name, hosts in files.items() if hosts} == {}
+
+
+def test_no_field_of_the_settings_puts_its_own_code_in_the_pages():
+    """A snippet pasted in the admin could load anything, for every visitor."""
+    raw = re.compile(r"\{\{[^}]*SiteSettings\.[^}]*\|\s*safe\b")
+    found = {name for name, html in project_files("*.html") if raw.search(html)}
+
+    assert found == set()
 
 
 def test_the_admin_gives_no_member_to_an_avatar_service(client, db):

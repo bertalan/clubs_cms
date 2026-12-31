@@ -60,6 +60,7 @@ class CardContent:
     member_since: str
     # Rows of the QR code, True where it is dark.
     qr: list[list[bool]]
+    qr_text: str
     # The bars as ones and the spaces as zeros, or empty if the number cannot be one.
     barcode: str
     address: list[str]
@@ -76,6 +77,7 @@ def card_content(user, site_settings) -> CardContent:
         number=number,
         member_since=date_format(user.membership_date) if user.membership_date else "",
         qr=card_qr(user, club, border=0).get_matrix(),
+        qr_text=qr_text(user),
         barcode=_bars(user.card_number),
         address=[line for line in map(printable, club_address(site_settings)) if line],
         contacts=[
@@ -106,6 +108,13 @@ def card_validity(user) -> Validity:
             _("The expiry date is missing"),
         )
     return Validity(pgettext("membership card", "Expired"), _("Valid until"), expiry)
+
+
+def qr_text(user) -> str:
+    """What the QR code holds, for who cannot see it. For the PDF and for the page."""
+    if user.membership_expiry:
+        return _("QR code with the name, the club, the card number and the expiry date")
+    return _("QR code with the name, the club and the card number")
 
 
 def _bars(number):
