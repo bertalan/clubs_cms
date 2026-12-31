@@ -177,6 +177,25 @@ def test_nobody_changes_the_choices_of_another(client, availability_url, helper)
     assert saved(other) == set()
 
 
+def test_in_the_django_admin_the_choices_can_only_be_read_or_deleted(admin_client, helper):
+    row = AidPrivacySettings.objects.create(user=helper)
+    address = "admin:mutual_aid_aidprivacysettings_{}".format
+    change = reverse(address("change"), args=[row.pk])
+
+    assert admin_client.get(reverse(address("changelist"))).status_code == 200
+    page = BeautifulSoup(admin_client.get(change).content, "html.parser")
+    assert "Show mobile number" in page.get_text()
+    assert not page.select("[name^=show_]")
+    answer = admin_client.post(change, {"user": helper.pk, MOBILE: "on"})
+    assert answer.status_code == 403
+    assert saved(helper) == set()
+
+    assert admin_client.get(reverse(address("add"))).status_code == 403
+
+    admin_client.post(reverse(address("delete"), args=[row.pk]), {"post": "yes"})
+    assert not AidPrivacySettings.objects.exists()
+
+
 def test_the_button_that_deletes_the_details_turns_them_off(availability_url, helper, switch):
     save(helper, availability_url, EVERYTHING)
     switch(mutual_aid_enabled=False)

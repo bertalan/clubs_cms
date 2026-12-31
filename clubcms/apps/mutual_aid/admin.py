@@ -16,5 +16,13 @@ class AidRequestAdmin(admin.ModelAdmin):
 
 @admin.register(AidPrivacySettings)
 class AidPrivacySettingsAdmin(admin.ModelAdmin):
+    """To read or delete: only the member chooses what the others see, on their own page."""
+
     list_display = ["user", "show_phone_on_aid", "show_email_on_aid", "show_exact_location"]
     search_fields = ["user__username", "user__email"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
