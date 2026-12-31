@@ -233,7 +233,7 @@ a:hover {
 .btn-secondary {
   background: transparent;
   color: var(--color-primary-ink);
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--color-primary-ink);
 }
 
 .btn-secondary:hover {
@@ -317,12 +317,12 @@ a:hover {
   color: var(--color-on-primary);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .site-nav__links { display: flex; }
   .site-nav__toggle { display: none; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .site-nav__links.open {
     background: var(--color-primary);
     border-top-color: rgba(212, 175, 55, 0.25);
@@ -567,6 +567,7 @@ a:hover {
 .page-home__section--partners .page-home__section-head {
   justify-content: center;
   text-align: center;
+  align-items: center;
   position: relative;
 }
 
@@ -938,8 +939,8 @@ a:hover {
   gap: 1.5rem;
 }
 
-.block-cards-grid[data-columns="2"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-.block-cards-grid[data-columns="3"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.block-cards-grid[data-columns="2"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.block-cards-grid[data-columns="3"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 .block-cards-grid[data-columns="4"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 
 .block-card {
@@ -1769,7 +1770,7 @@ a:hover {
 
 .block-route__difficulty[data-level="easy"]     { background: #D1FAE5; color: #065F46; }
 .block-route__difficulty[data-level="moderate"] { background: #FEF3C7; color: #92400E; }
-.block-route__difficulty[data-level="hard"]     { background: #FEE2E2; color: #991B1B; }
+.block-route__difficulty[data-level="challenging"] { background: #FEE2E2; color: #991B1B; }
 .block-route__difficulty[data-level="expert"]   { background: #EDE9FE; color: #5B21B6; }
 
 .block-route__map {
@@ -3695,14 +3696,14 @@ a:hover {
 }
 
 .page-my-events__btn--outline {
-  border-color: var(--color-border);
+  border-color: var(--color-border-control);
   color: var(--color-text-primary);
   border-radius: 0.25rem;
 }
 
 .page-my-events__btn--outline:hover {
   background: var(--color-surface-alt);
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-ink);
   color: var(--color-primary-ink);
 }
 

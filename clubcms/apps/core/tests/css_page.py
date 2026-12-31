@@ -56,14 +56,18 @@ def _blocks(pieces):
     return found
 
 
-def _on_a_wide_screen(prelude):
-    width = re.fullmatch(r"@media \((min|max)-width: (\d+)px\)", prelude)
-    if not width:
+def _on_a_screen(prelude, width):
+    asked = re.fullmatch(r"@media (\(m\w+-width: \d+px\)(?: and |$))+", prelude)
+    if not asked:
         return prelude == "@media (hover: hover)"
-    return (width[1] == "min") == (int(width[2]) <= SCREEN_WIDTH)
+    limits = re.findall(r"(min|max)-width: (\d+)px", prelude)
+    return all(
+        width >= int(limit) if side == "min" else width <= int(limit)
+        for side, limit in limits
+    )
 
 
-def _style_rules(blocks, device=None):
+def _style_rules(blocks, device, width):
     asked = {"dark": f"@media {DARK}", "light": f"@media {LIGHT}"}
     for prelude, content in blocks:
         if content is None:
@@ -71,8 +75,8 @@ def _style_rules(blocks, device=None):
         if not prelude.startswith("@"):
             pairs = (text.partition(":") for text, nested in content if nested is None)
             yield prelude, {name.strip(): value.strip() for name, _, value in pairs}
-        elif _on_a_wide_screen(prelude) or prelude == asked.get(device):
-            yield from _style_rules(content, device)
+        elif _on_a_screen(prelude, width) or prelude == asked.get(device):
+            yield from _style_rules(content, device, width)
 
 
 def split(text):
@@ -92,31 +96,31 @@ def _specificity(selector):
 
 
 @cache
-def _read(sheet, device=None):
+def _read(sheet, device=None, width=SCREEN_WIDTH):
     """With a device, what the automatic version of the stylesheet says to it."""
     text = (CSS / sheet).read_text()
     if device:
         text = follow_device(text)
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
-    return list(_style_rules(_blocks(iter(PIECE.findall(text))), device))
+    return list(_style_rules(_blocks(iter(PIECE.findall(text))), device, width))
 
 
-def declared(selector, theme):
+def declared(selector, theme, width=SCREEN_WIDTH):
     """What the rules with exactly this selector say. For the pseudo-elements."""
     found = {}
     for sheet in ("base.css", f"themes/{theme}/main.css"):
-        for prelude, declarations in _read(sheet):
+        for prelude, declarations in _read(sheet, width=width):
             if selector in split(prelude):
                 found |= declarations
     return found
 
 
 @cache
-def rules(*sheets, device=None):
+def rules(*sheets, device=None, width=SCREEN_WIDTH):
     """``(order, selector, declarations)``, from the weakest to the strongest."""
     found = []
     for sheet in sheets:
-        for prelude, declarations in _read(sheet, device):
+        for prelude, declarations in _read(sheet, device, width):
             for selector in split(prelude):
                 if "::" in selector or ":focus-within" in selector:
                     continue
@@ -211,8 +215,18 @@ class Page:
     An automatic page is the one of a site that follows a device in that mode.
     """
 
-    def __init__(self, theme, mode, html, state=None, club=None, automatic=False):
+    def __init__(
+        self,
+        theme,
+        mode,
+        html,
+        state=None,
+        club=None,
+        automatic=False,
+        width=SCREEN_WIDTH,
+    ):
         self.theme = theme
+        self.width = width
         self.club = club or {}
         self.device = mode if automatic else None
         self.soup = BeautifulSoup(html, "html.parser")
@@ -227,7 +241,7 @@ class Page:
         """The declarations of each element that win."""
         found = {}
         names = ("base.css", f"themes/{self.theme}/main.css", "search.css")
-        sheets = rules(*names, device=self.device)
+        sheets = rules(*names, device=self.device, width=self.width)
         for important in (False, True):
             for _, selector, declarations in sheets:
                 chosen = {

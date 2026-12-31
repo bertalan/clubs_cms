@@ -3,6 +3,7 @@
 from django import template
 from django.conf import settings
 from django.templatetags.static import static
+from django.utils.html import format_html, format_html_join
 
 from apps.core.theming import resolver
 from apps.core.theming.models import Theme
@@ -93,6 +94,14 @@ def token(colours, name):
 
 
 @register.simple_tag(takes_context=True)
-def browser_bar_colour(context):
+def browser_bar(context):
+    """Its colour, which is also the one of the bar of the installed app."""
     active = resolver.for_request(context.get("request"))
-    return active.app_colours["theme_color"]
+    bars = [(media, one.app_colours["theme_color"]) for media, one in active.versions]
+    if len({colour for _, colour in bars}) == 1:
+        bars = [("", bars[0][1])]
+    return format_html_join(
+        "\n    ",
+        '<meta name="theme-color"{} content="{}">',
+        ((format_html(' media="{}"', media) if media else "", colour) for media, colour in bars),
+    )

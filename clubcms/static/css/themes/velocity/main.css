@@ -380,12 +380,12 @@ a:hover {
   color: var(--color-on-primary);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .site-nav__links { display: flex; }
   .site-nav__toggle { display: none; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .site-nav__links.open {
     background: color-mix(in srgb, var(--color-primary) 98%, transparent);
     border-top-color: color-mix(in srgb, var(--color-secondary) 20%, transparent);
@@ -1017,8 +1017,8 @@ a:hover {
   gap: 2rem;
 }
 
-.block-cards-grid[data-columns="2"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-.block-cards-grid[data-columns="3"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.block-cards-grid[data-columns="2"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.block-cards-grid[data-columns="3"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 .block-cards-grid[data-columns="4"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 
 .block-card {
@@ -1850,7 +1850,7 @@ a:hover {
 
 .block-route__difficulty[data-level="easy"]     { background: var(--color-success-bg); color: var(--color-success-text); }
 .block-route__difficulty[data-level="moderate"] { background: var(--color-warning-bg); color: var(--color-warning-text); }
-.block-route__difficulty[data-level="hard"]     { background: var(--color-danger-bg); color: var(--color-danger-text); }
+.block-route__difficulty[data-level="challenging"] { background: var(--color-danger-bg); color: var(--color-danger-text); }
 .block-route__difficulty[data-level="expert"]   { background: var(--color-expert-bg); color: var(--color-expert-text); }
 
 .block-route__map {
@@ -4124,14 +4124,14 @@ a:hover {
 }
 
 .page-my-events__btn--outline {
-  border-color: var(--color-border);
+  border-color: var(--color-border-control);
   color: var(--color-text-muted);
   border-radius: var(--velocity-radius);
 }
 
 .page-my-events__btn--outline:hover {
   background: color-mix(in srgb, var(--color-accent) 10%, transparent);
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-ink);
   color: var(--color-text-primary);
 }
 
@@ -4495,11 +4495,11 @@ a:hover {
   box-shadow: var(--velocity-shadow);
 }
 .page-requests__actions .btn--outline {
-  border-color: var(--color-border);
+  border-color: var(--color-border-control);
   color: var(--color-text-muted);
 }
 .page-requests__actions .btn--outline:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-ink);
   color: var(--color-accent-ink);
   background: transparent;
 }

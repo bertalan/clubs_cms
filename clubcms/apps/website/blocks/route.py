@@ -14,15 +14,57 @@ from wagtail.blocks import (
     IntegerBlock,
     ListBlock,
     StructBlock,
+    StructValue,
     TextBlock,
 )
 
 from .common import BlockSettings
 
+STOP_TYPES = [
+    ("start", _("Start")),
+    ("waypoint", _("Waypoint")),
+    ("fuel", _("Fuel stop")),
+    ("food", _("Food / restaurant")),
+    ("photo", _("Photo spot")),
+    ("warning", _("Warning / caution")),
+    ("end", _("End")),
+]
+# Font Awesome, in the list and on the map. A plain waypoint has only its number.
+STOP_ICONS = {
+    "start": "fa-flag",
+    "fuel": "fa-gas-pump",
+    "food": "fa-utensils",
+    "photo": "fa-camera",
+    "warning": "fa-triangle-exclamation",
+    "end": "fa-flag-checkered",
+}
+ROUTE_TYPES = [
+    ("scenic", _("Scenic ride")),
+    ("touring", _("Touring")),
+    ("sport", _("Sport / twisties")),
+    ("offroad", _("Off-road / adventure")),
+    ("commute", _("Commute / practical")),
+]
+DIFFICULTIES = [
+    ("easy", _("Easy")),
+    ("moderate", _("Moderate")),
+    ("challenging", _("Challenging")),
+    ("expert", _("Expert")),
+]
 
 # ---------------------------------------------------------------------------
 # WaypointBlock
 # ---------------------------------------------------------------------------
+
+
+class WaypointValue(StructValue):
+    @property
+    def icon(self):
+        return STOP_ICONS.get(self.get("icon_type"), "")
+
+    @property
+    def type_label(self):
+        return dict(STOP_TYPES).get(self.get("icon_type"), "")
 
 
 class WaypointBlock(StructBlock):
@@ -54,15 +96,7 @@ class WaypointBlock(StructBlock):
         ),
     )
     icon_type = ChoiceBlock(
-        choices=[
-            ("start", _("Start")),
-            ("waypoint", _("Waypoint")),
-            ("fuel", _("Fuel stop")),
-            ("food", _("Food / restaurant")),
-            ("photo", _("Photo spot")),
-            ("warning", _("Warning / caution")),
-            ("end", _("End")),
-        ],
+        choices=STOP_TYPES,
         default="waypoint",
         label=_("Point type"),
     )
@@ -78,11 +112,22 @@ class WaypointBlock(StructBlock):
     class Meta:
         icon = "site"
         label = _("Waypoint")
+        value_class = WaypointValue
 
 
 # ---------------------------------------------------------------------------
 # RouteBlock
 # ---------------------------------------------------------------------------
+
+
+class RouteValue(StructValue):
+    @property
+    def type_label(self):
+        return dict(ROUTE_TYPES).get(self.get("route_type"), "")
+
+    @property
+    def difficulty_label(self):
+        return dict(DIFFICULTIES).get(self.get("difficulty"), "")
 
 
 class RouteBlock(StructBlock):
@@ -110,13 +155,7 @@ class RouteBlock(StructBlock):
         ),
     )
     route_type = ChoiceBlock(
-        choices=[
-            ("scenic", _("Scenic ride")),
-            ("touring", _("Touring")),
-            ("sport", _("Sport / twisties")),
-            ("offroad", _("Off-road / adventure")),
-            ("commute", _("Commute / practical")),
-        ],
+        choices=ROUTE_TYPES,
         default="touring",
         label=_("Route type"),
     )
@@ -139,12 +178,7 @@ class RouteBlock(StructBlock):
         help_text=_("Shown exactly as written, for example 5-6 hours."),
     )
     difficulty = ChoiceBlock(
-        choices=[
-            ("easy", _("Easy")),
-            ("moderate", _("Moderate")),
-            ("challenging", _("Challenging")),
-            ("expert", _("Expert")),
-        ],
+        choices=DIFFICULTIES,
         default="moderate",
         label=_("Difficulty"),
     )
@@ -159,3 +193,4 @@ class RouteBlock(StructBlock):
         template = "website/blocks/route_block.html"
         icon = "site"
         label = _("Route map")
+        value_class = RouteValue

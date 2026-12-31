@@ -254,7 +254,7 @@ a:hover {
 
 .site-nav__links {
   display: none;
-  gap: 2rem;
+  gap: 1.5rem;
   color: #fff;
 }
 
@@ -305,12 +305,12 @@ a:hover {
   color: #fff;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .site-nav__links { display: flex; }
   .site-nav__toggle { display: none; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .site-nav__links.open {
     background: rgba(10, 10, 10, 0.98);
     border-top-color: rgba(255, 255, 255, 0.08);
@@ -946,8 +946,8 @@ a:hover {
   gap: 2rem;
 }
 
-.block-cards-grid[data-columns="2"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-.block-cards-grid[data-columns="3"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.block-cards-grid[data-columns="2"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.block-cards-grid[data-columns="3"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 .block-cards-grid[data-columns="4"] .block-cards-grid__grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 
 .block-card {
@@ -1999,7 +1999,7 @@ a:hover {
 
 .block-route__difficulty[data-level="easy"]     { color: var(--club-success-ink, #22C55E); border-color: #22C55E; }
 .block-route__difficulty[data-level="moderate"] { color: var(--club-warning-ink, #F59E0B); border-color: #F59E0B; }
-.block-route__difficulty[data-level="hard"]     { color: var(--color-secondary-ink); border-color: var(--color-secondary); }
+.block-route__difficulty[data-level="challenging"] { color: var(--color-secondary-ink); border-color: var(--color-secondary); }
 .block-route__difficulty[data-level="expert"]   { color: color-mix(in srgb, #AC5DF7, var(--club-text, #AC5DF7) 40%); border-color: #A855F7; }
 
 .block-route__map {
@@ -2947,7 +2947,7 @@ html.dark-mode {
 .page-gallery__albums {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
 }
 
 .album-card {
@@ -3333,7 +3333,8 @@ html.dark-mode {
 .page-contact__cta-btn:hover,
 .page-contact__cta-card .btn-primary-inverted:hover {
   transform: scale(1.05);
-  color: #fff;
+  background: var(--color-primary, #0A0A0A);
+  color: var(--color-on-primary);
 }
 
 .page-contact__cta-card .btn-primary-inverted:hover {
@@ -3818,7 +3819,7 @@ html.dark-mode {
 .pricing-card .btn-outline:hover,
 .pricing-card .btn--outline:hover {
   background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
-  border-color: var(--color-secondary, #E53E3E);
+  border-color: var(--color-secondary-ink);
   color: var(--color-accent-ink);
 }
 
@@ -5702,13 +5703,13 @@ html.dark-mode {
 }
 
 .page-my-events__btn--outline {
-  border-color: var(--clubs-border);
+  border-color: var(--color-border-control);
   color: var(--club-text, #E5E7EB); /* High contrast */
 }
 
 .page-my-events__btn--outline:hover {
   background: rgba(196, 30, 58, 0.1);
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-ink);
   color: var(--color-text-primary);
 }
 

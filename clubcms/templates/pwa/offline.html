@@ -1,11 +1,14 @@
-{% load static i18n %}
+{% load i18n theme_tags %}
+{% page_is_dark as is_dark %}
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE|default:'it' }}">
+<html lang="{{ LANGUAGE_CODE|default:'it' }}"{% if is_dark %} class="dark-mode"{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% trans "Offline" %}</title>
-    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    {# The service worker keeps these files too: see apps/core/views.py #}
+    {% theme_head %}
+    {% browser_bar %}
     <style>
         .offline-page {
             display: flex;

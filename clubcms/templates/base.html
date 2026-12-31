@@ -28,7 +28,7 @@
     {# PWA manifest #}
     {% if settings.website.SiteSettings.pwa_name %}
     <link rel="manifest" href="{% url 'pwa-manifest' %}">
-    <meta name="theme-color" content="{% browser_bar_colour %}">
+    {% browser_bar %}
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="{{ settings.website.SiteSettings.resolved_pwa_short_name }}">

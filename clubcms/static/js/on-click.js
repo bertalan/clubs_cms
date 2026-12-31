@@ -100,7 +100,9 @@
     else map.setView(places[0], data.zoom);
     tiles.addTo(map);
     data.points.forEach((point) => {
-      const marker = L.marker(point.at, { alt: point.title }).addTo(map);
+      const marker = L.marker(point.at, { alt: point.title, ...pin(L, point) }).addTo(map);
+      // Leaflet gives its name only to a pin that is an image.
+      if (point.icon) marker.getElement().setAttribute('aria-label', point.title);
       if (!point.title) return;
       marker.bindPopup(popup(point));
       if (point.directions) marker.openPopup();
@@ -108,6 +110,14 @@
     if (data.line && places.length > 1) {
       L.polyline(places, { color: 'var(--color-primary, #0F172A)', weight: 3 }).addTo(map);
     }
+  }
+
+  // The usual pin, or the icon of a stop.
+  function pin(L, point) {
+    if (!point.icon) return {};
+    const html = document.createElement('i');
+    html.className = `fa-solid ${point.icon}`;
+    return { icon: L.divIcon({ html, className: 'on-click__stop', iconSize: [32, 32], popupAnchor: [0, -14] }) };
   }
 
   // Names and addresses are text, never HTML.

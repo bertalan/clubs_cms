@@ -92,6 +92,11 @@ def test_the_autoplay_of_the_panel_reaches_the_page(autoplay):
     assert section["data-autoplay"] == ("true" if autoplay else "false")
 
 
+@pytest.mark.parametrize("height", ["auto", "50vh", "75vh", "100vh"])
+def test_the_height_of_the_panel_reaches_the_page(height):
+    assert slider(height=height).section["data-height"] == height
+
+
 @pytest.mark.parametrize("language", ["en", "it", "de", "fr", "es"])
 def test_the_time_of_a_slide_is_a_number_in_every_language(language, settings):
     settings.USE_THOUSAND_SEPARATOR = True
