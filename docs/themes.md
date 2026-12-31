@@ -124,8 +124,9 @@ In the site settings a club chooses the light version, the dark one or "Automati
 "Automatic" the phone or the computer of each visitor decides, without a script.
 
 A colour scheme is made for one version: its "Dark mode" says which one. With a scheme,
-"Light" and "Dark" follow it. With "Automatic" each scheme colours its own version, and a
-version without a scheme keeps the colours of the theme.
+"Light" and "Dark" follow it, and the settings say so after saving if they differ. With
+"Automatic" each scheme colours its own version, and a version without a scheme keeps the
+colours of the theme.
 
 In the old stylesheets a dark rule starts with `.dark-mode`, and a rule for the light version
 only with `html:not(.dark-mode)`. Write each rule once, and never write

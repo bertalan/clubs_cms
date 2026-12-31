@@ -219,9 +219,30 @@ def _warn_about_colours(request, site_settings):
         messages.warning(request, warning)
 
 
+def _warn_about_the_version(request, site_settings):
+    """The colour scheme decides between light and dark, not the choice in the settings."""
+    scheme, wanted = site_settings.color_scheme, site_settings.appearance
+    if not scheme or wanted not in ("light", "dark"):
+        return
+    if scheme.is_dark_mode and wanted == "light":
+        warning = _(
+            "You chose “Light”, but the site stays dark, like the colour scheme “%(name)s”. "
+            "To change it, choose a light colour scheme."
+        )
+    elif not scheme.is_dark_mode and wanted == "dark":
+        warning = _(
+            "You chose “Dark”, but the site stays light, like the colour scheme “%(name)s”. "
+            "To change it, choose a dark colour scheme or none."
+        )
+    else:
+        return
+    messages.warning(request, warning % {"name": scheme.name})
+
+
 @hooks.register("after_edit_setting")
 def warn_about_the_colours_of_the_site(request, instance):
     if isinstance(instance, SiteSettings):
+        _warn_about_the_version(request, instance)
         _warn_about_colours(request, instance)
 
 

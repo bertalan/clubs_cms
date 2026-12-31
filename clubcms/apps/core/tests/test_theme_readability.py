@@ -187,6 +187,35 @@ def test_the_settings_say_nothing_about_good_colours(admin, site_settings):
     assert WARNING not in save_settings(admin, site_settings, color_scheme=good.pk)
 
 
+@pytest.mark.parametrize(
+    ("appearance", "is_dark", "said"),
+    [
+        ("dark", False, "the site stays light"),
+        ("light", True, "the site stays dark"),
+        ("light", False, ""),
+        ("dark", True, ""),
+        ("auto", False, ""),
+        ("auto", True, ""),
+    ],
+)
+def test_the_settings_say_that_the_scheme_decides_between_light_and_dark(
+    admin, site_settings, appearance, is_dark, said
+):
+    scheme = ColorSchemeFactory(name="Ours", **GOOD, is_dark_mode=is_dark)
+
+    page = save_settings(admin, site_settings, appearance=appearance, color_scheme=scheme.pk)
+
+    assert ("the site stays" in page) == bool(said)
+    assert said in page
+    site_settings.refresh_from_db()
+    assert (site_settings.appearance, site_settings.color_scheme) == (appearance, scheme)
+
+
+@pytest.mark.parametrize("appearance", ["light", "dark"])
+def test_without_a_scheme_the_choice_counts(admin, site_settings, appearance):
+    assert "the site stays" not in save_settings(admin, site_settings, appearance=appearance)
+
+
 @pytest.mark.parametrize("used", [False, True])
 def test_the_colour_scheme_warns_and_saves(admin, site_settings, used):
     scheme = ColorSchemeFactory(name="Ours", **GOOD)
