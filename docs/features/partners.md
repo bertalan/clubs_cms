@@ -22,7 +22,8 @@ A partner can check a card at the counter, at `/<language>/partners/verify-membe
 The check needs the card number and a second detail given by the member: the name, the city
 or the phone number. The name can be the full one, as the card shows it, or the display name.
 For a valid membership the answer contains two things: the member's display name and the expiry date. It
-never contains other data. The site records every check.
+never contains other data. The site records every check, with the card number and the result,
+and deletes the record after 90 days.
 
 ## Duties
 

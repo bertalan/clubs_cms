@@ -146,7 +146,8 @@ Navigate to **Settings → Site Settings** in the admin. Configuration is organi
 
 ### Forms Tab
 - **CAPTCHA provider**: `Honeypot` (default, no external service), `Cloudflare Turnstile` or
-  `hCaptcha`. It works on the contact form and on the newsletter subscription.
+  `hCaptcha`. It works on the contact form, on the open form of roadside help and on the
+  newsletter subscription.
 - **Site key** and **secret key**: copy both from the dashboard of the service, after you add
   the domain of the site there. The site does not show a saved secret key again: leave the
   field empty to keep it. When you save, the site asks the service about the secret key.
@@ -428,7 +429,7 @@ Create custom color palettes:
 
 ### Member Registration
 
-Members register through the site's registration form. After registration:
+Members register through the site's registration form, where they declare to be at least 18 years old. The member's **Personal** tab shows the day of the declaration, or "No declaration" for who was there before or was added by staff. After registration:
 1. Email verification is sent
 2. Profile can be completed (personal data, motorcycle info)
 3. Membership card with QR code and barcode is generated
@@ -455,12 +456,11 @@ Products define membership tiers. Manage under **Snippets → Products**:
 
 | Product | Price | Privileges |
 |---------|-------|-----------|
-| Socio Ordinario | €50 | Vote, events, gallery upload |
+| Socio Ordinario | €50 | Events, gallery upload |
 | Socio Sostenitore | €30 | Events, 10% discount |
 | Socio Premium | €100 | All privileges, 20% discount |
 
 Each product has privilege flags:
-- `grants_vote` - Assembly voting rights
 - `grants_events` - Event registration access
 - `grants_upload` - Gallery upload permission
 - `grants_discount` - Event fee discounts

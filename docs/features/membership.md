@@ -4,6 +4,14 @@ An account and a membership are two separate things. Anyone can create an accoun
 confirm the email address. The account becomes a membership when staff approve a request or
 issue a card.
 
+Who signs up ticks "I am at least 18 years old". Without the tick there is no account. The
+site saves the day in `adult_declared_on`, and the member's page in the admin shows it. The
+members who were there before, and those added by staff, have no declaration: the admin says
+so and nothing is closed to them. The site has no date of birth and computes no age.
+
+The box is in `apps/members/signup.py`. allauth builds every sign-up form on it, so it also
+holds for a social account, if a club adds one.
+
 ## From request to card
 
 1. The user chooses a product on the membership plans page and sends a request. The site
@@ -21,11 +29,40 @@ Staff can also issue, renew, suspend, reactivate or terminate a card from the us
 in the admin, with the permission to change users. A suspended or terminated card makes the
 member inactive, whatever the expiry date says.
 
+## When somebody leaves the club
+
+The site deletes the account and the data of a former member 12 months after the membership
+expired, if nobody renewed it. The number of months is in the site settings, under General.
+Nobody can undo it, so the home page of the admin says who and when at least 30 days before,
+also if the term passed long ago or the club just lowered the number. If the worker was off
+for more than two days, or the site comes back from an older copy, the days off do not count. A
+renewal stops it. The
+former member gets no email about it.
+
+These people are never deleted, even with an expired membership:
+
+- staff, superusers and whoever can enter the admin through a group;
+- the owner of a partner page;
+- whoever has a registration for an event that is not over, also as a passenger;
+- an account that never had a membership.
+
+What stays and what goes:
+
+| Data | What happens |
+|---|---|
+| Registrations with a price or a payment | They stay with the amounts and the payment IDs, without names, notes and contacts |
+| Approved membership requests | They stay with product and dates, without the person and the notes |
+| Other registrations and requests, comments and the replies to them, contributions, uploads, requests for help, notifications, devices | Deleted |
+| Portrait | Deleted, unless it is used elsewhere or staff put it in a collection |
+| Published articles and approved photos | They stay on the site, without the author |
+| Newsletter subscription | It stays: it is a choice of its own, and each email has a link to unsubscribe |
+| Backups | A copy made before keeps the data until it is deleted |
+
 ## The card
 
 - Only the owner can open the card page and download the PDF, QR code or barcode.
 - The QR code holds the name, the club, the card number and the expiry date. It never holds
-  the email address, phone, tax code, home address or date of birth.
+  the email address, phone, home address or place of birth.
 - The site builds these files in memory at each request.
 
 The PDF has the size of a credit card, front and back. The card page says everything that
@@ -64,7 +101,12 @@ Three choices in the member's privacy settings, all off by default:
 | Public profile | Anyone can open the profile page: visible name, city and province, bio, member since, active membership |
 | Real name | Active members see the full name in place of the display name |
 
-Email address, phone, tax code and home address appear in none of these pages.
+Email address, phone and home address appear in none of these pages.
+
+The site does not ask for a tax code, an identity document or a date of birth. For the
+passenger of an event it asks the name, a phone number, an email address and an emergency
+contact. Do not add a field for health data: the notes of a registration say to write only
+that there is a food intolerance, and to tell the details in person.
 
 Someone who is signed in without an active membership reads why the directory is closed. The
 rule is `ClubUser.can_see_directory`.
@@ -79,6 +121,3 @@ rule is `ClubUser.can_see_directory`.
   measures it, and draw inside `tag()` or `decoration()`. The tests fail when two texts
   overlap, a text is smaller than 6 points or a drawing has no tag.
 - What you add to the PDF goes on the card page too.
-
-Not complete: a product can give the right to vote, and the card shows it. The site has no
-online voting.

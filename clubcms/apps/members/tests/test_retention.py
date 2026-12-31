@@ -1,0 +1,436 @@
+"""The data of who left the club are deleted, but never before the admin shows it."""
+
+import re
+from datetime import date, timedelta
+
+import pytest
+from django.contrib.auth.models import Group, Permission
+from django.db import connection
+from django.db.migrations.loader import MigrationLoader
+from django.db.models import ProtectedError
+from django.test import Client
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.module_loading import import_string
+from wagtail.images import get_image_model
+from wagtail.log_actions import log
+from wagtail.models import Collection, ModelLogEntry, Page, Site
+
+from apps.core.schedules import JOBS
+from apps.events.models import EventRegistration
+from apps.factories import (
+    ClubUserFactory,
+    EventPageFactory,
+    EventRegistrationFactory,
+    ImageFactory,
+    ProductFactory,
+)
+from apps.members import retention
+from apps.members.models import ClubUser, MembershipRequest
+from apps.mutual_aid.models import AidRequest
+from apps.website.models import LastRun, PartnerPage, SiteSettings
+
+pytestmark = pytest.mark.django_db
+
+TODAY = timezone.localdate()
+TITLE = "Former members whose data will be deleted"
+
+
+def run():
+    return import_string(JOBS["delete-former-members"].func)()
+
+
+def ran(days):
+    """The daily job ran some days ago."""
+    LastRun.objects.update_or_create(
+        job="former-members", defaults={"at": timezone.now() - timedelta(days=days)}
+    )
+
+
+@pytest.fixture(autouse=True)
+def job_ran_yesterday():
+    ran(1)
+
+
+def former(expired=400, notice=0, **fields):
+    """Left the club some days ago, and the notice ends in ``notice`` days."""
+    return ClubUserFactory(
+        **{
+            "membership_expiry": TODAY - timedelta(days=expired),
+            "delete_on": TODAY + timedelta(days=notice),
+            **fields,
+        }
+    )
+
+
+def is_there(member):
+    return ClubUser.objects.filter(pk=member.pk).exists()
+
+
+@pytest.fixture
+def months():
+    def _months(number):
+        settings = SiteSettings.for_site(Site.objects.get(is_default_site=True))
+        settings.former_member_months = number
+        settings.full_clean(exclude=["site"])
+        settings.save()
+
+    return _months
+
+
+# ---------------------------------------------------------------------------
+# When
+# ---------------------------------------------------------------------------
+
+
+def test_the_job_first_says_the_day_and_deletes_only_then(monkeypatch):
+    """Also who left many years ago stays for the days of the notice."""
+    member = ClubUserFactory(membership_expiry=TODAY - timedelta(days=2000))
+
+    assert run() == {"planned": 1, "deleted": 0}
+    member.refresh_from_db()
+    assert member.delete_on == TODAY + timedelta(days=30)
+
+    for days, there in ((29, True), (30, False)):
+        day = TODAY + timedelta(days=days)
+        monkeypatch.setattr(retention.timezone, "localdate", lambda day=day: day)
+        run()
+        assert is_there(member) is there
+
+
+@pytest.mark.parametrize(
+    "expiry, months, day",
+    [
+        (date(2025, 1, 15), 12, date(2026, 1, 15)),
+        (date(2024, 2, 29), 12, date(2025, 2, 28)),
+        (date(2025, 8, 31), 6, date(2026, 2, 28)),
+        (date(2025, 12, 1), 1, date(2026, 1, 1)),
+    ],
+)
+def test_the_months_count_from_the_end_of_the_membership(expiry, months, day):
+    assert retention.add_months(expiry, months) == day
+
+
+def test_the_day_appears_a_month_before():
+    soon = ClubUserFactory(membership_expiry=TODAY - timedelta(days=340))
+    later = ClubUserFactory(membership_expiry=TODAY - timedelta(days=300))
+
+    run()
+
+    soon.refresh_from_db()
+    later.refresh_from_db()
+    assert soon.delete_on == max(
+        retention.add_months(soon.membership_expiry, 12), TODAY + timedelta(days=30)
+    )
+    assert later.delete_on is None
+
+
+def test_the_club_chooses_the_months(months):
+    member = ClubUserFactory(membership_expiry=TODAY - timedelta(days=100))
+    planned = former()
+
+    months(2)
+    run()
+    member.refresh_from_db()
+    assert member.delete_on == TODAY + timedelta(days=30)
+
+    # More months: who was about to disappear stays.
+    member = former()
+    months(24)
+    assert run() == {"planned": 0, "deleted": 0}
+    member.refresh_from_db()
+    assert member.delete_on is None
+    assert not is_there(planned)  # by the first run, with 2 months
+
+
+@pytest.mark.parametrize("number", [0, None])
+def test_the_months_cannot_be_zero(months, number):
+    with pytest.raises(Exception, match="former_member_months"):
+        months(number)
+
+
+@pytest.mark.parametrize("off, days", [(40, 30), (10, 8), (None, 27)])
+def test_the_days_while_the_site_is_off_do_not_count(off, days):
+    """Also after an old copy of the database is restored. None: no run is known."""
+    member = former(notice=-3)
+    LastRun.objects.all().delete()
+    if off:
+        ran(off)
+
+    for _twice in range(2):
+        assert run() == {"planned": 1, "deleted": 0}
+        member.refresh_from_db()
+        assert member.delete_on == TODAY + timedelta(days=days)
+
+
+# ---------------------------------------------------------------------------
+# Who never
+# ---------------------------------------------------------------------------
+
+
+def test_who_renews_stays():
+    member = former(expired=-10)
+
+    assert run() == {"planned": 0, "deleted": 0}
+
+    member.refresh_from_db()
+    assert member.delete_on is None
+
+
+def test_a_notice_of_an_earlier_time_does_not_count():
+    """Renewed, and expired again a year ago, while the worker was off."""
+    member = former(expired=400, notice=-800)
+
+    run()
+
+    member.refresh_from_db()
+    assert member.delete_on == TODAY + timedelta(days=30)
+
+
+def editor(member):
+    group = Group.objects.create(name="Newsroom")
+    group.permissions.add(Permission.objects.get(codename="access_admin"))
+    member.groups.add(group)
+
+
+def partner(member):
+    Page.objects.get(depth=2).add_child(
+        instance=PartnerPage(title="Garage", slug="garage", partner_owner=member)
+    )
+
+
+def booked(member):
+    EventRegistrationFactory(user=member)
+
+
+def rides_with_somebody(member):
+    EventRegistrationFactory(passenger_member=member)
+
+
+@pytest.mark.parametrize(
+    "role",
+    [
+        lambda member: ClubUser.objects.filter(pk=member.pk).update(is_staff=True),
+        lambda member: ClubUser.objects.filter(pk=member.pk).update(is_superuser=True),
+        editor,
+        partner,
+        booked,
+        rides_with_somebody,
+        lambda member: ClubUser.objects.filter(pk=member.pk).update(membership_expiry=None),
+    ],
+    ids=["staff", "superuser", "editor", "partner", "event", "passenger", "never a member"],
+)
+def test_who_still_has_a_role_is_never_deleted(role):
+    member = former()
+    role(member)
+
+    assert run() == {"planned": 0, "deleted": 0}
+
+    member.refresh_from_db()
+    assert member.delete_on is None
+
+
+# ---------------------------------------------------------------------------
+# What
+# ---------------------------------------------------------------------------
+
+PRIVATE = ("Ada", "Rossi", "ada@example.org", "Bea", "333 111", "peanuts")
+
+
+@pytest.fixture
+def past_event():
+    return EventPageFactory(start_date=timezone.now() - timedelta(days=500))
+
+
+def test_payments_stay_without_the_person(past_event):
+    member = former(first_name="Ada", last_name="Rossi", username="adarossi")
+    paid = EventRegistrationFactory(
+        event=past_event,
+        user=member,
+        status="confirmed",
+        payment_status="paid",
+        payment_provider="stripe",
+        payment_id="pi_123",
+        payment_amount=25,
+        payment_reference="REF-1",
+        guests=1,
+        guest_names="Bea",
+        notes="peanuts",
+        email="ada@example.org",
+        first_name="Ada",
+        last_name="Rossi",
+        has_passenger=True,
+        passenger_first_name="Bea",
+        passenger_phone="333 111",
+        passenger_emergency_contact="Ada 333 111",
+    )
+    free = EventRegistrationFactory(event=past_event, user=member)
+    log(paid, "wagtail.edit")
+
+    assert run() == {"planned": 0, "deleted": 1}
+
+    row = EventRegistration.objects.filter(pk=paid.pk).values().get()
+    assert (row["payment_id"], row["payment_amount"], row["payment_reference"]) == (
+        "pi_123", 25, "REF-1",
+    )  # fmt: skip
+    assert (row["payment_status"], row["guests"], row["has_passenger"]) == ("paid", 1, True)
+    assert row["user_id"] is None
+    for private in (*PRIVATE, "adarossi"):
+        assert private not in str(row)
+        assert private not in str(list(ModelLogEntry.objects.values()))
+    assert not EventRegistration.objects.filter(pk=free.pk).exists()
+    str(EventRegistration.objects.get(pk=paid.pk))
+
+
+def test_the_approved_requests_stay_without_the_person(admin_client):
+    """They say that somebody bought a membership, and when."""
+    member = former(username="adarossi")
+    approved, rejected = (
+        MembershipRequest.objects.create(
+            user=member, product=ProductFactory(), status=status, notes="I am Ada"
+        )
+        for status in ("approved", "rejected")
+    )
+
+    run()
+
+    kept = MembershipRequest.objects.get()
+    assert kept == approved
+    assert (kept.user, kept.notes, kept.product) == (None, "", approved.product)
+    assert "adarossi" not in str(kept)
+    # The admin still opens it.
+    for name, args in (("edit", [kept.pk]), ("index", [])):
+        url = reverse(f"membership_requests:{name}", args=args)
+        assert admin_client.get(url).status_code == 200
+
+
+def test_the_update_can_go_back():
+    former()
+    member = ClubUserFactory()
+    for user in (member, None):
+        MembershipRequest.objects.create(user=user, product=ProductFactory())
+    loader = MigrationLoader(connection)
+    migration = loader.get_migration("members", "0016_delete_former_members")
+    before = loader.project_state(migration.dependencies)
+    connection.check_constraints()
+
+    with connection.schema_editor() as editor:
+        migration.unapply(before.clone(), editor)
+    with connection.schema_editor() as editor:
+        migration.apply(before.clone(), editor)
+
+    assert MembershipRequest.objects.get().user == member
+    assert not ClubUser.objects.exclude(delete_on=None).exists()
+
+
+def test_what_the_member_wrote_elsewhere_goes_too(past_event):
+    member = former(first_name="Ada", last_name="Rossi")
+    friend = EventRegistrationFactory(
+        event=past_event,
+        has_passenger=True,
+        passenger_is_member=True,
+        passenger_member=member,
+        passenger_phone="333 111",
+    )
+    asked = AidRequest.objects.create(
+        helper=ClubUserFactory(),
+        requester_user=member,
+        requester_name="Ada Rossi",
+        requester_phone="333 111",
+    )
+    log(asked, "wagtail.edit")
+    log(member, "wagtail.edit")
+
+    run()
+
+    friend.refresh_from_db()
+    assert friend.user and friend.has_passenger
+    assert (friend.passenger_member, friend.passenger_phone) == (None, "")
+    assert not AidRequest.objects.exists()
+    assert [entry.label for entry in ModelLogEntry.objects.all()] == [""]
+
+
+def test_the_portrait_goes_unless_the_site_uses_it():
+    album = Collection.get_first_root_node().add_child(name="Album")
+    alone, shared, filed = ImageFactory(), ImageFactory(), ImageFactory(collection=album)
+    for photo in (alone, shared, filed):
+        former(photo=photo)
+    ClubUserFactory(photo=shared)
+
+    run()
+
+    assert set(get_image_model().objects.all()) == {shared, filed}
+
+
+def test_an_error_stops_only_one_deletion(monkeypatch, caplog):
+    first, second = former(email="ada@example.org"), former()
+    delete = ClubUser.delete
+
+    def fail_for_the_first(self, *args, **kwargs):
+        if self.pk == first.pk:
+            raise ProtectedError("ada@example.org is protected", set())
+        return delete(self, *args, **kwargs)
+
+    monkeypatch.setattr(ClubUser, "delete", fail_for_the_first)
+
+    assert run() == {"planned": 1, "deleted": 1}
+
+    assert is_there(first) and not is_there(second)
+    assert "ProtectedError" in caplog.text
+    assert "ada@example.org" not in caplog.text
+
+
+def test_the_log_has_no_personal_data(caplog):
+    former(username="adarossi", email="ada@example.org")
+
+    with caplog.at_level("INFO"):
+        run()
+
+    assert "adarossi" not in caplog.text and "ada@example.org" not in caplog.text
+    job = JOBS["delete-former-members"]
+    assert job.at and job.weekday is None
+
+
+# ---------------------------------------------------------------------------
+# The panel
+# ---------------------------------------------------------------------------
+
+
+def home_page(*permissions):
+    user = ClubUserFactory(is_staff=True)
+    user.user_permissions.set(
+        Permission.objects.filter(codename__in=["access_admin", *permissions])
+    )
+    client = Client()
+    client.force_login(user)
+    return client.get(reverse("wagtailadmin_home")).content.decode()
+
+
+def test_the_panel_says_who_and_when():
+    later = former(notice=20, first_name="Bea", last_name="Neri")
+    sooner = former(notice=5, first_name="Ada", last_name="Rossi")
+    ClubUserFactory(first_name="Carla", last_name="Verdi")
+
+    html = home_page("change_clubuser")
+
+    notice = html[html.index(TITLE) :].split("</ul>")[0]
+    lines = [
+        " ".join(re.sub(r"<[^>]+>", "", line).split())
+        for line in re.findall(r"<li>(.*?)</li>", notice, re.S)
+    ]
+    day = {
+        days: date_format(TODAY + timedelta(days=days), "DATE_FORMAT") for days in (5, 20)
+    }
+    assert lines == [f"{day[5]}: Ada Rossi", f"{day[20]}: Bea Neri"]
+    for member in (sooner, later):
+        assert reverse("clubusers:edit", args=[member.pk]) in notice
+
+
+def test_the_panel_is_only_for_who_manages_the_members():
+    assert TITLE not in home_page("change_clubuser")
+    former(first_name="Ada", last_name="Rossi")
+
+    assert TITLE in home_page("view_clubuser")
+    html = home_page("change_sitesettings")
+    assert TITLE not in html and "Ada Rossi" not in html

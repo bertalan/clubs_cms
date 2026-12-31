@@ -43,7 +43,7 @@ from apps.federation.models import (
     FederationInfoPage,
 )
 from apps.members.models import ClubUser, MembershipRequest, MembersAreaPage
-from apps.mutual_aid.models import AidRequest, FederatedHelper, MutualAidPage
+from apps.mutual_aid.models import AidRequest, MutualAidPage
 from apps.notifications.models import NotificationQueue
 from apps.notifications.services import pause_notifications
 from apps.website.models.pages import EventsAreaPage
@@ -468,7 +468,6 @@ class DemoLoader:
                     name=row["name"],
                     description=row["description"],
                     price=Decimal(str(row["price"])),
-                    grants_vote=bool(row["grants_vote"]),
                     grants_events=bool(row["grants_events"]),
                     grants_upload=bool(row["grants_upload"]),
                     grants_discount=bool(row["grants_discount"]),
@@ -1161,7 +1160,7 @@ class DemoLoader:
             data = dict(row)
             image_key = data.pop("image_key", "")
             # Convert dates
-            for df in ("birth_date", "membership_date", "membership_expiry"):
+            for df in ("membership_date", "membership_expiry"):
                 if data[df]:
                     data[df] = self._parse_date(data[df])
             # Convert booleans
@@ -1517,24 +1516,12 @@ class DemoLoader:
                     content=row["content"],
                 )
 
-        # Federated helpers
-        helpers = []
-        for row in self._rows("federated_helpers"):
+        # What the partners answer about roadside help
+        for row in self._rows("partner_aid_areas"):
             club = clubs.get(row["club_short_code"])
             if club:
-                helpers.append(FederatedHelper(
-                    source_club=club,
-                    external_id=row["external_id"],
-                    display_name=row["display_name"],
-                    city=row["city"],
-                    latitude=row["latitude"],
-                    longitude=row["longitude"],
-                    radius_km=row["radius_km"],
-                    notes=row["notes"],
-                ))
-        if helpers:
-            FederatedHelper.objects.bulk_create(helpers)
-        self.stdout.write(f"  Created {len(helpers)} federated helpers")
+                club.aid_areas.append({"area": row["area"], "members": row["members"]})
+                club.save(update_fields=["aid_areas"])
 
         # Enable federation on MutualAidPage
         aid_page = MutualAidPage.objects.live().first()

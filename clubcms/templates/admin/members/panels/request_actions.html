@@ -43,6 +43,7 @@
                         {{ user_email }}
                     </div>
                     
+                    {% if user_edit_url %}
                     {# Current membership status #}
                     <div style="padding: 0.75rem; background: var(--w-color-surface-container-low); border-radius: 6px; margin-bottom: 0.75rem;">
                         {% if user_has_card %}
@@ -73,6 +74,7 @@
                         <svg class="icon icon-user" aria-hidden="true" style="width: 1rem; height: 1rem;"><use href="#icon-user"></use></svg>
                         {% trans "View Member Profile" %}
                     </a>
+                    {% endif %}
                 </div>
                 
                 {# Product Info Card #}

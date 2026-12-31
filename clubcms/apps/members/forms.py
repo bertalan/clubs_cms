@@ -12,11 +12,19 @@ Provides forms for:
 from django import forms
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms_helpers import _apply_wcag_attrs
 from apps.core.mail import with_email_note
+from apps.members.signup import AdultDeclarationForm
 from apps.website import functions
+
+# The box is only a note on the account: nothing reads it when a newsletter leaves.
+NEWSLETTER_HELP = _(
+    "This box tells the club that you are interested, but it does not subscribe you. To "
+    "receive the newsletter, subscribe on the newsletter page and confirm your address."
+)
 
 FIELDS_OF_FUNCTIONS = {
     functions.NEWSLETTER: ["newsletter"],
@@ -66,13 +74,15 @@ try:
         )
         newsletter = forms.BooleanField(
             label=_("Subscribe to newsletter"),
-            help_text=with_email_note(_("Receive club news and updates by email.")),
+            help_text=NEWSLETTER_HELP,
             required=False,
         )
 
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             _drop_fields_of_functions_off(self)
+            # The declaration, which comes from AdultDeclarationForm, goes last.
+            self.fields["is_adult"] = self.fields.pop("is_adult")
             _apply_wcag_attrs(self)
 
         def save(self, request):
@@ -87,7 +97,7 @@ try:
 except ImportError:
     from django.contrib.auth.forms import UserCreationForm
 
-    class RegistrationForm(UserCreationForm):
+    class RegistrationForm(AdultDeclarationForm, UserCreationForm):
         """
         Fallback registration form using Django's UserCreationForm
         when allauth is not installed.
@@ -120,7 +130,7 @@ except ImportError:
         )
         newsletter = forms.BooleanField(
             label=_("Subscribe to newsletter"),
-            help_text=with_email_note(_("Receive club news and updates by email.")),
+            help_text=NEWSLETTER_HELP,
             required=False,
         )
 
@@ -148,6 +158,7 @@ except ImportError:
             user.last_name = self.cleaned_data["last_name"]
             user.display_name = self.cleaned_data.get("display_name", "")
             user.newsletter = self.cleaned_data.get("newsletter", False)
+            user.adult_declared_on = timezone.localdate()
             if commit:
                 user.save()
             return user
@@ -168,7 +179,6 @@ class ProfileForm(forms.ModelForm):
             "display_name",
             "phone",
             "mobile",
-            "birth_date",
             "birth_place",
             "bio",
             # Address fields
@@ -179,10 +189,6 @@ class ProfileForm(forms.ModelForm):
             "country",
         ]
         widgets = {
-            "birth_date": forms.DateInput(
-                attrs={"type": "date"},
-                format="%Y-%m-%d",
-            ),
             "bio": forms.Textarea(attrs={"rows": 4}),
             "province": forms.TextInput(attrs={"maxlength": 2}),
             "postal_code": forms.TextInput(attrs={"maxlength": 5}),
@@ -196,10 +202,6 @@ class ProfileForm(forms.ModelForm):
             ),
             "phone": _("Landline number with country prefix. Example: +39 02 1234567"),
             "mobile": _("Mobile number with country prefix. Example: +39 333 1234567"),
-            "birth_date": _(
-                "Your date of birth. Used for birthday greetings and age-restricted "
-                "events."
-            ),
             "birth_place": _("City or town where you were born."),
             "bio": _(
                 "A short description about yourself. Visible on your profile page."
@@ -244,9 +246,7 @@ class PrivacySettingsForm(forms.ModelForm):
             "show_real_name_to_members": _(
                 "When enabled, active members can see your real first and last name."
             ),
-            "newsletter": with_email_note(_(
-                "Receive our periodic newsletter with club news and upcoming events."
-            )),
+            "newsletter": NEWSLETTER_HELP,
         }
 
     def __init__(self, *args, **kwargs):

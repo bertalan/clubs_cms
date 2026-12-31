@@ -3903,9 +3903,6 @@ a:hover {
 .aid-card__distance {
   border-radius: var(--heritage-radius-sm, 2px);
 }
-.aid-card__source-badge {
-  border-radius: var(--heritage-radius-sm, 2px);
-}
 .aid-card__name {
   font-family: var(--font-heading, Georgia, serif);
 }

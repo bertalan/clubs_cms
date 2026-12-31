@@ -19,6 +19,12 @@ urlpatterns = [
         views.VerifyMemberView.as_view(),
         name="verify_member",
     ),
+    # Link of the email that asks to confirm a subscription
+    path(
+        "newsletter/confirm/<int:pk>/<str:token>/",
+        views.newsletter_confirm,
+        name="newsletter_confirm",
+    ),
     # Link of the newsletter emails
     path(
         "newsletter/unsubscribe/<int:pk>/<str:token>/",

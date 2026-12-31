@@ -152,6 +152,15 @@ class FederatedClub(models.Model):
             "federation API. Only event data is shared, never member data."
         ),
     )
+    share_our_helpers = models.BooleanField(
+        default=False,
+        verbose_name=_("Share where our members help"),
+        help_text=_(
+            "Lets this partner show the areas where our members offer help on the "
+            "road. It reads how many they are only when they are 3 or more, and "
+            "never a name or a contact."
+        ),
+    )
     auto_import = models.BooleanField(
         default=True,
         verbose_name=_("Publish imported events immediately"),
@@ -161,6 +170,10 @@ class FederatedClub(models.Model):
             "Events until someone approves them."
         ),
     )
+    # The last answer of the partner about its own helpers, without any person: see
+    # sync_aid_areas(). Empty when it gives none.
+    aid_areas = models.JSONField(default=list, blank=True, editable=False)
+    aid_url = models.URLField(max_length=500, blank=True, editable=False)
     last_sync = models.DateTimeField(
         null=True,
         blank=True,

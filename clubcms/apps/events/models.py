@@ -168,10 +168,7 @@ class EventRegistration(models.Model):
     notes = models.TextField(
         blank=True,
         verbose_name=_("Notes"),
-        help_text=_(
-            "Written by the registrant: allergies, dietary needs or other "
-            "requests for the organizers."
-        ),
+        help_text=_("Written by the registrant: requests for the organizers."),
     )
     payment_status = models.CharField(
         max_length=20,
@@ -274,17 +271,6 @@ class EventRegistration(models.Model):
         max_length=30,
         blank=True,
         verbose_name=_("Passenger phone"),
-    )
-    passenger_fiscal_code = models.CharField(
-        max_length=16,
-        blank=True,
-        verbose_name=_("Passenger fiscal code"),
-        help_text=_("Italian tax code, 16 characters. Example: VRDMRC85M01H501Z"),
-    )
-    passenger_birth_date = models.DateField(
-        null=True,
-        blank=True,
-        verbose_name=_("Passenger birth date"),
     )
     passenger_emergency_contact = models.CharField(
         max_length=255,

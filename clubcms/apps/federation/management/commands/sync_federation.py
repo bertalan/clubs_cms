@@ -17,6 +17,7 @@ from apps.federation.models import FederatedClub
 from apps.federation.sync.tasks import (
     cleanup_past_events,
     past_events,
+    sync_aid_areas,
     sync_all_clubs,
     sync_club_events,
     sync_interest_counts,
@@ -136,6 +137,7 @@ class Command(BaseCommand):
                     self.stderr.write(
                         self.style.ERROR(f"Failed to sync {club.short_code}: {exc}")
                     )
+                sync_aid_areas(club)
         else:
             # Sync all clubs
             clubs = FederatedClub.objects.filter(is_active=True, is_approved=True)

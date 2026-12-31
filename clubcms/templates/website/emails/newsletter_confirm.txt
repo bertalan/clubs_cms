@@ -1,0 +1,14 @@
+{% load i18n %}{% autoescape off %}{% blocktrans trimmed %}
+Somebody, we hope you, asked to receive the newsletter of {{ site_name }} at this address.
+{% endblocktrans %}
+
+{% if topics %}{% trans "Topics" %}: {{ topics }}
+{% trans "If you already receive our newsletter, these topics replace the ones that you have now." %}
+
+{% endif %}{% trans "To confirm, open this link and press the button on the page:" %}
+{{ confirm_url }}
+
+{% blocktrans trimmed %}
+If it was not you, do nothing and nothing changes. Without a confirmation we delete a new address after {{ days }} days.
+{% endblocktrans %}
+{% endautoescape %}

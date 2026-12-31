@@ -50,7 +50,6 @@ NOTIFICATION_TYPE_CHOICES = [
     # Mutual-aid
     ("aid_request", _("Aid request")),
     ("mutual_aid_request", _("Mutual aid request")),
-    ("mutual_aid_access_request", _("Mutual aid access request")),
     # Event registration
     ("event_registered", _("Event registration confirmed")),
     ("payment_instructions", _("Payment instructions")),
@@ -95,7 +94,6 @@ NOTIFICATION_PREFERENCE_MAP = {
     "partner_event_cancelled": "partner_events",
     "aid_request": "aid_requests",
     "mutual_aid_request": "aid_requests",
-    "mutual_aid_access_request": "aid_requests",
     "event_registered": "event_updates",
     "payment_instructions": "event_updates",
     "payment_confirmed": "event_updates",

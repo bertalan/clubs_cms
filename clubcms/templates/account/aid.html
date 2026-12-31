@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static wagtailcore_tags on_click_tags %}
+{% load demo_tags i18n static wagtailcore_tags on_click_tags %}
 
 {% block body_class %}page-aid{% endblock %}
 
@@ -11,6 +11,7 @@
     <h1>{% trans "Mutual Aid Availability" %}</h1>
 
     <p>{% trans "Set your availability for the mutual aid network. When enabled, other members in need can see you are available to help within your specified radius." %}</p>
+    <p>{% trans "People who are not members can write to you too, with the open form of the site. They choose an area and do not see your name or your contacts: you get their request by email and decide whether to answer." %}{% email_note as note %}{% if note %} {{ note }}{% endif %}</p>
 
     {% if form.errors %}
     <div class="alert alert-error" role="alert">

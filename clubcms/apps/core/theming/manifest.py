@@ -120,13 +120,14 @@ class Theme:
         """
         The values that the pages show now, to warn about them.
 
-        The old stylesheets take the colours of the club as they are, so what is
-        hard to read in the scheme is hard to read on the page.
+        The old stylesheets correct what is written with or on the colours of the club:
+        see ``ActiveTheme.scheme_css``. Only its two texts stay as they are.
         """
+        values = self.values(mode, scheme)
         if self.stack != "legacy":
-            return self.values(mode, scheme)
+            return values
         club = tokens.scheme_tokens(self.scheme, scheme)
-        return tokens.resolve(self.tokens[mode] | club)[0]
+        return values | {name: club[name] for name in ("text", "text-muted") if name in club}
 
 
 def load(folder: Path) -> Theme:

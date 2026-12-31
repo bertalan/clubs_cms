@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('website', '0046_encrypt_saved_keys'),
+        ('website', '0052_former_member_months'),
     ]
 
     operations = [

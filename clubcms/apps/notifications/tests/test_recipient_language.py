@@ -19,12 +19,11 @@ from apps.events.utils import promote_from_waitlist
 from apps.factories import (
     ClubUserFactory,
     ExternalEventFactory,
-    FederatedClubFactory,
     NewsletterFactory,
     NewsletterSubscriptionFactory,
 )
 from apps.federation.models import ExternalEventComment, FederationInfoPage
-from apps.mutual_aid.models import FederatedAidAccess, MutualAidPage
+from apps.mutual_aid.models import MutualAidPage
 from apps.notifications.models import NotificationQueue
 from apps.notifications.services import create_notification
 from apps.notifications.tasks import check_expiring_memberships
@@ -247,26 +246,6 @@ def test_aid_request(aid_page, client, active_member, add_translations):
 
     assert response.status_code == 302
     assert _text(helper)[1] == "Ada chiede aiuto: Foratura"
-
-
-def test_access_request_of_a_partner(aid_page, client, active_member, add_translations):
-    add_translations(
-        "it", {"New federation access request": "Nuova richiesta di accesso"}
-    )
-    admin = reader("it", is_staff=True)
-    access = FederatedAidAccess.objects.create(
-        source_club=FederatedClubFactory(),
-        external_user_id="1",
-        external_display_name="Ada",
-    )
-    client.force_login(active_member)
-    session = client.session
-    session["federated_access_id"] = str(access.pk)
-    session.save()
-
-    client.post(aid_page.url + aid_page.reverse_subpage("request_access"))
-
-    assert _text(admin)[0] == "Nuova richiesta di accesso"
 
 
 def test_news_without_introduction(home, add_translations):

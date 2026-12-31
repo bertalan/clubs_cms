@@ -101,7 +101,6 @@
     {% if all_helpers %}
         <div class="aid-grid" role="list">
             {% for h in all_helpers %}
-            {% if h.type == "local" %}
             <article class="aid-card aid-card--link" role="listitem">
                 <h3 class="aid-card__name">
                     <a href="{% routablepageurl page 'helper_detail' h.pk %}" class="aid-card__title-link">
@@ -136,47 +135,6 @@
                     {% endif %}
                 </div>
             </article>
-            {% else %}
-            <article class="aid-card aid-card--federated aid-card--link" role="listitem">
-                <div class="aid-card__source-badge">{{ h.source_club_name }}</div>
-                <h3 class="aid-card__name">
-                    {% if h.source_club_url %}
-                    <a href="{{ h.source_club_url }}" class="aid-card__title-link" target="_blank" rel="noopener noreferrer">
-                        {{ h.display_name }}
-                        <span class="sr-only"> — {{ h.source_club_name }}</span>
-                    </a>
-                    {% else %}
-                        {{ h.display_name }}
-                    {% endif %}
-                </h3>
-                <div class="aid-card__meta">
-                    <span class="aid-card__city" aria-label="{% trans 'Location' %}">
-                        <svg class="aid-card__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                        {{ h.city }}
-                    </span>
-                    <span class="aid-card__badge" aria-label="{% trans 'Coverage radius' %}">
-                        <svg class="aid-card__icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
-                        {{ h.radius_km }} km
-                    </span>
-                    {% if h.distance_km != None %}
-                        <span class="aid-card__distance" aria-label="{% trans 'Distance from you' %}">
-                            <svg class="aid-card__icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                            {% if h.distance_is_approximate %}≈ {% endif %}{{ h.distance_km }} km
-                        </span>
-                    {% endif %}
-                </div>
-                {% if h.notes %}
-                    <p class="aid-card__notes">{{ h.notes|truncatewords:30 }}</p>
-                {% endif %}
-                <div class="aid-card__actions">
-                    {% if h.source_club_url %}
-                    <a href="{{ h.source_club_url }}" class="btn btn-secondary btn--sm aid-card__action-link" target="_blank" rel="noopener noreferrer">
-                        {% trans "View on partner site" %}
-                    </a>
-                    {% endif %}
-                </div>
-            </article>
-            {% endif %}
             {% endfor %}
         </div>
 
@@ -209,6 +167,8 @@
             {% endif %}
         </div>
     {% endif %}
+
+    {% include "mutual_aid/includes/partner_areas.html" %}
 
     {# ── Emergency Contacts ─────────────────────────────────── #}
     {% if aid_page and aid_page.body %}

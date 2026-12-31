@@ -7,8 +7,10 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.module_loading import import_string
 from wagtail.models import Page
 
+from apps.core.schedules import JOBS
 from apps.factories import ClubUserFactory
 from apps.website.models import PartnerPage, VerificationLog
 
@@ -240,3 +242,18 @@ def test_log_does_not_store_the_second_factor(verify, member):
     assert "CARD-777" in rows
     assert "Torino" not in rows
     assert "555" not in rows
+
+
+def test_the_daily_job_deletes_the_checks_after_90_days(verify, member, owner):
+    verify()
+    verify(value="Torino")
+    old, kept = VerificationLog.objects.order_by("pk")
+    now = timezone.now()
+    for log, age in ((old, timedelta(days=90, minutes=1)), (kept, timedelta(days=89))):
+        VerificationLog.objects.filter(pk=log.pk).update(created_at=now - age)
+    job = JOBS["cleanup-card-checks"]
+
+    assert import_string(job.func)() == {"deleted": 1}
+
+    assert job.at and job.weekday is None
+    assert list(VerificationLog.objects.all()) == [kept]

@@ -46,6 +46,8 @@ from .settings import SiteSettings, PaymentSettings  # noqa: F401
 
 from .contact import ContactMessage  # noqa: F401
 
+from .jobs import LastRun  # noqa: F401
+
 from .newsletter import (  # noqa: F401
     NewsAnnouncement,
     NewsletterCategory,

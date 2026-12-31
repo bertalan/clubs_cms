@@ -234,6 +234,9 @@ class DeleteFormerView(ForSuperusers, WagtailAdminTemplateMixin, TemplateView):
             found = former.find(name)
         except former.NotThere:
             return redirect(INDEX)
+        except BackupError as error:
+            messages.error(request, error.problem.label)
+            return redirect(INDEX)
         has_good_copy = alerts.last_good_copy(BackupSettings.load()) is not None
         return self.render_to_response(
             self.get_context_data(former=found, has_good_copy=has_good_copy)

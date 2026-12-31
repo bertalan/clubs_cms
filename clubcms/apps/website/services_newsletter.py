@@ -1,7 +1,7 @@
 """
 Newsletter sending service.
 
-A newsletter goes to the active subscribers of its category, or to all of them. The
+A newsletter goes to the subscribers of its category who confirmed, or to all of them. The
 first run notes who they are in ``NewsletterDelivery``. Every run sends a batch and
 notes the outcome of each address; the periodic job goes on with the next batch.
 """
@@ -102,7 +102,7 @@ def _start(newsletter_id, sent_by_id, requested_at):
     if newsletter.status == "sending" and newsletter.deliveries.exists():
         return newsletter
 
-    subscriptions = NewsletterSubscription.objects.filter(is_active=True)
+    subscriptions = NewsletterSubscription.objects.receiving()
     if newsletter.category:
         subscriptions = subscriptions.filter(categories=newsletter.category)
     # Sent a second time, a newsletter goes only to those who did not get it.
@@ -185,7 +185,7 @@ def _deliver(delivery, email):
             pk=delivery.pk, status=expected
         ).update(status=outcome)
 
-    if not delivery.subscription.is_active:
+    if not delivery.subscription.receives:
         return "skipped" if note("skipped", expected="pending") else None
 
     with get_connection() as connection:

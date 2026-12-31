@@ -92,8 +92,7 @@
       fetch(url, { credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
         .then(function (data) {
-          renderMarkers(data.helpers || [], 'local');
-          renderMarkers(data.federated_helpers || [], 'federated');
+          renderMarkers(data.helpers || []);
 
           // Fit bounds if we have markers and no geo search
           if (!searchLat && !searchLng && markersGroup.getLayers().length > 0) {
@@ -105,8 +104,8 @@
         });
     }
 
-    function renderMarkers(helpers, type) {
-      var color = type === 'federated' ? '#f57c00' : '#1565c0';
+    function renderMarkers(helpers) {
+      var color = '#1565c0';
 
       helpers.forEach(function (h) {
         var lat = h.lat || h.latitude;
@@ -128,11 +127,8 @@
         if (h.distance_km != null) popup += ' &middot; <strong>' + h.distance_km + ' km</strong>';
         popup += '</div>';
         if (h.notes) popup += '<div class="aid-popup__notes">' + escapeHtml(h.notes).substring(0, 80) + '</div>';
-        if (type === 'federated' && h.source_club) {
-          popup += '<div class="aid-popup__badge">' + escapeHtml(h.source_club) + '</div>';
-        }
         popup += '<div class="aid-popup__actions">';
-        if (type === 'local' && h.id) {
+        if (h.id) {
           popup += '<a href="helper/' + h.id + '/" class="aid-popup__link">' + gettext('Details') + '</a>';
           popup += '<a href="helper/' + h.id + '/contact/" class="aid-popup__link aid-popup__link--primary">' + gettext('Request Help') + '</a>';
         }

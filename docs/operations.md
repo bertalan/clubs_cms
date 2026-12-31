@@ -115,6 +115,20 @@ Earlier versions did not run all the [periodic jobs](#background-worker). After 
    print(addresses.annotate(rows=Count('pk')).filter(rows__gt=1).count())"
    ```
 
+### Once, before the update that asks to confirm the newsletter addresses
+
+From this update on, only the [addresses with a confirmation](features/notifications.md#newsletter) receive the newsletter. Nobody has confirmed yet, so at first a newsletter reaches no one, and 30 days after the update the site deletes the addresses that are still not confirmed. The site does not write to these people. If the club wants to tell them, the last newsletter before the update is the way: ask them to subscribe again after it. This counts them:
+
+```bash
+python manage.py shell -c "
+from apps.website.models import NewsletterSubscription as Subscription
+print(Subscription.objects.filter(is_active=True).count())"
+```
+
+Going back to the earlier version brings no deleted address back, and loses the confirmations: a copy of the database has them.
+
+The same update deletes, from the first night, the card checks of the partners older than 90 days. It also starts to [delete the data of former members](features/membership.md#when-somebody-leaves-the-club). The first night only announces: read the list on the home page of the admin, because 30 days later the site deletes those people. To keep them longer, change the months in the site settings, under General.
+
 ### Once, after the update to Django 6.1.4
 
 A site that was already online needs these steps once, in this order. A new site does not.
@@ -154,8 +168,12 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Deletion of the push devices that are no longer valid or received nothing for 90 days | every day at 03:10 |
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
+| Deletion of the requests for roadside help older than 90 days | every day at 03:25 |
+| Deletion of the newsletter addresses that nobody confirmed in 30 days | every day at 03:25 |
+| Deletion of the card checks of the partners older than 90 days | every day at 03:35 |
+| [Deletion of the data of former members](features/membership.md#when-somebody-leaves-the-club), and the notice of the next ones | every day at 03:40 |
 | Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
-| Events and interest counts of partner clubs, if the exchange is on | every hour |
+| Events, interest counts and roadside help areas of partner clubs, if the exchange is on | every hour |
 | New load of the demo, only on a [demo site that reloads itself](#a-demo-that-reloads-itself) | every `DEMO_RESET_MINUTES` |
 | Deletion of partner events that began more than 90 days ago | every day at 03:30 |
 
@@ -167,7 +185,7 @@ The site never cancels a registration by itself. When a bank transfer is overdue
 
 A card or PayPal payment can arrive when the registration is already cancelled or deleted. The site keeps the payment, brings nothing back and sends staff a notice in the same way. The list of these payments opens from the notice and from the home page of the admin: refund the money on the site of the provider, then press I have refunded it, or No refund needed.
 
-The contact page tells visitors that their message is kept for 90 days, so the worker must run. A message stays longer in the backups made while it was on the site. The site has no search by email address across its data: to delete the messages of one person, search the address under Contact messages in the admin.
+The contact page and the open form of roadside help tell visitors that their message is kept for 90 days, so the worker must run. The worker also sends the requests for roadside help to the members: while it is stopped they stay Pending in the admin, under Mutual Aid. A message stays longer in the backups made while it was on the site. The site has no search by email address across its data: to delete the messages of one person, search the address under Contact messages in the admin, and the name under Mutual Aid.
 
 Superusers see the queue and the failed jobs in the admin, under Settings > Maintenance. Restart the worker after every update, because it keeps the old code in memory.
 

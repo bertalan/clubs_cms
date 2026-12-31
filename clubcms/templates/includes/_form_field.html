@@ -1,11 +1,12 @@
 {# Reusable form field partial — renders label, input, help button, and errors #}
 {# Handles both standard inputs and checkboxes with WCAG-compliant markup #}
+{# The ids of the help and of the errors are those that Django writes in aria-describedby #}
 {% load i18n %}
 
 <div class="form-group{% if field.errors %} form-group--error{% endif %}{% if field.field.widget.input_type == 'checkbox' %} form-check{% endif %}">
     {% if field.field.widget.input_type == "checkbox" %}
         {{ field }}
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="form-required" aria-hidden="true">*</span>{% endif %}</label>
         {% if field.help_text %}
         <button type="button" class="field-help-btn" aria-label="{% trans 'Help' %}: {{ field.label }}" data-help="{{ field.help_text }}">?</button>
         {% endif %}
@@ -21,10 +22,10 @@
         {{ field }}
     {% endif %}
     {% if field.help_text %}
-    <p class="form-help-text" id="help_{{ field.html_name }}">{{ field.help_text }}</p>
+    <p class="form-help-text" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>
     {% endif %}
     {% if field.errors %}
-    <ul class="form-errors" role="alert">
+    <ul class="form-errors" id="{{ field.auto_id }}_error" role="alert">
         {% for error in field.errors %}
         <li>{{ error }}</li>
         {% endfor %}

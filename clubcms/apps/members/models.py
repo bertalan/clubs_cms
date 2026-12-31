@@ -16,6 +16,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models, transaction
 from django.http import Http404
 from django.utils.decorators import method_decorator
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 from wagtail.admin.panels import FieldPanel
@@ -91,6 +92,18 @@ class ClubUser(AbstractUser):
         ),
     )
 
+    # Set only by the sign-up: no form can change it. Empty for the members who were there
+    # before the site asked, and for those added by staff.
+    adult_declared_on = models.DateField(
+        null=True, blank=True, editable=False,
+        verbose_name=_("Declaration of age"),
+        help_text=_(
+            "People declare it when they sign up on the site. Members who signed up "
+            "before the site asked, and those added by staff, have no declaration and "
+            "are not blocked."
+        ),
+    )
+
     # ---- Personal data ----
     phone = models.CharField(
         max_length=30, blank=True,
@@ -108,10 +121,6 @@ class ClubUser(AbstractUser):
             "contact number when the member asks for mutual aid."
         ),
     )
-    birth_date = models.DateField(
-        null=True, blank=True,
-        verbose_name=_("Date of birth"),
-    )
     birth_place = models.CharField(
         max_length=100, blank=True,
         verbose_name=_("Place of birth"),
@@ -124,27 +133,6 @@ class ClubUser(AbstractUser):
         related_name="+",
         verbose_name=_("Photo"),
         help_text=_("Shown next to the member's name in the member directory."),
-    )
-
-    # ---- Identity document ----
-    fiscal_code = models.CharField(max_length=16, blank=True,
-        verbose_name=_("Fiscal code"),
-        help_text=_("Italian tax code, 16 characters. Example: RSSMRA85M01H501Z"),
-    )
-    DOCUMENT_TYPES = [
-        ("id_card", _("ID card")),
-        ("license", _("Driving licence")),
-        ("passport", _("Passport")),
-    ]
-    document_type = models.CharField(
-        max_length=20, choices=DOCUMENT_TYPES, blank=True,
-        verbose_name=_("Document type"),
-    )
-    document_number = models.CharField(max_length=50, blank=True,
-        verbose_name=_("Document number"),
-    )
-    document_expiry = models.DateField(null=True, blank=True,
-        verbose_name=_("Document expiry date"),
     )
 
     # ---- Address ----
@@ -212,6 +200,16 @@ class ClubUser(AbstractUser):
         null=True,
         blank=True,
         verbose_name=_("Card status changed at"),
+    )
+    # Written only by apps/members/retention.py.
+    delete_on = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Data deleted on"),
+        help_text=_(
+            "The membership expired long ago: on this day the site deletes the "
+            "account and the data. To avoid it, renew the membership."
+        ),
     )
 
     # ---- Preferences ----
@@ -367,7 +365,7 @@ class ClubUser(AbstractUser):
         related_name="members",
         verbose_name=_("Products"),
         help_text=_(
-            "Products grant voting, uploads, event registration and discounts. "
+            "Products grant uploads, event registration and discounts. "
             "A member with no products has no restrictions and no discount."
         ),
     )
@@ -438,11 +436,12 @@ class ClubUser(AbstractUser):
             return None
         return (self.membership_expiry - timezone.localdate()).days
 
-    @property
-    def can_vote(self):
-        if not self.products.exists():
-            return True
-        return self.products.filter(grants_vote=True).exists()
+    def get_adult_declared_on_display(self):
+        if not self.adult_declared_on:
+            return _("No declaration")
+        return _("At least 18 years old, declared on %(day)s") % {
+            "day": date_format(self.adult_declared_on)
+        }
 
     @property
     def can_upload(self):
@@ -570,9 +569,11 @@ class MembershipRequest(models.Model):
         ("cancelled", _("Cancelled")),
     ]
 
+    # Empty in the approved requests of who was deleted: the accounts need the rest.
     user = models.ForeignKey(
         ClubUser,
         on_delete=models.CASCADE,
+        null=True,
         related_name="membership_requests",
         verbose_name=_("User"),
     )
@@ -625,7 +626,8 @@ class MembershipRequest(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.user.username} - {self.product.name} ({self.get_status_display()})"
+        name = self.user.username if self.user else _("Former member")
+        return f"{name} - {self.product.name} ({self.get_status_display()})"
 
     def _lock_if_pending(self):
         """

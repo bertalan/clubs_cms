@@ -114,6 +114,7 @@ class FederatedClubViewSet(SnippetViewSet):
                 FieldPanel("is_approved"),
                 FieldPanel("is_active"),
                 FieldPanel("share_our_events"),
+                FieldPanel("share_our_helpers"),
                 FieldPanel("auto_import"),
             ],
             heading=_("Status and exchange"),

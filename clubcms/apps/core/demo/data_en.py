@@ -177,9 +177,9 @@ DATA = {
     # PRODUCTS
     # ==================================================================
     "products": [
-        {"name": "Standard Membership", "slug": "standard-membership", "translation_key": "standard", "description": "Annual membership with voting rights and event participation.", "price": "50.00", "grants_vote": True, "grants_events": True, "grants_upload": True, "grants_discount": False, "discount_percent": 0, "sort_order": 1},
-        {"name": "Supporter Membership", "slug": "supporter-membership", "translation_key": "supporter", "description": "Supporter membership with event discounts and gallery access.", "price": "30.00", "grants_vote": False, "grants_events": True, "grants_upload": False, "grants_discount": True, "discount_percent": 10, "sort_order": 2},
-        {"name": "Premium Membership", "slug": "premium-membership", "translation_key": "premium", "description": "Premium membership with all privileges and 20% event discount.", "price": "100.00", "grants_vote": True, "grants_events": True, "grants_upload": True, "grants_discount": True, "discount_percent": 20, "sort_order": 3},
+        {"name": "Standard Membership", "slug": "standard-membership", "translation_key": "standard", "description": "Annual membership with event participation and gallery access.", "price": "50.00","grants_events": True, "grants_upload": True, "grants_discount": False, "discount_percent": 0, "sort_order": 1},
+        {"name": "Supporter Membership", "slug": "supporter-membership", "translation_key": "supporter", "description": "Supporter membership with event discounts and gallery access.", "price": "30.00","grants_events": True, "grants_upload": False, "grants_discount": True, "discount_percent": 10, "sort_order": 2},
+        {"name": "Premium Membership", "slug": "premium-membership", "translation_key": "premium", "description": "Premium membership with all privileges and 20% event discount.", "price": "100.00","grants_events": True, "grants_upload": True, "grants_discount": True, "discount_percent": 20, "sort_order": 3},
     ],
 
     # ==================================================================
@@ -195,8 +195,8 @@ DATA = {
     # FAQs
     # ==================================================================
     "faqs": [
-        {"question": "How can I join the Moto Club?", "answer": "<p>You can join by completing the online registration form on our website, or by visiting the club premises during opening hours (Wednesday and Friday 20:30\u201323:00, Saturday 15:00\u201318:00). A valid photo ID and payment of the membership fee are required.</p>", "category": "Membership", "sort_order": 1},
-        {"question": "How much does a membership card cost?", "answer": "<p>We offer three membership tiers:</p><ul><li><strong>Standard</strong>: \u20ac50/year \u2013 voting rights, events, gallery</li><li><strong>Supporter</strong>: \u20ac30/year \u2013 events, 10% discount</li><li><strong>Premium</strong>: \u20ac100/year \u2013 all privileges, 20% discount</li></ul>", "category": "Membership", "sort_order": 2},
+        {"question": "How can I join the Moto Club?", "answer": "<p>You can join by completing the online registration form on our website, or by visiting the club premises during opening hours (Wednesday and Friday 20:30\u201323:00, Saturday 15:00\u201318:00). You must be at least 18 years old and pay the membership fee.</p>", "category": "Membership", "sort_order": 1},
+        {"question": "How much does a membership card cost?", "answer": "<p>We offer three membership tiers:</p><ul><li><strong>Standard</strong>: \u20ac50/year \u2013 events, gallery</li><li><strong>Supporter</strong>: \u20ac30/year \u2013 events, 10% discount</li><li><strong>Premium</strong>: \u20ac100/year \u2013 all privileges, 20% discount</li></ul>", "category": "Membership", "sort_order": 2},
         {"question": "Can I participate in events without being a member?", "answer": "<p>Some events are open to non-members (e.g. Ride for Children). For most club events a valid membership card is required. Non-members may attend as guests for a maximum of 2 outings before registering.</p>", "category": "Events", "sort_order": 3},
         {"question": "How does mutual aid work?", "answer": "<p>The mutual aid system lets members request and offer assistance for breakdowns or roadside emergencies. Each member indicates their skills (mechanics, transport, logistics) and availability radius on their profile. When help is needed the system notifies available members nearby.</p>", "category": "Services", "sort_order": 4},
     ],
@@ -1141,8 +1141,7 @@ DATA = {
             "username": "demo_marco", "first_name": "Marco", "last_name": "Bianchi",
             "email": "marco.bianchi@example.com", "display_name": "Marco B.",
             "phone": "+39 333 111 2222", "mobile": "+39 333 111 2222",
-            "birth_date": "1985-03-15", "birth_place": "Bergamo",
-            "fiscal_code": "BNCMRC85C15A794X",
+            "birth_place": "Bergamo",
             "city": "Bergamo", "province": "BG", "postal_code": "24121",
             "address": "Via Roma 10", "card_number": "AQR-2024-001",
             "membership_date": "2019-01-15", "membership_expiry": "+330",
@@ -1157,14 +1156,13 @@ DATA = {
             "username": "demo_giulia", "first_name": "Giulia", "last_name": "Ferrara",
             "email": "giulia.ferrara@example.com", "display_name": "Giulia F.",
             "phone": "+39 333 222 3333", "mobile": "+39 333 222 3333",
-            "birth_date": "1990-07-22", "birth_place": "Milano",
-            "fiscal_code": "FRRGLI90L62F205Y",
+            "birth_place": "Milano",
             "city": "Seriate", "province": "BG", "postal_code": "24068",
             "address": "Via Nazionale 45", "card_number": "AQR-2024-002",
             "membership_date": "2021-03-01", "membership_expiry": "+210",
             "bio": "Nurse and rider. First-aid certified, always carry an emergency kit on the bike.",
             "aid_available": True, "aid_radius_km": 50,
-            "aid_location_city": "Seriate", "aid_coordinates": "45.6847,9.7267",
+            "aid_location_city": "Bergamo", "aid_coordinates": "45.6847,9.7267",
             "aid_notes": "First-aid skills. Also available weekdays after 18:00.",
             "show_in_directory": True, "public_profile": True, "newsletter": True,
             "image_key": "member_giulia",
@@ -1173,8 +1171,7 @@ DATA = {
             "username": "demo_alessandro", "first_name": "Alessandro", "last_name": "Rossi",
             "email": "alessandro.rossi@example.com", "display_name": "Alex R.",
             "phone": "+39 333 333 4444", "mobile": "+39 333 333 4444",
-            "birth_date": "1975-11-08", "birth_place": "Lecco",
-            "fiscal_code": "RSSLSN75S08E507Z",
+            "birth_place": "Lecco",
             "city": "Lecco", "province": "LC", "postal_code": "23900",
             "address": "Corso Matteotti 88", "card_number": "AQR-2024-003",
             "membership_date": "1987-03-15", "membership_expiry": "+290",
@@ -1189,8 +1186,7 @@ DATA = {
             "username": "demo_chiara", "first_name": "Chiara", "last_name": "Fontana",
             "email": "chiara.fontana@example.com", "display_name": "Chiara F.",
             "phone": "+39 333 444 5555", "mobile": "+39 333 444 5555",
-            "birth_date": "1988-05-30", "birth_place": "Brescia",
-            "fiscal_code": "FNTCHR88E70B157W",
+            "birth_place": "Brescia",
             "city": "Treviglio", "province": "BG", "postal_code": "24047",
             "address": "Via Cavour 12", "card_number": "AQR-2024-004",
             "membership_date": "2020-06-01", "membership_expiry": "+30",
@@ -1205,8 +1201,7 @@ DATA = {
             "username": "demo_roberto", "first_name": "Roberto", "last_name": "Colombo",
             "email": "roberto.colombo@example.com", "display_name": "Roberto C.",
             "phone": "+39 333 555 6666", "mobile": "+39 333 555 6666",
-            "birth_date": "1970-09-03", "birth_place": "Bergamo",
-            "fiscal_code": "CLMRRT70P03A794V",
+            "birth_place": "Bergamo",
             "city": "Bergamo", "province": "BG", "postal_code": "24122",
             "address": "Via Borgo Palazzo 22", "card_number": "AQR-2024-005",
             "membership_date": "2015-01-01", "membership_expiry": "+150",
@@ -1263,11 +1258,10 @@ DATA = {
         {"username": "demo_alessandro", "event_external_id": "mandello-open-day",      "content": "The Open Day is always a unique experience. Highly recommended."},
     ],
 
-    "federated_helpers": [
-        {"club_short_code": "MANDELLO", "external_id": "mandello-helper-01", "display_name": "Luca M.",    "city": "Mandello del Lario", "latitude": 45.9170, "longitude": 9.3170, "radius_km": 30, "notes": "Expert mechanic, available with equipped van."},
-        {"club_short_code": "MANDELLO", "external_id": "mandello-helper-02", "display_name": "Stefano B.", "city": "Lecco",              "latitude": 45.8530, "longitude": 9.3900, "radius_km": 40, "notes": "Motorcycle tow truck. Available weekends."},
-        {"club_short_code": "PISA",     "external_id": "pisa-helper-01",     "display_name": "Andrea P.",  "city": "Pontedera",           "latitude": 43.6631, "longitude": 10.6322, "radius_km": 35, "notes": "Mobile workshop, roadside repairs."},
-        {"club_short_code": "PISA",     "external_id": "pisa-helper-02",     "display_name": "Marco T.",   "city": "Pisa",                "latitude": 43.7228, "longitude": 10.4017, "radius_km": 25, "notes": "Motorcycle trailer transport. Available 24/7."},
+    "partner_aid_areas": [
+        {"club_short_code": "MANDELLO", "area": "Lecco", "members": 4},
+        {"club_short_code": "MANDELLO", "area": "", "members": None},
+        {"club_short_code": "PISA", "area": "Pisa", "members": 3},
     ],
 
     # ==================================================================

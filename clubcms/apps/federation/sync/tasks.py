@@ -11,6 +11,7 @@ import logging
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.cache import cache
@@ -20,7 +21,8 @@ from django.utils import timezone as dj_tz
 from apps.federation.api.security import build_signed_request
 from apps.federation.models import ExternalEvent, ExternalEventInterest, FederatedClub
 from apps.federation.utils import sanitize_html, web_address
-from apps.website.functions import FEDERATION, is_on
+from apps.mutual_aid.areas import MIN_MEMBERS, is_town
+from apps.website.functions import FEDERATION, MUTUAL_AID, is_on
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +36,9 @@ REVIEWED_FIELDS = (
     "image_url", "detail_url",
 )
 
+# The answer about roadside help is short: bytes, and areas.
+MAX_AID_ANSWER = 100_000
+MAX_AID_AREAS = 100
 
 
 def build_events_request(club, from_date):
@@ -62,6 +67,11 @@ def sync_all_clubs():
         except Exception as exc:
             results["failed"] += 1
             logger.error("Failed to sync %s: %s", club.short_code, exc)
+        try:
+            sync_aid_areas(club)
+        except Exception as exc:
+            # Only the kind of error: the text can repeat what the partner sent.
+            logger.error("Failed to sync the aid areas of %s: %s", club.short_code, type(exc).__name__)
 
     logger.info(
         "Federation sync complete: %d succeeded, %d failed",
@@ -193,6 +203,60 @@ def sync_club_events(club_id):
         updated_count,
         len(events),
     )
+
+
+def sync_aid_areas(club):
+    """
+    Read in which areas the members of a partner club can help on the road.
+
+    Without a good answer the areas saved before are deleted: nobody knows if they are
+    still true. A partner that does not share them, or that has an older version, refuses.
+    A club that we cannot ask, as the ones of the demo, stays as it is.
+    """
+    from apps.mutual_aid.models import MutualAidPage
+
+    if not club.has_outbound_credential:
+        return
+    club.aid_areas, club.aid_url = [], ""
+    pages = MutualAidPage.objects.live().filter(enable_federation=True)
+    if is_on(MUTUAL_AID) and pages.exists():
+        request = build_signed_request(
+            f"{club.base_url.rstrip('/')}/api/federation/aid-areas/",
+            club.outbound_key,
+            club.outbound_secret,
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT) as response:
+                answer = json.loads(response.read(MAX_AID_ANSWER))
+            club.aid_areas = _read_aid_areas(answer["areas"])
+            club.aid_url = _address_on_the_site_of(club, answer.get("url"))
+        except Exception as error:
+            logger.info("No aid areas from %s: %s", club.short_code, error)
+    club.save(update_fields=["aid_areas", "aid_url"])
+
+
+def _read_aid_areas(rows):
+    """
+    Only the name of the area and the number, whatever else a partner sends: an older or
+    changed site could still send its members, or a number that we must not show.
+    """
+    areas = []
+    for row in rows[:MAX_AID_AREAS]:
+        name = " ".join(row["area"].split())
+        members = row.get("members")
+        if name and not (len(name) <= 100 and is_town(name)):
+            continue
+        if type(members) is not int or members < MIN_MEMBERS:
+            members = None
+        areas.append({"area": name, "members": members})
+    return areas
+
+
+def _address_on_the_site_of(club, url):
+    """The button says that it opens the site of the partner: another site is not accepted."""
+    url = web_address(url)
+    same_site = urlsplit(url).netloc == urlsplit(club.base_url).netloc
+    return url if same_site and len(url) <= 500 else ""
 
 
 def sync_interest_counts():

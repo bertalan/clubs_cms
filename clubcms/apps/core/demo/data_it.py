@@ -179,9 +179,9 @@ DATA = {
     # PRODUCTS
     # ==================================================================
     "products": [
-        {"name": "Tessera Socio Ordinario",    "slug": "socio-ordinario",    "translation_key": "standard",  "description": "Tessera associativa annuale con diritto di voto e partecipazione eventi.",          "price": "50.00",  "grants_vote": True,  "grants_events": True,  "grants_upload": True,  "grants_discount": False, "discount_percent": 0,  "sort_order": 1},
-        {"name": "Tessera Socio Sostenitore",  "slug": "socio-sostenitore",  "translation_key": "supporter", "description": "Tessera sostenitore con sconto eventi e accesso gallery.",                         "price": "30.00",  "grants_vote": False, "grants_events": True,  "grants_upload": False, "grants_discount": True,  "discount_percent": 10, "sort_order": 2},
-        {"name": "Tessera Socio Premium",      "slug": "socio-premium",      "translation_key": "premium",   "description": "Tessera premium con tutti i privilegi e 20% sconto eventi.",                       "price": "100.00", "grants_vote": True,  "grants_events": True,  "grants_upload": True,  "grants_discount": True,  "discount_percent": 20, "sort_order": 3},
+        {"name": "Tessera Socio Ordinario",    "slug": "socio-ordinario",    "translation_key": "standard",  "description": "Tessera associativa annuale con partecipazione eventi e accesso gallery.",          "price": "50.00","grants_events": True,  "grants_upload": True,  "grants_discount": False, "discount_percent": 0,  "sort_order": 1},
+        {"name": "Tessera Socio Sostenitore",  "slug": "socio-sostenitore",  "translation_key": "supporter", "description": "Tessera sostenitore con sconto eventi e accesso gallery.",                         "price": "30.00","grants_events": True,  "grants_upload": False, "grants_discount": True,  "discount_percent": 10, "sort_order": 2},
+        {"name": "Tessera Socio Premium",      "slug": "socio-premium",      "translation_key": "premium",   "description": "Tessera premium con tutti i privilegi e 20% sconto eventi.",                       "price": "100.00","grants_events": True,  "grants_upload": True,  "grants_discount": True,  "discount_percent": 20, "sort_order": 3},
     ],
 
     # ==================================================================
@@ -197,8 +197,8 @@ DATA = {
     # FAQs
     # ==================================================================
     "faqs": [
-        {"question": "Come posso iscrivermi al Moto Club?", "answer": "<p>Puoi iscriverti compilando il modulo di registrazione online sul nostro sito, oppure presentandoti presso la sede sociale durante gli orari di apertura (Mercoledì e Venerdì 20:30\u201323:00, Sabato 15:00\u201318:00). È necessario un documento di identità valido e il pagamento della quota associativa.</p>", "category": "Iscrizione", "sort_order": 1},
-        {"question": "Quali sono i costi della tessera socio?", "answer": "<p>Offriamo tre tipologie di tessera:</p><ul><li><strong>Socio Ordinario</strong>: \u20ac50/anno \u2013 diritto di voto, eventi, upload gallery</li><li><strong>Socio Sostenitore</strong>: \u20ac30/anno \u2013 eventi, 10% sconto</li><li><strong>Socio Premium</strong>: \u20ac100/anno \u2013 tutti i privilegi, 20% sconto eventi</li></ul>", "category": "Iscrizione", "sort_order": 2},
+        {"question": "Come posso iscrivermi al Moto Club?", "answer": "<p>Puoi iscriverti compilando il modulo di registrazione online sul nostro sito, oppure presentandoti presso la sede sociale durante gli orari di apertura (Mercoledì e Venerdì 20:30\u201323:00, Sabato 15:00\u201318:00). Bisogna avere almeno 18 anni e pagare la quota associativa.</p>", "category": "Iscrizione", "sort_order": 1},
+        {"question": "Quali sono i costi della tessera socio?", "answer": "<p>Offriamo tre tipologie di tessera:</p><ul><li><strong>Socio Ordinario</strong>: \u20ac50/anno \u2013 eventi, upload gallery</li><li><strong>Socio Sostenitore</strong>: \u20ac30/anno \u2013 eventi, 10% sconto</li><li><strong>Socio Premium</strong>: \u20ac100/anno \u2013 tutti i privilegi, 20% sconto eventi</li></ul>", "category": "Iscrizione", "sort_order": 2},
         {"question": "Posso partecipare agli eventi senza essere socio?", "answer": "<p>Alcuni eventi sono aperti anche ai non soci (come il Ride for Children). Per la maggior parte degli eventi organizzati dal club è necessaria la tessera socio in corso di validità. I non soci possono partecipare come ospiti per un massimo di 2 uscite prima di dover effettuare l\u2019iscrizione.</p>", "category": "Eventi", "sort_order": 3},
         {"question": "Come funziona il mutuo soccorso?", "answer": "<p>Il sistema di mutuo soccorso permette ai soci di richiedere e offrire assistenza in caso di guasto o emergenza stradale. Ogni socio può indicare nel proprio profilo le competenze (meccanica, trasporto, logistica) e il raggio di disponibilità. In caso di necessità, il sistema notifica i soci disponibili nella zona.</p>", "category": "Servizi", "sort_order": 4},
     ],
@@ -1443,8 +1443,7 @@ DATA = {
             "username": "demo_marco", "first_name": "Marco", "last_name": "Bianchi",
             "email": "marco.bianchi@example.com", "display_name": "Marco B.",
             "phone": "+39 333 111 2222", "mobile": "+39 333 111 2222",
-            "birth_date": "1985-03-15", "birth_place": "Bergamo",
-            "fiscal_code": "BNCMRC85C15A794X",
+            "birth_place": "Bergamo",
             "city": "Bergamo", "province": "BG", "postal_code": "24121",
             "address": "Via Roma 10", "card_number": "AQR-2024-001",
             "membership_date": "2019-01-15", "membership_expiry": "+330",
@@ -1459,14 +1458,13 @@ DATA = {
             "username": "demo_giulia", "first_name": "Giulia", "last_name": "Ferrara",
             "email": "giulia.ferrara@example.com", "display_name": "Giulia F.",
             "phone": "+39 333 222 3333", "mobile": "+39 333 222 3333",
-            "birth_date": "1990-07-22", "birth_place": "Milano",
-            "fiscal_code": "FRRGLI90L62F205Y",
+            "birth_place": "Milano",
             "city": "Seriate", "province": "BG", "postal_code": "24068",
             "address": "Via Nazionale 45", "card_number": "AQR-2024-002",
             "membership_date": "2021-03-01", "membership_expiry": "+210",
             "bio": "Infermiera e motociclista. Certificata primo soccorso, porto sempre il kit emergenza in moto.",
             "aid_available": True, "aid_radius_km": 50,
-            "aid_location_city": "Seriate", "aid_coordinates": "45.6847,9.7267",
+            "aid_location_city": "Bergamo", "aid_coordinates": "45.6847,9.7267",
             "aid_notes": "Competenze primo soccorso. Disponibile anche in settimana dopo le 18.",
             "show_in_directory": True, "public_profile": True, "newsletter": True,
             "image_key": "member_giulia",
@@ -1475,8 +1473,7 @@ DATA = {
             "username": "demo_alessandro", "first_name": "Alessandro", "last_name": "Rossi",
             "email": "alessandro.rossi@example.com", "display_name": "Alex R.",
             "phone": "+39 333 333 4444", "mobile": "+39 333 333 4444",
-            "birth_date": "1975-11-08", "birth_place": "Lecco",
-            "fiscal_code": "RSSLSN75S08E507Z",
+            "birth_place": "Lecco",
             "city": "Lecco", "province": "LC", "postal_code": "23900",
             "address": "Corso Matteotti 88", "card_number": "AQR-2024-003",
             "membership_date": "1987-03-15", "membership_expiry": "+290",
@@ -1491,8 +1488,7 @@ DATA = {
             "username": "demo_chiara", "first_name": "Chiara", "last_name": "Fontana",
             "email": "chiara.fontana@example.com", "display_name": "Chiara F.",
             "phone": "+39 333 444 5555", "mobile": "+39 333 444 5555",
-            "birth_date": "1988-05-30", "birth_place": "Brescia",
-            "fiscal_code": "FNTCHR88E70B157W",
+            "birth_place": "Brescia",
             "city": "Treviglio", "province": "BG", "postal_code": "24047",
             "address": "Via Cavour 12", "card_number": "AQR-2024-004",
             "membership_date": "2020-06-01", "membership_expiry": "+30",
@@ -1507,8 +1503,7 @@ DATA = {
             "username": "demo_roberto", "first_name": "Roberto", "last_name": "Colombo",
             "email": "roberto.colombo@example.com", "display_name": "Roberto C.",
             "phone": "+39 333 555 6666", "mobile": "+39 333 555 6666",
-            "birth_date": "1970-09-03", "birth_place": "Bergamo",
-            "fiscal_code": "CLMRRT70P03A794V",
+            "birth_place": "Bergamo",
             "city": "Bergamo", "province": "BG", "postal_code": "24122",
             "address": "Via Borgo Palazzo 22", "card_number": "AQR-2024-005",
             "membership_date": "2015-01-01", "membership_expiry": "+150",
@@ -1565,11 +1560,10 @@ DATA = {
         {"username": "demo_alessandro", "event_external_id": "mandello-open-day",      "content": "L\u2019Open Day è sempre un\u2019esperienza unica. Consigliatissimo."},
     ],
 
-    "federated_helpers": [
-        {"club_short_code": "MANDELLO", "external_id": "mandello-helper-01", "display_name": "Luca M.",    "city": "Mandello del Lario", "latitude": 45.9170, "longitude": 9.3170, "radius_km": 30, "notes": "Meccanico esperto, disponibile con furgone attrezzato."},
-        {"club_short_code": "MANDELLO", "external_id": "mandello-helper-02", "display_name": "Stefano B.", "city": "Lecco",              "latitude": 45.8530, "longitude": 9.3900, "radius_km": 40, "notes": "Carro attrezzi per moto. Disponibile weekend."},
-        {"club_short_code": "PISA",     "external_id": "pisa-helper-01",     "display_name": "Andrea P.",  "city": "Pontedera",           "latitude": 43.6631, "longitude": 10.6322, "radius_km": 35, "notes": "Officina mobile, riparazioni su strada."},
-        {"club_short_code": "PISA",     "external_id": "pisa-helper-02",     "display_name": "Marco T.",   "city": "Pisa",                "latitude": 43.7228, "longitude": 10.4017, "radius_km": 25, "notes": "Trasporto moto con carrello. Disponibile 24/7."},
+    "partner_aid_areas": [
+        {"club_short_code": "MANDELLO", "area": "Lecco", "members": 4},
+        {"club_short_code": "MANDELLO", "area": "", "members": None},
+        {"club_short_code": "PISA", "area": "Pisa", "members": 3},
     ],
 
     # ==================================================================

@@ -482,9 +482,7 @@ def test_the_card_has_no_personal_data_beyond_name_number_and_dates(draw):
         "email": "ada.private@example.net",
         "phone": "+39 055 111999",
         "mobile": "+39 333 222888",
-        "birth_date": date(1980, 5, 17),
-        "fiscal_code": "RSSDAA80E57D612X",
-        "document_number": "AX1234567",
+        "birth_place": "Siena",
         "address": "Via Segreta 1",
         "city": "Firenze",
         "card_status": "suspended",
@@ -493,7 +491,7 @@ def test_the_card_has_no_personal_data_beyond_name_number_and_dates(draw):
     paper = draw("en", username="ada_secret", **private)
 
     everything = paper.words + paper.pdf.decode("latin-1")
-    for value in [*private.values(), "ada_secret", "1980"]:
+    for value in [*private.values(), "ada_secret"]:
         if value != "suspended":
             assert str(value) not in everything
 

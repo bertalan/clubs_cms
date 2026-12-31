@@ -275,7 +275,9 @@ def _delete_former(settings, store, here):
         copies.filter(place=here["place"], key_name=name).update(deleted_at=timezone.now())
     local = copies.filter(destination=Destination.LOCAL)
     if local.exists():
-        cleaning.delete_all(places.local_store().destination, mine)
+        store = places.local_store()
+        cleaning.check_apart(store, places.safety_store().destination)
+        cleaning.delete_all(store.destination, mine)
         local.update(deleted_at=timezone.now())
 
 

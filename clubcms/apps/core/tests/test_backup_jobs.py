@@ -1,24 +1,29 @@
 """The copies in the worker: when they start, what they remember and who is told."""
 
 import logging
+import os
 import shutil
 from datetime import datetime, timedelta
 
 import psycopg
 import pytest
 from django.db import connection
+from django.urls import reverse
 from django.utils import timezone
 from django_q.models import OrmQ, Schedule
 from wagtail.models import ModelLogEntry
 
 from apps.core import locks
-from apps.core.backups import alerts, engine, installation, jobs, places, recovery_key
+from apps.core.backups import (
+    alerts, cleaning, engine, installation, jobs, places, recovery_key,
+)
 from apps.core.backups.destinations import s3
 from apps.core.backups.models import BackupRun, BackupSettings, Destination
 from apps.core.backups.problems import BackupError, Problem
+from apps.core.backups.store import backups_folder
 from apps.core.schedules import JOBS
 from apps.core.tests.backup_fixtures import (  # noqa: F401
-    FILES, RECOVERY_KEY, out_of_reach, quick_dump, service, site,
+    FILES, RECOVERY_KEY, close, home, out_of_reach, quick_dump, service, site,
 )
 from apps.core.tests.fake_s3 import BUCKET, KEY_ID, REGION, SECRET
 from apps.core.tests.test_backup_restore import another_server
@@ -106,6 +111,10 @@ def test_a_job_delivered_twice_works_once():
 
 def test_nothing_starts_while_another_process_works():
     run = jobs.start()
+    half = "copies/20260101T000000Z-abcdef/database.dump"
+    places.local_store().put(half, [b"half"], 4)
+    work = backups_folder() / f"work-{installation.name()}-abc"
+    work.mkdir()
     options = connection.get_connection_params()
     names = ("host", "port", "user", "password", "dbname")
     with psycopg.connect(**{name: options[name] for name in names}, autocommit=True) as other:
@@ -113,6 +122,7 @@ def test_nothing_starts_while_another_process_works():
 
         assert jobs.run(run.pk) == "nothing to do"
         assert jobs.check() == "nothing to do"
+        assert half in places.local_store().sizes() and work.exists()  # of the other one
         BackupRun.objects.all().delete()
         with pytest.raises(jobs.AlreadyRunning):
             jobs.start()
@@ -375,6 +385,76 @@ def test_a_service_that_does_not_delete_is_only_a_warning(in_the_cloud, service,
     assert len(places.current_store(BackupSettings.load()).copies()) == 2
 
 
+@pytest.fixture()
+def two_copies(home):  # noqa: F811
+    """The first one has a photo that only it needs. With the next copy both may still stay."""
+    change(keep=5)
+    photo = home / "media/number.txt"
+    photo.write_text("one")
+    first = copy()
+    photo.write_text("two")
+    return first, copy()
+
+
+@pytest.mark.parametrize("closed", ["copies/{}", "copies", "files/{}"])
+def test_nothing_is_deleted_when_the_site_cannot_read_all_the_copies(close, home, two_copies, closed):  # noqa: F811
+    """The rotation cannot see which files a closed copy needs."""
+    first, second = two_copies
+    store = places.local_store()
+    folder = store.destination.folder / store.folder
+    before = {path for path in folder.rglob("*") if path.is_file()}
+    name = first.copy_id if closed.startswith("copies") else number_of(store, first)[:2]
+
+    close(folder / closed.format(name))
+    problem = None
+    try:
+        cleaning.delete_old(store, second.copy_id, 5)
+    except BackupError as error:
+        problem = error.problem
+    if os.geteuid() == 65534:
+        os.seteuid(0)
+    (folder / closed.format(name)).chmod(0o700)
+
+    assert before == {path for path in folder.rglob("*") if path.is_file()}
+    assert engine.check_copy(store, first.copy_id) == set()
+    assert problem == Problem.OWNER
+
+
+def test_the_page_says_why_the_old_copies_are_still_there(close, home, two_copies, client, admins):  # noqa: F811
+    first, _second = two_copies
+    store = places.local_store()
+
+    close(store.destination.folder / store.folder / "copies" / first.copy_id)
+    run = copy()
+
+    assert run.is_good and (run.problem, run.detail) == (Problem.OWNER, "EACCES")
+    first.refresh_from_db()
+    assert first.is_good
+    client.force_login(admins)
+    html = " ".join(client.get(reverse("backups")).content.decode().split())
+    assert f"The old copies could not be deleted. {Problem.OWNER.label}" in html
+
+
+def test_a_copy_moved_away_behind_a_link_keeps_its_files(home, two_copies):  # noqa: F811
+    """The list does not follow a link, so the rotation would not see that copy either."""
+    first, _second = two_copies
+    store = places.local_store()
+    folder = store.destination.folder / store.folder / "copies" / first.copy_id
+    folder.rename(home / "elsewhere")
+    folder.symlink_to(home / "elsewhere")
+
+    run = copy()
+
+    assert run.is_good and (run.problem, run.detail) == (Problem.OTHER, "a linked folder")
+    assert b"".join(store.get(store.file_name(number_of(store, first)))) == b"one"
+
+
+def number_of(store, run):
+    """The checksum of the file that is different in each copy."""
+    files = store.manifest(run.copy_id).files
+    return next(file.sha256 for file in files if file.path == "number.txt")
+
+
 def test_the_copies_of_an_earlier_key_go_when_there_are_enough_new_ones(in_the_cloud, service):  # noqa: F811
     change(keep=2)
     old = copy()
@@ -401,6 +481,23 @@ def test_the_copies_on_the_server_go_when_there_are_enough_in_the_cloud(service,
     assert places.local_store().copies() == [first.copy_id]
     copy()
     assert places.local_store().copies() == []
+
+
+def test_the_copies_before_a_restore_do_not_go_with_the_ones_of_the_server(service, request):  # noqa: F811
+    """Somebody linked the two folders: here the site cannot tell which copy is of which."""
+    copy()
+    site_folder = backups_folder() / "site"
+    (backups_folder() / "before-restore").symlink_to(site_folder)
+    engine.make_copy(places.safety_store())
+    before = places.local_store().copies()
+    assert len(before) == 2
+    request.getfixturevalue("in_the_cloud")
+    change(keep=1)
+
+    run = copy()
+
+    assert run.is_good and run.problem == Problem.OTHER
+    assert places.local_store().copies() == before
 
 
 def test_the_copies_in_the_cloud_stay_when_the_new_ones_are_on_the_server(in_the_cloud, service):  # noqa: F811

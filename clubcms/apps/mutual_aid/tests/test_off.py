@@ -23,9 +23,9 @@ def test_every_address_of_the_page_is_closed(client, home):
     helper = ClubUserFactory(aid_available=True)
     client.force_login(ClubUserFactory())
 
-    for path in ("", f"helper/{helper.pk}/", "request-access/", "api/helpers/"):
+    for path in ("", f"helper/{helper.pk}/", "api/helpers/", "ask/"):
         assert client.get(page.url + path).status_code == 404, path
-    for path in (f"helper/{helper.pk}/contact/", f"helper/{helper.pk}/unlock/"):
+    for path in (f"helper/{helper.pk}/contact/", "ask/"):
         assert client.post(page.url + path, {"message": "Help"}).status_code == 404, path
     assert not AidRequest.objects.exists()
 

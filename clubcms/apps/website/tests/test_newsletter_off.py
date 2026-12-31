@@ -2,6 +2,7 @@
 
 import time
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 import pytest
 from django.urls import reverse
@@ -15,9 +16,15 @@ from apps.factories import (
 )
 from apps.members.forms import PrivacySettingsForm, RegistrationForm
 from apps.website.blocks.content import NewsletterSignupBlock
-from apps.website.models import NewsletterPage, NewsletterSubscription, SentNewsletter
+from apps.website.models import (
+    LastRun,
+    NewsletterPage,
+    NewsletterSubscription,
+    SentNewsletter,
+)
 from apps.website.models.pages import NewsPage
 from apps.website.services_newsletter import send_newsletter, send_scheduled_newsletters
+from apps.website.services_subscription import delete_unconfirmed
 
 pytestmark = pytest.mark.django_db
 
@@ -65,6 +72,42 @@ def test_the_page_to_leave_has_no_link_to_the_closed_ones(client, page):
     assert "subscribe/" in html
     assert f'href="{page.url}subscribe/"' not in html
     assert f'href="{page.url}"' not in html
+
+
+def not_confirmed(days_left):
+    return NewsletterSubscriptionFactory(
+        is_active=False,
+        confirmed_at=None,
+        confirm_by=timezone.now() + timedelta(days=days_left),
+    )
+
+
+def test_nobody_can_confirm_an_address(client, page, switch):
+    subscription = not_confirmed(days_left=5)
+    link = urlsplit(subscription.get_confirmation_url()).path
+
+    assert client.get(link).status_code == 404
+    assert client.post(link).status_code == 404
+    subscription.refresh_from_db()
+    assert not subscription.is_active
+
+    switch(newsletter_enabled=True)
+
+    client.post(link)
+    subscription.refresh_from_db()
+    assert subscription.is_active
+
+
+def test_the_addresses_that_nobody_confirmed_are_deleted_all_the_same():
+    LastRun.objects.update_or_create(
+        job="newsletter-addresses", defaults={"at": timezone.now() - timedelta(days=1)}
+    )
+    not_confirmed(days_left=-3)
+    waiting, subscribed = not_confirmed(days_left=5), NewsletterSubscriptionFactory()
+
+    assert delete_unconfirmed() == {"deleted": 1}
+
+    assert set(NewsletterSubscription.objects.all()) == {waiting, subscribed}
 
 
 def test_the_sign_up_box_of_the_pages_is_not_there(page, switch):

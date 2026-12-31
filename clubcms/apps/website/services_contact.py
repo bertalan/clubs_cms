@@ -6,6 +6,7 @@ A message goes by email to the address in Site Settings. A copy stays in the adm
 """
 
 import logging
+from contextlib import contextmanager
 from datetime import timedelta
 
 from allauth.core.internal import ratelimit
@@ -21,18 +22,37 @@ from apps.website.models.settings import SiteSettings
 logger = logging.getLogger(__name__)
 
 # Messages sent from one address. Mistakes in the form do not count.
-RATE_LIMITS = {"contact_form": "5/h/ip"}
+RATE_LIMITS = {
+    "contact_form": "5/h/ip",
+    "aid_request": "5/h/ip",
+    # From everybody to the members of one area.
+    "aid_request_area": "10/h/key",
+}
 
-# The contact page tells it to the visitors.
+# The contact page tells it to the visitors, and so does the form of roadside help.
 KEEP_DAYS = 90
 
 
-def within_limit(request):
-    """Count one message of this visitor. Return False if there are too many."""
-    usage = ratelimit.consume(
-        request, app="website", action="contact_form", config=RATE_LIMITS
-    )
+def within_limit(request, action="contact_form", key=None):
+    """Count one message, of this visitor or for *key*. Return False if there are too many."""
+    usage = ratelimit.consume(request, app="website", action=action, key=key, config=RATE_LIMITS)
     return usage is not None
+
+
+@contextmanager
+def mail_errors_logged(what):
+    """If *what* is not sent, a line in the log without personal data, and no exception."""
+    try:
+        yield
+    except Exception as error:
+        # Neither the text of the error nor the traceback: a mail server can repeat
+        # the addresses and the message in its answer.
+        logger.error(
+            "%s was not sent: %s %s",
+            what,
+            type(error).__name__,
+            getattr(error, "smtp_code", ""),
+        )
 
 
 def get_recipient(request):
@@ -83,19 +103,11 @@ def _email_to_the_club(request, page, data):
         to=[recipient],
         reply_to=[data["email"]],
     )
-    try:
+    site_id = SiteSettings.for_request(request).site_id
+    with mail_errors_logged(f"A message from the contact form of site {site_id}"):
         email.send()
-    except Exception as error:
-        # Neither the text of the error nor the traceback: a mail server can repeat
-        # the addresses and the message in its answer.
-        logger.error(
-            "A message from the contact form of site %s was not sent: %s %s",
-            SiteSettings.for_request(request).site_id,
-            type(error).__name__,
-            getattr(error, "smtp_code", ""),
-        )
-        return False
-    return True
+        return True
+    return False
 
 
 def delete_old_messages():

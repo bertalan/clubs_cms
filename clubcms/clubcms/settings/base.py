@@ -261,6 +261,10 @@ try:
     ACCOUNT_FORMS = {
         "signup": "apps.members.forms.RegistrationForm",
     }
+    # Every way to sign up asks for the declaration of age. With a social account allauth
+    # would make the user without showing a form.
+    ACCOUNT_SIGNUP_FORM_CLASS = "apps.members.signup.AdultDeclarationForm"
+    SOCIALACCOUNT_AUTO_SIGNUP = False
     # Only those about two-step verification: see AccountAdapter.
     ACCOUNT_EMAIL_NOTIFICATIONS = True
 

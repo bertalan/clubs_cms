@@ -1,0 +1,14 @@
+{% load i18n wagtailadmin_tags %}
+{% if days %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% trans "Newsletter addresses without a confirmation" %}</strong></p>
+    <p>{% trans "These people subscribed before the site asked for a confirmation. They receive no newsletter, and the site deletes their addresses on these days:" %}</p>
+    <ul>
+        {% for item in days %}
+        <li>{{ item.day|date:"DATE_FORMAT" }}: {{ item.count }}</li>
+        {% endfor %}
+    </ul>
+    <p>{% trans "Who wants to stay must subscribe again on the newsletter page and confirm. The site does not write to them: tell your members in another way." %} <a href="{% url 'newslettersubscription:index' %}">{% trans "See the subscribers" %}</a></p>
+</div>
+{% endif %}

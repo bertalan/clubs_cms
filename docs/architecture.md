@@ -174,10 +174,10 @@ change together.
 | Stripe, PayPal | Event payments | If enabled in the payment settings |
 | Amazon S3 or a compatible service | [Backups](backups.md). It receives encrypted files, and sees their sizes and dates | If a superuser chooses it, off by default |
 | Browser push services | Push notifications | If the VAPID keys are set |
-| Partner clubs | Events and interest totals | If federation is enabled |
+| Partner clubs | Events, interest totals and areas of roadside help | If federation is enabled |
 | OpenStreetMap | Maps | After "Show the map" |
 | Nominatim | Address search | While somebody writes in an address search, or after its position button |
-| Cloudflare Turnstile, hCaptcha | Extra check on the contact form and the newsletter subscription. The service receives the IP address of whoever opens one of these pages | If chosen in the site settings, off by default |
+| Cloudflare Turnstile, hCaptcha | Extra check on the contact form, the open form of roadside help and the newsletter subscription. The service receives the IP address of whoever opens one of these pages | If chosen in the site settings, off by default |
 | OSV | Known vulnerabilities of the installed libraries. It receives their names and versions, and nothing about the site | Every week, on by default |
 | YouTube and other sites | Embedded videos and posts | After "Show the video" or "Show the content" |
 | Sites of partner clubs | Images of their events, logos | After "Show the images" |

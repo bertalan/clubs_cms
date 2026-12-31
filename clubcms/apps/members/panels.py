@@ -4,11 +4,24 @@ Custom Wagtail admin panels for members app.
 
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.functional import cached_property
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
-from wagtail.admin.panels import Panel
+from wagtail.admin.panels import FieldPanel, Panel
 
 from apps.members import two_step
+
+
+class DisplayPanel(FieldPanel):
+    """A field to read only, in the words of the ``get_<field>_display()`` of its model."""
+
+    def __init__(self, field_name, **kwargs):
+        super().__init__(field_name, **{**kwargs, "read_only": True})
+
+    class BoundPanel(FieldPanel.BoundPanel):
+        @cached_property
+        def value_from_instance(self):
+            return getattr(self.instance, f"get_{self.field_name}_display")()
 
 
 class CardActionsPanel(Panel):
@@ -96,14 +109,17 @@ class RequestActionsPanel(Panel):
                 
                 # User information
                 user = instance.user
-                context["user"] = user
-                context["user_edit_url"] = reverse("clubusers:edit", args=[user.pk])
-                context["user_full_name"] = user.get_full_name() or user.username
-                context["user_email"] = user.email
-                context["user_has_card"] = bool(user.card_number)
-                context["user_card_number"] = user.card_number
-                context["user_membership_expiry"] = user.membership_expiry
-                context["user_is_active_member"] = user.is_active_member
+                if user:
+                    context["user"] = user
+                    context["user_edit_url"] = reverse("clubusers:edit", args=[user.pk])
+                    context["user_full_name"] = user.get_full_name() or user.username
+                    context["user_email"] = user.email
+                    context["user_has_card"] = bool(user.card_number)
+                    context["user_card_number"] = user.card_number
+                    context["user_membership_expiry"] = user.membership_expiry
+                    context["user_is_active_member"] = user.is_active_member
+                else:
+                    context["user_full_name"] = _("Former member")
                 
                 # Product information (with locale handling)
                 product = instance.product
@@ -116,7 +132,7 @@ class RequestActionsPanel(Panel):
                 context["product_is_purchasable"] = product.is_purchasable
                 
                 # Check if user already has this product
-                user_has_product = user.products.filter(
+                user_has_product = bool(user) and user.products.filter(
                     translation_key=product.translation_key
                 ).exists()
                 context["user_has_product"] = user_has_product

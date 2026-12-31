@@ -1,6 +1,7 @@
 """Colours that are hard to read: the admin says it and never stops anybody."""
 
 import re
+from dataclasses import replace
 
 import pytest
 from django.test import Client
@@ -9,6 +10,7 @@ from django.utils.translation import override
 from wagtail.models import Site
 
 from apps.core.theming import readability, tokens
+from apps.core.theming.colour import contrast
 from apps.core.theming.contract import SAMPLE_SCHEMES
 from apps.core.theming.models import Theme
 from apps.core.theming.resolver import for_settings
@@ -68,12 +70,19 @@ def test_the_weak_texts_of_a_theme_are_those_known_to_its_manifest(db):
 
 
 def test_a_text_counts_once_with_its_lowest_contrast(db):
-    zen = Theme.objects.get(slug="zen").definition
+    velocity = Theme.objects.get(slug="velocity").definition
+    light = velocity.tokens["light"] | {"link-hover": "#999999"}
+    weak = replace(velocity, tokens={"light": light})
 
-    spots = readability.of_theme(zen)
+    (spot,) = readability.of_theme(weak)
 
-    assert names(spots).count("Links under the pointer") == 1
-    assert [spot.ratio for spot in spots if spot.name == "Links under the pointer"] == ["3.25"]
+    ratios = [
+        contrast("#999999", weak.values("light")[background])
+        for background in tokens.TEXT_ON["link-hover"]
+    ]
+    assert len(ratios) > 1
+    assert spot.name == "Links under the pointer"
+    assert float(spot.ratio) == pytest.approx(min(ratios), abs=0.01)
 
 
 def test_without_colours_of_the_club_there_is_nothing_to_say(site_settings):
@@ -89,13 +98,20 @@ def test_good_colours_give_no_warning(site_settings):
     [
         ({"text_primary": "#999999"}, "Text"),
         ({"text_muted": "#BBBBBB"}, "Secondary text"),
-        ({"primary": "#FDE68A"}, "Text on the main colour"),
         ({"surface": "#111111"}, "Text"),
     ],
 )
 def test_the_colours_are_judged_as_the_pages_show_them(site_settings, colours, name):
-    """The pages of today use them as they are, without the corrections of the tokens."""
+    """The pages use the two texts of the club as they are."""
     assert name in names(readability.of_club(with_colours(site_settings, **colours)))
+
+
+@pytest.mark.parametrize(
+    "colours", [{"primary": "#FDE68A"}, {"secondary": "#FFF3B0"}, {"accent": "#0A0A0A"}]
+)
+def test_no_warning_for_what_the_pages_correct(site_settings, colours):
+    """With these colours the stylesheets write in a tone that can be read."""
+    assert readability.of_club(with_colours(site_settings, **colours)) == []
 
 
 def test_a_contrast_under_the_minimum_is_never_rounded_up(site_settings):
@@ -120,6 +136,10 @@ def test_the_numbers_follow_the_language(site_settings):
 
 
 def test_the_card_lists_the_weak_texts_of_the_theme(admin, site_settings):
+    terra = Theme.objects.get(slug="terra")
+    terra.manifest["tokens"]["light"]["accent-text"] = "#F2C94C"
+    terra.save()
+
     card = re.search(r'<li [^>]*id="theme-terra".*?</div>\s*</li>', page_of(admin), re.S).group()
 
     assert WARNING in card

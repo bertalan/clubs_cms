@@ -41,9 +41,9 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("website", "0053_functions_start_off"),
-        ("federation", "0013_encrypt_partner_secrets"),
-        ("members", "0013_directory_help_text"),
-        ("mutual_aid", "0003_alter_aidprivacysettings_show_bio_on_aid_and_more"),
+        ("federation", "0014_aid_areas"),
+        ("members", "0016_delete_former_members"),
+        ("mutual_aid", "0005_emails_of_a_request"),
     ]
 
     operations = [

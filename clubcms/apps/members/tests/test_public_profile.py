@@ -136,6 +136,7 @@ def sign_up(client):
             "password2": PASSWORD,
             "first_name": "Grace",
             "last_name": "Bianchi",
+            "is_adult": "on",
             "profile_code": UNKNOWN_CODE,
         },
     )

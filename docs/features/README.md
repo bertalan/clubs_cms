@@ -33,10 +33,13 @@ While a function is off:
   button, stays there.
 - Its jobs send nothing, and the admin menu hides its section. Editors can still prepare its
   page and see the preview.
-- What it has saved stays, and works again when the club switches it on. To delete the data
-  of a function, do it in the admin before switching it off.
-- Who is subscribed to the newsletter can always leave it. The site still records an online
-  payment that a member had already started.
+- What it has saved stays, and works again when the club switches it on. Only the jobs that
+  delete old data go on: help requests, partner events, and newsletter addresses that nobody
+  confirmed. To delete the rest, do it in the admin before switching the function off.
+- Who is subscribed to the newsletter can always leave it, but nobody can confirm an address.
+  The site still records an online payment that a member had already started.
+- A partner club that asks where our members help on the road gets an error while roadside
+  assistance or the exchange is off, and the areas of the partners leave our site.
 
 The update that brought these switches left on what a site was using: the newsletter if it
 had subscribers or newsletters, roadside assistance if it had requests or members who offer
@@ -61,10 +64,10 @@ function is on. Anything new that belongs to one of them must ask it.
 "Staff" and "admin user" are separate. A new editor may need both: the `is_staff` flag for
 the staff pages on the site, and a Wagtail group for the admin.
 
-The products of a member add a second level. Each `Product` can give the right to vote, to
-upload photos, to register for events and to get a discount. A member without any product
-has no restriction and no discount. A member with products has a right when at least one of
-them gives it.
+The products of a member add a second level. Each `Product` can give the right to upload
+photos, to register for events and to get a discount. A member without any product has no
+restriction and no discount. A member with products has a right when at least one of them
+gives it.
 
 ## Names
 

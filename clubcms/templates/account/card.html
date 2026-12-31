@@ -192,13 +192,10 @@
                     {% if product.description %}
                     <p class="pricing-card__desc">{{ product.description }}</p>
                     {% endif %}
-                    {% if product.grants_events or product.grants_vote or product.grants_upload or product.grants_discount %}
+                    {% if product.grants_events or product.grants_upload or product.grants_discount %}
                     <ul class="pricing-card__features" aria-label="{% trans 'Plan features' %}">
                         {% if product.grants_events %}
                         <li>{% trans "Event registration" %}</li>
-                        {% endif %}
-                        {% if product.grants_vote %}
-                        <li>{% trans "Voting rights" %}</li>
                         {% endif %}
                         {% if product.grants_upload %}
                         <li>{% trans "Gallery upload" %}</li>

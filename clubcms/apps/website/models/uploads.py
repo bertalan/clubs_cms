@@ -30,12 +30,12 @@ POSITION_CONFIRM_DAYS = 90
 
 def other_uses(image, row):
     """
-    Where a public image appears, apart from the upload or page it came with.
+    Where a public image appears, apart from the upload, page or member it belongs to.
 
     From the reference index of Wagtail, which does not know images used only in
     the unpublished changes of a page.
     """
-    model = PhotoUpload if isinstance(row, PhotoUpload) else Page
+    model = Page if isinstance(row, Page) else type(row)
     references = (
         ReferenceIndex.get_references_to(image)
         .exclude(

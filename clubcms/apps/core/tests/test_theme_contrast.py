@@ -280,7 +280,9 @@ STATES_SAMPLE = """
     <button class="comments-section__delete-btn">Delete</button>
   </form>
   <article class="aid-card aid-card--federated">
-    <div class="aid-card__source-badge">Another club</div>
+    <h3 class="aid-card__name">Another club</h3>
+    <p class="aid-card__notes">3 members available in the Bergamo area</p>
+    <div class="aid-card__actions"><a href="/" class="btn btn-secondary btn--sm">Ask for help</a></div>
   </article>
   <div class="page-route-detail__info">
     <span class="page-route-detail__difficulty" data-level="easy">Easy</span>
