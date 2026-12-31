@@ -293,6 +293,29 @@ class SiteSettings(BaseSiteSetting):
         ),
     )
 
+    # -- Functions tab (see apps/website/functions.py) -----------------------
+    newsletter_enabled = models.BooleanField(
+        default=False, verbose_name=_("Newsletter"),
+        help_text=_(
+            "If on, visitors can subscribe and the club can send them "
+            "newsletters. Ask the club's own adviser before switching it on."
+        ),
+    )
+    mutual_aid_enabled = models.BooleanField(
+        default=False, verbose_name=_("Roadside assistance"),
+        help_text=_(
+            "If on, members can offer help on the road and ask for it. "
+            "Ask the club's own adviser before switching it on."
+        ),
+    )
+    federation_enabled = models.BooleanField(
+        default=False, verbose_name=_("Exchange with other clubs"),
+        help_text=_(
+            "If on, the site exchanges public events with the partner clubs. "
+            "Ask the club's own adviser before switching it on."
+        ),
+    )
+
     # -- SEO tab ------------------------------------------------------------
     seo_indexing = models.BooleanField(
         default=True, verbose_name=_("Allow search engine indexing"),
@@ -437,6 +460,25 @@ class SiteSettings(BaseSiteSetting):
             ),
         ],
         heading=_("General"),
+    )
+
+    functions_panels = ObjectList(
+        [
+            MultiFieldPanel(
+                [
+                    FieldPanel("newsletter_enabled"),
+                    FieldPanel("mutual_aid_enabled"),
+                    FieldPanel("federation_enabled"),
+                ],
+                heading=_("Functions"),
+                help_text=_(
+                    "A function that is off disappears from the site, and what "
+                    "it has saved stays. Online payments are switched on in the "
+                    "payment settings, for Stripe and for PayPal."
+                ),
+            ),
+        ],
+        heading=_("Functions"),
     )
 
     theme_panels = ObjectList(
@@ -623,6 +665,7 @@ class SiteSettings(BaseSiteSetting):
     edit_handler = TabbedInterface(
         [
             general_panels,
+            functions_panels,
             theme_panels,
             branding_panels,
             contact_panels,
@@ -701,7 +744,10 @@ class PaymentSettings(BaseSiteSetting):
     # -- Stripe test --------------------------------------------------------
     stripe_test_enabled = models.BooleanField(
         default=False, verbose_name=_("Stripe enabled (test)"),
-        help_text=_("If on, members can pay event fees by card through Stripe."),
+        help_text=_(
+            "If on, members can pay event fees by card through Stripe. "
+            "Ask the club's own adviser before switching it on."
+        ),
     )
     stripe_test_public_key = models.CharField(
         max_length=255, blank=True, verbose_name=_("Stripe public key (test)"),
@@ -733,7 +779,10 @@ class PaymentSettings(BaseSiteSetting):
     # -- PayPal test --------------------------------------------------------
     paypal_test_enabled = models.BooleanField(
         default=False, verbose_name=_("PayPal enabled (test)"),
-        help_text=_("If on, members can pay event fees with PayPal."),
+        help_text=_(
+            "If on, members can pay event fees with PayPal. "
+            "Ask the club's own adviser before switching it on."
+        ),
     )
     paypal_test_client_id = models.CharField(
         max_length=255, blank=True, verbose_name=_("PayPal client ID (test)"),
@@ -754,7 +803,10 @@ class PaymentSettings(BaseSiteSetting):
     # -- Stripe live --------------------------------------------------------
     stripe_live_enabled = models.BooleanField(
         default=False, verbose_name=_("Stripe enabled (live)"),
-        help_text=_("If on, members can pay event fees by card through Stripe."),
+        help_text=_(
+            "If on, members can pay event fees by card through Stripe. "
+            "Ask the club's own adviser before switching it on."
+        ),
     )
     stripe_live_public_key = models.CharField(
         max_length=255, blank=True, verbose_name=_("Stripe public key (live)"),
@@ -786,7 +838,10 @@ class PaymentSettings(BaseSiteSetting):
     # -- PayPal live --------------------------------------------------------
     paypal_live_enabled = models.BooleanField(
         default=False, verbose_name=_("PayPal enabled (live)"),
-        help_text=_("If on, members can pay event fees with PayPal."),
+        help_text=_(
+            "If on, members can pay event fees with PayPal. "
+            "Ask the club's own adviser before switching it on."
+        ),
     )
     paypal_live_client_id = models.CharField(
         max_length=255, blank=True, verbose_name=_("PayPal client ID (live)"),

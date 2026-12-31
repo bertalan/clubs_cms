@@ -85,6 +85,48 @@ def in_threads(db):
 
 
 # ---------------------------------------------------------------------------
+# The functions of the site
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def switch(db):
+    """Switch functions of the site on or off: ``switch(newsletter_enabled=True)``."""
+    from wagtail.models import Site
+
+    from apps.website.models import SiteSettings
+
+    def set_switches(**switches):
+        site = Site.objects.get(is_default_site=True)
+        SiteSettings.objects.update_or_create(site=site, defaults=switches)
+
+    return set_switches
+
+
+@pytest.fixture()
+def all_functions_on(switch):
+    """The site of a club that uses everything: on a new one they are off."""
+    from apps.website import functions
+
+    switch(**dict.fromkeys(functions.ALL, True))
+
+
+@pytest.fixture()
+def admin_menu_urls(admin_client):
+    """A function that returns the addresses in the menu of the admin."""
+    from django.urls import reverse
+    from wagtail.admin.menu import admin_menu
+
+    def read():
+        request = admin_client.get(reverse("wagtailadmin_home")).wsgi_request
+        items = admin_menu.menu_items_for_request(request)
+        menus = [item.menu for item in items if hasattr(item, "menu")]
+        return [item.url for menu in menus for item in menu.menu_items_for_request(request)]
+
+    return read
+
+
+# ---------------------------------------------------------------------------
 # User fixtures
 # ---------------------------------------------------------------------------
 
