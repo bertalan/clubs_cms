@@ -44,7 +44,7 @@
                                 <a href="{% routablepageurl page "detail" nl.pk %}">{{ nl.subject }}</a>
                             </h3>
                             <p class="newsletter-archive__item-meta">
-                                {{ nl.sent_at|date:"d M Y" }}
+                                {{ nl.sent_at|date:"DATE_FORMAT" }}
                                 {% if nl.category %}
                                     &middot; <span class="badge badge--subtle">{{ nl.category.name }}</span>
                                 {% endif %}

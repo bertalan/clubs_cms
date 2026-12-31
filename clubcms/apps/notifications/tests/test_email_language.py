@@ -52,7 +52,7 @@ def test_digest_is_in_the_language_of_the_member(
         send()
 
     (email,) = mailoutbox
-    subject = italian_text.format(date="29 Dicembre 2026")
+    subject = italian_text.format(date="29 dicembre 2026")
     assert email.subject == f"[Club CMS] {subject}"
     assert '<html lang="it">' in _html(email)
     assert "Riepilogo notifiche" in _html(email)

@@ -74,7 +74,7 @@
                         {% endif %}
                         {% if event.start_date %}
                         <span class="event-card__date" itemprop="startDate" content="{{ event.start_date|date:'c' }}">
-                            {{ event.start_date|date:"M j, Y" }}{% if event.end_date and event.end_date != event.start_date %} – {{ event.end_date|date:"M j, Y" }}{% endif %}
+                            {{ event.start_date|date:"DATE_FORMAT" }}{% if event.end_date and event.end_date|date:"Y-m-d" != event.start_date|date:"Y-m-d" %} – {{ event.end_date|date:"DATE_FORMAT" }}{% endif %}
                         </span>
                         {% endif %}
                     </div>

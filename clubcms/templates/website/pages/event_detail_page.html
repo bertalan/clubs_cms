@@ -55,17 +55,17 @@
                         <span class="page-event-detail__info-label" id="event-date-label">{% trans "Date" %}</span>
                         <div class="page-event-detail__info-value" aria-labelledby="event-date-label">
                             <time datetime="{{ page.original.start_date|date:'c' }}" itemprop="startDate">
-                                {{ page.original.start_date|date:"l j F Y" }}
-                                <br>{{ page.original.start_date|date:"H:i" }}
+                                {{ page.original.start_date|date:"WEEKDAY_DATE_FORMAT" }}
+                                <br>{{ page.original.start_date|date:"TIME_FORMAT" }}
                             </time>
                             {% if page.original.end_date %}
                             <br>
                             <span class="page-event-detail__info-separator">{% trans "to" %}</span>
                             <time datetime="{{ page.original.end_date|date:'c' }}" itemprop="endDate">
                                 {% if page.original.end_date|date:"Y-m-d" != page.original.start_date|date:"Y-m-d" %}
-                                    {{ page.original.end_date|date:"l j F Y" }},
+                                    {{ page.original.end_date|date:"WEEKDAY_DATE_FORMAT" }},
                                 {% endif %}
-                                {{ page.original.end_date|date:"H:i" }}
+                                {{ page.original.end_date|date:"TIME_FORMAT" }}
                             </time>
                             {% endif %}
                         </div>
@@ -96,7 +96,7 @@
                                 <br>
                                 <small class="page-event-detail__early-bird">
                                     {% trans "Early bird" %}: -{{ pricing.early_bird_discount_percent }}%
-                                    ({% trans "until" %} {{ page.original.early_bird_deadline|date:"j M Y, H:i" }})
+                                    ({% trans "until" %} {{ page.original.early_bird_deadline|date:"DATETIME_FORMAT" }})
                                 </small>
                             {% elif pricing.tier_discount_percent > 0 %}
                                 <br>
@@ -130,7 +130,7 @@
                                 {% if page.original.registration_deadline %}
                                     <br>
                                     <small class="page-event-detail__deadline">
-                                        {% trans "Deadline" %}: {{ page.original.registration_deadline|date:"j M Y, H:i" }}
+                                        {% trans "Deadline" %}: {{ page.original.registration_deadline|date:"DATETIME_FORMAT" }}
                                     </small>
                                 {% endif %}
                             {% else %}

@@ -49,7 +49,7 @@
                 <article class="press-release-card">
                     <div class="press-release-card__header">
                         <time datetime="{{ release.date|date:'c' }}" class="press-release-card__date">
-                            {{ release.date|date:"F j, Y" }}
+                            {{ release.date|date:"DATE_FORMAT" }}
                         </time>
                         <h3 class="press-release-card__title">{{ release.title }}</h3>
                     </div>

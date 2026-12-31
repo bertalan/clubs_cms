@@ -13,7 +13,7 @@
         <header class="page-newsletter__header">
             <h1 class="page-newsletter__title">{{ newsletter.subject }}</h1>
             <p class="page-newsletter__meta">
-                {{ newsletter.sent_at|date:"d M Y, H:i" }}
+                {{ newsletter.sent_at|date:"DATETIME_FORMAT" }}
                 {% if newsletter.category %}
                     &middot; {{ newsletter.category.name }}
                 {% endif %}

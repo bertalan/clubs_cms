@@ -170,7 +170,7 @@
                 <dt>{% trans "Event" %}</dt>
                 <dd>{{ event.title }}</dd>
                 <dt>{% trans "Date" %}</dt>
-                <dd>{{ event.original.start_date|date:"l d M Y, H:i" }}</dd>
+                <dd>{{ event.original.start_date|date:"WEEKDAY_DATE_FORMAT" }}, {{ event.original.start_date|date:"TIME_FORMAT" }}</dd>
                 {% if pricing.final_price > 0 %}
                 <dt>{% trans "Price per person" %}</dt>
                 <dd>&euro; <span id="review-per-person">{{ pricing.final_price|floatformat:2 }}</span></dd>

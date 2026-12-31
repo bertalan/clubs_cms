@@ -303,7 +303,10 @@ WAGTAIL_CONTENT_LANGUAGES = LANGUAGES = [
     ("es", "Español"),
 ]
 
-LOCALE_PATHS = [BASE_DIR / "locale"]
+# The first is the one that makemessages fills.
+LOCALE_PATHS = [BASE_DIR / "locale", BASE_DIR / "clubcms" / "formats" / "locale"]
+# How each language writes a date. See docs/i18n-seo.md.
+FORMAT_MODULE_PATH = "clubcms.formats"
 
 # --------------------------------------------------------------------------
 # Static files (CSS, JavaScript, Images)
