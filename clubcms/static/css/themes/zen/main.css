@@ -112,7 +112,7 @@ a:hover {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 1rem 2.5rem;
-  border: 3px solid var(--color-primary);
+  border: 3px solid var(--color-primary-ink);
   transition: all var(--zen-transition);
 }
 
@@ -139,7 +139,7 @@ a:hover {
 .btn-secondary {
   background: transparent;
   color: var(--color-primary-ink);
-  border: 3px solid var(--color-primary);
+  border: 3px solid var(--color-primary-ink);
 }
 
 .btn-secondary:hover {
@@ -4316,13 +4316,13 @@ a:hover {
 }
 
 .page-my-events__btn--outline {
-  border: 3px solid var(--color-primary);
+  border: 3px solid var(--color-primary-ink);
   color: var(--color-primary-ink);
 }
 
 .page-my-events__btn--outline:hover {
   background: var(--zen-pop-yellow);
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-ink);
   color: var(--color-primary-ink);
 }
 

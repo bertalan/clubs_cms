@@ -14,7 +14,7 @@ from apps.core.theming import registry, resolver
 from apps.core.theming.colour import TEXT_MINIMUM, UI_MINIMUM, contrast
 from apps.core.theming.contract import SAMPLE_SCHEMES
 
-from .css_page import Page, colours, over, parse, ratio, to_hex
+from .css_page import WHITE, Page, colours, over, parse, ratio, to_hex
 
 LEGACY = [
     theme.slug
@@ -641,6 +641,19 @@ LINKS = """
   <a href="#" class="btn btn-outline">Details</a>
 </main></body></html>
 """
+# Nothing but the border says that they are buttons.
+OUTLINED = """
+<html><body><main>
+  <a href="#" class="btn btn-outline">Details</a>
+  <a href="#" class="btn btn--outline">Details</a>
+  <a href="#" class="btn btn-secondary">Details</a>
+  <div class="pricing-card"><a href="#" class="btn btn-outline">Details</a></div>
+  <div class="page-requests__actions"><a href="#" class="btn btn--outline">Back</a></div>
+  <article class="page-my-events__card">
+    <button class="page-my-events__btn page-my-events__btn--outline">Remove</button>
+  </article>
+</main></body></html>
+"""
 FIELDS = ("primary", "secondary", "accent")
 PAPER = {
     "surface": "#FFFFFF",
@@ -744,6 +757,26 @@ def test_the_border_of_a_card_that_is_a_link_is_visible(slug, mode, state):
     assert faint_borders(Page(slug, mode, FIELDS_SAMPLE, state), CARDS) == ""
 
 
+@every_theme
+@every_mode
+@every_state
+def test_the_border_of_an_outline_button_is_visible(slug, mode, state):
+    page = Page(slug, mode, OUTLINED, state)
+
+    assert faint_borders(page, ".btn, .page-my-events__btn") == ""
+
+
+@every_mode
+def test_the_main_button_of_tricolore_is_not_white_on_white(mode):
+    """White is for the green of a hero, as in its example."""
+    page = Page("tricolore", mode, LINKS)
+    hero = Page("tricolore", mode, f"<html><body><main>{HERO_BUTTONS}</main></body></html>")
+
+    assert faint_borders(page, ".btn-primary, .btn--primary") == ""
+    for button in hero.soup.select(".btn-primary"):
+        assert hero.fills(button) == [WHITE]
+
+
 every_scheme = pytest.mark.parametrize("scheme", SAMPLE_SCHEMES.values(), ids=SAMPLE_SCHEMES)
 
 
@@ -767,7 +800,10 @@ def test_the_borders_and_the_focus_are_visible_with_the_club_colours(slug, schem
     fields = Page(slug, mode, FIELDS_SAMPLE, club=variables)
     focus = Page(slug, mode, CLUB_SAMPLE, "focus", club=variables)
 
+    outlined = Page(slug, mode, OUTLINED, club=variables)
+
     assert faint_borders(fields, f"{CONTROLS}, {CARDS}") == ""
+    assert faint_borders(outlined, ".btn, .page-my-events__btn") == ""
     assert faint_outlines(focus) == ""
 
 

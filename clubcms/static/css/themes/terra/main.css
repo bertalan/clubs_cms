@@ -127,7 +127,7 @@ a:hover {
 .btn-secondary {
   background: transparent;
   color: var(--color-primary-ink);
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--color-primary-ink);
 }
 
 .btn-secondary:hover {
@@ -3490,14 +3490,14 @@ a:hover {
 }
 
 .page-my-events__btn--outline {
-  border-color: var(--terra-border);
+  border-color: var(--color-border-control);
   color: var(--color-text-primary);
   border-radius: var(--terra-radius);
 }
 
 .page-my-events__btn--outline:hover {
   background: var(--terra-paper);
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-ink);
   color: var(--color-primary-ink);
 }
 

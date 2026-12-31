@@ -4973,7 +4973,7 @@ input[type="file"] {
 .btn--outline {
   background: transparent;
   color: var(--color-primary-ink);
-  border: 2px solid var(--color-primary, #1d4ed8);
+  border: 2px solid var(--color-primary-ink);
 }
 .btn-outline:hover,
 .btn--outline:hover {
@@ -5006,12 +5006,12 @@ input[type="file"] {
 .pricing-card .btn--outline {
   background: transparent;
   color: var(--color-text-primary, #111);
-  border: 2px solid var(--color-border, rgba(0,0,0,0.35));
+  border: 2px solid var(--color-border-control);
 }
 .pricing-card .btn-outline:hover,
 .pricing-card .btn--outline:hover {
   background: var(--color-surface-alt, #f5f5f5);
-  border-color: var(--color-primary, #1d4ed8);
+  border-color: var(--color-primary-ink);
   color: var(--color-primary-ink);
 }
 
@@ -6833,13 +6833,13 @@ main .page-payment .container {
 
 .page-my-events__btn--outline {
   background: transparent;
-  border-color: var(--color-border, rgba(0, 0, 0, 0.2));
+  border-color: var(--color-border-control);
   color: var(--color-text, #1f2937);
 }
 
 .page-my-events__btn--outline:hover {
   background: var(--color-surface-alt, #f9fafb);
-  border-color: var(--color-primary, #3b82f6);
+  border-color: var(--color-primary-ink);
   color: var(--color-primary-ink);
 }
 
@@ -6977,7 +6977,7 @@ main .page-payment .container {
 
 .dark-mode .page-my-events__btn--outline {
   color: var(--color-text-primary, #e5e7eb);
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--color-border-control);
 }
 
 .dark-mode .page-my-events__btn--outline:hover {

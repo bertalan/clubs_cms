@@ -4124,14 +4124,14 @@ a:hover {
 }
 
 .page-my-events__btn--outline {
-  border-color: var(--color-border);
+  border-color: var(--color-border-control);
   color: var(--color-text-muted);
   border-radius: var(--velocity-radius);
 }
 
 .page-my-events__btn--outline:hover {
   background: color-mix(in srgb, var(--color-accent) 10%, transparent);
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-ink);
   color: var(--color-text-primary);
 }
 
@@ -4495,11 +4495,11 @@ a:hover {
   box-shadow: var(--velocity-shadow);
 }
 .page-requests__actions .btn--outline {
-  border-color: var(--color-border);
+  border-color: var(--color-border-control);
   color: var(--color-text-muted);
 }
 .page-requests__actions .btn--outline:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-ink);
   color: var(--color-accent-ink);
   background: transparent;
 }

@@ -3818,7 +3818,7 @@ html.dark-mode {
 .pricing-card .btn-outline:hover,
 .pricing-card .btn--outline:hover {
   background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
-  border-color: var(--color-secondary, #E53E3E);
+  border-color: var(--color-secondary-ink);
   color: var(--color-accent-ink);
 }
 
@@ -5702,13 +5702,13 @@ html.dark-mode {
 }
 
 .page-my-events__btn--outline {
-  border-color: var(--clubs-border);
+  border-color: var(--color-border-control);
   color: var(--club-text, #E5E7EB); /* High contrast */
 }
 
 .page-my-events__btn--outline:hover {
   background: rgba(196, 30, 58, 0.1);
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-ink);
   color: var(--color-text-primary);
 }
 

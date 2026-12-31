@@ -212,15 +212,20 @@ a:hover {
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
 }
 
-.btn-primary,
-.btn--primary {
+/* On the green of a hero. Elsewhere it is green: white is not seen on a white page. */
+.block-hero-slider__content .btn-primary,
+.block-hero-banner__content .btn-primary,
+.block-hero-video__content .btn-primary:not(.on-click__button),
+.block-hero-countdown__content .btn-primary {
   background: #fff;
   color: var(--color-primary-on-white);
   border-color: #fff;
 }
 
-.btn-primary:hover,
-.btn--primary:hover {
+.block-hero-slider__content .btn-primary:hover,
+.block-hero-banner__content .btn-primary:hover,
+.block-hero-video__content .btn-primary:not(.on-click__button):hover,
+.block-hero-countdown__content .btn-primary:hover {
   background: var(--color-accent);
   color: var(--color-on-accent);
   border-color: var(--color-accent);
@@ -3958,14 +3963,14 @@ a:hover {
 }
 
 .page-my-events__btn--outline {
-  border-color: var(--color-border);
+  border-color: var(--color-border-control);
   border-radius: 0.375rem;
   color: var(--color-text-primary);
 }
 
 .page-my-events__btn--outline:hover {
   background: var(--color-surface-alt);
-  border-color: var(--tricolore-verde);
+  border-color: var(--color-primary-ink);
   color: var(--color-primary-ink);
 }
 
