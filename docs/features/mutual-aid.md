@@ -13,10 +13,15 @@ everybody.
 | Ask for help in an area, without knowing who can help | yes | yes | yes | yes |
 | See the list of helpers | no | yes | yes | yes |
 | See the map, a helper's contact details and the contact form | no | no | yes | yes |
-| Offer help | no | yes | yes | yes |
+| Offer help | no | saved, not listed | yes | yes |
 | Manage help requests | no | no | no | in the admin |
 
 The list shows the helper's visible name, city, radius and, if the helper allows it, notes.
+
+A helper is a member with a valid membership, or staff. Who leaves the club, or lets the
+membership expire, disappears from the list, from the map and from the numbers on the same
+day, and comes back with a valid membership. The rule is only in `helpers_today()`, in
+`apps/mutual_aid/areas.py`.
 
 ## What a helper shares
 

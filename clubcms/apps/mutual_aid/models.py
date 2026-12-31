@@ -27,7 +27,7 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
-from apps.mutual_aid.areas import describe
+from apps.mutual_aid.areas import describe, helpers_today
 from apps.website.functions import FEDERATION, MUTUAL_AID, FunctionPageMixin, is_on
 
 logger = logging.getLogger(__name__)
@@ -199,18 +199,13 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
                 self.get_url(request) + self.reverse_subpage("ask_for_help")
             )
 
-        User = get_user_model()
         # The map and its positions are for active members only.
         is_active_member = self._is_active_member(request.user)
         is_geo = self._has_geo_search(request)
         user_lat, user_lng, radius = self._parse_geo_params(request)
 
         # Base queryset
-        qs = (
-            User.objects.filter(aid_available=True, is_active=True)
-            .exclude(aid_location_city="")
-            .order_by("aid_location_city")
-        )
+        qs = helpers_today().exclude(aid_location_city="").order_by("aid_location_city")
 
         helpers_list = list(qs)
         privacy_of = {helper.pk: self._get_privacy(helper) for helper in helpers_list}
@@ -291,8 +286,7 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     @route(r"^helper/(?P<pk>\d+)/$", name="helper_detail")
     @method_decorator(login_required)
     def helper_detail_view(self, request, pk):
-        User = get_user_model()
-        helper = get_object_or_404(User, pk=pk, aid_available=True, is_active=True)
+        helper = get_object_or_404(helpers_today(), pk=pk)
         privacy = self._get_privacy(helper)
 
         context = {
@@ -320,7 +314,7 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
                 _("Access denied. Active membership is required.")
             )
 
-        helper = get_object_or_404(User, pk=pk, aid_available=True, is_active=True)
+        helper = get_object_or_404(helpers_today(), pk=pk)
 
         if request.method == "POST":
             form = AidRequestForm(request.POST)
@@ -456,8 +450,6 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     def helpers_api_view(self, request):
         from apps.mutual_aid.geo import haversine_km, parse_coordinates
 
-        User = get_user_model()
-
         if not self._is_active_member(request.user):
             return JsonResponse({"error": "Active membership required"}, status=403)
 
@@ -474,10 +466,7 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
 
         has_geo = user_lat is not None and user_lng is not None
 
-        helpers = User.objects.filter(
-            aid_available=True,
-            is_active=True,
-        ).exclude(aid_location_city="")
+        helpers = helpers_today().exclude(aid_location_city="")
 
         data = []
         for helper in helpers:
