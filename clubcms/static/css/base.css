@@ -2978,6 +2978,11 @@ input[type="file"] {
   margin-bottom: 0;
 }
 
+/* A certified email is often longer than the box on a phone. */
+.page-contact__contact-list a {
+  overflow-wrap: anywhere;
+}
+
 .page-about__cover,
 .page-contact__cover {
   margin-bottom: 3rem;
