@@ -211,4 +211,5 @@ bash clubcms/scripts/dev.sh test apps/ -q
 bash clubcms/scripts/ci.sh
 ```
 
-The second command runs every check of the project. GitHub Actions runs the same script.
+The second command runs every check of the project. GitHub Actions runs the same script,
+divided in parts that run at the same time.

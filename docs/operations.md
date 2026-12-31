@@ -487,9 +487,15 @@ Without options the script asks once, prints the answer and sends nothing. The e
 [`scripts/ci.sh`](../clubcms/scripts/ci.sh) runs the same checks on your computer and on GitHub Actions: deploy script syntax, Ruff, Django checks for development and production, missing migrations, translation files, links and commands in the documentation, known vulnerabilities of the packages (this one needs the network), and all the tests. GitHub Actions also runs them every Monday, because a vulnerability can come out on a day without commits. It uses the running development containers, or starts them and stops them at the end.
 
 ```bash
-bash scripts/ci.sh
+bash scripts/ci.sh                                     # everything, like the pre-push hook
+bash scripts/ci.sh checks                              # everything but the tests
+bash scripts/ci.sh tests 3/8                           # the third of eight groups of tests
 bash scripts/dev.sh test apps/events/ -q --tb=short    # one app
 ```
+
+GitHub Actions runs the checks and the eight groups at the same time, on nine machines. The job `checks` passes only if all of them pass: it is the one to require in the rules of the branch.
+
+A new test file falls into a group by itself, because [`suite_groups.py`](../clubcms/apps/suite_groups.py) divides what pytest finds. To change the number of groups, change the list in [`ci.yml`](../.github/workflows/ci.yml). If one file takes minutes, add it to `SLOW` in `suite_groups.py`: its tests then go to different groups.
 
 `dev.sh test` runs pytest in a temporary container with its own database. The site does not have to be running.
 

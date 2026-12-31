@@ -362,6 +362,30 @@ def test_ci_uses_the_running_site_and_does_not_stop_it(dev):
         )
 
 
+def test_ci_can_run_one_part(dev):
+    """GitHub runs the parts at the same time, the hook runs everything."""
+    result = dev("tests", "3/8", script="ci.sh", DEV_ENGINE="docker")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "CI OK" in result.stdout
+    in_web = [call for call in dev.calls() if "[exec]" in call]
+    assert in_web[-1].endswith("[pytest] [apps/] [-q] [-p] [no:cacheprovider] [--tb=short] [--group=3/8]")
+    assert not any("[ruff]" in call or "[manage.py]" in call for call in in_web)
+
+    result = dev("checks", script="ci.sh", DEV_ENGINE="docker")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert any("[ruff]" in call for call in dev.calls())
+    assert any("[pip-audit]" in call for call in dev.calls())
+    assert not any("[pytest]" in call for call in dev.calls())
+
+
+@pytest.mark.parametrize("args", [["test"], ["tests"], ["tests", ""], ["checks", "3/8"]])
+def test_ci_refuses_what_it_does_not_know(dev, args):
+    result = dev(*args, script="ci.sh", DEV_ENGINE="docker")
+    assert result.returncode == 1
+    assert "Usage" in result.stderr
+    assert dev.calls() == []
+
+
 def test_ci_starts_and_stops_a_site_that_is_not_running(dev):
     # Every command in the container fails, so the first check fails too.
     result = dev(script="ci.sh", DEV_ENGINE="docker", INNER="1", WEB_STOPPED="1")

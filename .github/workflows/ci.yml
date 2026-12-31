@@ -16,11 +16,37 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Every job runs a part of clubcms/scripts/ci.sh, which the pre-push hook runs whole.
 jobs:
-  checks:
+  code:
+    name: Code, translations, documentation and packages
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - name: Controlli CI (stesso script del pre-push)
-        run: bash clubcms/scripts/ci.sh
+      - run: bash clubcms/scripts/ci.sh checks
+
+  tests:
+    name: Tests, group ${{ matrix.group }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      # A failure in one group does not hide those of the others.
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v7
+      # The position and the total come from GitHub, not from the list above: with
+      # one group more or less, the groups still cover all the tests.
+      - run: bash clubcms/scripts/ci.sh tests "$((${{ strategy.job-index }} + 1))/${{ strategy.job-total }}"
+
+  # One name for the result of everything. Without always() it would be skipped
+  # after a failure, and GitHub counts a skipped check as passed.
+  checks:
+    needs: [code, tests]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.code.result }} ${{ needs.tests.result }}" = "success success"

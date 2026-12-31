@@ -1,12 +1,31 @@
 #!/usr/bin/env bash
-# ClubCMS — controlli CI. Stessi controlli in locale (make ci, hook pre-push)
-# e su GitHub Actions. Tutto gira nel container `web` di sviluppo, con Docker o
-# con Apple `container`: il motore lo sceglie scripts/dev.sh.
+# The checks of ClubCMS: the same ones here (make ci, pre-push hook) and on GitHub
+# Actions. They run in the development container `web`, with Docker or with Apple
+# `container`: scripts/dev.sh chooses the engine.
 #
-#   bash clubcms/scripts/ci.sh
+#   bash clubcms/scripts/ci.sh              everything
+#   bash clubcms/scripts/ci.sh checks       everything but the tests
+#   bash clubcms/scripts/ci.sh tests 3/8    the third of eight groups of tests
 #
-# Se lo stack non è attivo lo avvia (e lo ferma alla fine).
+# GitHub runs the parts at the same time, on different machines.
+# If the site is not running, the script starts it and stops it at the end.
 set -euo pipefail
+
+usage() {
+    echo "Usage: $(basename "$0") [checks | tests <number>/<total>]" >&2
+    exit 1
+}
+
+GROUP=()
+case "$#:${1:-}" in
+    0:) PART=all ;;
+    1:checks) PART=checks ;;
+    2:tests)
+        [[ -n "$2" ]] || usage
+        PART=tests GROUP=("--group=$2")
+        ;;
+    *) usage ;;
+esac
 
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 DEV=(bash "$APP_DIR/scripts/dev.sh")
@@ -38,6 +57,8 @@ if ! "${EXEC[@]}" true 2>/dev/null; then
     "${DEV[@]}" up
 fi
 "${EXEC[@]}" python --version
+
+if [[ "$PART" != tests ]]; then
 
 step 1 "Sintassi script di deploy"
 while IFS= read -r -d '' f; do
@@ -91,7 +112,13 @@ done < "$APP_DIR/vulnerability-exceptions.txt"
     --no-deps --disable-pip --progress-spinner off \
     ${IGNORED[@]+"${IGNORED[@]}"}
 
-step 8 "Test"
-"${EXEC[@]}" pytest apps/ -q -p no:cacheprovider --tb=short
+fi
+
+if [[ "$PART" != checks ]]; then
+
+step 8 "Test${GROUP:+ ($2)}"
+"${EXEC[@]}" pytest apps/ -q -p no:cacheprovider --tb=short ${GROUP[@]+"${GROUP[@]}"}
+
+fi
 
 printf '\nCI OK\n'
