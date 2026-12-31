@@ -304,7 +304,9 @@ DATA = {
                 "hero_title": "Moto Club Aquile Rosse",
                 "hero_subtitle": "Passion, adventure and brotherhood on two wheels since 1987",
                 "primary_cta_text": "Upcoming Events",
+                "primary_cta_link_id": "{page:events}",
                 "secondary_cta_text": "Become a Member",
+                "secondary_cta_link_id": "{page:membership}",
                 "body": [
                     _rt("<h2>Welcome to Moto Club Aquile Rosse</h2><p>Since 1987, we have turned a passion for two wheels into memorable rides, lasting friendships and initiatives that connect the road with a true club spirit.</p><p>With more than 250 active members across Lombardy, we organise rallies, scenic tours, track days and charity events for riders who want every season to feel alive.</p>"),
                     _stats([
@@ -677,6 +679,7 @@ DATA = {
                 "membership_description": "Join our community of over 250 motorcyclists. Access to all events, partner discounts, insurance and roadside assistance included.",
                 "membership_price": "Annual fee \u20ac80",
                 "membership_cta_text": "Join Now",
+                "membership_cta_url": "/membership/",
             },
         },
 

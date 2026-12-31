@@ -325,7 +325,9 @@ DATA = {
                 "hero_title": "Moto Club Aquile Rosse",
                 "hero_subtitle": "Passione, avventura e fratellanza su due ruote dal 1987",
                 "primary_cta_text": "Prossimi Eventi",
+                "primary_cta_link_id": "{page:eventi}",
                 "secondary_cta_text": "Diventa Socio",
+                "secondary_cta_link_id": "{page:diventa-socio}",
                 "body": [
                     _rt(
                         "<h2>Benvenuti nel Moto Club Aquile Rosse</h2>"
@@ -902,6 +904,7 @@ DATA = {
                 ),
                 "membership_price": "Quota annuale \u20ac80",
                 "membership_cta_text": "Iscriviti Ora",
+                "membership_cta_url": "/diventa-socio/",
             },
         },
 

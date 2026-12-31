@@ -3,6 +3,7 @@
 import re
 
 import pytest
+from bs4 import BeautifulSoup
 from django.core import mail
 from django.core.management import call_command
 from django.db import connection
@@ -89,6 +90,37 @@ def test_the_contact_form_of_the_demo_writes_to_nobody(load_demo):
     recipients = {*SiteSettings.objects.values_list("email", flat=True)}
     recipients |= {*Footer.objects.values_list("email", flat=True)}
     assert recipients == {"info@example.com"}
+
+
+BUTTONS = {
+    "/en/": {"Upcoming Events": "/en/events/", "Become a Member": "/en/membership/"},
+    "/it/": {"Prossimi Eventi": "/it/eventi/", "Diventa Socio": "/it/diventa-socio/"},
+    "/en/contact/": {"Join Now": "/en/membership/"},
+    "/it/contatti/": {"Iscriviti Ora": "/it/diventa-socio/"},
+}
+
+
+def test_the_buttons_of_the_first_photo_and_of_the_contacts(load_demo, client):
+    """A button without a page is not shown. The live demo loads its data again and again."""
+
+    def shown():
+        found = {}
+        for url in BUTTONS:
+            main = BeautifulSoup(client.get(url).content, "html.parser").main
+            links = main.select(".block-hero-banner__actions a, .page-contact__cta-btn")
+            found[url] = {link.get_text(strip=True): link["href"] for link in links}
+        return found
+
+    load_demo()
+    assert shown() == BUTTONS
+    assert {client.get(url).status_code for links in BUTTONS.values() for url in links.values()} == {200}
+
+    load_demo()
+    assert shown() == BUTTONS
+
+    for language in ("en", "it"):
+        call_command("load_demo", f"--lang={language}", "--apply")
+    assert shown() == BUTTONS
 
 
 def test_the_demo_shows_roadside_help_here_and_at_the_partners(load_demo):
