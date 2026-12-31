@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from django.db import models
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 # A daily job that runs later than this was off for a while.
@@ -29,7 +30,8 @@ class LastRun(models.Model):
         verbose_name_plural = _("Last runs")
 
     def __str__(self):
-        return f"{self.job}: {self.at:%Y-%m-%d %H:%M}"
+        when = date_format(timezone.localtime(self.at), "SHORT_DATETIME_FORMAT")
+        return f"{self.job}: {when}"
 
     @classmethod
     def note(cls, job):

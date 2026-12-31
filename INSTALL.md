@@ -130,7 +130,9 @@ Production needs Docker Compose: Apple `container` cannot read compose files.
    docker compose -f docker-compose.prod.yml ps
    ```
 
-5. Log in to `/admin/`, open Settings > Site Settings and enter name, theme and contacts. The [manual](clubcms/MANUAL.md) continues from here.
+5. Log in to `/admin/`. After the password the site asks for a second step, and the first time it opens the page to set it up: add an authenticator app or a passkey, and keep the ten recovery codes away from the phone. The admin stays closed until then. `STAFF_TWO_STEP` in `.env` decides who needs it and from which day: [docs/operations.md](docs/operations.md#two-step-verification).
+
+6. Open Settings > Site Settings and enter name, theme and contacts. The [manual](clubcms/MANUAL.md) continues from here.
 
 ## Production without Docker
 

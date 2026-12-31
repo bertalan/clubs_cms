@@ -66,10 +66,14 @@ SAMPLE = """
     <span class="page-federation__stat-number">12</span>
     <span class="page-federation__stat-label">Clubs</span>
   </div>
-  <div class="block-alert" data-type="info"><p>Bring <a href="#">your card</a>.</p></div>
-  <div class="block-alert" data-type="success"><p>Bring <a href="#">your card</a>.</p></div>
-  <div class="block-alert" data-type="warning"><p>Bring <a href="#">your card</a>.</p></div>
-  <div class="block-alert" data-type="danger"><p>Bring <a href="#">your card</a>.</p></div>
+  <div class="block-alert" data-type="info"><p>Bring <a href="#">your card</a>.</p>
+    <button type="button" class="block-alert__dismiss" aria-label="Close">×</button></div>
+  <div class="block-alert" data-type="success"><p>Bring <a href="#">your card</a>.</p>
+    <button type="button" class="block-alert__dismiss" aria-label="Close">×</button></div>
+  <div class="block-alert" data-type="warning"><p>Bring <a href="#">your card</a>.</p>
+    <button type="button" class="block-alert__dismiss" aria-label="Close">×</button></div>
+  <div class="block-alert" data-type="danger"><p>Bring <a href="#">your card</a>.</p>
+    <button type="button" class="block-alert__dismiss" aria-label="Close">×</button></div>
   <section class="block-section" data-bg="primary">
     <h2 class="block-section__title">Garage</h2><p>Every <a href="#">Tuesday</a>.</p>
   </section>

@@ -392,7 +392,7 @@ def position(paper, words):
 def test_the_front_says_who_until_when_which_club_and_number(draw):
     paper = draw("en")
 
-    expected = ["Ada Rossi", "Valid until", "Dec. 31, 2099", "Riders of Testville", "AQR-2024-001"]  # fmt: skip
+    expected = ["Ada Rossi", "Valid until", "31 Dec 2099", "Riders of Testville", "AQR-2024-001"]  # fmt: skip
     places = [position(paper, words) for words in expected]
     assert places == sorted(places)
     assert {paper.texts[place].page for place in places} == {1}
@@ -404,7 +404,7 @@ def test_the_name_and_the_validity_are_the_largest_texts(draw):
     paper = draw("en")
 
     sizes = {text.words: text.size for text in paper.texts}
-    name, expiry = sizes.pop("Ada Rossi"), sizes.pop("Dec. 31, 2099")
+    name, expiry = sizes.pop("Ada Rossi"), sizes.pop("31 Dec 2099")
     assert name >= expiry > max(sizes.values())
 
 
@@ -428,7 +428,7 @@ def test_nothing_is_said_twice(draw):
 @pytest.mark.parametrize(
     ("member", "said"),
     [
-        ({"membership_expiry": date(2020, 1, 1)}, ["Expired", "Valid until Jan. 1, 2020"]),
+        ({"membership_expiry": date(2020, 1, 1)}, ["Expired", "Valid until 1 Jan 2020"]),
         ({"membership_expiry": None}, ["Not valid", "The expiry date is missing"]),
         ({"card_status": "suspended"}, ["Suspended", "This card is not valid"]),
         ({"card_status": "terminated"}, ["Terminated", "This card is not valid"]),
@@ -777,9 +777,9 @@ def test_a_label_and_its_value_are_two_words_for_who_listens(draw, monkeypatch):
     draw("en", **LONG_NAME)
     said = "".join(spoken)
 
-    assert "Valid until Dec. 31, 2099" in said
+    assert "Valid until 31 Dec 2099" in said
     assert "Membership card no. AQR-2024-001" in said
-    assert "Member since Jan. 15, 2019" in said
+    assert "Member since 15 Jan 2019" in said
     assert " ".join(LONG_NAME.values()) in said
     assert "Via Borgo Palazzo 22 24121 Bergamo (BG) Italy" in said
 

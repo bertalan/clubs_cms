@@ -15,7 +15,7 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 
 from . import models
-from .automatic import DARK, LIGHT, automatic
+from .automatic import DARK, LIGHT, automatic, problem_of
 from .colour import (
     BLACK,
     UI_MINIMUM,
@@ -205,7 +205,8 @@ def for_settings(site_settings, trial="") -> ActiveTheme:
     if site_settings is None:
         return active
     scheme = site_settings.color_scheme
-    if site_settings.appearance != "auto":
+    wanted = site_settings.appearance == "auto"
+    if not (wanted and _follows_device(active.theme.legacy_css)):
         # The colours of a club are made for one version: that is the one to show.
         is_dark = scheme.is_dark_mode if scheme else site_settings.appearance == "dark"
         return _with_scheme(active, scheme, is_dark)
@@ -270,6 +271,15 @@ def _settings_of(request):
 def _stylesheet(slug):
     css = f"css/themes/{slug}/main.css"
     return css if finders.find(css) else ""
+
+
+@lru_cache(maxsize=8)
+def _follows_device(stylesheet):
+    """If not, the site is light for everybody: half a dark page is hard to read."""
+    problem = problem_of(stylesheet)
+    if problem:
+        logger.error("%s cannot follow the device: %s", stylesheet, problem)
+    return not problem
 
 
 @lru_cache(maxsize=1)

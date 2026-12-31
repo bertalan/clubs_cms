@@ -56,7 +56,7 @@ as well. No test can tell that a guess is wrong: read each one before you remove
 
 ### Dates
 
-Each language has its own order: "Dec. 9, 2026", "9 dicembre 2026", "9. Dezember 2026".
+Each language has its own order: "9 Dec 2026", "9 dicembre 2026", "9. Dezember 2026".
 In a template never write the order by hand (`date:"d/m/Y"`), use the name of a format:
 
 | Format | In Italian |
@@ -64,14 +64,21 @@ In a template never write the order by hand (`date:"d/m/Y"`), use the name of a 
 | `DATE_FORMAT` | 9 dicembre 2026 |
 | `WEEKDAY_DATE_FORMAT` | mercoledì 9 dicembre 2026 |
 | `DATETIME_FORMAT` | mercoledì 9 dicembre 2026 16:30 |
-| `SHORT_DATE_FORMAT`, `SHORT_DATETIME_FORMAT` | 09/12/2026, 09/12/2026 16:30 |
+| `SHORT_DATE_FORMAT`, `SHORT_DATETIME_FORMAT` | "9 dic 2026", "9 dic 2026, 16:30" |
 | `YEAR_MONTH_FORMAT`, `TIME_FORMAT` | dicembre 2026, 16:30 |
 
 In Python use `date_format(day, "DATE_FORMAT")`, and `timezone.localtime()` first for a
 moment. The formats are those of Django, except the few in
-[`clubcms/formats/`](../clubcms/clubcms/formats/__init__.py). A new language needs a file
-there with `WEEKDAY_DATE_FORMAT`, which Django does not have. `test_dates.py` checks both
-the languages and the templates.
+[`clubcms/formats/`](../clubcms/clubcms/formats/__init__.py). `test_dates.py` checks the
+languages, the templates and the texts in Python.
+
+A month is never a number: 04/03/2026 is 3 April for some readers and 4 March for others. The
+short dates follow the CLDR, with the day first in English too: 3 Apr 2026, 3 apr 2026,
+3. Apr. 2026, 3 avr. 2026, 3 abr 2026. In English every format has the month in three letters.
+
+A new language needs a file there with `WEEKDAY_DATE_FORMAT`, which Django does not have, and
+with the two short formats. If a short name of a month in Django is not the one of the CLDR,
+correct it in `formats/locale/`.
 
 ## Page content
 

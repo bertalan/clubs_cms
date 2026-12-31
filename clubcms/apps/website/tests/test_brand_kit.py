@@ -62,7 +62,7 @@ class TestPressReleaseModel(TestCase):
             body="Report content",
         )
         self.assertIn("Annual Report", str(pr))
-        self.assertIn("2026-01-15", str(pr))
+        self.assertIn("15 Jan 2026", str(pr))
 
     def test_ordering_newest_first(self):
         PressRelease.objects.create(

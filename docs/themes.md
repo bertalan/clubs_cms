@@ -124,8 +124,9 @@ In the site settings a club chooses the light version, the dark one or "Automati
 "Automatic" the phone or the computer of each visitor decides, without a script.
 
 A colour scheme is made for one version: its "Dark mode" says which one. With a scheme,
-"Light" and "Dark" follow it. With "Automatic" each scheme colours its own version, and a
-version without a scheme keeps the colours of the theme.
+"Light" and "Dark" follow it, and the settings say so after saving if they differ. With
+"Automatic" each scheme colours its own version, and a version without a scheme keeps the
+colours of the theme.
 
 In the old stylesheets a dark rule starts with `.dark-mode`, and a rule for the light version
 only with `html:not(.dark-mode)`. Write each rule once, and never write
@@ -134,6 +135,18 @@ only with `html:not(.dark-mode)`. Write each rule once, and never write
 does the same for the stylesheet of each theme. The code is in
 [`automatic.py`](../clubcms/apps/core/theming/automatic.py). `collectstatic` writes these
 files with the others.
+
+That code cannot rewrite every shape of a dark rule. Write `.dark-mode .card { }`, one
+selector for each rule or a list with commas, and keep `.dark-mode`:
+
+- out of a block with other rules inside: not `.dark-mode { .card { } }`
+- out of parentheses: not `:is(.dark-mode .card, .box)` but `.dark-mode .card, .box`. Only
+  `html:not(.dark-mode)`, at the start of the selector, is right
+- out of `@scope` and `@supports`, and never as an attribute: not `[class~="dark-mode"]`
+
+With another shape `python manage.py check` and `collectstatic` give the warning
+`core.W005` with the selector, and go on. A site with that theme works, but "Automatic" is
+then the light version for everybody. Correct the rule, run `collectstatic` and restart.
 
 The membership card, the emails and the installed app are the same for every visitor. With
 "Automatic" the card and the app use the colours of the light version.

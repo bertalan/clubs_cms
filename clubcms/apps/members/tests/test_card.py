@@ -307,7 +307,7 @@ def test_a_card_that_is_not_valid_says_it_before_the_date(
     text = said(opened(client, member, card_url).select_one(".membership-card"))
 
     assert "Expired" in text
-    assert text.index("Expired") < text.index("Jan. 1, 2020")
+    assert text.index("Expired") < text.index("1 Jan 2020")
 
 
 def test_every_value_of_the_card_has_a_label_that_people_see(
@@ -320,9 +320,9 @@ def test_every_value_of_the_card_has_a_label_that_people_see(
 
     pairs = {said(dt): said(dt.find_next_sibling("dd")) for dt in card.select("dl dt")}
     assert pairs == {
-        "Valid until": "Jan. 31, 2027",
+        "Valid until": "31 Jan 2027",
         "Card number": "2026-0001",
-        "Member since": "Jan. 15, 2019",
+        "Member since": "15 Jan 2019",
     }
     # A label that only some screen readers say, on tags that may not have one.
     assert not card.select("p[aria-label], span[aria-label], div[aria-label]")

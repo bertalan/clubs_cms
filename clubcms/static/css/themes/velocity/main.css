@@ -1423,12 +1423,7 @@ a:hover {
   border: none;
   font-size: 1.25rem;
   cursor: pointer;
-  opacity: 0.75;
   color: inherit;
-}
-
-.block-alert__dismiss:hover {
-  opacity: 1;
 }
 
 /* --------------------------------------------------------------------------

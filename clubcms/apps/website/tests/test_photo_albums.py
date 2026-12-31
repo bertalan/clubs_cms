@@ -5,6 +5,8 @@ from datetime import timedelta
 import pytest
 from django.contrib.messages import get_messages
 from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.translation import override
 from wagtail.models import Collection, Locale, Page, PageViewRestriction
 
 from apps.factories import ImageFactory, PhotoUploadFactory
@@ -115,9 +117,11 @@ def test_an_album_made_by_hand_is_used(albums, event, approve):
 def test_two_events_with_the_same_title_have_two_albums(albums, events, approve):
     first, second = _event(events, days=-365), _event(events)
 
-    assert approve(event=first) != approve(event=second)
+    with override("it"):  # of who approves, not of the gallery
+        assert approve(event=first) != approve(event=second)
 
-    day = timezone.localtime(second.start_date).date().isoformat()
+    with override("en"):
+        day = date_format(timezone.localtime(second.start_date))
     assert _names(albums) == ["Summer rally", f"Summer rally ({day})"]
 
 

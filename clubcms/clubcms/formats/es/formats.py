@@ -1,1 +1,3 @@
+SHORT_DATE_FORMAT = "j b Y"
+SHORT_DATETIME_FORMAT = "j b Y, H:i"
 WEEKDAY_DATE_FORMAT = r"l, j \d\e F \d\e Y"
