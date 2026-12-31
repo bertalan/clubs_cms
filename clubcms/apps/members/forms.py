@@ -19,6 +19,12 @@ from apps.core.forms_helpers import _apply_wcag_attrs
 from apps.core.mail import with_email_note
 from apps.members.signup import AdultDeclarationForm
 
+# The box is only a note on the account: nothing reads it when a newsletter leaves.
+NEWSLETTER_HELP = _(
+    "This box tells the club that you are interested, but it does not subscribe you. To "
+    "receive the newsletter, subscribe on the newsletter page and confirm your address."
+)
+
 
 # ---------------------------------------------------------------------------
 # 1. Registration Form
@@ -53,7 +59,7 @@ try:
         )
         newsletter = forms.BooleanField(
             label=_("Subscribe to newsletter"),
-            help_text=with_email_note(_("Receive club news and updates by email.")),
+            help_text=NEWSLETTER_HELP,
             required=False,
         )
 
@@ -108,7 +114,7 @@ except ImportError:
         )
         newsletter = forms.BooleanField(
             label=_("Subscribe to newsletter"),
-            help_text=with_email_note(_("Receive club news and updates by email.")),
+            help_text=NEWSLETTER_HELP,
             required=False,
         )
 
@@ -223,9 +229,7 @@ class PrivacySettingsForm(forms.ModelForm):
             "show_real_name_to_members": _(
                 "When enabled, active members can see your real first and last name."
             ),
-            "newsletter": with_email_note(_(
-                "Receive our periodic newsletter with club news and upcoming events."
-            )),
+            "newsletter": NEWSLETTER_HELP,
         }
 
     def __init__(self, *args, **kwargs):
