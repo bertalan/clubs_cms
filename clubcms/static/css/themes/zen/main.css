@@ -4484,11 +4484,6 @@ a:hover {
   letter-spacing: 0.08em;
   font-size: 0.6875rem;
 }
-.aid-card__source-badge {
-  border-radius: 0;
-  letter-spacing: 0.08em;
-  font-weight: 700;
-}
 .aid-card__name {
   font-weight: 800;
   letter-spacing: -0.01em;

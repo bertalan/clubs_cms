@@ -74,9 +74,13 @@ def helpers_by_area():
 
 def public_areas():
     """What everybody may know: ``[{"area": name, "members": number or None}]``."""
-    return cache.get_or_set(
-        f"mutual_aid_areas_{timezone.localdate()}", _coarse_areas, 60 * 60 * 24
-    )
+    key = f"mutual_aid_areas_{timezone.localdate()}"
+    areas = cache.get(key)
+    # An empty list hides nobody: the first helper of a club does not wait for tomorrow.
+    if not areas:
+        areas = _coarse_areas()
+        cache.set(key, areas, 60 * 60 * 24)
+    return areas
 
 
 def _coarse_areas():

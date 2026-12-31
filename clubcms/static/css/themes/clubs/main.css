@@ -5877,9 +5877,6 @@ html.dark-mode {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.aid-card__source-badge {
-  border-radius: var(--clubs-radius-sm, 0);
-}
 .aid-card__name {
   text-transform: uppercase;
   letter-spacing: 0.02em;

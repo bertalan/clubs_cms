@@ -4321,9 +4321,6 @@ a:hover {
 .aid-card__distance {
   border-radius: var(--velocity-radius-pill);
 }
-.aid-card__source-badge {
-  border-radius: var(--velocity-radius-pill);
-}
 .aid-search__results-summary {
   border-radius: var(--velocity-radius-sm);
 }

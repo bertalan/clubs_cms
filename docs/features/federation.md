@@ -8,6 +8,9 @@ environment. While it is off, the API has no address and no synchronisation runs
 
 - Events that are live and public.
 - For each event, how many people are interested, going or maybe going.
+- The areas where the members of a club can help on the road, and how many they are when they
+  are 3 or more. Below 3 the partner reads only that some member is available. The request for
+  help is made on the site of their club: see [mutual aid](mutual-aid.md).
 
 Names, email addresses, comments and any other data about a member stay on the member's own
 site. This is a [decision](../decisions/federation-no-personal-data.md), and any new API
@@ -27,6 +30,7 @@ and the old ones stop working. The database holds the secrets of both directions
 | Setting on the partner club | Effect |
 |---|---|
 | Share our events | The partner can read our events |
+| Share where our members help | The partner can read the areas where our members can help. Off by default |
 | Automatic import | Its events appear on our site as soon as they arrive. When it is off, staff approve each one |
 
 Staff can approve an imported event, withdraw the approval or hide it. The next
@@ -34,6 +38,10 @@ synchronisation updates the details of the event and keeps these decisions, with
 exception. When automatic import is off and the partner changes the name, description,
 venue, address, image or link, the event leaves the site and waits for a new approval.
 A new date or a cancellation appears at once.
+
+The areas of roadside help are read in the same synchronisation. If a partner does not give
+a good answer, its areas leave the site until the next one. A partner with an older version
+refuses the request, and nothing else happens.
 
 The worker synchronises every hour. To do it by hand:
 

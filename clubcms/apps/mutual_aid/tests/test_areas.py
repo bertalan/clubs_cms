@@ -87,6 +87,13 @@ def test_the_answer_changes_once_a_day(move_to_tomorrow):
     assert public_areas() == [{"area": "Bergamo", "members": None}]
 
 
+def test_the_first_helper_does_not_wait_for_tomorrow():
+    assert public_areas() == []
+    add_helpers(1)
+
+    assert public_areas() == [{"area": "Bergamo", "members": None}]
+
+
 def test_the_order_does_not_tell_which_area_is_small():
     add_helpers(1, "Lecco", LECCO)
     add_helpers(3, "Pisa", "43.7228,10.4017")

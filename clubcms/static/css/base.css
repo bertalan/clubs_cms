@@ -7092,18 +7092,6 @@ h4, .h4 {
 .aid-card--federated {
   border-left: 3px solid #f57c00;
 }
-.aid-card__source-badge {
-  display: inline-block;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #f57c00;
-  background: rgba(245,124,0,0.1);
-  padding: 0.125rem 0.5rem;
-  border-radius: 9999px;
-  margin-bottom: 0.5rem;
-}
 .aid-card__name {
   margin: 0 0 0.5rem 0;
   font-size: 1.1rem;
@@ -7233,10 +7221,6 @@ h4, .h4 {
   background: rgba(46,125,50,0.25);
   color: #81c784;
 }
-.dark-mode .aid-card__source-badge {
-  background: rgba(245,124,0,0.2);
-  color: #ffb74d;
-}
 .dark-mode .aid-card__icon {
   opacity: 0.7;
 }
@@ -7333,17 +7317,6 @@ h4, .h4 {
 .aid-popup__notes {
   font-size: 0.75rem;
   color: var(--color-text-muted, #888);
-  margin-bottom: 0.375rem;
-}
-.aid-popup__badge {
-  display: inline-block;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: #f57c00;
-  background: rgba(245,124,0,0.1);
-  padding: 0.0625rem 0.375rem;
-  border-radius: 9999px;
   margin-bottom: 0.375rem;
 }
 .aid-popup__actions {
