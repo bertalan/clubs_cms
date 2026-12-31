@@ -17,42 +17,46 @@
         {% if registrations %}
         <div class="page-registrations__content">
             <div class="table-responsive">
-                <table class="page-registrations__table data-table">
-                    <thead>
-                        <tr>
-                            <th scope="col">{% trans "Event" %}</th>
-                            <th scope="col">{% trans "Date" %}</th>
-                            <th scope="col">{% trans "Status" %}</th>
-                            <th scope="col">{% trans "Payment" %}</th>
-                            <th scope="col">{% trans "Registered" %}</th>
-                            <th scope="col">{% trans "Actions" %}</th>
+                {# On a phone each row is a card: the roles keep it a table for screen readers. #}
+                <table class="page-registrations__table data-table" role="table">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th scope="col" role="columnheader">{% trans "Event" %}</th>
+                            <th scope="col" role="columnheader">{% trans "Date" %}</th>
+                            <th scope="col" role="columnheader">{% trans "Status" %}</th>
+                            <th scope="col" role="columnheader">{% trans "Payment" %}</th>
+                            <th scope="col" role="columnheader">{% trans "Registered" %}</th>
+                            <th scope="col" role="columnheader">{% trans "Actions" %}</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        {% for reg in registrations %}
-                        <tr class="page-registrations__row">
-                            <td class="page-registrations__cell page-registrations__cell--event">
-                                <a href="{{ reg.event.url }}" class="page-registrations__event-link">{{ reg.event.title }}</a>
+                    <tbody role="rowgroup">
+                        {% for reg in registrations %}{% with event=reg.event.localized %}
+                        <tr class="page-registrations__row" role="row">
+                            <td class="page-registrations__cell page-registrations__cell--event" role="cell" data-label="{% trans "Event" %}">
+                                <a href="{{ event.url }}" class="page-registrations__event-link">{{ event.title }}</a>
                             </td>
-                            <td class="page-registrations__cell page-registrations__cell--date">
-                                <time datetime="{{ reg.event.start_date|date:'Y-m-d' }}">{{ reg.event.start_date }}</time>
+                            <td class="page-registrations__cell page-registrations__cell--date" role="cell" data-label="{% trans "Date" %}">
+                                <span>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</span>
                             </td>
-                            <td class="page-registrations__cell page-registrations__cell--status">
+                            <td class="page-registrations__cell page-registrations__cell--status" role="cell" data-label="{% trans "Status" %}">
                                 <span class="badge badge--{{ reg.status }}" role="status">
                                     {{ reg.get_status_display }}
                                 </span>
                             </td>
-                            <td class="page-registrations__cell page-registrations__cell--payment">
+                            <td class="page-registrations__cell page-registrations__cell--payment" role="cell" data-label="{% trans "Payment" %}">
                                 <span class="badge badge--{{ reg.payment_status }}" role="status">
                                     {{ reg.get_payment_status_display }}
                                 </span>
+                                {% if reg.payment_amount %}
+                                <span class="page-registrations__amount">{{ reg.payment_amount }}&nbsp;&euro;</span>
+                                {% endif %}
                             </td>
-                            <td class="page-registrations__cell page-registrations__cell--registered">
+                            <td class="page-registrations__cell page-registrations__cell--registered" role="cell" data-label="{% trans "Registered" %}">
                                 <time datetime="{{ reg.registered_at|date:'Y-m-d' }}">{{ reg.registered_at }}</time>
                             </td>
-                            <td class="page-registrations__cell page-registrations__cell--actions">
+                            <td class="page-registrations__cell page-registrations__cell--actions" role="cell" data-label="{% trans "Actions" %}">
                                 {% if reg.awaits_payment %}
-                                <a href="{% routablepageurl page 'payment_choice' reg.pk %}" class="btn btn--primary btn--sm">{% trans "Pay" %}<span class="sr-only">: {{ reg.event.title }}</span></a>
+                                <a href="{% routablepageurl page 'payment_choice' reg.pk %}" class="btn btn--primary btn--sm">{% trans "Pay" %}<span class="sr-only">: {{ event.title }}</span></a>
                                 {% endif %}
                                 {% if reg.status != "cancelled" %}
                                 <form method="post" action="{% routablepageurl page 'cancel' reg.pk %}" class="page-registrations__cancel-form">
@@ -67,7 +71,7 @@
                                 {% endif %}
                             </td>
                         </tr>
-                        {% endfor %}
+                        {% endwith %}{% endfor %}
                     </tbody>
                 </table>
             </div>

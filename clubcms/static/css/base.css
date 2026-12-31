@@ -6374,6 +6374,72 @@ main form :is(input, select, textarea) {
 }
 
 /* --------------------------------------------------------------------------
+   My registrations: on a phone each row is a card, with nothing off the screen
+   -------------------------------------------------------------------------- */
+.page-registrations__amount {
+  white-space: nowrap;
+}
+
+@media (min-width: 769px) {
+  .page-registrations__cell--actions .btn + .page-registrations__cancel-form {
+    margin-top: 0.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-registrations__table,
+  .page-registrations__table tbody,
+  .page-registrations__table tr {
+    display: block;
+  }
+
+  /* Out of sight and not removed: it names the columns for screen readers. */
+  .page-registrations__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .page-registrations__table tbody tr {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .page-registrations__table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .page-registrations__table tr td {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    padding: 0.375rem 0;
+    border: 0;
+    font-size: 0.9375rem;
+  }
+
+  .page-registrations__table tr td::before {
+    content: attr(data-label);
+    /* The header of the column already says it aloud. */
+    content: attr(data-label) / "";
+    flex: 0 0 6rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+
+  .page-registrations__table tr .page-registrations__cell--event {
+    font-size: 1.0625rem;
+  }
+
+  .page-registrations__table tr .page-registrations__cell--event::before,
+  .page-registrations__table tr .page-registrations__cell--actions::before {
+    content: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Notification Preferences Page (structural only — aesthetics in each theme)
    -------------------------------------------------------------------------- */
 .page-notification-prefs__form {
