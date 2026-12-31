@@ -113,6 +113,9 @@ JOBS = {
     "delete-held-photos": Job(
         "apps.core.held_photos.delete_old_held_photos", at=time(3, 20)
     ),
+    "cleanup-aid-requests": Job(
+        "apps.mutual_aid.services.delete_old_requests", at=time(3, 25)
+    ),
     "library-vulnerabilities": Job(
         "apps.core.vulnerabilities.check_libraries",
         at=time(5),

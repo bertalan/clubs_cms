@@ -204,12 +204,14 @@ def sync_aid_areas(club):
 
     Without a good answer the areas saved before are deleted: nobody knows if they are
     still true. A partner that does not share them, or that has an older version, refuses.
+    A club that we cannot ask, as the ones of the demo, stays as it is.
     """
     from apps.mutual_aid.models import MutualAidPage
 
+    if not club.has_outbound_credential:
+        return
     club.aid_areas, club.aid_url = [], ""
-    shown = MutualAidPage.objects.live().filter(enable_federation=True).exists()
-    if shown and club.has_outbound_credential:
+    if MutualAidPage.objects.live().filter(enable_federation=True).exists():
         request = build_signed_request(
             f"{club.base_url.rstrip('/')}/api/federation/aid-areas/",
             club.outbound_key,

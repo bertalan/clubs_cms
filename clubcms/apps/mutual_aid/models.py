@@ -2,8 +2,7 @@
 Mutual Aid models.
 
 Includes the Wagtail page model (MutualAidPage) with RoutablePageMixin,
-privacy settings, aid requests, federated access management, and
-contact unlock tracking.
+privacy settings and aid requests.
 """
 
 import logging
@@ -14,11 +13,13 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import NON_FIELD_ERRORS
 from django.db import models
 from django.http import HttpResponseForbidden, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.decorators import method_decorator
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel
@@ -60,7 +61,7 @@ class MutualAidPage(RoutablePageMixin, Page):
 
     Displays a map of available helpers, a list of helpers,
     and emergency contacts. Sub-routes handle helper detail,
-    contact form, unlock, access requests, and JSON API.
+    contact form, JSON API, and the request form that is open to everybody.
     """
 
     intro = RichTextField(
@@ -347,124 +348,79 @@ class MutualAidPage(RoutablePageMixin, Page):
         })
 
     # ------------------------------------------------------------------
-    # Route: contact unlock (federated users)
+    # Route: request for help, open to everybody
     # ------------------------------------------------------------------
 
-    @route(r"^helper/(?P<pk>\d+)/unlock/$", name="unlock_contact")
-    @method_decorator(login_required)
-    def unlock_contact_view(self, request, pk):
-        User = get_user_model()
+    @route(r"^ask/$", name="ask_for_help")
+    def ask_for_help_view(self, request):
+        """
+        No login: a partner club sends its visitors here. The page shows areas, never a
+        member, and the numbers of ``public_areas`` stay out of it.
+        """
+        from apps.mutual_aid.areas import helpers_by_area, public_areas
+        from apps.mutual_aid.forms import OpenAidRequestForm
+        from apps.mutual_aid.services import send_to_helpers
+        from apps.website import captcha
+        from apps.website.models import PrivacyPage
+        from apps.website.services_contact import KEEP_DAYS, within_limit
+
+        url = self.get_url(request) + self.reverse_subpage("ask_for_help")
+        areas = [area["area"] for area in public_areas()]
+        options = {"areas": areas, "captcha": captcha.for_request(request)}
+        user = request.user if request.user.is_authenticated else None
 
         if request.method != "POST":
-            return HttpResponseRedirect(
-                self.url + self.reverse_subpage("helper_detail", kwargs={"pk": pk})
-            )
-
-        if self._is_active_member(request.user):
-            return HttpResponseRedirect(
-                self.url + self.reverse_subpage("contact_form", kwargs={"pk": pk})
-            )
-
-        federated_access_id = request.session.get("federated_access_id")
-        if not federated_access_id:
-            return HttpResponseForbidden(_("Federation access required"))
-
-        try:
-            access = FederatedAidAccess.objects.get(
-                pk=federated_access_id,
-                is_active=True,
-                access_level="contact",
-            )
-        except FederatedAidAccess.DoesNotExist:
-            return HttpResponseForbidden(_("Invalid federation access"))
-
-        if access.expires_at and access.expires_at < timezone.now():
-            return HttpResponseForbidden(_("Federation access has expired"))
-
-        helper = get_object_or_404(User, pk=pk, aid_available=True, is_active=True)
-
-        if not ContactUnlock.can_unlock(access):
-            return render(request, "mutual_aid/limit_reached.html", {
-                "helper": helper,
-                "unlock_limit": ContactUnlock.UNLOCK_LIMIT,
-                "window_days": ContactUnlock.UNLOCK_WINDOW_DAYS,
-                "page": self,
-            })
-
-        ContactUnlock.objects.get_or_create(
-            federated_access=access,
-            helper=helper,
-        )
-        access.contacts_unlocked = ContactUnlock.objects.filter(
-            federated_access=access
-        ).count()
-        access.save(update_fields=["contacts_unlocked"])
-
-        return HttpResponseRedirect(
-            self.url + self.reverse_subpage("helper_detail", kwargs={"pk": pk})
-        )
-
-    # ------------------------------------------------------------------
-    # Route: access request (federated users)
-    # ------------------------------------------------------------------
-
-    @route(r"^request-access/$", name="request_access")
-    @method_decorator(login_required)
-    def access_request_view(self, request):
-        User = get_user_model()
-
-        if request.method == "POST":
-            federated_access_id = request.session.get("federated_access_id")
-            if not federated_access_id:
-                return HttpResponseForbidden(_("Federation access required"))
-
-            try:
-                access = FederatedAidAccess.objects.get(pk=federated_access_id)
-            except FederatedAidAccess.DoesNotExist:
-                return HttpResponseForbidden(_("Invalid federation access"))
-
-            if access.expires_at and access.expires_at < timezone.now():
-                return HttpResponseForbidden(_("Federation access has expired"))
-
-            message_text = request.POST.get("message", "").strip()[:1000]
-
-            existing = FederatedAidAccessRequest.objects.filter(
-                federated_access=access,
-                status="pending",
-            ).exists()
-
-            if not existing:
-                FederatedAidAccessRequest.objects.create(
-                    federated_access=access,
-                    message=message_text,
-                )
-
-                try:
-                    from apps.notifications.services import create_notification
-
-                    admins = User.objects.filter(is_staff=True, is_active=True)
-                    create_notification(
-                        notification_type="aid_request",
-                        title=_("New federation access request"),
-                        body=lambda: _(
-                            "{name} from {club} asks for access to the mutual aid"
-                            " directory."
-                        ).format(
-                            name=access.external_display_name,
-                            club=access.source_club.name,
-                        ),
-                        url="/admin/",
-                        recipients=admins,
+            initial = {}
+            if user:
+                initial = {
+                    "requester_name": user.get_visible_name(),
+                    "requester_email": user.email,
+                    "requester_phone": user.mobile or user.phone,
+                }
+            form = OpenAidRequestForm(initial=initial, **options)
+        else:
+            form = OpenAidRequestForm(request.POST, **options)
+            # A bot must not learn that it was recognised.
+            sent = form.has_error(NON_FIELD_ERRORS, "spam_honeypot")
+            if not sent and form.is_valid():
+                # The list of the areas is of this morning: somebody can have left since.
+                helpers = helpers_by_area().get(form.cleaned_data["area"])
+                if not helpers:
+                    form.add_error("area", _(
+                        "Nobody can help in this area any more. Choose another area or "
+                        "contact us in another way."
+                    ))
+                elif not within_limit(request, "aid_request"):
+                    form.add_error(None, _(
+                        "You have sent too many messages. Please try again in an hour."
+                    ))
+                else:
+                    aid_request = form.save(commit=False)
+                    aid_request.requester_user = user
+                    aid_request.save()
+                    sent = send_to_helpers(
+                        aid_request, helpers, request.build_absolute_uri(url)
                     )
-                except Exception:
-                    logger.exception("Failed to send access request notification")
+                    if not sent:
+                        form.add_error(None, _(
+                            "Your message was not sent because of a problem on our side. "
+                            "Please try again later or contact us in another way."
+                        ))
+            if sent:
+                return HttpResponseRedirect(f"{url}?sent=1")
 
-            messages.success(request, _("Your access request has been submitted."))
-            return HttpResponseRedirect(self.url)
-
-        return render(request, "mutual_aid/access_request.html", {
-            "page": self,
-        })
+        return self.render(
+            request,
+            template="mutual_aid/ask_for_help.html",
+            context_overrides={
+                # After an error the form stays, so that nobody loses what they wrote.
+                "form": form if areas or form.is_bound else None,
+                "sent": "sent" in request.GET,
+                "keep_days": KEEP_DAYS,
+                "partner_areas": self.partner_areas(),
+                "privacy_page": PrivacyPage.for_visitor(request, self.locale),
+            },
+        )
 
     # ------------------------------------------------------------------
     # Route: JSON API for map JS
@@ -546,8 +502,8 @@ class AidPrivacySettings(models.Model):
     """
     Per-user privacy settings for the mutual aid system.
 
-    Controls what personal information is visible to other members
-    and to federated partner clubs.
+    Controls what personal information is visible to other members. Partner clubs and
+    visitors never see any of it, whatever is chosen here.
     """
 
     user = models.OneToOneField(
@@ -617,7 +573,10 @@ class AidPrivacySettings(models.Model):
 
 class AidRequest(models.Model):
     """
-    A request for help from a member or federated user.
+    A request for help: from a member to one helper, or from anybody to an area.
+
+    Personal data, sometimes of people without an account: a daily job deletes it, see
+    services.py.
     """
 
     URGENCY_CHOICES = [
@@ -650,9 +609,18 @@ class AidRequest(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     helper = models.ForeignKey(
         settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
         on_delete=models.CASCADE,
         related_name="aid_requests_received",
         verbose_name=_("Helper"),
+        help_text=_("Empty when the request comes from the open form: it goes to an area."),
+    )
+    area = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name=_("Area"),
+        help_text=_("Chosen in the open form. The members who help there received an email."),
     )
     requester_name = models.CharField(
         max_length=100,
@@ -704,20 +672,6 @@ class AidRequest(models.Model):
         help_text=_("For the club's own tracking: changing it does not notify the helper or the requester."),
     )
 
-    # Federation fields
-    is_from_federation = models.BooleanField(
-        default=False,
-        verbose_name=_("From federation"),
-    )
-    federation_access = models.ForeignKey(
-        "mutual_aid.FederatedAidAccess",
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="aid_requests",
-        verbose_name=_("Federation access"),
-    )
-
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Sent"))
     updated_at = models.DateTimeField(auto_now=True, verbose_name=_("Last updated"))
 
@@ -731,253 +685,6 @@ class AidRequest(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.issue_type} - {self.requester_name} ({self.status})"
-
-
-# ---------------------------------------------------------------------------
-# FederatedAidAccess
-# ---------------------------------------------------------------------------
-
-
-class FederatedAidAccess(models.Model):
-    """
-    Tracks a federated user's access to the mutual aid helpers list.
-
-    Created when a partner club grants one of their members access
-    to our helpers directory.
-    """
-
-    ACCESS_LEVEL_CHOICES = [
-        ("view_list", _("View helpers list only")),
-        ("contact", _("Can contact helpers")),
-    ]
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    source_club = models.ForeignKey(
-        "federation.FederatedClub",
-        on_delete=models.CASCADE,
-        related_name="aid_access_grants",
-        verbose_name=_("Partner club"),
-    )
-    external_user_id = models.CharField(
-        max_length=100,
-        verbose_name=_("User ID at the partner"),
-    )
-    external_display_name = models.CharField(
-        max_length=100,
-        verbose_name=_("Name"),
-    )
-    contacts_unlocked = models.PositiveIntegerField(
-        default=0,
-        verbose_name=_("Contacts unlocked"),
-    )
-    access_level = models.CharField(
-        max_length=20,
-        choices=ACCESS_LEVEL_CHOICES,
-        default="view_list",
-        verbose_name=_("Access level"),
-        help_text=_(
-            '"Can contact helpers" lets this person unlock the contact details '
-            "of up to 3 helpers every 30 days."
-        ),
-    )
-    is_active = models.BooleanField(
-        default=True,
-        verbose_name=_("Active"),
-        help_text=_("If off, this person can no longer unlock helper contact details."),
-    )
-    approved_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="+",
-        verbose_name=_("Approved by"),
-    )
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Granted"))
-    expires_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name=_("Expires"),
-        help_text=_(
-            "After this date the person can no longer unlock contacts or send "
-            "access requests. Leave empty for no expiry."
-        ),
-    )
-
-    class Meta:
-        verbose_name = _("Federated Aid Access")
-        verbose_name_plural = _("Federated Aid Access Grants")
-        unique_together = [("source_club", "external_user_id")]
-        ordering = ["-created_at"]
-
-    def __str__(self):
-        return f"{self.external_display_name} ({self.source_club.short_code})"
-
-
-# ---------------------------------------------------------------------------
-# FederatedAidAccessRequest
-# ---------------------------------------------------------------------------
-
-
-class FederatedAidAccessRequest(models.Model):
-    """
-    A request from a federated user to gain or upgrade access
-    to the mutual aid helpers directory.
-    """
-
-    STATUS_CHOICES = [
-        ("pending", _("Pending")),
-        ("approved", _("Approved")),
-        ("denied", _("Denied")),
-    ]
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    federated_access = models.ForeignKey(
-        FederatedAidAccess,
-        on_delete=models.CASCADE,
-        related_name="access_requests",
-        verbose_name=_("Federated access"),
-    )
-    message = models.TextField(
-        blank=True,
-        verbose_name=_("Message"),
-    )
-    status = models.CharField(
-        max_length=20,
-        choices=STATUS_CHOICES,
-        default="pending",
-        verbose_name=_("Status"),
-        help_text=_(
-            "Changing it does not grant access by itself: set the access level "
-            "in Mutual Aid → Federation Access."
-        ),
-    )
-    reviewed_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="+",
-        verbose_name=_("Reviewed by"),
-    )
-    reviewed_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name=_("Reviewed at"),
-    )
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Sent"))
-
-    class Meta:
-        verbose_name = _("Federated Aid Access Request")
-        verbose_name_plural = _("Federated Aid Access Requests")
-        ordering = ["-created_at"]
-
-    def __str__(self):
-        return f"Access request from {self.federated_access} ({self.status})"
-
-
-# ---------------------------------------------------------------------------
-# ContactUnlock
-# ---------------------------------------------------------------------------
-
-
-class ContactUnlock(models.Model):
-    """
-    Tracks when a federated user unlocks a helper's contact info.
-
-    Limited to 3 unlocks per 30-day period per federated user.
-    """
-
-    UNLOCK_LIMIT = 3
-    UNLOCK_WINDOW_DAYS = 30
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    federated_access = models.ForeignKey(
-        FederatedAidAccess,
-        on_delete=models.CASCADE,
-        related_name="contact_unlocks",
-        verbose_name=_("Federated access"),
-    )
-    helper = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="contact_unlocks_received",
-        verbose_name=_("Helper"),
-    )
-    unlocked_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Unlocked at"))
-
-    class Meta:
-        verbose_name = _("Contact Unlock")
-        verbose_name_plural = _("Contact Unlocks")
-        unique_together = [("federated_access", "helper")]
-        ordering = ["-unlocked_at"]
-
-    def __str__(self):
-        return f"{self.federated_access} unlocked {self.helper}"
-
-    @classmethod
-    def can_unlock(cls, federated_access):
-        """
-        Check if the federated user can unlock another contact.
-
-        Returns True if they have fewer than UNLOCK_LIMIT unlocks
-        in the last UNLOCK_WINDOW_DAYS days.
-        """
-        from datetime import timedelta
-
-        from django.utils import timezone
-
-        window_start = timezone.now() - timedelta(days=cls.UNLOCK_WINDOW_DAYS)
-        recent_count = cls.objects.filter(
-            federated_access=federated_access,
-            unlocked_at__gte=window_start,
-        ).count()
-        return recent_count < cls.UNLOCK_LIMIT
-
-
-# ---------------------------------------------------------------------------
-# FederatedHelper — cached helper data from partner clubs
-# ---------------------------------------------------------------------------
-
-
-class FederatedHelper(models.Model):
-    """
-    Cached helper data from a federated partner club.
-
-    Follows the same pattern as ExternalEvent: data is synced
-    periodically from partner club APIs and displayed alongside
-    local helpers. No personal data (email, phone) is ever stored.
-    """
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    source_club = models.ForeignKey(
-        "federation.FederatedClub",
-        on_delete=models.CASCADE,
-        related_name="federated_helpers",
-        verbose_name=_("Source club"),
-    )
-    external_id = models.CharField(
-        max_length=100,
-        verbose_name=_("ID at the partner"),
-    )
-    display_name = models.CharField(max_length=100, verbose_name=_("Display name"))
-    city = models.CharField(max_length=100, blank=True, verbose_name=_("City"))
-    latitude = models.FloatField(null=True, blank=True, verbose_name=_("Latitude"))
-    longitude = models.FloatField(null=True, blank=True, verbose_name=_("Longitude"))
-    radius_km = models.PositiveIntegerField(default=25, verbose_name=_("Radius (km)"))
-    notes = models.TextField(blank=True, verbose_name=_("Notes"))
-    photo_url = models.URLField(blank=True, verbose_name=_("Photo URL"))
-    is_approved = models.BooleanField(default=True, verbose_name=_("Approved"))
-    is_hidden = models.BooleanField(default=False, verbose_name=_("Hidden"))
-    fetched_at = models.DateTimeField(auto_now_add=True, verbose_name=_("First imported"))
-    updated_at = models.DateTimeField(auto_now=True, verbose_name=_("Last updated"))
-
-    class Meta:
-        verbose_name = _("Federated Helper")
-        verbose_name_plural = _("Federated Helpers")
-        unique_together = [("source_club", "external_id")]
-        ordering = ["city", "display_name"]
-
-    def __str__(self):
-        return f"{self.display_name} ({self.source_club.short_code})"
+        """Without personal data: the log of the admin keeps it after the deletion."""
+        when = timezone.localtime(self.created_at)
+        return f"{self.get_issue_type_display()}, {date_format(when, 'SHORT_DATETIME_FORMAT')}"

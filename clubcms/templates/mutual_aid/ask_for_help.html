@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+
+{% block title %}{% trans "Ask for help on the road" %} | {{ block.super }}{% endblock %}
+
+{% block body_class %}page-contact{% endblock %}
+
+{% block content %}
+{% include "includes/breadcrumbs.html" %}
+
+<div class="page-contact">
+    <div class="container">
+        <header class="page-contact__header">
+            <h1 class="page-contact__title">{% trans "Ask for help on the road" %}</h1>
+        </header>
+
+        <div class="helper-detail__emergency">
+            <h2>{% trans "Need immediate help?" %}</h2>
+            <p>{% trans "If you are in danger, call emergency services immediately." %}</p>
+            <div class="helper-detail__emergency-numbers">
+                <a href="tel:112" class="helper-detail__call-btn helper-detail__call-btn--emergency">
+                    <span aria-hidden="true">&#9742;</span>
+                    112 — {% trans "Emergency" %}
+                </a>
+            </div>
+        </div>
+
+        <section class="page-contact__form-section" aria-labelledby="ask-heading">
+            <h2 class="page-contact__form-title" id="ask-heading">{% trans "Ask our members" %}</h2>
+
+            {% if sent %}
+            <div class="page-contact__success" role="status" tabindex="-1" autofocus>
+                <p>{% trans "Your request was sent to the members who can help in the area. Who can help contacts you. We cannot promise that somebody answers." %}</p>
+            </div>
+            {% elif form %}
+            <form method="post" action="{% routablepageurl page 'ask_for_help' %}" class="page-contact__form" novalidate>
+                {% csrf_token %}
+
+                {# The focus brings here who uses a screen reader, without JavaScript. #}
+                {% if form.errors %}
+                <div class="page-contact__form-errors" role="alert" tabindex="-1" autofocus>
+                    {% for error in form.non_field_errors %}
+                    <p>{{ error }}</p>
+                    {% empty %}
+                    <p>{% trans "Please correct the errors below:" %}</p>
+                    <ul>
+                        {% for field in form.visible_fields %}{% if field.errors %}
+                        <li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors|join:" " }}</a></li>
+                        {% endif %}{% endfor %}
+                    </ul>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% include "website/pages/includes/contact_field.html" with field=form.area %}
+                {% include "website/pages/includes/contact_field.html" with field=form.location %}
+                <div class="page-contact__field-row">
+                    {% include "website/pages/includes/contact_field.html" with field=form.issue_type %}
+                    {% include "website/pages/includes/contact_field.html" with field=form.urgency %}
+                </div>
+                {% include "website/pages/includes/contact_field.html" with field=form.description %}
+                {% include "website/pages/includes/contact_field.html" with field=form.requester_name %}
+                <div class="page-contact__field-row">
+                    {% include "website/pages/includes/contact_field.html" with field=form.requester_phone %}
+                    {% include "website/pages/includes/contact_field.html" with field=form.requester_email %}
+                </div>
+
+                {# AntispamMixin: hidden field for bots, and time #}
+                {{ form.website }}
+                {{ form.form_ts }}
+
+                {% include "website/includes/captcha.html" with captcha=form.captcha css_class="page-contact__captcha" %}
+
+                <p class="page-contact__privacy">
+                    {% trans "The members who offer help in the area receive by email everything you write here, and the staff of the club can read it. You do not see who they are." %}
+                    {% blocktrans trimmed %}
+                    We keep your request for {{ keep_days }} days, then we delete it.
+                    {% endblocktrans %}
+                    {% if privacy_page %}
+                    {% pageurl privacy_page as privacy_url %}
+                    {% blocktrans trimmed %}
+                    How we handle your data: <a href="{{ privacy_url }}">privacy policy</a>.
+                    {% endblocktrans %}
+                    {% endif %}
+                </p>
+
+                <div class="page-contact__submit">
+                    <button type="submit" class="btn btn-primary">{% trans "Send Request" %}</button>
+                </div>
+            </form>
+            {% else %}
+            <p>{% trans "None of our members can help at the moment." %}</p>
+            {% endif %}
+        </section>
+
+        {% include "mutual_aid/includes/partner_areas.html" %}
+    </div>
+</div>
+{% endblock %}

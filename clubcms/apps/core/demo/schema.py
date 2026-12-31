@@ -303,15 +303,10 @@ CREATE TABLE IF NOT EXISTS event_comments (
     content           TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS federated_helpers (
+CREATE TABLE IF NOT EXISTS partner_aid_areas (
     club_short_code TEXT NOT NULL,
-    external_id     TEXT NOT NULL,
-    display_name    TEXT NOT NULL,
-    city            TEXT DEFAULT '',
-    latitude        REAL,
-    longitude       REAL,
-    radius_km       INTEGER DEFAULT 0,
-    notes           TEXT DEFAULT ''
+    area            TEXT NOT NULL,
+    members         INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS notifications (

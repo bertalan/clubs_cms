@@ -1,0 +1,15 @@
+{% load i18n %}{% autoescape off %}{% trans "Somebody asks for help on the road through the form of the site. You get this email because you offer help in the area that this person chose." %}
+
+{% trans "This person does not know your name or your contacts. You decide whether to answer: if you reply or call, they will see your address or your number." %}
+
+{% trans "Name" %}: {{ aid_request.requester_name }}
+{% if aid_request.requester_phone %}{% trans "Phone" %}: {{ aid_request.requester_phone }}
+{% endif %}{% if aid_request.requester_email %}{% trans "Email" %}: {{ aid_request.requester_email }}
+{% endif %}{% if aid_request.area %}{% trans "Area" %}: {{ aid_request.area }}
+{% endif %}{% if aid_request.location %}{% trans "Location" %}: {{ aid_request.location }}
+{% endif %}{% trans "Issue type" %}: {{ aid_request.get_issue_type_display }}
+{% trans "Urgency" %}: {{ aid_request.get_urgency_display }}
+{% trans "Page" %}: {{ page_url }}
+
+{{ aid_request.description }}
+{% endautoescape %}

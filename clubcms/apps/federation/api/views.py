@@ -242,11 +242,9 @@ class FederationAidAreasAPIView(View):
             return JsonResponse(
                 {"error": "Mutual aid is not shared with this partner"}, status=403
             )
+        url = page.get_url(request) + page.reverse_subpage("ask_for_help")
         return JsonResponse(
-            {
-                "url": request.build_absolute_uri(page.get_url(request)),
-                "areas": public_areas(),
-            }
+            {"url": request.build_absolute_uri(url), "areas": public_areas()}
         )
 
 
