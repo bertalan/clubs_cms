@@ -169,7 +169,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
 | Deletion of the requests for roadside help older than 90 days | every day at 03:25 |
-| Deletion of the newsletter addresses that nobody confirmed in 30 days | every day at 03:25 |
+| Deletion of the newsletter addresses that nobody confirmed in 30 days, if the newsletter is on | every day at 03:25 |
 | Deletion of the card checks of the partners older than 90 days | every day at 03:35 |
 | [Deletion of the data of former members](features/membership.md#when-somebody-leaves-the-club), and the notice of the next ones | every day at 03:40 |
 | Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |

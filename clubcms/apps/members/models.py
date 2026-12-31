@@ -425,6 +425,25 @@ class ClubUser(AbstractUser):
         return self.is_active_member or self.is_staff
 
     @property
+    def has_aid_data(self):
+        """The member said something about roadside help, which can be read and deleted."""
+        return bool(
+            self.aid_available
+            or self.aid_location_city
+            or self.aid_coordinates
+            or self.aid_notes
+        )
+
+    def clear_aid_data(self):
+        names = (
+            "aid_available", "aid_radius_km", "aid_location_city", "aid_coordinates",
+            "aid_notes",
+        )  # fmt: skip
+        for name in names:
+            setattr(self, name, self._meta.get_field(name).get_default())
+        self.save(update_fields=names)
+
+    @property
     def is_expired(self):
         return not self.is_active_member
 
@@ -966,7 +985,9 @@ class MembersAreaPage(RoutablePageMixin, Page):
 
     @route(r"^aid/$", name="aid")
     def aid_view(self, request):
-        if not is_on(MUTUAL_AID, request):
+        is_open = is_on(MUTUAL_AID, request)
+        # While roadside help is off, who saved something can still read and delete it.
+        if not is_open and not getattr(request.user, "has_aid_data", False):
             raise Http404
         redir = self._login_required(request)
         if redir:
@@ -977,6 +998,19 @@ class MembersAreaPage(RoutablePageMixin, Page):
         from apps.members.forms import AidAvailabilityForm
 
         user = request.user
+        if not is_open:
+            if request.method == "POST":
+                from django.shortcuts import redirect
+
+                user.clear_aid_data()
+                messages.success(
+                    request, _("Your roadside assistance details were deleted.")
+                )
+                return redirect(self.url)
+            return self.render(
+                request, template="account/aid_off.html", context_overrides={"page": self}
+            )
+
         if request.method == "POST":
             form = AidAvailabilityForm(request.POST, instance=user)
             if form.is_valid():

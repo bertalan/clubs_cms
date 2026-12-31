@@ -98,16 +98,35 @@ def test_nobody_can_confirm_an_address(client, page, switch):
     assert subscription.is_active
 
 
-def test_the_addresses_that_nobody_confirmed_are_deleted_all_the_same():
-    LastRun.objects.update_or_create(
-        job="newsletter-addresses", defaults={"at": timezone.now() - timedelta(days=1)}
+def test_the_days_to_confirm_do_not_pass_while_nobody_can_confirm(switch):
+    """The job ran 10 days ago, then the club switched the newsletter off."""
+    last_run = timezone.now() - timedelta(days=10)
+    LastRun.objects.update_or_create(job="newsletter-addresses", defaults={"at": last_run})
+    subscription = not_confirmed(days_left=-3)
+
+    assert delete_unconfirmed() == {"deleted": 0}
+
+    assert LastRun.objects.get(job="newsletter-addresses").at == last_run
+    assert NewsletterSubscription.objects.filter(pk=subscription.pk).exists()
+
+    switch(newsletter_enabled=True)
+
+    assert delete_unconfirmed() == {"deleted": 0}
+    subscription.refresh_from_db()
+    left = subscription.confirm_by - timezone.now()
+    assert timedelta(days=6, hours=23) < left <= timedelta(days=7)
+
+
+def test_the_panel_gives_no_day_of_deletion(admin_client, switch):
+    NewsletterSubscriptionFactory(
+        confirmed_at=None, confirm_by=timezone.now() + timedelta(days=5)
     )
-    not_confirmed(days_left=-3)
-    waiting, subscribed = not_confirmed(days_left=5), NewsletterSubscriptionFactory()
+    home, warning = reverse("wagtailadmin_home"), "Newsletter addresses without a confirmation"
+    assert warning not in admin_client.get(home).content.decode()
 
-    assert delete_unconfirmed() == {"deleted": 1}
+    switch(newsletter_enabled=True)
 
-    assert set(NewsletterSubscription.objects.all()) == {waiting, subscribed}
+    assert warning in admin_client.get(home).content.decode()
 
 
 def test_the_sign_up_box_of_the_pages_is_not_there(page, switch):

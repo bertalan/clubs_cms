@@ -155,7 +155,7 @@
                             </li>
                             {% endif %}
                             <li class="site-nav__dropdown-divider" role="separator" aria-hidden="true"></li>
-                            {% if settings.website.SiteSettings.mutual_aid_enabled %}
+                            {% if settings.website.SiteSettings.mutual_aid_enabled or request.user.has_aid_data %}
                             <li role="none">
                                 <a href="{{ members_url }}aid/" role="menuitem">
                                     {% trans "Roadside assistance" %}

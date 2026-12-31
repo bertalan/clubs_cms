@@ -19,6 +19,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.core.http import get_client_ip
+from apps.website.functions import NEWSLETTER, is_on
 from apps.website.models.jobs import LastRun
 from apps.website.models.newsletter import KEEP_DAYS, NewsletterSubscription
 
@@ -101,7 +102,14 @@ def _send_link(subscription, categories):
 
 
 def delete_unconfirmed():
-    """Runs every day, see apps/core/schedules.py."""
+    """
+    Runs every day, see apps/core/schedules.py.
+
+    While the newsletter is off nobody can confirm, so the days do not pass: the job does
+    not write down that it ran, and the first run after that moves the dates.
+    """
+    if not is_on(NEWSLETTER):
+        return {"deleted": 0}
     now = timezone.now()
     waiting = NewsletterSubscription.objects.filter(
         confirmed_at=None, confirm_by__isnull=False

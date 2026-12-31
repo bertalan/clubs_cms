@@ -121,6 +121,30 @@ def test_the_upgrade_does_not_open_an_exchange_that_the_server_kept_closed(monke
     assert upgrade() == set()
 
 
+def test_the_upgrade_keeps_a_page_that_visitors_could_open(pages, capsys):
+    """Except the one about the partners: its switch opens also the API, which was closed."""
+    assert upgrade() == {functions.NEWSLETTER, functions.MUTUAL_AID}
+
+    (line,) = capsys.readouterr().out.strip().splitlines()
+    assert pages[functions.FEDERATION].title in line
+    assert "Exchange with other clubs" in line
+
+
+def test_the_upgrade_does_not_count_a_draft(pages, capsys):
+    Page.objects.filter(pk__in=[page.pk for page in pages.values()]).update(live=False)
+
+    assert upgrade() == set()
+    assert capsys.readouterr().out == ""
+
+
+def test_the_upgrade_says_nothing_about_an_exchange_that_stays_on(pages, monkeypatch, capsys):
+    monkeypatch.setenv("FEDERATION_ENABLED", "True")
+    a_partner()
+
+    assert upgrade() == set(functions.ALL)
+    assert capsys.readouterr().out == ""
+
+
 def test_the_upgrade_keeps_the_other_settings_and_reaches_every_site():
     first = the_settings()
     first.site_name = "Moto Club"

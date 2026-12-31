@@ -35,7 +35,8 @@ These choices concern the members of the same club. Visitors and partner clubs n
 any of it.
 
 Users say that they offer help, with city, radius and notes, in the "Aid" page of the
-members area.
+members area. While roadside assistance is off, that page answers only who saved something
+there: it shows what is saved and has a button that deletes it.
 
 ## The form open to everybody
 

@@ -28,7 +28,7 @@ from apps.website.admin_newsletter import (
     NewsletterSubscriptionViewSet,
     SentNewsletterViewSet,
 )
-from apps.website.functions import NEWSLETTER, FunctionMenuMixin
+from apps.website.functions import NEWSLETTER, FunctionMenuMixin, is_on
 from apps.website.models import ColorScheme, NewsletterSubscription, SiteSettings
 
 
@@ -124,12 +124,15 @@ class UnconfirmedAddressesPanel(Component):
     Tells who manages the newsletter that old addresses are about to disappear.
 
     Only the ones from before the site asked for a confirmation: the others got an email.
+    While the newsletter is off the days do not pass, so there is nothing to tell.
     """
 
     template_name = "admin/website/newsletter_unconfirmed.html"
     order = 60
 
     def get_context_data(self, parent_context):
+        if not is_on(NEWSLETTER, parent_context["request"]):
+            return {}
         user = parent_context["request"].user
         policy = policy_registry.get_by_type(NewsletterSubscription)
         if not policy.user_has_any_permission(user, ["view", "change", "delete"]):
