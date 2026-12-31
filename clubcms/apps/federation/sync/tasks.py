@@ -21,7 +21,7 @@ from django.utils import timezone as dj_tz
 from apps.federation.api.security import build_signed_request
 from apps.federation.models import ExternalEvent, ExternalEventInterest, FederatedClub
 from apps.federation.utils import sanitize_html, web_address
-from apps.mutual_aid.areas import MIN_MEMBERS, TOWN
+from apps.mutual_aid.areas import MIN_MEMBERS, is_town
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +64,11 @@ def sync_all_clubs():
         except Exception as exc:
             results["failed"] += 1
             logger.error("Failed to sync %s: %s", club.short_code, exc)
-        sync_aid_areas(club)
+        try:
+            sync_aid_areas(club)
+        except Exception as exc:
+            # Only the kind of error: the text can repeat what the partner sent.
+            logger.error("Failed to sync the aid areas of %s: %s", club.short_code, type(exc).__name__)
 
     logger.info(
         "Federation sync complete: %d succeeded, %d failed",
@@ -236,7 +240,7 @@ def _read_aid_areas(rows):
     for row in rows[:MAX_AID_AREAS]:
         name = " ".join(row["area"].split())
         members = row.get("members")
-        if name and not (len(name) <= 100 and TOWN.fullmatch(name)):
+        if name and not (len(name) <= 100 and is_town(name)):
             continue
         if type(members) is not int or members < MIN_MEMBERS:
             members = None

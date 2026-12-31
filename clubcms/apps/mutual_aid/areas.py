@@ -39,6 +39,11 @@ OTHER_AREAS = ""
 TOWN = re.compile(r"[^\W\d_][^\d,;:@/()]*")
 
 
+def is_town(text):
+    """For our members and for the partners. A hidden character can turn or break a page."""
+    return bool(TOWN.fullmatch(text)) and text.isprintable()
+
+
 def reachable_helpers():
     """
     Valid members and staff who offer help and want to receive the requests. Everybody can
@@ -136,7 +141,7 @@ def _square(helper):
 
 def _town(helper):
     town = " ".join(helper.aid_location_city.split())
-    if not TOWN.fullmatch(town):
+    if not is_town(town):
         return ""
     return town.title() if town in (town.lower(), town.upper()) else town
 

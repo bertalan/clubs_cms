@@ -202,8 +202,12 @@ def test_the_cards_that_an_old_site_still_sends_are_not_read(aid_page, partner, 
 
 
 @pytest.mark.parametrize(
-    "url", ["javascript:alert(1)", "https://other.example/aid/", None, "http://[partner"]
-)
+    "url",
+    [
+        "javascript:alert(1)", "https://other.example/aid/", None, "http://[partner",
+        "https://partner.example/aid\x00/",
+    ],
+)  # fmt: skip
 def test_the_button_opens_only_the_site_of_the_partner(aid_page, partner, answers, url):
     answers(GOOD | {"url": url})
 
@@ -243,6 +247,34 @@ def test_a_site_that_does_not_show_partners_asks_nothing(aid_page, partner, monk
     monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: pytest.fail())
 
     sync_aid_areas(partner)
+
+
+@pytest.mark.parametrize("name", ["Lec\x00co", "Lecco\u202e", "Lec\u200bco", "Lecco\ud800"])
+def test_a_name_with_hidden_characters_is_not_read(aid_page, partner, answers, name):
+    answers({"areas": [{"area": name, "members": 3}, {"area": "Pisa", "members": 3}]})
+
+    sync_aid_areas(partner)
+
+    partner.refresh_from_db()
+    assert partner.aid_areas == [{"area": "Pisa", "members": 3}]
+
+
+def test_one_partner_that_fails_does_not_stop_the_others(monkeypatch, caplog):
+    first, second = FederatedClubFactory(), FederatedClubFactory()
+    asked = []
+
+    def fail(club):
+        asked.append(club)
+        raise ValueError("Luca M. 333 000002")
+
+    monkeypatch.setattr("apps.federation.sync.tasks.sync_club_events", lambda pk: None)
+    monkeypatch.setattr("apps.federation.sync.tasks.sync_aid_areas", fail)
+
+    sync_all_clubs()
+
+    assert set(asked) == {first, second}
+    assert first.short_code in caplog.text and second.short_code in caplog.text
+    assert "Luca" not in caplog.text
 
 
 def test_the_hourly_job_reads_the_areas(aid_page, partner, monkeypatch):
