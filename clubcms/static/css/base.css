@@ -4512,6 +4512,28 @@ input[type="file"] {
   color: #991B1B;
 }
 
+/* What is wrong in a form, at the top of the page: includes/form_errors.html */
+.form-errors-box {
+  scroll-margin-top: 7rem;
+}
+
+/* A link of the box leads to a field: its label stays in sight above it. */
+main form :is(input, select, textarea) {
+  scroll-margin-top: 3rem;
+}
+
+.form-errors-box ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.form-errors-box a {
+  display: inline-block;
+  min-height: 24px;
+  color: inherit;
+  text-decoration: underline;
+}
+
 /* --- Passenger fields container --- */
 .register-passenger-fields {
   margin-top: 1rem;

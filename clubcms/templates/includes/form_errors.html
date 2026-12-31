@@ -1,0 +1,21 @@
+{# What is wrong in `form`, with a link to each field: put it at the top of the page. #}
+{# The focus comes here, without JavaScript. Only one for each page. #}
+{% load i18n %}
+{% if form.errors %}
+<div class="alert alert-error form-errors-box" role="alert" tabindex="-1" autofocus>
+    {% for error in form.non_field_errors %}
+    <p>{{ error }}</p>
+    {% endfor %}
+    {% if not form.non_field_errors or form.errors|length > 1 %}
+    <p>{% trans "Please correct the errors below:" %}</p>
+    <ul>
+        {% for field in form.visible_fields %}{% if field.errors %}
+        <li><a href="#{% firstof field.id_for_label field.auto_id %}">{{ field.label|striptags }}: {{ field.errors|join:" " }}</a></li>
+        {% endif %}{% endfor %}
+        {% for field in form.hidden_fields %}{% if field.errors %}
+        <li>{{ field.errors|join:" " }}</li>
+        {% endif %}{% endfor %}
+    </ul>
+    {% endif %}
+</div>
+{% endif %}
