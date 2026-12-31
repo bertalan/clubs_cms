@@ -26,6 +26,8 @@ from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
+from apps.website.functions import FEDERATION, MUTUAL_AID, FunctionPageMixin, is_on
+
 logger = logging.getLogger(__name__)
 
 
@@ -52,7 +54,7 @@ class EmergencyContactBlock(StructBlock):
 # ---------------------------------------------------------------------------
 
 
-class MutualAidPage(RoutablePageMixin, Page):
+class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     """
     Wagtail page for the mutual aid section.
 
@@ -60,6 +62,8 @@ class MutualAidPage(RoutablePageMixin, Page):
     and emergency contacts. Sub-routes handle helper detail,
     contact form, unlock, access requests, and JSON API.
     """
+
+    function = MUTUAL_AID
 
     intro = RichTextField(
         blank=True,
@@ -206,7 +210,7 @@ class MutualAidPage(RoutablePageMixin, Page):
 
         # Federated helpers
         federated_helpers = []
-        if self.enable_federation:
+        if self.enable_federation and is_on(FEDERATION, request):
             fed_qs = FederatedHelper.objects.filter(
                 is_approved=True,
                 is_hidden=False,
@@ -574,7 +578,7 @@ class MutualAidPage(RoutablePageMixin, Page):
             data.append(helper_data)
 
         federated_data = []
-        if self.enable_federation:
+        if self.enable_federation and is_on(FEDERATION, request):
             fed_qs = FederatedHelper.objects.filter(
                 is_approved=True,
                 is_hidden=False,

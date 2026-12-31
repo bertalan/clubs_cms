@@ -15,7 +15,7 @@ from apps.factories import ClubUserFactory, ProductFactory
 from apps.members.models import MembershipRequest
 from apps.website.models import SentNewsletter
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 CARD_ACTIONS = ["issue", "renew", "suspend", "reactivate", "terminate"]
 REQUEST_ACTIONS = ["approve", "reject"]

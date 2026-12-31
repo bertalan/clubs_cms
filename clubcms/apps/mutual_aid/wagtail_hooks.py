@@ -17,6 +17,7 @@ from apps.mutual_aid.models import (
     FederatedAidAccess,
     FederatedAidAccessRequest,
 )
+from apps.website.functions import MUTUAL_AID, FunctionMenuMixin
 
 
 class AidRequestViewSet(SnippetViewSet):
@@ -76,9 +77,10 @@ class AccessRequestViewSet(SnippetViewSet):
     list_filter = ["status"]
 
 
-class MutualAidViewSetGroup(SnippetViewSetGroup):
+class MutualAidViewSetGroup(FunctionMenuMixin, SnippetViewSetGroup):
     """Groups mutual aid admin panels under a single menu item."""
 
+    function = MUTUAL_AID
     items = (AidRequestViewSet, FederatedAidAccessViewSet, AccessRequestViewSet)
     menu_label = _("Mutual Aid")
     menu_icon = "help"

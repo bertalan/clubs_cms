@@ -19,7 +19,7 @@ class TestHelperDetailAccess:
     """SEC-3: HelperDetailView requires active membership."""
 
     @pytest.fixture(autouse=True)
-    def _setup_aid_page(self, db):
+    def _setup_aid_page(self, all_functions_on):
         """Create a MutualAidPage in the Wagtail page tree with a Site."""
         from wagtail.models import Page, Site
 

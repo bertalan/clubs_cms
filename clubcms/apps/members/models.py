@@ -14,6 +14,7 @@ import secrets
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AbstractUser
 from django.db import models, transaction
+from django.http import Http404
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 
@@ -23,6 +24,7 @@ from wagtail.fields import RichTextField
 from wagtail.models import Page
 
 from apps.core.mail import with_email_note
+from apps.website.functions import MUTUAL_AID, is_on
 
 
 def new_profile_code():
@@ -962,6 +964,8 @@ class MembersAreaPage(RoutablePageMixin, Page):
 
     @route(r"^aid/$", name="aid")
     def aid_view(self, request):
+        if not is_on(MUTUAL_AID, request):
+            raise Http404
         redir = self._login_required(request)
         if redir:
             return redir

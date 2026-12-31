@@ -1,7 +1,8 @@
 # Mutual aid
 
 Members can offer help to riders who break down near them. The section is a page,
-`MutualAidPage`, and every part of it requires sign-in.
+`MutualAidPage`, and every part of it requires sign-in. It exists only after the club has
+[switched it on](README.md#functions-that-start-switched-off).
 
 ## Who can do what
 
