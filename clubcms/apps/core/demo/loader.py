@@ -1167,11 +1167,13 @@ class DemoLoader:
             # Convert booleans
             for bf in (
                 "aid_available", "show_in_directory",
-                "public_profile", "newsletter",
+                "public_profile",
             ):
                 data[bf] = bool(data[bf])
 
             member = ClubUser(**data)
+            # These people do not exist: the open form has somebody to show.
+            member.accept_open_requests(member.aid_available)
             password = demo_member_password()
             if password:
                 member.set_password(password)

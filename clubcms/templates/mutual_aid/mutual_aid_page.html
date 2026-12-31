@@ -18,6 +18,16 @@
             {% endif %}
         </header>
 
+    {% if not is_active_member %}
+    <section class="aid-open-requests" aria-labelledby="ask-form-heading">
+        <h2 class="aid-grid__heading" id="ask-form-heading">{% trans "Ask our members" %}</h2>
+        <p>{% trans "Only members can write to one helper. With the form everybody can ask the helpers of an area." %}</p>
+        <a href="{% routablepageurl page 'ask_for_help' %}" class="btn btn-primary">{% trans "Ask for help on the road" %}</a>
+    </section>
+    {% endif %}
+
+    {% include "mutual_aid/includes/open_requests.html" %}
+
     {# ── Geo Search Bar ─────────────────────────────────────── #}
     <form class="aid-search" method="get" id="aid-search-form" role="search" aria-label="{% trans 'Search helpers by location' %}">
         <div class="aid-search__row">

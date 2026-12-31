@@ -245,7 +245,6 @@ CREATE TABLE IF NOT EXISTS members (
     aid_notes         TEXT DEFAULT '',
     show_in_directory INTEGER DEFAULT 0,
     public_profile    INTEGER DEFAULT 0,
-    newsletter        INTEGER DEFAULT 0,
     image_key         TEXT DEFAULT ''
 );
 

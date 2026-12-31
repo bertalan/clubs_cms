@@ -140,14 +140,10 @@ def test_the_sign_up_box_of_the_pages_is_not_there(page, switch):
 
 
 def test_the_forms_of_the_members_do_not_ask(switch):
-    member = ClubUserFactory(newsletter=True)
-    form = PrivacySettingsForm({}, instance=member)
+    member = ClubUserFactory()
 
     assert "newsletter" not in RegistrationForm().fields
-    assert "newsletter" not in form.fields
-    form.save()
-    member.refresh_from_db()
-    assert member.newsletter  # the choice stays as it was
+    assert "newsletter" not in PrivacySettingsForm(instance=member).fields
 
     switch(newsletter_enabled=True)
 

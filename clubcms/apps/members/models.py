@@ -220,11 +220,6 @@ class ClubUser(AbstractUser):
     )
 
     # ---- Preferences ----
-    newsletter = models.BooleanField(
-        default=False,
-        verbose_name=_("Newsletter"),
-        help_text=_("Set by the member at sign-up or in their privacy settings."),
-    )
     show_in_directory = models.BooleanField(
         default=False,
         verbose_name=_("Show in member directory"),
@@ -287,6 +282,20 @@ class ClubUser(AbstractUser):
             "member turns on \"Show helper notes\" in their mutual aid privacy settings."
         ),
     )
+    # The day proves the consent. Only the member gives it: not editable, so the staff
+    # cannot do it in their place.
+    aid_open_since = models.DateField(
+        null=True, blank=True, editable=False,
+        verbose_name=_("Requests from people who are not members"),
+        help_text=_(
+            "Only the member can accept them, in their roadside assistance page. "
+            "Until then only members can ask them for help."
+        ),
+    )
+
+    # Part of the secret address of the personal calendar, see apps/events/views.py: with
+    # another number the earlier addresses stop working.
+    calendar_version = models.PositiveIntegerField(default=0, db_default=0, editable=False)
 
     # ---- Notification preferences ----
     email_notifications = models.BooleanField(
@@ -439,12 +448,25 @@ class ClubUser(AbstractUser):
             or self.aid_location_city
             or self.aid_coordinates
             or self.aid_notes
+            or self.aid_open_since
         )
+
+    def accept_open_requests(self, accepted):
+        """Requests from people who are not members. The caller saves."""
+        from django.utils import timezone
+
+        if accepted != bool(self.aid_open_since):
+            self.aid_open_since = timezone.localdate() if accepted else None
+
+    def get_aid_open_since_display(self):
+        if not self.aid_open_since:
+            return _("Not accepted")
+        return _("Accepted on %(day)s") % {"day": date_format(self.aid_open_since)}
 
     def clear_aid_data(self):
         names = (
             "aid_available", "aid_radius_km", "aid_location_city", "aid_coordinates",
-            "aid_notes",
+            "aid_notes", "aid_open_since",
         )  # fmt: skip
         for name in names:
             setattr(self, name, self._meta.get_field(name).get_default())
@@ -743,6 +765,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
     Routes:
         /                       — landing (card overview if logged in)
         /profile/               — edit profile (login required)
+        /profile/calendar/      — new address of the personal calendar (login required)
         /card/                  — digital membership card (login required)
         /privacy/               — privacy settings (login required)
         /notifications/         — notification preferences (login required)
@@ -834,11 +857,39 @@ class MembersAreaPage(RoutablePageMixin, Page):
         else:
             form = ProfileForm(instance=user)
 
+        from apps.events.views import my_events_address
+
         return self.render(
             request,
             template="account/profile.html",
-            context_overrides={"form": form, "page": self},
+            context_overrides={
+                "form": form,
+                "page": self,
+                "calendar_address": my_events_address(request),
+            },
         )
+
+    @route(r"^profile/calendar/$", name="new_calendar_address")
+    def new_calendar_address_view(self, request):
+        redir = self._login_required(request)
+        if redir:
+            return redir
+
+        from django.contrib import messages
+        from django.shortcuts import redirect
+
+        if request.method == "POST":
+            ClubUser.objects.filter(pk=request.user.pk).update(
+                calendar_version=models.F("calendar_version") + 1
+            )
+            messages.success(
+                request,
+                _(
+                    "Your calendar has a new address. The earlier address does not work any "
+                    "more: put the new one in your calendar app."
+                ),
+            )
+        return redirect(self.url + self.reverse_subpage("profile") + "#calendar")
 
     # ------------------------------------------------------------------
     # Card
@@ -928,6 +979,8 @@ class MembersAreaPage(RoutablePageMixin, Page):
             if form.is_valid():
                 form.save()
                 messages.success(request, _("Privacy settings saved."))
+                if "newsletter" in form.changed_data:
+                    self._change_newsletter(request, form.cleaned_data["newsletter"])
                 from django.shortcuts import redirect
 
                 return redirect(self.url + self.reverse_subpage("privacy"))
@@ -939,6 +992,19 @@ class MembersAreaPage(RoutablePageMixin, Page):
             template="account/privacy.html",
             context_overrides={"form": form, "page": self},
         )
+
+    @staticmethod
+    def _change_newsletter(request, wanted):
+        from django.contrib import messages
+
+        from apps.website import services_subscription as newsletter
+
+        if not wanted:
+            newsletter.unsubscribe_account(request.user)
+        elif not newsletter.subscribe_account(request, request.user):
+            messages.error(request, newsletter.not_sent())
+        elif not newsletter.is_subscribed(request.user):
+            messages.info(request, newsletter.next_step())
 
     # ------------------------------------------------------------------
     # Notification preferences

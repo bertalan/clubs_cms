@@ -237,28 +237,26 @@ class Command(BaseCommand):
 
         # members
         for row in data.get("members", []):
-            conn.execute(
-                "INSERT INTO members VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (
-                    row["username"], row["first_name"], row["last_name"],
-                    row["email"], row.get("display_name", ""),
-                    row.get("phone", ""), row.get("mobile", ""),
-                    row.get("city", ""),
-                    row.get("province", ""), row.get("postal_code", ""),
-                    row.get("address", ""), row.get("card_number", ""),
-                    row.get("membership_date"), row.get("membership_expiry"),
-                    row.get("bio", ""),
-                    int(row.get("aid_available", False)),
-                    row.get("aid_radius_km", 0),
-                    row.get("aid_location_city", ""),
-                    row.get("aid_coordinates", ""),
-                    row.get("aid_notes", ""),
-                    int(row.get("show_in_directory", False)),
-                    int(row.get("public_profile", False)),
-                    int(row.get("newsletter", False)),
-                    row.get("image_key", ""),
-                ),
+            values = (
+                row["username"], row["first_name"], row["last_name"],
+                row["email"], row.get("display_name", ""),
+                row.get("phone", ""), row.get("mobile", ""),
+                row.get("city", ""),
+                row.get("province", ""), row.get("postal_code", ""),
+                row.get("address", ""), row.get("card_number", ""),
+                row.get("membership_date"), row.get("membership_expiry"),
+                row.get("bio", ""),
+                int(row.get("aid_available", False)),
+                row.get("aid_radius_km", 0),
+                row.get("aid_location_city", ""),
+                row.get("aid_coordinates", ""),
+                row.get("aid_notes", ""),
+                int(row.get("show_in_directory", False)),
+                int(row.get("public_profile", False)),
+                row.get("image_key", ""),
             )
+            marks = ",".join("?" * len(values))
+            conn.execute(f"INSERT INTO members VALUES ({marks})", values)
 
         # aid_requests
         for row in data.get("aid_requests", []):

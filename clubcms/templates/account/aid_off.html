@@ -33,6 +33,12 @@
             <dd>{{ request.user.aid_coordinates }}</dd>
         </div>
         {% endif %}
+        {% if request.user.aid_open_since %}
+        <div class="request-detail-info__row">
+            <dt>{% trans "Requests from people who are not members" %}</dt>
+            <dd>{{ request.user.get_aid_open_since_display }}</dd>
+        </div>
+        {% endif %}
         {% if request.user.aid_notes %}
         <div class="request-detail-info__row">
             <dt>{% trans "Notes" %}</dt>

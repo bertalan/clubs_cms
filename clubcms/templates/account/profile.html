@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load i18n static wagtailcore_tags wagtailroutablepage_tags %}
 
 {% block body_class %}page-account-profile{% endblock %}
 
@@ -86,8 +86,29 @@
                 <a href="{% routablepageurl page 'privacy' %}" class="btn btn--secondary">{% trans "Privacy Settings" %}</a>
             </div>
         </form>
+
+        <section class="page-account-profile__calendar" id="calendar" aria-labelledby="calendar-heading">
+            <h2 id="calendar-heading">{% trans "Your favorite events in your calendar" %}</h2>
+            <p id="calendar-help">{% trans "Add this address to the calendar app of your phone or computer: your favorite events appear there and stay up to date. Whoever has the address sees these events, so do not share it." %}</p>
+            <div class="form-group">
+                <label class="form-label" for="calendar-address">{% trans "Address of your calendar" %}</label>
+                <input type="text" id="calendar-address" class="form-input" value="{{ calendar_address }}" readonly aria-describedby="calendar-help">
+            </div>
+            {# Without JavaScript the button stays hidden: the text of the field can be selected #}
+            <button type="button" class="btn btn--secondary" data-copy-from="calendar-address" data-status="calendar-status" data-done="{% trans "Address copied." %}" data-failed="{% trans "The address was not copied. Select it and copy it by hand." %}" hidden>{% trans "Copy the address" %}</button>
+            <p id="calendar-status" role="status"></p>
+            <form method="post" action="{% routablepageurl page 'new_calendar_address' %}">
+                {% csrf_token %}
+                <p id="calendar-replace-help">{% trans "If somebody else has the address, replace it. The one above stops working at once, and you must put the new one in your calendar app." %}</p>
+                <button type="submit" class="btn btn--secondary" aria-describedby="calendar-replace-help">{% trans "Replace the address" %}</button>
+            </form>
+        </section>
     </div>
 </section>
 
 {% include "includes/_field_help_modal.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/copy-button.js' %}" defer></script>
 {% endblock %}

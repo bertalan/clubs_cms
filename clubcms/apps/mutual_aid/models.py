@@ -189,10 +189,15 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     # ------------------------------------------------------------------
 
     @route(r"^$")
-    @method_decorator(login_required)
     def map_view(self, request):
         from apps.mutual_aid.forms import GeoSearchForm
         from apps.mutual_aid.geo import distance_within, parse_coordinates
+
+        # Who needs help on the road must not stop at a login: that page has a link to it.
+        if not request.user.is_authenticated:
+            return HttpResponseRedirect(
+                self.get_url(request) + self.reverse_subpage("ask_for_help")
+            )
 
         User = get_user_model()
         # The map and its positions are for active members only.
@@ -263,6 +268,21 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
             template="mutual_aid/mutual_aid_page.html",
             context_overrides=context,
         )
+
+    # ------------------------------------------------------------------
+    # Route: answer to the question of includes/open_requests.html
+    # ------------------------------------------------------------------
+
+    @route(r"^open-requests/$", name="open_requests")
+    @method_decorator(login_required)
+    def open_requests_view(self, request):
+        user = request.user
+        answer = request.POST.get("answer")
+        if user.aid_available and answer in ("yes", "no"):
+            user.accept_open_requests(answer == "yes")
+            user.save(update_fields=["aid_open_since"])
+            messages.success(request, _("Mutual aid availability saved."))
+        return HttpResponseRedirect(self.get_url(request))
 
     # ------------------------------------------------------------------
     # Route: helper detail
@@ -421,6 +441,7 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
                 "sent": "sent" in request.GET,
                 # A demo site deletes the requests much earlier.
                 "keep_days": None if automatic.minutes() else KEEP_DAYS,
+                "is_active_member": self._is_active_member(request.user),
                 "partner_areas": self.partner_areas(request),
                 "privacy_page": PrivacyPage.for_visitor(request, self.locale),
             },

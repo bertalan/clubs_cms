@@ -26,7 +26,6 @@ from apps.factories import (
     NewsletterFactory,
     NewsletterSubscriptionFactory,
 )
-from apps.members.forms import PrivacySettingsForm, RegistrationForm
 from apps.website.models import (
     HomePage,
     LastRun,
@@ -450,15 +449,6 @@ def test_without_a_known_run_nobody_is_deleted_at_once():
     assert import_string(JOBS["cleanup-newsletter-addresses"].func)() == {"deleted": 0}
 
     assert days_left(overdue) == 27
-
-
-@pytest.mark.parametrize("form", [RegistrationForm, PrivacySettingsForm])
-def test_the_box_of_the_account_promises_no_newsletter(form):
-    """It subscribes nobody: only the newsletter page does."""
-    text = str(form().fields["newsletter"].help_text)
-
-    assert "does not subscribe you" in text
-    assert "newsletter page" in text
 
 
 def test_the_update_starts_to_count():

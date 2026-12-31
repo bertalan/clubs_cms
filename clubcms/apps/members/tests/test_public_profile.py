@@ -193,13 +193,15 @@ def test_saving_a_member_keeps_the_code(member):
 
 def test_no_form_can_change_the_code(client, area, member):
     code = member.profile_code
-    data = {"profile_code": UNKNOWN_CODE, "bio": "Hi", "country": "IT", "newsletter": "on"}
+    data = {
+        "profile_code": UNKNOWN_CODE, "bio": "Hi", "country": "IT", "public_profile": "on",
+    }  # fmt: skip
     client.force_login(member)
     for route in ("profile", "privacy"):
         client.post(f"{area.url}{route}/", data)
 
     member.refresh_from_db()
-    assert (member.bio, member.newsletter) == ("Hi", True)
+    assert (member.bio, member.public_profile) == ("Hi", True)
     assert member.profile_code == code
     assert "profile_code" not in modelform_factory(User, fields="__all__").base_fields
 

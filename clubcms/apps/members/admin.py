@@ -37,8 +37,9 @@ class ClubUserViewSet(ModelViewSet):
     add_to_admin_menu = True
     inspect_view_enabled = True
     # The password is a hash that staff must not read; the code is only of use in
-    # the address of the profile, linked from the directory.
-    inspect_view_fields_exclude = ["password", "profile_code"]
+    # the address of the profile, linked from the directory; the number is only a part
+    # of the address of the calendar.
+    inspect_view_fields_exclude = ["password", "profile_code", "calendar_version"]
     list_per_page = 30
     exclude_form_fields = []
 
@@ -54,7 +55,6 @@ class ClubUserViewSet(ModelViewSet):
         "is_active",
         "show_in_directory",
         "public_profile",
-        "newsletter",
         "aid_available",
         "digest_frequency",
     ]
@@ -104,7 +104,6 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("show_in_directory"),
         FieldPanel("public_profile"),
         FieldPanel("show_real_name_to_members"),
-        FieldPanel("newsletter"),
     ]
 
     notification_panels = [
@@ -123,6 +122,7 @@ class ClubUserViewSet(ModelViewSet):
 
     aid_panels = [
         FieldPanel("aid_available"),
+        DisplayPanel("aid_open_since"),
         FieldPanel("aid_radius_km"),
         FieldPanel("aid_location_city"),
         FieldPanel("aid_coordinates"),

@@ -514,7 +514,12 @@ class NewsletterPage(FunctionPageMixin, RoutablePageMixin, Page):
         from django.contrib import messages as msg_framework
         from apps.website import captcha
         from apps.website.forms import NewsletterSubscribeForm
-        from apps.website.services_subscription import ask_to_confirm, within_limit
+        from apps.website.services_subscription import (
+            ask_to_confirm,
+            next_step,
+            not_sent,
+            within_limit,
+        )
 
         check = captcha.for_request(request)
         # The sign-up box of the other pages sends only the address. The checks are
@@ -531,28 +536,10 @@ class NewsletterPage(FunctionPageMixin, RoutablePageMixin, Page):
                     )
                 elif ask_to_confirm(request, data["email"], data["categories"]):
                     # The same answer for every address: who is subscribed is private.
-                    if settings.DEMO_SITE:
-                        answer = _(
-                            "This is a demo: it sends no emails, so nobody can confirm "
-                            "a subscription here."
-                        )
-                    else:
-                        answer = _(
-                            "Almost done: open the email that we send you and follow "
-                            "the link. Until you confirm, you receive no newsletter. If "
-                            "the email does not arrive, look in the spam folder or try "
-                            "again tomorrow."
-                        )
-                    msg_framework.success(request, answer)
+                    msg_framework.success(request, next_step())
                     return redirect(self.url + self.reverse_subpage("subscribe"))
                 else:
-                    form.add_error(
-                        None,
-                        _(
-                            "The email to confirm was not sent because of a problem on "
-                            "our side. Please try again later."
-                        ),
-                    )
+                    form.add_error(None, not_sent())
         else:
             initial = {"email": request.POST.get("email", "")}
             form = NewsletterSubscribeForm(initial=initial, captcha=check)
