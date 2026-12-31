@@ -99,10 +99,12 @@ class SiteSettings(BaseSiteSetting):
         validators=[MinValueValidator(1), MaxValueValidator(120)],
         verbose_name=_("Months to keep the data of a former member"),
         help_text=_(
-            "They count from the day the membership expired. Then the site deletes the "
-            "account and the data. The home page of the admin says who and when at least "
-            "30 days before. Payments stay, without the name. Staff, partners and people "
-            "with a coming event are never deleted."
+            "They count from the day the membership expired, or from the day you terminated "
+            "the card if that came first. For an account that never became a member they "
+            "count from the last login. Then the site deletes the account and the data. At "
+            "least 30 days before, the home page of the admin says who and when, and the "
+            "person gets an email. Payments stay, without the name. Staff, partners and "
+            "people with a coming event are never deleted."
         ),
     )
 

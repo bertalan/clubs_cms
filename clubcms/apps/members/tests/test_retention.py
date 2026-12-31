@@ -59,6 +59,7 @@ def former(expired=400, notice=0, **fields):
         **{
             "membership_expiry": TODAY - timedelta(days=expired),
             "delete_on": TODAY + timedelta(days=notice),
+            "delete_email_sent_on": TODAY + timedelta(days=notice - 30),
             **fields,
         }
     )
@@ -85,6 +86,7 @@ def never(seen=400, joined=800, notice=0, **fields):
             "date_joined": now - timedelta(days=joined),
             "last_login": None if seen is None else now - timedelta(days=seen),
             "delete_on": TODAY + timedelta(days=notice),
+            "delete_email_sent_on": TODAY + timedelta(days=notice - 30),
             **fields,
         }
     )
@@ -600,7 +602,9 @@ def home_page(*permissions):
 
 def test_the_panel_says_who_and_when():
     later = former(notice=20, first_name="Bea", last_name="Neri")
-    sooner = former(notice=5, first_name="Ada", last_name="Rossi")
+    sooner = former(
+        notice=5, first_name="Ada", last_name="Rossi", email="", delete_email_sent_on=None
+    )
     never_joined = never(notice=9, first_name="Dan", last_name="Blu")
     ClubUserFactory(first_name="Carla", last_name="Verdi")
 
@@ -615,7 +619,7 @@ def test_the_panel_says_who_and_when():
         days: date_format(TODAY + timedelta(days=days), "DATE_FORMAT") for days in (5, 9, 20)
     }
     assert lines == [
-        f"{day[5]}: Ada Rossi",
+        f"{day[5]}: Ada Rossi (no email sent)",
         f"{day[9]}: Dan Blu (never a member)",
         f"{day[20]}: Bea Neri",
     ]

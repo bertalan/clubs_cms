@@ -40,11 +40,21 @@ number of months is in the site settings, under General. The day from which they
 | Former member whose card staff terminated before the expiry date | The day staff did it. It no longer counts after a new card or a new request that staff approved. Suspending a card changes nothing |
 | Account that never became a member | The last login, or the registration if there was none |
 
-Nobody can undo it, so the home page of the admin says who and when at least 30 days before,
-also if the term passed long ago or the club just lowered the number. If the worker was off
-for more than two days, or the site comes back from an older copy, the days off do not count. A
-renewal stops it, and so does a login for who never became a member. The person gets no email
-about it.
+Nobody can undo it, so at least 30 days before the home page of the admin says who and when, and
+the site writes to the person: the day, how to stay, how to get a copy of the data. It is one
+email, in the language of the person. This also holds if the term passed long ago or the club just
+lowered the number.
+
+- The 30 days start with the email. If the mail server refuses it, the site tries again every day
+  and the day of the deletion moves on. The panel says "no email sent" next to the name.
+- Without an email address, and on a demo site, the 30 days start with the notice in the admin.
+- If the worker was off for more than two days, or the site comes back from an older copy, the
+  days off do not count.
+- A renewal stops it, and so does a login for who never became a member. Who leaves again later
+  gets a new email.
+
+The site has no button to download the data. The email says to ask the club, and a reply goes to
+the email address in the site settings, under Contact.
 
 These people are never deleted:
 

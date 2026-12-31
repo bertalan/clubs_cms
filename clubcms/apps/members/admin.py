@@ -95,6 +95,7 @@ class ClubUserViewSet(ModelViewSet):
     membership_panels = [
         CardActionsPanel(),
         FieldPanel("delete_on", read_only=True),
+        FieldPanel("delete_email_sent_on", read_only=True),
         FieldPanel("is_active"),
         FieldPanel("products"),
     ]

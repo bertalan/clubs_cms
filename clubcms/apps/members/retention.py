@@ -5,7 +5,8 @@ Who left the club is a person whose membership expired and was not renewed, or w
 the club closed. The months in Site Settings later the site deletes the account and what
 belongs to it. For who never became a member the same months count from the last login.
 That cannot be undone, so nobody is deleted without notice: the day is written in
-``delete_on`` at least ``NOTICE_DAYS`` before, and the home page of the admin shows it.
+``delete_on`` at least ``NOTICE_DAYS`` before, the home page of the admin shows it, and the
+person gets one email. The days start with that email: until it leaves the day moves on.
 
 Payments stay, without the person.
 """
@@ -14,19 +15,30 @@ import logging
 from calendar import monthrange
 from datetime import date, timedelta
 from math import ceil
+from time import monotonic
 
+from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
+from django.core.mail import EmailMessage
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
+from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _
+from django.utils.translation import override
+from django_q.tasks import async_task
 from wagtail.models import ModelLogEntry, Site
 
 from apps.events.models import EventRegistration
 from apps.members.models import ClubUser, MembershipRequest
 from apps.members.two_step import has_staff_access
 from apps.mutual_aid.models import AidRequest
+from apps.notifications.services import get_email_language
 from apps.website.models import LastRun, PartnerPage, SiteSettings
 from apps.website.models.uploads import other_uses
+from apps.website.services_contact import mail_errors_logged
 
 logger = logging.getLogger(__name__)
 
@@ -51,10 +63,13 @@ PERSON_FIELDS = [
 
 def delete_former_members():
     """Runs every day, see apps/core/schedules.py."""
+    # The worker kills a job that is too slow.
+    deadline = monotonic() + settings.Q_CLUSTER["timeout"] / 2
     today = timezone.localdate()
     notice = today + timedelta(days=NOTICE_DAYS)
     _give_back_the_days_off(notice)
-    months = _months_to_keep()
+    club = _site_settings()
+    months = club.former_member_months
     planned = {}
     for member in _without_a_role():
         member.counted_from = _counted_from(member, today)
@@ -65,17 +80,85 @@ def delete_former_members():
             continue
         if member.delete_on is None or member.delete_on < term:
             # A day before the term comes from an earlier membership, or from fewer months.
-            member.delete_on = max(term, notice)
-            ClubUser.objects.filter(pk=member.pk).update(delete_on=member.delete_on)
+            _plan(member, delete_on=max(term, notice), delete_email_sent_on=None)
+        elif _waits_for_the_email(member) and member.delete_on < notice:
+            _plan(member, delete_on=notice)
         planned[member.pk] = member
 
     ClubUser.objects.filter(delete_on__isnull=False).exclude(pk__in=planned).update(
-        delete_on=None
+        delete_on=None, delete_email_sent_on=None
     )
     due = [member for member in planned.values() if member.delete_on <= today]
     deleted = sum(_delete(member, today) for member in due)
-    logger.info("Accounts of who left or never joined: %s deleted, %s planned", deleted, len(planned) - deleted)
+    _write_to(
+        [member for member in planned.values() if _waits_for_the_email(member)],
+        club.email,
+        today,
+        deadline,
+    )
+    logger.info(
+        "Accounts of who left or never joined: %s deleted, %s planned",
+        deleted,
+        len(planned) - deleted,
+    )
     return {"planned": len(planned) - deleted, "deleted": deleted}
+
+
+def _plan(member, **values):
+    ClubUser.objects.filter(pk=member.pk).update(**values)
+    for name, value in values.items():
+        setattr(member, name, value)
+
+
+def _waits_for_the_email(member):
+    """No email leaves a demo site, so there the notice in the admin counts for everybody."""
+    return bool(
+        member.email and member.delete_email_sent_on is None and not settings.DEMO_SITE
+    )
+
+
+def _write_to(members, club_email, today, deadline):
+    """
+    One email each. Who gets none today, for an error or because there are too many, keeps
+    the full notice: the next run moves the day and tries again.
+    """
+    sent = 0
+    for member in members:
+        if monotonic() > deadline:
+            if sent:  # or a mail server that does not answer would be asked for ever
+                async_task(f"{__name__}.delete_former_members")
+            break
+        with mail_errors_logged(f"The notice of the deletion of the account {member.pk}"):
+            _notice_for(member, club_email).send()
+            _plan(member, delete_email_sent_on=today)
+            sent += 1
+
+
+def _notice_for(member, club_email):
+    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS")
+    with override(get_email_language(member)):
+        subject = _("Your account on %(site)s will be deleted on %(day)s") % {
+            "site": site_name,
+            "day": date_format(member.delete_on, "DATE_FORMAT"),
+        }
+        body = render_to_string(
+            "members/emails/deletion_notice.txt",
+            {
+                "member": member,
+                "site_name": site_name,
+                "club_email": club_email,
+                "login_url": settings.WAGTAILADMIN_BASE_URL.rstrip("/")
+                + reverse("account_login"),
+            },
+        )
+    return EmailMessage(
+        subject=subject,
+        body=body,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[member.email],
+        reply_to=[club_email] if club_email else None,
+        headers={"Auto-Submitted": "auto-generated"},
+    )
 
 
 def _give_back_the_days_off(limit):
@@ -98,10 +181,9 @@ def add_months(day, months):
     return date(year, month, min(day.day, monthrange(year, month)[1]))
 
 
-def _months_to_keep():
+def _site_settings():
     site = Site.objects.filter(is_default_site=True).first()
-    settings = SiteSettings.for_site(site) if site else SiteSettings()
-    return settings.former_member_months
+    return SiteSettings.for_site(site) if site else SiteSettings()
 
 
 def _without_a_role():
@@ -163,6 +245,13 @@ def _was_added_by_staff(member):
     )
 
 
+def _had_the_notice(member, today):
+    if member.delete_on is None or member.delete_on > today or _waits_for_the_email(member):
+        return False
+    sent_on = member.delete_email_sent_on
+    return sent_on is None or sent_on + timedelta(days=NOTICE_DAYS) <= today
+
+
 def _delete(planned, today):
     """Return whether it was deleted. An error must not stop the others."""
     try:
@@ -172,6 +261,7 @@ def _delete(planned, today):
             if (
                 member is None
                 or _counted_from(member, today) != planned.counted_from
+                or not _had_the_notice(member, today)
                 or has_staff_access(member)
             ):
                 return False
