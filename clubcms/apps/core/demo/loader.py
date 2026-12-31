@@ -466,7 +466,6 @@ class DemoLoader:
                     name=row["name"],
                     description=row["description"],
                     price=Decimal(str(row["price"])),
-                    grants_vote=bool(row["grants_vote"]),
                     grants_events=bool(row["grants_events"]),
                     grants_upload=bool(row["grants_upload"]),
                     grants_discount=bool(row["grants_discount"]),
@@ -1148,7 +1147,7 @@ class DemoLoader:
             data = dict(row)
             image_key = data.pop("image_key", "")
             # Convert dates
-            for df in ("birth_date", "membership_date", "membership_expiry"):
+            for df in ("membership_date", "membership_expiry"):
                 if data[df]:
                     data[df] = self._parse_date(data[df])
             # Convert booleans

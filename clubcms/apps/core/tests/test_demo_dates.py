@@ -63,7 +63,6 @@ def test_a_fixture_loaded_three_months_later_is_still_fresh(load):
     # The reminder leaves 30 and 7 days before the end: one member is there.
     assert days[0] == 30 and days[1] > 90
     marco = members.get(username="demo_marco")
-    assert marco.birth_date == date(1985, 3, 15)
     assert marco.membership_date == date(2019, 1, 15)
 
     for article in NewsPage.objects.all():

@@ -13,7 +13,12 @@ from wagtail.admin.panels import FieldPanel, MultiFieldPanel, TabbedInterface, O
 from wagtail.admin.viewsets.model import ModelViewSet
 
 from apps.members.models import ClubUser, MembershipRequest
-from apps.members.panels import CardActionsPanel, RequestActionsPanel, TwoStepPanel
+from apps.members.panels import (
+    CardActionsPanel,
+    DisplayPanel,
+    RequestActionsPanel,
+    TwoStepPanel,
+)
 
 
 class ClubUserViewSet(ModelViewSet):
@@ -71,18 +76,11 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("display_name"),
         FieldPanel("phone"),
         FieldPanel("mobile"),
-        FieldPanel("birth_date"),
         FieldPanel("birth_place"),
         FieldPanel("photo"),
         FieldPanel("bio"),
+        DisplayPanel("adult_declared_on"),
         TwoStepPanel(heading=_("Two-step verification")),
-    ]
-
-    identity_panels = [
-        FieldPanel("fiscal_code"),
-        FieldPanel("document_type"),
-        FieldPanel("document_number"),
-        FieldPanel("document_expiry"),
     ]
 
     address_panels = [
@@ -133,7 +131,6 @@ class ClubUserViewSet(ModelViewSet):
     edit_handler = TabbedInterface(
         [
             ObjectList(personal_panels, heading=_("Personal")),
-            ObjectList(identity_panels, heading=_("Identity")),
             ObjectList(address_panels, heading=_("Address")),
             ObjectList(membership_panels, heading=_("Membership")),
             ObjectList(privacy_panels, heading=_("Privacy")),

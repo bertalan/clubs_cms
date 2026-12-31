@@ -23,11 +23,9 @@ _AUTOCOMPLETE_MAP = {
     "passenger_first_name": "given-name",
     "passenger_last_name": "family-name",
     "passenger_phone": "tel",
-    "passenger_birth_date": "bday",
     # Member profile fields
     "phone": "tel",
     "mobile": "tel",
-    "birth_date": "bday",
     "address": "street-address",
     "city": "address-level2",
     "postal_code": "postal-code",
@@ -37,10 +35,7 @@ _AUTOCOMPLETE_MAP = {
     "display_name": "nickname",
     "password1": "new-password",
     "password2": "new-password",
-    # Identity documents
-    "fiscal_code": "off",
-    "document_number": "off",
-    "passenger_fiscal_code": "off",
+    # Someone else's contact
     "passenger_emergency_contact": "off",
     # Contact fields (mutual aid)
     "requester_name": "name",
@@ -64,18 +59,16 @@ def _apply_wcag_attrs(form):
     """
     Apply WCAG 2.2 attributes to all fields in a form.
 
-    - aria-describedby pointing to the help-text element
     - aria-required="true" on required fields
     - autocomplete on personal-data fields
     - CSS classes on widgets
+
+    Django writes aria-describedby, with the ids of the help and of the errors
+    that includes/_form_field.html gives.
     """
     for name, field in form.fields.items():
         widget = field.widget
         attrs = widget.attrs
-
-        # aria-describedby (help text element id convention)
-        if field.help_text:
-            attrs["aria-describedby"] = f"help_{name}"
 
         # aria-required
         if field.required:

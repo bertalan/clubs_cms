@@ -429,7 +429,7 @@ Create custom color palettes:
 
 ### Member Registration
 
-Members register through the site's registration form. After registration:
+Members register through the site's registration form, where they declare to be at least 18 years old. The member's **Personal** tab shows the day of the declaration, or "No declaration" for who was there before or was added by staff. After registration:
 1. Email verification is sent
 2. Profile can be completed (personal data, motorcycle info)
 3. Membership card with QR code and barcode is generated
@@ -456,12 +456,11 @@ Products define membership tiers. Manage under **Snippets → Products**:
 
 | Product | Price | Privileges |
 |---------|-------|-----------|
-| Socio Ordinario | €50 | Vote, events, gallery upload |
+| Socio Ordinario | €50 | Events, gallery upload |
 | Socio Sostenitore | €30 | Events, 10% discount |
 | Socio Premium | €100 | All privileges, 20% discount |
 
 Each product has privilege flags:
-- `grants_vote` - Assembly voting rights
 - `grants_events` - Event registration access
 - `grants_upload` - Gallery upload permission
 - `grants_discount` - Event fee discounts

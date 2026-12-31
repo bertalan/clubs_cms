@@ -76,7 +76,7 @@ def build_vcard(user, club_name):
     Build a vCard 3.0 string with ONLY non-sensitive data.
 
     Includes: name, organisation (club name), card number, expiry date.
-    Excludes: email, phone, fiscal_code, address, birth_date.
+    Excludes: email, phone, address, place of birth.
 
     Args:
         user: ClubUser instance.
