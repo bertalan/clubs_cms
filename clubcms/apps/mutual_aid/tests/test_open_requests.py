@@ -143,7 +143,7 @@ def test_a_member_still_reaches_a_helper_who_said_no(client, aid_page):
 
 def test_the_update_says_yes_for_nobody():
     """And the way back works too."""
-    update = "0020_open_requests"
+    update = "0020_open_requests_and_calendar"
     before = import_module(f"apps.members.migrations.{update}").Migration.dependencies
     [helper] = add_helpers(1)
 

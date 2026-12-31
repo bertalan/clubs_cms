@@ -8518,8 +8518,16 @@ main .page-payment .container {
   margin-right: 1rem;
   padding: 0.5rem 0;
 }
-.page-privacy__login {
+.page-privacy__login,
+.page-account-profile__calendar {
   margin-top: 3rem;
+}
+/* .btn sets its own display */
+.page-account-profile__calendar [hidden] {
+  display: none;
+}
+.page-account-profile__calendar form {
+  margin-top: 1.5rem;
 }
 @media print {
   .two-step__codes code {

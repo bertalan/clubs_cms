@@ -291,6 +291,10 @@ class ClubUser(AbstractUser):
         ),
     )
 
+    # Part of the secret address of the personal calendar, see apps/events/views.py: with
+    # another number the earlier addresses stop working.
+    calendar_version = models.PositiveIntegerField(default=0, db_default=0, editable=False)
+
     # ---- Notification preferences ----
     email_notifications = models.BooleanField(
         default=True,
@@ -759,6 +763,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
     Routes:
         /                       — landing (card overview if logged in)
         /profile/               — edit profile (login required)
+        /profile/calendar/      — new address of the personal calendar (login required)
         /card/                  — digital membership card (login required)
         /privacy/               — privacy settings (login required)
         /notifications/         — notification preferences (login required)
@@ -850,11 +855,39 @@ class MembersAreaPage(RoutablePageMixin, Page):
         else:
             form = ProfileForm(instance=user)
 
+        from apps.events.views import my_events_address
+
         return self.render(
             request,
             template="account/profile.html",
-            context_overrides={"form": form, "page": self},
+            context_overrides={
+                "form": form,
+                "page": self,
+                "calendar_address": my_events_address(request),
+            },
         )
+
+    @route(r"^profile/calendar/$", name="new_calendar_address")
+    def new_calendar_address_view(self, request):
+        redir = self._login_required(request)
+        if redir:
+            return redir
+
+        from django.contrib import messages
+        from django.shortcuts import redirect
+
+        if request.method == "POST":
+            ClubUser.objects.filter(pk=request.user.pk).update(
+                calendar_version=models.F("calendar_version") + 1
+            )
+            messages.success(
+                request,
+                _(
+                    "Your calendar has a new address. The earlier address does not work any "
+                    "more: put the new one in your calendar app."
+                ),
+            )
+        return redirect(self.url + self.reverse_subpage("profile") + "#calendar")
 
     # ------------------------------------------------------------------
     # Card

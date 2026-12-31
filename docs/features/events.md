@@ -117,5 +117,8 @@ online payment that had already started.
 
 - The public calendar and the event file contain the event and nobody's name.
 - The personal calendar contains the favourite events of one user and has a private address.
+  The profile shows the address to its owner, with a button to copy it. Whoever has the
+  address sees these events without a login, so another button replaces it: from then on the
+  earlier addresses do not work, also the ones made with an earlier `SECRET_KEY`.
 - The passenger's name is typed by hand. Staff can link a passenger to a member in the
   admin.
