@@ -16,6 +16,7 @@ def delete_old(store, current, keep, damaged=(), protected=()):
     takes the place of a good one. The ``protected`` ones stay too. A file goes away only
     when no copy needs it.
     """
+    store.destination.check_readable(store.folder)
     sizes = store.sizes()
     copies = store.copies(sizes)
     if current not in copies:
@@ -64,6 +65,7 @@ def delete_halves(store, sizes):
 def delete_all(destination, installation, key_name=""):
     """Delete what an installation made with an earlier key, or without one. First the lists."""
     folder = folder_name(installation, key_name)
+    destination.check_readable(folder)
     names = [item.name.removeprefix(folder) for item in destination.list(folder)]
     ours = [name for name in names if OURS.fullmatch(name)]
     for name in sorted(ours, key=lambda name: not name.endswith("/manifest.json")):

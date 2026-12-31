@@ -90,6 +90,16 @@ class LocalFolder(Destination):
                         size = path.stat().st_size
                     yield Stored(name, size)
 
+    def check_readable(self, prefix):
+        def fail(error):
+            if not isinstance(error, FileNotFoundError):
+                raise error
+
+        with disk_errors():
+            for folder, folders, _files in os.walk(self.folder / prefix, onerror=fail):
+                if any(os.path.islink(os.path.join(folder, name)) for name in folders):
+                    raise BackupError(Problem.OTHER, "a linked folder")
+
     def fetch(self, name):
         path = self._path(name)
         with disk_errors():

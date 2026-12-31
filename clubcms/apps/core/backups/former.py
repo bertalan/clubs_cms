@@ -59,7 +59,8 @@ def find(name):
     """The one with this name, if a superuser may delete it. ``BackupError`` if nobody can say."""
     if name not in _names():
         raise NotThere
-    _check_that_it_is_open(name)
+    for place in places.folders_of_this_server():
+        place.check_readable(f"{name}/")
     former = _look(name, _in_use(), installation.way_back())
     if former is None or former.has_way_back:
         raise NotThere
@@ -84,18 +85,6 @@ def _names():
             if place.folder.exists():
                 names |= {path.name for path in place.folder.iterdir()}
     return {name for name in names if re.fullmatch(INSTALLATION, name)} - {installation.name()}
-
-
-def _check_that_it_is_open(name):
-    """The engine passes over what it cannot read, and then the page would say that all is gone."""
-    def fail(error):
-        if not isinstance(error, FileNotFoundError):
-            raise error
-
-    with disk_errors():
-        for place in places.folders_of_this_server():
-            for _folder in os.walk(place.folder / name, onerror=fail):
-                pass
 
 
 def _in_use():

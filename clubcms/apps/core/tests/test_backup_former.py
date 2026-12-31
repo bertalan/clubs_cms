@@ -3,8 +3,6 @@
 import os
 import re
 import shutil
-import tempfile
-from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import Permission
@@ -18,7 +16,7 @@ from apps.core.backups.models import BackupRun, BackupSettings
 from apps.core.backups.problems import BackupError, Problem
 from apps.core.backups.store import Store, backups_folder
 from apps.core.tests.backup_fixtures import (  # noqa: F401
-    RECOVERY_KEY, out_of_reach, quick_dump, service, site,
+    RECOVERY_KEY, close, home, out_of_reach, quick_dump, service, site,
 )
 from apps.core.tests.test_backup_admin import admin, owner, page, words  # noqa: F401
 from apps.core.tests.test_backup_command import run, somebody_connected
@@ -359,41 +357,6 @@ def test_the_site_before_a_restore_stays_while_the_copies_are_paused(admin, move
     installation.end_pause()
     admin.post(delete_page(moved))
     assert not of(moved)
-
-
-@pytest.fixture()
-def home(settings):
-    """The files of the site in a folder that also another user can reach."""
-    home = Path(tempfile.mkdtemp())
-    home.chmod(0o755)
-    shutil.copytree(settings.MEDIA_ROOT, home / "media")
-    settings.MEDIA_ROOT, settings.PRIVATE_MEDIA_ROOT = home / "media", home / "private"
-    yield home
-    shutil.rmtree(home)
-
-
-@pytest.fixture()
-def close(home):
-    """
-    Close a folder to the site while it is running, as a command typed as root does. Root can
-    open everything, so a test run by root goes on as nobody.
-    """
-    closed, is_root = [], os.geteuid() == 0
-
-    def close(folder):
-        for path in (home, *home.rglob("*")):
-            if is_root:
-                os.chown(path, 65534, 65534)
-        closed.append(folder)
-        folder.chmod(0)
-        if is_root:
-            os.seteuid(65534)
-
-    yield close
-    if is_root:
-        os.seteuid(0)
-    for folder in closed:
-        folder.chmod(0o700)
 
 
 @pytest.mark.parametrize("method", ["get", "post"])
