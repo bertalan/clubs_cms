@@ -32,9 +32,11 @@ only their own history. Push needs the VAPID keys in the environment and the con
 browser.
 
 Every day the site deletes the devices that the push service reports as no longer valid, and
-those that received nothing for 90 days. This includes the devices of a club that sent no push
-for 90 days. Nobody is told: the member sees "Push notifications disabled" in the notification
-settings and can turn the device on again there.
+those of members who have not signed in for 90 days. The count starts again when the member turns
+the device on. Notices do not count, so a club that sends none for months keeps its devices, and
+a member who only reads the notices has to sign in from time to time. Nobody is told: the member
+sees "Push notifications disabled" in the notification settings and can turn the device on again
+there.
 
 ### Adding a notification
 

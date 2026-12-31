@@ -14,7 +14,7 @@ from wagtail.models import Page, Site
 
 from apps.core.schedules import JOBS
 from apps.factories import ClubUserFactory
-from apps.members.models import MembersAreaPage
+from apps.members.models import ClubUser, MembersAreaPage
 from apps.notifications.models import NotificationQueue, PushSubscription
 from apps.notifications.services import send_push_notification
 from apps.website.models import HomePage
@@ -46,21 +46,29 @@ def clean_up():
     import_string(JOBS["cleanup-push-devices"].func)()
 
 
+def last_visit(member, days):
+    seen = None if days is None else timezone.now() - timedelta(days=days)
+    ClubUser.objects.filter(pk=member.pk).update(last_login=seen)
+
+
 @pytest.mark.parametrize(
-    "registered, used, is_active, stays",
+    "registered, used, seen, is_active, stays",
     [
-        (200, 89, True, True),
-        (200, 91, True, False),
-        (89, None, True, True),
-        (91, None, True, False),
-        (1, 1, False, False),
+        (200, 200, 89, True, True),
+        (200, None, 89, True, True),
+        (200, 1, 91, True, False),
+        (200, 1, None, True, False),
+        (89, None, 91, True, True),
+        (1, 1, 1, False, False),
     ],
-    ids=["used", "idle", "new", "never-used", "no-longer-valid"],
+    ids=["quiet-club", "no-notice-yet", "gone", "never-seen", "new", "no-longer-valid"],
 )
 def test_the_daily_job_deletes_idle_and_invalid_devices(
-    member, registered, used, is_active, stays
+    member, registered, used, seen, is_active, stays
 ):
+    """The days count from the last visit of the member, not from the last notice."""
     device(member, registered, used, is_active=is_active)
+    last_visit(member, seen)
 
     clean_up()
 
@@ -77,6 +85,7 @@ def test_a_device_registered_again_is_not_idle(client, member):
         json.dumps({"endpoint": ENDPOINT, "keys": {"p256dh": "k", "auth": "a"}}),
         content_type="application/json",
     )
+    last_visit(member, 100)  # a session can be older than the choice of the device
     clean_up()
 
     assert PushSubscription.objects.get().is_active

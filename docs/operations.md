@@ -91,7 +91,7 @@ Earlier versions did not run all the [periodic jobs](#background-worker). After 
 
 1. In the admin, under Registrations, filter by payment provider (bank transfer) and payment status (pending). Set to paid the registrations whose transfer has arrived. The first run marks the others that are past their payment deadline as overdue and, if the event is still to come, sends staff one notice for each. It cancels nothing.
 2. Run `python manage.py publish_scheduled --dryrun`. It lists the pages that go online or expire as soon as the job starts. Change or remove the date of the pages that must stay as they are.
-3. Count the push devices that the first night deletes. They are those that received no notification for 90 days, so on a site that sends few of them they can be almost all, also of members who use the site. Those members then find the push notifications off in their settings, and can turn them on again.
+3. Count the push devices that the first night deletes. They are those that no longer work, and those of members who have not signed in for 90 days. These members then find the push notifications off in their settings, and can turn them on again.
 
    ```bash
    python manage.py shell -c "
@@ -100,7 +100,7 @@ Earlier versions did not run all the [periodic jobs](#background-worker). After 
    from django.utils import timezone
    from apps.notifications.models import PushSubscription as Device
    limit = timezone.now() - timedelta(days=90)
-   idle = Q(last_used__lt=limit) | Q(last_used=None, created_at__lt=limit) | Q(is_active=False)
+   idle = Q(is_active=False) | Q(created_at__lt=limit) & ~Q(user__last_login__gte=limit)
    print(Device.objects.filter(idle).count(), 'of', Device.objects.count())"
    ```
 
@@ -166,7 +166,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | [Question to the helpers](features/mutual-aid.md#the-question-to-who-already-offered-help) about people who are not members: one email each, 20 at a time | every day at 10:00, until everybody was asked |
 | Deletion of notifications older than 90 days | every day at 03:00 |
 | Deletion of the copies of contact form messages older than 90 days | every day at 03:05 |
-| Deletion of the push devices that are no longer valid or received nothing for 90 days | every day at 03:10 |
+| Deletion of the push devices that are no longer valid, or whose member has not signed in for 90 days | every day at 03:10 |
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
 | Deletion of the requests for roadside help older than 90 days | every day at 03:25 |

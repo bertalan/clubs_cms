@@ -159,8 +159,8 @@ class PushSubscribeView(LoginRequiredMixin, View):
                 "p256dh_key": p256dh,
                 "auth_key": auth,
                 "is_active": True,
-                # Or the daily cleanup would delete it as idle.
-                "last_used": timezone.now(),
+                # The daily cleanup counts from here when the device was already there.
+                "created_at": timezone.now(),
                 "user_agent": request.META.get("HTTP_USER_AGENT", ""),
             },
         )
