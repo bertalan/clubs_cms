@@ -16,7 +16,7 @@ def replace_the_old_default(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("website", "0055_lastrun"),
+        ("website", "0056_deletion_texts"),
     ]
 
     operations = [
