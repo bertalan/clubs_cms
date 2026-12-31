@@ -1451,7 +1451,7 @@ DATA = {
             "aid_available": True, "aid_radius_km": 30,
             "aid_location_city": "Bergamo", "aid_coordinates": "45.6983,9.6773",
             "aid_notes": "Ho attrezzi base e cavi per batteria. Disponibile weekend.",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_marco",
         },
         {
@@ -1466,7 +1466,7 @@ DATA = {
             "aid_available": True, "aid_radius_km": 50,
             "aid_location_city": "Bergamo", "aid_coordinates": "45.6847,9.7267",
             "aid_notes": "Competenze primo soccorso. Disponibile anche in settimana dopo le 18.",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_giulia",
         },
         {
@@ -1481,7 +1481,7 @@ DATA = {
             "aid_available": True, "aid_radius_km": 100,
             "aid_location_city": "Lecco", "aid_coordinates": "45.8566,9.3977",
             "aid_notes": "Furgone con rampa per trasporto moto. Meccanica avanzata. Disponibile quasi sempre, chiamare al cellulare.",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_alessandro",
         },
         {
@@ -1496,7 +1496,7 @@ DATA = {
             "aid_available": True, "aid_radius_km": 25,
             "aid_location_city": "Treviglio", "aid_coordinates": "45.5200,9.5900",
             "aid_notes": "Posso ospitare motociclisti di passaggio (garage e camera ospiti).",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_chiara",
         },
         {
@@ -1511,7 +1511,7 @@ DATA = {
             "aid_available": True, "aid_radius_km": 40,
             "aid_location_city": "Bergamo", "aid_coordinates": "45.6983,9.6773",
             "aid_notes": "Ampia esperienza meccanica su moto classiche e moderne. Attrezzi professionali in sede club.",
-            "show_in_directory": True, "public_profile": True, "newsletter": True,
+            "show_in_directory": True, "public_profile": True,
             "image_key": "member_roberto",
         },
     ],

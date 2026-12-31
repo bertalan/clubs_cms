@@ -213,11 +213,6 @@ class ClubUser(AbstractUser):
     )
 
     # ---- Preferences ----
-    newsletter = models.BooleanField(
-        default=False,
-        verbose_name=_("Newsletter"),
-        help_text=_("Set by the member at sign-up or in their privacy settings."),
-    )
     show_in_directory = models.BooleanField(
         default=False,
         verbose_name=_("Show in member directory"),

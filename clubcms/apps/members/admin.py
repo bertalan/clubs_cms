@@ -55,7 +55,6 @@ class ClubUserViewSet(ModelViewSet):
         "is_active",
         "show_in_directory",
         "public_profile",
-        "newsletter",
         "aid_available",
         "digest_frequency",
     ]
@@ -105,7 +104,6 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("show_in_directory"),
         FieldPanel("public_profile"),
         FieldPanel("show_real_name_to_members"),
-        FieldPanel("newsletter"),
     ]
 
     notification_panels = [

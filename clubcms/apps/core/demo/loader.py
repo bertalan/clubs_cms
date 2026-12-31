@@ -1166,7 +1166,7 @@ class DemoLoader:
             # Convert booleans
             for bf in (
                 "aid_available", "show_in_directory",
-                "public_profile", "newsletter",
+                "public_profile",
             ):
                 data[bf] = bool(data[bf])
 
