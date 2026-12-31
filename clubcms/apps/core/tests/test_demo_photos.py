@@ -23,6 +23,7 @@ from apps.members.models import ClubUser
 from apps.places.models import RoutePage
 from apps.website.models import (
     AboutPage,
+    BoardPage,
     ContactPage,
     EventDetailPage,
     Footer,
@@ -143,7 +144,7 @@ def test_a_load_from_scratch_needs_no_network(fixtures, no_network):
 
     images = Image.objects.all()
     assert {image.title for image in images} == {f"Demo: {key}" for key in photos.read_credits()}
-    assert images.count() == 21
+    assert images.count() == len(photos.read_credits())
     described = {row["key"]: row["description"] for row in data_en.DATA["images"]}
     for photo in images:
         key = photo.title.removeprefix("Demo: ")
@@ -206,7 +207,7 @@ def test_old_photos_are_replaced_and_uploads_are_not(
         assert files()[upload[0]["file"]] == before[upload[0]["file"]]
     # Nothing is left of the old photos
     assert not [name for name in files() if "4e5f6a7b" in name or "0a1b2c3d" in name]
-    assert len(files()) == 21 + 2
+    assert len(files()) == len(photos.read_credits()) + 2
 
 
 @pytest.mark.parametrize("options", [[], ["--primary", "--flush"]], ids=["load", "new load"])
@@ -216,7 +217,8 @@ def test_the_dry_run_says_which_photos_it_would_replace(old_site, options):
     output = load_demo(*options)
 
     _, plan = output.split("Photos: ")
-    assert plan.startswith("0 to add, 3 to replace, 18 already there")
+    unchanged = len(photos.read_credits()) - 3
+    assert plan.startswith(f"0 to add, 3 to replace, {unchanged} already there")
     listed = set(re.findall(r"^ +replace  (\w+)$", plan, re.M))
     assert listed == {"hero_homepage", "event_pisa", "news_pisa"}
     assert re.search(r"^ +1  wagtailimages\.Image$", output, re.M)  # old_garage
@@ -225,7 +227,9 @@ def test_the_dry_run_says_which_photos_it_would_replace(old_site, options):
 
 
 def test_the_dry_run_of_an_empty_site_adds_all_the_photos(fixtures):
-    assert "Photos: 21 to add, 0 to replace, 0 already there" in load_demo("--primary", "--flush")
+    count = len(photos.read_credits())
+    plan = load_demo("--primary", "--flush")
+    assert f"Photos: {count} to add, 0 to replace, 0 already there" in plan
     assert not Image.objects.exists()
 
 
@@ -237,7 +241,8 @@ def test_a_load_brings_a_photo_to_a_site_that_had_none_for_that_page(fixtures):
         page.save_revision().publish()
     Image.objects.get(title="Demo: hero_contact").delete()
 
-    assert "Photos: 1 to add, 0 to replace, 20 already there" in load_demo()
+    unchanged = len(photos.read_credits()) - 1
+    assert f"Photos: 1 to add, 0 to replace, {unchanged} already there" in load_demo()
     load_both()
 
     photo = Image.objects.get(title="Demo: hero_contact")
@@ -373,6 +378,23 @@ def test_the_contact_page_works_with_and_without_its_photo(fixtures, client, url
     assert ("<img" in main) is photo
     assert 'src=""' not in page
     assert ("og:image" in page) is photo
+
+
+def test_the_people_of_the_board_have_drawn_portraits(fixtures, no_network, client):
+    """They are invented: nobody lends them a face."""
+    load_both()
+    credit = photos.read_credits()
+
+    pages = list(BoardPage.objects.live())
+    assert {page.locale.language_code for page in pages} == {"en", "it"}
+    for page in pages:
+        [team] = [block.value["members"] for block in page.body if block.block_type == "team_grid"]
+        portraits = [member["photo"].title.removeprefix("Demo: ") for member in team]
+        assert len(set(portraits)) == len(team) == 6
+        assert all("drawing" in credit[key]["title"] for key in portraits)
+        main = BeautifulSoup(client.get(page.url).content, "html.parser").main
+        shown = [img["alt"] for img in main.select(".block-team-member__photo img")]
+        assert shown == [member["name"] for member in team]
 
 
 # ── The gallery ────────────────────────────────────────────────────────────

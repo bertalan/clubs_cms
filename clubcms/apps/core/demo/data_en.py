@@ -83,6 +83,10 @@ IMAGES = [
     {"key": "member_alessandro", "description": "Drawing of a person in an orange helmet, with goggles and a dark scarf over the face"},
     {"key": "member_chiara", "description": "Drawing of a person in a closed blue helmet with a yellow stripe"},
     {"key": "member_roberto", "description": "Drawing of a person in a dark green helmet, with goggles and a light scarf over the face"},
+    {"key": "board_francesca", "description": "Drawing of a person in a dark red helmet with the letters FM"},
+    {"key": "board_luca", "description": "Drawing of a person in a green helmet with the letters LB"},
+    {"key": "board_davide", "description": "Drawing of a person in a purple helmet with the letters DM"},
+    {"key": "board_elena", "description": "Drawing of a person in a brown helmet with the letters ER"},
 ]
 
 # The words of the page with the credits. Authors and licences are in photos/credits.csv
@@ -353,12 +357,12 @@ DATA = {
                 "intro": "<p>The Board of Directors leads the club with passion and dedication.</p>",
                 "body": [
                     _team_grid(3, [
-                        {"name": "Roberto Colombo", "role": "President", "bio": "Motorcyclist for 40 years, leading the club since 2015. Passionate about long-distance touring."},
-                        {"name": "Francesca Moretti", "role": "Vice President", "bio": "Mechanical engineer and safe-riding instructor. Organises the club\u2019s training courses."},
-                        {"name": "Luca Bernardi", "role": "Secretary", "bio": "Manages memberships, communications and the club website."},
-                        {"name": "Chiara Fontana", "role": "Treasurer", "bio": "Accountant by profession, has kept the club\u2019s finances in order since 2020."},
-                        {"name": "Davide Marchetti", "role": "Events Manager", "bio": "Plans and organises all club events. Specialist in logistics and route planning."},
-                        {"name": "Elena Rizzo", "role": "Communications Manager", "bio": "Journalist and social media manager. Handles newsletter and social channels."},
+                        {"name": "Roberto Colombo", "photo": "{photo:member_roberto}", "role": "President","bio": "Motorcyclist for 40 years, leading the club since 2015. Passionate about long-distance touring."},
+                        {"name": "Francesca Moretti", "photo": "{photo:board_francesca}", "role":"Vice President", "bio": "Mechanical engineer and safe-riding instructor. Organises the club\u2019s training courses."},
+                        {"name": "Luca Bernardi", "photo": "{photo:board_luca}", "role":"Secretary", "bio": "Manages memberships, communications and the club website."},
+                        {"name": "Chiara Fontana", "photo": "{photo:member_chiara}", "role":"Treasurer", "bio": "Accountant by profession, has kept the club\u2019s finances in order since 2020."},
+                        {"name": "Davide Marchetti", "photo": "{photo:board_davide}", "role":"Events Manager", "bio": "Plans and organises all club events. Specialist in logistics and route planning."},
+                        {"name": "Elena Rizzo", "photo": "{photo:board_elena}", "role":"Communications Manager", "bio": "Journalist and social media manager. Handles newsletter and social channels."},
                     ]),
                 ],
             },

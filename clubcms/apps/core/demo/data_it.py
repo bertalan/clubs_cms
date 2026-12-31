@@ -83,6 +83,10 @@ IMAGES = [
     {"key": "member_alessandro", "description": "Disegno di una persona con un casco arancione, occhiali da moto e una sciarpa scura sul viso"},
     {"key": "member_chiara", "description": "Disegno di una persona con un casco integrale blu a striscia gialla"},
     {"key": "member_roberto", "description": "Disegno di una persona con un casco verde scuro, occhiali da moto e una sciarpa chiara sul viso"},
+    {"key": "board_francesca", "description": "Disegno di una persona con un casco rosso scuro e le lettere FM"},
+    {"key": "board_luca", "description": "Disegno di una persona con un casco verde e le lettere LB"},
+    {"key": "board_davide", "description": "Disegno di una persona con un casco viola e le lettere DM"},
+    {"key": "board_elena", "description": "Disegno di una persona con un casco marrone e le lettere ER"},
 ]
 
 # The words of the page with the credits. Authors and licences are in photos/credits.csv
@@ -411,12 +415,12 @@ DATA = {
                 "intro": "<p>Il Consiglio Direttivo guida il club con passione e dedizione.</p>",
                 "body": [
                     _team_grid(3, [
-                        {"name": "Roberto Colombo", "role": "Presidente", "bio": "Motociclista da 40 anni, guida il club dal 2015. Appassionato di viaggi lungo raggio."},
-                        {"name": "Francesca Moretti", "role": "Vicepresidente", "bio": "Ingegnere meccanico e istruttrice di guida sicura. Organizza i corsi di formazione del club."},
-                        {"name": "Luca Bernardi", "role": "Segretario", "bio": "Gestisce le iscrizioni, la comunicazione e il sito web del club."},
-                        {"name": "Chiara Fontana", "role": "Tesoriere", "bio": "Commercialista di professione, tiene i conti del club in ordine dal 2020."},
-                        {"name": "Davide Marchetti", "role": "Resp. Eventi", "bio": "Pianifica e organizza tutti gli eventi del club. Specialista in logistica e percorsi."},
-                        {"name": "Elena Rizzo", "role": "Resp. Comunicazione", "bio": "Giornalista e social media manager. Cura la newsletter e i canali social del club."},
+                        {"name": "Roberto Colombo", "photo": "{photo:member_roberto}", "role": "Presidente","bio": "Motociclista da 40 anni, guida il club dal 2015. Appassionato di viaggi lungo raggio."},
+                        {"name": "Francesca Moretti", "photo": "{photo:board_francesca}", "role":"Vicepresidente", "bio": "Ingegnere meccanico e istruttrice di guida sicura. Organizza i corsi di formazione del club."},
+                        {"name": "Luca Bernardi", "photo": "{photo:board_luca}", "role":"Segretario", "bio": "Gestisce le iscrizioni, la comunicazione e il sito web del club."},
+                        {"name": "Chiara Fontana", "photo": "{photo:member_chiara}", "role":"Tesoriere", "bio": "Commercialista di professione, tiene i conti del club in ordine dal 2020."},
+                        {"name": "Davide Marchetti", "photo": "{photo:board_davide}", "role":"Resp. Eventi", "bio": "Pianifica e organizza tutti gli eventi del club. Specialista in logistica e percorsi."},
+                        {"name": "Elena Rizzo", "photo": "{photo:board_elena}", "role":"Resp. Comunicazione", "bio": "Giornalista e social media manager. Cura la newsletter e i canali social del club."},
                     ]),
                 ],
             },
