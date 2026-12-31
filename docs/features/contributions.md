@@ -28,7 +28,8 @@ reject this one in the photo moderation queue, the member's image is deleted.
 | See the state of their own photos | yes | yes | yes |
 | Approve or reject | no | no | yes |
 
-Members send JPEG, PNG, WebP, AVIF or GIF files of 10 MB at most. A JPEG can have up to 52
+Members send JPEG, PNG, WebP, AVIF or GIF files of 10 MB at most, up to 20 files and 20 MB at a
+time. A demo site has [limits of its own](../operations.md#limits-for-visitors). A JPEG can have up to 52
 megapixels, the other formats fewer; the limit is `PHOTO_MAX_PIXELS` in the settings. The site
 keeps a copy without metadata, at most 4096 pixels wide or high; if a JPEG holds several
 pictures, only the first one. The same rules apply to the cover images of articles and events.
