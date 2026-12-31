@@ -174,7 +174,7 @@ def test_the_new_period_starts_from_the_old_expiry(admin_client, plan, way, expi
     else:
         address = reverse("members_renew_card", args=[member.pk])
 
-    admin_client.post(address)
+    admin_client.post(address, {"shown": member.card_as_shown})
 
     member.refresh_from_db()
     assert member.membership_expiry == new_expiry(365, in_days(start))

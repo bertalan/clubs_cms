@@ -430,7 +430,9 @@ def test_message_after_a_renewal(client, language):
     )
     client.force_login(admin)
 
-    response = client.post(reverse("members_renew_card", args=[member.pk]))
+    response = client.post(
+        reverse("members_renew_card", args=[member.pk]), {"shown": member.card_as_shown}
+    )
 
     (message,) = get_messages(response.wsgi_request)
     assert WRITTEN[language]["DATE_FORMAT"] in str(message)

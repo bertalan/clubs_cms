@@ -51,8 +51,10 @@ and can cancel the pending ones.
 Staff can also issue, renew, suspend, reactivate or terminate a card from the user's page
 in the admin, with the permission to change users. While the user has a pending request, that
 page has a link to it in place of the buttons to renew and to issue: the approval adds its own
-period, and the two together would count twice. A suspended or terminated card makes the
-member inactive, whatever the expiry date says.
+period, and the two together would count twice. Renewing and issuing also do nothing when the
+card number or the expiry date is no longer the one on the page: a double click adds one
+period. A suspended or terminated card makes the member inactive, whatever the expiry date
+says.
 
 ## When somebody leaves the club
 
