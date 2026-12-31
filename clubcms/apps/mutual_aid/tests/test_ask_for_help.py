@@ -15,6 +15,7 @@ from wagtail.users.models import UserProfile
 
 from apps.core.schedules import JOBS
 from apps.factories import FederatedClubFactory, PrivacyPageFactory
+from apps.members.models import MembersAreaPage
 from apps.mutual_aid.forms import OpenAidRequestForm
 from apps.mutual_aid.models import AidRequest, MutualAidPage
 from apps.mutual_aid.tests.test_areas import LECCO, SERIATE, add_helpers
@@ -327,6 +328,20 @@ def test_a_demo_site_does_not_promise_ninety_days(client, url, helper, settings)
     settings.DEMO_RESET_MINUTES = 30
 
     assert "We keep your request" not in html_of(client.get(url))
+
+
+@pytest.mark.parametrize("demo", [True, False])
+def test_a_demo_site_says_that_no_email_leaves(client, url, helper, settings, demo):
+    settings.DEMO_SITE = demo
+    client.force_login(helper)
+    area = Page.objects.get(depth=2).add_child(
+        instance=MembersAreaPage(title="Members", slug="members-aid")
+    )
+
+    for address in (f"{url}?sent=1", f"{area.url}aid/"):
+        page = client.get(address)
+        assert page.status_code == 200
+        assert ("it sends no emails" in html_of(page)) == demo
 
 
 def test_without_helpers_there_is_no_form(client, url):
