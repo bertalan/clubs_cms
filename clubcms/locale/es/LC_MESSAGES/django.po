@@ -5518,7 +5518,7 @@ msgstr "Confirmado el"
 
 #: apps/website/admin_newsletter.py:125 apps/website/models/newsletter.py:133
 msgid "Confirm by"
-msgstr "Confirmar antes del"
+msgstr "Confirmar hasta el"
 
 #: apps/website/admin_newsletter.py:126 apps/website/models/newsletter.py:116
 msgid "Subscribed at"

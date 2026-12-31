@@ -5552,7 +5552,7 @@ msgstr "Confirmé le"
 
 #: apps/website/admin_newsletter.py:125 apps/website/models/newsletter.py:133
 msgid "Confirm by"
-msgstr "À confirmer avant le"
+msgstr "À confirmer au plus tard le"
 
 #: apps/website/admin_newsletter.py:126 apps/website/models/newsletter.py:116
 msgid "Subscribed at"
