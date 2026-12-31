@@ -30,7 +30,7 @@ from apps.website.models.pages import EventDetailPage
 # ---------------------------------------------------------------------------
 
 VERIFICATION_TYPE_CHOICES = [
-    ("display_name", _("Display name")),
+    ("display_name", _("Name")),  # the display name, or the full name that the card shows
     ("city", _("City")),
     ("phone", _("Phone")),
 ]
