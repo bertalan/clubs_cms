@@ -1460,9 +1460,7 @@ class MembersAreaPage(RoutablePageMixin, Page):
             raise Http404
 
         try:
-            membership_req = MembershipRequest.objects.get(
-                pk=pk, user=request.user, status="pending"
-            )
+            membership_req = MembershipRequest.objects.get(pk=pk, user=request.user)
         except MembershipRequest.DoesNotExist:
             raise Http404
 

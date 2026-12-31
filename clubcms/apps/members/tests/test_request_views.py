@@ -204,15 +204,20 @@ class TestCancelRequestView:
         self.req_pending.refresh_from_db()
         assert self.req_pending.status == "cancelled"
 
-    def test_post_non_pending_returns_404(self, client):
+    @pytest.mark.parametrize("status", ["approved", "rejected", "cancelled"])
+    def test_who_cancels_too_late_reads_why(self, client, status):
+        type(self.req_approved).objects.filter(pk=self.req_approved.pk).update(status=status)
         client.force_login(self.user)
-        resp = client.post(self._url(self.req_approved.pk))
-        assert resp.status_code == 404
+        resp = client.post(self._url(self.req_approved.pk), follow=True)
+        assert "This request has already been processed." in resp.text
+        self.req_approved.refresh_from_db()
+        assert self.req_approved.status == status
 
     def test_non_owner_returns_404(self, client):
         client.force_login(self.other_user)
-        resp = client.post(self._url(self.req_pending.pk))
-        assert resp.status_code == 404
+        for membership_req in (self.req_pending, self.req_approved):
+            resp = client.post(self._url(membership_req.pk))
+            assert resp.status_code == 404
 
     def test_an_approval_that_comes_first_stays(self, client, monkeypatch):
         """The page has read the request as pending when staff approve it."""
