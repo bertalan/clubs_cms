@@ -6,7 +6,8 @@
 {% block title %}{% trans "My Membership Requests" %} | {{ block.super }}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "My Membership Requests" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
 <section class="page-requests" aria-labelledby="requests-heading">
     <div class="container">
         <header class="page-requests__header">

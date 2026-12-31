@@ -6,7 +6,8 @@
 {% block title %}{% trans "Mutual Aid Availability" %} | {{ block.super }}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% trans "Mutual Aid Availability" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
 <div class="container container--narrow">
     <h1>{% trans "Mutual Aid Availability" %}</h1>
 
