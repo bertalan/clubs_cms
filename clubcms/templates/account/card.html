@@ -179,6 +179,7 @@
 
         {# ---- Available Products ---- #}
         {% if available_products %}
+        {% pageurl page as area_url %}
         <section class="page-card__plans" aria-labelledby="available-plans-heading">
             <h2 id="available-plans-heading" class="page-card__plans-title">{% trans "Available Membership Plans" %}</h2>
             <div class="pricing-grid">
@@ -205,11 +206,7 @@
                         {% endif %}
                     </ul>
                     {% endif %}
-                    {% if product not in user_products %}
-                    <a href="{% routablepageurl page 'membership_request' product.pk %}" class="btn btn--primary btn--block">
-                        {% trans "Request this membership" %}
-                    </a>
-                    {% endif %}
+                    {% include "includes/_plan_request.html" with button_class="btn btn--primary btn--block" %}
                 </article>
                 {% endfor %}
             </div>

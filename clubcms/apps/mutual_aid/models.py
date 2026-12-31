@@ -7,6 +7,7 @@ privacy settings and aid requests.
 
 import logging
 import math
+import re
 import uuid
 
 from django.conf import settings
@@ -362,6 +363,7 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
         return render(request, "mutual_aid/contact_form.html", {
             "form": form,
             "helper": helper,
+            "privacy": self._get_privacy(helper),
             "page": self,
         })
 
@@ -579,6 +581,18 @@ class AidPrivacySettings(models.Model):
 
     def __str__(self):
         return f"Aid privacy for {self.user}"
+
+    @property
+    def whatsapp_number(self):
+        """
+        The mobile as the wa.me links want it: only digits, with the country first. Empty
+        when the helper shows no WhatsApp button, or wrote the number without the country.
+        """
+        mobile = self.user.mobile.strip()
+        is_shown = self.show_mobile_on_aid and self.show_whatsapp_on_aid
+        if not is_shown or not mobile.startswith(("+", "00")):
+            return ""
+        return re.sub(r"\D", "", mobile).removeprefix("00")
 
 
 # ---------------------------------------------------------------------------

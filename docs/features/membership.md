@@ -22,11 +22,19 @@ holds for a social account, if a club adds one.
    the product. If the membership is still valid, the new period starts from the current
    expiry date. A user without a card number gets one.
 
-Nobody can ask for a product that they have already. The product counts until the expiry
-date, that day included, also while the card is suspended. From the day after, or once staff
-terminated the card, the member can ask for the same product again. Who wants to renew
-earlier writes to the club: staff renew the card from the user's page. The rule is
-`ClubUser.held_products`.
+A member can ask again for a product that they have from 30 days before the expiry date, the day
+of the first reminder. The number is `RENEWAL_DAYS` in `apps/members/models.py`. Before that day
+the pages say from when the renewal opens, and have no button. After the expiry date, or once
+staff terminated the card, the member can ask for any product. Who has no expiry date cannot
+ask again for the product that they have.
+
+A member has one pending request at a time for a product, in any language. The reminder of who
+has already asked says that the club has the request. The buttons and the answer of the site come
+from the same method, `ClubUser.with_request_state()`.
+
+The expiry date is one for the whole membership, not one for each product. Who has two products
+and renews one keeps both until the new date. If staff approve two requests, the days of both
+are added.
 
 If the card was terminated, the approval gives a new one: another number, "member since" that
 day, and the validity counted from that day. The days left of the closed membership are lost.

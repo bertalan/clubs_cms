@@ -131,10 +131,10 @@ class RequestActionsPanel(Panel):
                 context["product_available_until"] = product.available_until
                 context["product_is_purchasable"] = product.is_purchasable
                 
-                # Check if user already has this product
-                user_has_product = bool(user) and user.held_products.filter(
-                    translation_key=product.translation_key
-                ).exists()
+                # Check if user already has this product, and is not renewing it
+                user_has_product = bool(user) and not user.is_renewal_open and (
+                    user.held_products.filter(translation_key=product.translation_key).exists()
+                )
                 context["user_has_product"] = user_has_product
                 
             else:

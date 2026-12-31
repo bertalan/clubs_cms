@@ -33,9 +33,11 @@
 </div>
 {% endfor %}
 
+{% if history_url %}
 <p style="text-align: center; margin-top: 24px;">
     <a href="{{ history_url }}" class="btn">
         {% trans "View all notifications" %}
     </a>
 </p>
+{% endif %}
 {% endblock %}

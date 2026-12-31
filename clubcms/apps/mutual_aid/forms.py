@@ -3,6 +3,7 @@ Mutual Aid forms.
 """
 
 from django import forms
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.antispam import AntispamMixin
@@ -139,8 +140,19 @@ class OpenAidRequestForm(CaptchaMixin, AntispamMixin, AidRequestForm):
 
 class AidPrivacyForm(forms.ModelForm):
     """
-    Form for editing mutual aid privacy settings.
+    What the members of the club can read about a helper. Only the helper fills it, on the
+    page of the availability.
+
+    Without ``show_hours_on_aid``: no page shows the hours.
     """
+
+    # The details that come from the profile, which can be without them
+    FROM_PROFILE = {
+        "show_phone_on_aid": "phone",
+        "show_mobile_on_aid": "mobile",
+        "show_email_on_aid": "email",
+        "show_photo_on_aid": "photo",
+    }
 
     class Meta:
         model = AidPrivacySettings
@@ -152,22 +164,41 @@ class AidPrivacyForm(forms.ModelForm):
             "show_exact_location",
             "show_photo_on_aid",
             "show_bio_on_aid",
-            "show_hours_on_aid",
         ]
         help_texts = {
-            "show_phone_on_aid": _("Show your phone number to people requesting help."),
+            "show_phone_on_aid": _("Show your landline number in the helper directory."),
             "show_mobile_on_aid": _("Show your mobile number in the helper directory."),
-            "show_whatsapp_on_aid": _("Allow helpers to contact you via WhatsApp."),
-            "show_email_on_aid": _("Show your email address to requesters."),
+            "show_whatsapp_on_aid": _(
+                "Add a WhatsApp button to your helper page. It works only when your mobile "
+                "number is shown too and has the country prefix."
+            ),
+            "show_email_on_aid": _("Show your email address in the helper directory."),
             "show_exact_location": _("Show your precise coordinates instead of just the city."),
             "show_photo_on_aid": _("Display your profile photo in the helper listing."),
-            "show_bio_on_aid": _("Show your bio/notes to people browsing helpers."),
-            "show_hours_on_aid": _("Display your availability hours."),
+            "show_bio_on_aid": _("Show the notes above in the helper directory."),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        for name, detail in self.FROM_PROFILE.items():
+            if not getattr(self.instance.user, detail):
+                self.fields[name].help_text = format_lazy(
+                    "{} {}",
+                    self.fields[name].help_text,
+                    _("Your profile does not have it yet, so nothing is shown."),
+                )
         _apply_wcag_attrs(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        # Only who turns WhatsApp on now: hiding the mobile must never be refused.
+        wants_whatsapp = "show_whatsapp_on_aid" in self.changed_data
+        if wants_whatsapp and cleaned["show_whatsapp_on_aid"] and not cleaned["show_mobile_on_aid"]:
+            self.add_error(
+                "show_whatsapp_on_aid",
+                _("Show your mobile number too: the WhatsApp button uses it."),
+            )
+        return cleaned
 
 
 class GeoSearchForm(forms.Form):

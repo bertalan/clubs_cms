@@ -315,11 +315,8 @@ def build_digest_html(user, notifications):
     from apps.notifications.models import NotificationsPage
 
     base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "")
-    try:
-        page = NotificationsPage.objects.live().first()
-        history_url = base_url + page.url if page else base_url + "/notifications/history/"
-    except Exception:
-        history_url = base_url + "/notifications/history/"
+    page = NotificationsPage.objects.live().first()
+    history_path = page.localized.url if page else ""
 
     context = {
         "user": user,
@@ -328,7 +325,7 @@ def build_digest_html(user, notifications):
         "unsubscribe_url": get_unsubscribe_url(user, "news_published"),
         "site_name": getattr(settings, "WAGTAIL_SITE_NAME", "Club CMS"),
         "base_url": base_url,
-        "history_url": history_url,
+        "history_url": base_url + history_path if history_path else "",
     }
     return render_to_string("notifications/emails/digest.html", context)
 

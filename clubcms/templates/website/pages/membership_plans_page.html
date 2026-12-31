@@ -47,10 +47,8 @@
                     <a href="{% url 'account_signup' %}" class="btn btn-primary btn-block">
                         {% trans "Sign up" %}
                     </a>
-                {% elif product.pk not in user_products %}
-                    <a href="{{ members_url }}membership-request/{{ product.pk }}/" class="btn btn-primary btn-block">
-                        {% trans "Request this membership" %}
-                    </a>
+                {% else %}
+                    {% include "includes/_plan_request.html" with area_url=members_url button_class="btn btn-primary btn-block" %}
                 {% endif %}
             </div>
             {% empty %}

@@ -29,10 +29,16 @@ in `apps/mutual_aid/areas.py`.
 ## What a helper shares
 
 `AidPrivacySettings` holds one choice for each contact detail, for the notes and for the
-position on the map. All of them are off by default.
+position on the map. All of them are off by default. The helper changes them in the "Aid" page
+of the members area, together with the availability. The page says when a choice has no
+effect because the profile does not have that detail.
 
 - A contact detail appears only when its own choice is on, and only to active members and
   staff.
+- The WhatsApp button needs the mobile number to be shown too, and written with the country
+  prefix.
+- Who stops helping, or is no longer a member, keeps the choices, but nobody can see
+  anything.
 - A helper has a pin on the map only when the exact position is shared.
 - The distance in a search is exact only when the position is shared. Otherwise it comes
   from an area of about 10 km and is marked with ≈: the exact position cannot be worked out
@@ -44,7 +50,8 @@ any of it.
 
 Users say that they offer help, with city, radius and notes, in the "Aid" page of the
 members area. While roadside assistance is off, that page answers only who saved something
-there: it shows what is saved and has a button that deletes it.
+there: it shows what is saved and has a button that deletes it, together with the choices
+about the contacts.
 
 ## The form open to everybody
 
@@ -141,6 +148,3 @@ available in the Bergamo area", and a button that opens the site of their club.
 - A new contact detail needs its own choice, off by default.
 - What visitors and partners read about helpers comes from `public_areas()`. Do not show or
   log what `helpers_in()` returns, not even the number.
-
-Not complete: helpers cannot edit these choices by themselves yet, so an administrator does
-it in the Django admin.

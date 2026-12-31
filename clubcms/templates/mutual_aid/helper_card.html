@@ -71,12 +71,12 @@
                 <a href="tel:{{ helper.mobile }}" class="helper-detail__call-btn helper-detail__call-btn--primary">
                     <span aria-hidden="true">&#9742;</span> {% trans "Call" %} {{ helper.mobile }}
                 </a>
-                {% if privacy.show_whatsapp_on_aid %}
-                    <a href="https://wa.me/{{ helper.mobile }}" target="_blank" rel="noopener noreferrer"
+                {% with number=privacy.whatsapp_number %}{% if number %}
+                    <a href="https://wa.me/{{ number }}" target="_blank" rel="noopener noreferrer"
                        class="helper-detail__call-btn helper-detail__call-btn--whatsapp">
                         {% trans "WhatsApp" %}
                     </a>
-                {% endif %}
+                {% endif %}{% endwith %}
             {% elif privacy.show_phone_on_aid and helper.phone %}
                 <a href="tel:{{ helper.phone }}" class="helper-detail__call-btn helper-detail__call-btn--primary">
                     <span aria-hidden="true">&#9742;</span> {% trans "Call" %} {{ helper.phone }}
@@ -107,7 +107,7 @@
         </div>
 
         {# Contact details #}
-        {% if privacy.show_phone_on_aid or privacy.show_mobile_on_aid or privacy.show_email_on_aid %}
+        {% if privacy.show_phone_on_aid and helper.phone or privacy.show_mobile_on_aid and helper.mobile or privacy.show_email_on_aid and helper.email %}
             <div class="helper-detail__info-section">
                 <h3>{% trans "Contact details" %}</h3>
                 {% if privacy.show_phone_on_aid and helper.phone %}
