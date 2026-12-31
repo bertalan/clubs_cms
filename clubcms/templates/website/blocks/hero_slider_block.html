@@ -51,8 +51,8 @@
                         {% endif %}
                         {% if slide.cta_text %}
                         <div class="block-hero-slider__actions">
-                            {% if slide.cta_link %}
-                            <a href="{% pageurl slide.cta_link %}" class="btn btn-primary">{{ slide.cta_text }}</a>
+                            {% open_page slide.cta_link as open_link %}{% if open_link %}
+                            <a href="{% pageurl open_link %}" class="btn btn-primary">{{ slide.cta_text }}</a>
                             {% elif slide.cta_url %}
                             <a {% link_attrs slide.cta_url %} class="btn btn-primary">{{ slide.cta_text }}</a>
                             {% endif %}

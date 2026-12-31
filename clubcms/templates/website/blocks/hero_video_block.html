@@ -32,8 +32,8 @@
                 {% endif %}
                 {% if self.cta_text %}
                 <div class="block-hero-video__actions">
-                    {% if self.cta_link %}
-                    <a href="{% pageurl self.cta_link %}" class="btn btn-outline-light">{{ self.cta_text }}</a>
+                    {% open_page self.cta_link as open_link %}{% if open_link %}
+                    <a href="{% pageurl open_link %}" class="btn btn-outline-light">{{ self.cta_text }}</a>
                     {% elif self.cta_url %}
                     <a {% link_attrs self.cta_url %} class="btn btn-outline-light">{{ self.cta_text }}</a>
                     {% endif %}

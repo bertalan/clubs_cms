@@ -29,8 +29,9 @@
         {# Navigation items #}
         <div class="site-nav__links" id="nav-links">
             {% if navbar %}
-                {% for item in navbar.top_level_items %}
-                    {% with children=item.children.all %}
+                {% open_items navbar.top_level_items as nav_items %}
+                {% for item in nav_items %}
+                    {% with children=item.open_children %}
                     {% if children %}
                         {# DROPDOWN MENU #}
                         <div class="site-nav__dropdown">
@@ -154,11 +155,13 @@
                             </li>
                             {% endif %}
                             <li class="site-nav__dropdown-divider" role="separator" aria-hidden="true"></li>
+                            {% if settings.website.SiteSettings.mutual_aid_enabled %}
                             <li role="none">
                                 <a href="{{ members_url }}aid/" role="menuitem">
                                     {% trans "Roadside assistance" %}
                                 </a>
                             </li>
+                            {% endif %}
                             <li role="none">
                                 <a href="{{ members_url }}notifications/preferences/" role="menuitem">
                                     {% trans "Notification Preferences" %}

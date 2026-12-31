@@ -18,7 +18,7 @@ def start_to_count(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("website", "0052_former_member_months"),
+        ("website", "0054_keep_the_used_functions"),
     ]
 
     operations = [

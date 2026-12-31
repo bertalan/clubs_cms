@@ -27,8 +27,8 @@
 
             <div class="block-hero-banner__actions">
                 {% if page.primary_cta_text %}
-                    {% if page.primary_cta_link %}
-                        <a href="{% pageurl page.primary_cta_link %}" class="btn btn-primary">
+                    {% open_page page.primary_cta_link as open_link %}{% if open_link %}
+                        <a href="{% pageurl open_link %}" class="btn btn-primary">
                             {{ page.primary_cta_text }}
                         </a>
                     {% elif page.primary_cta_url %}
@@ -39,8 +39,8 @@
                 {% endif %}
 
                 {% if page.secondary_cta_text %}
-                    {% if page.secondary_cta_link %}
-                        <a href="{% pageurl page.secondary_cta_link %}" class="btn btn-secondary">
+                    {% open_page page.secondary_cta_link as open_link %}{% if open_link %}
+                        <a href="{% pageurl open_link %}" class="btn btn-secondary">
                             {{ page.secondary_cta_text }}
                         </a>
                     {% elif page.secondary_cta_url %}
@@ -191,8 +191,8 @@
                                 <div class="page-home__spotlight-cta-text rich-text">{{ intro.cta.value.text|richtext }}</div>
                                 {% endif %}
                                 {% if intro.cta.value.button_text %}
-                                    {% if intro.cta.value.button_link %}
-                                    <a href="{% pageurl intro.cta.value.button_link %}" class="btn btn-primary page-home__spotlight-cta-button">{{ intro.cta.value.button_text }}</a>
+                                    {% open_page intro.cta.value.button_link as open_link %}{% if open_link %}
+                                    <a href="{% pageurl open_link %}" class="btn btn-primary page-home__spotlight-cta-button">{{ intro.cta.value.button_text }}</a>
                                     {% elif intro.cta.value.button_url %}
                                     <a {% link_attrs intro.cta.value.button_url %} class="btn btn-primary page-home__spotlight-cta-button">{{ intro.cta.value.button_text }}</a>
                                     {% endif %}

@@ -1,8 +1,9 @@
 # Federation
 
-Clubs that run ClubCMS can show each other's events. Federation is off until the owner sets
-`FEDERATION_ENABLED`, `FEDERATION_OUR_CLUB_CODE` and `FEDERATION_OUR_CLUB_NAME` in the
-environment. While it is off, the API has no address and no synchronisation runs.
+Clubs that run ClubCMS can show each other's events. Federation is off until the club
+[switches it on](README.md#functions-that-start-switched-off), and it also needs
+`FEDERATION_OUR_CLUB_CODE` and `FEDERATION_OUR_CLUB_NAME` in the environment. While it is
+off, the API answers 404 and no synchronisation runs.
 
 ## What clubs exchange
 

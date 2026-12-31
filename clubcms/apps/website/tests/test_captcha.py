@@ -20,7 +20,7 @@ from apps.website.models import (
     SiteSettings,
 )
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 VISITOR = "ada@example.org"
 SECRET = "the-secret-key"

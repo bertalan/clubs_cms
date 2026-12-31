@@ -36,7 +36,7 @@ from apps.website.models.pages import EventsAreaPage
 from apps.website.models.settings import PaymentSettings
 from apps.website.services_newsletter import send_newsletter
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 
 def reader(language, **fields):

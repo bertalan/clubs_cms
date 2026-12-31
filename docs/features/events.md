@@ -93,7 +93,9 @@ The passenger has a separate fee, set on the event. The code is `calculate_price
 
 Stripe, PayPal and bank transfer are switched on in the payment settings, with separate
 credentials for test and live mode. The help text of the Stripe fields explains how to
-register the webhook.
+register the webhook. All three are off on a new site. With Stripe and PayPal off, a
+registration can still be paid by bank transfer or in person, and the site still records an
+online payment that had already started.
 
 - A card or PayPal payment counts as paid only after the provider confirms it to the server.
   The page the browser returns to is never the proof.

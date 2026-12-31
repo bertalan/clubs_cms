@@ -27,6 +27,7 @@ from wagtail.admin.panels import FieldPanel
 from wagtail.models import Page
 
 from apps.website.blocks.email import NEWSLETTER_BLOCKS
+from apps.website.functions import NEWSLETTER, FunctionPageMixin
 
 
 class NewsletterCategory(models.Model):
@@ -434,13 +435,18 @@ class NewsletterDelivery(models.Model):
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-class NewsletterPage(RoutablePageMixin, Page):
+class NewsletterPage(FunctionPageMixin, RoutablePageMixin, Page):
     """
     Newsletter area served as a Wagtail page.
 
     Index (serve) → archive listing.
     Sub-routes: subscribe, unsubscribe, detail/<pk>.
+
+    Who is subscribed can leave also after the club has switched the newsletter off.
     """
+
+    function = NEWSLETTER
+    always_open = ("unsubscribe_view",)
 
     intro = RichTextField(
         blank=True,

@@ -20,6 +20,7 @@ from django.utils import timezone
 from django.utils.translation import gettext, override
 
 from apps.notifications.services import get_email_language
+from apps.website.functions import NEWSLETTER, is_on
 from apps.website.models.newsletter import (
     NewsletterDelivery,
     NewsletterSubscription,
@@ -48,6 +49,9 @@ def send_newsletter(newsletter_id, sent_by_id=None, deadline=None, requested_at=
     dict
         Addresses ``sent`` and ``failed`` in this run.
     """
+    if not is_on(NEWSLETTER):
+        logger.info("Newsletter %s not sent: the newsletter is off", newsletter_id)
+        return {"sent": 0, "failed": 0}
     newsletter = _start(newsletter_id, sent_by_id, requested_at)
     if newsletter is None:
         return {"sent": 0, "failed": 0}
@@ -260,6 +264,8 @@ def send_scheduled_newsletters():
 
     Runs every 5 minutes, see apps/core/schedules.py.
     """
+    if not is_on(NEWSLETTER):
+        return {"dispatched": 0}
     due = SentNewsletter.objects.filter(
         Q(status="scheduled", scheduled_at__lte=timezone.now()) | Q(status="sending")
     ).order_by("pk")

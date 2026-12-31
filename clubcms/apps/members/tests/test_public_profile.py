@@ -20,7 +20,7 @@ from wagtail.models import Page
 
 from apps.members.models import MembersAreaPage
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 User = get_user_model()
 

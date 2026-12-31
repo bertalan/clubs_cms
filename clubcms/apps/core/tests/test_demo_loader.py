@@ -8,6 +8,7 @@ from django.core.management import call_command
 from django.db import connection
 from django_q.models import OrmQ
 from django_q.tasks import async_task
+from wagtail.models import Site
 
 from apps.core.demo import data_en, data_it
 from apps.core.secret_field import MARK
@@ -22,7 +23,8 @@ from apps.mutual_aid.areas import public_areas
 from apps.notifications.models import NotificationQueue
 from apps.notifications.services import create_notification
 from apps.notifications.tasks import process_notification_queue, send_daily_digest
-from apps.website.models import Footer, NewsPage, SiteSettings
+from apps.website import functions
+from apps.website.models import Footer, NewsPage, PaymentSettings, SiteSettings
 from apps.website.models.newsletter import SentNewsletter
 from apps.website.services_newsletter import send_newsletter, send_scheduled_newsletters
 
@@ -118,6 +120,21 @@ def test_notifications_work_again_after_the_load(load_demo):
     create_notification("news_published", "Ride", "Body", recipients=[ClubUserFactory()])
 
     assert NotificationQueue.objects.exists()
+
+
+def test_the_demo_shows_every_function(load_demo):
+    call_command("load_demo", "--lang=en", "--primary", "--flush", "--apply")
+    payments = PaymentSettings.for_site(Site.objects.get(is_default_site=True))
+    assert payments.available_providers == []
+    payments.stripe_test_secret_key = "sk_test_x"
+    payments.save()
+
+    call_command("load_demo", "--lang=it", "--apply")
+
+    site_settings = SiteSettings.objects.get()
+    assert all(getattr(site_settings, name) for name in functions.ALL)
+    # PayPal has no keys, so nobody could pay with it.
+    assert PaymentSettings.objects.get().available_providers == ["stripe"]
 
 
 def test_a_superuser_with_a_demo_name_stays(load_demo):

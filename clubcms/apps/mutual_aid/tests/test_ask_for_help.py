@@ -23,7 +23,7 @@ from apps.mutual_aid.models import AidRequest, MutualAidPage
 from apps.mutual_aid.tests.test_areas import LECCO, SERIATE, add_helpers
 from apps.notifications.models import NotificationQueue
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 VISITOR = "luca@example.org"
 LIMIT = 5

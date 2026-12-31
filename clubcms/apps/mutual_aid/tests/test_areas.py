@@ -8,7 +8,7 @@ from django.utils import timezone
 from apps.factories import ClubUserFactory
 from apps.mutual_aid.areas import describe, public_areas
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 BERGAMO = "45.6983,9.6773"
 SERIATE = "45.6847,9.7267"

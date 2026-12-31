@@ -14,7 +14,7 @@ from apps.members.forms import NotificationPreferencesForm, PrivacySettingsForm
 from apps.members.models import MembersAreaPage
 from apps.website.models import ContactPage, NewsletterPage, SiteSettings
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 NOTE = "(This is a demo: it sends no emails.)"
 

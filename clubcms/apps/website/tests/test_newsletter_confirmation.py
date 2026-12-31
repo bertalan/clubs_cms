@@ -37,7 +37,7 @@ from apps.website.models import (
 )
 from apps.website.services_newsletter import send_newsletter
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 ADDRESS = "ada@example.org"
 BEFORE = "0050_remove_right_to_vote"

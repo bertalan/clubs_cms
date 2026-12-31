@@ -1,8 +1,10 @@
 # Mutual aid
 
 Members can offer help to riders who break down near them. The section is a page,
-`MutualAidPage`. The list of the helpers and the map require sign-in. The form at `ask/`,
-below the address of the page, is open to everybody.
+`MutualAidPage`. It exists only after the club has
+[switched it on](README.md#functions-that-start-switched-off). The list of the helpers and
+the map require sign-in. The form at `ask/`, below the address of the page, is open to
+everybody.
 
 ## Who can do what
 
@@ -90,9 +92,9 @@ member who is alone in an area can be recognised:
 One limit stays: when an area leaves the list between one day and the next, the partner
 knows that fewer than 3 members of that town are left.
 
-With "Show where partner clubs can help" on, the page and the open form show one sentence for
-each area of the partners, for example "3 members available in the Bergamo area", and a
-button that opens the site of their club.
+With "Show where partner clubs can help" and the exchange with other clubs on, the page and
+the open form show one sentence for each area of the partners, for example "3 members
+available in the Bergamo area", and a button that opens the site of their club.
 
 ## Rules for developers
 

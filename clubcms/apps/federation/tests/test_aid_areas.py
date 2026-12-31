@@ -15,7 +15,7 @@ from apps.federation.sync.tasks import sync_aid_areas, sync_all_clubs
 from apps.mutual_aid.models import MutualAidPage
 from apps.mutual_aid.tests.test_areas import LECCO, add_helpers
 
-pytestmark = [pytest.mark.django_db, pytest.mark.urls("apps.federation.tests.urls_test")]
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 URL = "/api/federation/aid-areas/"
 
@@ -129,6 +129,24 @@ def test_a_stranger_reads_nothing(client, aid_page):
     assert client.get(URL).status_code == 401
 
 
+@pytest.mark.parametrize(
+    "function, status", [("federation_enabled", 404), ("mutual_aid_enabled", 403)]
+)
+def test_nothing_leaves_the_site_when_a_function_is_off(
+    client, aid_page, partner, switch, function, status
+):
+    add_helpers(3)
+    switch(**{function: False})
+
+    signed = build_signed_request(
+        f"http://testserver{URL}", partner.inbound_key, partner.inbound_secret
+    )
+    answer = client.get(URL, headers=dict(signed.header_items()), follow=True)
+
+    assert answer.status_code == status
+    assert "Bergamo" not in answer.content.decode()
+
+
 # ---------------------------------------------------------------------------
 # The site that shows what a partner answers
 # ---------------------------------------------------------------------------
@@ -181,6 +199,38 @@ def test_a_partner_that_is_off_is_not_shown(
     client.force_login(active_member)
 
     assert "Bergamo" not in client.get(aid_page.url).content.decode()
+
+
+def test_without_the_exchange_the_page_shows_only_our_helpers(
+    client, aid_page, partner, answers, active_member, switch
+):
+    answers(GOOD)
+    sync_aid_areas(partner)
+    client.force_login(active_member)
+    ask_page = aid_page.url + aid_page.reverse_subpage("ask_for_help")
+    for url in (aid_page.url, ask_page):
+        assert "3 members available in the Bergamo area" in client.get(url).content.decode()
+
+    switch(federation_enabled=False)
+
+    for url in (aid_page.url, ask_page):
+        response = client.get(url)
+        assert response.status_code == 200
+        assert "3 members available" not in response.content.decode()
+
+
+def test_a_club_without_roadside_help_keeps_no_area(aid_page, partner, answers, switch):
+    answers(GOOD)
+    sync_aid_areas(partner)
+    partner.refresh_from_db()
+    assert partner.aid_areas
+
+    switch(mutual_aid_enabled=False)
+    sync_aid_areas(partner)
+
+    partner.refresh_from_db()
+    assert partner.aid_areas == []
+    assert partner.aid_url == ""
 
 
 def test_the_cards_that_an_old_site_still_sends_are_not_read(aid_page, partner, answers):

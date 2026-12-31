@@ -48,9 +48,11 @@
                 </div>
             </form>
 
+            {% if settings.website.SiteSettings.newsletter_enabled %}
             <p class="page-newsletter__links">
                 <a href="{% routablepageurl page "subscribe" %}">{% trans "Want to subscribe instead?" %}</a>
             </p>
+            {% endif %}
         </section>
     </div>
 </section>

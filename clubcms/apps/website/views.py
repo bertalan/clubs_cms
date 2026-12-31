@@ -28,6 +28,7 @@ from apps.core.http import get_client_ip
 from apps.members import two_step
 from apps.notifications.services import mask_email
 from apps.website.forms import VerificationForm
+from apps.website.functions import NEWSLETTER, is_on
 from apps.website.models.newsletter import NewsletterPage, NewsletterSubscription
 from apps.website.models.partners import PartnerPage
 from apps.website.models.uploads import PhotoUpload
@@ -248,7 +249,10 @@ def newsletter_confirm(request, pk, token):
 
     GET changes nothing, because mail filters open the links: only the button confirms.
     A view and not a route of NewsletterPage, so the link works also if the page moves.
+    While the newsletter is off it answers 404: nobody can subscribe.
     """
+    if not is_on(NEWSLETTER, request):
+        raise Http404
     context = {}
     subscription, categories = NewsletterSubscription.from_confirmation_token(
         pk, token
@@ -263,20 +267,22 @@ def newsletter_confirm(request, pk, token):
         context["masked_email"] = mask_email(subscription.email)
         context["topics"] = topics
         context["replaced"] = current if set(current) != set(topics) else []
-    context |= _newsletter_urls()
+    context |= _newsletter_urls(request)
     return render(request, "website/newsletter_confirm.html", context)
 
 
-def _newsletter_urls():
-    """Where to subscribe and unsubscribe with a form. Empty without a newsletter page."""
+def _newsletter_urls(request):
+    """
+    Where to subscribe and unsubscribe with a form. Empty without a newsletter page.
+
+    While the newsletter is off nobody can subscribe, but who is subscribed can leave.
+    """
     page = NewsletterPage.objects.live().first()
     if not page or not page.url:
         return {}
     page = page.localized
-    return {
-        f"{name}_url": page.url + page.reverse_subpage(name)
-        for name in ("subscribe", "unsubscribe")
-    }
+    names = ("subscribe", "unsubscribe") if is_on(NEWSLETTER, request) else ("unsubscribe",)
+    return {f"{name}_url": page.url + page.reverse_subpage(name) for name in names}
 
 
 @csrf_exempt
@@ -299,5 +305,5 @@ def newsletter_unsubscribe(request, pk, token):
         if request.method == "POST":
             NewsletterSubscription.unsubscribe(pk=subscription.pk)
             context["done"] = True
-    context |= _newsletter_urls()
+    context |= _newsletter_urls(request)
     return render(request, "website/newsletter_unsubscribe_link.html", context)

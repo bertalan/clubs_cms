@@ -19,6 +19,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from apps.federation.api.security import claim_nonce, verify_request
 from apps.federation.models import FederatedClub
+from apps.website.functions import FEDERATION, MUTUAL_AID, is_on
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,11 @@ def _authenticate_partner(request):
     -------
     tuple[FederatedClub | None, JsonResponse | None]
         ``(club, None)`` on success, ``(None, error_response)`` on failure.
+        A club that has switched the exchange off answers 404 to everybody.
     """
+    if not is_on(FEDERATION, request):
+        return None, JsonResponse({"error": "Not found"}, status=404)
+
     federation_key = request.headers.get("X-Federation-Key", "")
     timestamp = request.headers.get("X-Timestamp", "")
     nonce = request.headers.get("X-Nonce", "")
@@ -238,7 +243,7 @@ class FederationAidAreasAPIView(View):
         from apps.mutual_aid.models import MutualAidPage
 
         page = MutualAidPage.objects.live().public().first()
-        if not (club.share_our_helpers and page):
+        if not (club.share_our_helpers and page and is_on(MUTUAL_AID, request)):
             return JsonResponse(
                 {"error": "Mutual aid is not shared with this partner"}, status=403
             )

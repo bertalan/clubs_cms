@@ -519,7 +519,7 @@ Federation allows multiple clubs to share events and coordinate activities throu
 
 ### Setting Up Federation
 
-1. Go to the federation admin section
+1. Switch on "Exchange with other clubs" in Settings > Site settings > Functions, then open the federation section of the admin
 2. Register partner clubs with their API endpoint URLs
 3. Exchange API keys (public key `pk_` and secret key `sk_`). The site shows the secret it
    creates only once: copy it from that page

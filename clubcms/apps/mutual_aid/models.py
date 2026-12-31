@@ -28,6 +28,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
 from apps.mutual_aid.areas import describe
+from apps.website.functions import FEDERATION, MUTUAL_AID, FunctionPageMixin, is_on
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +56,7 @@ class EmergencyContactBlock(StructBlock):
 # ---------------------------------------------------------------------------
 
 
-class MutualAidPage(RoutablePageMixin, Page):
+class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     """
     Wagtail page for the mutual aid section.
 
@@ -63,6 +64,8 @@ class MutualAidPage(RoutablePageMixin, Page):
     and emergency contacts. Sub-routes handle helper detail,
     contact form, JSON API, and the request form that is open to everybody.
     """
+
+    function = MUTUAL_AID
 
     intro = RichTextField(
         blank=True,
@@ -157,9 +160,9 @@ class MutualAidPage(RoutablePageMixin, Page):
             radius = self.default_radius_km
         return lat, lng, radius
 
-    def partner_areas(self):
+    def partner_areas(self, request):
         """Where the members of the partner clubs can help, as sentences for the visitor."""
-        if not self.enable_federation:
+        if not (self.enable_federation and is_on(FEDERATION, request)):
             return []
         from apps.federation.models import FederatedClub
 
@@ -243,7 +246,7 @@ class MutualAidPage(RoutablePageMixin, Page):
         context = {
             "helpers": helpers_list,
             "all_helpers": all_helpers,
-            "partner_areas": self.partner_areas(),
+            "partner_areas": self.partner_areas(request),
             "is_active_member": is_active_member,
             "geo_form": GeoSearchForm(request.GET or None),
             "search_active": is_geo,
@@ -418,7 +421,7 @@ class MutualAidPage(RoutablePageMixin, Page):
                 "sent": "sent" in request.GET,
                 # A demo site deletes the requests much earlier.
                 "keep_days": None if automatic.minutes() else KEEP_DAYS,
-                "partner_areas": self.partner_areas(),
+                "partner_areas": self.partner_areas(request),
                 "privacy_page": PrivacyPage.for_visitor(request, self.locale),
             },
         )

@@ -29,7 +29,7 @@ from apps.website.blocks.media import MapBlock
 from apps.website.blocks.route import RouteBlock
 from apps.website.models import PartnerPage, SiteSettings
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 IMG = "<img src=x onerror=alert(1)>"
 SCRIPT = (Path(settings.BASE_DIR) / "static/js/on-click.js").read_text()

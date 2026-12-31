@@ -104,17 +104,17 @@ def test_sync_repairs_changed_and_double_schedules():
 
 @pytest.mark.django_db
 def test_sync_removes_jobs_that_are_off_or_no_longer_exist(settings):
-    settings.FEDERATION_ENABLED = True
+    settings.VULNERABILITY_CHECK = True
     sync_schedules()
-    assert Schedule.objects.filter(name__startswith="federation-").count() == 3
+    assert Schedule.objects.filter(name="library-vulnerabilities").exists()
     Schedule.objects.create(name="old-job", func="apps.events.tasks.gone")
     Schedule.objects.create(name="not-ours", func="other.package.job")
 
-    settings.FEDERATION_ENABLED = False
+    settings.VULNERABILITY_CHECK = False
     sync_schedules()
 
     names = set(Schedule.objects.values_list("name", flat=True))
-    assert not {name for name in names if name.startswith("federation-")}
+    assert "library-vulnerabilities" not in names
     assert "old-job" not in names
     assert "not-ours" in names
 

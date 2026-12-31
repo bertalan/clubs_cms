@@ -62,8 +62,8 @@ FEDERATED_CLUB_GUIDE = AdminGuide(
                 _(
                     "Agree on the link with the partner's administrator. You "
                     "need the address of their site and the club code they "
-                    "use for themselves. Federation must be enabled on both "
-                    "servers (FEDERATION_ENABLED setting)."
+                    "use for themselves. The exchange with other clubs must be "
+                    "switched on in the site settings of both sites."
                 ),
             ),
         ),

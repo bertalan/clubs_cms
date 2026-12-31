@@ -22,6 +22,7 @@ from apps.federation.api.security import build_signed_request
 from apps.federation.models import ExternalEvent, ExternalEventInterest, FederatedClub
 from apps.federation.utils import sanitize_html, web_address
 from apps.mutual_aid.areas import MIN_MEMBERS, is_town
+from apps.website.functions import FEDERATION, MUTUAL_AID, is_on
 
 logger = logging.getLogger(__name__)
 
@@ -54,8 +55,10 @@ def sync_all_clubs():
     individually, catching per-club errors so one failure does not
     block the rest.
     """
-    clubs = FederatedClub.objects.filter(is_active=True, is_approved=True)
     results = {"success": 0, "failed": 0}
+    if not is_on(FEDERATION):
+        return results
+    clubs = FederatedClub.objects.filter(is_active=True, is_approved=True)
 
     for club in clubs:
         try:
@@ -215,7 +218,8 @@ def sync_aid_areas(club):
     if not club.has_outbound_credential:
         return
     club.aid_areas, club.aid_url = [], ""
-    if MutualAidPage.objects.live().filter(enable_federation=True).exists():
+    pages = MutualAidPage.objects.live().filter(enable_federation=True)
+    if is_on(MUTUAL_AID) and pages.exists():
         request = build_signed_request(
             f"{club.base_url.rstrip('/')}/api/federation/aid-areas/",
             club.outbound_key,
@@ -263,6 +267,8 @@ def sync_interest_counts():
     grouped by source club, and sends a POST to each partner's
     ``/api/federation/interest/`` endpoint.
     """
+    if not is_on(FEDERATION):
+        return
     # Get all interest counts grouped by event and source club
     interests = (
         ExternalEventInterest.objects.values(

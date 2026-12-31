@@ -28,6 +28,7 @@ from apps.core.secret_field import SecretField
 from apps.core.seo import dump_json_ld
 from apps.federation.utils import generate_public_key, generate_secret_key, web_address
 from apps.website.blocks import BODY_BLOCKS, FAQBlock, TimelineBlock
+from apps.website.functions import FEDERATION, FunctionPageMixin
 
 logger = logging.getLogger(__name__)
 
@@ -455,7 +456,7 @@ def _build_event_json_ld(event):
     return data
 
 
-class FederationInfoPage(RoutablePageMixin, Page):
+class FederationInfoPage(FunctionPageMixin, RoutablePageMixin, Page):
     """
     Federation landing page with routable sub-views for
     partner events listing, detail, interest, and comments.
@@ -468,6 +469,8 @@ class FederationInfoPage(RoutablePageMixin, Page):
         /events/<club_code>/<event_id>/comment/   — add comment (POST)
         /events/<club_code>/<event_id>/comment/delete/ — delete comment (POST)
     """
+
+    function = FEDERATION
 
     intro = RichTextField(
         blank=True,

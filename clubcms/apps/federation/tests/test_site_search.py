@@ -16,8 +16,8 @@ NOTE = "You need an account to open this event."
 
 
 @pytest.fixture(autouse=True)
-def federation_on(settings):
-    settings.FEDERATION_ENABLED = True
+def federation_on(switch):
+    switch(federation_enabled=True)
 
 
 @pytest.fixture()
@@ -111,7 +111,7 @@ def test_the_search_leaves_out_what_the_staff_did_not_publish(search, event, cha
     assert search() == []
 
 
-def test_nothing_from_partners_while_the_federation_is_off(search, event, settings):
-    settings.FEDERATION_ENABLED = False
+def test_nothing_from_partners_while_the_federation_is_off(search, event, switch):
+    switch(federation_enabled=False)
 
     assert search() == []

@@ -31,7 +31,7 @@ from apps.website.services_newsletter import (
     send_scheduled_newsletters,
 )
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 
 @pytest.fixture

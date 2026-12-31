@@ -10,7 +10,7 @@ from apps.federation.models import (
     FederationInfoPage,
 )
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 
 @pytest.fixture

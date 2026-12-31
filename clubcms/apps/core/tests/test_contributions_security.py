@@ -26,7 +26,7 @@ from apps.website.models import (
 from apps.website.models.uploads import PhotoUpload
 from apps.website.signals import on_news_page_published
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
 WagtailImage = get_image_model()
 SCRIPT = "<script>alert(1)</script>"

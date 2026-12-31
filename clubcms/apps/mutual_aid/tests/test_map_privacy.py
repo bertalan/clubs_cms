@@ -19,7 +19,7 @@ User = get_user_model()
 
 
 @pytest.fixture
-def aid_page(db):
+def aid_page(all_functions_on):
     root = Page.objects.filter(depth=1).first() or Page.add_root(title="Root")
     home = Page.objects.filter(depth=2).first()
     if not home:

@@ -158,7 +158,7 @@ def fill_body(page):
 
 
 @pytest.fixture()
-def pages(db, active_member):
+def pages(all_functions_on, active_member):
     """One page for each type, below the home page."""
     Embed.objects.create(
         url=VIDEO,
