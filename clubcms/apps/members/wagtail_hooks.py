@@ -51,6 +51,18 @@ def _user_edit_redirect(user_id):
     )
 
 
+def _why_no_period(request, user):
+    """Why "Renew" and "Issue" must add nothing now, or None. The row must be locked."""
+    if waiting := user.request_before_renewal:
+        return waiting.reason_to_decide_first
+    if request.POST.get("shown") != user.card_as_shown:
+        return _(
+            "Nothing was added: the membership changed after you opened the page, for "
+            "example with a double click. Check the expiry date below before you try again."
+        )
+    return None
+
+
 @require_POST
 @permission_required("members.change_clubuser")
 @transaction.atomic
@@ -60,8 +72,8 @@ def issue_card_view(request, user_id):
     user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
     force_new = request.POST.get("force_new") == "1"
 
-    if waiting := user.request_before_renewal:
-        messages.warning(request, waiting.reason_to_decide_first)
+    if reason := _why_no_period(request, user):
+        messages.warning(request, reason)
         return _user_edit_redirect(user_id)
 
     if user.issue_card(force_new=force_new):
@@ -94,8 +106,8 @@ def renew_card_view(request, user_id):
         messages.error(request, f"{closed} {advice}")
         return _user_edit_redirect(user_id)
 
-    if waiting := user.request_before_renewal:
-        messages.warning(request, waiting.reason_to_decide_first)
+    if reason := _why_no_period(request, user):
+        messages.warning(request, reason)
         return _user_edit_redirect(user_id)
 
     if user.renew_card():

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags i18n static %}
+{% load wagtailcore_tags wagtailimages_tags i18n l10n static %}
 
 {% block body_class %}page-search{% endblock %}
 {% block title %}{% trans "Search" %} — {{ block.super }}{% endblock %}
@@ -36,22 +36,22 @@
 
             {# ── Type filter tabs ─────────────────────────────────────── #}
             <nav class="search-form__tabs" aria-label="{% trans 'Result type' %}">
-                <a href="?q={{ search_query }}&type=all{% if geo_active %}&lat={{ user_lat }}&lng={{ user_lng }}&radius={{ radius }}{% endif %}"
+                <a href="?q={{ search_query|urlencode }}&type=all"
                    class="search-form__tab {% if result_type == 'all' %}search-form__tab--active{% endif %}"
                    {% if result_type == 'all' %}aria-current="page"{% endif %}>
                     {% trans "All" %}
                 </a>
-                <a href="?q={{ search_query }}&type=events{% if geo_active %}&lat={{ user_lat }}&lng={{ user_lng }}&radius={{ radius }}{% endif %}"
+                <a href="?q={{ search_query|urlencode }}&type=events"
                    class="search-form__tab {% if result_type == 'events' %}search-form__tab--active{% endif %}"
                    {% if result_type == 'events' %}aria-current="page"{% endif %}>
                     {% trans "Events" %}{% if events_count %} ({{ events_count }}){% endif %}
                 </a>
-                <a href="?q={{ search_query }}&type=news{% if geo_active %}&lat={{ user_lat }}&lng={{ user_lng }}&radius={{ radius }}{% endif %}"
+                <a href="?q={{ search_query|urlencode }}&type=news"
                    class="search-form__tab {% if result_type == 'news' %}search-form__tab--active{% endif %}"
                    {% if result_type == 'news' %}aria-current="page"{% endif %}>
                     {% trans "News" %}
                 </a>
-                <a href="?q={{ search_query }}&type=pages{% if geo_active %}&lat={{ user_lat }}&lng={{ user_lng }}&radius={{ radius }}{% endif %}"
+                <a href="?q={{ search_query|urlencode }}&type=pages"
                    class="search-form__tab {% if result_type == 'pages' %}search-form__tab--active{% endif %}"
                    {% if result_type == 'pages' %}aria-current="page"{% endif %}>
                     {% trans "Pages" %}
@@ -81,7 +81,7 @@
                     <div class="search-geo__radius-chips">
                         {% for r in radius_choices %}
                         <label class="search-geo__chip {% if radius == r %}search-geo__chip--active{% endif %}">
-                            <input type="radio" name="radius" value="{{ r }}" {% if radius == r %}checked{% endif %}>
+                            <input type="radio" name="radius" form="geo-form" value="{{ r }}" {% if radius == r %}checked{% endif %}>
                             {{ r }} km
                         </label>
                         {% endfor %}
@@ -90,11 +90,18 @@
                         {% trans "Clear location" %}
                     </button>
                 </div>
-
-                {# Hidden lat/lng fields populated by JS #}
-                <input type="hidden" name="lat" id="geo-lat" value="{% if user_lat %}{{ user_lat }}{% endif %}">
-                <input type="hidden" name="lng" id="geo-lng" value="{% if user_lng %}{{ user_lng }}{% endif %}">
             </div>
+        </form>
+
+        {# A search near a position, sent by geo-search.js: a POST keeps it out of the address #}
+        <form method="post" action="{% pageurl page %}" id="geo-form" autocomplete="off" hidden>
+            {% csrf_token %}
+            <input type="hidden" name="lat" value="{% if geo_active %}{{ user_lat|unlocalize }}{% endif %}">
+            <input type="hidden" name="lng" value="{% if geo_active %}{{ user_lng|unlocalize }}{% endif %}">
+            <input type="hidden" name="q" value="{{ search_query }}">
+            <input type="hidden" name="type" value="{{ result_type }}">
+            <input type="hidden" name="per_page" value="{{ per_page }}">
+            <input type="hidden" name="page" value="">
         </form>
 
         {# ── Results ──────────────────────────────────────────────────── #}
@@ -111,7 +118,7 @@
                 {# Per page selector #}
                 <div class="search-results__per-page">
                     <label for="per-page-select">{% trans "Results per page" %}</label>
-                    <select id="per-page-select" onchange="updatePerPage(this.value)">
+                    <select id="per-page-select">
                         {% for choice in per_page_choices %}
                         <option value="{{ choice }}" {% if per_page == choice %}selected{% endif %}>{{ choice }}</option>
                         {% endfor %}
@@ -209,7 +216,7 @@
                 {# Previous #}
                 {% if page_obj.has_previous %}
                 <li class="pagination__item pagination__item--prev">
-                    <a href="?q={{ search_query|urlencode }}&type={{ result_type }}&per_page={{ per_page }}{% if geo_active %}&lat={{ user_lat }}&lng={{ user_lng }}&radius={{ radius }}{% endif %}&page={{ page_obj.previous_page_number }}" class="pagination__link" aria-label="{% trans 'Previous page' %}">
+                    <a href="?q={{ search_query|urlencode }}&type={{ result_type }}&per_page={{ per_page }}&page={{ page_obj.previous_page_number }}" class="pagination__link" aria-label="{% trans 'Previous page' %}">
                         &laquo; {% trans "Previous" %}
                     </a>
                 </li>
@@ -227,7 +234,7 @@
                     </li>
                     {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
                     <li class="pagination__item">
-                        <a href="?q={{ search_query|urlencode }}&type={{ result_type }}&per_page={{ per_page }}{% if geo_active %}&lat={{ user_lat }}&lng={{ user_lng }}&radius={{ radius }}{% endif %}&page={{ num }}" class="pagination__link" aria-label="{% trans 'Page' %} {{ num }}">
+                        <a href="?q={{ search_query|urlencode }}&type={{ result_type }}&per_page={{ per_page }}&page={{ num }}" class="pagination__link" aria-label="{% trans 'Page' %} {{ num }}">
                             {{ num }}
                         </a>
                     </li>
@@ -241,7 +248,7 @@
                 {# Next #}
                 {% if page_obj.has_next %}
                 <li class="pagination__item pagination__item--next">
-                    <a href="?q={{ search_query|urlencode }}&type={{ result_type }}&per_page={{ per_page }}{% if geo_active %}&lat={{ user_lat }}&lng={{ user_lng }}&radius={{ radius }}{% endif %}&page={{ page_obj.next_page_number }}" class="pagination__link" aria-label="{% trans 'Next page' %}">
+                    <a href="?q={{ search_query|urlencode }}&type={{ result_type }}&per_page={{ per_page }}&page={{ page_obj.next_page_number }}" class="pagination__link" aria-label="{% trans 'Next page' %}">
                         {% trans "Next" %} &raquo;
                     </a>
                 </li>
@@ -274,12 +281,4 @@
 
 {% block extra_js %}
 <script src="{% static 'js/geo-search.js' %}"></script>
-<script>
-function updatePerPage(value) {
-    const url = new URL(window.location.href);
-    url.searchParams.set('per_page', value);
-    url.searchParams.delete('page'); // Reset to page 1
-    window.location.href = url.toString();
-}
-</script>
 {% endblock %}

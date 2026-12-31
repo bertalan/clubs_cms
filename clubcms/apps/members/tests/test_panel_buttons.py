@@ -4,7 +4,9 @@ from datetime import date, timedelta
 
 import pytest
 from bs4 import BeautifulSoup
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from apps.core.tests.browser_page import BrowserPage
@@ -96,6 +98,64 @@ def test_the_first_card(browser):
 
     member.refresh_from_db()
     assert member.card_number
+
+
+TWICE = (
+    "Nothing was added: the membership changed after you opened the page, for example "
+    "with a double click. Check the expiry date below before you try again."
+)
+
+
+@pytest.mark.parametrize(
+    "card, button",
+    [
+        ({"card_number": "C-1", "membership_expiry": date.today() + timedelta(days=10)}, "Renew"),
+        ({"card_number": "C-1", "membership_expiry": date.today() - timedelta(days=9)}, "Renew"),
+        ({"card_number": "C-1", "card_status": "terminated"}, "Issue New Card"),
+        # Terminated on the day of the issue: the new expiry is the same as the old one
+        (
+            {
+                "card_number": "C-1",
+                "card_status": "terminated",
+                "membership_expiry": new_expiry(365),
+            },
+            "Issue New Card",
+        ),
+        ({"card_number": None}, "Issue Card"),
+    ],
+)
+def test_a_double_click_gives_one_period(browser, card, button):
+    member = ClubUserFactory(**card)
+    page = BrowserPage(browser.get(reverse("clubusers:edit", args=[member.pk])).text)
+    start = card.get("membership_expiry") if button == "Renew" else None
+
+    first = page.press(browser, button)
+    [done] = [str(m) for m in browser.get(first.url).context["messages"]]
+    member.refresh_from_db()
+    once = (member.card_number, member.membership_expiry)
+    second = page.press(browser, button)
+    [said] = [str(m) for m in browser.get(second.url).context["messages"]]
+
+    member.refresh_from_db()
+    assert once[1] == new_expiry(365, start)
+    assert (member.card_number, member.membership_expiry) == once
+    assert done != TWICE
+    assert said == TWICE
+
+
+@pytest.mark.parametrize("name", ["members_renew_card", "members_issue_card"])
+def test_the_page_is_compared_after_the_lock(admin_client, name):
+    """With two processes the second reads the member only when the first has finished."""
+    yesterday = date.today() - timedelta(days=1)
+    member = ClubUserFactory(card_number="C-1", membership_expiry=yesterday)
+
+    with CaptureQueriesContext(connection) as queries:
+        admin_client.post(reverse(name, args=[member.pk]))
+
+    reads = [q["sql"] for q in queries if f'"members_clubuser"."id" = {member.pk}' in q["sql"]]
+    assert "FOR UPDATE" in reads[0]
+    member.refresh_from_db()
+    assert member.membership_expiry == yesterday  # no page was shown
 
 
 WAITING = (

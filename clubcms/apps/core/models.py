@@ -385,7 +385,9 @@ class SearchPage(RoutablePageMixin, Page):
     """
     Site-wide search page with full-text and geo-proximity filtering.
 
-    Query params: q, lat, lng, radius, type, per_page, page.
+    Query params: q, type, per_page, page. A search near a position is a POST with the
+    same names and with lat, lng and radius: in the address the position would end up in
+    the history of the browser and in the logs of the web server.
     """
 
     intro = RichTextField(blank=True, verbose_name=_("Introduction"))
@@ -417,16 +419,21 @@ class SearchPage(RoutablePageMixin, Page):
         except (TypeError, ValueError):
             return None
 
+    @staticmethod
+    def _searched(request):
+        return request.POST if request.method == "POST" else request.GET
+
     def _get_params(self, request):
-        """Extract and validate query parameters."""
-        query = request.GET.get("q", "").strip()
-        lat = self._safe_float(request.GET.get("lat"))
-        lng = self._safe_float(request.GET.get("lng"))
-        radius = self._safe_float(request.GET.get("radius")) or DEFAULT_RADIUS_KM
-        result_type = request.GET.get("type", "all")
+        """Extract and validate the parameters. The position counts only in a POST."""
+        searched = self._searched(request)
+        query = searched.get("q", "").strip()
+        lat = self._safe_float(request.POST.get("lat"))
+        lng = self._safe_float(request.POST.get("lng"))
+        radius = self._safe_float(searched.get("radius")) or DEFAULT_RADIUS_KM
+        result_type = searched.get("type", "all")
         if result_type not in ("all", "events", "news", "pages"):
             result_type = "all"
-        per_page = self._safe_int(request.GET.get("per_page")) or DEFAULT_PER_PAGE
+        per_page = self._safe_int(searched.get("per_page")) or DEFAULT_PER_PAGE
         if per_page not in PER_PAGE_CHOICES:
             per_page = DEFAULT_PER_PAGE
         return query, lat, lng, radius, result_type, per_page
@@ -564,7 +571,7 @@ class SearchPage(RoutablePageMixin, Page):
             all_events.sort(key=lambda e: getattr(e, "distance_km", 9999))
 
         paginator = Paginator(all_events + list(pages), per_page)
-        page_number = request.GET.get("page")
+        page_number = self._searched(request).get("page")
         try:
             page_obj = paginator.page(page_number)
         except PageNotAnInteger:

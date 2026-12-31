@@ -67,7 +67,9 @@ def test_an_early_renewal_keeps_the_day(at, client, admin_user, way):
             assert member.ask_for(plan) == "renewal"
             assert MembershipRequest.objects.get(status="pending").approve()
         else:
-            client.post(reverse("members_renew_card", args=[member.pk]))
+            client.post(
+                reverse("members_renew_card", args=[member.pk]), {"shown": member.card_as_shown}
+            )
         member.refresh_from_db()
         assert member.membership_expiry == date(year + 1, 12, 31)
 

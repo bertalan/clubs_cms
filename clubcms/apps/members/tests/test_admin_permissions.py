@@ -68,7 +68,9 @@ def test_editor_cannot_change_a_card(admin_client, member, action):
         member.save()
     before = card_state(member)
     client = admin_client("view_clubuser", "change_membershiprequest")
-    data = {"force_new": "1"} if action == "issue" else {}
+    data = {"shown": member.card_as_shown}
+    if action == "issue":
+        data["force_new"] = "1"
 
     response = client.post(reverse(f"members_{action}_card", args=[member.pk]), data)
 

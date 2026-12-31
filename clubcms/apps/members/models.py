@@ -568,6 +568,14 @@ class ClubUser(AbstractUser):
         return state
 
     @property
+    def card_as_shown(self):
+        """
+        What "Renew" and "Issue" change. The page sends it back with the button: when it is
+        no longer the same, the button was pressed twice or somebody else came first.
+        """
+        return f"{self.card_number or ''} {self.membership_expiry or ''}"
+
+    @property
     def request_before_renewal(self):
         """
         The pending request that staff must decide before they renew or issue the card by
