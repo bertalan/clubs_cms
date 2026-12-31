@@ -197,7 +197,8 @@ a:hover {
   color: var(--color-on-primary);
 }
 
-.site-nav__links a {
+.site-nav__links a,
+.site-nav__dropdown-toggle {
   color: var(--color-on-primary);
   font-size: 0.85rem;
   font-weight: 600;
@@ -208,7 +209,8 @@ a:hover {
   position: relative;
 }
 
-.site-nav__links a:hover {
+.site-nav__links a:hover,
+.site-nav__dropdown-toggle:hover {
   color: var(--color-secondary-on-primary);
   opacity: 1;
 }
@@ -2820,10 +2822,6 @@ a:hover {
 /* --------------------------------------------------------------------------
    Dropdown / User Menu / Auth — Zen
    -------------------------------------------------------------------------- */
-.site-nav__dropdown-toggle {
-  font-weight: 400;
-  font-size: 0.875rem;
-}
 .site-nav__dropdown-menu {
   background: var(--color-surface);
   border: 3px solid var(--color-primary);

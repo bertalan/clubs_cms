@@ -4734,10 +4734,6 @@ input[type="file"] {
   right: 0;
   left: auto;
 }
-.site-nav__user-toggle {
-  font-weight: 600;
-  font-size: 0.875rem;
-}
 .site-nav__user-icon {
   font-size: 1.25rem;
   line-height: 1;

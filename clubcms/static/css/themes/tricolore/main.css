@@ -338,7 +338,8 @@ a:hover {
   color: var(--color-text-muted);
 }
 
-.site-nav__links a {
+.site-nav__links a,
+.site-nav__dropdown-toggle {
   color: var(--color-text-muted);
   font-weight: 600;
   font-size: 0.9rem;
@@ -346,7 +347,8 @@ a:hover {
   text-decoration: none;
 }
 
-.site-nav__links a:hover {
+.site-nav__links a:hover,
+.site-nav__dropdown-toggle:hover {
   color: var(--color-secondary-ink);
 }
 
@@ -2672,10 +2674,6 @@ a:hover {
 /* --------------------------------------------------------------------------
    Dropdown / User Menu / Auth — Tricolore
    -------------------------------------------------------------------------- */
-.site-nav__dropdown-toggle {
-  font-family: 'Montserrat', sans-serif;
-  font-weight: 600;
-}
 .site-nav__dropdown-menu {
   background: var(--color-surface-alt);
   border: 1px solid rgba(0, 0, 0, 0.1);
