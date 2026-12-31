@@ -11,3 +11,7 @@ systemd unit still take precedence.
 # "Control server error: Permission denied". The control interface is not
 # used here: process management goes through systemd.
 control_socket_disable = True
+
+# The default without the query string and without the Referer, which can repeat
+# it: the address of a personal calendar holds a token that opens it.
+access_log_format = '%(h)s %(l)s %(u)s %(t)s "%(m)s %(U)s %(H)s" %(s)s %(b)s "%(a)s"'
