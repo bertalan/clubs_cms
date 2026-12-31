@@ -214,6 +214,28 @@ class TestCancelRequestView:
         resp = client.post(self._url(self.req_pending.pk))
         assert resp.status_code == 404
 
+    def test_an_approval_that_comes_first_stays(self, client, monkeypatch):
+        """The page has read the request as pending when staff approve it."""
+        from apps.members.models import MembershipRequest
+
+        lock = MembershipRequest._lock_if_pending
+
+        def approved_meanwhile(membership_req):
+            monkeypatch.setattr(MembershipRequest, "_lock_if_pending", lock)
+            assert MembershipRequest.objects.get(pk=membership_req.pk).approve()
+            return lock(membership_req)
+
+        monkeypatch.setattr(MembershipRequest, "_lock_if_pending", approved_meanwhile)
+        client.force_login(self.user)
+
+        resp = client.post(self._url(self.req_pending.pk), follow=True)
+
+        self.req_pending.refresh_from_db()
+        assert self.req_pending.status == "approved"
+        assert self.req_pending.processed_at
+        said = [str(message) for message in resp.context["messages"]]
+        assert said == ["This request has already been processed."]
+
     def test_nonexistent_pk_returns_404(self, client):
         client.force_login(self.user)
         resp = client.post(self._url(99999))

@@ -823,6 +823,15 @@ class MembershipRequest(models.Model):
 
         return True
 
+    @transaction.atomic
+    def cancel(self):
+        """The member takes the request back, unless staff decided it first."""
+        if not self._lock_if_pending():
+            return False
+        self.status = "cancelled"
+        self.save(update_fields=["status", "updated_at"])
+        return True
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # MembersAreaPage — RoutablePageMixin page for all account views
@@ -1423,9 +1432,10 @@ class MembersAreaPage(RoutablePageMixin, Page):
 
         from django.contrib import messages
 
-        membership_req.status = "cancelled"
-        membership_req.save(update_fields=["status", "updated_at"])
-        messages.success(request, _("Your membership request has been cancelled."))
+        if membership_req.cancel():
+            messages.success(request, _("Your membership request has been cancelled."))
+        else:
+            messages.warning(request, _("This request has already been processed."))
         return redirect(
             self.url + self.reverse_subpage("membership_requests")
         )
