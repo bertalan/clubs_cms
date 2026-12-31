@@ -12802,9 +12802,70 @@ msgstr "Banco"
 msgid "Copy payment reference"
 msgstr "Copiar el concepto de la transferencia"
 
-#: templates/events/payment_bank_transfer.html:48
-msgid "Copied!"
-msgstr "¡Copiado!"
+#: templates/events/guest_registration.html:4
+msgid "Your registration"
+msgstr "Tu inscripción"
+
+#: templates/events/guest_registration.html:17
+msgid "Registration received"
+msgstr "Inscripción recibida"
+
+#: templates/events/guest_registration.html:21
+msgid "Your place is booked. The club confirms it when the payment arrives."
+msgstr "Tu plaza está reservada. El club la confirma cuando llega el pago."
+
+#: templates/events/guest_registration.html:33
+msgid ""
+"Keep the address of this page: it is the way back to your registration."
+msgstr ""
+"Guarda la dirección de esta página: la necesitas para volver a tu "
+"inscripción."
+
+#: templates/events/guest_registration.html:58
+msgid "To pay, write to the club: it will tell you how."
+msgstr "Para pagar, escribe al club: te dirá cómo hacerlo."
+
+#: templates/events/guest_registration.html:67
+msgid "Back to the event"
+msgstr "Volver al evento"
+
+#: templates/events/includes/bank_transfer_details.html:7
+msgid "This is a demo: do not send money to this account."
+msgstr "Esto es una demo: no envíes dinero a esta cuenta."
+
+#: templates/events/includes/bank_transfer_details.html:17
+msgid "IBAN copied."
+msgstr "IBAN copiado."
+
+#: templates/events/includes/bank_transfer_details.html:17
+#: templates/events/includes/bank_transfer_details.html:36
+msgid "It was not copied. Select it and copy it by hand."
+msgstr "No se ha copiado. Selecciona el texto y cópialo a mano."
+
+#: templates/events/includes/bank_transfer_details.html:17
+msgid "Copy the IBAN"
+msgstr "Copiar el IBAN"
+
+#: templates/events/includes/bank_transfer_details.html:36
+msgid "Payment reference copied."
+msgstr "Concepto de la transferencia copiado."
+
+#: templates/events/emails/registration_confirmation.html:72
+msgid "See your registration and how to pay:"
+msgstr "Tu inscripción y cómo pagar:"
+
+#: templates/events/emails/registration_confirmation.html:72
+msgid "See your registration:"
+msgstr "Tu inscripción:"
+
+#: apps/website/models/pages.py:1435
+#, python-brace-format
+msgid ""
+"You are registered. This site has no page for payments: write to the club to"
+" agree how to pay {amount} €."
+msgstr ""
+"Tu inscripción está hecha. Este sitio no tiene página de pagos: escribe al "
+"club para acordar cómo pagar {amount} €."
 
 #: templates/events/payment_bank_transfer.html:64
 msgid ""
@@ -12939,10 +13000,6 @@ msgstr "Invitados"
 #: templates/website/admin/maintenance.html:89
 msgid "Total"
 msgstr "Total"
-
-#: templates/events/register.html:97
-msgid "Please correct the highlighted errors below."
-msgstr "Por favor, corrige los errores destacados a continuación."
 
 #: templates/events/register.html:116
 msgid "Your Information"
@@ -14928,10 +14985,6 @@ msgstr "Contenido y detalles del evento"
 #: templates/website/pages/event_detail_page.html:51
 msgid "Event Details"
 msgstr "Detalles del evento"
-
-#: templates/website/pages/event_detail_page.html:63
-msgid "to"
-msgstr "hasta"
 
 #: templates/website/pages/event_detail_page.html:99
 msgid "until"
