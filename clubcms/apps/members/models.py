@@ -461,11 +461,21 @@ class ClubUser(AbstractUser):
         """The member said something about roadside help, which can be read and deleted."""
         return bool(
             self.aid_available
+            or self.aid_radius_km != self._meta.get_field("aid_radius_km").default
             or self.aid_location_city
             or self.aid_coordinates
             or self.aid_notes
             or self.aid_open_since
+            or self.aid_contact_choices
         )
+
+    @property
+    def aid_contact_choices(self):
+        """What the member lets the others see: the labels of the choices that are on."""
+        from apps.mutual_aid.models import AidPrivacySettings
+
+        choices = AidPrivacySettings.objects.filter(user=self).first()
+        return choices.labels_on if choices else []
 
     def accept_open_requests(self, accepted):
         """Requests from people who are not members. The caller saves."""
@@ -556,6 +566,15 @@ class ClubUser(AbstractUser):
             if state in ("new", "renewal"):
                 MembershipRequest.objects.create(user=member, product=product, notes=notes)
         return state
+
+    @property
+    def request_before_renewal(self):
+        """
+        The pending request that staff must decide before they renew or issue the card by
+        hand: its approval adds a period of its own. Any plan counts, because the period
+        given by hand belongs to none.
+        """
+        return self.membership_requests.filter(status="pending").first()
 
     @property
     def held_products(self):
@@ -748,6 +767,14 @@ class MembershipRequest(models.Model):
     def __str__(self):
         name = self.user.username if self.user else _("Former member")
         return f"{name} - {self.product.name} ({self.get_status_display()})"
+
+    @property
+    def reason_to_decide_first(self):
+        """Why staff find no renewal by hand, see ``ClubUser.request_before_renewal``."""
+        return _(
+            "This member has a pending request for %(plan)s. Approve or reject it first: the "
+            "approval extends the membership, and a renewal from here would be added to it."
+        ) % {"plan": self.product.name}
 
     def _lock_if_pending(self):
         """

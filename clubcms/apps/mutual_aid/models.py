@@ -583,6 +583,11 @@ class AidPrivacySettings(models.Model):
         return f"Aid privacy for {self.user}"
 
     @property
+    def labels_on(self):
+        names = [field for field in self._meta.fields if field.name.startswith("show_")]
+        return [field.verbose_name for field in names if getattr(self, field.name)]
+
+    @property
     def whatsapp_number(self):
         """
         The mobile as the wa.me links want it: only digits, with the country first. Empty

@@ -45,6 +45,12 @@
             <dd>{{ request.user.aid_notes|linebreaksbr }}</dd>
         </div>
         {% endif %}
+        {% for choice in request.user.aid_contact_choices %}
+        <div class="request-detail-info__row">
+            <dt>{{ choice }}</dt>
+            <dd>{% trans "Yes" %}</dd>
+        </div>
+        {% endfor %}
     </dl>
 
     <form method="post">
