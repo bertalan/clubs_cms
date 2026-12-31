@@ -5,6 +5,8 @@ Registers the Maintenance admin page under Settings and
 the Newsletter admin group in the sidebar.
 """
 
+from django.db.models import Count
+from django.db.models.functions import TruncDate
 from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.urls import path, reverse
@@ -16,6 +18,7 @@ from wagtail.admin import messages
 from wagtail.admin.menu import AdminOnlyMenuItem
 from wagtail.admin.ui.components import Component
 from wagtail.admin.viewsets.base import ViewSetGroup
+from wagtail.permissions import policy_registry
 
 from apps.core.theming.readability import club_warning
 from apps.core.theming.resolver import for_settings
@@ -25,7 +28,7 @@ from apps.website.admin_newsletter import (
     NewsletterSubscriptionViewSet,
     SentNewsletterViewSet,
 )
-from apps.website.models import ColorScheme, SiteSettings
+from apps.website.models import ColorScheme, NewsletterSubscription, SiteSettings
 
 
 @hooks.register("register_admin_urls")
@@ -112,6 +115,38 @@ class NewsletterViewSetGroup(ViewSetGroup):
 @hooks.register("register_admin_viewset")
 def register_newsletter_viewset_group():
     return NewsletterViewSetGroup()
+
+
+class UnconfirmedAddressesPanel(Component):
+    """
+    Tells who manages the newsletter that old addresses are about to disappear.
+
+    Only the ones from before the site asked for a confirmation: the others got an email.
+    """
+
+    template_name = "admin/website/newsletter_unconfirmed.html"
+    order = 60
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        policy = policy_registry.get_by_type(NewsletterSubscription)
+        if not policy.user_has_any_permission(user, ["view", "change", "delete"]):
+            return {}
+        days = (
+            NewsletterSubscription.objects.filter(
+                is_active=True, confirmed_at=None, confirm_by__isnull=False
+            )
+            .annotate(day=TruncDate("confirm_by"))
+            .order_by("day")
+            .values("day")
+            .annotate(count=Count("pk"))
+        )
+        return {"days": days}
+
+
+@hooks.register("construct_homepage_panels")
+def add_unconfirmed_addresses(request, panels):
+    panels.append(UnconfirmedAddressesPanel())
 
 
 @hooks.register("register_admin_viewset")

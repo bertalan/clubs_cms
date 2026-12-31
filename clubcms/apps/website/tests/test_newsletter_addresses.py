@@ -59,7 +59,8 @@ def test_who_left_can_come_back_with_another_spelling(client, page):
     subscribe(client, page, "ada@example.org")
 
     subscription = NewsletterSubscription.objects.get()
-    assert subscription.is_active and subscription.unsubscribed_at is None
+    subscription.confirm([])
+    assert subscription.receives and subscription.unsubscribed_at is None
 
 
 def test_the_database_refuses_a_second_spelling():

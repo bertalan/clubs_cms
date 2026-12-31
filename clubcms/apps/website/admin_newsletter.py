@@ -13,6 +13,8 @@ from django.utils.translation import gettext_lazy as _
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel
 from wagtail.admin.ui.tables import Column
 from wagtail.admin.viewsets.model import ModelViewSet
+from wagtail.permission_policies import ModelPermissionPolicy
+from wagtail.permissions import register_permission_policy
 
 from apps.website.models.newsletter import (
     NewsletterCategory,
@@ -35,6 +37,20 @@ class NewsletterCategoryViewSet(ModelViewSet):
     form_fields = ["name", "slug", "description", "is_default", "sort_order"]
 
 
+class NewsletterSubscriptionPermissionPolicy(ModelPermissionPolicy):
+    """An address enters the list only from the site, where its owner confirms it."""
+
+    def user_has_permission(self, user, action):
+        return action != "add" and super().user_has_permission(user, action)
+
+
+register_permission_policy(
+    NewsletterSubscription,
+    NewsletterSubscriptionPermissionPolicy(NewsletterSubscription),
+    exact_class=True,
+)
+
+
 class NewsletterSubscriptionViewSet(ModelViewSet):
     """Admin viewset for managing newsletter subscribers."""
 
@@ -46,6 +62,8 @@ class NewsletterSubscriptionViewSet(ModelViewSet):
     list_display = [
         "email",
         "is_active",
+        "confirmed_at",
+        "confirm_by",
         "subscribed_at",
         "unsubscribed_at",
         "ip_address",
@@ -53,19 +71,33 @@ class NewsletterSubscriptionViewSet(ModelViewSet):
     list_filter = ["is_active"]
     search_fields = ["email"]
     ordering = ["-subscribed_at"]
+    copy_view_enabled = False
     inspect_view_enabled = True
     panels = [
-        FieldPanel("email"),
+        # Another address would need another confirmation.
+        FieldPanel("email", read_only=True),
+        FieldPanel("confirmed_at", read_only=True),
+        FieldPanel("confirm_by", read_only=True),
         FieldPanel("is_active"),
         FieldPanel(
             "categories",
             widget=django_forms.CheckboxSelectMultiple,
         ),
     ]
-    list_export = ["email", "is_active", "subscribed_at", "unsubscribed_at", "ip_address"]
+    list_export = [
+        "email",
+        "is_active",
+        "confirmed_at",
+        "confirm_by",
+        "subscribed_at",
+        "unsubscribed_at",
+        "ip_address",
+    ]
     export_headings = {
         "email": _("Email"),
         "is_active": _("Active"),
+        "confirmed_at": _("Confirmed at"),
+        "confirm_by": _("Confirm by"),
         "subscribed_at": _("Subscribed at"),
         "unsubscribed_at": _("Unsubscribed at"),
         "ip_address": _("IP address"),

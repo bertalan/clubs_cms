@@ -4,6 +4,7 @@ Views for the website app.
 Provides views for:
 - Partner member verification (VerifyMemberView)
 - Preview of a photo waiting for approval (photo_upload_preview)
+- Confirmation link of a newsletter subscription (newsletter_confirm)
 - Unsubscribe link of the newsletter emails (newsletter_unsubscribe)
 
 The other newsletter views are served by NewsletterPage (RoutablePageMixin)
@@ -241,6 +242,38 @@ def photo_upload_preview(request, pk):
     )
 
 
+def newsletter_confirm(request, pk, token):
+    """
+    Confirm a newsletter subscription with the link of an email.
+
+    GET changes nothing, because mail filters open the links: only the button confirms.
+    A view and not a route of NewsletterPage, so the link works also if the page moves.
+    """
+    context = {}
+    subscription, categories = NewsletterSubscription.from_confirmation_token(
+        pk, token
+    )
+    if subscription:
+        context["masked_email"] = mask_email(subscription.email)
+        if request.method == "POST":
+            subscription.confirm(categories)
+            context["done"] = True
+    context |= _newsletter_urls()
+    return render(request, "website/newsletter_confirm.html", context)
+
+
+def _newsletter_urls():
+    """Where to subscribe and unsubscribe with a form. Empty without a newsletter page."""
+    page = NewsletterPage.objects.live().first()
+    if not page or not page.url:
+        return {}
+    page = page.localized
+    return {
+        f"{name}_url": page.url + page.reverse_subpage(name)
+        for name in ("subscribe", "unsubscribe")
+    }
+
+
 @csrf_exempt
 def newsletter_unsubscribe(request, pk, token):
     """
@@ -261,10 +294,5 @@ def newsletter_unsubscribe(request, pk, token):
         if request.method == "POST":
             NewsletterSubscription.unsubscribe(pk=subscription.pk)
             context["done"] = True
-
-    page = NewsletterPage.objects.live().first()
-    if page and page.url:
-        page = page.localized
-        for name in ("subscribe", "unsubscribe"):
-            context[f"{name}_url"] = page.url + page.reverse_subpage(name)
+    context |= _newsletter_urls()
     return render(request, "website/newsletter_unsubscribe_link.html", context)

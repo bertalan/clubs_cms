@@ -159,6 +159,23 @@ def test_the_token_belongs_to_the_address():
     assert not NewsletterSubscription.from_unsubscribe_token(subscription.pk, token)
 
 
+def test_the_links_already_sent_survive_a_new_key(client, link, settings):
+    subscription = NewsletterSubscriptionFactory()
+    links = []
+    for key in ("the key of long ago", "the key of before", "the new key"):
+        settings.SECRET_KEY = key
+        links.append(link(subscription))
+    assert len(set(links)) == 3  # new emails use only the new key
+
+    settings.SECRET_KEY_FALLBACKS = ["the key of before", "the key of long ago"]
+    for url in links:
+        assert "Confirm unsubscribe" in client.get(url).content.decode()
+
+    settings.SECRET_KEY_FALLBACKS = []
+    answers = [client.get(url).content.decode() for url in links]
+    assert ["Confirm unsubscribe" in answer for answer in answers] == [False, False, True]
+
+
 # ---------------------------------------------------------------------------
 # Form of the site
 # ---------------------------------------------------------------------------
