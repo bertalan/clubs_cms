@@ -170,27 +170,6 @@ class AidPrivacyForm(forms.ModelForm):
         _apply_wcag_attrs(self)
 
 
-class FederatedAccessRequestForm(forms.Form):
-    """
-    Form for a federated user to request access to the helpers directory.
-    """
-
-    message = forms.CharField(
-        required=False,
-        widget=forms.Textarea(attrs={
-            "rows": 3,
-            "placeholder": _("Why do you need access? (optional)"),
-        }),
-        max_length=1000,
-        label=_("Message"),
-        help_text=_("Optional message to the administrators explaining your request."),
-    )
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        _apply_wcag_attrs(self)
-
-
 class GeoSearchForm(forms.Form):
     """Geolocation search form for the mutual aid helpers page."""
 
