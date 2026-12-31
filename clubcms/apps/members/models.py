@@ -121,10 +121,6 @@ class ClubUser(AbstractUser):
             "contact number when the member asks for mutual aid."
         ),
     )
-    birth_place = models.CharField(
-        max_length=100, blank=True,
-        verbose_name=_("Place of birth"),
-    )
     photo = models.ForeignKey(
         "wagtailimages.Image",
         null=True,
@@ -207,8 +203,19 @@ class ClubUser(AbstractUser):
         blank=True,
         verbose_name=_("Data deleted on"),
         help_text=_(
-            "The membership expired long ago: on this day the site deletes the "
-            "account and the data. To avoid it, renew the membership."
+            "On this day the site deletes the account and the data, because the "
+            "membership ended long ago or never started. To avoid it, renew the "
+            "membership or issue a card."
+        ),
+    )
+    delete_email_sent_on = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Email about the deletion sent on"),
+        help_text=_(
+            "The site deletes nothing before 30 days have passed since this email. "
+            "If the person has no email address, the days count from the notice on "
+            "the home page of the admin."
         ),
     )
 

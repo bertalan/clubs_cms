@@ -482,7 +482,6 @@ def test_the_card_has_no_personal_data_beyond_name_number_and_dates(draw):
         "email": "ada.private@example.net",
         "phone": "+39 055 111999",
         "mobile": "+39 333 222888",
-        "birth_place": "Siena",
         "address": "Via Segreta 1",
         "city": "Firenze",
         "card_status": "suspended",

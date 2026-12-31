@@ -31,20 +31,39 @@ member inactive, whatever the expiry date says.
 
 ## When somebody leaves the club
 
-The site deletes the account and the data of a former member 12 months after the membership
-expired, if nobody renewed it. The number of months is in the site settings, under General.
-Nobody can undo it, so the home page of the admin says who and when at least 30 days before,
-also if the term passed long ago or the club just lowered the number. If the worker was off
-for more than two days, or the site comes back from an older copy, the days off do not count. A
-renewal stops it. The
-former member gets no email about it.
+The site deletes the account and the data of who is no longer a member after 12 months. The
+number of months is in the site settings, under General. The day from which they count:
 
-These people are never deleted, even with an expired membership:
+| Who | From when |
+|---|---|
+| Former member | The expiry date of the membership |
+| Former member whose card staff terminated before the expiry date | The day staff did it. It no longer counts after a new card or a new request that staff approved. Suspending a card changes nothing |
+| Account that never became a member | The last login, or the registration if there was none |
+
+Nobody can undo it, so at least 30 days before the home page of the admin says who and when, and
+the site writes to the person: the day, how to stay, how to get a copy of the data. It is one
+email, in the language of the person. This also holds if the term passed long ago or the club just
+lowered the number.
+
+- The 30 days start with the email. If the mail server refuses it, the site tries again every day
+  and the day of the deletion moves on. The panel says "no email sent" next to the name.
+- Without an email address, and on a demo site, the 30 days start with the notice in the admin.
+- If the worker was off for more than two days, or the site comes back from an older copy, the
+  days off do not count.
+- A renewal stops it, and so does a login for who never became a member. Who leaves again later
+  gets a new email.
+
+The site has no button to download the data. The email says to ask the club, and a reply goes to
+the email address in the site settings, under Contact.
+
+These people are never deleted:
 
 - staff, superusers and whoever can enter the admin through a group;
 - the owner of a partner page;
 - whoever has a registration for an event that is not over, also as a passenger;
-- an account that never had a membership.
+- whoever has a membership request that staff have not answered;
+- a member added by staff with a card, a product or a "member since" date but no expiry date,
+  until staff terminate the card: nothing says when that membership ended.
 
 What stays and what goes:
 
@@ -62,7 +81,7 @@ What stays and what goes:
 
 - Only the owner can open the card page and download the PDF, QR code or barcode.
 - The QR code holds the name, the club, the card number and the expiry date. It never holds
-  the email address, phone, home address or place of birth.
+  the email address, phone or home address.
 - The site builds these files in memory at each request.
 
 The PDF has the size of a credit card, front and back. The card page says everything that
@@ -103,7 +122,7 @@ Three choices in the member's privacy settings, all off by default:
 
 Email address, phone and home address appear in none of these pages.
 
-The site does not ask for a tax code, an identity document or a date of birth. For the
+The site does not ask for a tax code, an identity document, or the date and place of birth. For the
 passenger of an event it asks the name, a phone number, an email address and an emergency
 contact. Do not add a field for health data: the notes of a registration say to write only
 that there is a food intolerance, and to tell the details in person.

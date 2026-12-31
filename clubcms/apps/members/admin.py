@@ -76,7 +76,6 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("display_name"),
         FieldPanel("phone"),
         FieldPanel("mobile"),
-        FieldPanel("birth_place"),
         FieldPanel("photo"),
         FieldPanel("bio"),
         DisplayPanel("adult_declared_on"),
@@ -96,6 +95,7 @@ class ClubUserViewSet(ModelViewSet):
     membership_panels = [
         CardActionsPanel(),
         FieldPanel("delete_on", read_only=True),
+        FieldPanel("delete_email_sent_on", read_only=True),
         FieldPanel("is_active"),
         FieldPanel("products"),
     ]

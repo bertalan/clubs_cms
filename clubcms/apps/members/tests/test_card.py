@@ -44,7 +44,6 @@ def member(user_factory):
         email="ada@example.com",
         phone="+39 055 111",
         mobile="+39 333 222",
-        birth_place="Siena",
         address="Via Roma 1",
         city="Firenze",
         card_number="2026-0001",

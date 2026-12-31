@@ -305,6 +305,8 @@ class FormerMembersPanel(Component):
                     "pk": member.pk,
                     "name": member.get_visible_name(viewer=user),
                     "day": member.delete_on,
+                    "never_a_member": not (member.membership_expiry or member.card_number),
+                    "was_told": bool(member.delete_email_sent_on),
                 }
                 for member in ClubUser.objects.filter(delete_on__isnull=False).order_by(
                     "delete_on", "last_name", "first_name"

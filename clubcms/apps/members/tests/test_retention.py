@@ -15,7 +15,7 @@ from django.utils.formats import date_format
 from django.utils.module_loading import import_string
 from wagtail.images import get_image_model
 from wagtail.log_actions import log
-from wagtail.models import Collection, ModelLogEntry, Page, Site
+from wagtail.models import Collection, Locale, ModelLogEntry, Page, Site
 
 from apps.core.schedules import JOBS
 from apps.events.models import EventRegistration
@@ -34,7 +34,7 @@ from apps.website.models import LastRun, PartnerPage, SiteSettings
 pytestmark = pytest.mark.django_db
 
 TODAY = timezone.localdate()
-TITLE = "Former members whose data will be deleted"
+TITLE = "Accounts that the site will delete"
 
 
 def run():
@@ -59,6 +59,34 @@ def former(expired=400, notice=0, **fields):
         **{
             "membership_expiry": TODAY - timedelta(days=expired),
             "delete_on": TODAY + timedelta(days=notice),
+            "delete_email_sent_on": TODAY + timedelta(days=notice - 30),
+            **fields,
+        }
+    )
+
+
+def closed(days, status="terminated", **fields):
+    """Staff closed the card some days ago, with 100 days still to go."""
+    return former(
+        **{
+            "expired": -100,
+            "card_number": f"C-{days}",
+            "card_status": status,
+            "card_status_changed": timezone.now() - timedelta(days=days),
+            **fields,
+        }
+    )
+
+
+def never(seen=400, joined=800, notice=0, **fields):
+    """Signed up and never became a member. ``seen=None``: never logged in."""
+    now = timezone.now()
+    return ClubUserFactory(
+        **{
+            "date_joined": now - timedelta(days=joined),
+            "last_login": None if seen is None else now - timedelta(days=seen),
+            "delete_on": TODAY + timedelta(days=notice),
+            "delete_email_sent_on": TODAY + timedelta(days=notice - 30),
             **fields,
         }
     )
@@ -66,6 +94,12 @@ def former(expired=400, notice=0, **fields):
 
 def is_there(member):
     return ClubUser.objects.filter(pk=member.pk).exists()
+
+
+def local_date_on(today):
+    """``timezone.localdate`` on another day. The dates already saved do not move."""
+    localdate = timezone.localdate
+    return lambda value=None: localdate(value) if value else today
 
 
 @pytest.fixture
@@ -94,7 +128,7 @@ def test_the_job_first_says_the_day_and_deletes_only_then(monkeypatch):
 
     for days, there in ((29, True), (30, False)):
         day = TODAY + timedelta(days=days)
-        monkeypatch.setattr(retention.timezone, "localdate", lambda day=day: day)
+        monkeypatch.setattr(retention.timezone, "localdate", local_date_on(day))
         run()
         assert is_there(member) is there
 
@@ -150,10 +184,70 @@ def test_the_months_cannot_be_zero(months, number):
         months(number)
 
 
+def test_the_months_count_from_the_day_the_club_closes_the_card():
+    long_ago = closed(400, delete_on=None)
+    recently = closed(300, delete_on=None)
+    due = closed(401)
+
+    assert run() == {"planned": 1, "deleted": 1}
+
+    long_ago.refresh_from_db()
+    recently.refresh_from_db()
+    assert long_ago.delete_on == TODAY + timedelta(days=30)
+    assert recently.delete_on is None
+    assert not is_there(due)
+
+
+def test_a_card_closed_after_the_expiry_does_not_give_more_time():
+    member = closed(100, expired=400)
+
+    run()
+
+    assert not is_there(member)
+
+
+@pytest.mark.parametrize(
+    "seen, joined, planned",
+    [(400, 800, True), (300, 800, False), (None, 400, True), (None, 300, False)],
+    ids=["long ago", "this year", "never, old account", "never, new account"],
+)
+def test_who_never_became_a_member_goes_after_the_same_months(seen, joined, planned):
+    account = never(seen=seen, joined=joined, delete_on=None)
+
+    assert run() == {"planned": int(planned), "deleted": 0}
+
+    account.refresh_from_db()
+    assert account.delete_on == (TODAY + timedelta(days=30) if planned else None)
+
+
+def test_who_never_became_a_member_also_has_the_days_of_the_notice(monkeypatch):
+    account = never(seen=2000, joined=2000, delete_on=None)
+    run()
+
+    for days, there in ((29, True), (30, False)):
+        day = TODAY + timedelta(days=days)
+        monkeypatch.setattr(retention.timezone, "localdate", local_date_on(day))
+        run()
+        assert is_there(account) is there
+
+
+def test_the_months_of_the_club_also_hold_for_who_never_became_a_member(months):
+    account = never(seen=100, delete_on=None)
+
+    months(2)
+    assert run() == {"planned": 1, "deleted": 0}
+    months(24)
+    assert run() == {"planned": 0, "deleted": 0}
+
+    account.refresh_from_db()
+    assert account.delete_on is None
+
+
+@pytest.mark.parametrize("leaver", [former, never])
 @pytest.mark.parametrize("off, days", [(40, 30), (10, 8), (None, 27)])
-def test_the_days_while_the_site_is_off_do_not_count(off, days):
+def test_the_days_while_the_site_is_off_do_not_count(off, days, leaver):
     """Also after an old copy of the database is restored. None: no run is known."""
-    member = former(notice=-3)
+    member = leaver(notice=-3)
     LastRun.objects.all().delete()
     if off:
         ran(off)
@@ -171,6 +265,55 @@ def test_the_days_while_the_site_is_off_do_not_count(off, days):
 
 def test_who_renews_stays():
     member = former(expired=-10)
+
+    assert run() == {"planned": 0, "deleted": 0}
+
+    member.refresh_from_db()
+    assert member.delete_on is None
+
+
+def a_new_card(member):
+    assert member.issue_card(force_new=True)
+
+
+def an_approved_request(member):
+    """The card still says that it is closed, but the club took the person back."""
+    request = MembershipRequest.objects.create(user=member, product=ProductFactory())
+    assert request.approve()
+
+
+@pytest.mark.parametrize("come_back", [a_new_card, an_approved_request])
+def test_who_comes_back_after_the_card_was_closed_stays(come_back):
+    member = closed(400)
+    come_back(member)
+
+    assert run() == {"planned": 0, "deleted": 0}
+
+    member.refresh_from_db()
+    assert member.delete_on is None
+
+
+def test_a_request_approved_before_the_card_was_closed_does_not_count():
+    member = closed(400)
+    MembershipRequest.objects.create(
+        user=member,
+        product=ProductFactory(),
+        status="approved",
+        processed_at=timezone.now() - timedelta(days=500),
+    )
+
+    run()
+
+    assert not is_there(member)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{"card_status_changed": None}, {"status": "suspended"}, {"status": "active"}],
+    ids=["closed, but nobody knows when", "suspended", "active again"],
+)
+def test_without_a_day_of_the_closure_the_expiry_counts(fields):
+    member = closed(400, **fields)
 
     assert run() == {"planned": 0, "deleted": 0}
 
@@ -204,8 +347,23 @@ def booked(member):
     EventRegistrationFactory(user=member)
 
 
+def booked_in_another_language(member):
+    """The page they used still has the old date of an event that was postponed."""
+    event = EventPageFactory(start_date=timezone.now() - timedelta(days=20))
+    italian, _created = Locale.objects.get_or_create(language_code="it")
+    postponed = event.copy_for_translation(italian, copy_parents=True)
+    postponed.start_date = timezone.now() + timedelta(days=20)
+    postponed.save()
+    EventRegistrationFactory(user=member, event=event)
+
+
 def rides_with_somebody(member):
     EventRegistrationFactory(passenger_member=member)
+
+
+def waits_for_the_club(member):
+    """Asked for a membership, and staff have not answered yet."""
+    MembershipRequest.objects.create(user=member, product=ProductFactory())
 
 
 @pytest.mark.parametrize(
@@ -216,14 +374,63 @@ def rides_with_somebody(member):
         editor,
         partner,
         booked,
+        booked_in_another_language,
         rides_with_somebody,
-        lambda member: ClubUser.objects.filter(pk=member.pk).update(membership_expiry=None),
+        waits_for_the_club,
     ],
-    ids=["staff", "superuser", "editor", "partner", "event", "passenger", "never a member"],
+    ids=[
+        "staff", "superuser", "editor", "partner", "event", "postponed event", "passenger",
+        "waits for the club",
+    ],
 )
-def test_who_still_has_a_role_is_never_deleted(role):
-    member = former()
+@pytest.mark.parametrize("leaver", [former, never])
+def test_who_still_has_a_role_is_never_deleted(role, leaver):
+    member = leaver()
     role(member)
+
+    assert run() == {"planned": 0, "deleted": 0}
+
+    member.refresh_from_db()
+    assert member.delete_on is None
+
+
+def test_who_logs_in_again_stays(client):
+    account = never()
+    client.force_login(account)
+
+    assert run() == {"planned": 0, "deleted": 0}
+
+    account.refresh_from_db()
+    assert account.delete_on is None
+
+
+def test_who_logs_in_while_the_job_runs_stays(client, monkeypatch):
+    """The list is made, and then the person comes back before their turn."""
+    account = never()
+    delete = retention._delete
+
+    def after_a_login(planned, today):
+        client.force_login(account)
+        return delete(planned, today)
+
+    monkeypatch.setattr(retention, "_delete", after_a_login)
+
+    assert run() == {"planned": 1, "deleted": 0}
+    assert is_there(account)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{"card_number": "C-1"}, {"membership_date": date(2015, 1, 1)}, {"product": True}],
+    ids=["card", "member since", "product"],
+)
+def test_who_was_a_member_without_an_expiry_date_is_never_deleted(fields):
+    """Added by staff. No date says when the membership ended, so nobody guesses it."""
+    fields = dict(fields)
+    has_product = fields.pop("product", False)
+    member = never(**fields)
+    if has_product:
+        member.products.add(ProductFactory())
 
     assert run() == {"planned": 0, "deleted": 0}
 
@@ -409,7 +616,10 @@ def home_page(*permissions):
 
 def test_the_panel_says_who_and_when():
     later = former(notice=20, first_name="Bea", last_name="Neri")
-    sooner = former(notice=5, first_name="Ada", last_name="Rossi")
+    sooner = former(
+        notice=5, first_name="Ada", last_name="Rossi", email="", delete_email_sent_on=None
+    )
+    never_joined = never(notice=9, first_name="Dan", last_name="Blu")
     ClubUserFactory(first_name="Carla", last_name="Verdi")
 
     html = home_page("change_clubuser")
@@ -420,10 +630,14 @@ def test_the_panel_says_who_and_when():
         for line in re.findall(r"<li>(.*?)</li>", notice, re.S)
     ]
     day = {
-        days: date_format(TODAY + timedelta(days=days), "DATE_FORMAT") for days in (5, 20)
+        days: date_format(TODAY + timedelta(days=days), "DATE_FORMAT") for days in (5, 9, 20)
     }
-    assert lines == [f"{day[5]}: Ada Rossi", f"{day[20]}: Bea Neri"]
-    for member in (sooner, later):
+    assert lines == [
+        f"{day[5]}: Ada Rossi (no email sent)",
+        f"{day[9]}: Dan Blu (never a member)",
+        f"{day[20]}: Bea Neri",
+    ]
+    for member in (sooner, never_joined, later):
         assert reverse("clubusers:edit", args=[member.pk]) in notice
 
 
