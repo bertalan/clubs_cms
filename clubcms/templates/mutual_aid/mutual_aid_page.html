@@ -18,14 +18,6 @@
             {% endif %}
         </header>
 
-    {% if not is_active_member %}
-    <section class="aid-open-requests" aria-labelledby="ask-form-heading">
-        <h2 class="aid-grid__heading" id="ask-form-heading">{% trans "Ask our members" %}</h2>
-        <p>{% trans "Only members can write to one helper. With the form everybody can ask the helpers of an area." %}</p>
-        <a href="{% routablepageurl page 'ask_for_help' %}" class="btn btn-primary">{% trans "Ask for help on the road" %}</a>
-    </section>
-    {% endif %}
-
     {% include "mutual_aid/includes/open_requests.html" %}
 
     {# ── Geo Search Bar ─────────────────────────────────────── #}
@@ -138,11 +130,9 @@
                 {% endif %}
                 <div class="aid-card__actions">
                     <span class="aid-card__detail-label btn btn-secondary btn--sm" aria-hidden="true">{% trans "Details" %}</span>
-                    {% if is_active_member %}
-                        <a href="{% routablepageurl page 'contact_form' h.pk %}" class="btn btn-primary btn--sm aid-card__action-link">
-                            {% trans "Request Help" %}
-                        </a>
-                    {% endif %}
+                    <a href="{% routablepageurl page 'contact_form' h.pk %}" class="btn btn-primary btn--sm aid-card__action-link">
+                        {% trans "Request Help" %}
+                    </a>
                 </div>
             </article>
             {% endfor %}

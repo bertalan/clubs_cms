@@ -142,6 +142,10 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
             return True
         return getattr(user, "is_active_member", False)
 
+    def _to_open_form(self, request):
+        """Everybody can open an account, so without a membership it is worth a visitor."""
+        return HttpResponseRedirect(self.get_url(request) + self.reverse_subpage("ask_for_help"))
+
     @staticmethod
     def _get_privacy(user):
         privacy, _ = AidPrivacySettings.objects.get_or_create(user=user)
@@ -194,13 +198,9 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
         from apps.mutual_aid.geo import distance_within, parse_coordinates
 
         # Who needs help on the road must not stop at a login: that page has a link to it.
-        if not request.user.is_authenticated:
-            return HttpResponseRedirect(
-                self.get_url(request) + self.reverse_subpage("ask_for_help")
-            )
+        if not self._is_active_member(request.user):
+            return self._to_open_form(request)
 
-        # The map and its positions are for active members only.
-        is_active_member = self._is_active_member(request.user)
         is_geo = self._has_geo_search(request)
         user_lat, user_lng, radius = self._parse_geo_params(request)
 
@@ -214,7 +214,7 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
             for helper in helpers_list:
                 coords = parse_coordinates(getattr(helper, "aid_coordinates", ""))
                 if coords:
-                    exact = is_active_member and privacy_of[helper.pk].show_exact_location
+                    exact = privacy_of[helper.pk].show_exact_location
                     helper.distance_km = distance_within(
                         user_lat, user_lng, coords, radius, exact
                     )
@@ -247,7 +247,6 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
             "helpers": helpers_list,
             "all_helpers": all_helpers,
             "partner_areas": self.partner_areas(request),
-            "is_active_member": is_active_member,
             "geo_form": GeoSearchForm(request.GET or None),
             "search_active": is_geo,
             "search_lat": user_lat,
@@ -286,13 +285,15 @@ class MutualAidPage(FunctionPageMixin, RoutablePageMixin, Page):
     @route(r"^helper/(?P<pk>\d+)/$", name="helper_detail")
     @method_decorator(login_required)
     def helper_detail_view(self, request, pk):
+        if not self._is_active_member(request.user):
+            return self._to_open_form(request)
+
         helper = get_object_or_404(helpers_today(), pk=pk)
         privacy = self._get_privacy(helper)
 
         context = {
             "helper": helper,
             "privacy": privacy,
-            "is_active_member": self._is_active_member(request.user),
             "aid_page": self,
             "page": self,
         }

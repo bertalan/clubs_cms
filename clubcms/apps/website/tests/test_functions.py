@@ -174,10 +174,10 @@ def test_beside_each_switch_there_is_the_advice(admin_client):
 
 @pytest.mark.parametrize("function", functions.ALL)
 def test_the_page_of_a_function_that_is_off_does_not_exist(
-    client, pages, switch, all_functions_on, function
+    client, pages, switch, all_functions_on, active_member, function
 ):
     page = pages[function]
-    client.force_login(ClubUserFactory())
+    client.force_login(active_member)
     assert client.get(page.url).status_code == 200
     assert page in [found.specific for found in visible_pages(Page.objects.all())]
     assert page.slug in client.get("/sitemap.xml").content.decode()
