@@ -126,6 +126,7 @@
       // Map click → place marker
       map.on('click', function (click) {
         setPosition(click.latlng.lat, click.latlng.lng, true);
+        nameThePosition(click.latlng.lat, click.latlng.lng);
       });
     });
 
