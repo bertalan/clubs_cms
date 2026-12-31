@@ -53,6 +53,21 @@ def run_the_worker():
 
 
 @pytest.mark.parametrize("data", [data_en.DATA, data_it.DATA], ids=["en", "it"])
+def test_the_privacy_page_cites_no_law_and_no_legal_form(data):
+    """The program writes no legal texts, and a club copies this one."""
+    (page,) = [page for page in data["pages"] if page["page_type"] == "privacy"]
+    text = repr(page["fields"])
+
+    assert "Moto Club Aquile Rosse" in text
+    assert not re.search(
+        r"\b(GDPR|\d+/\d+|ASD|APS|Regulation|Regolamento|law|legal|legge|legislation|normativa"
+        r"|controller|titolare|interessato)\b",
+        text,
+        re.IGNORECASE,
+    )
+
+
+@pytest.mark.parametrize("data", [data_en.DATA, data_it.DATA], ids=["en", "it"])
 def test_the_addresses_of_the_demo_belong_to_nobody(data):
     """A visitor can write to them, and the contact form does it for the visitor."""
     domains = set(re.findall(r"[\w.+-]+@([\w.-]+\w)", repr(data)))
