@@ -1850,7 +1850,7 @@ a:hover {
 
 .block-route__difficulty[data-level="easy"]     { background: var(--color-success-bg); color: var(--color-success-text); }
 .block-route__difficulty[data-level="moderate"] { background: var(--color-warning-bg); color: var(--color-warning-text); }
-.block-route__difficulty[data-level="hard"]     { background: var(--color-danger-bg); color: var(--color-danger-text); }
+.block-route__difficulty[data-level="challenging"] { background: var(--color-danger-bg); color: var(--color-danger-text); }
 .block-route__difficulty[data-level="expert"]   { background: var(--color-expert-bg); color: var(--color-expert-text); }
 
 .block-route__map {

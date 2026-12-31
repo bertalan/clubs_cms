@@ -599,8 +599,10 @@ LISTS_SAMPLE = """
   <div class="block-route"><div class="block-route__meta">
     <span class="block-route__difficulty" data-level="easy">Easy</span>
     <span class="block-route__difficulty" data-level="moderate">Moderate</span>
-    <span class="block-route__difficulty" data-level="hard">Hard</span>
+    <span class="block-route__difficulty" data-level="challenging">Challenging</span>
     <span class="block-route__difficulty" data-level="expert">Expert</span>
+    <div class="block-route__waypoint"><span class="block-route__waypoint-name">Stelvio
+      <span class="block-route__waypoint-type">Photo spot</span></span></div>
   </div></div>
   <a href="#" class="helper-detail__call-btn helper-detail__call-btn--emergency">Call</a>
 </main></body></html>

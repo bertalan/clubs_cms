@@ -8460,6 +8460,27 @@ main .page-payment .container {
   border-radius: inherit;
 }
 
+/* A stop of a route on the map, with its icon. Leaflet's own rule would win over one class. */
+.on-click__map .on-click__stop {
+  display: grid;
+  place-items: center;
+  color: var(--color-on-primary, #fff);
+  background: var(--color-primary, #0F172A);
+  border: 2px solid var(--color-on-primary, #fff);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+
+.block-route__waypoint-type {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+
 .page-contact__map .on-click {
   min-height: 280px;
 }

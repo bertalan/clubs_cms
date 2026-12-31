@@ -1935,7 +1935,7 @@ a:hover {
 
 .block-route__difficulty[data-level="easy"]     { background: #D1FAE5; color: #065F46; }
 .block-route__difficulty[data-level="moderate"] { background: #FEF3C7; color: #92400E; }
-.block-route__difficulty[data-level="hard"]     { background: #FEE2E2; color: #991B1B; }
+.block-route__difficulty[data-level="challenging"] { background: #FEE2E2; color: #991B1B; }
 .block-route__difficulty[data-level="expert"]   { background: #EDE9FE; color: #5B21B6; }
 
 .block-route__map {

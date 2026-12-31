@@ -1999,7 +1999,7 @@ a:hover {
 
 .block-route__difficulty[data-level="easy"]     { color: var(--club-success-ink, #22C55E); border-color: #22C55E; }
 .block-route__difficulty[data-level="moderate"] { color: var(--club-warning-ink, #F59E0B); border-color: #F59E0B; }
-.block-route__difficulty[data-level="hard"]     { color: var(--color-secondary-ink); border-color: var(--color-secondary); }
+.block-route__difficulty[data-level="challenging"] { color: var(--color-secondary-ink); border-color: var(--color-secondary); }
 .block-route__difficulty[data-level="expert"]   { color: color-mix(in srgb, #AC5DF7, var(--club-text, #AC5DF7) 40%); border-color: #A855F7; }
 
 .block-route__map {

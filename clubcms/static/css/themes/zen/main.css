@@ -1756,7 +1756,7 @@ a:hover {
 
 .block-route__difficulty[data-level="easy"]     { color: var(--color-success-ink); }
 .block-route__difficulty[data-level="moderate"] { color: var(--color-federated-ink); }
-.block-route__difficulty[data-level="hard"]     { color: var(--color-danger-ink); }
+.block-route__difficulty[data-level="challenging"] { color: var(--color-danger-ink); }
 .block-route__difficulty[data-level="expert"]   { color: color-mix(in srgb, #7C3AED, var(--color-text-primary) 45%); }
 
 .block-route__map {

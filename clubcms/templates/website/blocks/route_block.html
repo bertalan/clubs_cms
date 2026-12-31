@@ -1,4 +1,4 @@
-{% load on_click_tags %}
+{% load i18n on_click_tags %}
 
 <section class="block-route" aria-label="{{ self.title }}">
     <header class="block-route__header">
@@ -8,8 +8,8 @@
         {% endif %}
 
         <div class="block-route__meta">
-            {% if self.route_type %}
-            <span>{{ self.route_type }}</span>
+            {% if self.type_label %}
+            <span>{{ self.type_label }}</span>
             {% endif %}
             {% if self.distance %}
             <span>{{ self.distance }}</span>
@@ -22,8 +22,8 @@
             {% endif %}
         </div>
 
-        {% if self.difficulty %}
-        <span class="block-route__difficulty" data-level="{{ self.difficulty }}">{{ self.difficulty }}</span>
+        {% if self.difficulty_label %}
+        <span class="block-route__difficulty" data-level="{{ self.difficulty }}"><span class="sr-only">{% trans "Difficulty" %}:</span> {{ self.difficulty_label }}</span>
         {% endif %}
     </header>
 
@@ -37,7 +37,12 @@
         {% for wp in self.waypoints %}
         <div class="block-route__waypoint">
             <span class="block-route__waypoint-marker">{{ forloop.counter }}</span>
-            <span class="block-route__waypoint-name">{{ wp.name }}</span>
+            <span class="block-route__waypoint-name">
+                {{ wp.name }}
+                {% if wp.icon %}
+                <span class="block-route__waypoint-type"><i class="fa-solid {{ wp.icon }}" aria-hidden="true"></i> {{ wp.type_label }}</span>
+                {% endif %}
+            </span>
             {% if wp.notes %}
             <p class="block-route__waypoint-notes">{{ wp.notes }}</p>
             {% endif %}

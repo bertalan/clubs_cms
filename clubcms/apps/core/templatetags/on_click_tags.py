@@ -63,12 +63,17 @@ def coordinates_map(coordinates, zoom=14):
 
 @register.inclusion_tag("includes/map_on_click.html")
 def route_map(waypoints):
-    """The stops of a route, numbered, and a line from one to the next."""
+    """The stops of a route, numbered, and a line from one to the next.
+
+    A stop with a type of its own has its icon in place of the pin.
+    """
     points = []
     for number, stop in enumerate(waypoints, start=1):
         latitude, _comma, longitude = str(stop.get("coordinates")).partition(",")
         title = f"{number}. {stop.get('name')}"
-        points.append(_point(latitude, longitude, title, [stop.get("notes")]))
+        kind = stop.type_label if stop.icon else ""
+        point = _point(latitude, longitude, title, [kind, stop.get("notes")])
+        points.append(point and point | ({"icon": stop.icon} if stop.icon else {}))
     return _map(points, line=True)
 
 
