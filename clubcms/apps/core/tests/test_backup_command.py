@@ -17,6 +17,7 @@ from apps.core.backups import (
 )
 from apps.core.backups.models import BackupRun, BackupSettings
 from apps.core.backups.problems import BackupError, Problem
+from apps.core.backups.store import backups_folder
 from apps.core.management.commands import backups
 from apps.core.tests.backup_fixtures import (  # noqa: F401
     FILES, RECOVERY_KEY, cloud, service, site,
@@ -187,6 +188,87 @@ def test_a_failure_before_the_database_says_that_nothing_has_changed(old, site, 
     assert text.count(way_back(safety, old)) == 2
     assert "Nothing has changed" in text and "Do not start the site" not in text
     assert rows(old) == before and not installation.is_paused()
+
+
+@pytest.mark.parametrize("moment", ["before the copy of the site", "after it"])
+def test_a_second_failure_does_not_say_that_the_site_is_fine(old, site, monkeypatch, moment):  # noqa: F811
+    """The first attempt stopped in the middle, and the second one before it changed anything."""
+    engine.make_copy(places.local_store(), using=old)
+
+    def broken(*args, **options):
+        raise BackupError(Problem.OTHER, "psql")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(restore, "call_command", broken)
+        breaks(CommandError, "restore", "latest", "--from", "server", "--apply", "--database", old)
+    (first,) = places.safety_store().copies()
+    half = rows(old)
+
+    name = "fetch_database" if moment.startswith("before") else "load"
+    monkeypatch.setattr(restore if name == "fetch_database" else database, name, broken)
+    text = breaks(
+        CommandError, "restore", "latest", "--from", "server", "--apply", "--database", old
+    )
+
+    assert rows(old) == half
+    assert "the site is as it was before" not in text
+    assert "This attempt has changed nothing" in text and "do not start the site" in text
+    assert way_back(first, old) in text
+
+
+def test_a_failure_after_a_good_restore_says_both_cases(old, site, monkeypatch):  # noqa: F811
+    """The copies are paused also after a restore that worked, so the command cannot know."""
+    engine.make_copy(places.local_store(), using=old)
+    run("restore", "latest", "--apply", "--database", old)
+
+    def broken(*args, **options):
+        raise BackupError(Problem.OTHER, "psql")
+
+    monkeypatch.setattr(database, "load", broken)
+    text = breaks(CommandError, "restore", "latest", "--apply", "--database", old)
+
+    assert "as the last restore left it" in text and "If that one stopped in the middle" in text
+
+
+def test_the_reason_of_a_failure_is_not_lost_with_the_folder_of_the_copies(old, site, monkeypatch):  # noqa: F811
+    engine.make_copy(places.local_store(), using=old)
+
+    def broken(*args, **options):
+        raise BackupError(Problem.FULL, "psql")
+
+    def closed():
+        raise BackupError(Problem.OWNER)
+
+    monkeypatch.setattr(restore, "fetch_database", broken)
+    monkeypatch.setattr(installation, "is_paused", lambda: True)
+    monkeypatch.setattr(installation, "way_back", closed)
+
+    error = fails("restore", "latest", "--from", "server", "--apply", "--database", old)
+
+    assert str(Problem.FULL.label) in error
+
+
+@pytest.mark.parametrize("linked", ["the whole folder", "the one of the installation"])
+def test_a_restore_keeps_all_the_copies_of_a_site_with_linked_folders(old, site, linked):  # noqa: F811
+    """After a restore only two safety copies stay, but here the others are the ones of the site."""
+    for _number in range(4):
+        engine.make_copy(places.local_store(), using=old)
+    copies = places.local_store().copies()
+    here, before = backups_folder() / "site", backups_folder() / "before-restore"
+    if linked == "the whole folder":
+        before.symlink_to(here)
+    else:
+        before.mkdir()
+        (before / installation.name()).symlink_to(here / installation.name())
+
+    errors = StringIO()
+    call_command(
+        "backups", "restore", copies[0], "--from", "server", "--apply", "--database", old,
+        stdout=StringIO(), stderr=errors,
+    )
+
+    assert set(copies) < set(places.local_store().copies())
+    assert "still there" in errors.getvalue() and "in the same folder" in errors.getvalue()
 
 
 def test_a_site_without_its_images_can_be_restored(old, site):  # noqa: F811

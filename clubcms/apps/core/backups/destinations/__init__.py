@@ -57,6 +57,12 @@ class Destination(ABC):
     def delete(self, name):
         """No error if the file is not there."""
 
+    def check_readable(self, prefix):
+        """
+        An error if ``list`` would pass over a part of this. Before a deletion, because what
+        is not in the list can still need the files that are.
+        """
+
     def room(self):
         """The bytes that a copy may still send, or None if the service does not say."""
         return None

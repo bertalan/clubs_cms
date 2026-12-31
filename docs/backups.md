@@ -46,10 +46,10 @@ If you replace the key, the next copy sends everything again, in a folder of its
 
 A test server made from a copy has the keys of the real site. So each installation writes in a folder of its own, for example `site-1a2b3c4d5e6f`, and never deletes anything outside it.
 
-The name of the folder comes from a number in `backups/installation` inside `PRIVATE_MEDIA_ROOT`, from the database (the PostgreSQL server, its address and the name of the database) and from the address of the site (`WAGTAILADMIN_BASE_URL`). If one of them changes, for example with a new domain or a new major version of PostgreSQL, the site starts a new folder and sends everything again. It does not touch the earlier copies any more. They hold personal data, so delete them when there are enough new ones:
+The name of the folder comes from a number in `backups/installation` inside `PRIVATE_MEDIA_ROOT`, from the database (the PostgreSQL server, its address and the name of the database; `localhost`, `127.0.0.1` and `::1` count as one address) and from the address of the site (`WAGTAILADMIN_BASE_URL`). If one of them changes, for example with a new domain or a new major version of PostgreSQL, the site starts a new folder and sends everything again. It does not touch the earlier copies any more. They hold personal data, so delete them when there are enough new ones:
 
 - In the cloud, delete them yourself at the service. The page of the backups counts them and `backups list` shows them.
-- On this server, use the list "Old copies on this server" on the page of the backups. `backups list` shows it too. These copies are not encrypted.
+- On this server, use the list "Old copies on this server" on the page of the backups. `backups list` shows it too. These copies are not encrypted. If you linked an old folder with the one in use, in either direction, it is not in the list, because the site still needs those copies.
 
 Two sites have the same folder only if all of this is equal. That is the case for a server cloned whole, or for a snapshot of the database that runs at the same address with a copy of the private folder. The site cannot recognise such a clone: before you start it, change its `WAGTAILADMIN_BASE_URL` or turn its copies off.
 

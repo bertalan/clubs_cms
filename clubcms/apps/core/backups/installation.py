@@ -19,8 +19,11 @@ from django.conf import settings
 from django.db import ProgrammingError, connection, transaction
 
 from apps.core.backups.destinations.local import disk_errors
-from apps.core.backups.store import COPY_ID, backups_folder
+from apps.core.backups.store import COPY_ID, INSTALLATION, backups_folder
 from apps.core.locks import BACKUP_START, one_at_a_time
+
+# One server by three names. An empty host is not here: PostgreSQL chooses what it means.
+THIS_SERVER = ("localhost", "127.0.0.1", "::1")
 
 
 def name():
@@ -30,35 +33,63 @@ def name():
     A test made with all the files of the site has the same number, so the database and the
     address of the site count too. When one of them changes, the only cost is space: the old
     copies stay until somebody deletes them.
+
+    A database on this server has the name that it got first, also if the settings write
+    ``localhost`` in another way from then on.
     """
+    host, name_with = str(connection.settings_dict["HOST"]), _namer()
+    if host not in THIS_SERVER:
+        return name_with(host)
+    names = [name_with(other) for other in (host, *THIS_SERVER)]
+    return _once(f"{name_with(THIS_SERVER[0])}.name", INSTALLATION, lambda: _in_use(names))
+
+
+def _namer():
+    """A function from the host of the database to the name of the installation."""
+    number, server, database = _number(), _database_server(), _database_name()
+    port = str(connection.settings_dict["PORT"])
     address = urlsplit(settings.WAGTAILADMIN_BASE_URL).netloc.lower()
-    parts = "\n".join([_number(), *_database(), address])
-    return f"site-{hashlib.sha256(parts.encode()).hexdigest()[:12]}"
+
+    def name_with(host):
+        parts = "\n".join([number, server, host, port, database, address])
+        return f"site-{hashlib.sha256(parts.encode()).hexdigest()[:12]}"
+
+    return name_with
+
+
+def _in_use(names):
+    """The first one with copies here: they are of a version that told the three hosts apart."""
+    with disk_errors():
+        with_copies = [name for name in names if any(backups_folder().glob(f"*/{name}"))]
+    return (with_copies or names)[0]
 
 
 def _number():
-    path = backups_folder() / "installation"
-    if not (number := _read(path)):
+    return _once("installation", r"[0-9a-f]{32}", lambda: secrets.token_hex(16))
+
+
+def _once(file, pattern, make):
+    """What ``make`` said the first time, from a file next to the copies."""
+    path = backups_folder() / file
+    if not (text := _read(path, pattern)):
         with one_at_a_time(BACKUP_START):
-            if not (number := _read(path)):
-                number = secrets.token_hex(16)
-                _write(path, number)
-    return number
+            if not (text := _read(path, pattern)):
+                text = make()
+                _write(path, text)
+    return text
 
 
-def _read(path):
+def _read(path, pattern):
     with disk_errors():
         text = path.read_text() if path.exists() else ""
-    return text if re.fullmatch(r"[0-9a-f]{32}", text) else ""
+    return text if re.fullmatch(pattern, text) else ""
 
 
-def _database():
-    """Where it is, and its name there: a test can be in another one of the same server."""
-    values = connection.settings_dict
+def _database_name():
+    """A test can be in another database of the same server."""
     with connection.cursor() as cursor:
         cursor.execute("SELECT current_database()")
-        name_ = cursor.fetchone()[0]
-    return [_database_server(), str(values["HOST"]), str(values["PORT"]), name_]
+        return cursor.fetchone()[0]
 
 
 def _database_server():

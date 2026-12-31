@@ -72,6 +72,41 @@ def out_of_reach(request, settings):
 
 
 @pytest.fixture()
+def home(settings):
+    """The files of the site in a folder that also another user can reach."""
+    home = Path(tempfile.mkdtemp())
+    home.chmod(0o755)
+    shutil.copytree(settings.MEDIA_ROOT, home / "media")
+    settings.MEDIA_ROOT, settings.PRIVATE_MEDIA_ROOT = home / "media", home / "private"
+    yield home
+    shutil.rmtree(home)
+
+
+@pytest.fixture()
+def close(home):
+    """
+    Close a folder to the site while it is running, as a command typed as root does. Root can
+    open everything, so a test run by root goes on as nobody.
+    """
+    closed, is_root = [], os.geteuid() == 0
+
+    def close(folder):
+        for path in (home, *home.rglob("*")):
+            if is_root:
+                os.chown(path, 65534, 65534)
+        closed.append(folder)
+        folder.chmod(0)
+        if is_root:
+            os.seteuid(65534)
+
+    yield close
+    if is_root:
+        os.seteuid(0)
+    for folder in closed:
+        folder.chmod(0o700)
+
+
+@pytest.fixture()
 def quick_dump(monkeypatch):
     """A database of a few bytes. The real one has its own tests."""
 

@@ -2,6 +2,7 @@
 
 import logging
 
+from apps.core.backups.destinations.local import disk_errors, is_among, reached_from
 from apps.core.backups.problems import BackupError, Problem
 from apps.core.backups.store import OURS, folder_name
 
@@ -16,6 +17,7 @@ def delete_old(store, current, keep, damaged=(), protected=()):
     takes the place of a good one. The ``protected`` ones stay too. A file goes away only
     when no copy needs it.
     """
+    store.destination.check_readable(store.folder)
     sizes = store.sizes()
     copies = store.copies(sizes)
     if current not in copies:
@@ -48,9 +50,37 @@ def delete_old(store, current, keep, damaged=(), protected=()):
     return old
 
 
+def check_apart(store, other):
+    """
+    An error if the local folder ``other`` leads to files of this store, through a link for
+    example. Whoever deletes here counts only the copies of this store, and would take away
+    the ones of the other.
+    """
+    reached = reached_from([other.folder])
+    for name in store.sizes():
+        with disk_errors():
+            shared = is_among(store.destination.folder / store.folder / name, reached)
+        if shared:
+            raise BackupError(Problem.OTHER, "other copies are in the same folder")
+
+
+def delete_halves(store, sizes):
+    """
+    Delete the databases without a list, which runs that were killed left there.
+
+    ``delete_old`` comes only after a good copy. Without this, a server that stops every run
+    would keep one more database each night. The files stay, because the next copy needs them.
+    """
+    for name in sizes:
+        copy, _slash, part = name.rpartition("/")
+        if part == "database.dump" and f"{copy}/manifest.json" not in sizes:
+            store.delete(name)
+
+
 def delete_all(destination, installation, key_name=""):
     """Delete what an installation made with an earlier key, or without one. First the lists."""
     folder = folder_name(installation, key_name)
+    destination.check_readable(folder)
     names = [item.name.removeprefix(folder) for item in destination.list(folder)]
     ours = [name for name in names if OURS.fullmatch(name)]
     for name in sorted(ours, key=lambda name: not name.endswith("/manifest.json")):

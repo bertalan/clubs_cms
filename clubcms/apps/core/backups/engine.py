@@ -13,8 +13,9 @@ import random
 import re
 import shutil
 import tempfile
+import time
 import tomllib
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -23,7 +24,7 @@ import wagtail
 from django.conf import settings
 from django.db import connections
 
-from apps.core.backups import database, files, places
+from apps.core.backups import cleaning, database, files, installation, places
 from apps.core.backups.deadline import Deadline
 from apps.core.backups.destinations.local import disk_errors, room
 from apps.core.backups.problems import BackupError, Problem
@@ -34,6 +35,8 @@ logger = logging.getLogger(__name__)
 
 SAMPLE_FILES = 20
 SAMPLE_BYTES = 64 * 1024 * 1024
+# Seconds. More than any run lasts: the worker stops one after ``jobs.JOB_SECONDS``.
+SURELY_OVER = 12 * 60 * 60
 
 
 @dataclass
@@ -53,11 +56,18 @@ def alone():
 
 
 def _clear_leftovers():
-    """What a killed run left on this server, where nothing is encrypted."""
-    for left in backups_folder().glob("work-*"):
-        shutil.rmtree(left, ignore_errors=True)
+    """
+    What a killed run left on this server, where nothing is encrypted. Another installation
+    can share the folder and be at work now: it has a lock of its own.
+    """
+    mine, before = installation.name(), time.time() - SURELY_OVER
+    with disk_errors():
+        for left in backups_folder().glob("work-*"):
+            with suppress(FileNotFoundError):  # the other one has just finished
+                if left.name.startswith(f"work-{mine}-") or left.stat().st_mtime < before:
+                    shutil.rmtree(left, ignore_errors=True)
     for folder in places.folders_of_this_server():
-        folder.clean()
+        folder.clean(mine, before)
 
 
 @contextmanager
@@ -66,12 +76,12 @@ def work_folder(needed=0):
     A private folder that goes away at the end, on the disk of the copies: ``/tmp`` is
     often small.
     """
-    home = backups_folder()
+    home, mine = backups_folder(), installation.name()
     with disk_errors():
         home.mkdir(mode=0o700, parents=True, exist_ok=True)
         if room(home) < needed:
             raise BackupError(Problem.DISK)
-        folder = Path(tempfile.mkdtemp(prefix="work-", dir=home))
+        folder = Path(tempfile.mkdtemp(prefix=f"work-{mine}-", dir=home))
     try:
         yield folder
     finally:
@@ -97,6 +107,10 @@ def make_copy(
     copy_id = new_copy_id()
     on_step("database")
     sizes = store.sizes()  # before the long work, because it also tries the connection
+    try:
+        cleaning.delete_halves(store, sizes)
+    except BackupError as error:
+        logger.warning("Parts of a copy that was interrupted are still there: %s", error)
     with work_folder(database.size_guess(using)) as folder:
         path = folder / "database.dump"
         migrations = database.applied_migrations(using)

@@ -1,9 +1,12 @@
 """The name that keeps the copies of two servers apart, and the pause after a restore."""
 
+import hashlib
 import shutil
 import stat
+from urllib.parse import urlsplit
 
 import pytest
+from django.conf import settings as django_settings
 from django.db import ProgrammingError, connection, connections
 
 from apps.core.backups import cleaning, installation
@@ -62,6 +65,82 @@ def test_a_server_cloned_with_its_files_is_another_installation(settings, tmp_pa
         monkeypatch.setattr(installation, "_database_server", lambda: "1")
 
     assert installation.name() != name
+
+
+@pytest.fixture()
+def host(monkeypatch):
+    """Change what the settings call the server of the database."""
+    return lambda name: monkeypatch.setitem(connection.settings_dict, "HOST", name)
+
+
+def name_of_the_first_release():
+    """How the site made its name when every host counted as it was written."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT system_identifier, current_database() FROM pg_control_system()")
+        server, database = cursor.fetchone()
+    values = connection.settings_dict
+    parts = [
+        (backups_folder() / "installation").read_text(), str(server), values["HOST"],
+        str(values["PORT"]), database, urlsplit(django_settings.WAGTAILADMIN_BASE_URL).netloc,
+    ]
+    return f"site-{hashlib.sha256(chr(10).join(parts).encode()).hexdigest()[:12]}"
+
+
+@pytest.mark.parametrize("first", installation.THIS_SERVER)
+def test_every_name_of_this_server_is_the_same_installation(host, first):
+    host(first)
+    name = installation.name()
+
+    for other in installation.THIS_SERVER:
+        host(other)
+        assert installation.name() == name
+
+
+def test_the_name_changes_with_the_rest_also_on_this_server(host, settings):
+    host("localhost")
+    name = installation.name()
+
+    settings.WAGTAILADMIN_BASE_URL = "https://test.example.com"
+    assert installation.name() != name
+    settings.WAGTAILADMIN_BASE_URL = "https://test2.example.com"
+    assert installation.name() != name
+    host("db.example.com")
+    assert installation.name() != name
+
+
+@pytest.mark.parametrize("place", ["site", "before-restore"])
+@pytest.mark.parametrize("before", installation.THIS_SERVER)
+@pytest.mark.parametrize("now", installation.THIS_SERVER)
+def test_the_copies_already_made_are_still_of_this_installation(host, before, now, place):
+    """From a version that gave another name to each host. The host can change with the update."""
+    installation.name()  # makes the number
+    host(before)
+    name = name_of_the_first_release()
+    (backups_folder() / place / name).mkdir(parents=True)
+
+    host(now)
+
+    assert installation.name() == name
+
+
+def test_with_copies_under_two_names_the_one_in_use_stays(host):
+    installation.name()
+    for before in installation.THIS_SERVER:
+        host(before)
+        (backups_folder() / "site" / name_of_the_first_release()).mkdir(parents=True)
+    host("127.0.0.1")
+    in_use = name_of_the_first_release()
+
+    assert installation.name() == in_use
+    host("localhost")
+    assert installation.name() == in_use
+
+
+def test_the_name_with_a_server_elsewhere_is_the_one_of_the_first_release(host):
+    host("db.example.com")
+    name = installation.name()
+
+    assert name == name_of_the_first_release()
 
 
 def test_the_number_of_the_database_server_may_be_hidden(monkeypatch):
