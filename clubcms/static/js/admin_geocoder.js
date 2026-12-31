@@ -65,6 +65,7 @@
     searchInput.addEventListener('change', function () {
       if (searchInput.value) addrField.value = searchInput.value;
     });
+    addrField.addEventListener('input', window.addressSearch.forget);
     widget.addEventListener('geocoder:chosen', function (event) {
       addrField.value = event.detail.label;
     });

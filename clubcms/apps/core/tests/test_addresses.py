@@ -1,16 +1,24 @@
 """The address search: the site asks Nominatim, never the browser. No test uses the network."""
 
+import base64
 import json
 import logging
+import pickle
+from datetime import UTC, timedelta
 from urllib.parse import parse_qs
 
 import httpx
 import pytest
 from django.core.cache import cache
+from django.db import connection
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.module_loading import import_string
 
 from apps.core import addresses
+from apps.core.locks import ADDRESS_TURN
+from apps.core.schedules import JOBS
 from apps.factories import ClubUserFactory
 
 pytestmark = pytest.mark.django_db
@@ -267,33 +275,107 @@ def test_a_repeated_search_does_not_leave_the_site(client, member, nominatim):
     assert len(nominatim.requests) == 2
 
 
-def test_the_words_are_not_in_the_cache(client, member):
-    from django.db import connection
-
-    ask(client, q="Via Segreta 5")
-
+def saved():
+    """The table of the cache as somebody with the database reads it: key, value, expiry."""
     with connection.cursor() as cursor:
-        cursor.execute("SELECT cache_key FROM django_cache")
-        keys = " ".join(key for (key,) in cursor.fetchall())
-    assert "address" in keys and "segreta" not in keys.lower()
+        cursor.execute("SELECT cache_key, value, expires FROM django_cache")
+        return {
+            key: (pickle.loads(base64.b64decode(value)), expires)
+            for key, value, expires in cursor.fetchall()
+        }
+
+
+def test_a_position_leaves_nothing_in_the_cache(client, member, nominatim):
+    """A hash is no secret: all the positions of a region are tried in a moment."""
+    keys = []
+    for lat, lng in (("45.695123", "9.686123"), ("41.902782", "12.496366")):
+        cache.clear()
+        assert ask(client, lat=lat, lng=lng).json()["places"]
+        rows = saved()
+        keys.append(set(rows))
+        for trace in ("Bergamo", "45.69", "9.68", lat[:5], lng[:5]):
+            assert trace not in repr(rows)
+
+    assert keys[0] == keys[1]
+
+
+def test_the_key_of_a_text_needs_the_secret_of_the_site(nominatim, settings):
+    addresses.find("Via Segreta 5", "en")
+    assert "segreta" not in " ".join(saved()).lower()
+
+    settings.SECRET_KEY = "the secret of another site"
+    addresses.find("Via Segreta 5", "en")
+
+    assert len(nominatim.requests) == 2
+
+
+def test_a_text_is_kept_for_a_day(nominatim):
+    addresses.find(SEARCH, "en")
+
+    [expires] = [expires for value, expires in saved().values() if "Bergamo" in repr(value)]
+    left = expires.replace(tzinfo=UTC) - timezone.now()
+    assert timedelta(hours=23) < left <= timedelta(days=1)
+
+
+def test_the_expired_answers_are_deleted_at_night(nominatim):
+    """By itself the cache deletes an old row only when somebody asks for it again."""
+    addresses.find(SEARCH, "en")
+    with connection.cursor() as cursor:
+        cursor.execute("UPDATE django_cache SET expires = now() - interval '1 hour'")
+    cache.set("other", "still good", 60)
+
+    import_string(JOBS["cleanup-cache"].func)()
+
+    assert [value for value, expires in saved().values()] == ["still good"]
 
 
 def test_the_whole_site_asks_once_a_second(client, member, nominatim, clock):
-    """Two searches wait for their turn, the third is told to try again."""
-    start = clock.now
     times = []
+    nominatim.on_request = lambda: times.append(clock.now)
 
-    def note_and_go_back():
-        times.append(clock.now - start)
-        clock.now = start  # they all arrive together
+    for number in range(3):
+        assert ask(client, q=f"Via Roma {number}").json()["places"]
+    clock.now -= 3600  # somebody set the clock of the server
+    assert ask(client, q="Via Roma 4").json()["places"]
 
-    nominatim.on_request = note_and_go_back
+    assert times[1] - times[0] >= 1 and times[2] - times[1] >= 1
+    assert len(clock.slept) == 3 and max(clock.slept) < 1.3
 
-    answers = [ask(client, q=f"Via Roma {number}").json() for number in range(4)]
 
-    assert [bool(answer["places"]) for answer in answers] == [True, True, True, False]
-    assert all(later - earlier >= 1 for earlier, later in zip(times, times[1:]))
-    assert "does not answer" in answers[3]["message"]
+def test_a_slow_service_holds_one_process_only(client, member, nominatim, clock):
+    """The site has few processes: who comes second is told at once to try again."""
+    other = connection.copy()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SET LOCAL lock_timeout = '1s'")  # an error, not a test without end
+        with other.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(%s)", [ADDRESS_TURN])
+
+        assert ask(client, q=SEARCH).json() == {"places": [], "message": OUT}
+        assert ask(client, lat="45.695", lng="9.686").json()["message"] == OUT
+        assert (nominatim.requests, clock.slept) == ([], [])
+    finally:
+        other.close()  # also when that process dies
+
+    assert ask(client, q=SEARCH).json()["places"]
+
+
+@pytest.mark.parametrize("response", [None, httpx.ConnectError("no network")], ids=str)
+def test_the_next_search_finds_the_way_free(client, member, nominatim, response):
+    nominatim.response = response
+    ask(client, q=SEARCH)
+
+    assert not is_held(ADDRESS_TURN)
+
+
+def is_held(lock):
+    other = connection.copy()
+    try:
+        with other.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(%s)", [lock])
+            return not cursor.fetchone()[0]
+    finally:
+        other.close()
 
 
 def test_one_connection_has_a_limit(client, member, nominatim, clock):
