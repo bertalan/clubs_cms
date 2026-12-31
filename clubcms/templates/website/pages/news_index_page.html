@@ -23,11 +23,11 @@
         <div class="page-news-index__filters" role="navigation" aria-label="{% trans 'News filters' %}">
             <ul class="page-news-index__filter-list">
                 <li class="page-news-index__filter-item">
-                    <a href="{% pageurl page %}" class="page-news-index__filter-link" {% if not current_category %}data-active{% endif %}>{% trans "All" %}</a>
+                    <a href="{% pageurl page %}" class="page-news-index__filter-link" {% if not current_category %}data-active aria-current="page"{% endif %}>{% trans "All" %}</a>
                 </li>
                 {% for cat in categories %}
                 <li class="page-news-index__filter-item">
-                    <a href="{% pageurl page %}?category={{ cat.slug }}" class="page-news-index__filter-link" {% if current_category == cat.slug %}data-active{% endif %}>
+                    <a href="{% pageurl page %}?category={{ cat.slug }}" class="page-news-index__filter-link" {% if current_category == cat.slug %}data-active aria-current="page"{% endif %}>
                         {{ cat.name }}
                     </a>
                 </li>
