@@ -1271,40 +1271,39 @@ msgstr "Restricción de la traducción"
 
 #: apps/core/views_addresses.py:33
 msgid "Log in to search for an address."
-msgstr ""
+msgstr "Inicia sesión para buscar una dirección."
 
 #: apps/core/views_addresses.py:38
 msgid "Write at least 3 letters."
-msgstr ""
+msgstr "Escribe al menos 3 letras."
 
 #: apps/core/views_addresses.py:43
-#, fuzzy
-#| msgid "You sent many forms in a short time. Wait ten minutes."
 msgid "Too many searches in a short time. Wait ten minutes, then try again."
-msgstr "Has enviado muchos formularios en poco tiempo. Espera diez minutos."
+msgstr ""
+"Demasiadas búsquedas en poco tiempo. Espera diez minutos e inténtalo de "
+"nuevo."
 
 #: apps/core/views_addresses.py:53 templates/includes/address_search.html:6
-#, fuzzy
-#| msgid "The demo members are not there now. Try again in some minutes."
 msgid "The address search does not answer now. Try again in a minute."
 msgstr ""
-"Los socios de la demo no están disponibles ahora. Inténtalo de nuevo en unos "
-"minutos."
+"La búsqueda de direcciones no responde en este momento. Inténtalo de nuevo "
+"en un minuto."
 
 #: apps/core/views_addresses.py:56
 msgid "No place found. Check the text, or write only the town."
 msgstr ""
+"No se ha encontrado ningún lugar. Revisa el texto o escribe solo la "
+"localidad."
 
 #: apps/core/views_addresses.py:58
-#, fuzzy, python-format
-#| msgid "Places left: %(places)s."
+#, python-format
 msgid "Place found: %(place)s"
-msgstr "Plazas libres: %(places)s."
+msgstr "Lugar encontrado: %(place)s"
 
 #: apps/core/views_addresses.py:60
 #, python-format
 msgid "%(count)d places found. Choose one from the list."
-msgstr ""
+msgstr "%(count)d lugares encontrados. Elige uno de la lista."
 
 #: apps/core/views_admin.py:24 apps/website/models/settings.py:73
 msgid "Site name"
@@ -1405,57 +1404,53 @@ msgid "Now you can choose the cloud storage."
 msgstr "Ahora puedes elegir el almacenamiento en la nube."
 
 #: apps/core/views_errors.py:25
-#, fuzzy
-#| msgid "You need an account to open this event."
 msgid "You do not have permission to open this page."
-msgstr "Necesitas una cuenta para abrir este evento."
+msgstr "No tienes permiso para abrir esta página."
 
 #: apps/core/views_errors.py:26
-#, fuzzy
-#| msgid "Access denied."
 msgid "Access denied"
-msgstr "Acceso denegado."
+msgstr "Acceso denegado"
 
 #: apps/core/views_errors.py:36
-#, fuzzy
-#| msgid "The file was not uploaded."
 msgid "The form was not sent"
-msgstr "El archivo no se ha subido."
+msgstr "El formulario no se ha enviado"
 
 #: apps/core/views_errors.py:38
 msgid ""
 "The page was open too long, or your browser does not accept cookies from "
 "this site."
 msgstr ""
+"La página ha estado abierta demasiado tiempo, o tu navegador no acepta las "
+"cookies de este sitio."
 
 #: apps/core/views_errors.py:42
 msgid ""
 "Go back, reload the page and send the form again. If it happens again, allow "
 "cookies for this site."
 msgstr ""
+"Vuelve atrás, recarga la página y envía de nuevo el formulario. Si vuelve a "
+"ocurrir, permite las cookies de este sitio."
 
 #: apps/core/views_errors.py:53
-#, fuzzy
-#| msgid "Not found"
 msgid "Page not found"
-msgstr "No encontrado"
+msgstr "Página no encontrada"
 
 #: apps/core/views_errors.py:54
 msgid "The address may be wrong, or the page may have been moved or deleted."
 msgstr ""
+"Puede que la dirección sea incorrecta, o que la página se haya movido o "
+"eliminado."
 
 #: apps/core/views_errors.py:63
-#, fuzzy
-#| msgid "Mutual aid requests"
 msgid "Too many requests"
-msgstr "Solicitudes de ayuda mutua"
+msgstr "Demasiadas peticiones"
 
 #: apps/core/views_errors.py:64
-#, fuzzy
-#| msgid "You sent many forms in a short time. Wait ten minutes."
 msgid ""
 "You tried too many times in a short time. Wait a few minutes, then try again."
-msgstr "Has enviado muchos formularios en poco tiempo. Espera diez minutos."
+msgstr ""
+"Lo has intentado demasiadas veces en poco tiempo. Espera unos minutos e "
+"inténtalo de nuevo."
 
 #: apps/core/views_images.py:37
 msgid "The file was not uploaded."
@@ -1527,10 +1522,8 @@ msgid "Known vulnerabilities in the libraries of the site"
 msgstr "Vulnerabilidades conocidas en las bibliotecas del sitio"
 
 #: apps/core/wagtail_hooks.py:84
-#, fuzzy
-#| msgid "Colour scheme"
 msgid "Color picker"
-msgstr "Esquema de colores"
+msgstr "Selector de color"
 
 #: apps/core/wagtail_hooks.py:276
 msgid "Change the recovery key"
@@ -1612,46 +1605,36 @@ msgstr "Lugar"
 
 #: apps/core/wagtail_hooks.py:311
 msgid "Food & Drink"
-msgstr ""
+msgstr "Comida y bebida"
 
 #: apps/core/wagtail_hooks.py:312
 msgid "Aid & Medical"
-msgstr ""
+msgstr "Asistencia y salud"
 
 #: apps/core/wagtail_hooks.py:313
 msgid "Tools"
-msgstr ""
+msgstr "Herramientas"
 
 #: apps/core/wagtail_hooks.py:314
-#, fuzzy
-#| msgid "Medium"
 msgid "Media"
-msgstr "Media"
+msgstr "Multimedia"
 
 #: apps/core/wagtail_hooks.py:315
-#, fuzzy
-#| msgid "Comment"
 msgid "Commerce"
-msgstr "Comentario"
+msgstr "Comercio"
 
 #: apps/core/wagtail_hooks.py:316
-#, fuzzy
-#| msgid "Other"
 msgid "Weather"
-msgstr "Otro"
+msgstr "Meteorología"
 
 #: apps/core/wagtail_hooks.py:317
-#, fuzzy
-#| msgid "Object ID"
 msgid "Objects"
-msgstr "ID de objeto"
+msgstr "Objetos"
 
 #: apps/core/wagtail_hooks.py:318
-#, fuzzy
-#| msgid "Outlined"
 msgctxt "icons"
 msgid "Outlined"
-msgstr "Con borde"
+msgstr "Solo contorno"
 
 #: apps/events/admin.py:30
 msgid "Overdue bank transfer"
@@ -1795,6 +1778,8 @@ msgid ""
 "If you have a food intolerance, write only that there is one. Tell the "
 "organisers the details in person."
 msgstr ""
+"Si tienes una intolerancia alimentaria, escribe solo que la tienes. Cuenta "
+"los detalles a los organizadores en persona."
 
 #: apps/events/forms.py:82
 msgid ""
@@ -1973,16 +1958,12 @@ msgid "Names of the extra people, one per line."
 msgstr "Nombres de las personas extra, uno por línea."
 
 #: apps/events/models.py:193
-#, fuzzy
-#| msgid ""
-#| "Written by the registrant: allergies, dietary needs or other requests for "
-#| "the organizers."
 msgid ""
 "Written by the registrant: requests for the organizers. The site empties "
 "them when the event is over."
 msgstr ""
-"Lo escribe quien se inscribe: alergias, necesidades alimentarias u otras "
-"peticiones para los organizadores."
+"Lo escribe quien se inscribe: peticiones para los organizadores. El sitio "
+"las borra cuando termina el evento."
 
 #: apps/events/models.py:201 templates/events/admin/transfer_decision.html:18
 msgid "Payment status"
@@ -2250,15 +2231,15 @@ msgstr ""
 
 #: apps/events/urls.py:25
 msgid "payment/<int:pk>/paypal-return/"
-msgstr ""
+msgstr "payment/<int:pk>/paypal-return/"
 
 #: apps/events/urls.py:31
 msgid "my-events/calendar.ics"
-msgstr ""
+msgstr "my-events/calendar.ics"
 
 #: apps/events/urls.py:36
 msgid "calendar.ics"
-msgstr ""
+msgstr "calendar.ics"
 
 #: apps/events/utils.py:431 templates/events/my_events.html:4
 #: templates/events/my_events.html:12
@@ -2354,6 +2335,10 @@ msgid ""
 "which areas our members offer help on the road, with a button that opens our "
 "site. Below 3 members it reads only that some member is available."
 msgstr ""
+"Si marcas \"Compartir dónde ayudan nuestros socios\", el club asociado "
+"muestra también en qué zonas nuestros socios ofrecen ayuda en la carretera, "
+"con un botón que abre nuestro sitio. Con menos de 3 socios solo lee que hay "
+"algún socio disponible."
 
 #: apps/federation/admin_guides.py:38
 msgid "Two credentials, one per direction"
@@ -2394,20 +2379,15 @@ msgid "Before you start"
 msgstr "Antes de empezar"
 
 #: apps/federation/admin_guides.py:63
-#, fuzzy
-#| msgid ""
-#| "Agree on the link with the partner's administrator. You need the address "
-#| "of their site and the club code they use for themselves. Federation must "
-#| "be enabled on both servers (FEDERATION_ENABLED setting)."
 msgid ""
 "Agree on the link with the partner's administrator. You need the address of "
 "their site and the club code they use for themselves. The exchange with "
 "other clubs must be switched on in the site settings of both sites."
 msgstr ""
 "Acuerda el enlace con el administrador del club asociado. Necesitas la "
-"dirección de su sitio y el código que el club usa para sí mismo. La "
-"federación debe estar activada en los dos servidores (ajuste "
-"FEDERATION_ENABLED)."
+"dirección de su sitio y el código que el club usa para sí mismo. El "
+"intercambio con otros clubes debe estar activado en la configuración de los "
+"dos sitios."
 
 #: apps/federation/admin_guides.py:71
 msgid "Setting up the link"
@@ -2684,10 +2664,8 @@ msgstr ""
 "socios."
 
 #: apps/federation/models.py:158
-#, fuzzy
-#| msgid "Show real name to members"
 msgid "Share where our members help"
-msgstr "Mostrar el nombre real a los socios"
+msgstr "Compartir dónde ayudan nuestros socios"
 
 #: apps/federation/models.py:160
 msgid ""
@@ -2695,6 +2673,9 @@ msgid ""
 "It reads how many they are only when they are 3 or more, and never a name or "
 "a contact."
 msgstr ""
+"Permite a este club asociado mostrar las zonas donde nuestros socios ofrecen "
+"ayuda en la carretera. Lee cuántos son solo si son 3 o más, y nunca un "
+"nombre ni un contacto."
 
 #: apps/federation/models.py:167
 msgid "Publish imported events immediately"
@@ -2979,10 +2960,8 @@ msgstr "Páginas informativas de la federación"
 #: apps/federation/models.py:699 apps/federation/models.py:737
 #: apps/members/decorators.py:35 apps/mutual_aid/models.py:323
 #: apps/website/models/pages.py:2090
-#, fuzzy
-#| msgid "Access denied. Active membership is required."
 msgid "Active membership is required."
-msgstr "Acceso denegado. Necesitas una membresía activa."
+msgstr "Necesitas una membresía activa."
 
 #: apps/federation/models.py:776
 #, python-brace-format
@@ -3062,6 +3041,8 @@ msgstr ""
 #: apps/federation/views_admin.py:136
 msgid "The exchange with other clubs is switched off in the site settings."
 msgstr ""
+"El intercambio con otros clubes está desactivado en la configuración del "
+"sitio."
 
 #: apps/federation/views_admin.py:144
 msgid ""
@@ -3251,12 +3232,8 @@ msgstr ""
 "caducidad"
 
 #: apps/members/card/content.py:117
-#, fuzzy
-#| msgid "QR code with the name, the club, the card number and the expiry date"
 msgid "QR code with the name, the club and the card number"
-msgstr ""
-"Código QR con el nombre, el club, el número de tarjeta y la fecha de "
-"caducidad"
+msgstr "Código QR con el nombre, el club y el número de tarjeta"
 
 #: apps/members/card/drawing.py:95
 #, python-format
@@ -3319,6 +3296,8 @@ msgid ""
 "You get an email with a link: the newsletter arrives only after you follow "
 "it and confirm."
 msgstr ""
+"Recibes un correo con un enlace: el boletín solo te llega cuando lo abres y "
+"confirmas."
 
 #: apps/members/forms.py:133
 msgid "We will send your login credentials to this address."
@@ -3367,6 +3346,8 @@ msgid ""
 "The newsletter arrives at the address of your account. Untick the box to "
 "stop."
 msgstr ""
+"El boletín llega a la dirección de tu cuenta. Desmarca la casilla para dejar "
+"de recibirlo."
 
 #: apps/members/forms.py:250
 msgid ""
@@ -3407,6 +3388,9 @@ msgid ""
 "subscribed. If you tick it you get an email with a link: the newsletter "
 "arrives only after you follow it and confirm."
 msgstr ""
+"Tu dirección no está verificada, así que esta casilla no puede mostrar si "
+"está suscrita. Si la marcas, recibes un correo con un enlace: el boletín "
+"solo te llega cuando lo abres y confirmas."
 
 #: apps/members/forms.py:306
 msgid "Receive notifications via email."
@@ -3506,7 +3490,7 @@ msgstr "Frecuencia del resumen"
 
 #: apps/members/forms.py:365
 msgid "I also accept requests from people who are not members"
-msgstr ""
+msgstr "Acepto también solicitudes de personas que no son socias"
 
 #: apps/members/forms.py:369
 msgid ""
@@ -3514,6 +3498,10 @@ msgid ""
 "seeing your contacts. You get the request by email and decide whether to "
 "answer. If this is off, only members can ask you for help."
 msgstr ""
+"En ese caso, un desconocido puede escribirte con el formulario del sitio "
+"abierto a todos, sin ver tus datos de contacto. Recibes la solicitud por "
+"correo y decides si respondes. Si esta casilla no está marcada, solo los "
+"socios pueden pedirte ayuda."
 
 #: apps/members/forms.py:375
 #: templates/mutual_aid/emails/open_requests_question.txt:7
@@ -3523,6 +3511,10 @@ msgid ""
 "area. Visitors and partner clubs can read the name of a town if at least 3 "
 "of you wrote it, and how many you are if you are at least 3."
 msgstr ""
+"También cuentas, sin tu nombre, entre los socios que pueden ayudar en tu "
+"zona. Los visitantes y los clubes asociados pueden leer el nombre de una "
+"localidad si al menos 3 socios la han escrito, y cuántos son si son al menos "
+"3."
 
 #: apps/members/forms.py:398
 msgid "Enable this to appear in the mutual aid helper directory."
@@ -3592,10 +3584,8 @@ msgstr ""
 "nombre visible. El personal siempre ve el nombre completo."
 
 #: apps/members/models.py:104
-#, fuzzy
-#| msgid "Federation Info Page"
 msgid "Declaration of age"
-msgstr "Página informativa de la federación"
+msgstr "Declaración de edad"
 
 #: apps/members/models.py:106
 msgid ""
@@ -3603,6 +3593,9 @@ msgid ""
 "before the site asked, and those added by staff, have no declaration and are "
 "not blocked."
 msgstr ""
+"Cada persona la hace al registrarse en el sitio. Los socios que se "
+"registraron antes de que el sitio la pidiera, y los que añadió el personal, "
+"no tienen declaración y no están bloqueados."
 
 #: apps/members/models.py:115 apps/mutual_aid/forms.py:88
 #: apps/mutual_aid/models.py:49 apps/places/models.py:261
@@ -3716,10 +3709,8 @@ msgid "Card status changed at"
 msgstr "Estado de la tarjeta cambiado el"
 
 #: apps/members/models.py:209
-#, fuzzy
-#| msgid "Deleted"
 msgid "Data deleted on"
-msgstr "Eliminado"
+msgstr "Eliminación de los datos el"
 
 #: apps/members/models.py:211
 msgid ""
@@ -3727,10 +3718,13 @@ msgid ""
 "membership ended long ago or never started. To avoid it, renew the "
 "membership or issue a card."
 msgstr ""
+"Ese día el sitio elimina la cuenta y los datos, porque la membresía terminó "
+"hace mucho tiempo o nunca empezó. Para evitarlo, renueva la membresía o "
+"emite una tarjeta."
 
 #: apps/members/models.py:219
 msgid "Email about the deletion sent on"
-msgstr ""
+msgstr "Correo sobre la eliminación enviado el"
 
 #: apps/members/models.py:221
 msgid ""
@@ -3738,6 +3732,9 @@ msgid ""
 "person has no email address, the days count from the notice on the home page "
 "of the admin."
 msgstr ""
+"El sitio no elimina nada antes de que pasen 30 días desde este correo. Si la "
+"persona no tiene dirección de correo, los días se cuentan desde el aviso en "
+"la página de inicio del panel de administración."
 
 #: apps/members/models.py:230
 msgid "Show in member directory"
@@ -3836,23 +3833,27 @@ msgstr ""
 #: apps/members/models.py:294 templates/account/aid_off.html:39
 #: templates/mutual_aid/includes/open_requests.html:5
 msgid "Requests from people who are not members"
-msgstr ""
+msgstr "Solicitudes de personas que no son socias"
 
 #: apps/members/models.py:296
 msgid ""
 "Only the member can accept them, in their roadside assistance page. Until "
 "then only members can ask them for help."
 msgstr ""
+"Solo el socio puede aceptarlas, en su página de asistencia en carretera. "
+"Hasta entonces, solo los socios pueden pedirle ayuda."
 
 #: apps/members/models.py:305
 msgid "Email about people who are not members sent on"
-msgstr ""
+msgstr "Correo sobre las personas que no son socias enviado el"
 
 #: apps/members/models.py:307
 msgid ""
 "The site writes only once to who offered help before it had this question. "
 "No answer means no."
 msgstr ""
+"El sitio escribe una sola vez a quien ofrecía ayuda antes de que existiera "
+"esta pregunta. Si no hay respuesta, es un no."
 
 #: apps/members/models.py:321
 msgid ""
@@ -3923,17 +3924,12 @@ msgid "Products"
 msgstr "Productos"
 
 #: apps/members/models.py:400
-#, fuzzy
-#| msgid ""
-#| "Products grant voting, uploads, event registration and discounts. A "
-#| "member with no products has no restrictions and no discount."
 msgid ""
 "Products grant uploads, event registration and discounts. A member with no "
 "products has no restrictions and no discount."
 msgstr ""
-"Los productos dan derecho a votar, subir archivos, inscribirse en eventos y "
-"obtener descuentos. Un socio sin productos no tiene restricciones ni "
-"descuentos."
+"Los productos dan derecho a subir archivos, inscribirse en eventos y obtener "
+"descuentos. Un socio sin productos no tiene restricciones ni descuentos."
 
 #: apps/members/models.py:406
 msgid "Club User"
@@ -3944,28 +3940,22 @@ msgid "Club Users"
 msgstr "Usuarios del Club"
 
 #: apps/members/models.py:490
-#, fuzzy
-#| msgid "Not completed"
 msgid "Not accepted"
-msgstr "No completado"
+msgstr "No aceptadas"
 
 #: apps/members/models.py:491
-#, fuzzy, python-format
-#| msgid "Added on %(day)s."
+#, python-format
 msgid "Accepted on %(day)s"
-msgstr "Añadida el %(day)s."
+msgstr "Aceptadas el %(day)s"
 
 #: apps/members/models.py:519
-#, fuzzy
-#| msgid "Moderation"
 msgid "No declaration"
-msgstr "Moderación"
+msgstr "Sin declaración"
 
 #: apps/members/models.py:520
-#, fuzzy, python-format
-#| msgid "Good, deleted on %(day)s"
+#, python-format
 msgid "At least 18 years old, declared on %(day)s"
-msgstr "Buena, borrada el %(day)s"
+msgstr "Al menos 18 años, declarado el %(day)s"
 
 #: apps/members/models.py:731
 msgid "Product"
@@ -4012,10 +4002,8 @@ msgid "Membership Request"
 msgstr "Solicitud de membresía"
 
 #: apps/members/models.py:776 apps/members/panels.py:126
-#, fuzzy
-#| msgid "Become a member"
 msgid "Former member"
-msgstr "Hazte socio"
+msgstr "Antiguo socio"
 
 #: apps/members/models.py:783
 #, python-format
@@ -4024,6 +4012,9 @@ msgid ""
 "the approval extends the membership, and a renewal from here would be added "
 "to it."
 msgstr ""
+"Este socio tiene una solicitud pendiente de %(plan)s. Primero apruébala o "
+"recházala: la aprobación amplía la membresía, y una renovación hecha desde "
+"aquí se sumaría."
 
 #: apps/members/models.py:897
 msgid "Shown at the top of the members area landing page."
@@ -4054,6 +4045,8 @@ msgid ""
 "Your calendar has a new address. The earlier address does not work any more: "
 "put the new one in your calendar app."
 msgstr ""
+"Tu calendario tiene una dirección nueva. La anterior ya no funciona: pon la "
+"nueva en tu aplicación de calendario."
 
 #: apps/members/models.py:1092
 msgid "Privacy settings saved."
@@ -4065,7 +4058,7 @@ msgstr "Preferencias de notificación guardadas."
 
 #: apps/members/models.py:1191
 msgid "Your roadside assistance details were deleted."
-msgstr ""
+msgstr "Se han eliminado tus datos de asistencia en carretera."
 
 #: apps/members/models.py:1210 apps/mutual_aid/models.py:287
 msgid "Mutual aid availability saved."
@@ -4080,10 +4073,9 @@ msgid "You already have this membership."
 msgstr "Ya tienes esta membresía."
 
 #: apps/members/models.py:1309 templates/includes/_plan_request.html:11
-#, fuzzy, python-format
-#| msgid "You already have this membership."
+#, python-format
 msgid "You can renew this membership from %(day)s."
-msgstr "Ya tienes esta membresía."
+msgstr "Puedes renovar esta membresía a partir del %(day)s."
 
 #: apps/members/models.py:1319 templates/includes/_plan_request.html:9
 msgid "You already have a pending request for this product."
@@ -4117,15 +4109,15 @@ msgstr "Esta solicitud ya se ha procesado."
 #: apps/members/retention.py:125
 #, python-format
 msgid "Your account on %(site)s will be deleted on %(day)s"
-msgstr ""
+msgstr "Tu cuenta en %(site)s se eliminará el %(day)s"
 
 #: apps/members/signup.py:18
 msgid "I am at least 18 years old"
-msgstr ""
+msgstr "Tengo al menos 18 años"
 
 #: apps/members/signup.py:20
 msgid "To sign up you must be at least 18 years old and tick this box."
-msgstr ""
+msgstr "Para registrarte debes tener al menos 18 años y marcar esta casilla."
 
 #: apps/members/two_step.py:88
 msgid ""
@@ -4171,15 +4163,15 @@ msgstr "Si no lo has pedido, cambia tu contraseña y avisa al club."
 
 #: apps/members/urls.py:17
 msgid "card/pdf/"
-msgstr ""
+msgstr "card/pdf/"
 
 #: apps/members/urls.py:18
 msgid "card/qr/"
-msgstr ""
+msgstr "card/qr/"
 
 #: apps/members/urls.py:19
 msgid "card/barcode/"
-msgstr ""
+msgstr "card/barcode/"
 
 #: apps/members/views.py:37 apps/members/views.py:61 apps/members/views.py:78
 msgid "No membership card available."
@@ -4217,6 +4209,9 @@ msgid ""
 "example with a double click. Check the expiry date below before you try "
 "again."
 msgstr ""
+"No se ha añadido nada: la membresía cambió después de que abrieras la "
+"página, por ejemplo con un doble clic. Comprueba la fecha de vencimiento de "
+"abajo antes de volver a intentarlo."
 
 #: apps/members/wagtail_hooks.py:82
 #, python-format
@@ -4321,24 +4316,21 @@ msgstr "Verificación en dos pasos restablecida"
 #: apps/mutual_aid/areas.py:139
 #, python-brace-format
 msgid "{count} members available in the {area} area"
-msgstr ""
+msgstr "{count} socios disponibles en la zona de {area}"
 
 #: apps/mutual_aid/areas.py:141
-#, fuzzy, python-brace-format
-#| msgid "No membership plans available at this time."
+#, python-brace-format
 msgid "{count} members available in other areas"
-msgstr "No hay planes de membresía disponibles en este momento."
+msgstr "{count} socios disponibles en otras zonas"
 
 #: apps/mutual_aid/areas.py:143
 #, python-brace-format
 msgid "Some members available in the {area} area"
-msgstr ""
+msgstr "Algunos socios disponibles en la zona de {area}"
 
 #: apps/mutual_aid/areas.py:145
-#, fuzzy
-#| msgid "No membership plans available at this time."
 msgid "Some members available in other areas"
-msgstr "No hay planes de membresía disponibles en este momento."
+msgstr "Algunos socios disponibles en otras zonas"
 
 #: apps/mutual_aid/forms.py:37 apps/mutual_aid/forms.py:86
 msgid "Your name"
@@ -4397,67 +4389,55 @@ msgid "Description must be 5000 characters or fewer."
 msgstr "La descripción debe tener 5000 caracteres o menos."
 
 #: apps/mutual_aid/forms.py:83
-#, fuzzy
-#| msgid "Describe what you need help with..."
 msgid "Where do you need help?"
-msgstr "Describe para qué necesitas ayuda..."
+msgstr "¿Dónde necesitas ayuda?"
 
 #: apps/mutual_aid/forms.py:84
 msgid "Your request goes to the members who can help in this area."
-msgstr ""
+msgstr "Tu solicitud llega a los socios que pueden ayudar en esta zona."
 
 #: apps/mutual_aid/forms.py:95
 msgid "Road, town or anything that helps to find you."
-msgstr ""
+msgstr "Carretera, localidad o cualquier cosa que ayude a encontrarte."
 
 #: apps/mutual_aid/forms.py:100 apps/website/forms.py:330
 msgid "At most 5000 characters."
 msgstr "Máximo 5000 caracteres."
 
 #: apps/mutual_aid/forms.py:114
-#, fuzzy
-#| msgid "Other"
 msgid "Other areas"
-msgstr "Otro"
+msgstr "Otras zonas"
 
 #: apps/mutual_aid/forms.py:116
-#, fuzzy
-#| msgid "Choose plan"
 msgid "Choose an area"
-msgstr "Elegir plan"
+msgstr "Elige una zona"
 
 #: apps/mutual_aid/forms.py:136
 msgid ""
 "Write a phone number or an email address, so that somebody can answer you."
 msgstr ""
+"Escribe un número de teléfono o una dirección de correo, para que alguien "
+"pueda responderte."
 
 #: apps/mutual_aid/forms.py:169
-#, fuzzy
-#| msgid "Show your mobile number in the helper directory."
 msgid "Show your landline number in the helper directory."
-msgstr "Mostrar tu número móvil en el directorio de voluntarios."
+msgstr "Mostrar tu número de teléfono fijo en el directorio de voluntarios."
 
 #: apps/mutual_aid/forms.py:170
 msgid "Show your mobile number in the helper directory."
 msgstr "Mostrar tu número móvil en el directorio de voluntarios."
 
 #: apps/mutual_aid/forms.py:172
-#, fuzzy
-#| msgid ""
-#| "Adds a WhatsApp button to the member's helper page. It works only when "
-#| "the mobile number is shown too."
 msgid ""
 "Add a WhatsApp button to your helper page. It works only when your mobile "
 "number is shown too and has the country prefix."
 msgstr ""
-"Añade un botón de WhatsApp a la página de voluntario del socio. Solo "
-"funciona si también se muestra el móvil."
+"Añadir un botón de WhatsApp a tu página de voluntario. Solo funciona si "
+"también se muestra tu número móvil y este tiene el prefijo del país."
 
 #: apps/mutual_aid/forms.py:175
-#, fuzzy
-#| msgid "Show your mobile number in the helper directory."
 msgid "Show your email address in the helper directory."
-msgstr "Mostrar tu número móvil en el directorio de voluntarios."
+msgstr "Mostrar tu dirección de correo en el directorio de voluntarios."
 
 #: apps/mutual_aid/forms.py:176
 msgid "Show your precise coordinates instead of just the city."
@@ -4468,20 +4448,16 @@ msgid "Display your profile photo in the helper listing."
 msgstr "Mostrar tu foto de perfil en el listado de voluntarios."
 
 #: apps/mutual_aid/forms.py:178
-#, fuzzy
-#| msgid "Show your mobile number in the helper directory."
 msgid "Show the notes above in the helper directory."
-msgstr "Mostrar tu número móvil en el directorio de voluntarios."
+msgstr "Mostrar las notas de arriba en el directorio de voluntarios."
 
 #: apps/mutual_aid/forms.py:188
 msgid "Your profile does not have it yet, so nothing is shown."
-msgstr ""
+msgstr "Este dato aún no está en tu perfil, así que no se muestra nada."
 
 #: apps/mutual_aid/forms.py:199
-#, fuzzy
-#| msgid "Show your mobile number in the helper directory."
 msgid "Show your mobile number too: the WhatsApp button uses it."
-msgstr "Mostrar tu número móvil en el directorio de voluntarios."
+msgstr "Muestra también tu número móvil: el botón de WhatsApp lo usa."
 
 #: apps/mutual_aid/forms.py:211 templates/mutual_aid/mutual_aid_page.html:34
 msgid "City or address…"
@@ -4541,10 +4517,8 @@ msgstr ""
 "distancia."
 
 #: apps/mutual_aid/models.py:96
-#, fuzzy
-#| msgid "Show partner clubs' helpers"
 msgid "Show where partner clubs can help"
-msgstr "Mostrar los voluntarios de clubes asociados"
+msgstr "Mostrar dónde pueden ayudar los clubes asociados"
 
 #: apps/mutual_aid/models.py:98
 msgid ""
@@ -4552,6 +4526,9 @@ msgid ""
 "partner clubs can help, with a button that opens their site. No name and no "
 "contact arrives here."
 msgstr ""
+"Si está activado, esta página dice en qué zonas pueden ayudar los socios de "
+"los clubes asociados aprobados y activos, con un botón que abre su sitio. "
+"Aquí no llega ningún nombre ni ningún contacto."
 
 #: apps/mutual_aid/models.py:117 apps/website/models/pages.py:1053
 #: apps/website/models/pages.py:2525 apps/website/models/partners.py:378
@@ -4586,6 +4563,8 @@ msgid ""
 "Nobody can help in this area any more. Choose another area or contact us in "
 "another way."
 msgstr ""
+"Ya nadie puede ayudar en esta zona. Elige otra zona o ponte en contacto con "
+"nosotros de otra forma."
 
 #: apps/mutual_aid/models.py:421 apps/website/models/pages.py:2569
 msgid "You have sent too many messages. Please try again in an hour."
@@ -4593,16 +4572,12 @@ msgstr ""
 "Has enviado demasiados mensajes. Inténtalo de nuevo dentro de una hora."
 
 #: apps/mutual_aid/models.py:427
-#, fuzzy
-#| msgid ""
-#| "Your message was not sent because of a problem on our side. Please try "
-#| "again later or contact us in another way."
 msgid ""
 "The members of this area have received many requests in the last hour. "
 "Please try again later or contact us in another way."
 msgstr ""
-"Tu mensaje no se ha enviado por un problema nuestro. Inténtalo de nuevo más "
-"tarde o ponte en contacto con nosotros de otra forma."
+"Los socios de esta zona han recibido muchas solicitudes en la última hora. "
+"Inténtalo de nuevo más tarde o ponte en contacto con nosotros de otra forma."
 
 #: apps/mutual_aid/models.py:541
 msgid "Show phone number"
@@ -4729,10 +4704,8 @@ msgid "Sent"
 msgstr "Enviado"
 
 #: apps/mutual_aid/models.py:641
-#, fuzzy
-#| msgid "Response to the member"
 msgid "Sent only to some members"
-msgstr "Respuesta al socio"
+msgstr "Enviados solo a algunos socios"
 
 #: apps/mutual_aid/models.py:642 apps/notifications/models.py:73
 #: apps/website/models/newsletter.py:396
@@ -4783,15 +4756,19 @@ msgstr "Voluntario"
 #: apps/mutual_aid/models.py:665
 msgid "Empty when the request comes from the open form: it goes to an area."
 msgstr ""
+"Vacío cuando la solicitud llega desde el formulario abierto a todos: va a "
+"una zona."
 
 #: apps/mutual_aid/models.py:670 templates/mutual_aid/emails/aid_request.txt:8
 msgid "Area"
-msgstr ""
+msgstr "Zona"
 
 #: apps/mutual_aid/models.py:671
 msgid ""
 "Chosen in the open form: the request goes to the members who help there."
 msgstr ""
+"Elegida en el formulario abierto a todos: la solicitud va a los socios que "
+"ayudan allí."
 
 #: apps/mutual_aid/models.py:675
 msgid "Requester name"
@@ -4826,10 +4803,8 @@ msgstr ""
 "solicitante."
 
 #: apps/mutual_aid/models.py:729
-#, fuzzy
-#| msgid "Response to the member"
 msgid "Emails to the members"
-msgstr "Respuesta al socio"
+msgstr "Correos a los socios"
 
 #: apps/mutual_aid/models.py:736
 msgid "Aid Request"
@@ -4841,12 +4816,12 @@ msgstr "Solicitudes de Ayuda"
 
 #: apps/mutual_aid/question.py:109
 msgid "Can people who are not members ask you for help?"
-msgstr ""
+msgstr "¿Pueden pedirte ayuda personas que no son socias?"
 
 #: apps/mutual_aid/services.py:69
 #, python-brace-format
 msgid "Request for help on the road: {issue}"
-msgstr ""
+msgstr "Solicitud de ayuda en la carretera: {issue}"
 
 #: apps/notifications/models.py:36
 msgid "News published"
@@ -5088,12 +5063,13 @@ msgid "Weekly digest - {date}"
 msgstr "Resumen semanal - {date}"
 
 #: apps/notifications/tasks.py:293
-#, fuzzy, python-brace-format
-#| msgid "Your membership expires on {date}. Renew it to keep your benefits."
+#, python-brace-format
 msgid ""
 "Your membership expires on {date}. The club has your request and has not "
 "answered yet."
-msgstr "Tu membresía vence el {date}. Renuévala para conservar tus ventajas."
+msgstr ""
+"Tu membresía vence el {date}. El club tiene tu solicitud y todavía no ha "
+"respondido."
 
 #: apps/notifications/tasks.py:298
 #, python-brace-format
@@ -5107,7 +5083,7 @@ msgstr "Tu membresía vence en {days} días"
 
 #: apps/notifications/urls.py:15
 msgid "unsubscribe/<str:token>/"
-msgstr ""
+msgstr "unsubscribe/<str:token>/"
 
 #: apps/notifications/views.py:125 apps/notifications/views.py:187
 msgid "Invalid JSON body"
@@ -5529,22 +5505,20 @@ msgid ""
 "Only the person can switch it on again: they must subscribe on the "
 "newsletter page and confirm."
 msgstr ""
+"Solo la persona puede volver a activar la suscripción: debe suscribirse en "
+"la página del boletín y confirmar."
 
 #: apps/website/admin_newsletter.py:81
 msgid "Subscribers"
 msgstr "Suscriptores"
 
 #: apps/website/admin_newsletter.py:124 apps/website/models/newsletter.py:126
-#, fuzzy
-#| msgid "Confirmed"
 msgid "Confirmed at"
-msgstr "Confirmado"
+msgstr "Confirmado el"
 
 #: apps/website/admin_newsletter.py:125 apps/website/models/newsletter.py:133
-#, fuzzy
-#| msgid "Confirm"
 msgid "Confirm by"
-msgstr "Confirmar"
+msgstr "Confirmar antes del"
 
 #: apps/website/admin_newsletter.py:126 apps/website/models/newsletter.py:116
 msgid "Subscribed at"
@@ -7050,21 +7024,20 @@ msgid ""
 "The files are larger than %(max)d MB in all. Choose fewer photos, or smaller "
 "ones."
 msgstr ""
+"Los archivos superan los %(max)d MB en total. Elige menos fotos, o fotos más "
+"pequeñas."
 
 #: apps/website/forms.py:118
 msgid "Photos"
 msgstr "Fotos"
 
 #: apps/website/forms.py:120
-#, fuzzy
-#| msgid ""
-#| "Select up to 20 images (JPG, PNG, WebP, AVIF or GIF, max 10 MB each)."
 msgid ""
 "Select up to 20 images (JPG, PNG, WebP, AVIF or GIF), max 10 MB each and 20 "
 "MB in all."
 msgstr ""
-"Selecciona hasta 20 imágenes (JPG, PNG, WebP, AVIF o GIF, máx. 10 MB cada "
-"una)."
+"Selecciona hasta 20 imágenes (JPG, PNG, WebP, AVIF o GIF), máx. 10 MB cada "
+"una y 20 MB en total."
 
 #: apps/website/forms.py:128
 msgid "Title prefix"
@@ -7176,16 +7149,12 @@ msgid "Date"
 msgstr "Fecha"
 
 #: apps/website/models/jobs.py:29
-#, fuzzy
-#| msgid "Last name"
 msgid "Last run"
-msgstr "Apellido"
+msgstr "Última ejecución"
 
 #: apps/website/models/jobs.py:30
-#, fuzzy
-#| msgid "Last name"
 msgid "Last runs"
-msgstr "Apellido"
+msgstr "Últimas ejecuciones"
 
 #: apps/website/models/newsletter.py:44
 msgid ""
@@ -7235,15 +7204,12 @@ msgstr ""
 "envían sin categoría."
 
 #: apps/website/models/newsletter.py:127
-#, fuzzy
-#| msgid ""
-#| "If this address was subscribed, it will no longer receive our newsletter."
 msgid "An address without a confirmation receives no newsletter."
-msgstr "Si esta dirección estaba suscrita, ya no recibirá nuestro boletín."
+msgstr "Una dirección sin confirmación no recibe el boletín."
 
 #: apps/website/models/newsletter.py:134
 msgid "If the address is still not confirmed, the site deletes it."
-msgstr ""
+msgstr "Si la dirección sigue sin confirmar, el sitio la elimina."
 
 #: apps/website/models/newsletter.py:145 apps/website/models/newsletter.py:410
 msgid "Newsletter subscription"
@@ -7362,11 +7328,9 @@ msgid "Newsletter pages"
 msgstr "Páginas del boletín"
 
 #: apps/website/models/newsletter.py:535
-#, fuzzy
-#| msgid "You have sent too many messages. Please try again in an hour."
 msgid "You have sent too many requests. Please try again in an hour."
 msgstr ""
-"Has enviado demasiados mensajes. Inténtalo de nuevo dentro de una hora."
+"Has enviado demasiadas solicitudes. Inténtalo de nuevo dentro de una hora."
 
 #: apps/website/models/newsletter.py:569
 msgid ""
@@ -7974,12 +7938,8 @@ msgid "Gallery pages"
 msgstr "Páginas de galería"
 
 #: apps/website/models/pages.py:2094
-#, fuzzy
-#| msgid ""
-#| "Access denied. Your membership does not include gallery upload privileges."
 msgid "Your membership does not include gallery upload privileges."
-msgstr ""
-"Acceso denegado. Tu membresía no incluye privilegios de subida a galería."
+msgstr "Tu membresía no permite subir fotos a la galería."
 
 #: apps/website/models/pages.py:2219
 msgid "The place of the photo is kept."
@@ -7996,7 +7956,7 @@ msgstr "El lugar de la foto se ha eliminado."
 #: apps/website/models/pages.py:2258 apps/website/models/pages.py:2300
 #: apps/website/models/pages.py:2365
 msgid "Staff only."
-msgstr ""
+msgstr "Solo para el personal."
 
 #: apps/website/models/pages.py:2335
 #, python-format
@@ -8416,11 +8376,8 @@ msgid "hCaptcha"
 msgstr "hCaptcha"
 
 #: apps/website/models/settings.py:39
-#, fuzzy
-#| msgctxt "backup"
-#| msgid "automatic"
 msgid "Automatic"
-msgstr "automática"
+msgstr "Automático"
 
 #: apps/website/models/settings.py:43
 msgid "OpenStreetMap"
@@ -8483,7 +8440,7 @@ msgstr ""
 
 #: apps/website/models/settings.py:106
 msgid "Months to keep the data of a former member"
-msgstr ""
+msgstr "Meses que se conservan los datos de un antiguo socio"
 
 #: apps/website/models/settings.py:108
 msgid ""
@@ -8494,6 +8451,13 @@ msgid ""
 "when, and the person gets an email. Payments stay, without the name. Staff, "
 "partners and people with a coming event are never deleted."
 msgstr ""
+"Se cuentan desde el día en que venció la membresía, o desde el día en que "
+"diste de baja la tarjeta si fue antes. Para una cuenta que nunca llegó a ser "
+"de un socio se cuentan desde el último inicio de sesión. Después el sitio "
+"elimina la cuenta y los datos. Al menos 30 días antes, la página de inicio "
+"del panel de administración dice quién y cuándo, y la persona recibe un "
+"correo. Los pagos se conservan, sin el nombre. El personal, los "
+"colaboradores y las personas con un evento próximo no se eliminan nunca."
 
 #: apps/website/models/settings.py:123
 msgid ""
@@ -8505,10 +8469,8 @@ msgstr ""
 "> Temas."
 
 #: apps/website/models/settings.py:131
-#, fuzzy
-#| msgid "Light overlay"
 msgid "Light or dark"
-msgstr "Superposición clara"
+msgstr "Claro u oscuro"
 
 #: apps/website/models/settings.py:133
 msgid ""
@@ -8516,6 +8478,10 @@ msgid ""
 "scheme, the other two choices follow the “Dark mode” of the scheme. The "
 "theme “Clubs” is always dark without a light colour scheme."
 msgstr ""
+"“Automático” sigue el teléfono o el ordenador de cada visitante. Con un "
+"esquema de colores, las otras dos opciones siguen el “Modo oscuro” del "
+"esquema. El tema “Clubs” es siempre oscuro si no tiene un esquema de colores "
+"claro."
 
 #: apps/website/models/settings.py:144
 msgid "Colour scheme"
@@ -8531,13 +8497,15 @@ msgstr ""
 
 #: apps/website/models/settings.py:156
 msgid "Colour scheme of the dark version"
-msgstr ""
+msgstr "Esquema de colores de la versión oscura"
 
 #: apps/website/models/settings.py:158
 msgid ""
 "Only for “Automatic”: the colours for visitors in dark mode. Leave empty to "
 "keep the dark colours of the theme."
 msgstr ""
+"Solo para “Automático”: los colores para los visitantes en modo oscuro. "
+"Déjalo vacío para mantener los colores oscuros del tema."
 
 #: apps/website/models/settings.py:172
 msgid ""
@@ -8577,15 +8545,12 @@ msgstr ""
 #: apps/website/models/settings.py:210
 #: templates/website/pages/contact_page.html:167
 msgid "Certified email (PEC)"
-msgstr ""
+msgstr "Correo certificado (PEC)"
 
 #: apps/website/models/settings.py:211
-#, fuzzy
-#| msgid "Shown on the partner page. Leave empty for an ongoing partnership."
 msgid "Shown on the contact page only. Leave empty if the club has none."
 msgstr ""
-"Se muestra en la página del colaborador. Déjalo vacío si la colaboración "
-"sigue en curso."
+"Solo se muestra en la página de contacto. Déjalo vacío si el club no tiene."
 
 #: apps/website/models/settings.py:216
 msgid "Shown on the contact page only, for example Mon-Fri 9:00-18:00."
@@ -8682,30 +8647,25 @@ msgid "PWA theme colour"
 msgstr "Color de tema PWA"
 
 #: apps/website/models/settings.py:302
-#, fuzzy
-#| msgid "Colour of the browser bar on phones, as a hex code like #0F172A."
 msgid ""
 "Colour of the browser bar on phones, as a hex code like #0F172A. Leave empty "
 "for the colour of the theme."
 msgstr ""
 "Color de la barra del navegador en los móviles, como código hexadecimal, p. "
-"ej. #0F172A."
+"ej. #0F172A. Déjalo vacío para usar el color del tema."
 
 #: apps/website/models/settings.py:307
 msgid "PWA background colour"
 msgstr "Color de fondo PWA"
 
 #: apps/website/models/settings.py:309
-#, fuzzy
-#| msgid ""
-#| "Colour of the splash screen while the installed app opens, as a hex code "
-#| "like #FFFFFF."
 msgid ""
 "Colour of the splash screen while the installed app opens, as a hex code "
 "like #FFFFFF. Leave empty for the colour of the theme."
 msgstr ""
 "Color de la pantalla de bienvenida mientras se abre la aplicación instalada, "
-"como código hexadecimal, p. ej. #FFFFFF."
+"como código hexadecimal, p. ej. #FFFFFF. Déjalo vacío para usar el color del "
+"tema."
 
 #: apps/website/models/settings.py:319
 msgid "CAPTCHA provider"
@@ -8756,6 +8716,8 @@ msgid ""
 "If on, visitors can subscribe and the club can send them newsletters. Ask "
 "the club's own adviser before switching it on."
 msgstr ""
+"Si está activado, los visitantes pueden suscribirse y el club puede "
+"enviarles boletines. Consulta al asesor del club antes de activarlo."
 
 #: apps/website/models/settings.py:354 templates/includes/navbar.html:161
 msgid "Roadside assistance"
@@ -8770,10 +8732,16 @@ msgid ""
 "if you allow it on the page of that club. Ask the club's own adviser before "
 "switching it on."
 msgstr ""
+"Si está activado, los socios pueden ofrecer ayuda en la carretera y pedirla. "
+"También abre un formulario público que se usa sin iniciar sesión: cualquiera "
+"puede escribir a los socios que aceptan solicitudes de desconocidos, y lee "
+"en qué zonas ayudan, nunca quiénes son. Un club asociado puede leer estas "
+"zonas, y cuántos socios ayudan en ellas, si lo permites en la página de ese "
+"club. Consulta al asesor del club antes de activarlo."
 
 #: apps/website/models/settings.py:365
 msgid "Exchange with other clubs"
-msgstr ""
+msgstr "Intercambio con otros clubes"
 
 #: apps/website/models/settings.py:367
 msgid ""
@@ -8783,6 +8751,11 @@ msgid ""
 "allow it on the page of that club. No member's name leaves the site. Ask the "
 "club's own adviser before switching it on."
 msgstr ""
+"Si está activado, el sitio intercambia los eventos públicos con los clubes "
+"asociados y les dice cuántos socios están interesados en sus eventos. Un "
+"club asociado también puede leer dónde ayudan los socios en la carretera, y "
+"cuántos son, si lo permites en la página de ese club. Ningún nombre de socio "
+"sale del sitio. Consulta al asesor del club antes de activarlo."
 
 #: apps/website/models/settings.py:377
 msgid "Allow search engine indexing"
@@ -8877,16 +8850,12 @@ msgid "General"
 msgstr "General"
 
 #: apps/website/models/settings.py:510
-#, fuzzy
-#| msgid "Team members"
 msgid "Former members"
-msgstr "Miembros del equipo"
+msgstr "Antiguos socios"
 
 #: apps/website/models/settings.py:524 apps/website/models/settings.py:532
-#, fuzzy
-#| msgid "Actions"
 msgid "Functions"
-msgstr "Acciones"
+msgstr "Funciones"
 
 #: apps/website/models/settings.py:526
 msgid ""
@@ -8894,6 +8863,9 @@ msgid ""
 "stays. Online payments are switched on in the payment settings, for Stripe "
 "and for PayPal."
 msgstr ""
+"Una función desactivada desaparece del sitio, y lo que ha guardado se "
+"conserva. Los pagos en línea se activan en la configuración de pago, para "
+"Stripe y para PayPal."
 
 #: apps/website/models/settings.py:559 apps/website/models/settings.py:566
 msgid "Branding"
@@ -8904,6 +8876,8 @@ msgid ""
 "The membership card in PDF shows the first of the two logos that can be read "
 "on white. Use a PNG or a JPEG."
 msgstr ""
+"La tarjeta de socio en PDF muestra el primero de los dos logotipos que se "
+"lee sobre blanco. Usa un PNG o un JPEG."
 
 #: apps/website/models/settings.py:577
 msgid ""
@@ -8981,6 +8955,8 @@ msgid ""
 "This colour scheme is for a light page. Choose another one, or turn on its "
 "“Dark mode”."
 msgstr ""
+"Este esquema de colores es para una página clara. Elige otro, o activa su "
+"“Modo oscuro”."
 
 #: apps/website/models/settings.py:755
 msgid "Turnstile and hCaptcha need this key."
@@ -9016,14 +8992,12 @@ msgid "Stripe enabled (test)"
 msgstr "Stripe activado (prueba)"
 
 #: apps/website/models/settings.py:802 apps/website/models/settings.py:861
-#, fuzzy
-#| msgid "If on, members can pay event fees by card through Stripe."
 msgid ""
 "If on, members can pay event fees by card through Stripe. Ask the club's own "
 "adviser before switching it on."
 msgstr ""
 "Si está activado, los socios pueden pagar las cuotas de los eventos con "
-"tarjeta a través de Stripe."
+"tarjeta a través de Stripe. Consulta al asesor del club antes de activarlo."
 
 #: apps/website/models/settings.py:807
 msgid "Stripe public key (test)"
@@ -9072,14 +9046,12 @@ msgid "PayPal enabled (test)"
 msgstr "PayPal activado (prueba)"
 
 #: apps/website/models/settings.py:837 apps/website/models/settings.py:896
-#, fuzzy
-#| msgid "If on, members can pay event fees with PayPal."
 msgid ""
 "If on, members can pay event fees with PayPal. Ask the club's own adviser "
 "before switching it on."
 msgstr ""
 "Si está activado, los socios pueden pagar las cuotas de los eventos con "
-"PayPal."
+"PayPal. Consulta al asesor del club antes de activarlo."
 
 #: apps/website/models/settings.py:842
 msgid "PayPal client ID (test)"
@@ -9808,11 +9780,6 @@ msgid "Validity days"
 msgstr "Días de validez"
 
 #: apps/website/models/snippets.py:868
-#, fuzzy
-#| msgid ""
-#| "Days added to the membership expiry when staff approve a request for this "
-#| "product, counted from the current expiry if still valid, otherwise from "
-#| "today."
 msgid ""
 "Days added to the membership expiry when staff approve a request for this "
 "product, counted from the current expiry if still valid, otherwise from "
@@ -9821,7 +9788,8 @@ msgid ""
 msgstr ""
 "Días que se suman al vencimiento de la membresía cuando el personal aprueba "
 "una solicitud de este producto. Se cuentan desde el vencimiento actual si "
-"sigue vigente; si no, desde hoy."
+"sigue vigente; si no, desde hoy. 365 significa un año, 730 dos años, y así "
+"sucesivamente: en esos casos la membresía termina el mismo día del año."
 
 #: apps/website/models/snippets.py:876
 msgid "Available from"
@@ -9868,13 +9836,11 @@ msgid "products"
 msgstr "productos"
 
 #: apps/website/models/snippets.py:935
-#, fuzzy, python-format
-#| msgid "%(count)d day"
-#| msgid_plural "%(count)d days"
+#, python-format
 msgid "%(count)d year"
 msgid_plural "%(count)d years"
-msgstr[0] "%(count)d día"
-msgstr[1] "%(count)d días"
+msgstr[0] "%(count)d año"
+msgstr[1] "%(count)d años"
 
 #: apps/website/models/snippets.py:937
 #, python-format
@@ -10022,12 +9988,12 @@ msgstr ""
 "%(date)s para elegir. Si no lo haces, el lugar se eliminará."
 
 #: apps/website/services_subscription.py:81
-#, fuzzy
-#| msgid "(This is a demo: it sends no emails.)"
 msgid ""
 "This is a demo: it sends no emails, so nobody can confirm a subscription "
 "here."
-msgstr "(Esto es una demo: no envía correos.)"
+msgstr ""
+"Esto es una demo: no envía correos, así que aquí nadie puede confirmar una "
+"suscripción."
 
 #: apps/website/services_subscription.py:84
 msgid ""
@@ -10035,24 +10001,22 @@ msgid ""
 "confirm, you receive no newsletter. If the email does not arrive, look in "
 "the spam folder or try again tomorrow."
 msgstr ""
+"Ya casi está: abre el correo que te enviamos y sigue el enlace. Mientras no "
+"confirmes, no recibes el boletín. Si el correo no llega, mira en la carpeta "
+"de spam o inténtalo de nuevo mañana."
 
 #: apps/website/services_subscription.py:92
-#, fuzzy
-#| msgid ""
-#| "Your message was not sent because of a problem on our side. Please try "
-#| "again later or contact us in another way."
 msgid ""
 "The email to confirm was not sent because of a problem on our side. Please "
 "try again later."
 msgstr ""
-"Tu mensaje no se ha enviado por un problema nuestro. Inténtalo de nuevo más "
-"tarde o ponte en contacto con nosotros de otra forma."
+"El correo de confirmación no se ha enviado por un problema nuestro. "
+"Inténtalo de nuevo más tarde."
 
 #: apps/website/services_subscription.py:134
-#, fuzzy, python-format
-#| msgid "Don't miss our updates! Subscribe to the newsletter."
+#, python-format
 msgid "Confirm your subscription to the newsletter of %(site)s"
-msgstr "¡No te pierdas nuestras novedades! Suscríbete al boletín."
+msgstr "Confirma tu suscripción al boletín de %(site)s"
 
 #: apps/website/signals.py:105
 #, python-format
@@ -10065,15 +10029,13 @@ msgstr "Leer el artículo completo"
 
 #: apps/website/urls.py:18
 msgid "partners/verify-member/"
-msgstr ""
+msgstr "partners/verify-member/"
 
 #: apps/website/views.py:75
-#, fuzzy
-#| msgid "Access denied. Only partner owners and staff can verify members."
 msgid "Only partner owners and staff can verify members."
 msgstr ""
-"Acceso denegado. Solo los responsables de los colaboradores y el personal "
-"pueden verificar socios."
+"Solo los responsables de los colaboradores y el personal pueden verificar "
+"socios."
 
 #: apps/website/views.py:101
 msgid "Rate limit exceeded. Maximum 20 verification attempts per hour."
@@ -10152,10 +10114,8 @@ msgid "Send Newsletter"
 msgstr "Enviar boletín"
 
 #: apps/website/views_admin.py:145
-#, fuzzy
-#| msgid "This newsletter is being sent."
 msgid "The newsletter is switched off in the site settings."
-msgstr "Este boletín se está enviando."
+msgstr "El boletín está desactivado en la configuración del sitio."
 
 #: apps/website/views_admin.py:159 apps/website/views_admin.py:193
 #: apps/website/views_admin.py:237
@@ -10195,6 +10155,8 @@ msgid ""
 "You chose “Light”, but the site stays dark, like the colour scheme "
 "“%(name)s”. To change it, choose a light colour scheme."
 msgstr ""
+"Has elegido “Claro”, pero el sitio sigue oscuro, como el esquema de colores "
+"“%(name)s”. Para cambiarlo, elige un esquema de colores claro."
 
 #: apps/website/wagtail_hooks.py:234
 #, python-format
@@ -10202,30 +10164,28 @@ msgid ""
 "You chose “Dark”, but the site stays light, like the colour scheme "
 "“%(name)s”. To change it, choose a dark colour scheme or none."
 msgstr ""
+"Has elegido “Oscuro”, pero el sitio sigue claro, como el esquema de colores "
+"“%(name)s”. Para cambiarlo, elige un esquema de colores oscuro o ninguno."
 
 #: clubcms/urls.py:78
 msgid "account/"
-msgstr ""
+msgstr "account/"
 
 #: clubcms/urls.py:80
 msgid "events/"
-msgstr ""
+msgstr "events/"
 
 #: clubcms/urls.py:84
 msgid "notifications/"
-msgstr ""
+msgstr "notifications/"
 
 #: templates/500.html:10 templates/500.html:24
 msgid "Something went wrong"
-msgstr ""
+msgstr "Algo ha salido mal"
 
 #: templates/500.html:25
-#, fuzzy
-#| msgid "The demo members are not there now. Try again in some minutes."
 msgid "The error is on our side. Try again in a few minutes."
-msgstr ""
-"Los socios de la demo no están disponibles ahora. Inténtalo de nuevo en unos "
-"minutos."
+msgstr "El error es nuestro. Inténtalo de nuevo en unos minutos."
 
 #: templates/500.html:26 templates/account/logout.html:22
 #: templates/error.html:14
@@ -10263,13 +10223,15 @@ msgstr ""
 
 #: templates/account/aid.html:58
 msgid "What members can see about you"
-msgstr ""
+msgstr "Qué pueden ver de ti los socios"
 
 #: templates/account/aid.html:59
 msgid ""
 "While you offer help, the active members and the staff of the club can see "
 "what you turn on here. Visitors and partner clubs never see it."
 msgstr ""
+"Mientras ofreces ayuda, los socios activos y el personal del club pueden ver "
+"lo que activas aquí. Los visitantes y los clubes asociados no lo ven nunca."
 
 #: templates/account/aid.html:65
 msgid "Save Availability"
@@ -10281,12 +10243,13 @@ msgid ""
 "help. The site still keeps the details that you saved. If you do not want "
 "that, delete them."
 msgstr ""
+"La asistencia en carretera está desactivada en este sitio, así que nadie "
+"puede pedirte ayuda. El sitio todavía conserva los datos que guardaste. Si "
+"no quieres que los conserve, elimínalos."
 
 #: templates/account/aid_off.html:59
-#, fuzzy
-#| msgid "Delete these copies"
 msgid "Delete these details"
-msgstr "Borrar estas copias"
+msgstr "Eliminar estos datos"
 
 #: templates/account/card.html:6 templates/account/card.html:9
 #: templates/account/card.html:14 templates/account/directory_closed.html:21
@@ -10808,10 +10771,8 @@ msgid "Save Profile"
 msgstr "Guardar perfil"
 
 #: templates/account/profile.html:92
-#, fuzzy
-#| msgid "No past events in your favorites."
 msgid "Your favorite events in your calendar"
-msgstr "No hay eventos pasados en tus favoritos."
+msgstr "Tus eventos favoritos en tu calendario"
 
 #: templates/account/profile.html:93
 msgid ""
@@ -10819,42 +10780,38 @@ msgid ""
 "favorite events appear there and stay up to date. Whoever has the address "
 "sees these events, so do not share it."
 msgstr ""
+"Añade esta dirección a la aplicación de calendario de tu teléfono u "
+"ordenador: tus eventos favoritos aparecen allí y se mantienen al día. Quien "
+"tiene la dirección ve estos eventos, así que no la compartas."
 
 #: templates/account/profile.html:95
-#, fuzzy
-#| msgid "Add to calendar"
 msgid "Address of your calendar"
-msgstr "Añadir al calendario"
+msgstr "Dirección de tu calendario"
 
 #: templates/account/profile.html:99
-#, fuzzy
-#| msgid "Address"
 msgid "Address copied."
-msgstr "Dirección"
+msgstr "Dirección copiada."
 
 #: templates/account/profile.html:99
-#, fuzzy
-#| msgid "Could not copy: select the value and copy it by hand."
 msgid "The address was not copied. Select it and copy it by hand."
-msgstr "No se ha podido copiar: selecciona el valor y cópialo a mano."
+msgstr "La dirección no se ha copiado. Selecciónala y cópiala a mano."
 
 #: templates/account/profile.html:99
-#, fuzzy
-#| msgid "Copy the codes"
 msgid "Copy the address"
-msgstr "Copiar los códigos"
+msgstr "Copiar la dirección"
 
 #: templates/account/profile.html:103
 msgid ""
 "If somebody else has the address, replace it. The one above stops working at "
 "once, and you must put the new one in your calendar app."
 msgstr ""
+"Si otra persona tiene la dirección, sustitúyela. La de arriba deja de "
+"funcionar al momento, y tienes que poner la nueva en tu aplicación de "
+"calendario."
 
 #: templates/account/profile.html:104
-#, fuzzy
-#| msgid "Partner site address"
 msgid "Replace the address"
-msgstr "Dirección del sitio asociado"
+msgstr "Sustituir la dirección"
 
 #: templates/account/public_profile.html:26
 msgid "Active Member"
@@ -11185,7 +11142,7 @@ msgstr "Cerrar"
 
 #: templates/admin/members/former_members.html:5
 msgid "Accounts that the site will delete"
-msgstr ""
+msgstr "Cuentas que el sitio eliminará"
 
 #: templates/admin/members/former_members.html:6
 #, python-format
@@ -11198,31 +11155,34 @@ msgid_plural ""
 "members. On the day next to each name the site deletes the account and the "
 "data, and nobody can bring them back. Payments stay, without the name."
 msgstr[0] ""
+"%(total)s persona dejó el club hace mucho tiempo, o se registró y nunca "
+"llegó a ser socia. El día indicado abajo el sitio elimina la cuenta y los "
+"datos, y nadie puede recuperarlos. Los pagos se conservan, sin el nombre."
 msgstr[1] ""
+"%(total)s personas dejaron el club hace mucho tiempo, o se registraron y "
+"nunca llegaron a ser socias. El día indicado junto a cada nombre el sitio "
+"elimina la cuenta y los datos, y nadie puede recuperarlos. Los pagos se "
+"conservan, sin el nombre."
 
 #: templates/admin/members/former_members.html:10
 msgid ""
 "The site writes to each person who has an email address, and deletes nothing "
 "in the 30 days after that email."
 msgstr ""
+"El sitio escribe a cada persona que tiene dirección de correo, y no elimina "
+"nada en los 30 días siguientes a ese correo."
 
 #: templates/admin/members/former_members.html:12
-#, fuzzy
-#| msgid "Where and when"
 msgid "Who and when"
-msgstr "Dónde y cuándo"
+msgstr "Quién y cuándo"
 
 #: templates/admin/members/former_members.html:15
-#, fuzzy
-#| msgid "Become a member"
 msgid "never a member"
-msgstr "Hazte socio"
+msgstr "nunca fue socio"
 
 #: templates/admin/members/former_members.html:15
-#, fuzzy
-#| msgid "Email sent"
 msgid "no email sent"
-msgstr "Correo enviado"
+msgstr "ningún correo enviado"
 
 #: templates/admin/members/former_members.html:19
 msgid ""
@@ -11230,6 +11190,10 @@ msgid ""
 "became a member stays after a login, or if you issue a card. The number of "
 "months is in the site settings, under General."
 msgstr ""
+"Para conservar a un antiguo socio, renueva la membresía o emite una tarjeta "
+"nueva. Quien nunca llegó a ser socio se queda si inicia sesión, o si emites "
+"una tarjeta. El número de meses está en la configuración del sitio, en "
+"General."
 
 #: templates/admin/members/panels/card_actions.html:23
 msgid "Membership Summary"
@@ -11375,16 +11339,14 @@ msgid "Save the user first to enable card actions."
 msgstr "Guarda el usuario primero para habilitar las acciones de tarjeta."
 
 #: templates/admin/members/panels/pending_request.html:6
-#, fuzzy
-#| msgid "Send Request"
 msgid "Open the request"
-msgstr "Enviar Solicitud"
+msgstr "Abrir la solicitud"
 
 #: templates/admin/members/panels/pending_request.html:8
-#, fuzzy
-#| msgid "You have not submitted any membership requests yet."
 msgid "You cannot open it: ask somebody who handles the membership requests."
-msgstr "Aún no has enviado ninguna solicitud de membresía."
+msgstr ""
+"No puedes abrirla: pregunta a alguien que gestione las solicitudes de "
+"membresía."
 
 #: templates/admin/members/panels/request_actions.html:5
 msgid "Request Summary"
@@ -11506,25 +11468,28 @@ msgstr "Configurar ahora"
 
 #: templates/admin/website/newsletter_unconfirmed.html:5
 msgid "Newsletter addresses without a confirmation"
-msgstr ""
+msgstr "Direcciones del boletín sin confirmación"
 
 #: templates/admin/website/newsletter_unconfirmed.html:6
 msgid ""
 "These people subscribed before the site asked for a confirmation. They "
 "receive no newsletter, and the site deletes their addresses on these days:"
 msgstr ""
+"Estas personas se suscribieron antes de que el sitio pidiera una "
+"confirmación. No reciben el boletín, y el sitio elimina sus direcciones en "
+"estos días:"
 
 #: templates/admin/website/newsletter_unconfirmed.html:12
 msgid ""
 "Who wants to stay must subscribe again on the newsletter page and confirm. "
 "The site does not write to them: tell your members in another way."
 msgstr ""
+"Quien quiera seguir debe suscribirse de nuevo en la página del boletín y "
+"confirmar. El sitio no les escribe: avisa a tus socios de otra forma."
 
 #: templates/admin/website/newsletter_unconfirmed.html:12
-#, fuzzy
-#| msgid "Active subscribers"
 msgid "See the subscribers"
-msgstr "Suscriptores activos"
+msgstr "Ver los suscriptores"
 
 #: templates/admin/website/panels/original_event.html:3
 msgid ""
@@ -11574,7 +11539,7 @@ msgstr "Cerrar"
 
 #: templates/base.html:223
 msgid "Fork me on GitHub"
-msgstr ""
+msgstr "Fork me on GitHub"
 
 #: templates/core/admin/backup_delete_former.html:14
 msgid "Nobody can bring these copies back."
@@ -12523,16 +12488,12 @@ msgstr ""
 "quien envía demasiados. Estas notas se eliminan junto con lo que escribes."
 
 #: templates/core/demo_privacy.html:26
-#, fuzzy
-#| msgid ""
-#| "The images come from the sites of partner clubs, which see your IP "
-#| "address when you open them."
 msgid ""
 "Maps, videos and some images come from the servers of others, which see your "
 "IP address. They load only when you ask for them."
 msgstr ""
-"Las imágenes vienen de los sitios de los clubes asociados, que ven tu "
-"dirección IP cuando las abres."
+"Los mapas, los vídeos y algunas imágenes vienen de servidores de terceros, "
+"que ven tu dirección IP. Solo se cargan cuando tú lo pides."
 
 #: templates/core/demo_privacy.html:29
 msgid "What this program cannot delete"
@@ -13187,20 +13148,16 @@ msgid "Help"
 msgstr "Ayuda"
 
 #: templates/includes/_plan_request.html:6
-#, fuzzy
-#| msgid "Request this membership"
 msgid "Renew this membership"
-msgstr "Solicitar esta membresía"
+msgstr "Renovar esta membresía"
 
 #: templates/includes/_plan_request.html:6
 msgid "Request this membership"
 msgstr "Solicitar esta membresía"
 
 #: templates/includes/address_search.html:5
-#, fuzzy
-#| msgid "Search…"
 msgid "Searching…"
-msgstr "Buscar…"
+msgstr "Buscando…"
 
 #: templates/includes/address_search.html:7
 #: templates/search/search_results.html:69
@@ -13227,6 +13184,8 @@ msgid ""
 "Addresses come from OpenStreetMap. The site sends it the words that you "
 "search or your position, not who you are."
 msgstr ""
+"Las direcciones vienen de OpenStreetMap. El sitio le envía las palabras que "
+"buscas o tu posición, sin decir quién eres."
 
 #: templates/includes/breadcrumbs.html:8 templates/includes/navbar.html:7
 msgid "Home"
@@ -13297,10 +13256,8 @@ msgid "Search address…"
 msgstr "Buscar dirección…"
 
 #: templates/includes/geocoder_map.html:5
-#, fuzzy
-#| msgid "Search address…"
 msgid "Search address"
-msgstr "Buscar dirección…"
+msgstr "Buscar dirección"
 
 #: templates/includes/geocoder_map.html:7
 #: templates/mutual_aid/mutual_aid_page.html:43
@@ -13315,17 +13272,15 @@ msgstr "Sugerencias de ubicación"
 
 #: templates/includes/geocoder_map.html:11
 msgid "Enter coordinates manually"
-msgstr ""
+msgstr "Escribir las coordenadas a mano"
 
 #: templates/includes/geocoder_map.html:12
-#, fuzzy
-#| msgid "Mutual aid coordinates"
 msgid "Hide manual coordinates"
-msgstr "Coordenadas para la ayuda mutua"
+msgstr "Ocultar las coordenadas"
 
 #: templates/includes/geocoder_map.html:13
 msgid "Town not found. Write it in the City field."
-msgstr ""
+msgstr "Localidad no encontrada. Escríbela en el campo Ciudad."
 
 #: templates/includes/held_photos.html:10
 msgid "Go on with the changed file"
@@ -13422,10 +13377,9 @@ msgid "Page navigation"
 msgstr "Navegación entre páginas"
 
 #: templates/includes/pagination.html:26
-#, fuzzy, python-format
-#| msgid "Passkey %(number)s"
+#, python-format
 msgid "Page %(number)s"
-msgstr "Passkey %(number)s"
+msgstr "Página %(number)s"
 
 #: templates/includes/partner_images.html:3
 msgid ""
@@ -13461,10 +13415,9 @@ msgid "Go to the themes"
 msgstr "Ir a los temas"
 
 #: templates/members/emails/deletion_notice.txt:1
-#, fuzzy, python-format
-#| msgid "Your membership request has been cancelled."
+#, python-format
 msgid "Your membership of %(site_name)s ended on %(ended)s."
-msgstr "Tu solicitud de membresía se ha cancelado."
+msgstr "Tu membresía de %(site_name)s terminó el %(ended)s."
 
 #: templates/members/emails/deletion_notice.txt:3
 #, python-format
@@ -13472,6 +13425,8 @@ msgid ""
 "You have an account on %(site_name)s. It never became a membership and "
 "nobody has used it since %(since)s."
 msgstr ""
+"Tienes una cuenta en %(site_name)s. Nunca se convirtió en una membresía y "
+"nadie la ha usado desde el %(since)s."
 
 #: templates/members/emails/deletion_notice.txt:5
 #, python-format
@@ -13479,60 +13434,64 @@ msgid ""
 "On %(day)s the site deletes your account, %(username)s, and the data in it. "
 "After that day nobody can bring them back."
 msgstr ""
+"El %(day)s el sitio elimina tu cuenta, %(username)s, y los datos que "
+"contiene. Después de ese día nadie puede recuperarlos."
 
 #: templates/members/emails/deletion_notice.txt:9
 msgid "To stay, renew the membership before that day."
-msgstr ""
+msgstr "Para quedarte, renueva la membresía antes de ese día."
 
 #: templates/members/emails/deletion_notice.txt:9
 msgid "Log in and choose a plan:"
-msgstr ""
+msgstr "Inicia sesión y elige un plan:"
 
 #: templates/members/emails/deletion_notice.txt:10
 msgid "Or write to the club:"
-msgstr ""
+msgstr "O escribe al club:"
 
 #: templates/members/emails/deletion_notice.txt:10
 msgid "Or write to the club."
-msgstr ""
+msgstr "O escribe al club."
 
 #: templates/members/emails/deletion_notice.txt:10
 msgid "Write to the club:"
-msgstr ""
+msgstr "Escribe al club:"
 
 #: templates/members/emails/deletion_notice.txt:10
-#, fuzzy
-#| msgid "Write the name of the bucket."
 msgid "Write to the club."
-msgstr "Escribe el nombre del bucket."
+msgstr "Escribe al club."
 
 #: templates/members/emails/deletion_notice.txt:11
 msgid "To keep it, log in before that day:"
-msgstr ""
+msgstr "Para conservar la cuenta, inicia sesión antes de ese día:"
 
 #: templates/members/emails/deletion_notice.txt:12
 msgid "To keep it, write to the club before that day:"
-msgstr ""
+msgstr "Para conservar la cuenta, escribe al club antes de ese día:"
 
 #: templates/members/emails/deletion_notice.txt:12
 msgid "To keep it, write to the club before that day."
-msgstr ""
+msgstr "Para conservar la cuenta, escribe al club antes de ese día."
 
 #: templates/members/emails/deletion_notice.txt:14
 msgid "If you want a copy of your data, ask the club for it before that day."
-msgstr ""
+msgstr "Si quieres una copia de tus datos, pídela al club antes de ese día."
 
 #: templates/members/emails/deletion_notice.txt:16
 msgid ""
 "Payments, published articles and published photos stay, without your name. "
 "If you want to leave, you do not have to do anything."
 msgstr ""
+"Los pagos, los artículos publicados y las fotos publicadas se conservan, sin "
+"tu nombre. Si quieres irte, no tienes que hacer nada."
 
 #: templates/members/emails/deletion_notice.txt:18
 msgid ""
 "Your newsletter subscription stays active, also without the account. To stop "
 "it:"
 msgstr ""
+"Tu suscripción al boletín sigue activa, también sin la cuenta. Para "
+"cancelarla:"
 
 #: templates/members/pages/members_area_page.html:24
 msgid "Sign In"
@@ -13931,21 +13890,19 @@ msgstr "Cambiar el nombre de la passkey"
 #: templates/mutual_aid/ask_for_help.html:4
 #: templates/mutual_aid/ask_for_help.html:14
 msgid "Ask for help on the road"
-msgstr ""
+msgstr "Pedir ayuda en la carretera"
 
 #: templates/mutual_aid/ask_for_help.html:17
-#, fuzzy
-#| msgid "Become a member"
 msgid "Are you a member?"
-msgstr "Hazte socio"
+msgstr "¿Eres socio?"
 
 #: templates/mutual_aid/ask_for_help.html:17
 msgid "Log in to see who can help near you"
-msgstr ""
+msgstr "Inicia sesión para ver quién puede ayudar cerca de ti"
 
 #: templates/mutual_aid/ask_for_help.html:19
 msgid "See who can help near you"
-msgstr ""
+msgstr "Ver quién puede ayudar cerca de ti"
 
 #: templates/mutual_aid/ask_for_help.html:24
 #: templates/mutual_aid/contact_form.html:14
@@ -13960,16 +13917,17 @@ msgid "If you are in danger, call emergency services immediately."
 msgstr "Si estás en peligro, llama de inmediato a los servicios de emergencia."
 
 #: templates/mutual_aid/ask_for_help.html:35
-#, fuzzy
-#| msgid "No members yet"
 msgid "Ask our members"
-msgstr "Aún no hay socios"
+msgstr "Pedir ayuda a nuestros socios"
 
 #: templates/mutual_aid/ask_for_help.html:39
 msgid ""
 "We received your request. Now it goes to the members who can help in the "
 "area, and who can help contacts you. We cannot promise that somebody answers."
 msgstr ""
+"Hemos recibido tu solicitud. Ahora va a los socios que pueden ayudar en la "
+"zona, y quien pueda ayudarte se pone en contacto contigo. No podemos "
+"prometer que alguien responda."
 
 #: templates/mutual_aid/ask_for_help.html:52
 #: templates/website/newsletter_subscribe.html:31
@@ -13983,15 +13941,14 @@ msgid ""
 "The members who offer help in the area receive by email everything you write "
 "here, and the staff of the club can read it. You do not see who they are."
 msgstr ""
+"Los socios que ofrecen ayuda en la zona reciben por correo todo lo que "
+"escribes aquí, y el personal del club puede leerlo. Tú no ves quiénes son."
 
 #: templates/mutual_aid/ask_for_help.html:83
-#, fuzzy, python-format
-#| msgid ""
-#| "We keep a copy of your message for %(keep_days)s days, then we delete it."
+#, python-format
 msgid "We keep your request for %(keep_days)s days, then we delete it."
 msgstr ""
-"Guardamos una copia de tu mensaje durante %(keep_days)s días y después la "
-"borramos."
+"Guardamos tu solicitud durante %(keep_days)s días y después la borramos."
 
 #: templates/mutual_aid/ask_for_help.html:88
 #: templates/website/pages/contact_page.html:84
@@ -14009,7 +13966,7 @@ msgstr "Enviar Solicitud"
 
 #: templates/mutual_aid/ask_for_help.html:99
 msgid "None of our members can help at the moment."
-msgstr ""
+msgstr "En este momento ninguno de nuestros socios puede ayudar."
 
 #: templates/mutual_aid/contact_form.html:6
 #: templates/mutual_aid/contact_form.html:9
@@ -14069,12 +14026,19 @@ msgid ""
 "you also accept requests from people who are not members. To stop, change "
 "your answer in the roadside assistance page of your account."
 msgstr ""
+"Alguien pide ayuda en la carretera con el formulario del sitio. Recibes este "
+"correo porque ofreces ayuda en la zona que esta persona ha elegido, y "
+"también aceptas solicitudes de personas que no son socias. Para no recibir "
+"más, cambia tu respuesta en la página de asistencia en carretera de tu "
+"cuenta."
 
 #: templates/mutual_aid/emails/aid_request.txt:3
 msgid ""
 "This person does not know your name or your contacts. You decide whether to "
 "answer: if you reply or call, they will see your address or your number."
 msgstr ""
+"Esta persona no conoce tu nombre ni tus datos de contacto. Tú decides si "
+"respondes: si respondes o llamas, verá tu dirección de correo o tu número."
 
 #: templates/mutual_aid/emails/open_requests_question.txt:1
 #, python-format
@@ -14082,6 +14046,9 @@ msgid ""
 "You offer help on the road to the members of %(site_name)s. The site now "
 "also has a form where people who are not members can ask for help."
 msgstr ""
+"Ofreces ayuda en la carretera a los socios de %(site_name)s. Ahora el sitio "
+"tiene también un formulario donde pueden pedir ayuda las personas que no son "
+"socias."
 
 #: templates/mutual_aid/emails/open_requests_question.txt:5
 msgid ""
@@ -14089,22 +14056,30 @@ msgid ""
 "form, without seeing your contacts. You get the request by email and decide "
 "whether to answer."
 msgstr ""
+"¿Aceptas también sus solicitudes? En ese caso, un desconocido puede "
+"escribirte con el formulario, sin ver tus datos de contacto. Recibes la "
+"solicitud por correo y decides si respondes."
 
 #: templates/mutual_aid/emails/open_requests_question.txt:9
 #: templates/mutual_aid/includes/open_requests.html:14
 msgid "Yes, I accept them too"
-msgstr ""
+msgstr "Sí, también las acepto"
 
 #: templates/mutual_aid/emails/open_requests_question.txt:9
 #, python-format
 msgid "To accept, open this page, log in and press the button \"%(button)s\":"
 msgstr ""
+"Para aceptar, abre esta página, inicia sesión y pulsa el botón "
+"\"%(button)s\":"
 
 #: templates/mutual_aid/emails/open_requests_question.txt:14
 msgid ""
 "If you do nothing, only members can ask you for help. The site writes to you "
 "about this only once. You can change your answer on that page at any time."
 msgstr ""
+"Si no haces nada, solo los socios pueden pedirte ayuda. El sitio te escribe "
+"sobre esto una sola vez. Puedes cambiar tu respuesta en esa página cuando "
+"quieras."
 
 #: templates/mutual_aid/helper_card.html:30
 msgid "Club emergency contacts"
@@ -14147,11 +14122,11 @@ msgstr "Volver al mapa"
 
 #: templates/mutual_aid/includes/open_requests.html:9
 msgid "You also accept requests from people who are not members."
-msgstr ""
+msgstr "También aceptas solicitudes de personas que no son socias."
 
 #: templates/mutual_aid/includes/open_requests.html:10
 msgid "Accept only members"
-msgstr ""
+msgstr "Aceptar solo a los socios"
 
 #: templates/mutual_aid/includes/open_requests.html:12
 msgid ""
@@ -14159,17 +14134,19 @@ msgid ""
 "then write to you with the open form of the site, without seeing your "
 "contacts. You get the request by email and decide whether to answer."
 msgstr ""
+"¿Aceptas también solicitudes de personas que no son socias? En ese caso, un "
+"desconocido puede escribirte con el formulario del sitio abierto a todos, "
+"sin ver tus datos de contacto. Recibes la solicitud por correo y decides si "
+"respondes."
 
 #: templates/mutual_aid/includes/partner_areas.html:5
-#, fuzzy
-#| msgid "News and promotions from partner clubs."
 msgid "Help from partner clubs"
-msgstr "Noticias y promociones de clubes asociados."
+msgstr "Ayuda de clubes asociados"
 
 #: templates/mutual_aid/includes/partner_areas.html:15
 #, python-format
 msgid "Ask for help on the site of %(club)s"
-msgstr ""
+msgstr "Pedir ayuda en el sitio de %(club)s"
 
 #: templates/mutual_aid/mutual_aid_page.html:24
 msgid "Search helpers by location"
@@ -14200,10 +14177,8 @@ msgid "Map of available helpers"
 msgstr "Mapa de voluntarios disponibles"
 
 #: templates/mutual_aid/mutual_aid_page.html:100
-#, fuzzy
-#| msgid "Text position"
 msgid "Your position"
-msgstr "Posición del texto"
+msgstr "Tu posición"
 
 #: templates/mutual_aid/mutual_aid_page.html:105
 msgid "Available Helpers"
@@ -14546,10 +14521,10 @@ msgid "Content preview"
 msgstr "Vista previa del contenido"
 
 #: templates/website/admin/send_newsletter.html:61
-#, fuzzy
-#| msgid "There are no active subscribers. The newsletter cannot be sent."
 msgid "No subscriber has a confirmed address. The newsletter cannot be sent."
-msgstr "No hay suscriptores activos. No se puede enviar el boletín."
+msgstr ""
+"Ningún suscriptor tiene una dirección confirmada. No se puede enviar el "
+"boletín."
 
 #: templates/website/admin/send_newsletter.html:66
 #, python-format
@@ -14576,10 +14551,8 @@ msgid "Image preview"
 msgstr "Vista previa de la imagen"
 
 #: templates/website/blocks/hero_banner_block.html:3
-#, fuzzy
-#| msgid "channel"
 msgid "Banner"
-msgstr "canal"
+msgstr "Banner"
 
 #: templates/website/blocks/hero_countdown_block.html:4
 msgid "Event countdown"
@@ -14649,22 +14622,16 @@ msgid "Slide %(num)s of %(total)s"
 msgstr "Diapositiva %(num)s de %(total)s"
 
 #: templates/website/blocks/hero_video_block.html:6
-#, fuzzy
-#| msgid "Video link"
 msgid "Video"
-msgstr "Enlace del vídeo"
+msgstr "Vídeo"
 
 #: templates/website/blocks/hero_video_block.html:27
-#, fuzzy
-#| msgid "Pause the slides"
 msgid "Pause the video"
-msgstr "Pausar las diapositivas"
+msgstr "Pausar el vídeo"
 
 #: templates/website/blocks/hero_video_block.html:27
-#, fuzzy
-#| msgid "Play the slides"
 msgid "Play the video"
-msgstr "Reproducir las diapositivas"
+msgstr "Reproducir el vídeo"
 
 #: templates/website/blocks/social_feed_block.html:10
 msgid "View on"
@@ -14684,23 +14651,24 @@ msgid ""
 "Somebody, we hope you, asked to receive the newsletter of %(site_name)s at "
 "this address."
 msgstr ""
+"Alguien, esperamos que tú, ha pedido recibir el boletín de %(site_name)s en "
+"esta dirección."
 
 #: templates/website/emails/newsletter_confirm.txt:5
 #: templates/website/newsletter_confirm.html:32
 msgid "Topics"
-msgstr ""
+msgstr "Temas"
 
 #: templates/website/emails/newsletter_confirm.txt:6
-#, fuzzy
-#| msgid "If you choose new files, they replace the ones on hold."
 msgid ""
 "If you already receive our newsletter, these topics replace the ones that "
 "you have now."
-msgstr "Si eliges archivos nuevos, sustituyen a los que están en espera."
+msgstr ""
+"Si ya recibes nuestro boletín, estos temas sustituyen a los que tienes ahora."
 
 #: templates/website/emails/newsletter_confirm.txt:8
 msgid "To confirm, open this link and press the button on the page:"
-msgstr ""
+msgstr "Para confirmar, abre este enlace y pulsa el botón de la página:"
 
 #: templates/website/emails/newsletter_confirm.txt:11
 #, python-format
@@ -14708,6 +14676,8 @@ msgid ""
 "If it was not you, do nothing and nothing changes. Without a confirmation we "
 "delete a new address after %(days)s days."
 msgstr ""
+"Si no has sido tú, no hagas nada y no cambia nada. Sin confirmación, "
+"eliminamos una dirección nueva después de %(days)s días."
 
 #: templates/website/includes/captcha.html:6
 msgid ""
@@ -14744,51 +14714,42 @@ msgstr "¡No te pierdas nuestras novedades! Suscríbete al boletín."
 
 #: templates/website/newsletter_confirm.html:4
 #: templates/website/newsletter_confirm.html:13
-#, fuzzy
-#| msgid "Subscription failed"
 msgid "Subscription confirmed"
-msgstr "No se ha podido suscribir"
+msgstr "Suscripción confirmada"
 
 #: templates/website/newsletter_confirm.html:4
 #: templates/website/newsletter_confirm.html:14
-#, fuzzy
-#| msgid "Confirm unsubscribe"
 msgid "Confirm your subscription"
-msgstr "Confirmar cancelación"
+msgstr "Confirma tu suscripción"
 
 #: templates/website/newsletter_confirm.html:22
-#, fuzzy, python-format
-#| msgid "<strong>%(email)s</strong> no longer receives our newsletter."
+#, python-format
 msgid ""
 "<strong>%(email)s</strong> now receives our newsletter. Every email has a "
 "link to unsubscribe."
-msgstr "<strong>%(email)s</strong> ya no recibe nuestro boletín."
+msgstr ""
+"<strong>%(email)s</strong> ya recibe nuestro boletín. Cada correo tiene un "
+"enlace para darse de baja."
 
 #: templates/website/newsletter_confirm.html:28
-#, fuzzy, python-format
-#| msgid ""
-#| "Do you want to remove <strong>%(email)s</strong> from our newsletter?"
+#, python-format
 msgid "Do you want to receive our newsletter at <strong>%(email)s</strong>?"
-msgstr "¿Quieres dar de baja <strong>%(email)s</strong> de nuestro boletín?"
+msgstr "¿Quieres recibir nuestro boletín en <strong>%(email)s</strong>?"
 
 #: templates/website/newsletter_confirm.html:33
-#, fuzzy
-#| msgid "Wear a reflective vest if you have one"
 msgid "They replace the ones you have now"
-msgstr "Ponte un chaleco reflectante si tienes uno"
+msgstr "Sustituyen a los que tienes ahora"
 
 #: templates/website/newsletter_confirm.html:38
-#, fuzzy
-#| msgid "Confirm unsubscribe"
 msgid "Confirm subscription"
-msgstr "Confirmar cancelación"
+msgstr "Confirmar suscripción"
 
 #: templates/website/newsletter_confirm.html:44
-#, fuzzy
-#| msgid "This unsubscribe link is not valid. Part of the link may be missing."
 msgid ""
 "This link is not valid. It may be too old, or part of it may be missing."
-msgstr "Este enlace de baja no es válido. Puede que falte una parte."
+msgstr ""
+"Este enlace no es válido. Puede que sea demasiado antiguo o que falte una "
+"parte."
 
 #: templates/website/newsletter_detail.html:28
 msgid "Back to archive"
@@ -14820,6 +14781,8 @@ msgid ""
 "We send you an email with a link to confirm. If you do not confirm, we "
 "delete your address after %(days)s days."
 msgstr ""
+"Te enviamos un correo con un enlace para confirmar. Si no confirmas, "
+"eliminamos tu dirección después de %(days)s días."
 
 #: templates/website/newsletter_subscribe.html:77
 msgid "Want to unsubscribe?"
@@ -14867,6 +14830,8 @@ msgid ""
 "This link does not work. The address may already be off our list, so it "
 "receives no newsletter, or part of the link may be missing."
 msgstr ""
+"Este enlace no funciona. Puede que la dirección ya no esté en nuestra lista, "
+"y por eso no recibe el boletín, o que falte una parte del enlace."
 
 #: templates/website/newsletter_unsubscribe_link.html:48
 msgid "Unsubscribe with your email address"
@@ -15022,13 +14987,11 @@ msgid "No photos in this album."
 msgstr "No hay fotos en este álbum."
 
 #: templates/website/pages/gallery_page.html:73
-#, fuzzy, python-format
-#| msgid "%(count)d day"
-#| msgid_plural "%(count)d days"
+#, python-format
 msgid "%(count)s photo"
 msgid_plural "%(count)s photos"
-msgstr[0] "%(count)d día"
-msgstr[1] "%(count)d días"
+msgstr[0] "%(count)s foto"
+msgstr[1] "%(count)s fotos"
 
 #: templates/website/pages/gallery_page.html:80
 msgid "No albums yet."
@@ -15091,10 +15054,8 @@ msgid "News navigation"
 msgstr "Navegación de noticias"
 
 #: templates/website/pages/partner_index_page.html:23
-#, fuzzy
-#| msgid "Partner site address"
 msgid "Partner filters"
-msgstr "Dirección del sitio asociado"
+msgstr "Filtros de colaboradores"
 
 #: templates/website/pages/partner_index_page.html:97
 msgid "No partners found."
