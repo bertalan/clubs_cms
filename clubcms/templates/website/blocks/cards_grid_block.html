@@ -11,8 +11,8 @@
                 {% if card.image %}
                     {% image card.image fill-400x250 as card_img %}
                     <div class="block-card__image">
-                        {% if card.link_page %}
-                        <a href="{% pageurl card.link_page %}">
+                        {% open_page card.link_page as open_link %}{% if open_link %}
+                        <a href="{% pageurl open_link %}">
                             <img src="{{ card_img.url }}" alt="{{ card.title }}" loading="lazy" width="{{ card_img.width }}" height="{{ card_img.height }}">
                         </a>
                         {% elif card.link_url %}
@@ -30,8 +30,8 @@
                     <p class="block-card__text">{{ card.text }}</p>
                     {% endif %}
                     {% if card.link_text %}
-                        {% if card.link_page %}
-                        <a href="{% pageurl card.link_page %}" class="block-card__link">{{ card.link_text }}</a>
+                        {% open_page card.link_page as open_link %}{% if open_link %}
+                        <a href="{% pageurl open_link %}" class="block-card__link">{{ card.link_text }}</a>
                         {% elif card.link_url %}
                         <a {% link_attrs card.link_url %} class="block-card__link">{{ card.link_text }}</a>
                         {% endif %}

@@ -61,7 +61,7 @@
 
             {# Column 2 — Menu #}
             {% if footer %}
-                {% with menu_items=footer.menu_items.all %}
+                {% open_items footer.menu_items.all as menu_items %}
                 {% if menu_items %}
                 <nav class="site-footer__col" aria-label="{% trans 'Footer navigation' %}">
                     <h3 class="site-footer__heading">{% trans "Menu" %}</h3>
@@ -78,7 +78,6 @@
                     </ul>
                 </nav>
                 {% endif %}
-                {% endwith %}
             {% endif %}
 
             {# Column 3 — Servizi #}

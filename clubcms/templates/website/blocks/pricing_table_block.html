@@ -18,8 +18,8 @@
                     <li>{{ feature }}</li>
                     {% endfor %}
                 </ul>
-                {% if plan.cta_link %}
-                <a class="block-pricing__cta btn" href="{% pageurl plan.cta_link %}">{{ plan.cta_text }}</a>
+                {% open_page plan.cta_link as open_link %}{% if open_link %}
+                <a class="block-pricing__cta btn" href="{% pageurl open_link %}">{{ plan.cta_text }}</a>
                 {% elif plan.cta_url %}
                 <a {% link_attrs plan.cta_url %} class="block-pricing__cta btn">{{ plan.cta_text }}</a>
                 {% endif %}

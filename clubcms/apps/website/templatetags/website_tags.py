@@ -13,6 +13,7 @@ from django.utils.translation import get_language, gettext
 from wagtail.models import Page, Site
 
 from apps.core.page_access import visible_pages
+from apps.website.functions import switched_off_pages
 
 register = template.Library()
 
@@ -72,6 +73,41 @@ def _resolve_link(url, request):
 def link_href(context, url):
     """The address of a link written by hand (see links.py), in the current language."""
     return _resolve_link(url, context.get("request"))[0]
+
+
+@register.simple_tag(takes_context=True)
+def open_items(context, items):
+    """
+    The items of a menu, without the links to a function that the club has switched off.
+
+    The ones below an item of the main menu are in its ``open_children``.
+    """
+    request = context.get("request")
+    off = switched_off_pages(request)
+    pages = Page.objects.exact_type(*off) if off else []
+    closed_paths = tuple(urlsplit(page.url).path for page in pages if page.url)
+
+    def is_open(item):
+        if item.link_page:
+            return item.link_page.specific_class not in off
+        address, is_this_site = _resolve_link(item.link_url, request)
+        return not is_this_site or not urlsplit(address).path.startswith(closed_paths)
+
+    shown = []
+    for item in items:
+        children = item.children.all() if hasattr(item, "children") else []
+        item.open_children = [child for child in children if is_open(child)]
+        if item.open_children or is_open(item):
+            shown.append(item)
+    return shown
+
+
+@register.simple_tag(takes_context=True)
+def open_page(context, page):
+    """The page that a button leads to, or nothing if its function is switched off."""
+    if page and page.specific_class in switched_off_pages(context.get("request")):
+        return None
+    return page
 
 
 @register.simple_tag(takes_context=True)

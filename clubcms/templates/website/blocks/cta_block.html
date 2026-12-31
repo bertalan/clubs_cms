@@ -11,8 +11,8 @@
         <div class="block-cta__text">{{ self.text }}</div>
         {% endif %}
         {% if self.button_text %}
-            {% if self.button_link %}
-            <a href="{% pageurl self.button_link %}" class="btn btn-primary">{{ self.button_text }}</a>
+            {% open_page self.button_link as open_link %}{% if open_link %}
+            <a href="{% pageurl open_link %}" class="btn btn-primary">{{ self.button_text }}</a>
             {% elif self.button_url %}
             <a {% link_attrs self.button_url %} class="btn btn-primary">{{ self.button_text }}</a>
             {% endif %}
