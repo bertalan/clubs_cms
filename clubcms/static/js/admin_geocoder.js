@@ -38,7 +38,6 @@
     var widget = document.createElement('div');
     widget.setAttribute('data-geocoder-widget', '');
     widget.setAttribute('data-target-coordinates', '#' + COORDS_ID);
-    widget.setAttribute('data-search-placeholder', 'Search address…');
     if (initialLat !== '' && initialLng !== '') {
       widget.setAttribute('data-initial-lat', String(initialLat));
       widget.setAttribute('data-initial-lng', String(initialLng));

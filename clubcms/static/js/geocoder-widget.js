@@ -17,8 +17,9 @@
  *          data-initial-lng="9.1900">
  *     </div>
  *
- *   Needs on-click.js, address-search.js and <template id="geocoder-map"> with the box
- *   of the map. When somebody chooses a place, the element gets "geocoder:chosen" with it.
+ *   Needs on-click.js, address-search.js and includes/geocoder_map.html, which has the
+ *   box of the map and the texts. When somebody chooses a place, the element gets
+ *   "geocoder:chosen" with it.
  */
 (function () {
   'use strict';
@@ -27,6 +28,8 @@
   var DEFAULT_LNG = 9.1900;
   var DEFAULT_ZOOM = 6;
   var MARKER_ZOOM = 14;
+  var box = document.getElementById('geocoder-map');
+  var texts = box.dataset;
 
   document.querySelectorAll('[data-geocoder-widget]').forEach(initWidget);
 
@@ -57,17 +60,17 @@
     var searchRow = el('div', 'geocoder__search-row');
     var searchInput = el('input', 'geocoder__search-input form-input');
     searchInput.type = 'text';
-    searchInput.placeholder = container.dataset.searchPlaceholder || gettext('Search address…');
+    searchInput.placeholder = texts.msgPlaceholder;
     searchInput.setAttribute('autocomplete', 'off');
-    searchInput.setAttribute('aria-label', gettext('Search address'));
+    searchInput.setAttribute('aria-label', texts.msgAddress);
 
     var searchBtn = el('button', 'geocoder__locate-btn btn btn-secondary');
     searchBtn.type = 'button';
-    searchBtn.textContent = gettext('Search');
+    searchBtn.textContent = texts.msgSearch;
 
     var locateBtn = el('button', 'geocoder__locate-btn btn btn-secondary');
     locateBtn.type = 'button';
-    locateBtn.setAttribute('aria-label', gettext('Use my position'));
+    locateBtn.setAttribute('aria-label', texts.msgPosition);
     locateBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4m10-10h-4M6 12H2"/></svg>';
 
     searchRow.appendChild(searchInput);
@@ -83,7 +86,7 @@
     // Places found
     var suggestions = el('ul', 'geocoder__suggestions');
     suggestions.setAttribute('role', 'listbox');
-    suggestions.setAttribute('aria-label', gettext('Location suggestions'));
+    suggestions.setAttribute('aria-label', texts.msgPlaces);
     suggestions.hidden = true;
     container.appendChild(suggestions);
 
@@ -93,8 +96,8 @@
 
     // Manual coordinate row
     var manualRow = el('div', 'geocoder__manual-row');
-    var latField = createManualField('lat', gettext('Latitude'), initialLat);
-    var lngField = createManualField('lng', gettext('Longitude'), initialLng);
+    var latField = createManualField('lat', texts.msgLatitude, initialLat);
+    var lngField = createManualField('lng', texts.msgLongitude, initialLng);
     manualRow.appendChild(latField.wrap);
     manualRow.appendChild(lngField.wrap);
     container.appendChild(manualRow);
@@ -102,7 +105,7 @@
     // Manual toggle link
     var manualToggle = el('button', 'geocoder__manual-toggle');
     manualToggle.type = 'button';
-    manualToggle.textContent = gettext('Enter coordinates manually');
+    manualToggle.textContent = texts.msgManual;
     manualToggle.setAttribute('aria-expanded', 'false');
     container.insertBefore(manualToggle, manualRow);
     manualRow.hidden = true;
@@ -111,7 +114,7 @@
     var map = null;
     var marker = null;
     var position = hasInitial ? [initialLat, initialLng] : null;
-    mapDiv.appendChild(document.getElementById('geocoder-map').content.cloneNode(true));
+    mapDiv.appendChild(box.content.cloneNode(true));
     mapDiv.addEventListener('map:ready', function (e) {
       map = L.map(e.target, {
         center: position || [DEFAULT_LAT, DEFAULT_LNG],
@@ -160,8 +163,8 @@
       manualRow.hidden = !isHidden;
       manualToggle.setAttribute('aria-expanded', String(isHidden));
       manualToggle.textContent = isHidden
-        ? gettext('Hide manual coordinates')
-        : gettext('Enter coordinates manually');
+        ? texts.msgHide
+        : texts.msgManual;
     });
 
     // Manual input → update map
@@ -244,11 +247,6 @@
       wrap.appendChild(lbl);
       wrap.appendChild(input);
       return { wrap: wrap, input: input };
-    }
-
-    // gettext fallback if django i18n JS not loaded
-    function gettext(s) {
-      return (typeof window.gettext === 'function') ? window.gettext(s) : s;
     }
   }
 })();

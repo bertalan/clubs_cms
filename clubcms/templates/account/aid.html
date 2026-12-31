@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static wagtailcore_tags on_click_tags %}
+{% load i18n l10n static wagtailcore_tags %}
 
 {% block body_class %}page-aid{% endblock %}
 
@@ -37,10 +37,9 @@
             <div data-geocoder-widget
                  data-target-coordinates="#id_aid_coordinates"
                  data-target-city="#id_aid_location_city"
-                 data-search-placeholder="{% trans 'Search address…' %}"
                  {% if initial_lat and initial_lng %}
-                 data-initial-lat="{{ initial_lat }}"
-                 data-initial-lng="{{ initial_lng }}"
+                 data-initial-lat="{{ initial_lat|unlocalize }}"
+                 data-initial-lng="{{ initial_lng|unlocalize }}"
                  {% endif %}>
             </div>
             {# Hidden coordinates field (populated by JS) #}
@@ -70,7 +69,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<template id="geocoder-map">{% map_on_click %}</template>
+{% include "includes/geocoder_map.html" %}
 {% include "includes/address_search.html" %}
 <script src="{% static 'js/geocoder-widget.js' %}"></script>
 {% endblock %}

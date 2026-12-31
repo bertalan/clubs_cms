@@ -23,6 +23,7 @@
     return isNaN(n) ? null : n;
   }
 
+  var texts = mapContainer.dataset;
   var apiUrl = mapContainer.dataset.apiUrl;
   var searchLat = parseCoord(mapContainer.dataset.searchLat);
   var searchLng = parseCoord(mapContainer.dataset.searchLng);
@@ -73,7 +74,7 @@
         fillColor: '#e53935',
         fillOpacity: 0.9,
         weight: 2,
-      }).addTo(map).bindPopup('<b>' + escapeHtml(locationInput && locationInput.value || 'You') + '</b>');
+      }).addTo(map).bindPopup('<b>' + escapeHtml(locationInput && locationInput.value || texts.msgPosition) + '</b>');
     }
 
     // ── Load helpers from API ───────────────────────────────────
@@ -125,8 +126,8 @@
         if (h.notes) popup += '<div class="aid-popup__notes">' + escapeHtml(h.notes).substring(0, 80) + '</div>';
         popup += '<div class="aid-popup__actions">';
         if (h.id) {
-          popup += '<a href="helper/' + h.id + '/" class="aid-popup__link">' + gettext('Details') + '</a>';
-          popup += '<a href="helper/' + h.id + '/contact/" class="aid-popup__link aid-popup__link--primary">' + gettext('Request Help') + '</a>';
+          popup += '<a href="helper/' + h.id + '/" class="aid-popup__link">' + escapeHtml(texts.msgDetails) + '</a>';
+          popup += '<a href="helper/' + h.id + '/contact/" class="aid-popup__link aid-popup__link--primary">' + escapeHtml(texts.msgRequest) + '</a>';
         }
         popup += '</div></div>';
 
@@ -187,9 +188,5 @@
     var div = document.createElement('div');
     div.textContent = str;
     return div.innerHTML;
-  }
-
-  function gettext(s) {
-    return (typeof window.gettext === 'function') ? window.gettext(s) : s;
   }
 })();

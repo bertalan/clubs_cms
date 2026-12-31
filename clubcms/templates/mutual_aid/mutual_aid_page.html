@@ -94,7 +94,10 @@
          data-api-url="{% routablepageurl page 'helpers_api' %}"
          data-search-lat="{% if search_lat != None %}{% localize off %}{{ search_lat }}{% endlocalize %}{% endif %}"
          data-search-lng="{% if search_lng != None %}{% localize off %}{{ search_lng }}{% endlocalize %}{% endif %}"
-         data-search-radius="{{ search_radius|default:'50' }}">
+         data-search-radius="{{ search_radius|default:'50' }}"
+         data-msg-details="{% trans 'Details' %}"
+         data-msg-request="{% trans 'Request Help' %}"
+         data-msg-position="{% trans 'Your position' %}">
         {% map_on_click %}
     </div>
 

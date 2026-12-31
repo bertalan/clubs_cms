@@ -125,6 +125,67 @@ def test_the_address_search_gets_its_address_and_its_texts(
         )
 
 
+WIDGET_TEXTS = {
+    "Search address…": "Cerca un indirizzo…",
+    "Search address": "Cerca un indirizzo",
+    "Search": "Cerca",
+    "Use my position": "Usa la mia posizione",
+    "Location suggestions": "Luoghi trovati",
+    "Latitude": "Latitudine",
+    "Longitude": "Longitudine",
+    "Enter coordinates manually": "Scrivi le coordinate",
+    "Hide manual coordinates": "Nascondi le coordinate",
+}
+MAP_TEXTS = {
+    "Details": "Dettagli",
+    "Request Help": "Chiedi aiuto",
+    "Your position": "La tua posizione",
+}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "pages, element_id, name, messages",
+    [
+        (("form", "admin"), "geocoder-map", "geocoder-widget.js", WIDGET_TEXTS),
+        (("map",), "aid-map", "aid-map.js", MAP_TEXTS),
+    ],
+)
+def test_the_scripts_of_the_maps_get_their_texts(
+    pages, element_id, name, messages, pages_with_the_search, add_translations
+):
+    add_translations("it", messages)
+    script = _script(name)
+    found = pages_with_the_search()
+
+    for page in pages:
+        given = attributes_of(found[page], element_id)
+        texts = {key: text for key, text in given.items() if key.startswith("data-msg-")}
+        assert set(texts.values()) == set(messages.values()), page
+        for key in texts:
+            assert f"texts.msg{key.removeprefix('data-msg-').title()}" in script
+
+
+@pytest.mark.parametrize("name", ["geocoder-widget.js", "admin_geocoder.js", "aid-map.js"])
+def test_no_english_text_is_left_in_the_scripts_of_the_maps(name):
+    script = _script(name)
+
+    # This site has no JavaScript catalog
+    assert "gettext" not in script
+    for source in [*WIDGET_TEXTS, *MAP_TEXTS, "You"]:
+        assert f"'{source}'" not in script
+
+
+@pytest.mark.django_db
+def test_the_saved_position_is_a_number_for_the_script(pages_with_the_search):
+    """In Italian 45.6951 became "45,6951", which a script reads as 45."""
+    html = pages_with_the_search()["form"]
+    widget = BeautifulSoup(html, "html.parser").select_one("[data-initial-lat]")
+
+    assert widget["data-initial-lat"] == "45.6951"
+    assert widget["data-initial-lng"] == "9.6861"
+
+
 def test_icon_picker_leaves_its_own_search_box_alone():
     assert "input.closest('.iconpicker')) return false" in _script(
         "admin_iconpicker.js"
