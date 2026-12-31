@@ -112,7 +112,6 @@ def active_member(db):
     product = ProductFactory(
         name="Full Membership",
         slug="full-membership",
-        grants_vote=True,
         grants_upload=True,
         grants_events=True,
         grants_discount=True,

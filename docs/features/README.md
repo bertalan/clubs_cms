@@ -27,10 +27,10 @@ duties of the club staff. How the code does it is in the code.
 "Staff" and "admin user" are separate. A new editor may need both: the `is_staff` flag for
 the staff pages on the site, and a Wagtail group for the admin.
 
-The products of a member add a second level. Each `Product` can give the right to vote, to
-upload photos, to register for events and to get a discount. A member without any product
-has no restriction and no discount. A member with products has a right when at least one of
-them gives it.
+The products of a member add a second level. Each `Product` can give the right to upload
+photos, to register for events and to get a discount. A member without any product has no
+restriction and no discount. A member with products has a right when at least one of them
+gives it.
 
 ## Names
 

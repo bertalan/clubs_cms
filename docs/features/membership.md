@@ -25,7 +25,7 @@ member inactive, whatever the expiry date says.
 
 - Only the owner can open the card page and download the PDF, QR code or barcode.
 - The QR code holds the name, the club, the card number and the expiry date. It never holds
-  the email address, phone, tax code, home address or date of birth.
+  the email address, phone, home address or place of birth.
 - The site builds these files in memory at each request.
 
 The PDF has the size of a credit card, front and back. The card page says everything that
@@ -64,7 +64,12 @@ Three choices in the member's privacy settings, all off by default:
 | Public profile | Anyone can open the profile page: visible name, city and province, bio, member since, active membership |
 | Real name | Active members see the full name in place of the display name |
 
-Email address, phone, tax code and home address appear in none of these pages.
+Email address, phone and home address appear in none of these pages.
+
+The site does not ask for a tax code, an identity document or a date of birth. For the
+passenger of an event it asks the name, a phone number, an email address and an emergency
+contact. Do not add a field for health data: the notes of a registration say to write only
+that there is a food intolerance, and to tell the details in person.
 
 Someone who is signed in without an active membership reads why the directory is closed. The
 rule is `ClubUser.can_see_directory`.
@@ -79,6 +84,3 @@ rule is `ClubUser.can_see_directory`.
   measures it, and draw inside `tag()` or `decoration()`. The tests fail when two texts
   overlap, a text is smaller than 6 points or a drawing has no tag.
 - What you add to the PDF goes on the card page too.
-
-Not complete: a product can give the right to vote, and the card shows it. The site has no
-online voting.

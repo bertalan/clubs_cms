@@ -151,7 +151,6 @@ class ProfileForm(forms.ModelForm):
             "display_name",
             "phone",
             "mobile",
-            "birth_date",
             "birth_place",
             "bio",
             # Address fields
@@ -162,10 +161,6 @@ class ProfileForm(forms.ModelForm):
             "country",
         ]
         widgets = {
-            "birth_date": forms.DateInput(
-                attrs={"type": "date"},
-                format="%Y-%m-%d",
-            ),
             "bio": forms.Textarea(attrs={"rows": 4}),
             "province": forms.TextInput(attrs={"maxlength": 2}),
             "postal_code": forms.TextInput(attrs={"maxlength": 5}),
@@ -179,10 +174,6 @@ class ProfileForm(forms.ModelForm):
             ),
             "phone": _("Landline number with country prefix. Example: +39 02 1234567"),
             "mobile": _("Mobile number with country prefix. Example: +39 333 1234567"),
-            "birth_date": _(
-                "Your date of birth. Used for birthday greetings and age-restricted "
-                "events."
-            ),
             "birth_place": _("City or town where you were born."),
             "bio": _(
                 "A short description about yourself. Visible on your profile page."

@@ -1,5 +1,6 @@
 """The registration form never lists or links other users as passengers."""
 
+import re
 from datetime import timedelta
 
 import pytest
@@ -89,6 +90,46 @@ def test_posted_user_id_does_not_replace_the_name(client, event, register_url, a
 
     assert "passenger_first_name" in response.context["form"].errors
     assert not EventRegistration.objects.filter(event=event).exists()
+
+
+@pytest.mark.parametrize("signed_in", [True, False])
+def test_the_page_asks_only_what_is_needed(client, register_url, active_member, signed_in):
+    if signed_in:
+        client.force_login(active_member)
+
+    html = client.get(register_url).content.decode()
+
+    for name in ("first_name", "last_name", "phone", "email", "emergency_contact"):
+        assert f'name="passenger_{name}"' in html
+    assert "fiscal" not in html.lower()
+    assert "birth" not in html.lower()
+
+
+def test_the_notes_ask_not_to_write_health_data(client, register_url, active_member):
+    client.force_login(active_member)
+
+    html = client.get(register_url).content.decode()
+
+    notes = re.search(r'<textarea[^>]*name="notes"[^>]*>', html)[0]
+    help_id = re.search(r'aria-describedby="([^" ]+)', notes)[1]
+    text = re.search(rf'<p[^>]*id="{help_id}"[^>]*>(.*?)</p>', html, re.S)[1]
+    assert text.strip() == (
+        "If you have a food intolerance, write only that there is one. "
+        "Tell the organisers the details in person."
+    )
+    assert "placeholder" not in notes
+
+
+def test_an_error_is_tied_to_its_field(client, register_url, active_member):
+    client.force_login(active_member)
+
+    html = client.post(register_url, post_data()).content.decode()
+
+    tag = re.search(r'<input[^>]*name="passenger_first_name"[^>]*>', html)[0]
+    assert 'aria-invalid="true"' in tag
+    ids = re.search(r'aria-describedby="([^"]+)"', tag)[1].split()
+    assert "id_passenger_first_name_error" in ids
+    assert all(html.count(f'id="{name}"') == 1 for name in ids)
 
 
 def test_saved_registration_keeps_its_passenger(client, event, active_member, other):

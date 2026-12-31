@@ -106,10 +106,6 @@ class ClubUser(AbstractUser):
             "contact number when the member asks for mutual aid."
         ),
     )
-    birth_date = models.DateField(
-        null=True, blank=True,
-        verbose_name=_("Date of birth"),
-    )
     birth_place = models.CharField(
         max_length=100, blank=True,
         verbose_name=_("Place of birth"),
@@ -122,27 +118,6 @@ class ClubUser(AbstractUser):
         related_name="+",
         verbose_name=_("Photo"),
         help_text=_("Shown next to the member's name in the member directory."),
-    )
-
-    # ---- Identity document ----
-    fiscal_code = models.CharField(max_length=16, blank=True,
-        verbose_name=_("Fiscal code"),
-        help_text=_("Italian tax code, 16 characters. Example: RSSMRA85M01H501Z"),
-    )
-    DOCUMENT_TYPES = [
-        ("id_card", _("ID card")),
-        ("license", _("Driving licence")),
-        ("passport", _("Passport")),
-    ]
-    document_type = models.CharField(
-        max_length=20, choices=DOCUMENT_TYPES, blank=True,
-        verbose_name=_("Document type"),
-    )
-    document_number = models.CharField(max_length=50, blank=True,
-        verbose_name=_("Document number"),
-    )
-    document_expiry = models.DateField(null=True, blank=True,
-        verbose_name=_("Document expiry date"),
     )
 
     # ---- Address ----
@@ -435,12 +410,6 @@ class ClubUser(AbstractUser):
         if not self.membership_expiry:
             return None
         return (self.membership_expiry - timezone.localdate()).days
-
-    @property
-    def can_vote(self):
-        if not self.products.exists():
-            return True
-        return self.products.filter(grants_vote=True).exists()
 
     @property
     def can_upload(self):

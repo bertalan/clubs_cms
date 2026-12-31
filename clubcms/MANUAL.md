@@ -455,12 +455,11 @@ Products define membership tiers. Manage under **Snippets → Products**:
 
 | Product | Price | Privileges |
 |---------|-------|-----------|
-| Socio Ordinario | €50 | Vote, events, gallery upload |
+| Socio Ordinario | €50 | Events, gallery upload |
 | Socio Sostenitore | €30 | Events, 10% discount |
 | Socio Premium | €100 | All privileges, 20% discount |
 
 Each product has privilege flags:
-- `grants_vote` - Assembly voting rights
 - `grants_events` - Event registration access
 - `grants_upload` - Gallery upload permission
 - `grants_discount` - Event fee discounts

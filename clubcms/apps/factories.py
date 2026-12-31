@@ -6,7 +6,7 @@ Usage in tests::
     from apps.factories import ClubUserFactory, ProductFactory
 
     user = ClubUserFactory(first_name="Mario")
-    product = ProductFactory(grants_vote=True, price=Decimal("99.00"))
+    product = ProductFactory(grants_events=True, price=Decimal("99.00"))
 """
 
 import io
@@ -81,7 +81,6 @@ class ProductFactory(factory.django.DjangoModelFactory):
     price = Decimal("50.00")
     is_active = True
     order = 0
-    grants_vote = False
     grants_upload = False
     grants_events = False
     grants_discount = False

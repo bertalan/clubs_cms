@@ -834,10 +834,6 @@ class Product(TranslatableMixin, models.Model):
     )
 
     # Privilege flags
-    grants_vote = models.BooleanField(
-        default=False, verbose_name=_("Grants voting rights"),
-        help_text=_("Listed as a benefit on the membership plans page."),
-    )
     grants_upload = models.BooleanField(
         default=False, verbose_name=_("Grants gallery upload"),
         help_text=_("Members with this product can upload photos to the gallery."),
@@ -903,7 +899,6 @@ class Product(TranslatableMixin, models.Model):
         ),
         MultiFieldPanel(
             [
-                FieldPanel("grants_vote"),
                 FieldPanel("grants_upload"),
                 FieldPanel("grants_events"),
                 FieldPanel("grants_discount"),

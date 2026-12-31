@@ -71,18 +71,10 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("display_name"),
         FieldPanel("phone"),
         FieldPanel("mobile"),
-        FieldPanel("birth_date"),
         FieldPanel("birth_place"),
         FieldPanel("photo"),
         FieldPanel("bio"),
         TwoStepPanel(heading=_("Two-step verification")),
-    ]
-
-    identity_panels = [
-        FieldPanel("fiscal_code"),
-        FieldPanel("document_type"),
-        FieldPanel("document_number"),
-        FieldPanel("document_expiry"),
     ]
 
     address_panels = [
@@ -133,7 +125,6 @@ class ClubUserViewSet(ModelViewSet):
     edit_handler = TabbedInterface(
         [
             ObjectList(personal_panels, heading=_("Personal")),
-            ObjectList(identity_panels, heading=_("Identity")),
             ObjectList(address_panels, heading=_("Address")),
             ObjectList(membership_panels, heading=_("Membership")),
             ObjectList(privacy_panels, heading=_("Privacy")),

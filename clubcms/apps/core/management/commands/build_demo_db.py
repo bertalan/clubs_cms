@@ -106,13 +106,12 @@ class Command(BaseCommand):
         # products
         for row in data.get("products", []):
             conn.execute(
-                "INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (
                     row["name"], row["slug"],
                     row.get("translation_key", ""),
                     row.get("description", ""),
                     float(row["price"]),
-                    int(row.get("grants_vote", False)),
                     int(row.get("grants_events", False)),
                     int(row.get("grants_upload", False)),
                     int(row.get("grants_discount", False)),
@@ -239,13 +238,12 @@ class Command(BaseCommand):
         # members
         for row in data.get("members", []):
             conn.execute(
-                "INSERT INTO members VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO members VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     row["username"], row["first_name"], row["last_name"],
                     row["email"], row.get("display_name", ""),
                     row.get("phone", ""), row.get("mobile", ""),
-                    row.get("birth_date"), row.get("birth_place", ""),
-                    row.get("fiscal_code", ""), row.get("city", ""),
+                    row.get("birth_place", ""), row.get("city", ""),
                     row.get("province", ""), row.get("postal_code", ""),
                     row.get("address", ""), row.get("card_number", ""),
                     row.get("membership_date"), row.get("membership_expiry"),
