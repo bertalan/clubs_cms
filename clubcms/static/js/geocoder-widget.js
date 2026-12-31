@@ -180,7 +180,7 @@
     }
 
     // What somebody writes by hand wins over an answer that is still to come
-    [cityInput, coordsInput].forEach(function (input) {
+    [cityInput, coordsInput, latField.input, lngField.input].forEach(function (input) {
       if (input) input.addEventListener('input', addressSearch.forget);
     });
 
