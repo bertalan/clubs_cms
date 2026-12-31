@@ -33,6 +33,7 @@ from apps.core.translation_privacy import RestrictionCopy  # noqa: F401
 from apps.core.vulnerabilities import LibraryVulnerability  # noqa: F401
 from apps.members.decorators import active_member_required
 from apps.website.blocks import BODY_BLOCKS
+from apps.website.functions import FEDERATION, is_on
 
 
 # ---------------------------------------------------------------------------
@@ -468,8 +469,8 @@ class SearchPage(RoutablePageMixin, Page):
         return events, pages
 
     @staticmethod
-    def _search_external_events(query):
-        if not getattr(settings, "FEDERATION_ENABLED", False):
+    def _search_external_events(query, request):
+        if not is_on(FEDERATION, request):
             return []
         try:
             from apps.federation.models import ExternalEvent
@@ -548,7 +549,7 @@ class SearchPage(RoutablePageMixin, Page):
 
         events, pages = self._search_pages(query, result_type, request)
         external_events = (
-            self._search_external_events(query)
+            self._search_external_events(query, request)
             if result_type in ("all", "events")
             else []
         )

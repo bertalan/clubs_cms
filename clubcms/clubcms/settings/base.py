@@ -391,10 +391,7 @@ NOTIFICATION_MAX_AGE_HOURS = int(
 # Federation settings
 # --------------------------------------------------------------------------
 
-FEDERATION_ENABLED = os.environ.get(
-    "FEDERATION_ENABLED", "False"
-).lower() in ("true", "1", "yes")
-
+# The exchange is switched on in the site settings, not here.
 FEDERATION_OUR_CLUB_CODE = os.environ.get("FEDERATION_OUR_CLUB_CODE", "")
 FEDERATION_OUR_CLUB_NAME = os.environ.get("FEDERATION_OUR_CLUB_NAME", "")
 

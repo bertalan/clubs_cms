@@ -119,20 +119,15 @@ JOBS = {
         weekday=MONDAY,
         setting="VULNERABILITY_CHECK",
     ),
+    # The first two do nothing while the club has the exchange switched off.
     "federation-sync-events": Job(
-        "apps.federation.sync.tasks.sync_all_clubs",
-        minutes=60,
-        setting="FEDERATION_ENABLED",
+        "apps.federation.sync.tasks.sync_all_clubs", minutes=60
     ),
     "federation-sync-interests": Job(
-        "apps.federation.sync.tasks.sync_interest_counts",
-        minutes=60,
-        setting="FEDERATION_ENABLED",
+        "apps.federation.sync.tasks.sync_interest_counts", minutes=60
     ),
     "federation-cleanup": Job(
-        "apps.federation.sync.tasks.cleanup_past_events",
-        at=time(3, 30),
-        setting="FEDERATION_ENABLED",
+        "apps.federation.sync.tasks.cleanup_past_events", at=time(3, 30)
     ),
 }
 

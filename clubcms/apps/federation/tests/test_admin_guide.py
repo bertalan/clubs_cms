@@ -30,7 +30,7 @@ def admin_client(db, django_user_model):
 
 
 @pytest.fixture
-def club(db):
+def club(all_functions_on):
     return FederatedClub.objects.create(
         name="Partner", short_code="PARTNER", base_url="https://partner.example",
         outbound_key="pk_partner", outbound_secret="sk_partner",

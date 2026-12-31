@@ -32,7 +32,7 @@ These are optional:
 | `SECRET_KEY_FALLBACKS` | Earlier values of `SECRET_KEY`, separated by commas. Sessions, links, two-step secrets and saved keys made with them stay valid |
 | `DEMO_SITE` | `true` lets superusers [replace the whole site with demo data](#demo-site) and shows visitors the theme menu. Default: off. Never on a site with real members. [Demo site](#demo-site) has the other variables that begin with `DEMO_` |
 | `VULNERABILITY_CHECK` | `false` turns off the [weekly check of the installed libraries](#known-vulnerabilities). Default: on |
-| `FEDERATION_ENABLED` | `true` turns on the exchange of events with other clubs |
+| `FEDERATION_ENABLED` | No longer used: the switch is in the [site settings](features/README.md#functions-that-start-switched-off). Remove it only after the update, because the migration reads it once to know if the exchange was on |
 | `FEDERATION_OUR_CLUB_CODE`, `FEDERATION_OUR_CLUB_NAME` | Code and name that identify this club to its partners |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_ADMIN_EMAIL` | Keys and contact for browser push messages |
 
@@ -155,9 +155,9 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Deletion of the photo positions that the authors did not confirm in time | every day at 03:15 |
 | Deletion of the photos on hold for more than a day, whose sender did not answer | every day at 03:20 |
 | Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
-| Events and interest counts of partner clubs, if federation is on | every hour |
+| Events and interest counts of partner clubs, if the exchange is on | every hour |
 | New load of the demo, only on a [demo site that reloads itself](#a-demo-that-reloads-itself) | every `DEMO_RESET_MINUTES` |
-| Deletion of partner events that began more than 90 days ago, if federation is on | every day at 03:30 |
+| Deletion of partner events that began more than 90 days ago | every day at 03:30 |
 
 The times follow `TIME_ZONE`. The list is in [`schedules.py`](../clubcms/apps/core/schedules.py), and every `migrate` copies it to the database. A change made by hand to these schedules lasts until the next `migrate`. After a stop of the worker, each job that missed its time runs once.
 

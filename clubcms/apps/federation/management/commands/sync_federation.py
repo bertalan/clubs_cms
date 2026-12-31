@@ -10,7 +10,7 @@ Usage:
     python manage.py sync_federation --interests
 """
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.template.defaultfilters import pluralize
 
 from apps.federation.models import FederatedClub
@@ -21,6 +21,7 @@ from apps.federation.sync.tasks import (
     sync_club_events,
     sync_interest_counts,
 )
+from apps.website.functions import FEDERATION, is_on
 
 
 class Command(BaseCommand):
@@ -83,6 +84,11 @@ class Command(BaseCommand):
                     self.style.SUCCESS(f"Cleaned up {deleted} past external events")
                 )
             return
+
+        if not is_on(FEDERATION):
+            raise CommandError(
+                "The exchange with other clubs is switched off in the site settings."
+            )
 
         # Interest sync mode
         if do_interests:

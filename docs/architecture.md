@@ -34,7 +34,7 @@ Addresses without a language prefix:
 - `admin/` is the Wagtail admin, `django-admin/` the Django admin
 - `documents/`, `i18n/` (language switch), `health/`
 - `robots.txt`, `sitemap.xml`, `manifest.json`, `sw.js`, `offline/`
-- `api/federation/`, only when `FEDERATION_ENABLED` is true
+- `api/federation/`, which answers 404 while the club has the exchange switched off
 
 Every page address starts with a language code, for example `/en/` or `/it/`. The root
 `/` redirects to a language. Under the prefix, Django tries the fixed views

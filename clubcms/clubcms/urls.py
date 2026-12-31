@@ -58,13 +58,9 @@ urlpatterns = [
     path("documents/", include(wagtaildocs_urls)),
     # Language switcher helper
     path("i18n/", include("django.conf.urls.i18n")),
+    # Answers 404 while the club has the exchange with other clubs switched off
+    path("api/federation/", include("apps.federation.urls_api")),
 ]
-
-# Federation API urls (if federation app is installed)
-if settings.FEDERATION_ENABLED:
-    urlpatterns += [
-        path("api/federation/", include("apps.federation.urls_api")),
-    ]
 
 # Build i18n URL list (order matters — Wagtail catch-all must be last)
 # Path segments wrapped in _() are translated per-language via .po files.

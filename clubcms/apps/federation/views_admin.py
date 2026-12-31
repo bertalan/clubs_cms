@@ -30,6 +30,7 @@ from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
 from apps.federation.models import FederatedClub
 from apps.federation.sync.tasks import build_events_request
+from apps.website.functions import FEDERATION, is_on
 
 TEST_TIMEOUT = 10  # seconds
 
@@ -128,6 +129,13 @@ def test_connection(request, pk):
         return HttpResponseForbidden()
     club = get_object_or_404(FederatedClub, pk=pk)
     edit_url = _edit_url(club)
+
+    if not is_on(FEDERATION, request):
+        messages.error(
+            request,
+            _("The exchange with other clubs is switched off in the site settings."),
+        )
+        return redirect(edit_url)
 
     if not club.has_outbound_credential:
         messages.error(

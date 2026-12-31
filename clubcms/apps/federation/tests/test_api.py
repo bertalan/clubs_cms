@@ -14,7 +14,7 @@ from decimal import Decimal
 
 import pytest
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from wagtail.models import Page, PageViewRestriction, Site
@@ -25,9 +25,9 @@ from apps.factories import translate
 from apps.federation.api.security import sign_request
 from apps.federation.api.views import FederationEventsAPIView, FederationInterestAPIView
 from apps.federation.models import FederatedClub
+from apps.website.models import SiteSettings
 from apps.website.models.pages import EventDetailPage, EventsPage, HomePage
 
-# Direct URL paths since FEDERATION_ENABLED may be False in test settings
 EVENTS_URL = "/api/federation/events/"
 INTEREST_URL = "/api/federation/interest/"
 
@@ -45,7 +45,6 @@ def signed_headers(key, secret, method="GET", path=EVENTS_URL, body=b"", ts=None
 
 
 @pytest.mark.django_db
-@override_settings(ROOT_URLCONF="apps.federation.tests.urls_test")
 class FederationAPIBase(TestCase):
     """Shared setup: page tree + partner club."""
 
@@ -65,11 +64,12 @@ class FederationAPIBase(TestCase):
         root.add_child(instance=home)
 
         Site.objects.all().delete()
-        Site.objects.create(
+        site = Site.objects.create(
             hostname="localhost",
             root_page=home,
             is_default_site=True,
         )
+        SiteSettings.objects.create(site=site, federation_enabled=True)
 
         events_index = EventsPage(title="Events", slug="fed-events")
         home.add_child(instance=events_index)

@@ -21,6 +21,7 @@ from apps.core.secret_field import end_of
 from apps.federation import views_admin
 from apps.federation.admin_guides import FEDERATED_CLUB_GUIDE
 from apps.federation.models import ExternalEvent, FederatedClub
+from apps.website.functions import FEDERATION, FunctionMenuMixin
 
 
 class _PartnerToolsPanel(HelpPanel):
@@ -207,9 +208,10 @@ class ExternalEventViewSet(SnippetViewSet):
     ]
 
 
-class FederationViewSetGroup(SnippetViewSetGroup):
+class FederationViewSetGroup(FunctionMenuMixin, SnippetViewSetGroup):
     """Groups federation admin panels under a single menu item."""
 
+    function = FEDERATION
     items = (FederatedClubViewSet, ExternalEventViewSet)
     menu_label = _("Federation")
     menu_icon = "globe"

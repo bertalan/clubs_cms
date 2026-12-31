@@ -1,7 +1,7 @@
 """
 Federation API URL patterns.
 
-Included at /api/federation/ when FEDERATION_ENABLED is True.
+Included at /api/federation/.
 """
 
 from django.urls import path

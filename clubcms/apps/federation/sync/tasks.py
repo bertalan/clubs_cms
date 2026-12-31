@@ -20,6 +20,7 @@ from django.utils import timezone as dj_tz
 from apps.federation.api.security import build_signed_request
 from apps.federation.models import ExternalEvent, ExternalEventInterest, FederatedClub
 from apps.federation.utils import sanitize_html, web_address
+from apps.website.functions import FEDERATION, is_on
 
 logger = logging.getLogger(__name__)
 
@@ -49,8 +50,10 @@ def sync_all_clubs():
     individually, catching per-club errors so one failure does not
     block the rest.
     """
-    clubs = FederatedClub.objects.filter(is_active=True, is_approved=True)
     results = {"success": 0, "failed": 0}
+    if not is_on(FEDERATION):
+        return results
+    clubs = FederatedClub.objects.filter(is_active=True, is_approved=True)
 
     for club in clubs:
         try:
@@ -200,6 +203,8 @@ def sync_interest_counts():
     grouped by source club, and sends a POST to each partner's
     ``/api/federation/interest/`` endpoint.
     """
+    if not is_on(FEDERATION):
+        return
     # Get all interest counts grouped by event and source club
     interests = (
         ExternalEventInterest.objects.values(
