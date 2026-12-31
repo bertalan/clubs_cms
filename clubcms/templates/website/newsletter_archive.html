@@ -40,9 +40,9 @@
                 <article class="newsletter-archive__item">
                     <div class="newsletter-archive__item-inner">
                         <div>
-                            <h3 class="newsletter-archive__item-title">
+                            <h2 class="newsletter-archive__item-title">
                                 <a href="{% routablepageurl page "detail" nl.pk %}">{{ nl.subject }}</a>
-                            </h3>
+                            </h2>
                             <p class="newsletter-archive__item-meta">
                                 {{ nl.sent_at|date:"DATE_FORMAT" }}
                                 {% if nl.category %}

@@ -20,6 +20,8 @@ from apps.core.theming.colour import contrast
 CSS = Path(settings.BASE_DIR) / "static" / "css"
 SCREEN_WIDTH = 1280
 STATES = ("hover", "focus")
+# The conditions of the stylesheets that the page meets, whatever its width.
+TRUE = ("@media (hover: hover)", "@supports (hyphenate-limit-chars: 15 5 5)")
 
 PIECE = re.compile(r""""[^"]*"|'[^']*'|[{};]|[^{};"']+""")
 # Up to two pairs of parentheses inside the fallback of a variable.
@@ -60,7 +62,7 @@ def _blocks(pieces):
 def _on_a_screen(prelude, width):
     asked = re.fullmatch(r"@media (\(m\w+-width: \d+px\)(?: and |$))+", prelude)
     if not asked:
-        return prelude == "@media (hover: hover)"
+        return prelude in TRUE
     limits = re.findall(r"(min|max)-width: (\d+)px", prelude)
     return all(
         width >= int(limit) if side == "min" else width <= int(limit)

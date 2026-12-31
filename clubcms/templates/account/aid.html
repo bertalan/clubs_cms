@@ -8,10 +8,12 @@
 {% block content %}
 {% trans "Mutual Aid Availability" as here %}
 {% include "includes/breadcrumbs.html" with subpage=here %}
+<section class="page-mutual-aid" aria-labelledby="own-aid-heading">
 <div class="container container--narrow">
-    <h1>{% trans "Mutual Aid Availability" %}</h1>
-
-    <p>{% trans "Set your availability for the mutual aid network. When enabled, other members in need can see you are available to help within your specified radius." %}</p>
+    <header class="page-mutual-aid__header">
+        <h1 class="page-mutual-aid__title" id="own-aid-heading">{% trans "Mutual Aid Availability" %}</h1>
+        <p class="page-mutual-aid__intro">{% trans "Set your availability for the mutual aid network. When enabled, other members in need can see you are available to help within your specified radius." %}</p>
+    </header>
 
     {% if form.errors or contacts.errors %}
     <div class="alert alert-error" role="alert">
@@ -65,6 +67,7 @@
         <button type="submit" class="btn btn-primary">{% trans "Save Availability" %}</button>
     </form>
 </div>
+</section>
 
 {% include "includes/_field_help_modal.html" %}
 {% endblock %}

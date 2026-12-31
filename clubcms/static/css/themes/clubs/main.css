@@ -258,7 +258,8 @@ a:hover {
   color: #fff;
 }
 
-.site-nav__links a {
+.site-nav__links a,
+.site-nav__dropdown-toggle {
   color: #fff;
   font-size: 0.8rem;
   font-weight: 600;
@@ -3010,30 +3011,8 @@ html.dark-mode {
   margin-bottom: 1.5rem;
 }
 
-/* Form row to place fields side by side (name/email) */
-.page-contact__field-row {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
-}
-
-.page-contact__field-row .page-contact__field {
-  margin-bottom: 0;
-}
-
-@media (max-width: 767px) {
-  .page-contact__field-row {
-    grid-template-columns: 1fr;
-  }
-  .page-contact__field-row .page-contact__field {
-    margin-bottom: 1.5rem;
-  }
-  .page-contact__field-row .page-contact__field:last-child {
-    margin-bottom: 0;
-  }
-}
-
-.page-contact__label {
+.page-contact__label,
+.page-newsletter__label {
   display: block;
   font-size: 0.8rem;
   font-weight: 700;
@@ -3575,12 +3554,6 @@ html.dark-mode {
 /* --------------------------------------------------------------------------
    Dropdown / User Menu / Auth — Clubs
    -------------------------------------------------------------------------- */
-.site-nav__dropdown-toggle {
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 0.8125rem;
-}
 .site-nav__dropdown-menu {
   background: var(--clubs-surface-dark, #1a1a1a);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -3645,9 +3618,6 @@ html.dark-mode {
   font-size: 0.8125rem;
   letter-spacing: 0.05em;
 }
-.site-nav__user-toggle {
-  color: rgba(255, 255, 255, 0.8);
-}
 .site-nav__search-toggle {
   color: #fff;
 }
@@ -3704,6 +3674,7 @@ html.dark-mode {
 .field-help-btn:focus-visible {
   background: var(--color-secondary, #E53E3E);
   border-color: var(--color-secondary, #E53E3E);
+  color: var(--color-on-secondary);
 }
 .field-help-modal__close {
   border-radius: 0;

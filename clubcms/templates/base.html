@@ -64,7 +64,8 @@
             {% endfor %}
         </div>
         {% endif %}
-        {% block content %}{% endblock %}
+        {# The pages of allauth draw their card around "content" #}
+        {% block page %}{% block content %}{% endblock %}{% endblock page %}
     </main>
 
     {# PWA install banner — universal, platform-adaptive #}

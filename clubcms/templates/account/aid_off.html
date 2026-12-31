@@ -8,10 +8,12 @@
 {% block content %}
 {% trans "Mutual Aid Availability" as here %}
 {% include "includes/breadcrumbs.html" with subpage=here %}
-<div class="container container--narrow">
-    <h1>{% trans "Mutual Aid Availability" %}</h1>
-
-    <p>{% trans "Roadside assistance is switched off on this site, so nobody can ask you for help. The site still keeps the details that you saved. If you do not want that, delete them." %}</p>
+<section class="page-mutual-aid" aria-labelledby="own-aid-heading">
+<div class="container container--narrow flow">
+    <header class="page-mutual-aid__header">
+        <h1 class="page-mutual-aid__title" id="own-aid-heading">{% trans "Mutual Aid Availability" %}</h1>
+        <p class="page-mutual-aid__intro">{% trans "Roadside assistance is switched off on this site, so nobody can ask you for help. The site still keeps the details that you saved. If you do not want that, delete them." %}</p>
+    </header>
 
     <dl class="request-detail-info">
         <div class="request-detail-info__row">
@@ -59,4 +61,5 @@
         <button type="submit" class="btn btn-primary">{% trans "Delete these details" %}</button>
     </form>
 </div>
+</section>
 {% endblock %}

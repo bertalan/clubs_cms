@@ -179,7 +179,8 @@ a:hover {
   color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
 }
 
-.site-nav__links a {
+.site-nav__links a,
+.site-nav__dropdown-toggle {
   color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
   font-size: 0.9rem;
   font-weight: 600;
@@ -187,6 +188,7 @@ a:hover {
 }
 
 .site-nav__links a:hover,
+.site-nav__dropdown-toggle:hover,
 .site-nav__links a.active {
   color: var(--color-accent-on-primary);
 }
@@ -2292,15 +2294,11 @@ a:hover {
    Dropdown / User Menu / Auth — Terra
    -------------------------------------------------------------------------- */
 /* Navbar dropdown/user elements - ensure visible on dark bg */
-.site-nav__dropdown-toggle,
-.site-nav__user-toggle,
 .site-nav__login,
 .site-nav__search-toggle {
   color: var(--club-on-primary, rgba(255, 255, 255, 0.85));
   font-weight: 500;
 }
-.site-nav__dropdown-toggle:hover,
-.site-nav__user-toggle:hover,
 .site-nav__login:hover {
   color: var(--color-accent-on-primary);
 }

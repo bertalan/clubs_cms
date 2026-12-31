@@ -132,9 +132,9 @@ def test_the_header_has_the_title_of_the_page(staff):
 def test_a_card_says_if_the_theme_is_light_or_dark(staff):
     html = page_of(staff)
 
-    assert "Light" in card(html, "velocity") and "Dark" not in card(html, "velocity")
     assert "Dark" in card(html, "clubs") and "Light" not in card(html, "clubs")
     assert "Light, Dark" in card(html, "zen")
+    assert "Light, Dark" in card(html, "velocity")
 
 
 def test_a_card_says_the_state_and_offers_what_can_be_done(staff):

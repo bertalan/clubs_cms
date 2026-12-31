@@ -26,12 +26,7 @@
                 <p role="status" tabindex="-1" autofocus>{% trans "One more step: check your address below, then press Subscribe." %}</p>
                 {% endif %}
 
-                {% if form.errors %}
-                <div class="page-newsletter__form-errors" role="alert" aria-live="assertive">
-                    <p>{% trans "Please correct the errors below:" %}</p>
-                    {{ form.non_field_errors }}
-                </div>
-                {% endif %}
+                {% include "includes/form_errors.html" %}
 
                 <div class="page-newsletter__field">
                     <label for="id_email" class="page-newsletter__label">{% trans "Email address" %} <span aria-hidden="true">*</span></label>

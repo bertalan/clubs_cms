@@ -68,3 +68,25 @@ def test_a_narrow_page_does_not_make_the_header_narrow(slug):
 
     assert page.property(header, "max-width") == "1200px"
     assert page.property(section, "max-width") == "640px"
+
+
+MENU = """
+<html><body><header><nav class="site-nav"><div class="container"><div class="site-nav__links">
+  <a href="#">News</a>
+  <div class="site-nav__dropdown"><button class="site-nav__dropdown-toggle">About</button></div>
+  <div class="site-nav__user"><div class="site-nav__dropdown">
+    <button class="site-nav__dropdown-toggle site-nav__user-toggle">Mario</button>
+  </div></div>
+</div></div></nav></header><main></main></body></html>
+"""
+TYPE = ("font-family", "font-size", "font-weight", "letter-spacing", "text-transform")
+
+
+@every_theme
+def test_a_menu_entry_looks_the_same_as_a_link_or_as_a_button(slug):
+    page = Page(slug, "light", MENU)
+    link = page.soup.select_one("a")
+
+    for button in page.soup.select("button"):
+        for name in TYPE:
+            assert page.property(button, name) == page.property(link, name), name
