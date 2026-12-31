@@ -17,6 +17,10 @@ problem=""
 for attempt in {1..60}; do
     if message=$(python -m clubcms.database_check 2>&1); then
         break
+    elif [ $? = 2 ]; then
+        echo "$message"
+        echo "ERROR: a setting is wrong, so the start stops here. The reason is above." >&2
+        exit 1
     fi
     # Once, and not at every attempt.
     if [ "$message" != "$problem" ]; then

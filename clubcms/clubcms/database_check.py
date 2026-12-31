@@ -3,11 +3,13 @@ Does the database answer? entrypoint.sh asks until it does.
 
     python -m clubcms.database_check
 
-Prints nothing and exits with 0 when it does, or one line with the reason and 1.
+Prints nothing and exits with 0 when it does. Else it prints one line with the reason, and
+exits with 1 when another try may go better, or with 2 when a setting is wrong.
 """
 
 import os
 import sys
+import traceback
 
 import psycopg
 from django.core.exceptions import ImproperlyConfigured
@@ -29,21 +31,31 @@ REASONS = (
 
 
 def find_problem(url):
-    """Why the site cannot connect to the database at ``url``, or an empty string."""
+    """
+    Why the site cannot connect to the database at ``url``, or an empty string.
+
+    Raises ImproperlyConfigured when a setting is wrong: to wait does not help.
+    """
     if not url:
-        return "DATABASE_URL is empty"
+        raise ImproperlyConfigured("DATABASE_URL is empty")
     try:
-        # The settings read DATABASE_URL as soon as they are imported.
+        # The settings read all the variables as soon as they are imported.
         from clubcms.settings.base import database_from_url
 
         # The same reading as the site, not the one of the driver.
         database = database_from_url(url)
-    except ImproperlyConfigured as error:
-        return str(error)  # written in the settings, without the address
+    except ImproperlyConfigured:
+        raise  # written in the settings, without the address
+    except Exception as error:
+        # Not its words, which quote the value. The line of the code names the variable.
+        steps = traceback.extract_tb(error.__traceback__)
+        lines = [step.line for step in steps if "settings" in step.filename]
+        where = f" in the line: {lines[-1]}" if lines else ""
+        raise ImproperlyConfigured(f"{type(error).__name__}{where}") from None
 
     port = database["PORT"]
     if not (port.isdecimal() and 0 < int(port) < 65536):
-        return "the port in DATABASE_URL is not a number from 1 to 65535"
+        raise ImproperlyConfigured("the port in DATABASE_URL is not a number from 1 to 65535")
     try:
         psycopg.connect(
             host=database["HOST"],
@@ -62,6 +74,10 @@ def find_problem(url):
 
 
 if __name__ == "__main__":
-    problem = find_problem(os.environ.get("DATABASE_URL"))
+    try:
+        problem = find_problem(os.environ.get("DATABASE_URL"))
+    except ImproperlyConfigured as error:
+        print(f"  Wrong setting: {error}", file=sys.stderr)
+        sys.exit(2)
     if problem:
         sys.exit(f"  Not yet: {problem}")

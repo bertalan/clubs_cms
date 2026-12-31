@@ -294,6 +294,16 @@ def test_the_wait_for_the_database_says_why_and_has_an_end(tmp_path):
     assert "migrate" not in (tmp_path / "calls").read_text()
 
 
+def test_a_wrong_setting_stops_the_start_at_once(tmp_path):
+    result = _run_entrypoint(tmp_path, database="echo wrong minutes >&2; exit 2")
+
+    assert result.returncode != 0
+    assert "wrong minutes" in result.stdout
+    assert "ERROR: a setting is wrong" in result.stderr
+    assert "the database does not answer" not in result.stderr
+    assert (tmp_path / "calls").read_text() == "-m clubcms.database_check\n"
+
+
 def test_the_wait_for_the_database_goes_on_when_it_answers(tmp_path):
     late = f'if mkdir "{tmp_path}/tried" 2>/dev/null; then echo starting up; exit 1; fi'
     result = _run_entrypoint(tmp_path, database=late)
