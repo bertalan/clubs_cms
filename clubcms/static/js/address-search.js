@@ -12,19 +12,51 @@ window.addressSearch = (function () {
 
   var source = document.getElementById('address-search').dataset;
 
+  // The search or the position that somebody waits for: only the last one. It no longer
+  // counts when they type, choose or move something, or its answer would overwrite that.
+  var current = null;
+  // One request at a time: the site refuses a second one in the meantime.
+  var queue = Promise.resolve();
+
+  function start(status, message) {
+    forget();
+    current = { status: status };
+    status.textContent = message;
+    return current;
+  }
+
+  /** What the page waits for no longer counts. */
+  function forget() {
+    if (current) current.status.textContent = '';
+    current = null;
+  }
+
+  /** Writes the message of the answer, then calls `onPlaces`: only if it still counts. */
+  function ask(status, fields, onPlaces) {
+    var mine = start(status, source.msgSearching);
+    mine.text = fields.q;
+    queue = queue.then(function () { return mine === current ? send(fields) : null; });
+    queue.then(function (answer) {
+      if (mine !== current) return;
+      current = null;
+      status.textContent = answer.message;
+      onPlaces(answer.places);
+    });
+  }
+
   /** {places, message}. The message is in the language of the page. */
-  function ask(fields) {
+  function send(fields) {
     var body = new URLSearchParams(fields);
     body.set('language', document.documentElement.lang);
     body.set('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
-    return fetch(source.url, { method: 'POST', body: body })
+    return fetch(source.url, { method: 'POST', body: body, signal: AbortSignal.timeout(15000) })
       .then(function (response) { return response.json(); })
       .catch(function () { return { places: [], message: source.msgFailed }; });
   }
 
-  /** The name of a position: a town, if the service knows it. */
-  function nameOf(lat, lng) {
-    return ask({ lat: lat, lng: lng }).then(function (answer) { return answer.places[0]; });
+  /** Calls `onPlace` with the place at a position, or with nothing: it may have no name. */
+  function nameOf(lat, lng, status, onPlace) {
+    ask(status, { lat: lat, lng: lng }, function (places) { onPlace(places[0]); });
   }
 
   /**
@@ -35,11 +67,11 @@ window.addressSearch = (function () {
     var input = options.input;
     var list = options.list;
     var status = options.status;
-    var waitingFor = null;
 
     function close() { list.hidden = true; }
 
     function choose(place) {
+      forget();
       close();
       input.value = place.label;
       options.onChoose(place);
@@ -64,7 +96,7 @@ window.addressSearch = (function () {
     }
 
     input.addEventListener('input', function () {
-      waitingFor = null; // an answer that arrives now is for another text
+      forget();
       status.textContent = '';
       close();
     });
@@ -81,41 +113,40 @@ window.addressSearch = (function () {
 
     return function search() {
       var text = input.value.trim();
-      if (text === waitingFor) return;
-      waitingFor = text;
+      if (current && current.text === text) return;
       close();
-      status.textContent = source.msgSearching;
-      ask({ q: text }).then(function (answer) {
-        if (text !== waitingFor) return;
-        waitingFor = null;
-        status.textContent = answer.message;
-        if (answer.places.length === 1) {
-          choose(answer.places[0]);
+      ask(status, { q: text }, function (places) {
+        if (places.length === 1) {
+          choose(places[0]);
           return;
         }
         list.replaceChildren();
-        answer.places.forEach(show);
-        list.hidden = !answer.places.length;
+        places.forEach(show);
+        list.hidden = !places.length;
       });
     };
   }
 
   /** Calls `onFound(lat, lng)`, or writes in `status` why there is no position. */
   function locate(button, status, onFound) {
+    var mine = start(status, source.msgDetecting);
     if (!navigator.geolocation) {
       status.textContent = source.msgUnsupported;
+      current = null;
       return;
     }
-    status.textContent = source.msgDetecting;
     button.disabled = true;
     navigator.geolocation.getCurrentPosition(
       function (position) {
         button.disabled = false;
-        status.textContent = '';
+        if (mine !== current) return;
+        forget();
         onFound(position.coords.latitude, position.coords.longitude);
       },
       function (error) {
         button.disabled = false;
+        if (mine !== current) return;
+        current = null;
         status.textContent = error.code === error.PERMISSION_DENIED
           ? source.msgDenied
           : source.msgUndetected;
@@ -124,5 +155,5 @@ window.addressSearch = (function () {
     );
   }
 
-  return { create: create, locate: locate, nameOf: nameOf };
+  return { create: create, forget: forget, locate: locate, nameOf: nameOf };
 })();

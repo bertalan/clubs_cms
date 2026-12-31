@@ -179,8 +179,14 @@
       }
     }
 
+    // What somebody writes by hand wins over an answer that is still to come
+    [cityInput, coordsInput].forEach(function (input) {
+      if (input) input.addEventListener('input', addressSearch.forget);
+    });
+
     // ── Core: set position ─────────────────────────────────────────
     function setPosition(lat, lng, panMap) {
+      addressSearch.forget();
       lat = Math.round(lat * 1000000) / 1000000;
       lng = Math.round(lng * 1000000) / 1000000;
 
@@ -219,7 +225,7 @@
 
     // ── Name of a position ─────────────────────────────────────────
     function nameThePosition(lat, lng) {
-      addressSearch.nameOf(lat, lng).then(function (place) {
+      addressSearch.nameOf(lat, lng, statusEl, function (place) {
         if (!place || !place.city) return;
         if (cityInput) cityInput.value = place.city;
         searchInput.value = place.label;

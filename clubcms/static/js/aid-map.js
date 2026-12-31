@@ -159,7 +159,10 @@
 
   form.addEventListener('submit', function (e) {
     var isNewPlace = !latInput.value || !lngInput.value;
-    if (!isNewPlace || !locationInput.value.trim()) return;
+    if (!isNewPlace || !locationInput.value.trim()) {
+      addressSearch.forget(); // the form goes as it is
+      return;
+    }
     e.preventDefault();
     search();
   });
@@ -176,7 +179,7 @@
 
   locateBtn.addEventListener('click', function () {
     addressSearch.locate(locateBtn, statusEl, function (lat, lng) {
-      addressSearch.nameOf(lat, lng).then(function (place) {
+      addressSearch.nameOf(lat, lng, statusEl, function (place) {
         locationInput.value = place ? place.city || place.label : '';
         goTo(lat.toFixed(6), lng.toFixed(6));
       });
