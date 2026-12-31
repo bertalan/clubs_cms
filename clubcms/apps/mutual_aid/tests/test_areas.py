@@ -1,12 +1,12 @@
 """A low number of members never leaves the site, whatever is asked and whenever."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from django.utils import timezone
 
 from apps.factories import ClubUserFactory
-from apps.mutual_aid.areas import describe, helpers_by_area, public_areas
+from apps.mutual_aid.areas import describe, public_areas
 
 pytestmark = pytest.mark.django_db
 
@@ -16,6 +16,7 @@ LECCO = "45.8566,9.3977"
 
 
 def add_helpers(number, city="Bergamo", position=BERGAMO, **fields):
+    fields = {"membership_expiry": timezone.localdate() + timedelta(days=30)} | fields
     return [
         ClubUserFactory(
             aid_available=True, aid_location_city=city, aid_coordinates=position, **fields
@@ -37,7 +38,17 @@ def move_to_tomorrow(monkeypatch):
 def test_the_number_is_there_only_from_three_up(number, shown):
     add_helpers(number)
 
-    assert public_areas() == [{"area": "Bergamo", "members": shown}]
+    assert public_areas() == [{"area": "Bergamo" if shown else "", "members": shown}]
+
+
+@pytest.mark.parametrize("text", ["Lecco", "Casa di Mario Rossi"])
+def test_a_name_is_there_only_when_three_members_wrote_it(text):
+    """The members are enough, but the word of one of them would be public."""
+    add_helpers(2, "Seriate", SERIATE)
+    add_helpers(2)
+    add_helpers(1, text)
+
+    assert public_areas() == [{"area": "", "members": 5}]
 
 
 def test_without_helpers_there_is_no_area():
@@ -56,13 +67,13 @@ def test_one_and_two_members_give_the_same_answer(move_to_tomorrow):
 
 
 def test_the_towns_near_each_other_are_one_area():
-    add_helpers(2)
+    add_helpers(3)
     add_helpers(1, "Seriate", SERIATE)
     add_helpers(1, "Lecco", LECCO)
 
     assert public_areas() == [
-        {"area": "Bergamo", "members": 3},
-        {"area": "Lecco", "members": None},
+        {"area": "Bergamo", "members": 4},
+        {"area": "", "members": None},
     ]
 
 
@@ -84,22 +95,23 @@ def test_the_answer_changes_once_a_day(move_to_tomorrow):
 
     assert public_areas() == before
     move_to_tomorrow()
-    assert public_areas() == [{"area": "Bergamo", "members": None}]
+    assert public_areas() == [{"area": "", "members": None}]
 
 
 def test_the_first_helper_does_not_wait_for_tomorrow():
     assert public_areas() == []
     add_helpers(1)
 
-    assert public_areas() == [{"area": "Bergamo", "members": None}]
+    assert public_areas() == [{"area": "", "members": None}]
 
 
 def test_the_order_does_not_tell_which_area_is_small():
-    add_helpers(1, "Lecco", LECCO)
-    add_helpers(3, "Pisa", "43.7228,10.4017")
-    add_helpers(2)
+    add_helpers(1, "Pavia", "45.1847,9.1582")
+    add_helpers(3, "Lecco", LECCO)
+    add_helpers(5, "Pisa", "43.7228,10.4017")
+    add_helpers(4)
 
-    assert [area["area"] for area in public_areas()] == ["Bergamo", "Lecco", "Pisa"]
+    assert [area["area"] for area in public_areas()] == ["Bergamo", "Lecco", "Pisa", ""]
 
 
 def test_a_town_without_a_position_joins_the_members_who_have_one():
@@ -109,12 +121,21 @@ def test_a_town_without_a_position_joins_the_members_who_have_one():
     assert public_areas() == [{"area": "Bergamo", "members": 3}]
 
 
-def test_a_village_without_a_position_has_no_name_until_three_members_write_it():
+def test_a_village_without_a_position_has_no_name_until_three_members_write_it(move_to_tomorrow):
     add_helpers(2, "Carenno", "")
     assert public_areas() == [{"area": "", "members": None}]
     add_helpers(1, "Carenno", "")
+    move_to_tomorrow()
 
-    assert list(helpers_by_area()) == ["Carenno"]
+    assert public_areas() == [{"area": "Carenno", "members": 3}]
+
+
+def test_the_public_list_has_only_names_and_numbers():
+    add_helpers(3)
+    add_helpers(1, "Lecco", LECCO)
+
+    assert [set(area) for area in public_areas()] == [{"area", "members"}] * 2
+    assert "Lecco" not in str(public_areas())
 
 
 @pytest.mark.parametrize("text", ["Via Roma 12", "+39 0341 000000", "ada@example.com"])
@@ -129,7 +150,25 @@ def test_who_cannot_receive_a_request_is_not_counted(fields):
     add_helpers(2)
     add_helpers(1, **fields)
 
-    assert public_areas() == [{"area": "Bergamo", "members": None}]
+    assert public_areas() == [{"area": "", "members": None}]
+
+
+@pytest.mark.parametrize("fields", [
+    {"membership_expiry": None},
+    {"membership_expiry": date(2020, 1, 1)},
+    {"card_status": "suspended"},
+])  # fmt: skip
+def test_only_a_valid_member_is_a_helper(fields):
+    """Everybody can open an account, and could then read who asks for help."""
+    add_helpers(3, **fields)
+
+    assert public_areas() == []
+
+
+def test_the_staff_can_help_without_a_membership():
+    add_helpers(3, membership_expiry=None, is_staff=True)
+
+    assert public_areas() == [{"area": "Bergamo", "members": 3}]
 
 
 def test_the_sentences():

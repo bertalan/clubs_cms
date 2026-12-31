@@ -42,14 +42,24 @@ a phone number or an email address.
 
 - Every member who offers help in that area gets an email of their own, with everything the
   person wrote. The member decides whether to answer. Who replies shows their own address:
-  the email says so.
-- The page never shows who can help, and the email never goes back to the visitor. If no
-  email leaves, the visitor reads it on the page.
-- The request leaves at once and not through the notification queue. A member who turned off
-  "Mutual aid requests" in the notifications does not receive it, and does not count as
-  available.
+  the email says so. The headers of the email ask the mail programs not to send a holiday
+  reply, which would show the address of the member.
+- Only members with a valid membership, and staff, get the email and count as available. An
+  account alone is not enough, because everybody can open one.
+- The page never shows who can help, and the email never goes back to the visitor.
+- The page says that the request was received, and the worker sends the emails. If the page
+  sent them, the time of its answer would tell how many members are in the area. The queue
+  keeps only the number of the request.
+- The staff see in the list of the requests how the emails went: Pending, Sent, Sent only to
+  some members, or Failed. After Failed nobody tries again: the staff call who asked. Pending
+  for more than a few minutes means that the worker is not running.
+- The request does not pass through the notifications. A member who turned off "Mutual aid
+  requests" there does not receive it, and does not count as available.
 - The spam checks are the ones of the contact page, and so is the limit of five requests an
   hour for each address.
+- An area receives at most ten requests an hour from everybody together, so that nobody can
+  fill the mailbox of a member. The numbers are in `RATE_LIMITS`, in
+  `apps/website/services_contact.py`.
 - The staff find the requests in the admin, under Mutual Aid. A daily job deletes every help
   request after 90 days, also the ones between members.
 
@@ -68,16 +78,17 @@ member who is alone in an area can be recognised:
 - The number is there from 3 members up. Below, the answer says only that some member is
   available, the same for one and for two.
 - An area is a square of a fixed grid, half a degree on each side: about 55 by 39 km in
-  Italy. Its name is the town that most of its members wrote. Who asks cannot choose the
-  place or the size.
-- Members without a position join the area of the others in the same town. If nobody there
-  has a position, the town gets a name only from 3 members up. The others are in "other
-  areas".
+  Italy. Who asks cannot choose the place or the size.
+- Its name is the town that most of its members wrote, if at least 3 wrote it. A member
+  writes the town by hand, and the word of one person must not leave the site. All the
+  members of the areas without a name are together in "other areas".
+- Members without a position join the area of the others in the same town.
 - The list changes once a day, so two answers of the same day do not show that one member
-  came or left. The request itself goes to who is available at that moment.
+  came or left. The request itself goes to who is available at that moment in the places that
+  had that name in the morning.
 
-One limit stays: when an area goes from a number to "some members" between one day and the
-next, the partner knows that it has fewer than 3.
+One limit stays: when an area leaves the list between one day and the next, the partner
+knows that fewer than 3 members of that town are left.
 
 With "Show where partner clubs can help" on, the page and the open form show one sentence for
 each area of the partners, for example "3 members available in the Bergamo area", and a
@@ -89,7 +100,7 @@ button that opens the site of their club.
   receives only what the helper shares.
 - A new contact detail needs its own choice, off by default.
 - What visitors and partners read about helpers comes from `public_areas()`. Do not show or
-  log the numbers of `helpers_by_area()`.
+  log what `helpers_in()` returns, not even the number.
 
 Not complete: helpers cannot edit these choices by themselves yet, so an administrator does
 it in the Django admin.

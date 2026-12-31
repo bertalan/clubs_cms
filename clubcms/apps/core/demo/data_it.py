@@ -1464,7 +1464,7 @@ DATA = {
             "membership_date": "2021-03-01", "membership_expiry": "+210",
             "bio": "Infermiera e motociclista. Certificata primo soccorso, porto sempre il kit emergenza in moto.",
             "aid_available": True, "aid_radius_km": 50,
-            "aid_location_city": "Seriate", "aid_coordinates": "45.6847,9.7267",
+            "aid_location_city": "Bergamo", "aid_coordinates": "45.6847,9.7267",
             "aid_notes": "Competenze primo soccorso. Disponibile anche in settimana dopo le 18.",
             "show_in_directory": True, "public_profile": True, "newsletter": True,
             "image_key": "member_giulia",
@@ -1562,7 +1562,7 @@ DATA = {
 
     "partner_aid_areas": [
         {"club_short_code": "MANDELLO", "area": "Lecco", "members": 4},
-        {"club_short_code": "MANDELLO", "area": "Sondrio", "members": None},
+        {"club_short_code": "MANDELLO", "area": "", "members": None},
         {"club_short_code": "PISA", "area": "Pisa", "members": 3},
     ],
 

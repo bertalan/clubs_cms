@@ -5,8 +5,10 @@ import time
 from datetime import timedelta
 
 import pytest
+from django.core import mail
 from django.core.mail import EmailMessage
 from django.test import Client
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.module_loading import import_string
 from django_q.models import OrmQ
@@ -14,15 +16,18 @@ from wagtail.models import Page
 from wagtail.users.models import UserProfile
 
 from apps.core.schedules import JOBS
-from apps.factories import FederatedClubFactory, PrivacyPageFactory
+from apps.factories import ClubUserFactory, FederatedClubFactory, PrivacyPageFactory
+from apps.members.models import MembersAreaPage
+from apps.mutual_aid.forms import OpenAidRequestForm
 from apps.mutual_aid.models import AidRequest, MutualAidPage
-from apps.mutual_aid.tests.test_areas import LECCO, add_helpers
+from apps.mutual_aid.tests.test_areas import LECCO, SERIATE, add_helpers
 from apps.notifications.models import NotificationQueue
 
 pytestmark = pytest.mark.django_db
 
 VISITOR = "luca@example.org"
 LIMIT = 5
+AREA_LIMIT = 10
 
 
 @pytest.fixture
@@ -39,7 +44,8 @@ def url(aid_page):
 
 def request_data(**changes):
     return {
-        "area": "Bergamo",
+        # One or two members have no area with a name.
+        "area": OpenAidRequestForm.OTHER,
         "requester_name": "Luca Bianchi",
         "requester_phone": "+39 333 000009",
         "requester_email": VISITOR,
@@ -54,6 +60,14 @@ def request_data(**changes):
 
 def html_of(response):
     return response.content.decode()
+
+
+def worker_emails():
+    """Do what the form left in the queue, and return all the emails."""
+    for job in OrmQ.objects.all():
+        import_string(job.task["func"])(*job.task["args"], **job.task["kwargs"])
+        job.delete()
+    return mail.outbox
 
 
 def secrets_of(helper):
@@ -72,18 +86,26 @@ def helper():
     return helper
 
 
-def test_a_visitor_without_an_account_reaches_who_can_help(client, url, helper, mailoutbox):
+def test_a_visitor_without_an_account_reaches_who_can_help(client, url, helper):
     assert client.get(url).status_code == 200
 
     page = client.post(url, request_data(), follow=True)
 
-    assert "Your request was sent" in html_of(page)
-    [mail] = mailoutbox
+    assert "We received your request" in html_of(page)
+    [mail] = worker_emails()
     assert mail.to == [helper.email]
     assert mail.reply_to == [VISITOR]
     for value in ("Luca Bianchi", "+39 333 000009", VISITOR, "Statale 42, km 12", "a hole"):
         assert value in mail.body
     assert "You decide whether to answer" in mail.body
+
+
+def test_an_account_without_a_membership_receives_nothing(client, url, helper):
+    add_helpers(1, membership_expiry=None)
+
+    client.post(url, request_data())
+
+    assert [mail.to for mail in worker_emails()] == [[helper.email]]
 
 
 def test_nothing_of_the_helper_is_shown_to_who_asks(client, url, helper):
@@ -100,19 +122,19 @@ def test_nothing_of_the_helper_is_shown_to_who_asks(client, url, helper):
         assert "helper/" not in html_of(page)
 
 
-def test_no_helper_sees_another_one(client, url, helper, mailoutbox):
+def test_no_helper_sees_another_one(client, url, helper):
     others = add_helpers(2)
 
-    client.post(url, request_data())
+    client.post(url, request_data(area="Bergamo"))
 
-    assert sorted(mail.to[0] for mail in mailoutbox) == sorted(
+    assert sorted(mail.to[0] for mail in worker_emails()) == sorted(
         person.email for person in (helper, *others)
     )
-    for mail in mailoutbox:
-        text = mail.message().as_string()
-        assert len(mail.recipients()) == 1
+    for email in worker_emails():
+        text = email.message().as_string()
+        assert len(email.recipients()) == 1
         for person in (helper, *others):
-            assert (person.email in text) == (mail.to == [person.email])
+            assert (person.email in text) == (email.to == [person.email])
         assert "AdaRider" not in text
 
 
@@ -123,58 +145,64 @@ def test_the_page_gives_no_number(client, url):
     html = html_of(client.get(url))
 
     assert re.findall(r'<option value="([^"]*)"', html.split('name="location"')[0]) == [
-        "", "Bergamo", "Lecco",
+        "", "Bergamo", "-",
     ]  # fmt: skip
     assert "members available" not in html
 
 
-def test_only_the_chosen_area_receives_the_request(client, url, helper, mailoutbox):
-    [far] = add_helpers(1, "Lecco", LECCO)
+def test_only_the_chosen_area_receives_the_request(client, url, helper):
+    far = add_helpers(3, "Lecco", LECCO)
 
     client.post(url, request_data(area="Lecco"))
 
-    assert [mail.to for mail in mailoutbox] == [[far.email]]
+    assert [mail.to for mail in worker_emails()] == [[person.email] for person in far]
     saved = AidRequest.objects.get()
     assert (saved.area, saved.helper, saved.requester_user) == ("Lecco", None, None)
 
 
-def test_who_cannot_be_placed_is_in_the_other_areas(client, url, mailoutbox):
+def test_who_cannot_be_placed_is_in_the_other_areas(client, url):
     [lonely] = add_helpers(1, "Carenno", "")
 
     assert "Carenno" not in html_of(client.get(url))
-    client.post(url, request_data(area="-"))
+    client.post(url, request_data())
 
-    assert [mail.to for mail in mailoutbox] == [[lonely.email]]
+    assert [mail.to for mail in worker_emails()] == [[lonely.email]]
 
 
-def test_the_email_is_in_the_language_of_the_helper(
-    client, url, helper, mailoutbox, add_translations
-):
+def test_the_email_is_in_the_language_of_the_helper(client, url, helper, add_translations):
     add_translations("it", {"Request for help on the road: {issue}": "Aiuto: {issue}"})
     UserProfile.objects.create(user=helper, preferred_language="it")
 
     client.post(url, request_data())
 
-    assert mailoutbox[0].subject.startswith("Aiuto: ")
+    assert worker_emails()[0].subject.startswith("Aiuto: ")
 
 
 @pytest.mark.parametrize("field", ["requester_name", "requester_phone", "location"])
-def test_the_text_of_the_visitor_adds_no_header(client, url, helper, mailoutbox, field):
+def test_the_text_of_the_visitor_adds_no_header(client, url, helper, field):
     client.post(url, request_data(**{field: "Luca\r\nBcc: other@example.net"}))
 
-    [mail] = mailoutbox
+    [mail] = worker_emails()
     assert mail.recipients() == [helper.email]
     assert "Luca" not in mail.subject
     assert set(mail.message().keys()) == {
         "Content-Type", "Content-Transfer-Encoding", "MIME-Version", "Subject", "From",
-        "To", "Reply-To", "Date", "Message-ID",
+        "To", "Reply-To", "Date", "Message-ID", "Auto-Submitted", "X-Auto-Response-Suppress",
     }  # fmt: skip
 
 
-def test_without_an_email_there_is_no_address_for_the_reply(client, url, helper, mailoutbox):
+def test_a_holiday_reply_does_not_show_the_helper(client, url, helper):
+    client.post(url, request_data())
+
+    message = worker_emails()[0].message()
+    assert message["Auto-Submitted"] == "auto-generated"
+    assert message["X-Auto-Response-Suppress"] == "All"
+
+
+def test_without_an_email_there_is_no_address_for_the_reply(client, url, helper):
     client.post(url, request_data(requester_email=""))
 
-    [mail] = mailoutbox
+    [mail] = worker_emails()
     assert "Reply-To" not in mail.message()
     assert "+39 333 000009" in mail.body
 
@@ -190,7 +218,7 @@ def test_without_an_email_there_is_no_address_for_the_reply(client, url, helper,
         ({"description": "x" * 5001}, "description"),
     ],
 )
-def test_a_mistake_is_tied_to_its_field(client, url, mailoutbox, changes, field):
+def test_a_mistake_is_tied_to_its_field(client, url, changes, field):
     add_helpers(1)
     add_helpers(1, "Lecco", LECCO)
 
@@ -203,18 +231,18 @@ def test_a_mistake_is_tied_to_its_field(client, url, mailoutbox, changes, field)
         assert f'id="{name}"' in html
     assert f"id_{field}_error" in described
     assert f'<label for="id_{field}"' in html
-    assert not mailoutbox and not AidRequest.objects.exists()
+    assert not worker_emails() and not AidRequest.objects.exists()
 
 
 @pytest.mark.parametrize(
     "changes, status", [({"website": "https://spam.example"}, 302), ({"form_ts": ""}, 200)]
 )
-def test_a_bot_sends_nothing(client, url, helper, mailoutbox, changes, status):
+def test_a_bot_sends_nothing(client, url, helper, changes, status):
     assert client.post(url, request_data(**changes)).status_code == status
-    assert not mailoutbox and not AidRequest.objects.exists()
+    assert not worker_emails() and not AidRequest.objects.exists()
 
 
-def test_the_limit_for_each_hour(client, url, helper, mailoutbox):
+def test_the_limit_for_each_hour(client, url, helper):
     for _ in range(LIMIT):
         client.post(url, request_data())
 
@@ -222,14 +250,30 @@ def test_the_limit_for_each_hour(client, url, helper, mailoutbox):
 
     assert "You have sent too many messages." in html_of(answer)
     assert "The rear tire has a hole." in html_of(answer)
-    assert len(mailoutbox) == AidRequest.objects.count() == LIMIT
+    assert len(worker_emails()) == AidRequest.objects.count() == LIMIT
+
+
+def test_the_members_of_an_area_do_not_receive_everything(client, url, helper):
+    """Many visitors, or one with many addresses, must not fill the mailbox of a member."""
+    add_helpers(3, "Lecco", LECCO)
+    for number in range(AREA_LIMIT):
+        client.post(url, request_data(), REMOTE_ADDR=f"203.0.113.{number}")
+
+    answer = client.post(url, request_data(), REMOTE_ADDR="203.0.113.200")
+
+    assert "The members of this area have received many requests" in html_of(answer)
+    assert "The rear tire has a hole." in html_of(answer)
+    assert len(worker_emails()) == AidRequest.objects.count() == AREA_LIMIT
+
+    client.post(url, request_data(area="Lecco"), REMOTE_ADDR="203.0.113.201")
+    assert len(worker_emails()) == AREA_LIMIT + 3
 
 
 def test_the_form_asks_for_the_csrf_token(url, helper):
     assert Client(enforce_csrf_checks=True).post(url, request_data()).status_code == 403
 
 
-def test_nobody_is_left_in_the_area_since_this_morning(client, url, helper, mailoutbox):
+def test_nobody_is_left_in_the_area_since_this_morning(client, url, helper):
     client.get(url)
     helper.aid_available = False
     helper.save()
@@ -238,21 +282,60 @@ def test_nobody_is_left_in_the_area_since_this_morning(client, url, helper, mail
 
     assert "Nobody can help in this area any more." in html
     assert "The rear tire has a hole." in html
-    assert not mailoutbox and not AidRequest.objects.exists()
+    assert not worker_emails() and not AidRequest.objects.exists()
 
 
-def test_the_visitor_knows_when_no_email_left(client, url, helper, monkeypatch, caplog):
+def test_an_area_keeps_its_name_all_day(client, url):
+    """The visitor chooses in the list of this morning, whatever the members write since."""
+    first = add_helpers(3)
+    client.get(url)
+    new = add_helpers(4, "Seriate", SERIATE) + add_helpers(1, "Bergamo", "")
+    first[0].delete()
+
+    client.post(url, request_data(area="Bergamo"))
+
+    assert [mail.to for mail in worker_emails()] == [[person.email] for person in first[1:] + new]
+
+
+def test_a_member_who_moves_to_a_new_place_can_still_be_reached(client, url):
+    [helper, *others] = add_helpers(3, "Carenno", "")
+    client.get(url)
+    helper.aid_coordinates = LECCO
+    helper.save()
+    for other in others:
+        other.delete()
+
+    client.post(url, request_data(area="Carenno"))
+
+    assert [mail.to for mail in worker_emails()] == [[helper.email]]
+
+
+def test_the_answer_does_not_wait_for_the_emails(client, url, helper):
+    """The time would tell how many members are in the area."""
+    client.post(url, request_data())
+
+    assert not mail.outbox
+    assert AidRequest.objects.get().emails == "pending"
+    assert [message.to for message in worker_emails()] == [[helper.email]]
+    assert AidRequest.objects.get().emails == "sent"
+
+
+def test_the_staff_see_when_no_email_left(client, url, helper, monkeypatch, caplog):
     def fail(self, *args, **kwargs):
         raise TimeoutError(f"{helper.email} {VISITOR}")
 
     monkeypatch.setattr(EmailMessage, "send", fail)
+    client.post(url, request_data())
+    worker_emails()
 
-    html = html_of(client.post(url, request_data()))
-
-    assert "Your message was not sent because of a problem on our side." in html
-    assert AidRequest.objects.count() == 1
     for private in (helper.email, VISITOR, "Luca"):
         assert private not in caplog.text
+    client.force_login(ClubUserFactory(is_staff=True, is_superuser=True))
+    panel = reverse(AidRequest.snippet_viewset.get_url_name("list"))
+    [row] = re.findall(r"<tbody>.*</tbody>", html_of(client.get(panel)), re.DOTALL)
+    assert "Luca Bianchi" in row and "Failed" in row
+    assert "Luca Bianchi" in html_of(client.get(f"{panel}?emails=failed"))
+    assert "Luca Bianchi" not in html_of(client.get(f"{panel}?emails=sent"))
 
 
 def test_one_address_that_fails_does_not_stop_the_others(client, url, helper, monkeypatch):
@@ -265,16 +348,35 @@ def test_one_address_that_fails_does_not_stop_the_others(client, url, helper, mo
         reached.append(self.to)
 
     monkeypatch.setattr(EmailMessage, "send", send)
+    client.post(url, request_data())
+    worker_emails()
 
-    assert client.post(url, request_data()).status_code == 302
     assert reached == [[others[0].email]]
+    assert AidRequest.objects.get().emails == "partial"
+
+
+def test_a_worker_that_stops_does_not_send_twice(client, url, helper, monkeypatch):
+    """The queue gives the job again: the members reached before must not read it twice."""
+
+    def stop(self, *args, **kwargs):
+        raise SystemExit
+
+    client.post(url, request_data())
+    with monkeypatch.context() as patch, pytest.raises(SystemExit):
+        patch.setattr(EmailMessage, "send", stop)
+        worker_emails()
+
+    assert not worker_emails()
+    assert AidRequest.objects.get().emails == "failed"
 
 
 def test_the_queue_keeps_no_copy(client, url, helper):
     client.post(url, request_data())
 
     assert not NotificationQueue.objects.exists()
-    assert not OrmQ.objects.exists()
+    [job] = OrmQ.objects.all()
+    for private in (*secrets_of(helper), "Luca", VISITOR, "333 000009", "Statale", "tire"):
+        assert private not in str(job.task)
 
 
 def test_the_page_says_who_reads_and_for_how_long(client, url, helper):
@@ -292,6 +394,20 @@ def test_a_demo_site_does_not_promise_ninety_days(client, url, helper, settings)
     settings.DEMO_RESET_MINUTES = 30
 
     assert "We keep your request" not in html_of(client.get(url))
+
+
+@pytest.mark.parametrize("demo", [True, False])
+def test_a_demo_site_says_that_no_email_leaves(client, url, helper, settings, demo):
+    settings.DEMO_SITE = demo
+    client.force_login(helper)
+    area = Page.objects.get(depth=2).add_child(
+        instance=MembersAreaPage(title="Members", slug="members-aid")
+    )
+
+    for address in (f"{url}?sent=1", f"{area.url}aid/"):
+        page = client.get(address)
+        assert page.status_code == 200
+        assert ("it sends no emails" in html_of(page)) == demo
 
 
 def test_without_helpers_there_is_no_form(client, url):

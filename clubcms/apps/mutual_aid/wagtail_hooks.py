@@ -27,9 +27,10 @@ class AidRequestViewSet(SnippetViewSet):
         "issue_type",
         "urgency",
         "status",
+        "emails",
         "created_at",
     ]
-    list_filter = ["status", "urgency", "issue_type"]
+    list_filter = ["status", "emails", "urgency", "issue_type"]
     search_fields = ["requester_name", "description"]
 
 

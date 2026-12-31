@@ -6,11 +6,12 @@ from apps.mutual_aid.models import AidPrivacySettings, AidRequest
 @admin.register(AidRequest)
 class AidRequestAdmin(admin.ModelAdmin):
     list_display = [
-        "requester_name", "helper", "area", "issue_type", "urgency", "status", "created_at",
+        "requester_name", "helper", "area", "issue_type", "urgency", "status", "emails",
+        "created_at",
     ]
-    list_filter = ["status", "urgency", "issue_type"]
+    list_filter = ["status", "emails", "urgency", "issue_type"]
     search_fields = ["requester_name", "description"]
-    readonly_fields = ["id", "created_at", "updated_at"]
+    readonly_fields = ["id", "emails", "created_at", "updated_at"]
 
 
 @admin.register(AidPrivacySettings)

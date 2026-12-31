@@ -185,7 +185,7 @@ The site never cancels a registration by itself. When a bank transfer is overdue
 
 A card or PayPal payment can arrive when the registration is already cancelled or deleted. The site keeps the payment, brings nothing back and sends staff a notice in the same way. The list of these payments opens from the notice and from the home page of the admin: refund the money on the site of the provider, then press I have refunded it, or No refund needed.
 
-The contact page and the open form of roadside help tell visitors that their message is kept for 90 days, so the worker must run. A message stays longer in the backups made while it was on the site. The site has no search by email address across its data: to delete the messages of one person, search the address under Contact messages in the admin, and the name under Mutual Aid.
+The contact page and the open form of roadside help tell visitors that their message is kept for 90 days, so the worker must run. The worker also sends the requests for roadside help to the members: while it is stopped they stay Pending in the admin, under Mutual Aid. A message stays longer in the backups made while it was on the site. The site has no search by email address across its data: to delete the messages of one person, search the address under Contact messages in the admin, and the name under Mutual Aid.
 
 Superusers see the queue and the failed jobs in the admin, under Settings > Maintenance. Restart the worker after every update, because it keeps the old code in memory.
 

@@ -358,9 +358,9 @@ class MutualAidPage(RoutablePageMixin, Page):
         member, and the numbers of ``public_areas`` stay out of it.
         """
         from apps.core.demo import automatic
-        from apps.mutual_aid.areas import helpers_by_area, public_areas
+        from apps.mutual_aid.areas import helpers_in, public_areas
         from apps.mutual_aid.forms import OpenAidRequestForm
-        from apps.mutual_aid.services import send_to_helpers
+        from apps.mutual_aid.services import queue_request
         from apps.website import captcha
         from apps.website.models import PrivacyPage
         from apps.website.services_contact import KEEP_DAYS, within_limit
@@ -385,8 +385,7 @@ class MutualAidPage(RoutablePageMixin, Page):
             sent = form.has_error(NON_FIELD_ERRORS, "spam_honeypot")
             if not sent and form.is_valid():
                 # The list of the areas is of this morning: somebody can have left since.
-                helpers = helpers_by_area().get(form.cleaned_data["area"])
-                if not helpers:
+                if not helpers_in(form.cleaned_data["area"]):
                     form.add_error("area", _(
                         "Nobody can help in this area any more. Choose another area or "
                         "contact us in another way."
@@ -395,18 +394,18 @@ class MutualAidPage(RoutablePageMixin, Page):
                     form.add_error(None, _(
                         "You have sent too many messages. Please try again in an hour."
                     ))
+                elif not within_limit(
+                    request, "aid_request_area", key=form.cleaned_data["area"]
+                ):
+                    form.add_error("area", _(
+                        "The members of this area have received many requests in the last "
+                        "hour. Please try again later or contact us in another way."
+                    ))
                 else:
                     aid_request = form.save(commit=False)
                     aid_request.requester_user = user
-                    aid_request.save()
-                    sent = send_to_helpers(
-                        aid_request, helpers, request.build_absolute_uri(url)
-                    )
-                    if not sent:
-                        form.add_error(None, _(
-                            "Your message was not sent because of a problem on our side. "
-                            "Please try again later or contact us in another way."
-                        ))
+                    queue_request(aid_request, request.build_absolute_uri(url))
+                    sent = True
             if sent:
                 return HttpResponseRedirect(f"{url}?sent=1")
 
@@ -596,6 +595,13 @@ class AidRequest(models.Model):
         ("cancelled", _("Cancelled")),
     ]
 
+    EMAILS_CHOICES = [
+        ("pending", _("Pending")),
+        ("sent", _("Sent")),
+        ("partial", _("Sent only to some members")),
+        ("failed", _("Failed")),
+    ]
+
     ISSUE_TYPE_CHOICES = [
         ("breakdown", _("Breakdown")),
         ("flat_tire", _("Flat tire")),
@@ -622,7 +628,7 @@ class AidRequest(models.Model):
         max_length=100,
         blank=True,
         verbose_name=_("Area"),
-        help_text=_("Chosen in the open form. The members who help there received an email."),
+        help_text=_("Chosen in the open form: the request goes to the members who help there."),
     )
     requester_name = models.CharField(
         max_length=100,
@@ -672,6 +678,15 @@ class AidRequest(models.Model):
         default="open",
         verbose_name=_("Status"),
         help_text=_("For the club's own tracking: changing it does not notify the helper or the requester."),
+    )
+    # Empty when the request goes to one helper. The visitor does not know whether the
+    # emails left: only the staff can read it here.
+    emails = models.CharField(
+        max_length=10,
+        choices=EMAILS_CHOICES,
+        blank=True,
+        editable=False,
+        verbose_name=_("Emails to the members"),
     )
 
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Sent"))
