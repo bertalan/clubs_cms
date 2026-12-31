@@ -13,7 +13,12 @@ from wagtail.admin.panels import FieldPanel, MultiFieldPanel, TabbedInterface, O
 from wagtail.admin.viewsets.model import ModelViewSet
 
 from apps.members.models import ClubUser, MembershipRequest
-from apps.members.panels import CardActionsPanel, RequestActionsPanel, TwoStepPanel
+from apps.members.panels import (
+    CardActionsPanel,
+    DisplayPanel,
+    RequestActionsPanel,
+    TwoStepPanel,
+)
 
 
 class ClubUserViewSet(ModelViewSet):
@@ -74,6 +79,7 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("birth_place"),
         FieldPanel("photo"),
         FieldPanel("bio"),
+        DisplayPanel("adult_declared_on"),
         TwoStepPanel(heading=_("Two-step verification")),
     ]
 

@@ -6,7 +6,7 @@
 <div class="form-group{% if field.errors %} form-group--error{% endif %}{% if field.field.widget.input_type == 'checkbox' %} form-check{% endif %}">
     {% if field.field.widget.input_type == "checkbox" %}
         {{ field }}
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="form-required" aria-hidden="true">*</span>{% endif %}</label>
         {% if field.help_text %}
         <button type="button" class="field-help-btn" aria-label="{% trans 'Help' %}: {{ field.label }}" data-help="{{ field.help_text }}">?</button>
         {% endif %}

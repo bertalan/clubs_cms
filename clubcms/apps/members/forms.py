@@ -12,10 +12,12 @@ Provides forms for:
 from django import forms
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms_helpers import _apply_wcag_attrs
 from apps.core.mail import with_email_note
+from apps.members.signup import AdultDeclarationForm
 
 
 # ---------------------------------------------------------------------------
@@ -57,6 +59,8 @@ try:
 
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
+            # The declaration, which comes from AdultDeclarationForm, goes last.
+            self.fields["is_adult"] = self.fields.pop("is_adult")
             _apply_wcag_attrs(self)
 
         def save(self, request):
@@ -71,7 +75,7 @@ try:
 except ImportError:
     from django.contrib.auth.forms import UserCreationForm
 
-    class RegistrationForm(UserCreationForm):
+    class RegistrationForm(AdultDeclarationForm, UserCreationForm):
         """
         Fallback registration form using Django's UserCreationForm
         when allauth is not installed.
@@ -131,6 +135,7 @@ except ImportError:
             user.last_name = self.cleaned_data["last_name"]
             user.display_name = self.cleaned_data.get("display_name", "")
             user.newsletter = self.cleaned_data.get("newsletter", False)
+            user.adult_declared_on = timezone.localdate()
             if commit:
                 user.save()
             return user

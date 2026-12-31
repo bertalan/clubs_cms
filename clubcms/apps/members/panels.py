@@ -4,11 +4,24 @@ Custom Wagtail admin panels for members app.
 
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.functional import cached_property
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
-from wagtail.admin.panels import Panel
+from wagtail.admin.panels import FieldPanel, Panel
 
 from apps.members import two_step
+
+
+class DisplayPanel(FieldPanel):
+    """A field to read only, in the words of the ``get_<field>_display()`` of its model."""
+
+    def __init__(self, field_name, **kwargs):
+        super().__init__(field_name, **{**kwargs, "read_only": True})
+
+    class BoundPanel(FieldPanel.BoundPanel):
+        @cached_property
+        def value_from_instance(self):
+            return getattr(self.instance, f"get_{self.field_name}_display")()
 
 
 class CardActionsPanel(Panel):

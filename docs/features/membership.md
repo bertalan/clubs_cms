@@ -4,6 +4,14 @@ An account and a membership are two separate things. Anyone can create an accoun
 confirm the email address. The account becomes a membership when staff approve a request or
 issue a card.
 
+Who signs up ticks "I am at least 18 years old". Without the tick there is no account. The
+site saves the day in `adult_declared_on`, and the member's page in the admin shows it. The
+members who were there before, and those added by staff, have no declaration: the admin says
+so and nothing is closed to them. The site has no date of birth and computes no age.
+
+The box is in `apps/members/signup.py`. allauth builds every sign-up form on it, so it also
+holds for a social account, if a club adds one.
+
 ## From request to card
 
 1. The user chooses a product on the membership plans page and sends a request. The site

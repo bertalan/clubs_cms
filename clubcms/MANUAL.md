@@ -428,7 +428,7 @@ Create custom color palettes:
 
 ### Member Registration
 
-Members register through the site's registration form. After registration:
+Members register through the site's registration form, where they declare to be at least 18 years old. The member's **Personal** tab shows the day of the declaration, or "No declaration" for who was there before or was added by staff. After registration:
 1. Email verification is sent
 2. Profile can be completed (personal data, motorcycle info)
 3. Membership card with QR code and barcode is generated

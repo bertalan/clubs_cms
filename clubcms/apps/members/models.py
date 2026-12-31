@@ -15,6 +15,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AbstractUser
 from django.db import models, transaction
 from django.utils.decorators import method_decorator
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 from wagtail.admin.panels import FieldPanel
@@ -86,6 +87,18 @@ class ClubUser(AbstractUser):
         help_text=_(
             "If on, active members see the full name instead of the display name. "
             "Staff always see the full name."
+        ),
+    )
+
+    # Set only by the sign-up: no form can change it. Empty for the members who were there
+    # before the site asked, and for those added by staff.
+    adult_declared_on = models.DateField(
+        null=True, blank=True, editable=False,
+        verbose_name=_("Declaration of age"),
+        help_text=_(
+            "People declare it when they sign up on the site. Members who signed up "
+            "before the site asked, and those added by staff, have no declaration and "
+            "are not blocked."
         ),
     )
 
@@ -410,6 +423,13 @@ class ClubUser(AbstractUser):
         if not self.membership_expiry:
             return None
         return (self.membership_expiry - timezone.localdate()).days
+
+    def get_adult_declared_on_display(self):
+        if not self.adult_declared_on:
+            return _("No declaration")
+        return _("At least 18 years old, declared on %(day)s") % {
+            "day": date_format(self.adult_declared_on)
+        }
 
     @property
     def can_upload(self):
