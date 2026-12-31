@@ -5,7 +5,7 @@ It runs backwards, but the values are lost: the fields come back empty. Only a b
 made before still has them.
 """
 
-from django.db import migrations
+from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
@@ -34,5 +34,10 @@ class Migration(migrations.Migration):
         migrations.RemoveField(
             model_name='clubuser',
             name='fiscal_code',
+        ),
+        migrations.AlterField(
+            model_name='clubuser',
+            name='products',
+            field=models.ManyToManyField(blank=True, help_text='Products grant uploads, event registration and discounts. A member with no products has no restrictions and no discount.', related_name='members', to='website.product', verbose_name='Products'),
         ),
     ]

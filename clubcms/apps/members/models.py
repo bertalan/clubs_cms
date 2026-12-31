@@ -353,7 +353,7 @@ class ClubUser(AbstractUser):
         related_name="members",
         verbose_name=_("Products"),
         help_text=_(
-            "Products grant voting, uploads, event registration and discounts. "
+            "Products grant uploads, event registration and discounts. "
             "A member with no products has no restrictions and no discount."
         ),
     )

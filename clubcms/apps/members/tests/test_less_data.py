@@ -96,6 +96,7 @@ def test_the_panel_has_no_tab_for_identity_documents(staff_client):
     assert 'name="mobile"' in html
     assert not re.search(r'name="(fiscal_code|document_\w+|birth_date)"', html)
     assert 'id="tab-label-identity"' not in html
+    assert "voting" not in html
 
 
 def test_the_panel_of_a_registration_has_no_removed_field(staff_client):
