@@ -2827,6 +2827,7 @@ class MembershipPlansPage(Page):
             context["user_products"] = {
                 p.pk for p in context["products"].filter(translation_key__in=held)
             }
+            context["products"] = request.user.with_request_state(context["products"])
         else:
             context["user_products"] = set()
         return context

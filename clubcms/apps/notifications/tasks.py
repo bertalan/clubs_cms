@@ -13,7 +13,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.mail import EmailMultiAlternatives, get_connection
 from django.db import transaction
-from django.db.models import F, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext, gettext_noop, override
@@ -269,33 +269,41 @@ def _card_url(member):
 
 def check_expiring_memberships():
     """
-    Queue membership expiry reminders at 30 and 7 days before expiry.
+    Queue membership expiry reminders on the day the renewal opens and 7 days before expiry.
 
-    Expects ``ClubUser.membership_expiry`` (DateField) on the user model.
-    If the field does not exist this task is a no-op.
+    A terminated card has nothing to renew. Who has already asked is not told to ask.
     """
+    from apps.members.models import RENEWAL_DAYS, MembershipRequest
+
     today = timezone.localdate()
+    waiting = MembershipRequest.objects.filter(user=OuterRef("pk"), status="pending")
 
     total_queued = 0
-    for days in (30, 7):
+    for days in (RENEWAL_DAYS, 7):
         target_date = today + timedelta(days=days)
-        expiring_users = User.objects.filter(
-            is_active=True,
-            membership_expiry=target_date,
+        expiring_users = (
+            User.objects.filter(is_active=True, membership_expiry=target_date)
+            .exclude(card_status="terminated")
+            .annotate(has_asked=Exists(waiting))
         )
 
-        if not expiring_users.exists():
-            continue
-
         for user in expiring_users:
+            text = (
+                gettext_noop(
+                    "Your membership expires on {date}. The club has your request and has "
+                    "not answered yet."
+                )
+                if user.has_asked
+                else gettext_noop(
+                    "Your membership expires on {date}. Renew it to keep your benefits."
+                )
+            )
             create_notification(
                 notification_type="membership_expiring",
                 title=lambda: gettext(
                     "Your membership expires in {days} days"
                 ).format(days=days),
-                body=lambda: gettext(
-                    "Your membership expires on {date}. Renew it to keep your benefits."
-                ).format(date=date_format(target_date)),
+                body=lambda: gettext(text).format(date=date_format(target_date)),
                 url=_card_url(user),
                 recipients=[user],
                 channels=["email", "push"],

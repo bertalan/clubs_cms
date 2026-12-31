@@ -27,8 +27,8 @@ LEFT = [
 ]
 STILL_HAS_IT = [
     {"membership_expiry": in_days(100)},
-    # Who renews early writes to the club: the site takes the request from the day after.
-    {"membership_expiry": in_days(0)},
+    # From the next day they can renew: see test_renewal.py.
+    {"membership_expiry": in_days(31)},
     {"membership_expiry": in_days(100), "card_status": "suspended"},
     # Added by staff, without an end.
     {"membership_expiry": None},

@@ -1,0 +1,12 @@
+{# What a member can do with a plan now: ClubUser.with_request_state() decides, also for the view #}
+{# Usage: include with product, area_url (members area) and button_class #}
+{% load i18n %}
+{% if product.request_state == "new" or product.request_state == "renewal" %}
+<a href="{{ area_url }}membership-request/{{ product.pk }}/" class="{{ button_class }}">
+    {% if product.request_state == "renewal" %}{% trans "Renew this membership" %}{% else %}{% trans "Request this membership" %}{% endif %}
+</a>
+{% elif product.request_state == "pending" %}
+<p class="pricing-card__desc">{% trans "You already have a pending request for this product." %}</p>
+{% elif request.user.renewal_opens_on %}
+<p class="pricing-card__desc">{% blocktrans with day=request.user.renewal_opens_on|date:"DATE_FORMAT" %}You can renew this membership from {{ day }}.{% endblocktrans %}</p>
+{% endif %}

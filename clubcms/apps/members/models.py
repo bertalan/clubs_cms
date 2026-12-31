@@ -10,6 +10,7 @@ all member-account views (profile, card, directory, etc.) as sub-routes.
 """
 
 import secrets
+from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AbstractUser
@@ -26,6 +27,10 @@ from wagtail.models import Page
 
 from apps.core.mail import with_email_note
 from apps.website.functions import MUTUAL_AID, is_on
+
+# How many days before the expiry a member can ask again for a plan. The first reminder
+# leaves on that day.
+RENEWAL_DAYS = 30
 
 
 def new_profile_code():
@@ -507,12 +512,57 @@ class ClubUser(AbstractUser):
         }
 
     @property
+    def renewal_opens_on(self):
+        """The first day to ask again for a plan that the member has. None without an expiry."""
+        return self.membership_expiry and self.membership_expiry - timedelta(days=RENEWAL_DAYS)
+
+    @property
+    def is_renewal_open(self):
+        from django.utils import timezone
+
+        opens_on = self.renewal_opens_on
+        return bool(opens_on) and opens_on <= timezone.localdate()
+
+    def with_request_state(self, products):
+        """
+        The products as a list, each with ``request_state``: what happens to a request for
+        it now. The site takes it when the word is "new" or "renewal", and refuses it when
+        it is "pending" or "held". The pages show the button with the same word.
+
+        A plan is the same one in every language.
+        """
+        held = set(self.held_products.values_list("translation_key", flat=True))
+        pending = set(
+            self.membership_requests.filter(status="pending").values_list(
+                "product__translation_key", flat=True
+            )
+        )
+        products = list(products)
+        for product in products:
+            if product.translation_key in pending:
+                product.request_state = "pending"
+            elif product.translation_key not in held:
+                product.request_state = "new"
+            else:
+                product.request_state = "renewal" if self.is_renewal_open else "held"
+        return products
+
+    def ask_for(self, product, notes=""):
+        """Send the request, if the site takes it now. Return the ``request_state``."""
+        with transaction.atomic():
+            # Two clicks, or an approval at the same moment, come one after the other.
+            member = ClubUser.objects.select_for_update().get(pk=self.pk)
+            state = member.with_request_state([product])[0].request_state
+            if state in ("new", "renewal"):
+                MembershipRequest.objects.create(user=member, product=product, notes=notes)
+        return state
+
+    @property
     def held_products(self):
         """
-        The products that the member has now, and so cannot ask for again. After the expiry
-        date, or with a terminated card, there are none: who comes back asks for the same
-        one. Not ``is_active_member``: a suspended member still has them, and so does who
-        has no expiry date.
+        The products that the member has now. After the expiry date, or with a terminated
+        card, there are none. Not ``is_active_member``: a suspended member still has them,
+        and so does who has no expiry date.
         """
         from django.utils import timezone
 
@@ -962,13 +1012,11 @@ class MembersAreaPage(RoutablePageMixin, Page):
         from wagtail.models import Locale
 
         locale = Locale.get_active()
-        ctx["available_products"] = Product.objects.filter(
-            is_active=True, locale=locale
-        ).order_by("order")
+        ctx["available_products"] = user.with_request_state(
+            Product.objects.filter(is_active=True, locale=locale).order_by("order")
+        )
 
         # Membership request status for banner
-        from datetime import timedelta
-
         from django.utils import timezone
 
         ctx["pending_requests"] = MembershipRequest.objects.filter(
@@ -1219,16 +1267,22 @@ class MembersAreaPage(RoutablePageMixin, Page):
         user = request.user
         card_url = self.url + self.reverse_subpage("card")
 
-        # Already has this product, maybe in another language
-        if user.held_products.filter(translation_key=product.translation_key).exists():
-            messages.info(request, _("You already have this membership."))
+        if request.method == "POST":
+            state = user.ask_for(product, request.POST.get("notes", "").strip())
+        else:
+            state = user.with_request_state([product])[0].request_state
+
+        if state == "held":
+            refusal = _("You already have this membership.")
+            if user.renewal_opens_on:
+                opens = _("You can renew this membership from %(day)s.") % {
+                    "day": date_format(user.renewal_opens_on)
+                }
+                refusal = f"{refusal} {opens}"
+            messages.info(request, refusal)
             return redirect(card_url)
 
-        # Pending request exists, maybe in another language
-        pending = MembershipRequest.objects.filter(
-            user=user, product__translation_key=product.translation_key, status="pending"
-        ).exists()
-        if pending:
+        if state == "pending":
             messages.info(
                 request,
                 _("You already have a pending request for this product."),
@@ -1236,10 +1290,6 @@ class MembersAreaPage(RoutablePageMixin, Page):
             return redirect(card_url)
 
         if request.method == "POST":
-            notes = request.POST.get("notes", "").strip()
-            MembershipRequest.objects.create(
-                user=user, product=product, notes=notes
-            )
             messages.success(
                 request,
                 with_email_note(_(
