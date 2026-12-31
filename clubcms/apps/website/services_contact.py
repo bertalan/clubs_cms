@@ -22,15 +22,20 @@ from apps.website.models.settings import SiteSettings
 logger = logging.getLogger(__name__)
 
 # Messages sent from one address. Mistakes in the form do not count.
-RATE_LIMITS = {"contact_form": "5/h/ip", "aid_request": "5/h/ip"}
+RATE_LIMITS = {
+    "contact_form": "5/h/ip",
+    "aid_request": "5/h/ip",
+    # From everybody to the members of one area.
+    "aid_request_area": "10/h/key",
+}
 
 # The contact page tells it to the visitors, and so does the form of roadside help.
 KEEP_DAYS = 90
 
 
-def within_limit(request, action="contact_form"):
-    """Count one message of this visitor. Return False if there are too many."""
-    usage = ratelimit.consume(request, app="website", action=action, config=RATE_LIMITS)
+def within_limit(request, action="contact_form", key=None):
+    """Count one message, of this visitor or for *key*. Return False if there are too many."""
+    usage = ratelimit.consume(request, app="website", action=action, key=key, config=RATE_LIMITS)
     return usage is not None
 
 

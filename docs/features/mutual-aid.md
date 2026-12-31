@@ -53,6 +53,9 @@ a phone number or an email address.
   available.
 - The spam checks are the ones of the contact page, and so is the limit of five requests an
   hour for each address.
+- An area receives at most ten requests an hour from everybody together, so that nobody can
+  fill the mailbox of a member. The numbers are in `RATE_LIMITS`, in
+  `apps/website/services_contact.py`.
 - The staff find the requests in the admin, under Mutual Aid. A daily job deletes every help
   request after 90 days, also the ones between members.
 

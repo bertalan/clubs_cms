@@ -25,6 +25,7 @@ pytestmark = pytest.mark.django_db
 
 VISITOR = "luca@example.org"
 LIMIT = 5
+AREA_LIMIT = 10
 
 
 @pytest.fixture
@@ -242,6 +243,22 @@ def test_the_limit_for_each_hour(client, url, helper, mailoutbox):
     assert "You have sent too many messages." in html_of(answer)
     assert "The rear tire has a hole." in html_of(answer)
     assert len(mailoutbox) == AidRequest.objects.count() == LIMIT
+
+
+def test_the_members_of_an_area_do_not_receive_everything(client, url, helper, mailoutbox):
+    """Many visitors, or one with many addresses, must not fill the mailbox of a member."""
+    add_helpers(3, "Lecco", LECCO)
+    for number in range(AREA_LIMIT):
+        client.post(url, request_data(), REMOTE_ADDR=f"203.0.113.{number}")
+
+    answer = client.post(url, request_data(), REMOTE_ADDR="203.0.113.200")
+
+    assert "The members of this area have received many requests" in html_of(answer)
+    assert "The rear tire has a hole." in html_of(answer)
+    assert len(mailoutbox) == AidRequest.objects.count() == AREA_LIMIT
+
+    client.post(url, request_data(area="Lecco"), REMOTE_ADDR="203.0.113.201")
+    assert len(mailoutbox) == AREA_LIMIT + 3
 
 
 def test_the_form_asks_for_the_csrf_token(url, helper):

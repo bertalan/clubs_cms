@@ -395,6 +395,13 @@ class MutualAidPage(RoutablePageMixin, Page):
                     form.add_error(None, _(
                         "You have sent too many messages. Please try again in an hour."
                     ))
+                elif not within_limit(
+                    request, "aid_request_area", key=form.cleaned_data["area"]
+                ):
+                    form.add_error("area", _(
+                        "The members of this area have received many requests in the last "
+                        "hour. Please try again later or contact us in another way."
+                    ))
                 else:
                     aid_request = form.save(commit=False)
                     aid_request.requester_user = user
