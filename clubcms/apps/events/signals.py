@@ -17,6 +17,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.html import strip_tags
+from django.utils.text import format_lazy
 from django.utils.timezone import localtime
 from django.utils.translation import gettext_lazy as _
 
@@ -28,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 @receiver(post_save, sender=EventRegistration)
 def on_registration_created(sender, instance, created, **kwargs):
-    """Tell the person about a new registration: confirmed, or on the waiting list."""
+    """Tell the person about a new registration: confirmed, to pay or on the waiting list."""
     from apps.notifications.services import (
         create_notification,
         notifications_are_paused,
@@ -50,6 +51,12 @@ def on_registration_created(sender, instance, created, **kwargs):
         ))
     else:
         body = _("You are registered for {event} on {date}.")
+        if instance.awaits_payment:
+            body = format_lazy(
+                "{} {}",
+                body,
+                _("Your place is booked. The club confirms it when the payment arrives."),
+            )
 
     create_notification(
         notification_type="event_registered",
@@ -97,6 +104,8 @@ def _title(registration):
             title = _("Payment expired: {event}")
         else:
             title = _("Registration cancelled: {event}")
+    elif registration.awaits_payment:
+        title = _("Registration received: {event}")
     else:
         title = _("Registration confirmed: {event}")
     return title.format(event=registration.event.title)

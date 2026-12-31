@@ -262,13 +262,15 @@ def partner_index_url():
 
 @register.simple_tag
 def events_index_url():
-    """Return the URL of the EventsPage, or '#' if not found."""
+    """Return the URL of the EventsPage in the active language, or "" if not found."""
+    from wagtail.models import Locale
+
     from apps.website.models import EventsPage
 
-    page = EventsPage.objects.live().first()
-    if page:
-        return page.localized.url
-    return "#"
+    # Not page.localized: pages made by code can have nothing in common.
+    pages = EventsPage.objects.live()
+    page = pages.filter(locale=Locale.get_active()).first() or pages.first()
+    return page.url if page else ""
 
 
 @register.simple_tag

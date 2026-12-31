@@ -12,16 +12,19 @@ from django.utils import timezone, translation
 from wagtail.models import Page
 
 from apps.events.models import EventRegistration
+from apps.events.payment import start_bank_transfer
+from apps.events.tasks import expire_pending_bank_transfers
 from apps.events.utils import events_area_url, promote_from_waitlist
 from apps.factories import (
     ClubUserFactory,
+    ContactPageFactory,
     EventPageFactory,
     EventRegistrationFactory,
     EventsAreaPageFactory,
     translate,
 )
 from apps.notifications.models import NotificationQueue
-from apps.website.models.pages import EventsAreaPage
+from apps.website.models.pages import EventsAreaPage, EventsPage
 
 pytestmark = pytest.mark.django_db
 
@@ -206,6 +209,162 @@ def test_without_the_page_the_notice_of_a_free_place_opens_the_event():
     promote_from_waitlist(event)
 
     assert set(NotificationQueue.objects.values_list("url", flat=True)) == {event.url}
+
+
+@pytest.mark.parametrize(
+    "fee, title, says",
+    [
+        (50, "Registration received: Winter ride", "confirms it when the payment arrives"),
+        (0, "Registration confirmed: Winter ride", "You are registered for Winter ride"),
+    ],
+    ids=["to pay", "free"],
+)
+def test_the_notice_confirms_nothing_before_the_payment(client, member, fee, title, says):
+    event = EventPageFactory(title="Winter ride", base_fee=fee)
+
+    register(client, event)
+
+    notice = NotificationQueue.objects.get(recipient=member)
+    assert notice.title == title
+    assert says in notice.body
+    assert "Winter ride" in notice.body
+    assert ("payment" in notice.body) == bool(fee)
+
+
+@pytest.mark.parametrize("language", ["en", "it"])
+def test_an_empty_list_leads_to_the_events_of_the_same_language(client, member, language):
+    """The two pages have nothing in common, like the ones that code makes."""
+    home = Page.objects.get(depth=2)
+    parents = {"en": home, "it": translate(home, "it")}
+    events = {
+        code: parents[code].add_child(instance=EventsPage(title=name, slug=f"events-{code}"))
+        for code, name in [("it", "I nostri eventi"), ("en", "Our events")]
+    }
+    area = EventsAreaPageFactory(parent=parents[language])
+
+    page = soup(client.get(f"{area.url}my-registrations/")).main
+
+    [link] = page.select(".page-registrations__empty a")
+    assert link["href"] == events[language].url
+
+
+def test_without_events_the_empty_list_offers_nothing(client, member):
+    area = EventsAreaPageFactory()
+
+    page = soup(client.get(f"{area.url}my-registrations/")).main
+
+    assert "You have not registered for any events yet." in page.get_text()
+    assert "Browse Events" not in page.get_text()
+
+
+# ---------------------------------------------------------------------------
+# Too late for a bank transfer
+# ---------------------------------------------------------------------------
+
+TOO_LATE = "It is too late for a bank transfer"
+
+
+def to_pay(member, starts_in, **data):
+    event = EventPageFactory(base_fee=50, start_date=timezone.now() + starts_in)
+    return EventRegistrationFactory(event=event, user=member, payment_amount=50, **data)
+
+
+def choice(client, registration):
+    """The address of the page where the member chooses, and what is on it."""
+    address = events_area_url("payment_choice", args=[registration.pk])
+    return address, soup(client.get(address)).main
+
+
+def ways(page):
+    return [button["value"] for button in page.select("button[name=provider]")]
+
+
+@pytest.fixture
+def only_transfers(payment_settings):
+    payment_settings.stripe_test_enabled = payment_settings.paypal_test_enabled = False
+    payment_settings.save()
+    return payment_settings
+
+
+@pytest.mark.parametrize("starts_in", [timedelta(hours=23), timedelta(days=-2)])
+def test_a_late_transfer_is_not_offered(client, member, only_transfers, starts_in):
+    EventsAreaPageFactory()
+    contact = ContactPageFactory()
+
+    _address, page = choice(client, to_pay(member, starts_in))
+
+    assert ways(page) == []
+    assert TOO_LATE in text_of(page)
+    assert "To pay, write to the club" in text_of(page)
+    assert "Try again later" not in text_of(page)
+    assert page.select_one(f'a[href="{contact.url}"]')
+
+
+def test_the_other_ways_to_pay_stay(client, member, payment_settings):
+    EventsAreaPageFactory()
+
+    _address, page = choice(client, to_pay(member, timedelta(hours=23)))
+
+    assert ways(page) == ["stripe", "paypal"]
+    assert TOO_LATE in text_of(page)
+    assert "Or write to the club." in text_of(page)
+
+
+def test_the_server_refuses_a_late_transfer(client, member, only_transfers):
+    """The page was open since the day before."""
+    EventsAreaPageFactory()
+    registration = to_pay(member, timedelta(hours=23))
+    address, _page = choice(client, registration)
+    NotificationQueue.objects.all().delete()
+
+    response = client.post(address, {"provider": "bank_transfer"})
+
+    assert response.status_code == 200
+    assert TOO_LATE in text_of(soup(response).main)
+    registration.refresh_from_db()
+    assert registration.payment_provider == registration.payment_reference == ""
+    assert registration.payment_expires_at is None
+    assert not NotificationQueue.objects.exists()
+    assert expire_pending_bank_transfers() == 0
+
+
+def test_nothing_starts_a_late_transfer(member, payment_settings):
+    late, in_time = to_pay(member, timedelta(hours=23)), to_pay(member, timedelta(hours=25))
+
+    assert not start_bank_transfer(late, payment_settings)
+    assert start_bank_transfer(in_time, payment_settings)
+
+    late.refresh_from_db()
+    in_time.refresh_from_db()
+    assert late.payment_expires_at is None
+    assert in_time.payment_expires_at > timezone.now()
+
+
+@pytest.mark.parametrize("status", ["pending", "expired"])
+def test_a_transfer_chosen_before_stays_as_it_was(client, member, only_transfers, status):
+    """The money may be on its way: the member still finds the account and the reference."""
+    EventsAreaPageFactory()
+    deadline = timezone.now() - timedelta(hours=1)
+    registration = to_pay(
+        member,
+        timedelta(hours=23),
+        payment_provider="bank_transfer",
+        payment_reference="EVT-1",
+        payment_expires_at=deadline,
+        payment_status=status,
+    )
+
+    address, page = choice(client, registration)
+    response = client.post(address, {"provider": "bank_transfer"})
+
+    assert ways(page) == ["bank_transfer"]
+    assert TOO_LATE not in text_of(page)
+    assert response.url == events_area_url("bank_transfer_instructions", args=[registration.pk])
+    assert "EVT-1" in client.get(response.url).text
+    registration.refresh_from_db()
+    assert registration.payment_expires_at == deadline
+    assert registration.payment_reference == "EVT-1"
+    assert registration.payment_status == status
 
 
 # ---------------------------------------------------------------------------

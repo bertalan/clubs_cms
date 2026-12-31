@@ -6,10 +6,7 @@ with a signature, so nobody can write the one of somebody else. Who has the addr
 the page: it shows no personal data.
 """
 
-from datetime import timedelta
-
 from django.core import signing
-from django.utils import timezone
 
 from apps.events.models import EventRegistration
 from apps.events.payment import start_bank_transfer
@@ -39,15 +36,13 @@ def offer_transfer(registration):
     Give a guest the reference and the deadline of a bank transfer.
 
     Cards and PayPal bring the person back to a page for members, so a guest has nothing to
-    choose. The day before the event it is too late for a transfer.
+    choose.
     """
     from wagtail.models import Site
 
     from apps.website.models.settings import PaymentSettings
 
     if registration.user_id or not registration.awaits_payment:
-        return
-    if registration.event.original.start_date - timezone.now() < timedelta(days=1):
         return
     payment_settings = PaymentSettings.for_site(Site.objects.get(is_default_site=True))
     if payment_settings.bank_transfer_enabled:

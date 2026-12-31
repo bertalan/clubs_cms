@@ -72,7 +72,9 @@
                 <h2 class="home-events__title page-home__section-title">{% trans "News & Events" %}</h2>
             </div>
             {% events_index_url as ev_url %}
+            {% if ev_url %}
             <a href="{{ ev_url }}" class="home-events__viewall page-home__viewall">{% trans "All Events" %} &rarr;</a>
+            {% endif %}
         </div>
         <div class="home-events__grid page-home__cards">
             {% for event in events_list %}
