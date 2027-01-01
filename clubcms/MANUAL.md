@@ -202,6 +202,7 @@ phone number or an address on the contact page. Unsubscribing never asks for the
 | `GalleryPage` | Under Home | Photo gallery (max 1) |
 | `ContactPage` | Under Home | Contact form (max 1) |
 | `PrivacyPage` | Under Home | Privacy policy (max 1) |
+| `SaleConditionsPage` | Under Home | Conditions of sale, accepted by who registers for an event with a price (max 1) |
 | `TransparencyPage` | Under Home | Transparency docs (max 1) |
 | `PressPage` | Under Home | Press office (max 1) |
 | `PartnerIndexPage` | Under Home | Partners listing (max 1) |

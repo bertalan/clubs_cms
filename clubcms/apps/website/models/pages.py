@@ -1212,20 +1212,18 @@ class EventDetailPage(RoutablePageMixin, Page):
         GET:  display the registration form with pricing info.
         POST: validate and create the EventRegistration record.
         """
-        from django.db import transaction
-        from django.shortcuts import redirect
-        from django.urls import reverse
-
+        from apps.events.conditions import conditions_for
         from apps.events.forms import EventRegistrationForm, GuestRegistrationForm
-        from apps.events.models import EventRegistration
+        from apps.events.utils import calculate_price
 
         user = request.user if request.user.is_authenticated else None
         form_class = EventRegistrationForm if user else GuestRegistrationForm
-        privacy_page = PrivacyPage.for_visitor(request, self.locale)
+        conditions = conditions_for(request, self, calculate_price(self, user=user))
         options = {
             "event_page": self,
             "user": user,
-            "privacy_url": privacy_page.get_url(request) if privacy_page else "",
+            "conditions": conditions,
+            "conditions_url": conditions.get_url(request) if conditions else "",
         }
 
         if request.method == "POST":
@@ -1310,6 +1308,7 @@ class EventDetailPage(RoutablePageMixin, Page):
         from django.shortcuts import redirect
         from django.utils import timezone as tz
 
+        from apps.events.conditions import accepted_version, digest_of
         from apps.events.guests import guest_url, offer_transfer
         from apps.events.models import EventRegistration
         from apps.events.payment import give_deadline
@@ -1360,6 +1359,9 @@ class EventDetailPage(RoutablePageMixin, Page):
                 ),
             )
             return self._render_register_form(request, form, user)
+        if form.conditions and request.POST.get("conditions_shown") != digest_of(form.conditions):
+            form.ask_for_the_terms_again()
+            return self._render_register_form(request, form, user)
         payment_amount = registration_total(
             pricing,
             guests=form.cleaned_data.get("guests") or 0,
@@ -1373,6 +1375,10 @@ class EventDetailPage(RoutablePageMixin, Page):
 
         if user:
             registration.user = user
+
+        if form.conditions:
+            registration.conditions = accepted_version(form.conditions)
+            registration.conditions_accepted_at = tz.now()
 
         if payment_amount <= 0:
             registration.payment_status = "paid"
@@ -1478,6 +1484,7 @@ class EventDetailPage(RoutablePageMixin, Page):
 
     def _render_register_form(self, request, form, user):
         """Render the register form with its prices."""
+        from apps.events.conditions import digest_of
         from apps.events.utils import calculate_price, price_key, registration_totals
 
         pricing = calculate_price(self, user=user)
@@ -1489,6 +1496,8 @@ class EventDetailPage(RoutablePageMixin, Page):
                 "event": self,
                 "pricing": pricing,
                 "price_key": price_key(pricing),
+                "conditions_key": digest_of(form.conditions) if form.conditions else "",
+                "privacy_page": PrivacyPage.for_visitor(request, self.locale),
                 "totals": registration_totals(pricing),
                 "page": self,
             },
@@ -2690,6 +2699,47 @@ class PrivacyPage(OnePerLanguageMixin, Page):
     class Meta:
         verbose_name = _("Privacy page")
         verbose_name_plural = _("Privacy pages")
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 10b. SaleConditionsPage
+# ═══════════════════════════════════════════════════════════════════════════
+
+class SaleConditionsPage(OnePerLanguageMixin, Page):
+    """
+    What somebody accepts before registering for an event with a price.
+
+    The club writes it. Each registration keeps the text that its person accepted: see
+    apps/events/conditions.py. Without this page the form asks to accept nothing.
+    """
+
+    body = RichTextField(
+        features=["h2", "h3", "bold", "italic", "ol", "ul", "link", "document-link"],
+        verbose_name=_("Body"),
+        help_text=_(
+            "For example what the price includes, how to cancel and when the club gives the "
+            "money back. Who registers for an event with a price must accept this text, and "
+            "the registration keeps the version that was accepted."
+        ),
+    )
+
+    # --- Wagtail config ---
+    subpage_types = []
+    template = "website/pages/sale_conditions_page.html"
+
+    content_panels = Page.content_panels + [
+        FieldPanel("body"),
+    ]
+
+    promote_panels = Page.promote_panels
+
+    search_fields = Page.search_fields + [
+        index.SearchField("body"),
+    ]
+
+    class Meta:
+        verbose_name = _("Conditions of sale page")
+        verbose_name_plural = _("Conditions of sale pages")
 
 
 # ═══════════════════════════════════════════════════════════════════════════

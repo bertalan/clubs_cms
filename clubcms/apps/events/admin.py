@@ -18,7 +18,7 @@ from django.utils.translation import gettext_lazy as _
 from wagtail.admin import messages
 from wagtail.admin.filters import WagtailFilterSet
 from wagtail.admin.forms import WagtailAdminModelForm
-from wagtail.admin.panels import FieldPanel, TabbedInterface, ObjectList
+from wagtail.admin.panels import FieldPanel, TabbedInterface, ObjectList, Panel
 from wagtail.admin.ui.tables import Column
 from wagtail.admin.views import generic
 from wagtail.admin.viewsets.model import ModelViewSet
@@ -90,6 +90,16 @@ class EventRegistrationFilterSet(WagtailFilterSet):
     def filter_overdue(self, queryset, name, value):
         overdue = EventRegistration.objects.overdue()
         return queryset.filter(pk__in=overdue) if value else queryset.exclude(pk__in=overdue)
+
+
+class AcceptedConditionsPanel(Panel):
+    """Which conditions of sale the person accepted, and when. Nobody can change it."""
+
+    class BoundPanel(Panel.BoundPanel):
+        template_name = "events/admin/accepted_conditions.html"
+
+        def is_shown(self):
+            return self.instance.conditions_id is not None
 
 
 def transfer_buttons(registration):
@@ -234,6 +244,7 @@ class EventRegistrationViewSet(ModelViewSet):
         FieldPanel("payment_id"),
         FieldPanel("payment_session_id"),
         FieldPanel("payment_expires_at"),
+        AcceptedConditionsPanel(heading=_("Accepted conditions of sale")),
     ]
 
     guest_panels = [

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags %}
+
+{# A page of plain text, with the looks of the privacy page in every theme. #}
+{% block body_class %}page-privacy{% endblock %}
+
+{% block content %}
+{% include "includes/breadcrumbs.html" %}
+
+<article class="page-privacy">
+    <div class="container">
+        <header class="page-privacy__header">
+            <h1 class="page-privacy__title">{{ page.title }}</h1>
+        </header>
+
+        <div class="page-privacy__body">
+            {{ page.body|richtext }}
+        </div>
+    </div>
+</article>
+{% endblock %}

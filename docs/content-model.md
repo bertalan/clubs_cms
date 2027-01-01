@@ -25,14 +25,15 @@ the translation of the first one, so the language menu connects the two.
 | `ContributionsPage` | one | `ContributionPage` | `core` |
 
 `HomePage` accepts every page type that has it among its parents: these sections and the ones
-below. The demo loader (`load_demo`) creates them all.
+below. The demo loader (`load_demo`) creates them all except `SaleConditionsPage`: each club
+writes its own.
 
 ### Sections without child pages
 
 | Section | How many | Defined in |
 |---|---|---|
 | `GalleryPage`, `ContactPage`, `PrivacyPage`, `PressPage` | one of each | `website` |
-| `MembershipPlansPage`, `EventsAreaPage` | one of each | `website` |
+| `MembershipPlansPage`, `EventsAreaPage`, `SaleConditionsPage` | one of each | `website` |
 | `TransparencyPage` | no limit | `website` |
 | `NewsletterPage` (only below `HomePage`) | one | `website` |
 | `MembersAreaPage` | one | `members` |

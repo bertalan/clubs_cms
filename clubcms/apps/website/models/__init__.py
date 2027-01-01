@@ -14,6 +14,7 @@ from .pages import (  # noqa: F401
     NewsPageTag,
     PressPage,
     PrivacyPage,
+    SaleConditionsPage,
     TransparencyPage,
 )
 

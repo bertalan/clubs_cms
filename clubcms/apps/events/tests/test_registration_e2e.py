@@ -113,7 +113,7 @@ class TestRegistrationFormRendering(EventE2EBase):
         self.client.login(username="member1", password="testpass123")
         resp = self.client.get(event.url + "register/")
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "accept_terms")
+        self.assertContains(resp, 'name="guests"')
         # Should NOT have first_name/last_name/email fields (those are for guests)
         self.assertNotContains(resp, 'name="first_name"')
 

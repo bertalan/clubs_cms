@@ -6,7 +6,7 @@ from django import forms
 from django.template.loader import render_to_string
 from django.utils.safestring import mark_safe
 
-from apps.factories import EventPageFactory
+from apps.factories import EventPageFactory, SaleConditionsPageFactory
 
 
 class SampleForm(forms.Form):
@@ -91,9 +91,10 @@ def test_the_links_never_lead_to_a_field_that_the_page_hides(client):
 
 @pytest.mark.django_db
 def test_the_registration_for_an_event(client):
+    SaleConditionsPageFactory()
+    event = EventPageFactory(base_fee=50)
     page = BeautifulSoup(
-        client.post(EventPageFactory().url + "register/", {"has_passenger": "on"}).content,
-        "html.parser",
+        client.post(event.url + "register/", {"has_passenger": "on"}).content, "html.parser"
     ).main
 
     box = page.select_one(".form-errors-box")

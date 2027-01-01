@@ -15,6 +15,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Case, F, Q, Sum, When
 from django.db.models.functions import Greatest
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
@@ -234,6 +235,23 @@ class EventRegistration(models.Model):
         verbose_name=_("Payment expires at"),
     )
 
+    # ---- What the person accepted. Empty if there was nothing to accept ----
+    conditions = models.ForeignKey(
+        "events.AcceptedConditions",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="registrations",
+        verbose_name=_("Accepted conditions of sale"),
+    )
+    conditions_accepted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=_("Conditions accepted at"),
+    )
+
     # ---- Guest registration fields (when user is null) ----
     email = models.CharField(
         max_length=254,
@@ -369,6 +387,28 @@ class EventRegistration(models.Model):
         The transfer did not arrive, or the person never finished paying in another way.
         """
         return self.holds_seats and self.payment_status == "expired"
+
+
+class AcceptedConditions(models.Model):
+    """
+    A version of the conditions of sale that somebody has accepted, word for word.
+
+    A new text is a new row and a row never changes. See apps/events/conditions.py.
+    """
+
+    digest = models.CharField(max_length=64, unique=True)
+    language = models.CharField(max_length=10, verbose_name=_("Language"))
+    title = models.CharField(max_length=255, verbose_name=_("Title"))
+    text = models.TextField(verbose_name=_("Text"))
+    published_at = models.DateTimeField(verbose_name=_("Published at"))
+
+    class Meta:
+        verbose_name = _("Accepted conditions of sale")
+        verbose_name_plural = _("Accepted conditions of sale")
+        ordering = ["-published_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.title} ({self.language}, {timezone.localdate(self.published_at)})"
 
 
 class LatePaymentQuerySet(models.QuerySet):

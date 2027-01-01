@@ -123,6 +123,24 @@ The final price starts from the base fee of the event:
 The passenger has a separate fee, set on the event. The code is `calculate_price()` in
 [`utils.py`](../../clubcms/apps/events/utils.py): use it everywhere a price appears.
 
+## Conditions of sale
+
+The club writes its conditions of sale on a `SaleConditionsPage`, one for each language. They
+are separate from the privacy notice, which the form only links.
+
+- Who registers for an event where something has a price must accept the page in the language
+  of the event. The button says that the registration has to be paid.
+- The registration keeps the text, word for word, and the date: the page can change or go.
+  Staff read it in the tab Payment of the registration. Each text is stored once, in
+  `AcceptedConditions`, and a row in use cannot be deleted.
+- If the text changes while the form is open, the person is asked to read it again.
+- Without a published page, or if it is not open to everybody, the form shows no box and no
+  link, and people can still register. The home page of the admin says that the conditions are
+  missing as long as an event with a price is open.
+- A free event has no box. Its registrations, and the ones from before this, have no text.
+
+The code is in [`conditions.py`](../../clubcms/apps/events/conditions.py).
+
 ## Payments
 
 Stripe, PayPal and bank transfer are switched on in the payment settings, with separate

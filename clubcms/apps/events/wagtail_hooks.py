@@ -5,14 +5,17 @@ Registers the EventRegistration ModelViewSet with the Wagtail admin
 and adds PricingTier as an InlinePanel on EventDetailPage.
 """
 
-from django.urls import path
+from django.urls import path, reverse
 from wagtail import hooks
 from wagtail.admin.ui.components import Component
+from wagtail.models import Site
 
 from apps.events.admin import event_registration_viewset
+from apps.events.conditions import are_missing
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.staff import PERMISSION
 from apps.events.views_admin import LatePaymentsView, TransferDecisionView
+from apps.website.models import SaleConditionsPage
 
 
 @hooks.register("register_admin_viewset")
@@ -51,9 +54,39 @@ class DecisionsPanel(Component):
         }
 
 
+class MissingConditionsPanel(Component):
+    """
+    People register for events with a price and accept nothing: the club has to write it.
+
+    For who can write the page, and for who manages the registrations.
+    """
+
+    template_name = "events/admin/missing_conditions.html"
+    order = 40
+
+    def get_context_data(self, parent_context):
+        request = parent_context["request"]
+        site = Site.find_for_request(request)
+        home = site.root_page if site else None
+        can_write = home and home.permissions_for_user(request.user).can_add_subpage()
+        if not (can_write or request.user.has_perm(PERMISSION)) or not are_missing():
+            return {}
+
+        draft = SaleConditionsPage.objects.first()
+        if draft and draft.permissions_for_user(request.user).can_edit():
+            url = reverse("wagtailadmin_pages:edit", args=[draft.pk])
+        elif can_write and not draft:
+            url = reverse(
+                "wagtailadmin_pages:add", args=["website", "saleconditionspage", home.pk]
+            )
+        else:
+            url = ""
+        return {"missing": True, "url": url}
+
+
 @hooks.register("construct_homepage_panels")
 def add_decisions(request, panels):
-    panels.append(DecisionsPanel())
+    panels += [DecisionsPanel(), MissingConditionsPanel()]
 
 
 @hooks.register("construct_page_action_menu")
