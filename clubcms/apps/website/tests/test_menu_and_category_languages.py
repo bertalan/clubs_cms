@@ -40,6 +40,7 @@ from apps.website.models import (
     PartnerCategory,
     PartnerIndexPage,
     PartnerPage,
+    Product,
     SiteSettings,
 )
 
@@ -413,19 +414,39 @@ def test_the_panel_refuses_the_slug_of_another_category(admin, model, italian):
     translated(category, italian, "Giri").full_clean()
 
 
-def test_the_list_in_the_panel_opens_in_the_language_of_the_home_page(admin, home, italian):
-    """A club that writes in Italian would find it empty in English."""
+@pytest.mark.parametrize(
+    "model", [Navbar, Footer, NewsCategory, EventCategory, PartnerCategory, Product]
+)
+def test_what_staff_add_is_in_the_language_of_the_home_page(admin, home, italian, model):
+    """From the list, and from the chooser that has nothing to choose, as in the site settings."""
     Site.objects.filter(is_default_site=True).update(root_page=home.get_translation(italian))
-    for model in (Navbar, Footer, NewsCategory, EventCategory, PartnerCategory):
-        row = model(name="Scritto in italiano", locale=italian)
-        if model not in (Navbar, Footer):
-            row.slug = "scritto"
-        row.save()
-        address = reverse(model.snippet_viewset.get_url_name("list"))
+    viewset = model.snippet_viewset
+    add = reverse(viewset.get_url_name("add"))
+    chooser = reverse(viewset.chooser_viewset.get_url_name("choose_results"))
 
-        assert "Scritto in italiano" in admin.get(address).content.decode()
-        english = admin.get(f"{address}?locale=en")
-        assert "Scritto in italiano" not in english.content.decode()
+    for address in (reverse(viewset.get_url_name("list")), chooser):
+        soup = BeautifulSoup(admin.get(address).content, "html.parser")
+        [link, *_others] = soup.select(f'a[href^="{add}"]')
+        assert admin.get(link["href"]).context["locale"] == italian
+
+    # The staff can still choose another one.
+    assert admin.get(f"{add}?locale=en").context["locale"].language_code == "en"
+
+
+def test_a_copy_made_in_the_panel_is_another_category_in_the_same_language(admin, italian):
+    """The home page is in English here, the category is not."""
+    category = NewsCategory.objects.create(name="Giri", slug="giri", locale=italian)
+    copy = reverse(NewsCategory.snippet_viewset.get_url_name("copy"), args=[category.pk])
+    soup = BeautifulSoup(admin.get(copy).content, "html.parser")
+    add = reverse(NewsCategory.snippet_viewset.get_url_name("add"))
+    [form] = soup.select(f'form[action^="{add}"]')
+    data = {"name": "Raduni", "slug": "raduni", "color": "#000000", "description": ""}
+
+    assert admin.post(form["action"], data).status_code == 302
+
+    other = NewsCategory.objects.exclude(pk=category.pk).get()
+    assert (other.name, other.locale) == ("Raduni", italian)
+    assert other.translation_key != category.translation_key
 
 
 def test_the_feed_has_the_category_in_the_language_of_the_article(client, home, italian):

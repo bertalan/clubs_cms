@@ -114,8 +114,9 @@ They are snippets, and their translation works like the one of a page:
 Choose the original in Settings > Site settings > Navigation. The site finds the translation.
 What is not translated stays in the language of the original: nothing disappears.
 
-The list of these snippets shows one language at a time. It opens in the language of the home page,
-which an update also gives to the menus and categories that a site already has.
+The list of these snippets shows every language, and a filter leaves only one. "Add" makes a new one
+in the language of the home page, for the membership plans too. An update gives the same language to
+the menus and categories that a site already has.
 
 The field "Parent item" of a menu offers the items of all the menus, in all languages. If you choose
 one of a translation, the site puts the item below the same one of its own menu.

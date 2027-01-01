@@ -860,7 +860,7 @@ class AidSkill(models.Model):
 # ---------------------------------------------------------------------------
 
 
-@register_snippet
+@register_translated_snippet
 class Product(TranslatableMixin, models.Model):
     """
     Purchasable product / membership tier.
