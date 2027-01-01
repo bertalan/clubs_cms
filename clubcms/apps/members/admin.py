@@ -10,6 +10,7 @@ from allauth.mfa.models import Authenticator
 from django import forms
 from django.contrib import admin
 from django.core.validators import EMPTY_VALUES
+from django.urls import path
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.forms import WagtailAdminModelForm
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel, TabbedInterface, ObjectList
@@ -23,6 +24,7 @@ from apps.members.panels import (
     RequestActionsPanel,
     TwoStepPanel,
 )
+from apps.members.views_list import MemberExportView, MemberIndexView
 
 
 class MemberForm(SaveOwnFieldsMixin, WagtailAdminModelForm):
@@ -70,6 +72,7 @@ class ClubUserViewSet(ModelViewSet):
     """
 
     model = ClubUser
+    index_view_class = MemberIndexView
     edit_template_name = "admin/members/clubuser_edit.html"
     icon = "user"
     menu_label = _("Members")
@@ -184,6 +187,10 @@ class ClubUserViewSet(ModelViewSet):
         ],
         base_form_class=MemberForm,
     )
+
+    def get_urlpatterns(self):
+        export = self.construct_view(MemberExportView, index_view=self.index_view)
+        return [*super().get_urlpatterns(), path("export/", export, name="export")]
 
 
 clubuser_viewset = ClubUserViewSet("clubusers")

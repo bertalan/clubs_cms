@@ -165,6 +165,19 @@ Some rows have only an email address: newsletter, contact messages, registration
 for help sent without logging in. They are in the file if the member has confirmed that address,
 also when it is not the main one any more.
 
+## The list of the members in a file
+
+The list of the members in the admin has "Export the list", for who has the permission "Can
+export the list of members" besides the one to see the list. Nobody has it at the start except
+the superusers: give it to a group in the settings of the admin, under Groups.
+
+The file is a spreadsheet (`.xlsx`) with the members of the list, with the same filters, search
+and order. It holds the card, the name, the contacts, the address and the plans; the columns are
+in `COLUMNS` in `apps/members/views_list.py`. The notes, the choices of the member, the photo
+and the reason of a suspension stay out. What a member wrote never runs as a formula.
+
+Reports > Site history says who made a file, when, and with how many people.
+
 ## A member changes the email address
 
 The page `/en/account/email/` adds an address, confirms it with an email, chooses the main one

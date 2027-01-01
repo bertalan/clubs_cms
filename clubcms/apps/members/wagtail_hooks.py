@@ -12,6 +12,7 @@ from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 from wagtail import hooks
 from wagtail.admin.auth import permission_required
@@ -20,7 +21,7 @@ from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.log_actions import LogFormatter
 from wagtail.permissions import policy_registry
 
-from apps.members import deletion, two_step
+from apps.members import deletion, two_step, views_list
 from apps.members.admin import clubuser_viewset, membership_request_viewset
 from apps.members.models import ClubUser, DeletionRequest, MembershipRequest
 from apps.members.views_admin import DeletionView, ResetTwoStepView
@@ -397,10 +398,22 @@ def add_former_members(request, panels):
 
 
 @hooks.register("register_log_actions")
-def register_two_step_log(actions):
+def register_member_log(actions):
     @actions.register_action(two_step.RESET_ACTION)
     class ResetTwoStepFormatter(LogFormatter):
         label = _("Reset two-step verification")
 
         def format_message(self, log_entry):
             return _("Two-step verification reset")
+
+    @actions.register_action(views_list.ACTION)
+    class ExportFormatter(LogFormatter):
+        label = _("Export the list of members")
+
+        def format_message(self, log_entry):
+            total = log_entry.data["members"]
+            return ngettext(
+                "Exported the list of members: %(total)s person",
+                "Exported the list of members: %(total)s people",
+                total,
+            ) % {"total": total}

@@ -420,6 +420,7 @@ class ClubUser(AbstractUser):
     class Meta:
         verbose_name = _("Club User")
         verbose_name_plural = _("Club Users")
+        permissions = [("export_clubuser", "Can export the list of members")]
 
     def __str__(self):
         return self.get_visible_name()
