@@ -125,13 +125,13 @@ a:hover {
 .btn--primary {
   background: var(--color-action, var(--color-primary));
   color: var(--color-on-action, var(--color-on-primary));
-  border-color: var(--color-primary);
+  border-color: var(--color-button-edge, var(--color-primary));
 }
 
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--color-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-button-edge-hover, var(--color-secondary));
   box-shadow: 6px 6px 0 var(--color-primary);
   color: var(--color-on-secondary);
 }
@@ -507,6 +507,25 @@ a:hover {
   .block-hero-countdown__content {
     padding: 3rem 1.25rem;
   }
+}
+
+/* The text of a banner is on its card, whatever the editor wants over the photo */
+.block-hero-banner[data-overlay] .block-hero-banner__content {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.block-hero-banner[data-overlay] .block-hero-banner__title {
+  color: var(--color-primary-ink);
+}
+
+.block-hero-banner[data-overlay] .block-hero-banner__subtitle {
+  color: var(--color-text-muted);
+}
+
+/* With room for its shadow */
+.block-hero-banner[data-text-position^="bottom"] .block-hero-banner__overlay {
+  padding-bottom: 2.5rem;
 }
 
 .page-home__hero-panel {
@@ -1877,6 +1896,10 @@ a:hover {
 
   --color-action: var(--color-primary-ink);
   --color-on-action: #0A0A0A;
+
+  /* The line around a full button: WCAG 1.4.11 */
+  --color-button-edge: var(--color-primary-ink);
+  --color-button-edge-hover: var(--color-secondary-ink);
 
   --footer-link: #C4C4C4;
   --zen-text: var(--color-text-primary);
@@ -3996,9 +4019,9 @@ a:hover {
 }
 
 .page-notification-prefs__submit {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border: 3px solid var(--color-primary);
+  background: var(--color-action, var(--color-primary));
+  color: var(--color-on-action, var(--color-on-primary));
+  border: 3px solid var(--color-button-edge, var(--color-primary));
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -4007,7 +4030,7 @@ a:hover {
 
 .page-notification-prefs__submit:hover {
   background: var(--color-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-button-edge-hover, var(--color-secondary));
   transform: translate(-3px, -3px);
   box-shadow: 6px 6px 0 var(--color-primary);
   color: var(--color-on-secondary);
@@ -4220,16 +4243,6 @@ a:hover {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-on-primary);
-}
-
-.page-my-events__map {
-  background: var(--color-surface);
-  border: 3px solid var(--color-primary);
-  box-shadow: 4px 4px 0 var(--color-primary);
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted);
 }
 
 .page-my-events__year-title {

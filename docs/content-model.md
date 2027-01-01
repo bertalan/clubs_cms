@@ -94,6 +94,17 @@ lists of blocks that the pages use.
 | `NEWS_BLOCKS` | body, `news_gallery` | `NewsPage` |
 | `EVENT_BLOCKS` | body, `route`, `event_gallery`, `event_map` | `EventDetailPage` |
 
+What an editor chooses in a block is in a `data-` attribute of its template, and `base.css`
+gives it the same meaning in every theme:
+
+- `cta`, background: "Dark" and "Light" are two tones of the main colour of the site.
+  "Image" is dark until it has a photo. On a photo, every background gets a dark layer.
+- `hero_banner`, overlay: "Dark" is the layer of the theme. "Light", "Gradient" and "None"
+  show the photo in its real colours, and keep the text readable on any photo: on "None"
+  the text has a dark box. In Zen the text is always on its card.
+- `hero_banner`, text position: the same in every theme. The other heroes have the position
+  of the theme.
+
 `MutualAidPage` accepts only `emergency_contact`. Newsletters use `NEWSLETTER_BLOCKS` from
 [`blocks/email.py`](../clubcms/apps/website/blocks/email.py), which render to HTML that
 email programs understand.

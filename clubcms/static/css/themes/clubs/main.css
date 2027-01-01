@@ -131,13 +131,13 @@ a:hover {
 .btn--primary {
   background: var(--color-secondary);
   color: var(--color-on-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-button-edge, var(--color-secondary));
 }
 
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--color-accent);
-  border-color: var(--color-accent);
+  border-color: var(--color-button-edge-hover, var(--color-accent));
   color: var(--color-on-accent);
 }
 
@@ -150,10 +150,6 @@ a:hover {
 .btn-secondary:hover {
   background: var(--color-text-primary);
   color: var(--color-surface);
-}
-
-.btn--secondary {
-  color: var(--color-text-primary);
 }
 
 .btn-outline-light {
@@ -2161,9 +2157,12 @@ a:hover {
    Theme Interchangeability Fallbacks
 =========================================================================== */
 
-/* Clubs is dark by default — .dark-mode is a no-op to satisfy the theme toggle */
-html.dark-mode {
-  /* Already dark by default — no variable changes needed */
+/* Clubs is dark by default: the dark mode only makes the buttons easier to see */
+.dark-mode,
+.dark-mode .pricing-card {
+  /* The line around a full button: WCAG 1.4.11 */
+  --color-button-edge: var(--color-secondary-ink);
+  --color-button-edge-hover: var(--color-accent-ink);
 }
 
 
@@ -3628,13 +3627,13 @@ html.dark-mode {
 .pricing-card .btn-primary,
 .pricing-card .btn--primary {
   background: var(--color-secondary, #E53E3E);
-  border-color: var(--color-secondary, #E53E3E);
+  border-color: var(--color-button-edge, var(--color-secondary, #E53E3E));
   color: var(--color-on-secondary);
 }
 .pricing-card .btn-primary:hover,
 .pricing-card .btn--primary:hover {
   background: var(--color-accent, #FFD700);
-  border-color: var(--color-accent, #FFD700);
+  border-color: var(--color-button-edge-hover, var(--color-accent, #FFD700));
   color: var(--color-on-accent);
 }
 .pricing-card .btn-outline,
@@ -3983,14 +3982,11 @@ html.dark-mode {
   color: #666;
 }
 
-.search-form__btn {
-  background: var(--color-secondary);
-  padding: 1rem 1.5rem;
-}
-
-.search-form__btn:hover {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+/* Beside a field that is always white */
+.search-form .search-form__btn,
+.search-form .search-form__btn:hover {
+  background: var(--color-primary-on-white);
+  color: #fff;
 }
 
 /* Type tabs */
@@ -5485,16 +5481,6 @@ html.dark-mode {
   color: var(--color-on-secondary);
 }
 
-.page-my-events__map {
-  background: var(--color-surface-alt);
-  border: var(--clubs-border);
-  border-radius: 0;
-}
-
-.page-my-events__map-placeholder {
-  color: var(--club-text-muted, #9CA3AF); /* Contrast fix */
-}
-
 .page-my-events__year-title {
   color: var(--color-text-primary);
   font-weight: 700;
@@ -6025,12 +6011,14 @@ html.dark-mode {
   letter-spacing: 0.04em;
   background: var(--color-secondary);
   color: var(--color-on-secondary);
+  border-color: var(--color-button-edge, transparent);
   border-radius: var(--clubs-radius);
   transition: background var(--clubs-transition), transform var(--clubs-transition);
 }
 
 .page-notification-prefs__submit:hover {
   background: var(--color-accent);
+  border-color: var(--color-button-edge-hover, transparent);
   transform: translateY(-2px);
   color: var(--color-on-accent);
 }

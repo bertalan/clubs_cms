@@ -266,13 +266,13 @@ a:hover {
 .btn--primary {
   background: var(--color-secondary);
   color: var(--color-on-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-button-edge, var(--color-secondary));
 }
 
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
+  border-color: var(--color-button-edge-hover, var(--color-accent-hover));
   color: var(--color-on-accent);
   box-shadow: var(--velocity-glow-accent);
 }
@@ -1967,6 +1967,11 @@ a:hover {
   --color-secondary-ink: var(--club-secondary-ink, #F59E0B);
   --color-accent-ink: var(--club-accent-ink, #A684FF);
 
+  /* The line around a full button: WCAG 1.4.11 */
+  --color-button-edge: var(--color-secondary-ink);
+  --color-button-edge-hover: var(--color-accent-ink);
+
+
   /* Dark semantic */
   --color-success: #22C55E;
   --color-danger: #EF4444;
@@ -2062,20 +2067,6 @@ a:hover {
 .message--success, .alert-success { color: var(--color-success-text); }
 .message--warning, .alert-warning { color: var(--color-warning-text); }
 .message--info, .alert-info    { color: var(--color-info-text); }
-
-.btn--danger {
-  background: var(--color-danger-fill);
-  color: #fff;
-  border: 2px solid var(--color-danger-fill);
-  border-radius: var(--velocity-radius-pill);
-  font-weight: 700;
-  cursor: pointer;
-  transition: all var(--velocity-transition);
-}
-.btn--danger:hover {
-  background: transparent;
-  color: var(--color-danger-ink);
-}
 
 .block-card__badge { display: inline-block; background: var(--color-primary); color: var(--color-on-primary); padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; position: absolute; top: 0.75rem; left: 0.75rem; border-radius: var(--velocity-radius-sm); z-index: 1; }
 .block-card { position: relative; }
@@ -3860,16 +3851,6 @@ a:hover {
   color: var(--color-on-accent);
 }
 
-.page-my-events__map {
-  background: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
-  border-radius: var(--velocity-radius-lg);
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted);
-}
-
 .page-my-events__year-title {
   color: var(--color-primary-ink);
   font-weight: 800;
@@ -4472,6 +4453,14 @@ a:hover {
 }
 
 /* Dark mode */
+.dark-mode .page-notification-prefs__submit {
+  border-color: var(--color-accent-ink);
+}
+
+.dark-mode .page-notification-prefs__submit:hover {
+  border-color: var(--color-primary-ink);
+}
+
 .dark-mode .page-notification-prefs__form {
   background: var(--color-surface-alt);
   border-color: rgba(255, 255, 255, 0.08);

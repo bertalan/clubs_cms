@@ -378,6 +378,7 @@ table {
 }
 
 .block-cta[data-style="gradient"] .block-cta__title,
+.block-cta[data-style="gradient"] .block-cta__text,
 section.block-cta .block-cta__text p {
   color: inherit;
 }
@@ -422,6 +423,106 @@ section.block-cta .block-cta__text p {
 .block-hero-banner__content,
 .block-hero-video__content {
   margin-inline: var(--hero-text-margin, auto);
+}
+
+/* A banner has the text where the editor wants it, whatever the theme does elsewhere.
+   --banner-dark is the side with more shade when the layer is a gradient. */
+.block-hero-banner[data-text-position] {
+  --banner-margin: auto;
+  --banner-side: center;
+  --banner-row: center;
+  --banner-dark: to bottom;
+}
+
+.block-hero-banner[data-text-position$="left"] {
+  --banner-margin: 0 auto;
+  --banner-side: left;
+  --banner-row: flex-start;
+  --banner-dark: to left;
+}
+
+.block-hero-banner[data-text-position$="right"] {
+  --banner-margin: auto 0;
+  --banner-side: right;
+  --banner-row: flex-end;
+  --banner-dark: to right;
+}
+
+.block-hero-banner[data-text-position^="bottom"] {
+  --banner-dark: to bottom;
+}
+
+.block-hero-banner[data-text-position] .block-hero-banner__content {
+  margin-inline: var(--banner-margin);
+  text-align: var(--banner-side);
+}
+
+.block-hero-banner[data-text-position] .block-hero-banner__subtitle {
+  margin-inline: var(--banner-margin);
+}
+
+.block-hero-banner[data-text-position] .block-hero-banner__actions {
+  justify-content: var(--banner-row);
+  align-items: var(--banner-row); /* on a phone a theme may have them in a column */
+}
+
+.block-hero-banner[data-text-position^="bottom"] .block-hero-banner__overlay {
+  align-items: end;
+}
+
+/* What the editor wants over its photo. "Dark" is the layer of the theme. With the others
+   the photo has its real colours, and the text is readable on any photo: on "None" it has
+   a dark box, on "Light" it is dark. */
+.block-hero-banner[data-overlay="none"] img,
+.block-hero-banner[data-overlay="light"] img,
+.block-hero-banner[data-overlay="gradient"] img {
+  opacity: 1;
+}
+
+.block-hero-banner[data-overlay="none"] .block-hero-banner__overlay {
+  background: none;
+}
+
+.block-hero-banner[data-overlay="none"] .block-hero-banner__content {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.block-hero-banner[data-overlay="light"] .block-hero-banner__overlay {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.block-hero-banner[data-overlay="gradient"] .block-hero-banner__overlay {
+  background: linear-gradient(var(--banner-dark), rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.85));
+}
+
+.block-hero-banner[data-overlay="none"] .block-hero-banner__subtitle,
+.block-hero-banner[data-overlay="light"] .block-hero-banner__subtitle,
+.block-hero-banner[data-overlay="gradient"] .block-hero-banner__subtitle {
+  color: inherit;
+  opacity: 1;
+}
+
+.block-hero-banner[data-overlay="light"] .block-hero-banner__content {
+  color: #111;
+}
+
+.block-hero-banner[data-overlay="light"] .block-hero-banner__title {
+  color: inherit;
+  text-shadow: none;
+}
+
+.block-hero-banner[data-overlay="light"] .btn-primary {
+  border-color: currentColor;
+}
+
+.block-hero-banner[data-overlay="light"] .btn-outline-light {
+  color: inherit;
+  border-color: currentColor;
+}
+
+.block-hero-banner[data-overlay="light"] .btn-outline-light:hover {
+  background: #111;
+  color: #fff;
 }
 
 /* A block inside a page that already has its margins */
@@ -655,10 +756,46 @@ section.block-cta .block-cta__text p {
   }
 }
 
+/* A call to action on a dark or a light band, in every theme and mode: two tones of the
+   main colour of the site. "Image" is dark until it has its photo. */
+section.block-cta {
+  --call-dark: color-mix(in srgb, var(--color-photo-veil), black 50%);
+  --call-light: color-mix(in srgb, var(--color-photo-veil) 8%, white);
+}
+
+section.block-cta[data-style="dark"],
+section.block-cta[data-style="image"] {
+  --color-focus-ring: #fff;
+  background-color: var(--call-dark);
+  border-block: 1px solid rgba(255, 255, 255, 0.3); /* on a page that is dark too */
+  color: #fff;
+}
+
+section.block-cta[data-style="light"] {
+  --color-focus-ring: var(--call-dark);
+  background-color: var(--call-light);
+  color: var(--call-dark);
+}
+
+section.block-cta[data-style="dark"] .block-cta__title,
+section.block-cta[data-style="dark"] .block-cta__text,
+section.block-cta[data-style="image"] .block-cta__title,
+section.block-cta[data-style="image"] .block-cta__text,
+section.block-cta[data-style="light"] .block-cta__title,
+section.block-cta[data-style="light"] .block-cta__text {
+  color: inherit;
+}
+
+/* Some themes fade the text: on a colour it would be hard to read */
+section.block-cta:not([data-style="default"]) .block-cta__text {
+  opacity: 1;
+}
+
 /* A call to action with a photo, in any style: the photo fills it, with a dark layer
    that keeps white text readable even on a white sky */
 section.block-cta[style*="background-image"] {
   --color-focus-ring: #fff;
+  border: 0;
   background-position: center;
   background-size: cover;
   box-shadow: inset 0 0 0 100vmax rgba(0, 0, 0, 0.6);
@@ -670,17 +807,22 @@ section.block-cta[style*="background-image"] .block-cta__text {
 }
 
 /* Its button is seen on every background: the line around it has the colour of its text,
-   for when the fill is close to what is behind it. On a photo it is white. */
+   for when the fill is close to what is behind it. On a photo and on a dark band it is
+   white. */
 section.block-cta .btn-primary,
 section.block-cta .btn-primary:hover {
   border-color: currentColor;
 }
 
+section.block-cta[data-style="dark"] .btn-primary,
+section.block-cta[data-style="image"] .btn-primary,
 section.block-cta[style*="background-image"] .btn-primary {
   background: #fff;
   color: var(--color-primary-on-white);
 }
 
+section.block-cta[data-style="dark"] .btn-primary:hover,
+section.block-cta[data-style="image"] .btn-primary:hover,
 section.block-cta[style*="background-image"] .btn-primary:hover {
   background: transparent;
   color: #fff;
@@ -5235,30 +5377,47 @@ main form :is(input, select, textarea) {
 
 /* --------------------------------------------------------------------------
    Button Variants
+
+   The border of a full button has the colour of its background. Where that is hard to
+   tell from the page, a theme gives the border another one with --color-button-edge
+   and --color-button-edge-hover.
    -------------------------------------------------------------------------- */
 .btn-primary,
 .btn--primary {
   background: var(--color-primary, #1d4ed8);
   color: var(--color-on-primary);
-  border: 2px solid var(--color-primary, #1d4ed8);
+  border: 2px solid var(--color-button-edge, var(--color-primary, #1d4ed8));
 }
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--color-accent, #0066FF);
-  border-color: var(--color-accent, #0066FF);
+  border-color: var(--color-button-edge-hover, var(--color-accent, #0066FF));
   color: var(--color-on-accent);
 }
 
 .btn-outline,
-.btn--outline {
+.btn--outline,
+.btn--secondary {
   background: transparent;
   color: var(--color-primary-ink);
   border: 2px solid var(--color-primary-ink);
 }
 .btn-outline:hover,
-.btn--outline:hover {
+.btn--outline:hover,
+.btn--secondary:hover {
   background: var(--color-primary, #1d4ed8);
   color: var(--color-on-primary);
+}
+
+/* For what cannot be undone. Both classes: a theme may give .btn a border of its own. */
+.btn.btn--danger {
+  background: var(--color-danger-fill);
+  color: #fff;
+  border-color: var(--color-danger-ink);
+}
+.btn.btn--danger:hover {
+  background: transparent;
+  color: var(--color-danger-ink);
 }
 
 /* Alias for Bootstrap convention */
@@ -5267,19 +5426,23 @@ main form :is(input, select, textarea) {
 }
 
 /* Pricing card button overrides for visibility */
+.dark-mode .pricing-card {
+  --color-button-edge: var(--color-accent-ink);
+  --color-button-edge-hover: var(--color-primary-ink);
+}
 .pricing-card .btn {
   margin-top: auto;
 }
 .pricing-card .btn-primary,
 .pricing-card .btn--primary {
   background: var(--color-accent, #22c55e);
-  border-color: var(--color-accent, #22c55e);
+  border-color: var(--color-button-edge, var(--color-accent, #22c55e));
   color: var(--color-on-accent);
 }
 .pricing-card .btn-primary:hover,
 .pricing-card .btn--primary:hover {
   background: var(--color-primary, #1d4ed8);
-  border-color: var(--color-primary, #1d4ed8);
+  border-color: var(--color-button-edge-hover, var(--color-primary, #1d4ed8));
   color: var(--color-on-primary);
 }
 .pricing-card .btn-outline,
@@ -6693,9 +6856,10 @@ main form :is(input, select, textarea) {
 .page-notification-prefs__submit {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   padding: 0.875rem 2rem;
   cursor: pointer;
-  border: none;
+  border: 2px solid transparent;
 }
 
 .page-notification-prefs__submit:focus-visible {
@@ -7088,23 +7252,6 @@ main .page-payment .container {
   flex-shrink: 0;
 }
 
-.page-my-events__map {
-  background: var(--color-surface-alt, #f9fafb);
-  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.1));
-  padding: 3rem;
-  text-align: center;
-  margin-bottom: 2rem;
-  min-height: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted, #6b7280);
-  margin: 0;
-}
-
 .page-my-events__year-group {
   margin-bottom: 2.5rem;
 }
@@ -7338,11 +7485,6 @@ main .page-payment .container {
 
 .dark-mode .page-my-events__nav-link--active {
   color: #fff;
-}
-
-.dark-mode .page-my-events__map {
-  background: var(--color-surface-alt, rgba(255, 255, 255, 0.05));
-  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .dark-mode .page-my-events__year-title {

@@ -114,13 +114,13 @@ a:hover {
 .btn--primary {
   background: var(--color-secondary);
   color: var(--color-on-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-button-edge, var(--color-secondary));
 }
 
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--color-action-hover);
-  border-color: var(--color-action-hover);
+  border-color: var(--color-button-edge-hover, var(--color-action-hover));
   color: var(--color-on-primary);
 }
 
@@ -385,6 +385,11 @@ a:hover {
   background: var(--color-surface);
   clip-path: polygon(0 100%, 100% 100%, 100% 0);
   z-index: 2;
+}
+
+/* A text at the bottom stays above it */
+.block-hero-banner[data-text-position^="bottom"] .block-hero-banner__overlay {
+  padding-bottom: 80px;
 }
 
 .block-hero-slider__content,
@@ -1735,6 +1740,10 @@ a:hover {
    28. Dark Mode Support (default recommended for terra)
    -------------------------------------------------------------------------- */
 .dark-mode {
+  /* The line around a full button: WCAG 1.4.11 */
+  --color-button-edge: var(--color-secondary-ink);
+  --color-button-edge-hover: var(--color-secondary-ink);
+
   --color-surface: #1A1F1A;
   --color-surface-alt: #252D25;
   --color-surface-muted: #202720;
@@ -3406,16 +3415,6 @@ a:hover {
   color: var(--color-on-secondary);
 }
 
-.page-my-events__map {
-  background: var(--color-surface-muted);
-  border: 1px solid var(--terra-border);
-  border-radius: var(--terra-radius-lg);
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted);
-}
-
 .page-my-events__year-title {
   color: var(--color-primary-ink);
   font-weight: 700;
@@ -3953,6 +3952,14 @@ a:hover {
 }
 
 /* Dark mode */
+.dark-mode .page-notification-prefs__submit {
+  border-color: var(--color-accent-ink);
+}
+
+.dark-mode .page-notification-prefs__submit:hover {
+  border-color: var(--color-primary-ink);
+}
+
 .dark-mode .page-notification-prefs__form {
   background: var(--color-surface-alt);
   border-left-color: var(--color-accent);

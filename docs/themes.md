@@ -13,6 +13,11 @@ The pages still load the old stylesheet of each theme,
 `static/css/themes/<slug>/main.css`. The manifest names that stylesheet and gives the
 colours of the browser bar and of the installed app.
 
+A full button must be easy to tell from the page around it, at least 3:1. Where its fill is
+not, the stylesheet of the theme gives its border another colour with
+`--color-button-edge`, and `--color-button-edge-hover` for the button under the pointer.
+The six themes do it in dark mode.
+
 The other values wait for the common stylesheet, which is in the
 [planned work](BACKLOG.md). You can write and check a new theme now, but a site cannot
 use it until then: it would get the fallback theme.
