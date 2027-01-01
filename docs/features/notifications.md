@@ -62,11 +62,15 @@ there.
 
 ### The language of a person
 
-Each member chooses "Language of the emails" in the profile (`ClubUser.email_language`), and
-staff can set it in the admin, in the tab Notifications. Without a choice it is the language of
-the Wagtail admin for who chose one there, and `MEMBER_EMAIL_LANGUAGE` for everybody else. The
-empty choice of the profile says which one that is. Every email, notification and newsletter to
-a person with an account asks `get_email_language()`.
+Who signs up gets the emails in the language of the page with the form: the sign-up stores it in
+`ClubUser.email_language`, also when it is the default language. Each member can change it in the
+profile, under "Language of the emails", and staff in the admin, in the tab Notifications.
+
+The field can be empty: for accounts made in the admin, for the ones older than this rule, and
+for who picks the empty choice. Then it is the language of the Wagtail admin for who chose one
+there, and `MEMBER_EMAIL_LANGUAGE` for everybody else. The empty choice of the profile says which
+one that is. Every email, notification and newsletter to a person with an account asks
+`get_email_language()`.
 
 Some emails answer a form of the site: the link for a new password, the links to confirm an
 address or to leave the newsletter. They follow the choice of the person too. Who has chosen
