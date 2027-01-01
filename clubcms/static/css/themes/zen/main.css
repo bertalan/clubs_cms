@@ -986,6 +986,7 @@ a:hover {
   padding: 4rem 0;
   max-width: var(--zen-max-width);
   margin-inline: auto;
+  text-align: center;
 }
 
 .block-cta[data-style="primary"] {
@@ -4240,9 +4241,9 @@ a:hover {
 }
 
 .page-my-events__nav-link--active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-action, var(--color-primary));
+  border-color: var(--color-button-edge, var(--color-primary));
+  color: var(--color-on-action, var(--color-on-primary));
 }
 
 .page-my-events__year-title {
@@ -4295,9 +4296,9 @@ a:hover {
 }
 
 .page-my-events__btn--primary {
-  background: var(--color-primary);
-  border: 3px solid var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-action, var(--color-primary));
+  border: 3px solid var(--color-button-edge, var(--color-primary));
+  color: var(--color-on-action, var(--color-on-primary));
 }
 
 .page-my-events__btn--primary:hover {
@@ -4353,6 +4354,12 @@ a:hover {
 
 .page-payment__reference-code {
   border-radius: 0;
+}
+
+.dark-mode .page-payment__summary,
+.dark-mode .page-payment__provider-btn,
+.dark-mode .page-payment__bank-details {
+  border-color: var(--color-border);
 }
 
 /* === Federation Info Page === */

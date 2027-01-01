@@ -863,6 +863,11 @@ section.block-cta[style*="background-image"] .btn-primary:hover {
   max-width: 1400px;
 }
 
+/* A class that gives a display must not show what is hidden */
+[hidden] {
+  display: none !important;
+}
+
 /* The header takes its own room, so it covers nothing, whatever the name of the club
    and the menu make of its height. A theme that keeps it on the screen sets
    --header-position: sticky, and --header-room: how far from the top of the screen the
@@ -6425,6 +6430,18 @@ main form :is(input, select, textarea) {
   background: #D1FAE5;
   color: #065F46;
 }
+.badge--registered {
+  background: #DBEAFE;
+  color: #1E40AF;
+}
+.badge--expired {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+.badge--refunded {
+  background: #E5E7EB;
+  color: #374151;
+}
 .badge--rejected {
   background: #FEE2E2;
   color: #991B1B;
@@ -7452,7 +7469,7 @@ main .page-payment .container {
 .page-my-events__empty-icon {
   color: var(--color-text-muted, #6b7280);
   opacity: 0.5;
-  margin-bottom: 1rem;
+  margin: 0 auto 1rem;
 }
 
 .page-my-events__empty-text {
@@ -7478,18 +7495,14 @@ main .page-payment .container {
   color: var(--color-text-primary, #f1f1f1);
 }
 
-.dark-mode .page-my-events__nav-link {
+.dark-mode .page-my-events__nav-link:not(.page-my-events__nav-link--active) {
   color: var(--color-text-primary, #e5e7eb);
   background: var(--color-surface-alt, rgba(255, 255, 255, 0.05));
   border-color: rgba(255, 255, 255, 0.1);
 }
 
-.dark-mode .page-my-events__nav-link:hover {
+.dark-mode .page-my-events__nav-link:not(.page-my-events__nav-link--active):hover {
   background: var(--color-surface, rgba(255, 255, 255, 0.1));
-}
-
-.dark-mode .page-my-events__nav-link--active {
-  color: #fff;
 }
 
 .dark-mode .page-my-events__year-title {

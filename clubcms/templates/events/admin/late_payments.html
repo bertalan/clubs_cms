@@ -11,6 +11,8 @@
     {% endif %}
 </div>
 
+{# On a phone the admin cuts what is wider than the page: the table has to scroll by itself. #}
+<div style="overflow-x: auto;">
 <table class="listing">
     <thead>
         <tr>
@@ -38,11 +40,11 @@
                     <input type="hidden" name="payment" value="{{ payment.pk }}">
                     {% if payment.reason == "unverified" %}
                     <button type="submit" name="decision" value="ask" class="button button-small" aria-describedby="payment-{{ payment.pk }}">{% trans "Ask PayPal again" %}</button>
-                    <button type="submit" name="decision" value="arrived" class="button button-small button-secondary" aria-describedby="payment-{{ payment.pk }}">{% trans "It has arrived" %}</button>
-                    <button type="submit" name="decision" value="not_arrived" class="button button-small button-secondary" aria-describedby="payment-{{ payment.pk }}">{% trans "It has not arrived" %}</button>
+                    <button type="submit" name="decision" value="arrived" class="button button-small button-secondary" style="margin-inline-start: 0;" aria-describedby="payment-{{ payment.pk }}">{% trans "It has arrived" %}</button>
+                    <button type="submit" name="decision" value="not_arrived" class="button button-small button-secondary" style="margin-inline-start: 0;" aria-describedby="payment-{{ payment.pk }}">{% trans "It has not arrived" %}</button>
                     {% else %}
                     <button type="submit" name="decision" value="refunded" class="button button-small" aria-describedby="payment-{{ payment.pk }}">{% trans "I have refunded it" %}</button>
-                    <button type="submit" name="decision" value="kept" class="button button-small button-secondary" aria-describedby="payment-{{ payment.pk }}">{% if payment.reason == "too_little" %}{% trans "It is enough: the registration is paid" %}{% else %}{% trans "No refund needed" %}{% endif %}</button>
+                    <button type="submit" name="decision" value="kept" class="button button-small button-secondary" style="margin-inline-start: 0;" aria-describedby="payment-{{ payment.pk }}">{% if payment.reason == "too_little" %}{% trans "It is enough: the registration is paid" %}{% else %}{% trans "No refund needed" %}{% endif %}</button>
                     {% endif %}
                 </form>
             </td>
@@ -50,6 +52,7 @@
         {% endfor %}
     </tbody>
 </table>
+</div>
 {% else %}
 <p>{% trans "No payment waits for a decision." %}</p>
 <a href="{% url 'eventregistrations:index' %}" class="button button-secondary">{% trans "Registrations" %}</a>

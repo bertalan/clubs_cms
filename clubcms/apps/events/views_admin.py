@@ -31,6 +31,9 @@ class TransferDecisionView(WagtailAdminTemplateMixin, View):
     page_title = gettext_lazy("Check the payment")
     header_icon = "calendar"
 
+    def get_breadcrumbs_items(self):
+        return [*self.breadcrumbs_items, {"url": "", "label": self.page_title}]
+
     def get(self, request, pk):
         registration = get_object_or_404(
             EventRegistration.objects.select_related("event", "user"), pk=pk
@@ -75,6 +78,9 @@ class LatePaymentsView(WagtailAdminTemplateMixin, View):
     template_name = "events/admin/late_payments.html"
     page_title = gettext_lazy("Payments to check")
     header_icon = "warning"
+
+    def get_breadcrumbs_items(self):
+        return [*self.breadcrumbs_items, {"url": "", "label": self.page_title}]
 
     def get(self, request):
         payments = LatePayment.objects.waiting().select_related("registration__user")

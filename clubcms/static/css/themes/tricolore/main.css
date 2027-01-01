@@ -549,6 +549,11 @@ a:hover {
   z-index: 1;
 }
 
+/* No overlay means none */
+.block-hero-banner[data-overlay="none"]::before {
+  content: none;
+}
+
 .block-hero-slider__slide {
   transition: opacity 0.8s ease;
 }

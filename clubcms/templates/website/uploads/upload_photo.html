@@ -7,7 +7,7 @@
 {% include "includes/breadcrumbs.html" %}
 
 <div class="page-upload">
-    <div class="page-upload__container">
+    <div class="page-upload__container container container--narrow">
         <header class="page-upload__header">
             <h1 class="page-upload__title">{% trans "Upload Photos" %}</h1>
             <p class="page-upload__description">
@@ -32,60 +32,59 @@
                   class="page-upload__form">
                 {% csrf_token %}
 
-                <div class="page-upload__field">
-                    <label for="{{ form.photos.id_for_label }}" class="page-upload__label">
+                <div class="page-upload__field form-group">
+                    <label for="{{ form.photos.id_for_label }}" class="page-upload__label form-label">
                         {{ form.photos.label }}
                     </label>
                     {{ form.photos }}
                     {% if form.photos.help_text %}
-                    <p class="page-upload__help" id="{{ form.photos.auto_id }}_helptext">{{ form.photos.help_text }}</p>
+                    <p class="page-upload__help form-help-text" id="{{ form.photos.auto_id }}_helptext">{{ form.photos.help_text }}</p>
                     {% endif %}
                     {% include "includes/field_error.html" with field=form.photos %}
                 </div>
 
-                <div class="page-upload__field">
-                    <label for="{{ form.title_prefix.id_for_label }}" class="page-upload__label">
+                <div class="page-upload__field form-group">
+                    <label for="{{ form.title_prefix.id_for_label }}" class="page-upload__label form-label">
                         {{ form.title_prefix.label }}
                     </label>
                     {{ form.title_prefix }}
                     {% if form.title_prefix.help_text %}
-                    <p class="page-upload__help" id="{{ form.title_prefix.auto_id }}_helptext">{{ form.title_prefix.help_text }}</p>
+                    <p class="page-upload__help form-help-text" id="{{ form.title_prefix.auto_id }}_helptext">{{ form.title_prefix.help_text }}</p>
                     {% endif %}
                     {% include "includes/field_error.html" with field=form.title_prefix %}
                 </div>
 
-                <div class="page-upload__field">
-                    <label for="{{ form.event.id_for_label }}" class="page-upload__label">
+                <div class="page-upload__field form-group">
+                    <label for="{{ form.event.id_for_label }}" class="page-upload__label form-label">
                         {{ form.event.label }}
                     </label>
                     {{ form.event }}
                     {% if form.event.help_text %}
-                    <p class="page-upload__help" id="{{ form.event.auto_id }}_helptext">{{ form.event.help_text }}</p>
+                    <p class="page-upload__help form-help-text" id="{{ form.event.auto_id }}_helptext">{{ form.event.help_text }}</p>
                     {% endif %}
                     {% include "includes/field_error.html" with field=form.event %}
                 </div>
 
-                <div class="page-upload__field">
+                <div class="page-upload__field form-group">
                     <fieldset{% if form.tags.errors %} aria-describedby="{{ form.tags.auto_id }}_error"{% endif %}>
-                        <legend class="page-upload__label">{{ form.tags.label }}</legend>
-                        {{ form.tags }}
+                        <legend class="page-upload__label form-label">{{ form.tags.label }}</legend>
+                        <div class="form-check">{{ form.tags }}</div>
                         {% if form.tags.help_text %}
-                        <p class="page-upload__help">{{ form.tags.help_text }}</p>
+                        <p class="page-upload__help form-help-text">{{ form.tags.help_text }}</p>
                         {% endif %}
                         {% include "includes/field_error.html" with field=form.tags %}
                     </fieldset>
                 </div>
 
-                <div class="page-upload__field">
-                    <label for="{{ form.keep_position.id_for_label }}">
-                        {{ form.keep_position }} {{ form.keep_position.label }}
-                    </label>
-                    <p class="page-upload__help" id="{{ form.keep_position.id_for_label }}_helptext">{{ form.keep_position.help_text }}</p>
+                <div class="page-upload__field form-group form-check">
+                    {{ form.keep_position }}
+                    <label for="{{ form.keep_position.id_for_label }}">{{ form.keep_position.label }}</label>
+                    <p class="page-upload__help form-help-text" id="{{ form.keep_position.id_for_label }}_helptext">{{ form.keep_position.help_text }}</p>
                 </div>
 
                 {% privacy_link %}
                 <div class="page-upload__actions">
-                    <button type="submit" class="page-upload__submit-btn">
+                    <button type="submit" class="btn btn--primary">
                         {% trans "Upload Photos" %}
                     </button>
                 </div>

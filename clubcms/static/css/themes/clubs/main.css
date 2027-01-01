@@ -493,7 +493,7 @@ a:hover {
 .block-hero-banner__badge {
   display: inline-block;
   padding: 0.35rem 0.85rem;
-  background: rgba(10, 10, 10, 0.8);
+  background: rgb(10, 10, 10);
   color: var(--color-secondary-on-black);
   font-weight: 700;
   text-transform: uppercase;
@@ -4817,7 +4817,7 @@ a:hover {
 
 .page-payment__reference-code {
   background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
-  color: var(--color-secondary-ink);
+  color: var(--color-text-primary);
   border-radius: 0;
 }
 

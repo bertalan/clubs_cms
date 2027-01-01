@@ -133,6 +133,7 @@ class PhotoUploadForm(forms.Form):
         label=_("Title prefix"),
         help_text=_("Optional prefix added to each photo title."),
         widget=forms.TextInput(attrs={
+            "class": "form-input",
             "placeholder": _("e.g. Summer Rally 2025"),
         }),
     )
@@ -142,6 +143,7 @@ class PhotoUploadForm(forms.Form):
         label=_("Event"),
         help_text=_("Optionally link photos to an event."),
         empty_label=_("-- No event --"),
+        widget=forms.Select(attrs={"class": "form-select"}),
     )
     tags = forms.ModelMultipleChoiceField(
         queryset=PhotoTag.objects.all().order_by("name"),
