@@ -73,29 +73,41 @@ def save_in_the_admin(admin_client, registration, **changes):
     return admin_client.post(url, data | changes)
 
 
-def test_the_staff_cannot_write_it_wrong_either(admin_client, settings):
+@pytest.fixture(params=["email", "passenger_email"])
+def address(request):
+    """The field of the guest and the one of the passenger."""
+    return request.param
+
+
+def test_the_staff_cannot_write_it_wrong_either(admin_client, settings, address):
     settings.STAFF_TWO_STEP = "optional"
-    registration = EventRegistrationFactory(has_passenger=True)
+    registration = EventRegistrationFactory(has_passenger=True, user=None, first_name="Ada")
 
-    refused = save_in_the_admin(admin_client, registration, passenger_email="luca at example")
+    refused = save_in_the_admin(admin_client, registration, **{address: "luca at example"})
 
+    assert refused.status_code == 200
     assert "Enter a valid email address." in refused.text
     registration.refresh_from_db()
-    assert registration.passenger_email == ""
-    saved = save_in_the_admin(admin_client, registration, passenger_email="luca@example.org")
+    assert getattr(registration, address) == ""
+    saved = save_in_the_admin(admin_client, registration, **{address: "luca@example.org"})
     assert saved.status_code == 302
     registration.refresh_from_db()
-    assert registration.passenger_email == "luca@example.org"
+    assert getattr(registration, address) == "luca@example.org"
 
 
-def test_an_address_written_wrong_in_the_past_does_not_stop_the_staff(admin_client, settings):
+def test_an_address_written_wrong_in_the_past_does_not_stop_the_staff(
+    admin_client, settings, address
+):
     settings.STAFF_TWO_STEP = "optional"
-    registration = EventRegistrationFactory(has_passenger=True, passenger_email="luca at example")
+    registration = EventRegistrationFactory(has_passenger=True, **{address: "luca at example"})
 
     assert save_in_the_admin(admin_client, registration, notes="Comes late").status_code == 302
 
     registration.refresh_from_db()
-    assert (registration.notes, registration.passenger_email) == ("Comes late", "luca at example")
+    assert (registration.notes, getattr(registration, address)) == (
+        "Comes late",
+        "luca at example",
+    )
 
 
 @pytest.mark.parametrize(

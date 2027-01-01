@@ -16,6 +16,11 @@ pytestmark = pytest.mark.django_db
 DIGESTS = {"daily": send_daily_digest, "weekly": send_weekly_digest}
 
 
+@pytest.fixture(autouse=True)
+def english(settings):
+    settings.MEMBER_EMAIL_LANGUAGE = "en"
+
+
 class Killed(BaseException):
     """What the end of the worker looks like: no ``except Exception`` runs."""
 
@@ -122,6 +127,22 @@ def test_a_refused_digest_does_not_stop_the_others(digest, mailoutbox):
     ]
     failed = NotificationQueue.objects.filter(status="failed")
     assert set(failed.values_list("error_message", "sent_at")) == {("refused", None)}
+
+
+@pytest.mark.parametrize("url", ["", "https://club.example/en/news/"])
+def test_a_long_text_is_cut_only_if_a_link_opens_the_rest(mailoutbox, url):
+    member = ClubUserFactory(digest_frequency="daily")
+    text = "First line.\n" + "word " * 45 + "The last day is Monday."
+    create_notification(
+        "news_published", "Long", text, url=url, recipients=[member], channels=["email"]
+    )
+
+    send_daily_digest()
+
+    html = mailoutbox[0].alternatives[0].content
+    assert ("The last day is Monday." in html) is (not url)
+    assert ("First line.<br>" in html) is (not url)
+    assert ("View details" in html) is bool(url)
 
 
 def test_members_who_cannot_get_it_are_left_out(digest, mailoutbox):

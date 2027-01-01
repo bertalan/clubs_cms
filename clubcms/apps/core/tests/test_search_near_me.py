@@ -120,6 +120,39 @@ def test_the_distances_are_a_group_with_a_name(browser, page):
     assert not soup.select("label[for=geo-radius]")
 
 
+def test_a_distance_waits_for_the_button(browser, page, events):
+    """The arrow keys choose each distance on the way: none of them may open a page."""
+    first = browser.post(page.url, fields_of(soup_of(browser.get(page.url))) | HERE)
+    soup = soup_of(first)
+
+    # Without a script this button sends the position with the distance
+    [button] = soup.select("#geo-controls button[type=submit]")
+    assert button["form"] == "geo-form"
+    assert button.get_text(strip=True) == "Search"
+    far = browser.post(page.url, fields_of(soup) | {"radius": "200"})
+    assert far.context["radius"] == 200
+
+    script = (css_page.CSS.parent / "js" / "geo-search.js").read_text()
+    assert "radius" not in script
+    # What is written in the box of the text goes along
+    assert "geoForm.addEventListener('submit'" in script
+
+
+def test_only_one_distance_looks_chosen(browser, page, events):
+    """The page drew the distance of the last search also after another was chosen."""
+    first = browser.post(page.url, fields_of(soup_of(browser.get(page.url))) | HERE)
+    controls = soup_of(first).select_one("#geo-controls")
+    before, now = controls.select_one("input[checked]"), controls.select("input")[-1]
+    assert before != now
+    del before["checked"]
+    now["checked"] = ""
+    styled = css_page.Page("velocity", "light", f"<html><body>{controls}</body></html>")
+
+    looks = [styled.property(one, "background") for one in styled.soup.select("label")]
+
+    assert looks.count(looks[-1]) == 1
+
+
 def test_a_position_in_the_address_is_not_used(browser, page, events):
     response = browser.get(page.url, HERE | {"q": "Ride", "radius": "10"})
 

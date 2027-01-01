@@ -115,11 +115,10 @@
     });
   }
 
-  // ── Radius chip change → auto-submit ────────────────────────────
-  var radioBtns = document.querySelectorAll('input[name="radius"]');
-  radioBtns.forEach(function (radio) {
-    radio.addEventListener('change', function () {
-      if (isNear()) searchNear({});
-    });
+  // ── The button next to the distances ────────────────────────────
+  // To choose a distance sends nothing: with the arrow keys it would open a page at
+  // each step. The button works also without this script, which only adds the text.
+  geoForm.addEventListener('submit', function () {
+    fields.q.value = form.elements.q.value;
   });
 })();

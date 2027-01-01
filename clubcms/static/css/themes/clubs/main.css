@@ -4104,7 +4104,7 @@ a:hover {
 }
 
 .search-geo__chip:hover,
-.search-geo__chip--active {
+.search-geo__chip:has(input:checked) {
   background: var(--color-secondary);
   border-color: var(--color-secondary);
   color: var(--color-on-secondary);

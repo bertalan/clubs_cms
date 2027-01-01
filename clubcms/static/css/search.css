@@ -191,7 +191,6 @@
   border-color: var(--color-primary-ink, #0066cc);
 }
 
-.search-geo__chip--active,
 .search-geo__chip:has(input:checked) {
   background: var(--color-primary-ink, #0066cc);
   color: var(--color-surface, #fff);

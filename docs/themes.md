@@ -154,7 +154,7 @@ With another shape `python manage.py check` and `collectstatic` give the warning
 then the light version for everybody. Correct the rule, run `collectstatic` and restart.
 
 The membership card, the emails and the installed app are the same for every visitor. With
-"Automatic" the card and the app use the colours of the light version.
+"Automatic" they use the colours of the light version.
 
 ## The stylesheet of a theme
 
@@ -222,3 +222,23 @@ background = for_settings(site_settings).colours["nav-bg"]
 
 The keys are the names in the [manifest reference](../clubcms/themes/README.md). Do not
 write the colours of a theme in Python code.
+
+### The emails
+
+Every HTML email extends one frame,
+[`notifications/emails/base.html`](../clubcms/templates/notifications/emails/base.html): the
+notifications, the digest, the newsletter and the messages to the guests of an event. The
+frame and its pages read the colours from `look`, which comes from
+[`theming/email.py`](../clubcms/apps/core/theming/email.py). The account, contact and privacy
+emails are plain text, so they have no colours.
+
+- Write the style in each tag, with `look`: many email programs drop a `<style>` block. Give a
+  colour to each link, or the program paints it blue.
+- Every text has a contrast of at least 4.5 to 1 with what is behind it. A weak text becomes
+  darker or lighter. If the club chose a text that cannot be read on its backgrounds, the
+  email is dark text on white.
+- The colour of the buttons never changes. If it is weak on the paper, the button has a
+  stronger edge.
+- The frame says if it is light or dark, so that a program in dark mode does not guess. Some
+  programs, such as Gmail, change the colours all the same.
+- A letter on the site, in the archive of the newsletter, stays on white paper.

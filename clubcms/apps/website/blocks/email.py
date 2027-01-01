@@ -62,11 +62,15 @@ class NewsletterButtonBlock(StructBlock):
     )
     style = ChoiceBlock(
         choices=[
-            ("primary", _("Primary (blue)")),
-            ("secondary", _("Secondary (grey)")),
+            ("primary", _("Primary")),
+            ("secondary", _("Secondary")),
         ],
         default="primary",
         label=_("Style"),
+        help_text=_(
+            "In the emails the primary button has the colour of the buttons of the site. "
+            "The secondary one has only an outline."
+        ),
     )
 
     class Meta:
