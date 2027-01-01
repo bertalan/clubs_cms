@@ -180,7 +180,8 @@ saved does not change. Templates of public pages extend
 - Where a link cannot be, the address is spelled: in another link, in a button, in the
   description of a photo, in the descriptions for search engines, in the feeds and in the
   calendar files.
-- Newsletters and emails stay as they are, and so does the page of a newsletter on the site.
+- Emails stay as they are, newsletters too. The page of a newsletter on the site is a public
+  page: it hides the addresses, and its buttons keep the look they have in the email.
 
 `test_hidden_emails.py` opens a page of every type, with an address in every text and in every
 block, and looks for addresses in clear. The card and

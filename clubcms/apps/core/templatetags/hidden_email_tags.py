@@ -77,9 +77,9 @@ class HiddenAddresses(template.Node):
         self.nodelist = nodelist
 
     def render(self, context):
-        def link(address, words="", classes=""):
+        def link(address, words="", classes="", style=""):
             values = hidden_email(context, address, label=mark_safe(words))
-            values |= {"named": bool(words), "classes": classes}
+            values |= {"named": bool(words), "classes": classes, "style": style}
             # The text around it can be in the language of a page that is not translated.
             values["language"] = "" if words else get_language()
             return render_to_string("includes/hidden_email.html", values).strip()
