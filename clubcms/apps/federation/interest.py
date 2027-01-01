@@ -4,18 +4,27 @@ How many members of the other clubs are interested in our events.
 Only numbers, and only from ``MIN_MEMBERS`` up: with one or two people, everybody in the two
 clubs knows who they are. So a smaller number does not leave the site, and one that an older
 site sends is not kept.
+
+Two answers close in time would tell a small number by difference: "3 going, 3 interested",
+then "4 going" means that one of the three has changed their mind. So the numbers change once
+a day, at night, whatever the members choose in the meantime.
 """
 
+from collections import defaultdict
+
 from django.core.cache import cache
+from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 
-from apps.federation.models import FederatedClub
+from apps.federation.models import ExternalEvent, ExternalEventInterest, FederatedClub
 from apps.mutual_aid.areas import MIN_MEMBERS
+from apps.website.functions import FEDERATION, is_on
 
 LEVELS = ("going", "interested", "maybe")
 
-# A partner sends its numbers again every hour, and stops when nobody is interested any more.
-KEEP_SECONDS = 60 * 60 * 24 * 2
+# A partner sends its numbers again every day. More than one day can fail.
+KEEP_SECONDS = 60 * 60 * 24 * 3
 
 
 def numbers_to_share(counts):
@@ -27,6 +36,34 @@ def numbers_to_share(counts):
         for level in LEVELS
         if type(counts.get(level)) is int and counts[level] >= MIN_MEMBERS
     }
+
+
+def count_interests():
+    """
+    Once a day: the numbers of our members that each partner may know until tomorrow.
+    ``sync_interest_counts`` sends them.
+
+    An event without numbers gets a message only if the partner has some to forget: an empty
+    message about a new event would tell that the first person is interested.
+    """
+    if not is_on(FEDERATION):
+        return
+    with transaction.atomic():
+        if not cache.add(f"federation_counted_{timezone.localdate()}", True, 60 * 60 * 24):
+            return
+        people = defaultdict(dict)
+        for event, level, number in (
+            ExternalEventInterest.objects.filter(external_event__start_date__gte=timezone.now())
+            .values_list("external_event", "interest_level")
+            .annotate(number=Count("pk"))
+        ):
+            people[event][level] = number
+        for event in ExternalEvent.objects.filter(start_date__gte=timezone.now()):
+            numbers = numbers_to_share(people[event.pk])
+            to_send = numbers if numbers or event.partner_has_numbers else None
+            if to_send != event.numbers_to_send:
+                event.numbers_to_send = to_send
+                event.save(update_fields=["numbers_to_send"])
 
 
 def _key(event_pk, club_pk):

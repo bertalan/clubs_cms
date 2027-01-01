@@ -1,8 +1,10 @@
 """How many people of the other clubs are interested: a number from 3 up, and never a name."""
 
 import json
-from datetime import timedelta
-from unittest.mock import patch
+from datetime import date, timedelta
+from io import BytesIO
+from itertools import count
+from urllib.error import HTTPError, URLError
 
 import pytest
 from bs4 import BeautifulSoup
@@ -16,7 +18,9 @@ from apps.factories import (
     FederatedClubFactory,
 )
 from apps.federation import interest
+from apps.federation.api.views import FEDERATION_RATE_LIMIT
 from apps.federation.models import ExternalEventInterest
+from apps.federation.sync import tasks
 from apps.federation.sync.tasks import sync_interest_counts
 from apps.federation.tests.test_api import INTEREST_URL, signed_headers
 
@@ -75,34 +79,195 @@ def rows_of(response):
 # ---------------------------------------------------------------------------
 
 
-def test_a_number_below_three_does_not_leave(partner):
-    event = ExternalEventFactory(source_club=partner, external_id="77")
-    for level, people in {"going": 3, "interested": 2, "maybe": 1}.items():
+@pytest.fixture
+def theirs(partner):
+    return ExternalEventFactory(source_club=partner, external_id="77")
+
+
+def choose(event, **levels):
+    """So many other members choose each level."""
+    for level, people in levels.items():
         for user in ClubUserFactory.create_batch(people):
             ExternalEventInterest.objects.create(
                 user=user, external_event=event, interest_level=level
             )
 
-    with patch("urllib.request.urlopen") as urlopen:
+
+@pytest.fixture
+def sent(monkeypatch):
+    """The messages to the partners, by event. ``answers`` has the errors to give, in order."""
+
+    class Sent(list):
+        answers = []
+
+        def flush(self):
+            messages, self[:] = list(self), []
+            return messages
+
+    messages = Sent()
+
+    def urlopen(request, timeout):
+        if messages.answers and (error := messages.answers.pop(0)):
+            raise error
+        body = json.loads(request.data)
+        messages.append((body["event_id"], body["counts"]))
+        return BytesIO(b'{"status": "ok"}')
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    return messages
+
+
+@pytest.fixture
+def night(monkeypatch):
+    """The next night comes: the numbers of the day, then the first messages."""
+    days = count(1)
+
+    def come():
+        today = date(2027, 5, next(days))
+        monkeypatch.setattr(interest.timezone, "localdate", lambda: today)
+        interest.count_interests()
         sync_interest_counts()
 
-    (request,) = urlopen.call_args.args
-    assert json.loads(request.data)["counts"] == {"going": 3}
+    return come
 
 
-def test_an_event_that_has_started_sends_nothing(partner):
-    event = ExternalEventFactory(
-        source_club=partner, start_date=timezone.now() - timedelta(minutes=1)
-    )
-    for user in ClubUserFactory.create_batch(3):
-        ExternalEventInterest.objects.create(
-            user=user, external_event=event, interest_level="going"
+def refused(code):
+    return HTTPError("https://partner.example", code, "", {}, None)
+
+
+def test_a_number_below_three_does_not_leave(theirs, sent, night):
+    choose(theirs, going=3, interested=2, maybe=1)
+
+    night()
+
+    assert sent == [("77", {"going": 3})]
+
+
+def test_the_first_people_send_no_message(theirs, sent, night):
+    choose(theirs, going=2, interested=2, maybe=2)
+
+    night()
+
+    assert sent == []
+
+
+def test_a_choice_changes_nothing_until_the_next_night(theirs, sent, night):
+    choose(theirs, going=3, interested=3)
+    night()
+    assert sent.flush() == [("77", {"going": 3, "interested": 3})]
+
+    choose(theirs, going=1)
+    sync_interest_counts()
+    interest.count_interests()  # the job runs again, for example after a stop of the worker
+    sync_interest_counts()
+    assert sent == []
+
+    night()
+    assert sent == [("77", {"going": 4, "interested": 3})]
+
+
+def test_an_empty_message_only_replaces_numbers(theirs, sent, night):
+    choose(theirs, going=3)
+    night()
+    sent.flush()
+
+    theirs.interests.first().delete()
+    night()
+    assert sent.flush() == [("77", {})]
+
+    theirs.interests.all().delete()
+    night()
+    assert sent == []
+
+
+def test_numbers_that_never_arrived_need_no_empty_message(theirs, sent, night):
+    choose(theirs, going=3)
+    sent.answers = [URLError("no answer")]
+    night()
+
+    theirs.interests.first().delete()
+    night()
+
+    assert sent == []
+
+
+def test_what_did_not_arrive_goes_the_next_hour_as_it_was(theirs, sent, night):
+    choose(theirs, going=3)
+    sent.answers = [refused(429)]
+    night()
+    choose(theirs, going=1)
+
+    sync_interest_counts()
+    sync_interest_counts()
+
+    assert sent == [("77", {"going": 3})]
+
+
+def test_a_partner_that_accepts_no_more_gets_no_other_request(partner, sent, night):
+    for name in "ab":
+        choose(ExternalEventFactory(source_club=partner, external_id=name), going=3)
+    sent.answers = [refused(429)]
+
+    night()
+    assert sent == []
+
+    sync_interest_counts()
+    assert {event for event, _counts in sent} == set("ab")
+
+
+def test_an_event_that_the_partner_took_away_does_not_stop_the_others(partner, sent, night):
+    for day in (1, 2):
+        event = ExternalEventFactory(
+            source_club=partner,
+            external_id=str(day),
+            start_date=timezone.now() + timedelta(days=day),
         )
+        choose(event, maybe=3)
+    sent.answers = [refused(404)]
 
-    with patch("urllib.request.urlopen") as urlopen:
+    night()
+    sync_interest_counts()
+
+    assert sent == [("2", {"maybe": 3})]
+
+
+def test_many_events_take_more_than_one_hour(partner, sent, night, monkeypatch):
+    monkeypatch.setattr(tasks, "INTERESTS_PER_HOUR", 2)
+    for name in "abcde":
+        choose(ExternalEventFactory(source_club=partner, external_id=name), going=3)
+
+    night()
+    numbers = [len(sent)]
+    for _ in range(3):
         sync_interest_counts()
+        numbers.append(len(sent))
 
-    urlopen.assert_not_called()
+    assert numbers == [2, 4, 5, 5]
+    assert {event for event, _counts in sent} == set("abcde")
+
+
+def test_the_requests_of_an_hour_stay_below_the_limit():
+    # The others are the events, the areas of roadside help and the button of the staff
+    assert tasks.INTERESTS_PER_HOUR <= FEDERATION_RATE_LIMIT - 10
+
+
+def test_an_event_that_has_started_sends_nothing(theirs, sent, night):
+    choose(theirs, going=3)
+    type(theirs).objects.update(start_date=timezone.now() - timedelta(minutes=1))
+
+    night()
+
+    assert sent == []
+
+
+@pytest.mark.parametrize("state", [{"is_active": False}, {"is_approved": False}])
+def test_a_club_out_of_the_network_gets_nothing(partner, theirs, sent, night, state):
+    choose(theirs, going=3)
+    type(partner).objects.update(**state)
+
+    night()
+
+    assert sent == []
 
 
 # ---------------------------------------------------------------------------
