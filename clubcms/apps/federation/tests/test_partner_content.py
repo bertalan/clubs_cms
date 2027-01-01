@@ -14,8 +14,8 @@ from wagtail.models import Page
 
 from apps.core.models import SearchPage
 from apps.factories import ExternalEventFactory, FederatedClubFactory
-from apps.federation.models import ExternalEvent, FederationInfoPage
-from apps.federation.sync.tasks import sync_club_events
+from apps.federation.models import ExternalEvent, FederationInfoPage, _build_event_json_ld
+from apps.federation.sync.tasks import MAX_EVENTS_ANSWER, sync_club_events
 from apps.federation.utils import MAX_HTML, sanitize_html
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
@@ -52,6 +52,36 @@ def sync(monkeypatch):
         sync_club_events(str(club.pk))
 
     return run
+
+
+def _an_event(number, description):
+    return {
+        "id": str(number), "event_name": "Rally", "start_date": "2099-05-01T10:00:00+00:00",
+        "description": description,
+    }
+
+
+def test_an_answer_that_is_too_long_changes_nothing(sync):
+    club = FederatedClubFactory(outbound_key="pk_x", outbound_secret="sk_x")
+    sync(club, [_an_event(1, "<p>Come</p>")])
+
+    with pytest.raises(ValueError):
+        sync(club, [_an_event(1, "<p>New</p>"), _an_event(2, "x" * MAX_EVENTS_ANSWER)])
+
+    assert ExternalEvent.objects.get().description == "<p>Come</p>"
+    club.refresh_from_db()
+    assert club.last_error
+
+
+def test_a_hundred_events_with_a_long_text_arrive(sync):
+    club = FederatedClubFactory(outbound_key="pk_x", outbound_secret="sk_x")
+    sync(club, [_an_event(number, "x" * 19_000) for number in range(100)])
+    assert ExternalEvent.objects.count() == 100
+
+
+def test_the_words_of_two_paragraphs_stay_apart_for_the_search_engines():
+    event = ExternalEventFactory(description="<p>Start at nine</p><p>Lunch<br>included</p>")
+    assert _build_event_json_ld(event)["description"] == "Start at nine Lunch included"
 
 
 def test_sync_keeps_only_web_addresses(sync):

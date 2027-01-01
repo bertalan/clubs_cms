@@ -28,7 +28,7 @@ from wagtail.models import Page
 from apps.core.exceptions import AccessDenied
 from apps.core.secret_field import SecretField
 from apps.core.sections import OnePerLanguageMixin
-from apps.core.seo import dump_json_ld
+from apps.core.seo import dump_json_ld, plain_text
 from apps.core.views_errors import not_valid
 from apps.federation.utils import generate_public_key, generate_secret_key, web_address
 from apps.members.access import members_only
@@ -439,7 +439,6 @@ def _why_no_comments(user):
 def _build_event_json_ld(event):
     """Build a schema.org/Event dict for JSON-LD structured data."""
     from django.template.defaultfilters import truncatewords
-    from django.utils.html import strip_tags
 
     data = {
         "@context": "https://schema.org",
@@ -476,7 +475,7 @@ def _build_event_json_ld(event):
         data["location"] = location
 
     if event.description:
-        data["description"] = truncatewords(strip_tags(event.description), 50)
+        data["description"] = truncatewords(plain_text(event.description), 50)
     if event.image_url:
         data["image"] = event.image_url
 

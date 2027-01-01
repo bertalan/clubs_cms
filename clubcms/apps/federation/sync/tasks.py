@@ -52,6 +52,10 @@ INTEREST_TIMEOUT = 10
 # What a message about one event can get.
 TAKEN, REFUSED, LATER, STOP = "taken", "refused", "later", "stop"
 
+# Bytes of the answer about the events: about a hundred of them, each with the longest
+# description that we keep. A longer answer is cut, so it is not valid and changes nothing.
+MAX_EVENTS_ANSWER = 2_000_000
+
 # The answer about roadside help is short: bytes, and areas.
 MAX_AID_ANSWER = 100_000
 MAX_AID_AREAS = 100
@@ -126,7 +130,7 @@ def sync_club_events(club_id):
 
     try:
         with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as response:
-            raw = response.read().decode("utf-8")
+            raw = response.read(MAX_EVENTS_ANSWER).decode("utf-8")
             data = json.loads(raw)
     except urllib.error.HTTPError as exc:
         error_msg = f"HTTP {exc.code} from {club.short_code}: {exc.reason}"

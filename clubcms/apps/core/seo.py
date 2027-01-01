@@ -14,18 +14,32 @@ Provides:
 """
 
 import json
+import re
 from datetime import date, datetime
+from html import unescape
 
+from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
-from wagtail.rich_text import get_text_for_indexing
 
 from apps.core.demo.photos import in_current_language
 from apps.core.languages import own_address, public_address
 
 
-def _plain(intro):
-    """An introduction can be rich text, and a description has no HTML."""
-    return get_text_for_indexing(intro) if intro else ""
+# Where a line begins or ends. In the source no space stands there.
+_BLOCKS = re.compile(
+    r"</?(?:p|div|h[1-6]|ul|ol|li|dl|dt|dd|table|tr|th|td|blockquote|pre|br|hr)\b[^>]*>",
+    re.IGNORECASE,
+)
+
+
+def plain_text(html):
+    """
+    The words of a rich text on one line, for a place that takes no HTML.
+
+    ``strip_tags`` alone joins the last word of a paragraph to the first of the next one.
+    The entities become signs: who puts the result in a page must escape it.
+    """
+    return " ".join(unescape(strip_tags(_BLOCKS.sub(" ", html or ""))).split())
 
 
 def dump_json_ld(data):
@@ -360,7 +374,7 @@ def get_contact_page_schema(page, request, site_settings=None):
         "url": request.build_absolute_uri(own_address(page)),
     }
 
-    intro = _plain(getattr(page, "intro", "")) or getattr(page, "search_description", "")
+    intro = plain_text(getattr(page, "intro", "")) or getattr(page, "search_description", "")
     if intro:
         schema["description"] = intro
 
@@ -464,7 +478,7 @@ def get_og_tags(page, request, site_settings=None):
     }
 
     # Description
-    desc = getattr(page, "search_description", "") or _plain(getattr(page, "intro", ""))
+    desc = getattr(page, "search_description", "") or plain_text(getattr(page, "intro", ""))
     if not desc and site_settings:
         desc = in_current_language(getattr(site_settings, "description", ""))
     if desc:
@@ -505,7 +519,7 @@ def get_twitter_tags(page, request, site_settings=None):
     }
 
     # Description
-    desc = getattr(page, "search_description", "") or _plain(getattr(page, "intro", ""))
+    desc = getattr(page, "search_description", "") or plain_text(getattr(page, "intro", ""))
     if not desc and site_settings:
         desc = in_current_language(getattr(site_settings, "description", ""))
     if desc:

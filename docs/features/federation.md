@@ -48,6 +48,9 @@ not find it.
 Of the description our site keeps the first 20,000 characters, about 3,000 words, and only
 the formatting of a text: no scripts, images or forms.
 
+An answer with the events can be up to 2 MB. A longer one counts as an error: the events
+saved before stay as they are, and the partner club in the admin shows the error.
+
 The areas of roadside help are read in the same synchronisation. If a partner does not give
 a good answer, its areas leave the site until the next one. A partner with an older version
 refuses the request, and nothing else happens.
