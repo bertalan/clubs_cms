@@ -27,7 +27,7 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from apps.website.services_subscription import has_verified_address
+from apps.members.email_addresses import confirmed_addresses, sent_from
 
 
 @dataclass(frozen=True)
@@ -53,16 +53,16 @@ class Kind:
     def names(self):
         return self.fields.split()
 
-    def rows(self, user, address):
+    def rows(self, user, addresses):
         model = apps.get_model(self.model)
         own = Q()
         if self.link:
             own |= Q(**{self.link: user.pk})
         if self.same and (value := getattr(user, self.same)):
             own |= Q(**{f"{self.same}__iexact": value})
-        if self.email and address:
-            without_account = {self.link: None} if self.link else {}
-            own |= Q(**{f"{self.email}__iexact": address}, **without_account)
+        if self.email and addresses:
+            without_account = Q(**{self.link: None}) if self.link else Q()
+            own |= sent_from(self.email, addresses) & without_account
         if not own:
             return model._base_manager.none()
         related = [
@@ -389,11 +389,11 @@ def collect(user):
     Each section has a ``title`` and ``rows``, and each row a list of cells: the ``name``
     and the ``value`` are for a program, the ``label`` and the ``text`` for a person.
     """
-    address = user.email if has_verified_address(user) else ""
+    addresses = confirmed_addresses(user)
     sections, files = [], {}
     for kind in SHOWN:
         rows = []
-        for item in kind.rows(user, address):
+        for item in kind.rows(user, addresses):
             cells = [_cell(item, name) for name in kind.names]
             content = getattr(item, kind.file) if kind.file else None
             # The portrait is an image, which has the file inside.

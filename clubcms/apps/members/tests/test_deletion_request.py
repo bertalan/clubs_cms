@@ -436,6 +436,47 @@ def test_an_address_never_confirmed_can_be_of_somebody_else(ada, panel):
     assert count_rows() == [1, 1, 1, 1]
 
 
+def test_the_earlier_addresses_of_the_account_count_too(ada, panel):
+    EmailAddress.objects.create(user=ada, email="old@example.org", verified=True)
+    EmailAddress.objects.create(user=ada, email="maybe@example.org", verified=False)
+    rows_with_the_address("Old@example.org")
+    rows_with_the_address("maybe@example.org")
+    deletion.ask(ada)
+
+    confirm(panel, ada)
+
+    assert count_rows() == [1, 1, 1, 1]
+    assert NewsletterSubscription.objects.get().email == "maybe@example.org"
+
+
+@pytest.mark.parametrize("address", ["ADA@example.org", "old@example.org"])
+def test_a_passenger_known_only_by_the_address_is_forgotten_too(ada, panel, address):
+    EmailAddress.objects.create(user=ada, email="old@example.org", verified=True)
+    person = {
+        "passenger_first_name": "Ada",
+        "passenger_last_name": "Rossi",
+        "passenger_email": address,
+        "passenger_phone": "+39 051 123",
+        "passenger_emergency_contact": "Bo, +39 051 456",
+    }
+    driver = ClubUserFactory()
+    of_other = EventRegistrationFactory(event=event_in(5), user=driver, has_passenger=True, **person)
+    somebody_else = EventRegistrationFactory(
+        event=event_in(5), user=driver, has_passenger=True, **(person | {"passenger_email": "bo@example.org"})
+    )
+    deletion.ask(ada)
+    shown = panel.get(reverse("members_deletion", args=[ada.pk])).text
+
+    confirm(panel, ada)
+
+    assert "passenger in 1 registration of somebody else" in shown
+    of_other.refresh_from_db()
+    assert (of_other.user, of_other.has_passenger, of_other.status) == (driver, True, "registered")
+    assert {getattr(of_other, field) for field in person} == {""}
+    somebody_else.refresh_from_db()
+    assert somebody_else.passenger_last_name == "Rossi"
+
+
 # ── Nothing leaves before the end ──────────────────────────────────────────
 
 

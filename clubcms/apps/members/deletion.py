@@ -2,7 +2,7 @@
 A member asks from the site for the deletion of their account, and staff confirm it.
 
 The account goes as after the months of a former member, see retention.py, and with it what
-the site finds by the confirmed email address: here the person wants nothing to stay.
+the site finds by the confirmed email addresses: here the person wants nothing to stay.
 
 Whoever can delete a member in the admin can confirm. Until then the member can take the
 request back, and nothing changes.
@@ -22,8 +22,9 @@ from django.utils.translation import gettext_lazy, override
 
 from apps.events.cancellations import after_change, mark_cancelled
 from apps.events.models import EventRegistration
-from apps.events.retention import forget_people
+from apps.events.retention import PASSENGER_FIELDS, forget_people
 from apps.events.staff import tell_staff
+from apps.members.email_addresses import confirmed_addresses, sent_from
 from apps.members.models import ClubUser, DeletionRequest
 from apps.members.retention import erase, site_settings
 from apps.members.two_step import has_staff_access
@@ -32,7 +33,6 @@ from apps.notifications.services import get_email_language
 from apps.website.models import ContactMessage
 from apps.website.models.newsletter import NewsletterSubscription
 from apps.website.services_contact import mail_errors_logged
-from apps.website.services_subscription import has_verified_address
 
 logger = logging.getLogger(__name__)
 
@@ -92,24 +92,17 @@ def tell_about_waiting():
         tell_about(request)
 
 
-def confirmed_address(member):
-    """Rows with only an address are of the member if the address certainly is."""
-    return member.email if has_verified_address(member) else ""
-
-
-def _sent_by(member, link, email):
-    """The rows of the account, and those without an account but with its address."""
-    own = Q(**{link: member})
-    if address := confirmed_address(member):
-        own |= Q(**{link: None, f"{email}__iexact": address})
-    return own
+def _of(member, link, email):
+    """The rows of the account, and those without an account but with one of its addresses."""
+    without_account = sent_from(email, confirmed_addresses(member)) & Q(**{link: None})
+    return Q(**{link: member}) | without_account
 
 
 def coming_registrations(member):
     """The registrations of the member to the events that are not over."""
     return (
         EventRegistration.objects.ending_since(timezone.now())
-        .filter(_sent_by(member, "user", "email"))
+        .filter(_of(member, "user", "email"))
         .exclude(status="cancelled")
         .select_related("event")
         .order_by("event__start_date", "pk")
@@ -124,9 +117,14 @@ def paid(registrations):
     return registrations.filter(payment_status="paid", payment_amount__gt=0)
 
 
+def as_passenger(member):
+    """The registrations of other people where the member is the passenger."""
+    return EventRegistration.objects.filter(_of(member, "passenger_member", "passenger_email"))
+
+
 def help_requests(member):
     """The requests for help that the member sent, and those that wait for the member."""
-    sent = AidRequest.objects.filter(_sent_by(member, "requester_user", "requester_email"))
+    sent = AidRequest.objects.filter(_of(member, "requester_user", "requester_email"))
     return sent, AidRequest.objects.filter(helper=member)
 
 
@@ -180,15 +178,15 @@ def _give_the_places(cancelled):
 
 
 def _forget_the_address(member):
-    """What has no link to the account. Before the deletion, which takes the address away."""
-    address = confirmed_address(member)
-    if not address:
-        return
-    forget_people(EventRegistration.objects.filter(user=None, email__iexact=address))
+    """What has no link to the account. Before the deletion, which takes the addresses away."""
+    forget_people(EventRegistration.objects.filter(_of(member, "user", "email"), user=None))
+    # The registration is of somebody else, who still comes.
+    as_passenger(member).update(**dict.fromkeys(PASSENGER_FIELDS, ""))
     sent, _received = help_requests(member)
     sent.delete()
-    NewsletterSubscription.objects.filter(email__iexact=address).delete()
-    ContactMessage.objects.filter(email__iexact=address).delete()
+    own = sent_from("email", confirmed_addresses(member))
+    NewsletterSubscription.objects.filter(own).delete()
+    ContactMessage.objects.filter(own).delete()
 
 
 def _goodbye(member):

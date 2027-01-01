@@ -128,8 +128,11 @@ way as the one of a former member, see the table above, with these differences
   back.
 - The open requests for help, sent and received, are deleted. The page says so, because only staff
   can tell the people who wait.
-- The newsletter subscription goes too, and so do the contact messages, the registrations and the
-  requests for help sent without logging in, if the member has confirmed the email address.
+- What has only an email address goes too: the newsletter subscription, the contact messages, the
+  registrations and the requests for help sent without logging in. It counts for every address
+  that the member has confirmed, also an earlier one.
+- Where somebody else wrote the member as the passenger, the registration stays without the name
+  and the contacts of the passenger. The page says so, because only staff can tell who made it.
 - The member gets one last email. If it does not leave, the page says so.
 
 Staff, superusers and whoever can enter the admin cannot ask, and a request does not count any more
@@ -154,7 +157,8 @@ there. What stays out:
 - what the person did as staff: the rows are about other people or about the pages of the club.
 
 Some rows have only an email address: newsletter, contact messages, registrations and requests
-for help sent without logging in. They are in the file if the member has confirmed that address.
+for help sent without logging in. They are in the file if the member has confirmed that address,
+also when it is not the main one any more.
 
 ## A member changes the email address
 

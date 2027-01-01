@@ -324,6 +324,16 @@ def test_rows_with_only_the_address_count_after_the_confirmation(ada):
     assert all(rows_of(ada, model) for model in models_with_an_address)
 
 
+def test_an_earlier_address_counts_too_if_it_was_confirmed(confirmed):
+    for address, verified in (("old@example.org", True), ("maybe@example.org", False)):
+        EmailAddress.objects.create(user=confirmed, email=address, verified=verified)
+        NewsletterSubscriptionFactory(email=address.upper())
+
+    [[subscription]] = rows_of(confirmed, "website.NewsletterSubscription").values()
+
+    assert subscription["email"] == "OLD@EXAMPLE.ORG"
+
+
 def test_the_row_of_another_account_with_the_same_address_stays_out(confirmed, other):
     EventRegistrationFactory(user=other, email=confirmed.email, notes=NOT_MINE)
 

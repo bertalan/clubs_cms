@@ -11,7 +11,6 @@ from django.views.generic import TemplateView
 from wagtail.admin.auth import permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
-from apps.events.models import EventRegistration
 from apps.members import deletion, two_step
 from apps.members.models import ClubUser, DeletionRequest
 from apps.website.models import PartnerPage
@@ -92,8 +91,8 @@ class DeletionView(WagtailAdminTemplateMixin, TemplateView):
             "for_staff": deletion.is_for_staff(person),
             "coming": coming,
             "to_refund": deletion.paid(coming),
-            "passenger_in": EventRegistration.objects.ending_since(timezone.now())
-            .filter(passenger_member=person)
+            "passenger_in": deletion.as_passenger(person)
+            .ending_since(timezone.now())
             .exclude(status="cancelled")
             .count(),
             "help_sent": help_sent.filter(**is_open).exists(),
