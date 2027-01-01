@@ -81,15 +81,14 @@ def on_registration_created(sender, instance, created, **kwargs):
 @receiver(pre_delete, sender=EventRegistration)
 def before_registration_is_deleted(sender, instance, **kwargs):
     """
-    The payments lose their registration: remember if this one has any to check, and what the
-    club has of it. Without the registration nobody could find the name in the book of the
-    money, for example to delete the data of the person, so the name goes now.
+    The payments lose their registration: remember what staff have to decide about. Without the
+    registration nobody could find the name in the book of the money, for example to delete the
+    data of the person, so the name goes now.
     """
     from apps.events import ledger
-    from apps.events.payment import is_to_decide
+    from apps.events.payment import refunds_to_decide
 
-    instance.waits_for_a_decision = is_to_decide(instance)
-    instance.received_before_deletion = ledger.own_money_of(instance)
+    instance.refunds_before_deletion = refunds_to_decide(instance)
     ledger.forget([instance.pk])
 
 
@@ -116,7 +115,8 @@ def _after_deletion(registration):
     event = EventDetailPage.objects.filter(pk=registration.event_id).first()
     if event and event.original.start_date > timezone.now():
         promote_from_waitlist(event)
-        report_to_staff(write_down_refund(registration, deleted=True))
+        for refund in write_down_refund(registration, deleted=True):
+            report_to_staff(refund)
 
 
 def _title(registration):

@@ -225,8 +225,9 @@ online payment that had already started.
   registration is not paid: staff find the payment in the same list, and accept it as it is or
   refund it. Until then the person cannot pay again. After the refund the person gets a
   message that says so, and can pay again.
-- When somebody cancels their own registration that is already paid, or closes the account,
-  staff find it in the same list and decide about the refund.
+- When somebody cancels their own registration, or closes the account, staff find each payment
+  that the club still has in the same list and decide about the refund. This is so also if staff
+  had set the payment to pending.
 - For PayPal the status of the capture counts, not the one of the order. Completed is paid.
   Declined, failed or refunded, or a capture that PayPal refuses, is not paid. Everything else
   is in doubt: a pending capture, no answer, an error.
@@ -297,6 +298,12 @@ writes these rows, in the same transaction as the change that they tell about.
   keeps its provider and its ID.
 - When staff set a payment to paid, the site writes down what is missing up to the price. After 50
   by card for a price of 80 that is 30. If nothing is missing it writes nothing.
+- When staff say that a bank transfer has arrived, the site writes down the whole transfer. If the
+  club already had money by card or PayPal for that registration, staff find it in the list of the
+  payments to decide about.
+- A refund in that list takes back only that payment. If staff set the registration itself to
+  refunded, everything that the club still has of it goes back. A second payment, or one that was
+  less than the price, stays until staff decide about it.
 - What staff wrote by hand they can take back: with pending, or with a place for free. This is a
   correction of that day, so the month that the accountant already has stays true. If they set the
   payment to paid again, that is on that day too, unless they write another one.
@@ -305,7 +312,7 @@ writes these rows, in the same transaction as the change that they tell about.
 - A row never changes its amount or its day. When staff correct a payment, one row takes the old
   movement back and another writes the right one. Both say "Correction" and the day when they were
   written. A wrong day, provider or reference is corrected on the day where it was, also after a
-  refund.
+  refund. If there is more than one payment, the new day is for the one that the registration shows.
 - The rows stay when the registration, the member, the event or the site is deleted. The name
   follows the registration: if staff give it to somebody else, the rows have the new name. It goes
   away with the registration, with the account of the member, and a year after the event for a

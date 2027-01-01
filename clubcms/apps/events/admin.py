@@ -92,7 +92,7 @@ NOTHING_TO_GIVE_BACK = _(
 KEEPS_ITS_PROVIDER = _(
     "Money that came by card or PayPal keeps its provider and its ID. If the club gave it back "
     "and the person paid in another way, set the payment to refunded, save, and then set it to "
-    "paid."
+    "paid and choose the new way in Payment provider, or none for cash."
 )
 
 

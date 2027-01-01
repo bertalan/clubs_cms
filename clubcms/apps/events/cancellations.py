@@ -29,16 +29,17 @@ def cancel_registration(pk, *, only_overdue=False, by_the_person=False):
 
     Who cancels their own registration needs no message. If it was paid, staff get one.
     """
-    refund = None
+    refunds = []
     with transaction.atomic():
         change = mark_cancelled(pk, only_overdue=only_overdue)
         if change is None:
             return False
         if by_the_person:
-            refund = write_down_refund(change[1])
+            refunds = write_down_refund(change[1])
 
     after_change(*change, tell=not by_the_person)
-    report_to_staff(refund)
+    for refund in refunds:
+        report_to_staff(refund)
     return True
 
 

@@ -18,9 +18,11 @@ from apps.events import ledger
 from apps.events.cancellations import cancel_registration
 from apps.events.models import EventRegistration
 from apps.events.payment import (
+    ask_about_other_payments,
     close_open_checkout,
     give_deadline,
     payment_settings_of,
+    report_to_staff,
     tell_payment_arrived,
 )
 from apps.events.staff import tell_staff
@@ -110,7 +112,8 @@ def mark_payment_received(pk):
     Set the registration to paid. Returns False if nobody has to decide about it.
 
     Also if the person tried to pay by card after the deadline and did not finish. Who
-    never chose a transfer has paid outside the site, for example in cash.
+    never chose a transfer has paid outside the site, for example in cash: then the book
+    gets only what was missing.
     """
     with transaction.atomic():
         registration = EventRegistration.objects.select_for_update().get(pk=pk)
@@ -120,7 +123,16 @@ def mark_payment_received(pk):
         registration.payment_status = "paid"
         registration.payment_provider = "bank_transfer" if registration.chose_transfer else ""
         registration.paid_on = timezone.localdate()
-        ledger.paid_by_hand(registration)
+        others = []
+        if registration.chose_transfer:
+            # It has arrived, whatever the club had before: staff decide about that.
+            others = ask_about_other_payments(registration)
+            if others:
+                registration.payment_id = ""
+            registration.payment_session_id, registration.paid_amount = "", None
+            ledger.marked_as_received(registration)
+        else:
+            ledger.paid_by_hand(registration)
         registration.save(
             update_fields=[
                 "payment_status",
@@ -132,6 +144,8 @@ def mark_payment_received(pk):
             ]
         )
     tell_payment_arrived(registration)
+    for late in others:
+        report_to_staff(late)
     return True
 
 

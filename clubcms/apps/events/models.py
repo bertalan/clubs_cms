@@ -366,9 +366,6 @@ class EventRegistration(models.Model):
 
     objects = EventRegistrationQuerySet.as_manager()
 
-    #: The movements of money lose their registration with it: see signals.py.
-    received_before_deletion = None
-
     class Meta:
         verbose_name = _("Event Registration")
         verbose_name_plural = _("Event Registrations")
@@ -410,17 +407,13 @@ class EventRegistration(models.Model):
         """What the club has of this payment, not the price: that can change afterwards."""
         from apps.events import ledger
 
-        if self.received_before_deletion is not None:
-            return self.received_before_deletion
         return ledger.held_for(self)
 
     @property
-    def amount_to_give_back(self):
+    def own_amount(self):
         """Without the payments that staff already have to decide about."""
         from apps.events import ledger
 
-        if self.received_before_deletion is not None:
-            return self.received_before_deletion
         return ledger.own_money_of(self)
 
     @property
@@ -566,7 +559,7 @@ class LatePayment(models.Model):
     received_at = models.DateTimeField(
         auto_now_add=True, verbose_name=_("Received at")
     )
-    # Only if the person cancelled: then ``received_at`` is not the day of the payment.
+    # Only if the payment had been accepted: ``received_at`` is the day of the question.
     paid_on = models.DateField(null=True, editable=False, verbose_name=_("Paid on"))
     decision = models.CharField(
         max_length=20,
