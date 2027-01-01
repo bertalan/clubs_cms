@@ -17,7 +17,7 @@ from django.utils.formats import number_format
 from django.utils.translation import get_language, override
 from django.utils.translation import gettext_lazy as _
 from wagtail.coreutils import get_supported_content_language_variant
-from wagtail.models import Locale
+from wagtail.models import Locale, Site
 
 from apps.core.page_access import visible_pages
 
@@ -56,6 +56,11 @@ def events_area_url(route_name, args=None, default="/"):
             )
         return page.url + page.reverse_subpage(route_name)
     return default
+
+
+def site_of(event):
+    """The site that the event belongs to. The main one for a page outside all of them."""
+    return event.get_site() or Site.objects.get(is_default_site=True)
 
 
 # ---------------------------------------------------------------------------

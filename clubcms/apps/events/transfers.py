@@ -115,7 +115,8 @@ def mark_payment_received(pk):
         close_open_checkout(registration)
         registration.payment_status = "paid"
         registration.payment_provider = "bank_transfer" if registration.chose_transfer else ""
-        registration.save(update_fields=["payment_status", "payment_provider"])
+        registration.paid_on = timezone.localdate()
+        registration.save(update_fields=["payment_status", "payment_provider", "paid_on"])
     tell_payment_arrived(registration)
     return True
 

@@ -61,19 +61,23 @@
                     <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "Status" %}</td>
                     <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ registration.get_status_display }}</td>
                 </tr>
-                {% if registration.payment_amount %}
+                {% if registration.payment_amount and not payment_details %}
                 <tr>
                     <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "Amount" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>{% if paid_amount %}{{ paid_amount|floatformat:2 }}{% else %}{{ registration.payment_amount }}{% endif %} &euro;</strong></td>
+                    <td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>{{ registration.payment_amount }} &euro;</strong></td>
                 </tr>
                 {% endif %}
-                {% if paid_amount and registration.payment_reference %}
+                {% for name, value in payment_details %}
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "Payment reference" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ registration.payment_reference }}</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{{ name }}</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ value }}</td>
                 </tr>
-                {% endif %}
+                {% endfor %}
             </table>
+
+            {% if payment_details %}
+            <p>{{ not_a_tax_document }}</p>
+            {% endif %}
 
             {% if registration.awaits_transfer %}
             <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 16px; margin: 16px 0;">

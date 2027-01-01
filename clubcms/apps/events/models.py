@@ -254,6 +254,26 @@ class EventRegistration(models.Model):
         blank=True,
         verbose_name=_("Payment expires at"),
     )
+    # Empty for a payment from before the site wrote it down.
+    paid_on = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Paid on"),
+        help_text=_(
+            "The day when the money arrived. The site writes the present day if you set the "
+            "payment to paid and leave this empty. For a bank transfer, write the day of the "
+            "bank."
+        ),
+    )
+    refunded_on = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Refunded on"),
+        help_text=_(
+            "The day when the club gave the money back. The site writes the present day if "
+            "you set the payment to refunded and leave this empty."
+        ),
+    )
 
     # ---- What the person accepted. Empty if there was nothing to accept ----
     conditions = models.ForeignKey(
@@ -350,6 +370,10 @@ class EventRegistration(models.Model):
         verbose_name = _("Event Registration")
         verbose_name_plural = _("Event Registrations")
         ordering = ["-registered_at"]
+        permissions = [
+            ("export_eventregistration", "Can export the people registered for an event"),
+            ("export_payments", "Can export the payments for the accountant"),
+        ]
 
     def __str__(self):
         user_display = self.user or self.email or _("Guest")
@@ -526,6 +550,8 @@ class LatePayment(models.Model):
     received_at = models.DateTimeField(
         auto_now_add=True, verbose_name=_("Received at")
     )
+    # Only if the person cancelled: then ``received_at`` is not the day of the payment.
+    paid_on = models.DateField(null=True, editable=False, verbose_name=_("Paid on"))
     decision = models.CharField(
         max_length=20,
         choices=DECISION_CHOICES,

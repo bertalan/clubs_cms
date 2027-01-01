@@ -43,6 +43,8 @@ SITE_FIELDS = [
         "payment_id",
         "payment_session_id",
         "payment_expires_at",
+        "paid_on",
+        "refunded_on",
     ],
 ]
 
@@ -88,6 +90,21 @@ class RegistrationForm(WagtailAdminModelForm):
         )
         if paid_by_hand and self.instance.payment_session_id == stored.payment_session_id:
             self.instance.payment_session_id = ""
+
+    def write_down_the_day(self, was):
+        """Staff say that the money came, or went back: today, if they write no other day."""
+        registration, status = self.instance, self.instance.payment_status
+        if status in ("pending", "expired") and was in ("paid", "refunded"):
+            # It was a mistake: the next payment has a day of its own.
+            registration.paid_on = registration.refunded_on = None
+        name = {"paid": "paid_on", "refunded": "refunded_on"}.get(status)
+        if name and status != was and not getattr(registration, name):
+            setattr(registration, name, timezone.localdate())
+
+    def save(self, commit=True):
+        if self.instance._state.adding:
+            self.write_down_the_day(was="")
+        return super().save(commit)
 
 
 class EventRegistrationFilterSet(WagtailFilterSet):
@@ -149,6 +166,7 @@ class RegistrationEditView(generic.EditView):
             before = EventRegistration.objects.select_for_update().get(pk=self.object.pk)
             old_page = form.keep_what_the_site_wrote(before)
             form.forget_the_open_order(before)
+            form.write_down_the_day(before.payment_status)
             response = super().form_valid(form)
             if before.stripe_page != self.object.stripe_page:
                 close_open_checkout(before)
@@ -258,6 +276,8 @@ class EventRegistrationViewSet(ModelViewSet):
         FieldPanel("payment_provider"),
         FieldPanel("payment_amount"),
         FieldPanel("paid_amount", read_only=True),
+        FieldPanel("paid_on"),
+        FieldPanel("refunded_on"),
         FieldPanel("payment_reference"),
         FieldPanel("payment_id"),
         FieldPanel("payment_session_id"),

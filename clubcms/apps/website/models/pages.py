@@ -1477,7 +1477,12 @@ class EventDetailPage(RoutablePageMixin, Page):
         from django.utils.cache import add_never_cache_headers
 
         from apps.events.guests import registration_of, start_payment
-        from apps.events.payment import check_stripe_session, ways_to_pay
+        from apps.events.payment import (
+            NOT_A_TAX_DOCUMENT,
+            check_stripe_session,
+            payment_details,
+            ways_to_pay,
+        )
         from apps.website.models.settings import PaymentSettings
 
         registration = registration_of(pk, signature, self)
@@ -1515,6 +1520,8 @@ class EventDetailPage(RoutablePageMixin, Page):
                 "registration": registration,
                 "event": self,
                 "payment_settings": payment_settings,
+                "payment_details": payment_details(registration),
+                "not_a_tax_document": NOT_A_TAX_DOCUMENT,
                 "available_providers": providers,
                 "transfer_too_late": transfer_too_late,
                 "error": error,
@@ -1961,7 +1968,11 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from django.shortcuts import get_object_or_404
 
         from apps.events.models import EventRegistration
-        from apps.events.payment import check_stripe_session
+        from apps.events.payment import (
+            NOT_A_TAX_DOCUMENT,
+            check_stripe_session,
+            payment_details,
+        )
 
         registration = get_object_or_404(
             EventRegistration, pk=pk, user=request.user,
@@ -1975,6 +1986,8 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                 "registration": registration,
                 "event": registration.event.localized,
                 "payment_verified": registration.payment_status == "paid",
+                "payment_details": payment_details(registration),
+                "not_a_tax_document": NOT_A_TAX_DOCUMENT,
                 "page": self,
             },
         )

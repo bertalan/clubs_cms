@@ -195,6 +195,13 @@ online payment that had already started.
   whether the provider or the staff report the payment. It leaves at once, like the message
   about the registration, unless the member has switched off the emails about events. Nothing
   is sent if the registration is free or has no place, or if the event is offline or has started.
+- That message is the confirmation of the payment: amount, day, way of paying, reference, name of
+  the club, and the sentence "This is not a tax document." The page of the registration says the
+  same: for a member behind "See the payment" in My Registrations, for a guest at the address in
+  the email. Both use `payment_details()`.
+- The site writes down the day of the payment (`paid_on`) and of the refund (`refunded_on`). Staff
+  can correct them in the tab Payment, for example with the day of the bank. Payments from before
+  this have no day: nobody knows it, so it stays empty until somebody writes it.
 - Every registration to pay has a deadline, from when it gets a place: the days set in the
   payment settings, but never later than the day before the event. Within a day of the event
   the deadline is its start. Who chooses a bank transfer gets a new one, the first time only.

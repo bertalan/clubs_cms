@@ -30,8 +30,9 @@ from django_q.tasks import async_task, schedule
 
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.signals import send_guest_email
-from apps.events.utils import events_area_url
+from apps.events.utils import events_area_url, site_of
 from apps.notifications import services
+from apps.website.models.settings import club_name
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +127,7 @@ def _close_page(session_id):
         async_task("apps.events.payment.close_stripe_checkout", session_id)
 
 
-def _mark_as_paid(registration, provider, session_id, payment_id, amount):
+def _mark_as_paid(registration, provider, session_id, payment_id, amount, paid_on=None):
     if registration.stripe_page != session_id:
         close_open_checkout(registration)
     values = {
@@ -135,6 +136,7 @@ def _mark_as_paid(registration, provider, session_id, payment_id, amount):
         "payment_session_id": session_id,
         "payment_id": payment_id,
         "paid_amount": amount,
+        "paid_on": paid_on or timezone.localdate(),
     }
     for name, value in values.items():
         setattr(registration, name, value)
@@ -176,6 +178,7 @@ def decide(pk, decision):
                     payment.session_id,
                     payment.payment_id,
                     payment.amount,
+                    paid_on=timezone.localdate(payment.received_at),
                 )
                 accepted = registration
             elif to_pay:
@@ -189,7 +192,8 @@ def decide(pk, decision):
             == (payment.session_id, payment.payment_id)
         ):
             registration.payment_status = "refunded"
-            registration.save(update_fields=["payment_status"])
+            registration.refunded_on = timezone.localdate()
+            registration.save(update_fields=["payment_status", "refunded_on"])
     if accepted:
         tell_payment_arrived(accepted)
     if given_back and given_back.awaits_payment:
@@ -212,12 +216,44 @@ def _forget_checkout(registration, session_id):
         registration.save(update_fields=["payment_session_id"])
 
 
+NOT_A_TAX_DOCUMENT = _("This is not a tax document.")
+
+# In the words that the person read when choosing.
+WAYS_TO_PAY = {
+    "stripe": _("Credit / Debit Card"),
+    "paypal": _("PayPal"),
+    "bank_transfer": _("Bank Transfer"),
+    "": _("Outside the site"),
+}
+
+
+def payment_details(registration):
+    """
+    What the person reads about a payment that the club has, as names and values.
+
+    In the active language, the same in the email and on the pages. Empty if nothing was
+    paid. Where it is shown goes ``NOT_A_TAX_DOCUMENT`` too.
+    """
+    if not registration.has_money:
+        return []
+    amount = number_format(registration.received_amount, decimal_pos=2)
+    details = [
+        (_("Amount paid"), f"{amount} €"),
+        (_("Paid on"), registration.paid_on and date_format(registration.paid_on)),
+        (_("Way of paying"), WAYS_TO_PAY.get(registration.payment_provider)),
+        (_("Payment reference"), registration.payment_reference),
+        (_("Club"), club_name(site=site_of(registration.event))),
+    ]
+    return [(str(name), str(value)) for name, value in details if value]
+
+
 def tell_payment_arrived(registration):
     """
     Tell the person that the money is here and the place is sure.
 
     For a registration that has just become paid, after the commit. It says nothing if
     that is not true: nothing was paid, there is no place, the event is offline or over.
+    The message is also the confirmation of the payment.
     """
     try:
         event = registration.event
@@ -247,10 +283,8 @@ def tell_payment_arrived(registration):
                     timezone.localtime(event.original.start_date), "DATETIME_FORMAT"
                 ),
             )
-            if not registration.payment_reference:
-                return text
-            reference = _("Payment reference: {ref}").format(ref=registration.payment_reference)
-            return f"{text} {reference}"
+            details = [f"{name}: {value}" for name, value in payment_details(registration)]
+            return "\n".join([text, "", *details, "", str(NOT_A_TAX_DOCUMENT)])
 
         services.create_notification(
             notification_type="payment_confirmed",
@@ -265,7 +299,7 @@ def tell_payment_arrived(registration):
         logger.exception("Failed to announce the payment of registration %s", registration.pk)
 
 
-def _payment_of(registration):
+def payment_of(registration):
     payment_id = registration.payment_id
     if registration.payment_provider == "bank_transfer":
         payment_id = payment_id or registration.payment_reference
@@ -278,7 +312,7 @@ def _payment_of(registration):
 
 def is_to_decide(registration):
     """Whether staff already have the money of this registration to decide about."""
-    return registration.late_payments.waiting().filter(**_payment_of(registration)).exists()
+    return registration.late_payments.waiting().filter(**payment_of(registration)).exists()
 
 
 def write_down_refund(registration, *, deleted=False):
@@ -294,8 +328,9 @@ def write_down_refund(registration, *, deleted=False):
     ):
         return None
     return LatePayment.objects.create(
-        **_payment_of(registration),
+        **payment_of(registration),
         amount=registration.received_amount,
+        paid_on=registration.paid_on,
         registration=None if deleted else registration,
         event_title=registration.event.title[:255],
         reason="cancelled",

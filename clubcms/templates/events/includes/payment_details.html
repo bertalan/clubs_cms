@@ -1,0 +1,14 @@
+{% load i18n %}
+{# The payment that the club has: the same data as in the email. See payment_details(). #}
+{% if payment_details %}
+<div class="page-payment__summary">
+    <h2 class="page-payment__event-name">{% trans "Payment" %}</h2>
+    <dl class="page-payment__details">
+        {% for name, value in payment_details %}
+        <dt>{{ name }}</dt>
+        <dd>{{ value }}</dd>
+        {% endfor %}
+    </dl>
+</div>
+<p class="page-payment__text">{{ not_a_tax_document }}</p>
+{% endif %}

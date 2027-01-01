@@ -47,14 +47,14 @@ MAP_ROUTING_CHOICES = [
 ]
 
 
-def club_name(request=None):
+def club_name(request=None, site=None):
     """
     The name that people read in the emails. The jobs of the worker have no request: then
-    the default site decides.
+    the default site decides, or the one that they name.
     """
     if request:
         site = Site.find_for_request(request)
-    else:
+    elif site is None:
         site = Site.objects.filter(is_default_site=True).first()
     return (SiteSettings.for_site(site) if site else SiteSettings()).resolved_site_name
 
