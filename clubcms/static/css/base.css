@@ -1898,6 +1898,7 @@ input[type="file"] {
 
 /* An email address shown after an action (includes/hidden_email.html) */
 .hidden-email { overflow-wrap: anywhere; }
+.hidden-email > a:not(.btn) { text-decoration: underline; }
 
 /* ==========================================================================
    Home — Structural shell only

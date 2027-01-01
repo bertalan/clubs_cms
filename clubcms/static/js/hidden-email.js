@@ -71,7 +71,6 @@
     const { address } = partsOf(link);
     if (link.hasAttribute('data-named')) link.append(` (${address})`);
     else link.textContent = address;
-    link.removeAttribute('data-email');
-    link.removeAttribute('role');
+    ['data-email', 'role', 'title'].forEach((name) => link.removeAttribute(name));
   });
 })();

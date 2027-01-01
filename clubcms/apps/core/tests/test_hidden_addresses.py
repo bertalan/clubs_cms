@@ -72,6 +72,8 @@ def test_a_link_keeps_the_words_of_who_wrote_it(rf):
     assert links(html) == [("Write to the treasurer", "ada@club.example")]
     # The script adds the address after these words, instead of replacing them.
     assert link.has_attr("data-named")
+    # Until then it is a button, and its words do not say what it does.
+    assert link["title"] == "Show the email"
     assert not link.has_attr("lang")
 
 

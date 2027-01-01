@@ -19,6 +19,8 @@ from wagtail.models import Page, Site, get_page_models
 from wagtail.rich_text import RichText
 
 from apps.core.models import ContributionPage
+from apps.core.tests.css_page import Page as StyledPage
+from apps.core.tests.test_theme_contrast import every_theme
 from apps.factories import (
     ClubUserFactory,
     ContactPageFactory,
@@ -240,6 +242,21 @@ def test_the_contact_page_tells_its_two_addresses_apart(client, club):
 
     assert [link.text for link in links] == ["Show the email", "Show the certified email"]
     assert soup_of(client, page.url).find(id="contact-form")
+
+
+@every_theme
+def test_it_does_not_look_like_the_text_around_it(slug, client, club):
+    """"Show the email" does not say by itself that it is a link, as an address does."""
+    body = RICH.replace("ADDRESS", f"ada@{DOMAIN}") + f'<p>Or <a class="btn" href="mailto:b@{DOMAIN}">B</a></p>'
+    page = ContactPageFactory(intro=body)
+    styled = StyledPage(slug, "light", client.get(page.url).text)
+
+    links = styled.soup.select("main a[data-email], footer a[data-email]")
+
+    assert len(links) == 6
+    for link in links:
+        underlined = "underline" in (styled.property(link, "text-decoration") or "")
+        assert underlined is not ("btn" in link.get("class", [])), link
 
 
 def test_who_has_no_javascript_can_still_write_from_the_privacy_page(client, club):
