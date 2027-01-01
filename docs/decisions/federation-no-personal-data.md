@@ -14,7 +14,8 @@ single member never leave the site where the member has an account.
 
 ## Consequences
 
-- Interest in an event travels as three numbers: interested, going, maybe.
+- Interest in an event travels as three numbers: interested, going, maybe. The public page of
+  the event shows only their sum, of all the partners together.
 - Roadside help travels as areas and numbers.
 - A number below 3 never leaves the site: with one member in an area, or one who goes to an
   event, everybody there knows who it is.

@@ -94,4 +94,8 @@ many, the same numbers go again an hour later. An error about one event does not
 ones. An event with only small numbers gets no
 message, unless the partner has earlier numbers to forget.
 
-Not complete: the page of an event does not show these numbers.
+The public page of an event shows one total to everybody: how many people of the partner clubs are
+going, interested or may go. It says "at least", because a club does not send a number below 3.
+So the smallest total is 3, and below that the page says nothing. It names no club. The total is
+read at each visit, so it is as fresh as the last message of each partner: normally of the last
+night.
