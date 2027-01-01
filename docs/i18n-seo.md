@@ -19,6 +19,9 @@ English is the source language. Write every string in English and mark it:
 The catalogues are `clubcms/locale/<language>/LC_MESSAGES/django.po`. In the English
 one, `msgstr` repeats the source string.
 
+A text of Django or Wagtail that they do not have in one of our languages goes in
+`apps/core/library_texts.py`, and then in our catalogues, which come before theirs.
+
 ### After you change a string
 
 1. Extract the strings. From `clubcms/`:

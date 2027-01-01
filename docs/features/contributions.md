@@ -5,7 +5,8 @@ published by itself.
 
 ## Stories, news and events
 
-The "Contributions" page shows the user's own submissions. An active member can send:
+The "Contributions" page shows the user's own submissions, each one once, in the language
+of the page when there is a translation. An active member can send:
 
 - a story, which becomes a `ContributionPage`
 - a news article or an event, as a draft in its own section

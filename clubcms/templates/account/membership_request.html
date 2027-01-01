@@ -17,13 +17,13 @@
 
         <div class="auth-card">
             <div class="pricing-card">
-                <h2 class="pricing-card__name">{{ product.name }}</h2>
+                <h2 class="pricing-card__name">{{ product.localized.name }}</h2>
                 <div class="pricing-card__price">
                     &euro;{{ product.price }}
                     <small>/ {{ product.duration_label }}</small>
                 </div>
                 {% if product.description %}
-                <p class="pricing-card__desc">{{ product.description }}</p>
+                <p class="pricing-card__desc">{{ product.localized.description }}</p>
                 {% endif %}
                 <ul class="pricing-card__features">
                     {% if product.grants_events %}

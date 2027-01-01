@@ -13,7 +13,7 @@
         <header class="page-request-detail__header">
             <h1 id="request-detail-heading" class="page-request-detail__title">{% trans "Request Detail" %}</h1>
             <p class="page-request-detail__subtitle">
-                {% blocktrans with product=membership_req.product.name %}Membership request for {{ product }}{% endblocktrans %}
+                {% blocktrans with product=membership_req.product.localized.name %}Membership request for {{ product }}{% endblocktrans %}
             </p>
         </header>
 
@@ -49,12 +49,12 @@
         <article class="request-detail-card" aria-labelledby="product-summary-heading">
             <h2 id="product-summary-heading" class="sr-only">{% trans "Product details" %}</h2>
             <div class="request-detail-card__product">
-                <h3 class="request-detail-card__product-name">{{ membership_req.product.name }}</h3>
+                <h3 class="request-detail-card__product-name">{{ membership_req.product.localized.name }}</h3>
                 <div class="request-detail-card__product-price">
                     &euro;{{ membership_req.product.price }}<small>/ {{ membership_req.product.duration_label }}</small>
                 </div>
                 {% if membership_req.product.description %}
-                <p class="request-detail-card__product-desc">{{ membership_req.product.description }}</p>
+                <p class="request-detail-card__product-desc">{{ membership_req.product.localized.description }}</p>
                 {% endif %}
             </div>
         </article>

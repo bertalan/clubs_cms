@@ -737,14 +737,15 @@ class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             if gallery := GalleryPage.for_visitor(request, self.locale):
                 context["gallery"] = gallery
                 context["photo_refusal"] = gallery.refusal_for(request.user)
-            qs = (
-                Page.objects.filter(
-                    owner=request.user,
-                    content_type__model__in=_SUBMITTABLE_CT_MODELS,
-                )
-                .specific()
-                .order_by("-latest_revision_created_at")
+            own = Page.objects.filter(
+                owner=request.user,
+                content_type__model__in=_SUBMITTABLE_CT_MODELS,
             )
+            # What is published does not wait for its translation
+            own = own.exclude(
+                live=False, translation_key__in=own.live().values("translation_key")
+            )
+            qs = one_version_each(own).specific().order_by("-latest_revision_created_at")
             paginator = Paginator(qs, 20)
             page_number = request.GET.get("page")
             try:
