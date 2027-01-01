@@ -54,6 +54,11 @@ place each, in the statuses Registered and Confirmed. The code is
 
 A full event is closed, so nobody can join its waiting list.
 
+## Beside the event
+
+The page of an event shows the date, the place, the meeting point, the price and the state of the
+registrations. A detail that the staff left empty is not there.
+
 ## Languages
 
 An event has a page for each language, and it is still one event. The registrations made
