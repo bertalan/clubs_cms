@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags i18n %}
+{% load demo_tags wagtailcore_tags i18n %}
 
 {% block body_class %}page-privacy{% endblock %}
 
@@ -34,7 +34,7 @@
                 <p>{% blocktrans with club=club.resolved_site_name %}For a question about your data, write to {{ club }}:{% endblocktrans %}</p>
                 <address>
                     {% if club.email %}<a href="mailto:{{ club.email }}">{{ club.email }}</a>{% endif %}
-                    {% if club.address %}<p>{{ club.address|linebreaksbr }}</p>{% endif %}
+                    {% if club.address %}<p>{{ club.address|in_current_language|linebreaksbr }}</p>{% endif %}
                 </address>
                 {% if my_data_url %}
                 <p>{% trans "If you have an account, you do not need to write:" %} <a href="{{ my_data_url }}">{% trans "download your data or ask for the deletion of the account" %}</a>.</p>

@@ -36,6 +36,7 @@ PROJECT_PAGES = [m for m in get_page_models() if m.__module__.startswith("apps."
 REQUIRED = {
     "ContributionPage": {"contribution_type": "story"},
     "EventDetailPage": {"start_date": timezone.now()},
+    "SaleConditionsPage": {"body": "<p>Who cancels in time gets the money back.</p>"},
 }
 
 
