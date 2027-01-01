@@ -146,7 +146,9 @@ again, only they and the new subscribers get it.
 Each email has a link that unsubscribes its address, without an account. The page asks for
 a confirmation, and mail programs that offer an unsubscribe button use the same address.
 Whoever comes from the site writes the email address in a form. The answer is the same for
-every address, because it must not say who is subscribed. The links of old emails stay valid
+every address, because it must not say who is subscribed. An address gets at most 3 of these
+emails in a day and 6 in 30 days, whoever asks, and the answer says so without a number: it is
+the same when the limit is reached. The links of old emails stay valid
 after a new `SECRET_KEY`, if the earlier one is in `SECRET_KEY_FALLBACKS`. When an address is
 already deleted, its old link says that it may be off the list.
 

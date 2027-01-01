@@ -143,9 +143,10 @@ def next_step_to_leave():
     if settings.DEMO_SITE:
         return _("This is a demo: it sends no emails, so nobody can unsubscribe here.")
     return _(
-        "If this address receives our newsletter, we send it an email now: open it and "
-        "follow the link to unsubscribe. Until then nothing changes. If the email does not "
-        "arrive, look in the spam folder, or use the link at the end of any newsletter."
+        "If this address receives our newsletter, an email arrives within a few minutes: "
+        "open it and follow the link to unsubscribe. Until then nothing changes. After a few "
+        "requests for the same address we send no more for a while. If no email arrives, "
+        "look in the spam folder, or use the link at the end of any newsletter."
     )
 
 

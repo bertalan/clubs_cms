@@ -271,6 +271,9 @@ def test_an_address_gets_a_few_links_a_day_whoever_asks(
 
     assert answers == [answers[0]] * 6
     assert len(mailoutbox) == 3
+    # The same sentence is true for who gets the email and for who asked too many times
+    [(_level, text)] = answers[0][2]
+    assert "after a few requests for the same address we send no more" in text.lower()
 
 
 def test_a_visitor_can_ask_five_times_an_hour(ask_to_leave):
