@@ -318,8 +318,8 @@ a file, when, and with how many registrations.
 
 The site writes down each movement of money for an event as a `MoneyMovement`: what the club
 received, and what it gave back as an amount below zero. A row has the day, the site, the amount,
-the provider with its ID, the reference of the transfer, the title and the day of the event, and
-the name as staff see it in the list. Only [`ledger.py`](../../clubcms/apps/events/ledger.py)
+the provider with its ID, the reference of the transfer, the title and the day of the event, the
+name as staff see it in the list, and the number of the membership card. Only [`ledger.py`](../../clubcms/apps/events/ledger.py)
 writes these rows, in the same transaction as the change that they tell about.
 
 - The money that a provider reports is there from when it arrives, also if staff still have to
@@ -345,8 +345,13 @@ writes these rows, in the same transaction as the change that they tell about.
   refund. If there is more than one payment, the new day is for the one that the registration shows.
 - The rows stay when the registration, the member, the event or the site is deleted. The name
   follows the registration: if staff give it to somebody else, the rows have the new name. It goes
-  away with the registration, with the account of the member, and a year after the event for a
-  guest. The amounts stay.
+  away with the registration, with the account of the member, and for a guest 12 months after the
+  end of the event. The amounts stay.
+- The number of the membership card (`member_number`) is the one of the day of the payment, and it
+  stays when the name goes: the accountant finds the member by it in the register of the club. Who
+  paid before getting a number has it from when the name goes. A guest has none. The site never
+  gives a number that it made to somebody else. Staff can write by hand any number that nobody has
+  now, also the one of a deleted member.
 - A place that staff give for free is not in the book, also if the registration has a price.
 - A payment made with the test keys is a row like the others. Before you delete a registration made
   for a test, set its payment to refunded and save.

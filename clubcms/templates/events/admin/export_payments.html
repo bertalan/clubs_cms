@@ -19,7 +19,7 @@
 
 <p style="margin-top: 1.5rem;">{% trans "One file for the accountant of the club, with all the money that arrived in these days and all that the club gave back, which is below zero. If staff correct a payment, one row takes the wrong amount back and another one has the right one. So the amounts add up, also those of two files." %}</p>
 <p>{% trans "If a registration or the data of a person is deleted, the payment stays without the name. For older payments the site does not know the day: they are there by the day of the registration, with a note. A payment that PayPal has not confirmed is not there." %}</p>
-<p>{% trans "Columns" %}: {{ columns|join:", " }}.</p>
+<p>{% trans "Columns" %}: {{ columns|join:", " }}. {% trans "A member has the number of the membership card too. It stays when the name goes, so you can still find the payment in the register of the members." %}</p>
 <div class="help-block help-warning">
     {% icon name="warning" %}
     <p>{% trans "The file holds personal data. Keep it where only the people who need it can open it. The site writes down who makes a file, when, and for which days: Reports, Site history." %}</p>

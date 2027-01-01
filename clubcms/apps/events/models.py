@@ -720,6 +720,10 @@ class MoneyMovement(models.Model):
     event_day = models.DateField(null=True, verbose_name=_("Day of the event"))
     # As staff read it in the list. Empty when nobody could find it any more by the person.
     person = models.CharField(max_length=255, blank=True, verbose_name=_("Name"))
+    # It stays when the name goes: the accountant finds the member in the register of the club.
+    member_number = models.CharField(
+        max_length=50, blank=True, verbose_name=_("Membership card number")
+    )
     registration = models.ForeignKey(
         EventRegistration,
         on_delete=models.SET_NULL,

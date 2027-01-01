@@ -164,6 +164,15 @@ def test_the_payments_name_the_services_that_are_on(entries, switched_on, words)
     assert words in what if words else "You pay on the page" not in what
 
 
+def test_the_payments_say_what_stays_of_a_member(entries, club):
+    change(payment_settings(), bank_transfer_enabled=True)
+
+    kept = entries()["Payments"].kept
+
+    assert "Your name goes when the account is deleted" in kept
+    assert "The number of your membership card stays with each payment." in kept
+
+
 def test_the_external_check_against_unwanted_messages_is_named(entries, club):
     assert "unwanted messages" not in entries()["Services of others"].what
 

@@ -20,6 +20,7 @@ COLUMNS = (
     gettext_lazy("Event"),
     gettext_lazy("Day of the event"),
     gettext_lazy("Name"),
+    gettext_lazy("Membership card number"),
     gettext_lazy("Movement"),
     gettext_lazy("Amount"),
     gettext_lazy("Payment provider"),
@@ -54,6 +55,7 @@ def _row(movement):
         movement.event_title,
         movement.event_day,
         movement.person,
+        movement.member_number,
         str(movement.get_kind_display()),
         movement.amount,
         str(movement.get_provider_display()) if provider else _("Paid outside the site"),
@@ -65,4 +67,4 @@ def _row(movement):
 
 
 def _total(amount, site_name=""):
-    return ["", site_name, "", None, "", _("Total"), amount, "", "", "", None, ""]
+    return ["", site_name, "", None, "", "", _("Total"), amount, "", "", "", None, ""]
