@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{# The pages that everybody can open and that staff write: no email address in clear. #}
+{% load hidden_email_tags %}
+{% block page %}{% hide_addresses %}{% block content %}{% endblock %}{% endhide_addresses %}{% endblock page %}

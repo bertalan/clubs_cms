@@ -163,6 +163,7 @@ def test_every_address_is_in_the_file_or_not_of_a_person():
         "website.PressPage.press_email",
         "website.SiteSettings.certified_email",
         "website.SiteSettings.email",
+        "website.SiteSettings.messages_email",
     }
 
     assert addresses == shown | of_the_club_and_its_partners

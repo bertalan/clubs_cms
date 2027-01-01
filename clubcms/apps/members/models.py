@@ -15,6 +15,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.http import Http404
 from django.utils.decorators import method_decorator
@@ -424,6 +425,29 @@ class ClubUser(AbstractUser):
 
     def __str__(self):
         return self.get_visible_name()
+
+    def clean_fields(self, exclude=None):
+        """
+        A number of the book of the money stays of who had it: the accountant finds the
+        person by it. Here and not in ``clean``, so that a form without the number never
+        meets the rule.
+        """
+        from apps.events.models import MoneyMovement
+
+        super().clean_fields(exclude=exclude)
+        if not self.card_number or "card_number" in (exclude or ()):
+            return
+        if ClubUser.objects.filter(pk=self.pk, card_number=self.card_number).exists():
+            return
+        of_others = MoneyMovement.objects.filter(member_number=self.card_number)
+        if self.pk:
+            of_others = of_others.exclude(registration__user=self.pk)
+        if of_others.exists():
+            raise ValidationError({
+                "card_number": _(
+                    "This number was already used: it is in the book of the money. Write another one."
+                )
+            })
 
     def get_display_name(self):
         """Return display_name if set, otherwise first_name or username."""

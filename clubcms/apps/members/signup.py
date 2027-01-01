@@ -1,5 +1,5 @@
 """
-What every sign-up asks: ``ACCOUNT_SIGNUP_FORM_CLASS``.
+What every sign-up asks and stores: ``ACCOUNT_SIGNUP_FORM_CLASS``.
 
 allauth builds all its sign-up forms on this one: the form of the page, the one after the
 login with a social account, the one with a passkey. It must not import
@@ -7,7 +7,9 @@ login with a social account, the one with a passkey. It must not import
 """
 
 from django import forms
+from django.conf import settings
 from django.utils import timezone
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 
@@ -24,4 +26,8 @@ class AdultDeclarationForm(forms.Form):
     def signup(self, request, user):
         """Called by allauth after it has saved the new user."""
         user.adult_declared_on = timezone.localdate()
-        user.save(update_fields=["adult_declared_on"])
+        # The emails arrive in the language of this page, until the profile says another one.
+        language = get_language()
+        if language in dict(settings.LANGUAGES):
+            user.email_language = language
+        user.save(update_fields=["adult_declared_on", "email_language"])

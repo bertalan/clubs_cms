@@ -1,5 +1,5 @@
 {% extends "wagtailadmin/generic/base.html" %}
-{% load i18n %}
+{% load i18n l10n %}
 
 {% block main_content %}
 <dl style="display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.5rem; margin-bottom: 1.5rem;">
@@ -31,11 +31,17 @@
     {% else %}
     <p>{% trans "The person still has time to pay. If the transfer is already in the account of the club, mark it as received." %}</p>
     {% endif %}
+    {% if rest %}
+    <p>{% blocktrans with part=part|floatformat:2 %}The club already has {{ part }} € of the price. Look at the bank how much has arrived now. If it is the whole price, you decide later about the first payment.{% endblocktrans %}</p>
+    {% endif %}
 </div>
 
 <form method="post" style="display: flex; flex-wrap: wrap; gap: 1rem;">
     {% csrf_token %}
-    <button type="submit" name="decision" value="received" class="button">{% if registration.chose_transfer %}{% trans "Transfer received" %}{% else %}{% trans "Payment received" %}{% endif %}</button>
+    {% if rest %}
+    <button type="submit" name="rest" value="{{ rest|unlocalize }}" class="button">{% blocktrans with rest=rest|floatformat:2 %}The missing {{ rest }} € has arrived{% endblocktrans %}</button>
+    {% endif %}
+    <button type="submit" name="decision" value="received" class="button{% if rest %} button-secondary{% endif %}" style="margin-inline-start: 0;">{% if rest %}{% blocktrans with price=registration.payment_amount|floatformat:2 %}The whole price has arrived: {{ price }} €{% endblocktrans %}{% elif registration.chose_transfer %}{% trans "Transfer received" %}{% else %}{% trans "Payment received" %}{% endif %}</button>
     {% if registration.is_overdue %}
     <button type="submit" name="decision" value="cancel" class="button no" style="margin-inline-start: 0;">{% trans "Cancel the registration" %}</button>
     {% endif %}

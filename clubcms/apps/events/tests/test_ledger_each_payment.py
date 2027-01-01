@@ -9,10 +9,12 @@ What staff decide, or correct, is about one of them. The fixtures are in test_le
 from collections import Counter
 
 import pytest
+from bs4 import BeautifulSoup
+from django.urls import reverse
 
 from apps.events.cancellations import cancel_registration
 from apps.events.models import EventRegistration, LatePayment, MoneyMovement
-from apps.events.payment import decide, payment_details
+from apps.events.payment import decide, payment_details, record_payment
 from apps.events.tests.test_ledger import (
     DECEMBER,
     JANUARY,
@@ -174,6 +176,95 @@ def test_a_part_by_card_and_then_the_whole_transfer(edit, event, before):
 
     assert each() == {("stripe", "pi_1"): 20, ("bank_transfer", "EVT-1"): 50}
     assert question().payment_id == "pi_1"
+
+
+@pytest.fixture()
+def decision(client, treasurer):
+    """The page where staff say that a payment has arrived: its buttons, and a click on one."""
+
+    def page(registration, click=None):
+        client.force_login(treasurer)
+        url = reverse("events_transfer_decision", args=[registration.pk])
+        if click:
+            return client.post(url, {click["name"]: click["value"]}, follow=True).text
+        html = BeautifulSoup(client.get(url).content, "html.parser")
+        buttons = html.select("main form button[value]")
+        return {" ".join(button.text.split()): button for button in buttons}
+
+    return page
+
+
+def part_by_card(edit, event, before):
+    """50 by card for a price of 80, and the person has chosen a transfer for the rest."""
+    registration = to_pay(event, payment_amount=80 if before == "waiting" else 50)
+    pay(registration, amount=50)
+    if before == "a new price":
+        edit(registration, payment_status="pending", payment_amount=80)
+    by_transfer(registration)
+    return registration
+
+
+@pytest.mark.parametrize("before", ["waiting", "a new price"])
+def test_a_part_by_card_and_then_a_transfer_for_the_rest(edit, event, decision, before):
+    registration = part_by_card(edit, event, before)
+    buttons = decision(registration)
+    assert list(buttons) == [
+        "The missing 30.00 € has arrived",
+        "The whole price has arrived: 80.00 €",
+    ]
+
+    decision(registration, buttons["The missing 30.00 € has arrived"])
+
+    assert each() == {("stripe", "pi_1"): 50, ("bank_transfer", "EVT-1"): 30}
+    after = stored(registration)
+    assert (after.payment_status, after.payment_provider) == ("paid", "bank_transfer")
+    assert ("Amount paid", "80.00 €") in payment_details(after)
+    # The card payment counts for the price, so there is nothing to decide about it.
+    assert not LatePayment.objects.waiting().exists()
+    # Both go back with the registration.
+    edit(registration, payment_status="refunded")
+    assert each() == {}
+
+
+def test_the_whole_price_by_transfer_after_a_part_by_card(edit, event, decision):
+    registration = part_by_card(edit, event, "waiting")
+
+    decision(registration, decision(registration)["The whole price has arrived: 80.00 €"])
+
+    assert each() == {("stripe", "pi_1"): 50, ("bank_transfer", "EVT-1"): 80}
+    assert question().payment_id == "pi_1"
+
+
+def test_the_missing_part_is_not_the_same_any_more(edit, event, decision):
+    """The page was open while somebody else gave the card payment back."""
+    registration = part_by_card(edit, event, "waiting")
+    button = decision(registration)["The missing 30.00 € has arrived"]
+    assert decide(question().pk, "refunded")
+
+    assert "Nothing changed" in decision(registration, button)
+    assert "Nothing changed" in decision(registration, {"name": "rest", "value": "30,00"})
+
+    assert each() == {}
+    assert stored(registration).payment_status == "pending"
+
+
+@pytest.mark.parametrize("amount, is_test", [(0, False), (80, False), (50, True)])
+def test_without_a_part_there_is_one_button(edit, event, decision, amount, is_test):
+    """Test money is no part of the price."""
+    registration = to_pay(event, payment_amount=80)
+    if amount:
+        record_payment(
+            "stripe", "cs_1", "pi_1", registration_pk=registration.pk, amount=amount,
+            is_test=is_test,
+        )
+        edit(registration, payment_status="pending")
+    by_transfer(registration)
+
+    [(text, button)] = decision(registration).items()
+    decision(registration, button)
+
+    assert text == "Transfer received"
+    assert each()["bank_transfer", "EVT-1"] == 80
 
 
 # ---------------------------------------------------------------------------

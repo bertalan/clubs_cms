@@ -147,6 +147,7 @@ def send_guest_email(registration, paid_amount=None, news=None):
 
     Returns whether the email has left.
     """
+    from apps.core.languages import address_in
     from apps.events.closing import remember_told
     from apps.events.guests import guest_url
     from apps.events.payment import (
@@ -169,6 +170,7 @@ def send_guest_email(registration, paid_amount=None, news=None):
                 "registration": registration,
                 "event": registration.event,
                 "registration_url": guest_url(registration, full=True),
+                "event_url": address_in(registration.guest_language, registration.event),
                 "paid_amount": paid_amount,
                 "payment_details": payment_details(registration) if paid_amount else [],
                 "not_a_tax_document": NOT_A_TAX_DOCUMENT,

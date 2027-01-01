@@ -19,6 +19,7 @@ from django.utils.translation import gettext_lazy as _
 from wagtail.coreutils import get_supported_content_language_variant
 from wagtail.models import Locale, Site
 
+from apps.core.hidden_addresses import spell
 from apps.core.page_access import visible_pages
 
 logger = logging.getLogger(__name__)
@@ -70,6 +71,12 @@ def person_of(registration, viewer):
         return registration.user.get_visible_name(viewer=viewer)
     guest = f"{registration.first_name} {registration.last_name}".strip()
     return guest or registration.email
+
+
+def payment_state(registration, is_test):
+    """The state of the payment as staff read it. Two words, if no money has moved."""
+    state = registration.get_payment_status_display()
+    return _("{state} (test)").format(state=state) if is_test else str(state)
 
 
 def _is_page_of(page, site):
@@ -327,11 +334,11 @@ def _calculate_passenger_price(event_page, user=None):
 
 
 def _escape_ics(text):
-    """Escape text for use in an ICS field value."""
+    """Escape text for use in an ICS field value, without an email address to collect."""
     if not text:
         return ""
     return (
-        text.replace("\\", "\\\\")
+        spell(str(text)).replace("\\", "\\\\")
         .replace(";", "\\;")
         .replace(",", "\\,")
         .replace("\n", "\\n")
@@ -582,7 +589,7 @@ def _announce_promotion(registration):
     if not registration.user:
         offer_transfer(registration)
         # The active language is the one of who freed the place.
-        with override(event.locale.language_code):
+        with override(registration.guest_language):
             send_guest_email(registration)
         return
 

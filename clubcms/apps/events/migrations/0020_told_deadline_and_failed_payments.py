@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('events', '0016_closed_by_the_site'),
+        ('events', '0019_payments_with_test_keys'),
         ('notifications', '0012_photo_decisions_label'),
         ('wagtailcore', '0098_apitoken'),
     ]

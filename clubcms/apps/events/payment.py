@@ -55,6 +55,7 @@ def record_payment(
     amount=None,
     event_title="",
     site=None,
+    is_test=False,
 ):
     """
     Write down a payment that a provider has taken. The only way in for all of them.
@@ -63,6 +64,7 @@ def record_payment(
     price. A payment never changes who has a place: if there is no place for it, or it is
     not enough, staff find it in a list and get a notice. The same payment can be reported
     more than once. ``site`` is the one whose account with the provider has the money.
+    ``is_test`` is for its test keys: then no money has moved.
     """
     with transaction.atomic():
         registration = (
@@ -92,6 +94,7 @@ def record_payment(
             registration=registration,
             event_title=event_title[:255],
             site=site,
+            is_test=is_test,
         )
         if news == "given_back":
             return
@@ -139,6 +142,7 @@ def record_payment(
                 "event_title": (registration.event.title if registration else event_title)[:255],
                 "reason": reason,
                 "site": site,
+                "is_test": is_test,
             },
         )
     if created:
@@ -296,11 +300,12 @@ def payment_details(registration):
     by_transfer = registration.payment_provider == "bank_transfer"
     amount = number_format(_amount_paid(registration), decimal_pos=2)
     details = [
+        (_("Test payment"), registration.is_test_payment and _("No money has moved.")),
         (_("Amount paid"), f"{amount} €"),
         (_("Paid on"), registration.paid_on and date_format(registration.paid_on)),
         (_("Way of paying"), WAYS_TO_PAY.get(registration.payment_provider)),
         (_("Payment reference"), by_transfer and registration.payment_reference),
-        (_("Club"), club_name(site=site_of(registration.event))),
+        (_("Club"), club_name(site=site_of(registration.event), legal=True)),
     ]
     return [(str(name), str(value)) for name, value in details if value]
 
@@ -326,7 +331,7 @@ def tell_payment_arrived(registration):
         ):
             return
         if not registration.user:
-            with override(event.locale.language_code):
+            with override(registration.guest_language):
                 send_guest_email(registration, paid_amount=amount)
             return
 
@@ -539,7 +544,7 @@ def give_days_again(registration):
 def ways_to_pay(registration, payment_settings):
     """What the person can choose now, and whether a transfer would arrive too late."""
     # Here people pay the whole price: who has paid a part writes to the club about the rest.
-    if registration.is_too_late_to_pay or registration.received_amount > 0:
+    if registration.is_too_late_to_pay or registration.real_amount > 0:
         return [], False
     providers = payment_settings.available_providers
     transfer_too_late = (
@@ -900,6 +905,7 @@ def record_stripe_payment(session, sites, paid_at=None):
         amount=Decimal(cents) / 100 if cents else None,
         event_title=str(getattr(metadata, "event", "")),
         site=sites.get(opened_by) or next(iter(sites.values()), None),
+        is_test=getattr(session, "livemode", None) is False,
     )
     return True
 
@@ -961,8 +967,9 @@ def end_open_payment(registration):
         return _end_stripe_page(registration)
     order_id = registration.payment_session_id
     outcome = _look_at_paypal(registration) if order_id else "unpaid"
-    if order_id and outcome == "unpaid":
-        # Only the site could take that money, and it is too late.
+    if order_id and outcome == "unpaid" and not ledger.is_written("paypal", order_id):
+        # Only the site could take that money, and it is too late. An order in the book is paid:
+        # then it is the other account of PayPal, for the tests or the real one, that knows it.
         _forget_checkout(registration, order_id)
     return outcome
 
@@ -1218,8 +1225,11 @@ def _captures_of(order):
     return units[0].get("payments", {}).get("captures", [])
 
 
-def _write_down_capture(capture, order_id, *, registration_pk, event_title, site):
-    """Returns "paid", "unpaid", or "unknown" if it is not clear what happened."""
+def _write_down_capture(capture, order_id, *, registration_pk, event_title, account):
+    """
+    Returns "paid", "unpaid", or "unknown" if it is not clear what happened. ``account`` are the
+    settings whose keys asked PayPal.
+    """
     if capture["status"] == "COMPLETED":
         record_payment(
             "paypal",
@@ -1228,7 +1238,8 @@ def _write_down_capture(capture, order_id, *, registration_pk, event_title, site
             registration_pk=registration_pk,
             amount=capture["amount"],
             event_title=event_title,
-            site=site,
+            site=account.site,
+            is_test=account.is_test_mode,
         )
         return "paid"
     if capture["status"] in ("REFUSED", "DECLINED", "FAILED", "REFUNDED"):
@@ -1299,7 +1310,7 @@ def settle_paypal_order(registration, payment_settings):
             order_id,
             registration_pk=registration.pk,
             event_title=registration.event.title,
-            site=payment_settings.site,
+            account=payment_settings,
         )
     except Exception:
         logger.exception("PayPal capture failed for registration %s", registration.pk)
@@ -1323,6 +1334,7 @@ def _open_doubt(registration, order_id, capture, payment_settings):
             "event_title": registration.event.title[:255],
             "reason": "unverified",
             "site": payment_settings.site,
+            "is_test": payment_settings.is_test_mode,
         },
     )
     _note_pending(capture, order_id)
@@ -1354,11 +1366,34 @@ def _look_at_paypal(registration):
         order_id,
         registration_pk=registration.pk,
         event_title=registration.event.title,
-        site=payment_settings.site,
+        account=payment_settings,
     )
     if outcome == "unknown":
         _open_doubt(registration, order_id, capture, payment_settings)
     return outcome
+
+
+def find_paid_order(registration):
+    """
+    Staff set a payment of PayPal to pending. If PayPal still has it as completed, the
+    registration is paid again. It takes no money, and the book has it already: nothing to ask
+    the staff if the answer is another one.
+    """
+    order_id = registration.payment_session_id
+    account = payment_settings_of(registration.event)
+    if not registration.movements.filter(
+        session_id=order_id, is_test=account.is_test_mode
+    ).exists():
+        return  # The other account of PayPal, for the tests or the real one, does not know it.
+    capture = capture_paypal_order(order_id, account, only_look=True)
+    if capture["status"] == "COMPLETED":
+        _write_down_capture(
+            capture,
+            order_id,
+            registration_pk=registration.pk,
+            event_title=registration.event.title,
+            account=account,
+        )
 
 
 def _waiting_for(late):
@@ -1373,6 +1408,14 @@ def _waiting_for(late):
 
 def _account_of(late):
     """The settings with the keys that the order was made with."""
+    account = _settings_of(late)
+    if late.is_test:
+        # Only here, never saved: the club can take real money by now.
+        account.payment_mode = "test"
+    return account
+
+
+def _settings_of(late):
     from apps.website.models.settings import PaymentSettings
 
     if late.site:
@@ -1403,7 +1446,7 @@ def ask_paypal_again(late):
             late.session_id,
             registration_pk=late.registration_id,
             event_title=late.event_title,
-            site=payment_settings.site,
+            account=payment_settings,
         )
     except Exception as error:
         logger.warning(
@@ -1455,6 +1498,7 @@ def answer_doubt(pk, *, arrived):
                 amount=late.amount,
                 event_title=late.event_title,
                 site=late.site,
+                is_test=late.is_test,
             )
             return True
         question.update(decision="not_arrived", decided_at=timezone.now())
@@ -1505,7 +1549,7 @@ def tell_to_pay(
             )
 
         if not registration.user:
-            with override(event.locale.language_code):
+            with override(registration.guest_language):
                 # The email has the deadline by itself.
                 return send_guest_email(
                     registration, news=(title.format(event=event.title), news())

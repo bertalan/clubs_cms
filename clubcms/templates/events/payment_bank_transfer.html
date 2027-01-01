@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static wagtailcore_tags wagtailroutablepage_tags %}
+{% load i18n static wagtailcore_tags wagtailroutablepage_tags language_tags %}
 
 {% block title %}{% trans "Bank Transfer Instructions" %} — {{ event.title }} | {{ block.super }}{% endblock %}
 {% block body_class %}page-payment{% endblock %}
@@ -13,7 +13,7 @@
         </header>
 
         <div class="page-payment__summary">
-            <h2 class="page-payment__event-name">{{ event.title }}</h2>
+            <h2 class="page-payment__event-name"{% text_lang event %}>{{ event.title }}</h2>
             <p class="page-payment__event-date">{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</p>
         </div>
 

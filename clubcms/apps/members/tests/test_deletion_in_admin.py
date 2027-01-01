@@ -234,7 +234,9 @@ def test_the_history_says_who_deleted_which_account(ada, boss, panel, way):
         (boss.pk, {"account": ada.pk}),
         (boss_of_boss.pk, {"account": boss.pk}),
     ]
-    assert "ada" not in str(list(entries.values())).lower()
+    # Without the random code of each entry, whose letters can be "ada" too.
+    kept = [{**entry, "uuid": ""} for entry in entries.values()]
+    assert "ada" not in str(kept).lower()
     browser = Client()
     browser.force_login(boss_of_boss)
     history = browser.get(reverse("wagtailadmin_reports:site_history")).text

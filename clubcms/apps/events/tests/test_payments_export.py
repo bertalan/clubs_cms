@@ -219,7 +219,9 @@ def test_the_days_are_those_of_here(file, event, clock):
 
 
 def test_a_payment_as_the_accountant_reads_it(file, event):
-    member = ClubUserFactory(first_name="Ada", last_name="Rossi", display_name="")
+    member = ClubUserFactory(
+        first_name="Ada", last_name="Rossi", display_name="", card_number="RC-2026-0042"
+    )
     pay(to_pay(event, user=member), amount=Decimal("52.50"))
 
     row, total = file()
@@ -230,6 +232,7 @@ def test_a_payment_as_the_accountant_reads_it(file, event):
         "Event": "Winter ride",
         "Day of the event": date(2027, 2, 1),
         "Name": "Ada Rossi",
+        "Membership card number": "RC-2026-0042",
         "Movement": "Received",
         "Amount": 52.5,
         "Payment provider": "Stripe",

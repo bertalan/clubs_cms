@@ -68,9 +68,10 @@ def why_staff_decide(registration, *, once_told=False):
         return "transfer"  # It can be on its way.
     if registration.payment_provider == "free" or not event.has_price:
         return "free"
-    if registration.received_amount > 0:
+    if registration.real_amount > 0:
         return "money"
     # The book forgets the cash when staff set the payment back to pending, but not that it came.
+    # A payment made with the test keys is no money, but the person got a confirmation of it.
     if registration.pk and MoneyMovement.objects.filter(registration=registration.pk).exists():
         return "changed"
     if registration.status == "confirmed":
@@ -215,10 +216,13 @@ def is_to_tell(registration):
 
 def without_a_word(registration):
     """Nobody can tell the person, or there is no reason to ask for the money now."""
-    return not can_be_told(registration) or (
+    if not can_be_told(registration):
+        return True
+    why = why_staff_decide(registration, once_told=True)
+    if why == "money":
         # Of who has paid a part the club wants the rest.
-        why_staff_decide(registration, once_told=True) not in ("", "money", "changed")
-    )
+        return registration.real_amount >= registration.payment_amount
+    return why not in ("", "changed")
 
 
 # ---------------------------------------------------------------------------

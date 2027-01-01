@@ -8,6 +8,7 @@
    2. Default Color Variables
    -------------------------------------------------------------------------- */
 :root {
+  --hero-height: 70vh; /* as in theme.toml */
   --color-primary: #0a0a0a;
   --color-secondary: #FF3366;
   --color-accent: #FF3366;
@@ -399,7 +400,7 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 70vh;
+  min-height: var(--hero-height);
   overflow: hidden;
 }
 

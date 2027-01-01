@@ -1,12 +1,14 @@
-{% load static demo_tags i18n theme_tags wagtailcore_tags wagtailimages_tags wagtailsettings_tags %}
+{% load static demo_tags hidden_email_tags i18n language_tags theme_tags wagtailcore_tags wagtailimages_tags wagtailsettings_tags %}
 {% page_is_dark as is_dark %}
 <!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE|default:'en' }}" {% if is_dark %}class="dark-mode"{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% hide_addresses %}
     <title>{% block title %}{% if self.seo_title %}{{ self.seo_title }}{% elif self.title %}{{ self.title }}{% endif %} | {{ settings.website.SiteSettings.site_name }}{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}{% if self.search_description %}{{ self.search_description }}{% else %}{{ settings.website.SiteSettings.description|in_current_language }}{% endif %}{% endblock %}">
+    {% endhide_addresses %}
     {% if not settings.website.SiteSettings.seo_indexing %}<meta name="robots" content="noindex, nofollow">{% endif %}
 
     {# Favicons #}
@@ -36,9 +38,9 @@
     {% endif %}
 
     {# SEO: JSON-LD, Open Graph, Twitter Cards, hreflang, canonical, feeds #}
-    {% include "includes/seo_head.html" %}
+    {% hide_addresses %}{% include "includes/seo_head.html" %}{% endhide_addresses %}
 
-    {% block extra_css %}{% endblock %}
+    {% hide_addresses %}{% block extra_css %}{% endblock %}{% endhide_addresses %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
 
@@ -64,6 +66,7 @@
             {% endfor %}
         </div>
         {% endif %}
+        {% untranslated_notice %}
         {# The pages of allauth draw their card around "content" #}
         {% block page %}{% block content %}{% endblock %}{% endblock page %}
     </main>
@@ -78,7 +81,7 @@
     {% endif %}
 
     {# Footer #}
-    {% include "includes/footer.html" %}
+    {% hide_addresses %}{% include "includes/footer.html" %}{% endhide_addresses %}
 
     {# PWA service worker + install prompt #}
     {% if settings.website.SiteSettings.pwa_name %}
@@ -226,6 +229,7 @@
     {% endif %}
 
     {% include "includes/on_click_script.html" %}
+    <script src="{% static 'js/hidden-email.js' %}" defer></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

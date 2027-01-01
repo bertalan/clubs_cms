@@ -1,5 +1,5 @@
-{% extends "base.html" %}
-{% load i18n wagtailcore_tags website_tags %}
+{% extends "base_public.html" %}
+{% load i18n wagtailcore_tags website_tags language_tags %}
 
 {% block body_class %}page-contribution-detail{% endblock %}
 
@@ -14,7 +14,7 @@
             <span class="page-contribution-detail__type badge badge--{{ page.contribution_type }}">
                 {{ page.get_contribution_type_display }}
             </span>
-            <h1 class="page-contribution-detail__title" itemprop="headline">{{ page.title }}</h1>
+            <h1 class="page-contribution-detail__title" itemprop="headline"{% text_lang page %}>{{ page.title }}</h1>
             <div class="page-contribution-detail__meta">
                 {% if page.author %}
                 <span class="page-contribution-detail__author" itemprop="author" itemscope itemtype="https://schema.org/Person">
@@ -30,7 +30,7 @@
         </header>
 
         {% if page.body %}
-        <div class="page-contribution-detail__body" itemprop="articleBody">
+        <div class="page-contribution-detail__body" itemprop="articleBody"{% text_lang page %}>
             {% for block in page.body %}
                 {% include_block block %}
             {% endfor %}

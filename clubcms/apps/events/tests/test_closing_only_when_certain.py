@@ -336,6 +336,74 @@ def test_the_club_still_has_a_part(client, event, treasurer, hourly_job, paypal)
     assert is_with_staff(registration, treasurer, "has some money written down")
 
 
+def test_a_payment_with_the_test_keys_is_no_money_but_not_nothing(
+    client, event, treasurer, hourly_job
+):
+    """The person got a confirmation. The whole price can be paid on the site, for real."""
+    registration = unpaid(event, **PAYPAL)
+    record_payment(
+        "paypal", "ORDER-1", "CAP-1", registration_pk=registration.pk, amount=50, is_test=True
+    )
+    NotificationQueue.objects.all().delete()
+    client.force_login(treasurer)
+    post_form(
+        client, registration,
+        payment_status="pending", payment_provider="", payment_id="", payment_session_id="",
+    )  # fmt: skip
+
+    hourly_job()
+
+    [mail] = mail_to(registration.user)
+    assert "If you have already paid, write to the club" in mail.body
+    assert "has received" not in mail.body
+    client.force_login(registration.user)
+    page = soup(client.get(events_area_url("payment_choice", args=[registration.pk])))
+    assert page.select("button[name=provider]") and "has received" not in page.text
+
+    time_passes(registration, 6 * DAY)
+    hourly_job()
+    assert is_with_staff(registration, treasurer, "had been paid before")
+
+
+@pytest.mark.parametrize("answer", ["COMPLETED", 404], ids=["same account", "other account"])
+def test_who_has_paid_everything_is_not_asked_for_the_rest(
+    client, event, treasurer, hourly_job, paypal, answer
+):
+    """Staff set it to pending by mistake. PayPal tells it only to the account that has the money."""
+    is_test = answer == "COMPLETED"
+    paypal.order = answer
+    registration = unpaid(event, **PAYPAL)
+    record_payment(
+        "paypal", "ORDER-1", "CAP-1", registration_pk=registration.pk, amount=50, is_test=is_test
+    )
+    NotificationQueue.objects.all().delete()
+    client.force_login(treasurer)
+    post_form(client, registration, payment_status="pending")
+
+    hourly_job()
+
+    asked_to_pay = mail_to(registration.user).filter(title__startswith="Still to pay")
+    assert not asked_to_pay.exists()
+    if is_test:
+        assert state(registration) == ("registered", "paid")
+        return
+    time_passes(registration, 6 * DAY)
+    hourly_job()
+    hourly_job()
+    assert is_with_staff(registration, treasurer, "PayPal does not tell the site")
+    assert stored(registration).payment_session_id == "ORDER-1"
+
+
+def test_the_admin_shows_nothing_where_there_is_no_value(client, event, treasurer):
+    registration = unpaid(event)
+    client.force_login(treasurer)
+
+    page = soup(client.get(reverse("eventregistrations:edit", args=[registration.pk])))
+
+    shown = [field.text.strip() for field in page.select("[aria-readonly=true]")]
+    assert shown == ["", ""]
+
+
 def test_paid_again_at_once_is_no_news(client, event, treasurer, hourly_job):
     registration = unpaid(event)
     client.force_login(treasurer)

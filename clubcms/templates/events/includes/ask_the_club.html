@@ -1,5 +1,5 @@
 {% load i18n wagtailcore_tags %}
 {# `registration` is still to pay and the site has no way for it. #}
 <div class="alert alert-info page-payment__alert">
-    <p>{% if registration.received_amount %}{% blocktrans with amount=registration.received_amount price=registration.payment_amount %}The club has received {{ amount }} € of {{ price }} €.{% endblocktrans %} {% endif %}{% trans "To pay, write to the club: it will tell you how." %}{% if contact_page %} <a href="{% pageurl contact_page %}">{{ contact_page.title }}</a>{% endif %}</p>
+    <p>{% if registration.real_amount %}{% blocktrans with amount=registration.real_amount price=registration.payment_amount %}The club has received {{ amount }} € of {{ price }} €.{% endblocktrans %} {% endif %}{% trans "To pay, write to the club: it will tell you how." %}{% if contact_page %} <a href="{% pageurl contact_page %}">{{ contact_page.title }}</a>{% endif %}</p>
 </div>

@@ -1,5 +1,5 @@
-{% extends "base.html" %}
-{% load wagtailcore_tags i18n %}
+{% extends "base_public.html" %}
+{% load wagtailcore_tags i18n language_tags %}
 
 {% block title %}{{ page.title }} | {{ block.super }}{% endblock %}
 
@@ -11,9 +11,9 @@
 <section class="page-members-area">
     <div class="container">
         <header class="page-members-area__header">
-            <h1 class="page-members-area__title">{{ page.title }}</h1>
+            <h1 class="page-members-area__title"{% text_lang page %}>{{ page.title }}</h1>
             {% if page.intro %}
-            <div class="page-members-area__intro">
+            <div class="page-members-area__intro"{% text_lang page %}>
                 {{ page.intro|richtext }}
             </div>
             {% endif %}

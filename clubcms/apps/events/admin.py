@@ -11,6 +11,7 @@ import django_filters
 from django import forms
 from django.core.validators import validate_email
 from django.db import transaction
+from django.shortcuts import redirect
 from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.formats import date_format, number_format
@@ -34,7 +35,7 @@ from apps.events.cancellations import after_change, cancel_registration
 from apps.events.closing import is_same_time
 from apps.events.models import EventRegistration
 from apps.events.payment import close_open_checkout, tell_payment_arrived
-from apps.events.utils import one_per_event, seats_over_the_limit
+from apps.events.utils import one_per_event, payment_state, seats_over_the_limit
 from apps.events.views_export import (
     PAYMENTS_PERMISSION,
     PEOPLE_PERMISSION,
@@ -79,6 +80,10 @@ ONLY_THE_REST = _(
     "A part of the price had arrived before, so the site has written down only the rest: "
     "%(rest)s €."
 )
+TEST_IS_NO_MONEY = _(
+    "The site has written down %(rest)s € as received: the payment made with the test keys does not "
+    "count. If nobody has paid, set the payment to pending."
+)
 FOR_FREE = _(
     "The place is for free, so the site has written down no money. If the person has paid, choose "
     "how in Payment provider."
@@ -94,6 +99,11 @@ KEEPS_ITS_PROVIDER = _(
     "Money that came by card or PayPal keeps its provider and its ID. If the club gave it back "
     "and the person paid in another way, set the payment to refunded, save, and then set it to "
     "paid and choose the new way in Payment provider, or none for cash."
+)
+HAS_MONEY = _(
+    "This registration cannot be deleted: the club has received %(amount)s € for it. You can cancel "
+    "it in the field Status. If the club gives the money back, set the payment to refunded: then "
+    "you can delete the registration."
 )
 
 
@@ -201,6 +211,12 @@ class EventRegistrationFilterSet(WagtailFilterSet):
         widget=BooleanRadioSelect,
     )
 
+    test_payment = django_filters.BooleanFilter(
+        label=_("Test payment"),
+        method="filter_test_payment",
+        widget=BooleanRadioSelect,
+    )
+
     class Meta:
         model = EventRegistration
         fields = ["status", "payment_status", "payment_provider"]
@@ -217,6 +233,10 @@ class EventRegistrationFilterSet(WagtailFilterSet):
     def filter_closed_by_site(self, queryset, name, value):
         closed = EventRegistration.objects.closed_by_the_site()
         return queryset.filter(pk__in=closed) if value else queryset.exclude(pk__in=closed)
+
+    def filter_test_payment(self, queryset, name, value):
+        tests = EventRegistration.objects.paid_as_a_test()
+        return queryset.filter(pk__in=tests) if value else queryset.exclude(pk__in=tests)
 
 
 class StatusColumn(Column):
@@ -235,6 +255,21 @@ class AcceptedConditionsPanel(Panel):
             return self.instance.conditions_id is not None
 
 
+class ReadOnlyPanel(FieldPanel):
+    """For ``read_only``: nothing where there is no value, and not the word "None"."""
+
+    def format_value_for_display(self, value):
+        return "" if value is None else super().format_value_for_display(value)
+
+
+class TestPaymentPanel(Panel):
+    class BoundPanel(Panel.BoundPanel):
+        template_name = "events/admin/test_payment.html"
+
+        def is_shown(self):
+            return self.instance.is_test_payment
+
+
 def transfer_buttons(registration):
     """The way to the page of the decision, for views that change registrations."""
     if not (registration.awaits_transfer or registration.is_overdue):
@@ -249,7 +284,15 @@ def transfer_buttons(registration):
     ]
 
 
+class RegistrationInspectView(generic.InspectView):
+    def get_payment_status_display_value(self):
+        return payment_state(self.object, self.object.is_test_payment)
+
+
 class RegistrationIndexView(generic.IndexView):
+    def get_base_queryset(self):
+        return super().get_base_queryset().with_test_mark()
+
     @cached_property
     def header_more_buttons(self):
         buttons = list(super().header_more_buttons)
@@ -349,6 +392,8 @@ class RegistrationEditView(generic.EditView):
             "price": number_format(price, decimal_pos=2),
             "rest": number_format(written or 0, decimal_pos=2),
         }
+        if written and ledger.has_a_test(after):
+            texts.append(TEST_IS_NO_MONEY)
         for text in texts:
             messages.warning(self.request, text % values)
 
@@ -363,6 +408,22 @@ class RegistrationEditView(generic.EditView):
 
 
 class RegistrationDeleteView(generic.DeleteView):
+    def get(self, request, *args, **kwargs):
+        return self._stays() or super().get(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        return self._stays() or super().post(request, *args, **kwargs)
+
+    def _stays(self):
+        """With real money: afterwards nobody could decide about it or write down a refund."""
+        money = ledger.real_money_of(self.object)
+        if money <= 0:
+            return None
+        messages.error(self.request, HAS_MONEY % {"amount": number_format(money, decimal_pos=2)})
+        if self.user_has_permission("change"):
+            return redirect("eventregistrations:edit", self.object.pk)
+        return redirect("eventregistrations:index")
+
     @property
     def confirmation_message(self):
         message = super().confirmation_message
@@ -391,6 +452,7 @@ class EventRegistrationViewSet(ModelViewSet):
     model = EventRegistration
     index_view_class = RegistrationIndexView
     edit_view_class = RegistrationEditView
+    inspect_view_class = RegistrationInspectView
     delete_view_class = RegistrationDeleteView
     filterset_class = EventRegistrationFilterSet
     icon = "calendar"
@@ -408,7 +470,12 @@ class EventRegistrationViewSet(ModelViewSet):
         StatusColumn(
             "status", label=_("Status"), accessor="get_status_display", sort_key="status"
         ),
-        "payment_status",
+        Column(
+            "payment_status",
+            label=_("Payment status"),
+            accessor=lambda registration: payment_state(registration, registration.was_a_test),
+            sort_key="payment_status",
+        ),
         "payment_provider",
         "registered_at",
     ]
@@ -439,10 +506,11 @@ class EventRegistrationViewSet(ModelViewSet):
     ]
 
     payment_panels = [
+        TestPaymentPanel(),
         FieldPanel("payment_status"),
         FieldPanel("payment_provider"),
         FieldPanel("payment_amount"),
-        FieldPanel("paid_amount", read_only=True),
+        ReadOnlyPanel("paid_amount", read_only=True),
         FieldPanel("paid_on"),
         FieldPanel("refunded_on"),
         FieldPanel("payment_reference"),
@@ -457,7 +525,7 @@ class EventRegistrationViewSet(ModelViewSet):
                 "To give more time, write a later day: the site tells the person."
             ),
         ),
-        FieldPanel("closed_by_site_at", read_only=True),
+        ReadOnlyPanel("closed_by_site_at", read_only=True),
         AcceptedConditionsPanel(heading=_("Accepted conditions of sale")),
     ]
 

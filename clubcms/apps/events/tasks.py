@@ -13,6 +13,7 @@ from apps.events.models import EventRegistration, LatePayment
 from apps.events.payment import (
     ask_paypal_again,
     check_stripe_session,
+    find_paid_order,
     is_online,
     tell_staff_about_payment,
 )
@@ -74,11 +75,13 @@ def expire_pending_bank_transfers():
         async_task("apps.events.tasks.ask_about_paypal_order", late.pk)
     for pk in to_close:
         async_task("apps.events.tasks.close_unpaid", pk)
-    card_payments = EventRegistration.objects.with_stripe_page().ending_since(
-        now - timedelta(days=1)
-    )
+    yesterday = now - timedelta(days=1)
+    card_payments = EventRegistration.objects.with_stripe_page().ending_since(yesterday)
     for registration in card_payments.exclude(pk__in=to_close):
         async_task("apps.events.tasks.ask_about_stripe_page", registration.pk)
+    paid_orders = EventRegistration.objects.with_money_of_paypal().ending_since(yesterday)
+    for registration in paid_orders.exclude(pk__in=to_close):
+        async_task("apps.events.tasks.ask_about_paid_order", registration.pk)
     for registration in who_has_to_hear():
         async_task("apps.events.tasks.tell_who_has_to_pay", registration.pk)
     waiting = EventRegistration.objects.ending_since(now).filter(status="waitlist")
@@ -123,6 +126,12 @@ def ask_about_stripe_page(pk):
     # If the person paid too little there, staff already have it.
     if registration and not registration.payment_question:
         _try(check_stripe_session, registration, "Failed to ask Stripe about %s %s")
+
+
+def ask_about_paid_order(pk):
+    registration = EventRegistration.objects.with_money_of_paypal().filter(pk=pk).first()
+    if registration and not registration.payment_question:
+        _try(find_paid_order, registration, "Failed to ask PayPal about %s %s")
 
 
 def _try(action, item, failure):

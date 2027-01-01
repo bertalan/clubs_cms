@@ -1,5 +1,7 @@
 """Admin pages where staff decide about overdue payments and about payments to check."""
 
+from decimal import Decimal, InvalidOperation
+
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -10,6 +12,7 @@ from django.views import View
 from wagtail.admin.auth import permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
+from apps.events import ledger
 from apps.events.closing import note_for_staff
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.payment import answer_doubt, ask_paypal_again, decide
@@ -39,6 +42,8 @@ class TransferDecisionView(WagtailAdminTemplateMixin, View):
                 person=person_of(registration, request.user),
                 why=note_for_staff(registration) if registration.is_overdue else "",
                 index_url=self.index_url,
+                part=ledger.real_money_of(registration),
+                rest=ledger.rest_of(registration) if registration.chose_transfer else None,
             )
         )
 
@@ -46,7 +51,11 @@ class TransferDecisionView(WagtailAdminTemplateMixin, View):
         get_object_or_404(EventRegistration, pk=pk)
         decision = request.POST.get("decision")
 
-        if decision == "received" and mark_payment_received(pk):
+        if "rest" in request.POST:
+            decision, done = "received", self.rest_received(pk, request.POST["rest"])
+        else:
+            done = decision == "received" and mark_payment_received(pk)
+        if done:
             messages.success(request, _("The registration is now paid."))
         elif decision == "cancel" and cancel_overdue_registration(pk):
             messages.success(request, _("The registration is cancelled."))
@@ -56,6 +65,13 @@ class TransferDecisionView(WagtailAdminTemplateMixin, View):
             )
             return redirect("events_transfer_decision", pk)
         return redirect(self.index_url)
+
+    def rest_received(self, pk, rest):
+        """The amount that the button said: it can be another one by now."""
+        try:
+            return mark_payment_received(pk, rest=Decimal(rest))
+        except InvalidOperation:
+            return False
 
     @property
     def index_url(self):

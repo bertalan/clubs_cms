@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n hidden_email_tags %}
 
 {% block title %}{% trans "What this demo site records" %} | {{ block.super }}{% endblock %}
 
@@ -31,7 +31,7 @@
 
     <h2>{% trans "Whom to ask" %}</h2>
     {% if contact %}
-    <p>{% trans "This site is run by:" %} {{ contact|urlize }}</p>
+    <p>{% trans "This site is run by:" %} {% if contact_is_email %}{% hidden_email contact by_form=False %}{% else %}{{ contact|urlize }}{% endif %}</p>
     {% else %}
     <p>{% trans "The person who runs this site has not given a contact yet." %}</p>
     {% endif %}

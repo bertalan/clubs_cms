@@ -106,8 +106,9 @@ gives it the same meaning in every theme:
 - `hero_banner`, text position: the same in every theme. The other heroes have the position
   of the theme.
 - `hero_banner` and `hero_slider`, height: at least that part of the screen, more if the text
-  needs it. A new one has "Height of the theme", which each theme sets in its `main.css`. The
-  ones made before this was the default keep the height that they had.
+  needs it. A new one has "Height of the theme": one value for each theme, in `--hero-height`
+  of its `main.css` and in its `theme.toml` (`clubs` has a lower one for phones). The ones made before this was the default keep
+  the height that they had.
 
 `MutualAidPage` accepts only `emergency_contact`. Newsletters use `NEWSLETTER_BLOCKS` from
 [`blocks/email.py`](../clubcms/apps/website/blocks/email.py), which render to HTML that
@@ -145,7 +146,46 @@ Settings belong to one Wagtail site. Both models are in
 `SiteSettings` has the tabs General, Theme, Branding, Contact, Social, Navigation, PWA,
 Forms, Map, SEO, Analytics and GitHub. In Contact the club can also write its legal name and
 its tax number, as it wants them shown: what is filled in stands at the bottom of every page.
-The site checks neither.
+The legal name is also in the [confirmation of a payment](features/events.md#payments). The site
+checks neither.
+
+Two fields hold an email address of the club, and they do different things:
+
+- "Email", in the Contact tab, is the public address. The site shows it to everybody, and the
+  emails that members receive name it.
+- "Email for messages from the site", in the Forms tab, only receives: the messages of the
+  contact form and the requests to translate a page. No page shows it. While it is empty these
+  messages go to the public address. In the code read `SiteSettings.inbox`, which decides.
+
+### Email addresses on public pages
+
+No public page has an email address in clear, because programs collect them. The visitor reads
+"Show the email", a button. A click, a touch, Enter or the space bar puts the address in its
+place, and then it is a normal email link. In a template write `{% hidden_email club.email %}`, from
+[`hidden_email_tags.py`](../clubcms/apps/core/templatetags/hidden_email_tags.py):
+
+- The page holds the address in base64, and
+  [`hidden-email.js`](../clubcms/static/js/hidden-email.js) decodes it when a person acts.
+- Without JavaScript the link goes to the form of the contact page. A site without that page
+  spells the address: "info [at] club [dot] example".
+- The structured data for search engines has the phone number and no email address.
+
+The addresses that staff write inside a text are hidden too, when the page is shown. What they
+saved does not change. Templates of public pages extend
+[`base_public.html`](../clubcms/templates/base_public.html), which puts the page inside
+`{% hide_addresses %}`; the code is in
+[`hidden_addresses.py`](../clubcms/apps/core/hidden_addresses.py).
+
+- An address in a text becomes the same button. An email link keeps its words, and shows the
+  address after them: "Write to the treasurer (anna@club.example)".
+- Where a link cannot be, the address is spelled: in another link, in a button, in the
+  description of a photo, in the descriptions for search engines, in the feeds and in the
+  calendar files.
+- Newsletters and emails stay as they are, and so does the page of a newsletter on the site.
+
+`test_hidden_emails.py` opens a page of every type, with an address in every text and in every
+block, and looks for addresses in clear. The card and
+the pages of roadside help need a sign-in, and keep the plain link.
 
 `PaymentSettings` holds the payment mode (test or live), Stripe, PayPal and the bank
 transfer details. It is a separate model so that its permission can go to different

@@ -88,7 +88,7 @@ def tell_until_when(registration):
         registration,
         STILL_TO_PAY.get(why_staff_decide(registration), STILL_TO_PAY[""]),
         title=_("Still to pay: {event}"),
-        amount=registration.received_amount,
+        amount=registration.real_amount,
         at_once=True,
     )
     if has_left or not before:
@@ -178,9 +178,12 @@ def tell_staff_about_overdue(registration):
     )
 
 
-def mark_payment_received(pk):
+def mark_payment_received(pk, *, rest=None):
     """
     Set the registration to paid. Returns False if nobody has to decide about it.
+
+    ``rest`` is for a transfer of what was missing: the club had a part of the price, for
+    example by card, and that counts too. False if something else is missing by now.
 
     Also if the person tried to pay by card after the deadline and did not finish. Who
     never chose a transfer has paid outside the site, for example in cash: then the book
@@ -190,12 +193,18 @@ def mark_payment_received(pk):
         registration = EventRegistration.objects.select_for_update().get(pk=pk)
         if not (registration.awaits_transfer or registration.is_overdue):
             return False
+        if rest is not None and rest != ledger.rest_of(registration):
+            return False
         close_open_checkout(registration)
         registration.payment_status = "paid"
         registration.payment_provider = "bank_transfer" if registration.chose_transfer else ""
         registration.paid_on = timezone.localdate()
         others = []
-        if registration.chose_transfer:
+        if rest is not None:
+            part = registration.late_payments.waiting().filter(reason="too_little")
+            part.update(decision="kept", decided_at=timezone.now())
+            ledger.paid_by_hand(registration)
+        elif registration.chose_transfer:
             # It has arrived, whatever the club had before: staff decide about that.
             others = ask_about_other_payments(registration)
             if others:

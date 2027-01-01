@@ -5,11 +5,11 @@
         {% if self.description %}
         <p>{{ self.description }}</p>
         {% endif %}
-        {% email_note as note %}{% if note %}<p>{{ note }}</p>{% endif %}
+        {% email_note as note %}{% if note %}<p lang="{{ LANGUAGE_CODE }}">{{ note }}</p>{% endif %}
         <form class="block-newsletter-signup__form" method="post" action="{{ newsletter_subscribe_url }}" novalidate>
             {% csrf_token %}
-            <label for="newsletter-email-{{ block.id }}" class="sr-only">{% trans "Email address" %}</label>
-            <input type="email" id="newsletter-email-{{ block.id }}" name="email" required placeholder="{% trans 'Enter your email' %}" class="block-newsletter-signup__input" aria-required="true">
+            <label lang="{{ LANGUAGE_CODE }}" for="newsletter-email-{{ block.id }}" class="sr-only">{% trans "Email address" %}</label>
+            <input lang="{{ LANGUAGE_CODE }}" type="email" id="newsletter-email-{{ block.id }}" name="email" required placeholder="{% trans 'Enter your email' %}" class="block-newsletter-signup__input" aria-required="true">
             <button type="submit" class="block-newsletter-signup__btn btn btn-primary">{{ self.button_text|default:_("Subscribe") }}</button>
         </form>
         {% privacy_link %}
