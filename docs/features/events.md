@@ -251,6 +251,30 @@ online payment that had already started.
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
   registration, or press the button in the list of the payments to check.
 
+## The payments in a file for the accountant
+
+The list of the registrations has "Export the payments", for who has the permission "Can export
+the payments for the accountant" besides the one to see the list. Nobody has it at the start
+except the superusers: give it to a group in the settings of the admin, under Groups.
+
+The person chooses the first and the last day. The file is a spreadsheet (`.xlsx`) with one row
+for each payment:
+
+- The payments that arrived in those days, and the ones that the club gave back in those days. A
+  payment of December refunded in January is in the file of both months, with both days.
+- Also the ones of cancelled registrations, the second payment of somebody who paid twice, one
+  that was less than the price, and one whose registration no longer exists. If the person has
+  left, the payment is there without the name.
+- A payment from before the site wrote down the day has no day. It is there by the day of the
+  registration.
+- A payment that PayPal has not confirmed is not there.
+- The payments go with the event if somebody deletes its page in every language. Cancel an event
+  by unpublishing it.
+
+The refunds are the ones that staff wrote in the site: see above. Reports > Site history says who
+made a file, when, and for which days. The code is in
+[`accounts.py`](../../clubcms/apps/events/accounts.py).
+
 ## Privacy
 
 - The public calendar and the event file contain the event and nobody's name.

@@ -5,28 +5,22 @@ The file holds the personal data of many people, so it needs a permission of its
 site writes down who made it, when, and with how many members.
 """
 
-from io import BytesIO
-
-from django.http import FileResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.cache import patch_cache_control
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.generic import TemplateView
-from openpyxl import Workbook
-from openpyxl.cell import WriteOnlyCell
-from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from wagtail.admin.auth import permission_required
 from wagtail.admin.views import generic
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.admin.widgets import Button
 from wagtail.log_actions import log
 
+from apps.core.spreadsheets import download
 from apps.members.models import ClubUser
 
 PERMISSION = "members.export_clubuser"
@@ -118,28 +112,12 @@ class MemberExportView(WagtailAdminTemplateMixin, TemplateView):
 
     def post(self, request, *args, **kwargs):
         members = list(self.list.get_queryset().prefetch_related("products"))
-        response = FileResponse(
-            workbook_of(members),
-            as_attachment=True,
-            filename=f"members-{timezone.localdate():%Y-%m-%d}.xlsx",
-        )
-        patch_cache_control(response, private=True, no_store=True)
+        rows = [[_value(member, name) for name in COLUMNS] for member in members]
+        name = f"members-{timezone.localdate():%Y-%m-%d}"
+        response = download(name, _("Members"), headings(), rows)
         # Last, so that the log has only the files that were made.
         log(request.user, ACTION, user=request.user, data={"members": len(members)})
         return response
-
-
-def workbook_of(members):
-    workbook = Workbook(write_only=True)
-    sheet = workbook.create_sheet(title=_("Members")[:31])
-    sheet.freeze_panes = "A2"
-    sheet.append([_cell(sheet, heading) for heading in headings()])
-    for member in members:
-        sheet.append([_cell(sheet, _value(member, name)) for name in COLUMNS])
-    file = BytesIO()
-    workbook.save(file)
-    file.seek(0)
-    return file
 
 
 def _value(member, name):
@@ -149,16 +127,3 @@ def _value(member, name):
         # Also who has no card is "active" in the database.
         return member.get_card_status_display() if member.card_number else ""
     return getattr(member, name)
-
-
-def _cell(sheet, value):
-    """
-    The members write most of these texts, and one that starts with "=", "+", "-" or "@"
-    could be a formula. Here it is a text, also after somebody edits the cell.
-    """
-    if not isinstance(value, str):
-        return WriteOnlyCell(sheet, value)
-    cell = WriteOnlyCell(sheet, ILLEGAL_CHARACTERS_RE.sub("", value))
-    cell.data_type = "s"
-    cell.number_format = "@"
-    return cell

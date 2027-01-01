@@ -5,11 +5,18 @@ Registers the EventRegistration ModelViewSet with the Wagtail admin
 and adds PricingTier as an InlinePanel on EventDetailPage.
 """
 
+from datetime import date
+
 from django.urls import path, reverse
+from django.utils.formats import date_format
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from wagtail import hooks
 from wagtail.admin.ui.components import Component
+from wagtail.log_actions import LogFormatter
 from wagtail.models import Site
 
+from apps.events import views_export
 from apps.events.admin import event_registration_viewset
 from apps.events.conditions import are_missing
 from apps.events.models import EventRegistration, LatePayment
@@ -37,6 +44,27 @@ def register_transfer_decision_url():
             name="events_late_payments",
         ),
     ]
+
+
+@hooks.register("register_log_actions")
+def register_export_log(actions):
+    @actions.register_action(views_export.PAYMENTS_ACTION)
+    class PaymentsExportFormatter(LogFormatter):
+        label = _("Export the payments")
+
+        def format_message(self, log_entry):
+            total = log_entry.data["payments"]
+            return ngettext(
+                "Exported the payments from %(first)s to %(last)s: %(total)s payment",
+                "Exported the payments from %(first)s to %(last)s: %(total)s payments",
+                total,
+            ) % {
+                "total": total,
+                **{
+                    name: date_format(date.fromisoformat(log_entry.data[name]))
+                    for name in ("first", "last")
+                },
+            }
 
 
 class DecisionsPanel(Component):

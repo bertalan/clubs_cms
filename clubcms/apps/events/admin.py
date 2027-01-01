@@ -10,7 +10,7 @@ import json
 import django_filters
 from django import forms
 from django.db import transaction
-from django.urls import reverse
+from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
@@ -28,6 +28,7 @@ from apps.events.cancellations import after_change, cancel_registration
 from apps.events.models import EventRegistration
 from apps.events.payment import close_open_checkout, tell_payment_arrived
 from apps.events.utils import seats_over_the_limit
+from apps.events.views_export import PAYMENTS_PERMISSION, PaymentsExportView
 
 
 # What the site itself changes, for example when a payment arrives. Each group stays whole:
@@ -148,6 +149,16 @@ def transfer_buttons(registration):
 
 
 class RegistrationIndexView(generic.IndexView):
+    @cached_property
+    def header_more_buttons(self):
+        buttons = list(super().header_more_buttons)
+        if self.request.user.has_perm(PAYMENTS_PERMISSION):
+            url = reverse("eventregistrations:payments")
+            buttons.append(
+                Button(_("Export the payments"), url=url, icon_name="download", priority=91)
+            )
+        return buttons
+
     def get_list_more_buttons(self, instance):
         buttons = super().get_list_more_buttons(instance)
         if self.user_has_permission("change"):
@@ -311,6 +322,10 @@ class EventRegistrationViewSet(ModelViewSet):
         ],
         base_form_class=RegistrationForm,
     )
+
+    def get_urlpatterns(self):
+        payments = self.construct_view(PaymentsExportView, index_view=self.index_view)
+        return [*super().get_urlpatterns(), path("payments/", payments, name="payments")]
 
 
 event_registration_viewset = EventRegistrationViewSet("eventregistrations")
