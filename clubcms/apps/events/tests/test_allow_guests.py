@@ -125,3 +125,16 @@ def test_the_other_events_do_not_change():
         page.refresh_from_db()
         assert page.allow_guests is allowed
         assert not page.has_unpublished_changes
+
+
+def test_the_box_of_the_original_counts_also_when_only_a_translation_is_online(client):
+    original = revised(allow_guests=False)
+    italian = translate(original, "it")
+    original.unpublish()
+
+    migrate()
+
+    assert client.get(italian.url + "register/").status_code == 200
+    original.refresh_from_db()
+    assert original.allow_guests
+    assert original.has_unpublished_changes
