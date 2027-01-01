@@ -364,8 +364,8 @@ def paid_by_hand(registration):
     missing = Decimal(0)
     if registration.payment_provider != "free":
         missing = max(registration.payment_amount - real_money_of(registration), missing)
-        if not missing and own_money_of(registration) <= 0:
-            # It is the one that staff had to decide about.
+        if missing or own_money_of(registration) <= 0:
+            # It counts for the price, also if it is only a part of it: nothing to give back.
             others = registration.late_payments.waiting().filter(reason__in=OTHERS)
             others.update(decision="kept", decided_at=timezone.now())
     marked_as_received(registration, missing)

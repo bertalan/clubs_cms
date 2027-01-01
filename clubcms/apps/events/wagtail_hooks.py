@@ -22,8 +22,9 @@ from wagtail.models import Page, Site
 
 from apps.events import ledger, views_export
 from apps.events.admin import event_registration_viewset
+from apps.events.closing import open_failures
 from apps.events.conditions import are_missing
-from apps.events.models import CheckoutFailure, EventRegistration, LatePayment
+from apps.events.models import EventRegistration, LatePayment
 from apps.events.staff import PERMISSION
 from apps.events.views_admin import LatePaymentsView, TransferDecisionView
 from apps.website.models import PaymentSettings, SaleConditionsPage
@@ -163,8 +164,9 @@ class BrokenPaymentsPanel(Component):
         if not (can_change or user.has_perm(PERMISSION)):
             return {}
         first = {}  # of each provider of each site
-        for failure in CheckoutFailure.objects.filter(is_solved=False).order_by("failed_at"):
-            first.setdefault((failure.site_id, failure.provider), failure)
+        for payment_settings in PaymentSettings.objects.all():
+            for failure in open_failures(payment_settings).order_by("failed_at"):
+                first.setdefault((failure.site_id, failure.provider), failure)
         return {
             "failures": [
                 {

@@ -1094,7 +1094,8 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         self._sync_lat_lng()
 
     def save(self, *args, **kwargs):
-        from apps.events.closing import event_has_moved
+        from apps.events.closing import event_has_moved, event_is_back
+        from apps.events.payment import is_online
         from apps.events.utils import original_version
 
         self._sync_lat_lng()
@@ -1103,7 +1104,10 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         stored = EventDetailPage.objects.filter(pk=self.pk)
         before = fields is None or "start_date" in fields
         before = before and stored.values_list("start_date", flat=True).first()
+        goes_online = self.live and (fields is None or "live" in fields) and not is_online(self)
         super().save(*args, **kwargs)
+        if goes_online:
+            event_is_back(self)
         if before and before != self.start_date:
             versions = EventDetailPage.objects.filter(translation_key=self.translation_key)
             if original_version(versions).pk == self.pk:

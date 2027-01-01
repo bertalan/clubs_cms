@@ -62,7 +62,7 @@ class Truth:
         if self.is_free:
             self.is_free = not self.own_cards
             return
-        if not missing and not self.cash and not self.own_cards:
+        if missing or not self.cash and not self.own_cards:
             self.decided |= {key for key, is_other in self.asked.items() if is_other}
             self.asked = {key: False for key, is_other in self.asked.items() if not is_other}
         self.cash += missing

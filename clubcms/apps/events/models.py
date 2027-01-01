@@ -502,6 +502,17 @@ class EventRegistration(models.Model):
         return ledger.real_money_of(self) if self.pk else 0
 
     @property
+    def paid_before_note(self):
+        """
+        For who had paid and has to pay now, for example another price: the message says the same.
+        """
+        from apps.events.transfers import STILL_TO_PAY
+
+        if not (self.awaits_payment and self.movements.exists()):
+            return ""
+        return STILL_TO_PAY["changed"].format(event=self.event.localized.title)
+
+    @property
     def own_amount(self):
         """Without the payments that staff already have to decide about."""
         from apps.events import ledger

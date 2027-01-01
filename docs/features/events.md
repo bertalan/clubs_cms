@@ -224,7 +224,10 @@ online payment that had already started.
 - The days start again when staff set a payment back to pending, and also when the event moves to a
   later day. If it moves to an earlier one, they do for who had time until after the new date. The
   hourly job gives the new days and tells the person. Who chose a bank transfer keeps the deadline,
-  or gets the new start of the event if that comes first.
+  or gets the day before the new date if that comes first, so that staff hear about it in time.
+- They start again also for who could not pay until now and has fewer days left than a new
+  registration would get: the event was offline in every language, or the site had no way to pay
+  that worked. An hour or less without a page of Stripe or PayPal does not count.
 - If staff write another deadline, the hourly job tells the person, as long as there is a day left.
 - The form says by when to pay, and that a registration that is not paid by then cancels
   itself, if the site would do it.
@@ -251,11 +254,14 @@ online payment that had already started.
   - a payment is in doubt, or less than the price, or the provider has given no answer for a day;
   - the event is offline, or the site had no way to pay until the deadline;
   - a page of Stripe or PayPal did not open for this person, or opens for nobody now, or belongs
-    to an account that the club does not use any more;
+    to an account that the club does not use any more. A way to pay that is off stops nobody else;
   - the message with the deadline has not left: the member does not want the emails about events,
-    the guest has no address, the mail server was down, or it is a demo site.
+    the guest has no address, the mail server was down, or it is a demo site. A message that did
+    not say that the registration cancels itself does not count either.
 - Who has paid a part cannot pay the rest on the site, which would ask for the whole price: the
   page and the message say how much the club has and to write to it.
+- Who had paid and has to pay again, for example another price after a payment in cash, reads next
+  to the ways to pay what the message says: to write to the club before paying again.
 - A payment made with the test keys is no money. If staff set it back to pending, the person can
   pay the price on the site. But staff decide when the time is over, because the person got a
   confirmation of that payment.

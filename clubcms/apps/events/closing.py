@@ -50,6 +50,9 @@ SENTENCES = {
     "not_told": _("The site could not tell the person until when to pay."),
 }
 
+# The book of the money keeps what it has, so these reasons stay.
+PAID_BEFORE = ("money", "changed")
+
 # A message that waited so long for a worker that stood still left too late.
 IN_TIME = timedelta(hours=6)
 
@@ -60,7 +63,7 @@ def why_staff_decide(registration, *, once_told=False):
 
     ``once_told`` is for the message that says until when to pay: it has not left yet.
     """
-    from apps.events.payment import can_pay_until
+    from apps.events.payment import can_pay_until, payment_settings_of
 
     event = registration.event
     start, deadline = event.original.start_date, registration.payment_expires_at
@@ -83,14 +86,29 @@ def why_staff_decide(registration, *, once_told=False):
         return "doubt"
     if not can_pay_until(event, deadline):
         return "closed"
+    # This person could not pay, or has paid in an account that the club does not use any more.
+    if registration.pk and registration.checkout_failures.exists():
+        return "failed"
     # Who has not tried could not pay either, as long as the payments of the site do not work.
-    if CheckoutFailure.objects.filter(
-        Q(registration=registration.pk or 0) | Q(site=site_of(event), is_solved=False)
-    ).exists():
+    if open_failures(payment_settings_of(event)).exists():
         return "failed"
     if settings.DEMO_SITE or not (once_told or was_told(registration)):
         return "not_told"
     return ""
+
+
+def open_failures(payment_settings):
+    """Those of a provider that is on and whose page has opened for nobody since then."""
+    return CheckoutFailure.objects.filter(
+        site=payment_settings.site,
+        provider__in=payment_settings.available_providers,
+        is_solved=False,
+    )
+
+
+def working_providers(payment_settings):
+    broken = set(open_failures(payment_settings).values_list("provider", flat=True))
+    return [name for name in payment_settings.available_providers if name not in broken]
 
 
 def closes_if_unpaid(event, deadline, user):
@@ -143,8 +161,12 @@ def remember_told(registration, notices=None):
     """
     A message with the deadline has left, or is one of the ``notices`` in the queue.
 
-    It counts for this deadline only: after another one the person has to hear it again.
+    It counts for this deadline only: after another one the person has to hear it again. And only
+    if it said that the site cancels by itself, or if the site never will. When another reason to
+    leave it to the staff is over, the hourly job tells the person.
     """
+    if why_staff_decide(registration, once_told=True) not in ("", *PAID_BEFORE):
+        return
     notice = None
     if notices is not None:
         notice = next((notice for notice in notices if notice.channel == "email"), None)
@@ -165,11 +187,14 @@ def _is_about_now(registration):
 
 
 def was_told(registration):
+    if not _is_about_now(registration):
+        return False
     notice = registration.told_with
-    return _is_about_now(registration) and (
-        notice is None
-        or (notice.status == "sent" and notice.sent_at - notice.created_at < IN_TIME)
-    )
+    if notice is None:
+        # Only the emails to guests do not go through the queue. A message that is not there any
+        # more proves nothing.
+        return registration.user_id is None
+    return notice.status == "sent" and notice.sent_at - notice.created_at < IN_TIME
 
 
 def is_set_by_staff(registration):
@@ -226,33 +251,85 @@ def without_a_word(registration):
 
 
 # ---------------------------------------------------------------------------
-# The event moves
+# The days start again
 # ---------------------------------------------------------------------------
+
+TRANSFERS = Q(payment_provider="bank_transfer") | ~Q(payment_reference="")
+
+
+def _with_a_deadline():
+    return EventRegistration.objects.holding_seats().filter(
+        payment_status="pending", payment_expires_at__isnull=False
+    )
+
+
+def _start_again(unpaid):
+    """
+    Without a deadline the hourly job gives all the days and tells the person. Who chose a bank
+    transfer keeps the deadline: the person has it in writing and staff decide.
+    """
+    unpaid.exclude(TRANSFERS).filter(payment_amount__gt=0).update(payment_expires_at=None)
+
+
+def _have_lost_days(event, payment_settings):
+    """The others have more days than they would get now."""
+    from apps.events.payment import payment_deadline
+
+    if event.original.start_date <= timezone.now():
+        return EventRegistration.objects.none()
+    return (
+        _with_a_deadline()
+        .of_event(event)
+        .filter(payment_expires_at__lt=payment_deadline(event, payment_settings))
+    )
+
+
+def event_is_back(event):
+    """It was offline in every language, so nobody could pay. Now it is online again."""
+    from apps.events.payment import payment_settings_of
+
+    _start_again(_have_lost_days(event, payment_settings_of(event)))
+
+
+def can_pay_again(payment_settings, before):
+    """
+    The site has another way to pay that works. ``before`` are those that worked until now: who
+    could pay with none of them has all the days again.
+    """
+    from apps.events.payment import in_time
+    from apps.website.models import EventDetailPage
+
+    now = working_providers(payment_settings)
+    if not set(now) - set(before):
+        return
+    waiting = _with_a_deadline().values("event")
+    for event in EventDetailPage.objects.filter(pk__in=waiting):
+        if site_of(event) != payment_settings.site:
+            continue
+        for registration in _have_lost_days(event, payment_settings).filter(event=event):
+            deadline = registration.payment_expires_at
+            if in_time(now, event, deadline) and not in_time(before, event, deadline):
+                _start_again(_with_a_deadline().filter(pk=registration.pk))
 
 
 def event_has_moved(event, before):
     """
     The days to pay were counted for the old start, ``before``.
 
-    Without a deadline, the hourly job gives new days and tells the person. Who chose a bank
-    transfer keeps the deadline: the person has it in writing and staff decide.
+    Only an earlier start can move the deadline of a bank transfer.
     """
     from apps.events.payment import last_moment_for_transfer
 
     now = timezone.now()
     if event.start_date <= now:
         return
-    unpaid = (
-        EventRegistration.objects.of_event(event)
-        .holding_seats()
-        .filter(payment_status="pending", payment_expires_at__isnull=False)
-    )
-    transfers = Q(payment_provider="bank_transfer") | ~Q(payment_reference="")
+    unpaid = _with_a_deadline().of_event(event)
     with transaction.atomic():
         if event.start_date < before:
+            last = last_moment_for_transfer(event)
+            unpaid = unpaid.filter(payment_expires_at__gt=last)
             # Staff have to hear about it while the event is still to come.
-            unpaid.filter(transfers, payment_expires_at__gt=event.start_date).update(
-                payment_expires_at=event.start_date
+            unpaid.filter(TRANSFERS, payment_expires_at__gt=now).update(
+                payment_expires_at=max(last, now)
             )
-            unpaid = unpaid.filter(payment_expires_at__gt=last_moment_for_transfer(event))
-        unpaid.exclude(transfers).filter(payment_amount__gt=0).update(payment_expires_at=None)
+        _start_again(unpaid)

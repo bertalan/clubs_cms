@@ -11,6 +11,7 @@ from unittest.mock import patch
 import pytest
 import stripe
 from django.contrib.auth.models import Permission
+from django.core import mail as post
 from django.core.mail import EmailMultiAlternatives
 from django.db.models import F
 from django.urls import reverse
@@ -18,8 +19,9 @@ from django.utils import timezone
 
 from apps.events import cancellations, tasks
 from apps.events.guests import guest_url
-from apps.events.models import EventRegistration
+from apps.events.models import CheckoutFailure, EventRegistration
 from apps.events.payment import record_payment
+from apps.events.signals import send_guest_email
 from apps.events.tests.test_unpaid_registrations_close import (
     CARD,
     DAY,
@@ -190,6 +192,20 @@ def test_the_message_of_the_registration_fails_in_the_queue(event, hourly_job, m
     assert mail_to(registration.user).filter(status="sent").count() == 1
 
 
+@pytest.mark.parametrize("ended", ["failed", "sent"])
+def test_a_message_that_is_not_there_any_more_is_no_proof(event, treasurer, hourly_job, ended):
+    registration = EventRegistrationFactory(
+        event=event, payment_amount=50, payment_expires_at=timezone.now() + 5 * DAY
+    )
+    NotificationQueue.objects.update(status=ended, sent_at=timezone.now())
+    NotificationQueue.objects.all().delete()
+
+    time_passes(registration, 6 * DAY)
+    hourly_job()
+
+    assert is_with_staff(registration, treasurer, "could not tell the person until when to pay")
+
+
 def test_a_message_in_the_queue_is_not_sent_twice(event, hourly_job):
     registration = EventRegistrationFactory(
         event=event, payment_amount=50, payment_expires_at=timezone.now() + 5 * DAY
@@ -298,6 +314,28 @@ def test_staff_put_the_payment_back_to_pending(client, event, treasurer, hourly_
     time_passes(registration, 6 * DAY)
     hourly_job()
     assert is_with_staff(registration, treasurer, "had been paid before")
+
+
+@pytest.mark.parametrize("who", ["member", "guest"])
+def test_the_page_says_it_to_who_had_paid_before(client, event, treasurer, who):
+    fields = {"user": None, "email": "guest@example.org"} if who == "guest" else {}
+    registration = unpaid(event, late=-DAY, **fields)
+    address = guest_url(registration)
+    if who == "member":
+        address = events_area_url("payment_choice", args=[registration.pk])
+    visitor = type(client)()
+    if who == "member":
+        visitor.force_login(registration.user)
+    sentence = "If you have already paid, write to the club before you pay again."
+    assert sentence not in soup(visitor.get(address)).text
+
+    client.force_login(treasurer)
+    post_form(client, registration, payment_status="paid")
+    assert sentence not in soup(visitor.get(address, follow=True)).text
+    post_form(client, registration, payment_status="pending", payment_amount="65.00")
+
+    page = soup(visitor.get(address))
+    assert page.select("button[name=provider]") and sentence in page.text
 
 
 def test_staff_give_more_time(client, event, treasurer, hourly_job):
@@ -527,8 +565,22 @@ def test_staff_hear_about_a_transfer_before_the_event_that_moved_earlier(event, 
     event.save()
     hourly_job()
 
-    assert stored(registration).payment_expires_at == event.start_date
+    assert stored(registration).payment_expires_at == event.start_date - DAY
     assert not mail_to(registration.user).exists()
+
+
+def test_the_event_moves_to_tomorrow_and_staff_hear_about_the_transfer_now(
+    event, treasurer, hourly_job
+):
+    transfer = {"payment_provider": "bank_transfer", "payment_reference": "EVT-1"}
+    registration = unpaid(event, late=-20 * DAY, **transfer)
+
+    event.start_date = timezone.now() + 12 * HOUR
+    event.save()
+    hourly_job()
+
+    assert mail_to(treasurer).get().title == "Overdue bank transfer: Winter ride"
+    assert timezone.now() - stored(registration).payment_expires_at < HOUR
 
 
 def test_only_the_date_that_counts_moves_the_deadline(event, hourly_job):
@@ -587,7 +639,7 @@ def test_a_promotion_that_fails_is_made_later(hourly_job):
     event = EventPageFactory(title="Winter ride", max_attendees=1, base_fee=50)
     registration = unpaid(event)
     waiting = EventRegistrationFactory(event=event, status="waitlist", payment_amount=50)
-    NotificationQueue.objects.all().delete()
+    mail_to(waiting.user).delete()
 
     stopped = RuntimeError("stopped")
     with (
@@ -696,6 +748,203 @@ def test_payments_work_again(client, event, treasurer, hourly_job, stripe_sessio
     assert is_closed(other) and is_closed(third)
     client.force_login(treasurer)
     assert "do not work" not in client.get(reverse("wagtailadmin_home")).text
+
+
+def test_a_provider_that_is_off_does_not_stop_the_site(
+    client, event, shop, treasurer, hourly_job, stripe_session
+):
+    """Nobody can open a payment there any more, so nobody can show that it works again."""
+    tried, other = unpaid(event, late=-DAY), unpaid(event, late=-DAY)
+    stripe_session.create.side_effect = stripe.AuthenticationError("wrong key")
+    try_to_pay(client, tried, "stripe")
+    client.force_login(treasurer)
+    assert "Payments with Stripe do not work" in client.get(reverse("wagtailadmin_home")).text
+
+    shop.stripe_test_enabled = False
+    shop.save()
+    assert "do not work" not in client.get(reverse("wagtailadmin_home")).text
+    for registration in (tried, other):
+        time_passes(registration, DAY + 2 * HOUR)
+    hourly_job()
+
+    # Perhaps who tried had paid there.
+    assert state(tried) == ("registered", "expired")
+    assert is_closed(other)
+
+
+@pytest.mark.parametrize("who", ["member", "guest"])
+def test_the_message_did_not_say_that_the_site_cancels(
+    client, event, hourly_job, stripe_session, who
+):
+    """While the payments did not work. Then somebody else could pay."""
+    tried = unpaid(event, late=-DAY)
+    stripe_session.create.side_effect = stripe.AuthenticationError("wrong key")
+    try_to_pay(client, tried, "stripe")
+    fields = {"user": None, "email": "guest@example.org"} if who == "guest" else {}
+    registration = EventRegistrationFactory(
+        event=event, payment_amount=50, payment_expires_at=timezone.now() + 2 * DAY, **fields
+    )
+    if who == "guest":
+        send_guest_email(registration)
+    process_notification_queue()
+    first = the_mails(registration)
+    assert "the club can cancel" in first[-1] and "cancels itself" not in first[-1]
+
+    stripe_session.create.side_effect = None
+    try_to_pay(client, tried, "stripe")
+    hourly_job()
+    hourly_job()
+
+    mails = the_mails(registration)
+    assert len(mails) == len(first) + 1 and "cancels itself" in mails[-1]
+    assert stored(registration).payment_expires_at > timezone.now() + 4 * DAY
+    time_passes(registration, 3 * DAY)
+    hourly_job()
+    assert state(registration) == ("registered", "pending")
+    time_passes(registration, 3 * DAY)
+    hourly_job()
+    assert is_closed(registration)
+
+
+def the_mails(registration):
+    if registration.user:
+        return [mail.body for mail in mail_to(registration.user).order_by("pk")]
+    return [mail.body for mail in post.outbox if mail.to == [registration.email]]
+
+
+def has_all_the_days_again(registration, hourly_job):
+    """The person hears it once, and the site cancels nothing before."""
+    hourly_job()
+    hourly_job()
+    left = stored(registration).payment_expires_at - timezone.now()
+    mails = the_mails(registration)
+    return left > 4 * DAY and len(mails) == 1 and "then cancels itself" in mails[0]
+
+
+@pytest.mark.parametrize("late", [-HOUR, HOUR / 2], ids=["an hour before", "just after"])
+def test_the_event_comes_back_online_near_the_deadline(event, hourly_job, late):
+    registration = unpaid(event, late=late)
+    event.unpublish()
+
+    event.save_revision().publish()
+
+    assert has_all_the_days_again(registration, hourly_job)
+
+
+def test_an_event_that_was_online_in_another_language_gives_no_days(event, hourly_job):
+    italian = translate(event, "it")
+    registration = unpaid(event, late=-HOUR)
+    before = stored(registration).payment_expires_at
+
+    event.unpublish()
+    event.save_revision().publish()
+    italian.save_revision().publish()
+    hourly_job()
+
+    assert stored(registration).payment_expires_at == before
+
+
+def test_the_event_comes_back_online_and_a_transfer_keeps_its_deadline(event, hourly_job):
+    transfer = {"payment_provider": "bank_transfer", "payment_reference": "EVT-1"}
+    registration = unpaid(event, late=-HOUR, **transfer)
+    before = stored(registration).payment_expires_at
+
+    event.unpublish()
+    event.save_revision().publish()
+    hourly_job()
+
+    assert stored(registration).payment_expires_at == before
+
+
+@pytest.mark.parametrize("late", [-HOUR, HOUR / 2], ids=["an hour before", "just after"])
+def test_the_site_has_a_way_to_pay_again(event, shop, hourly_job, late):
+    registration = unpaid(event, late=late)
+    shop.stripe_test_enabled = shop.paypal_test_enabled = shop.bank_transfer_enabled = False
+    shop.save()
+
+    shop.paypal_test_enabled = True
+    shop.save()
+
+    assert has_all_the_days_again(registration, hourly_job)
+
+
+def test_one_more_way_to_pay_gives_no_days(event, shop, hourly_job):
+    registration = unpaid(event, late=-HOUR)
+    before = stored(registration).payment_expires_at
+    shop.paypal_test_enabled = False
+    shop.save()
+
+    shop.paypal_test_enabled = True
+    shop.save()
+    hourly_job()
+
+    assert stored(registration).payment_expires_at == before
+
+
+def test_the_only_way_to_pay_did_not_work_and_there_is_another_one(
+    client, event, shop, hourly_job, stripe_session
+):
+    shop.paypal_test_enabled = shop.bank_transfer_enabled = False
+    shop.save()
+    tried, other = unpaid(event, late=-HOUR), unpaid(event, late=-HOUR)
+    stripe_session.create.side_effect = stripe.AuthenticationError("wrong key")
+    try_to_pay(client, tried, "stripe")
+
+    shop.stripe_test_enabled, shop.paypal_test_enabled = False, True
+    shop.save()
+
+    assert has_all_the_days_again(other, hourly_job)
+
+
+def test_a_failure_that_comes_again_has_its_own_day(client, event, hourly_job, stripe_session):
+    """The admin says since when, and the time before that did not stop anybody."""
+    registration, other = unpaid(event, late=-DAY), unpaid(event, late=-DAY)
+    wrong = stripe.AuthenticationError("wrong key")
+    stripe_session.create.side_effect = wrong
+    try_to_pay(client, registration, "stripe")
+    stripe_session.create.side_effect = None
+    try_to_pay(client, other, "stripe")
+    CheckoutFailure.objects.update(failed_at=timezone.now() - 9 * DAY)
+
+    stripe_session.create.side_effect = wrong
+    try_to_pay(client, registration, "stripe")
+
+    failure = CheckoutFailure.objects.get()
+    assert not failure.is_solved and failure.failed_at > timezone.now() - HOUR
+
+
+def test_the_only_way_to_pay_works_after_days(client, event, shop, hourly_job, stripe_session):
+    """Until now nobody could pay. Who has opened the payment has the days too."""
+    shop.paypal_test_enabled = shop.bank_transfer_enabled = False
+    shop.save()
+    tried, third = unpaid(event, late=-HOUR), unpaid(event, late=-HOUR)
+    stripe_session.create.side_effect = stripe.AuthenticationError("wrong key")
+    try_to_pay(client, tried, "stripe")
+    CheckoutFailure.objects.update(failed_at=timezone.now() - 2 * DAY)
+
+    stripe_session.create.side_effect = None
+    try_to_pay(client, tried, "stripe")
+
+    assert has_all_the_days_again(third, hourly_job)
+    assert stored(tried).payment_expires_at > timezone.now() + 4 * DAY
+
+
+def test_who_has_to_try_twice_gives_no_days_to_everybody(
+    client, event, shop, hourly_job, stripe_session
+):
+    shop.paypal_test_enabled = shop.bank_transfer_enabled = False
+    shop.save()
+    tried, other = unpaid(event, late=-HOUR), unpaid(event, late=-HOUR)
+    before = stored(other).payment_expires_at
+    stripe_session.create.side_effect = stripe.APIConnectionError("no answer")
+    try_to_pay(client, tried, "stripe")
+    stripe_session.create.side_effect = None
+    try_to_pay(client, tried, "stripe")
+
+    hourly_job()
+
+    assert stored(other).payment_expires_at == before
+    assert not mail_to(other.user).exists()
 
 
 def test_who_tries_again_and_can_pay(client, event, hourly_job, stripe_session, expire_page):

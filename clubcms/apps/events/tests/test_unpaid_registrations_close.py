@@ -73,10 +73,20 @@ def unpaid(event, late=2 * HOUR, **fields):
     values = {"payment_amount": 50, "payment_expires_at": timezone.now() - late, **fields}
     told = values.pop("told_expires_at", values["payment_expires_at"])
     registration = EventRegistrationFactory(event=event, **values)
-    NotificationQueue.objects.all().delete()
-    registration.told_expires_at, registration.told_with = told, None
-    registration.save(update_fields=["told_expires_at", "told_with"])
+    NotificationQueue.objects.filter(channel="email").delete()
+    has_heard(registration, told)
     return registration
+
+
+def has_heard(registration, deadline):
+    """The message with this deadline has left. Nobody was told if it is None."""
+    registration.told_expires_at, registration.told_with = deadline, None
+    if deadline and registration.user:
+        # Not an email, so that mail_to() finds only the next ones.
+        registration.told_with = NotificationQueue.objects.create(
+            recipient=registration.user, channel="push", status="sent", sent_at=timezone.now()
+        )
+    registration.save(update_fields=["told_expires_at", "told_with"])
 
 
 def stored(registration):
