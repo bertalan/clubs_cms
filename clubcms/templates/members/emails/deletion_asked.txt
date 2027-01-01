@@ -2,7 +2,7 @@
 Hello {{ name }}, the club has your request to delete your account on {{ site_name }}.
 {% endblocktrans %}
 
-{% trans "Somebody of the club has to confirm it. Until then nothing is deleted, and you can use your account as before. After the deletion you get one last email." %}
+{% trans "Somebody from the club has to confirm it. Until then nothing is deleted, and you can use your account as before. After the deletion you get one last email." %}
 
 {% blocktrans trimmed %}
 If you change your mind, log in and choose "{{ button }}" in your profile:
