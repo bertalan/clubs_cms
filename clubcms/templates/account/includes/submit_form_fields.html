@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n website_tags %}
 {# Shared form fields renderer for all submission forms #}
 
 {% if form.non_field_errors %}
@@ -24,3 +24,4 @@
     {% endif %}
 </div>
 {% endfor %}
+{% privacy_link %}

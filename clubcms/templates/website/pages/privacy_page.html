@@ -18,7 +18,7 @@
             {% endif %}
         </header>
 
-        {# Body StreamField #}
+        {# Body StreamField: the text of the club #}
         {% if page.body %}
         <div class="page-privacy__body">
             {% for block in page.body %}
@@ -26,6 +26,35 @@
             {% endfor %}
         </div>
         {% endif %}
+
+        <div class="page-privacy__body page-privacy__facts">
+            {% if club.email or club.address %}
+            <section aria-labelledby="privacy-contact">
+                <h2 id="privacy-contact">{% trans "Whom to ask" %}</h2>
+                <p>{% blocktrans with club=club.resolved_site_name %}For a question about your data, write to {{ club }}:{% endblocktrans %}</p>
+                <address>
+                    {% if club.email %}<a href="mailto:{{ club.email }}">{{ club.email }}</a>{% endif %}
+                    {% if club.address %}<p>{{ club.address|linebreaksbr }}</p>{% endif %}
+                </address>
+                {% if my_data_url %}
+                <p>{% trans "If you have an account, you do not need to write:" %} <a href="{{ my_data_url }}">{% trans "download your data or ask for the deletion of the account" %}</a>.</p>
+                {% endif %}
+            </section>
+            {% endif %}
+
+            <section aria-labelledby="privacy-collected">
+                <h2 id="privacy-collected">{% trans "Which data this site collects" %}</h2>
+                <p>{% trans "The site writes this list by itself, from the functions that the club has turned on." %}</p>
+                {% for entry in collected %}
+                <h3>{{ entry.title }}</h3>
+                {% if entry.is_left_over %}
+                <p>{% trans "The club has turned this function off. The site still holds the data from before, and collects no new ones." %}</p>
+                {% endif %}
+                <p>{{ entry.what }}</p>
+                <p><strong>{% trans "How long:" %}</strong> {{ entry.kept }}</p>
+                {% endfor %}
+            </section>
+        </div>
     </div>
 </article>
 {% endblock %}

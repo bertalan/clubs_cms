@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n website_tags %}
 
 {% block body_class %}page-verification{% endblock %}
 
@@ -62,6 +62,7 @@
                     {% endif %}
                 </div>
 
+                {% privacy_link %}
                 <div class="page-verification__actions">
                     <button type="submit" class="page-verification__submit-btn">
                         {% trans "Verify Member" %}

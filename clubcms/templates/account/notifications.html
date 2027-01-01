@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags %}
+{% load i18n wagtailcore_tags website_tags %}
 
 {% block body_class %}page-notification-prefs{% endblock %}
 
@@ -98,6 +98,7 @@
                 </div>
             </fieldset>
 
+            {% privacy_link %}
             <div class="page-notification-prefs__actions">
                 <button type="submit" class="page-notification-prefs__submit">{% trans "Save Preferences" %}</button>
             </div>

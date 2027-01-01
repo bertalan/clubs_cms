@@ -48,6 +48,31 @@ sub-routes. Look for `@route` in the class to see them.
 Most page classes are in
 [`website/models/pages.py`](../clubcms/apps/website/models/pages.py).
 
+### The privacy page
+
+`PrivacyPage` has two parts.
+
+- The club writes its own text in the body: who is responsible, what the data are for, what
+  people can ask. The name of the club, the email address and the postal address come from
+  Site Settings. While the text, the name, the email address or the page itself is missing,
+  the home page of the admin says so to the staff who can add it.
+- The site writes which data it collects and how long it keeps them, in
+  [`website/collected_data.py`](../clubcms/apps/website/collected_data.py). An entry appears
+  while its function is on: a setting, or a published page of its type. When a function is
+  turned off, the entry stays as long as the site holds data of it, and says so. The times
+  come from the settings and from the constants of the jobs that delete.
+
+These rules keep the page true:
+
+- A new function that collects data needs an entry in `all_entries`, with its tables. A test
+  fails if a table in the file that a member downloads (`members/export.py`) has none.
+- Never write a number in a text. Import it from the job that deletes.
+- A form that collects personal data has `{% privacy_link %}`, from `website_tags`, next to
+  its button. `website/tests/test_privacy_links.py` reads every template with a POST form: a
+  form without the link goes in its list, with the reason.
+- The texts say what the program does. They give no legal advice and name no law: what the
+  club must declare is for the club to write.
+
 ## StreamField blocks
 
 [`website/blocks/__init__.py`](../clubcms/apps/website/blocks/__init__.py) builds the

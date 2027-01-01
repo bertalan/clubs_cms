@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n l10n static wagtailcore_tags %}
+{% load i18n l10n static wagtailcore_tags website_tags %}
 
 {% block body_class %}page-aid{% endblock %}
 
@@ -64,6 +64,7 @@
             {% endfor %}
         </fieldset>
 
+        {% privacy_link %}
         <button type="submit" class="btn btn-primary">{% trans "Save Availability" %}</button>
     </form>
 </div>

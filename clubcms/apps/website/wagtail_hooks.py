@@ -29,7 +29,12 @@ from apps.website.admin_newsletter import (
     SentNewsletterViewSet,
 )
 from apps.website.functions import NEWSLETTER, FunctionMenuMixin, is_on
-from apps.website.models import ColorScheme, NewsletterSubscription, SiteSettings
+from apps.website.models import (
+    ColorScheme,
+    NewsletterSubscription,
+    PrivacyPage,
+    SiteSettings,
+)
 
 
 @hooks.register("register_admin_urls")
@@ -211,6 +216,64 @@ class ThemeProblemsPanel(Component):
 @hooks.register("construct_homepage_panels")
 def add_theme_problems(request, panels):
     panels.append(ThemeProblemsPanel())
+
+
+class PrivacyReminderPanel(Component):
+    """What only the club can write for the privacy page, until it is there."""
+
+    template_name = "admin/website/privacy_reminder.html"
+    order = 52
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        pages = PrivacyPage.objects.live().select_related("locale")
+        pages = [page for page in pages if page.permissions_for_user(user).can_edit()]
+        sites = SiteSettings.get_permission_policy().sites_user_has_permission_for(user, "change")
+        missing = [
+            {
+                "text": _("“%(title)s” (%(language)s) has no text of the club.")
+                % {"title": page.title, "language": page.locale.get_display_name()},
+                "url": reverse("wagtailadmin_pages:edit", args=[page.pk]),
+                "link": _("Write it"),
+            }
+            for page in pages
+            if not page.body
+        ]
+        for site in sites:
+            missing += self._missing_on(site)
+        return {"missing": missing}
+
+    @staticmethod
+    def _missing_on(site):
+        club = SiteSettings.for_site(site)
+        address = reverse("wagtailsettings:edit", args=["website", "sitesettings", site.pk])
+        missing = []
+        if not PrivacyPage.objects.live().exists():
+            missing.append(
+                {
+                    "text": _("The site has no published privacy page, so the forms have no link to it."),
+                    "url": reverse("wagtailadmin_explore", args=[site.root_page_id]),
+                    "link": _("Add it under the home page"),
+                }
+            )
+        if not club.site_name:
+            missing.append(
+                {"text": _("The name of the club is missing."), "url": address, "link": _("Write it")}
+            )
+        if not club.email:
+            missing.append(
+                {
+                    "text": _("The email address that people can write to is missing."),
+                    "url": address,
+                    "link": _("Write it"),
+                }
+            )
+        return missing
+
+
+@hooks.register("construct_homepage_panels")
+def add_privacy_reminder(request, panels):
+    panels.append(PrivacyReminderPanel())
 
 
 def _warn_about_colours(request, site_settings):

@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import get_language, gettext
-from wagtail.models import Page, Site
+from wagtail.models import Locale, Page, Site
 
 from apps.core.page_access import visible_pages
 from apps.website.functions import switched_off_pages
@@ -247,6 +247,20 @@ def homepage_partners(context, count=6):
             base_qs.order_by("display_order", "title")[:count]
         )
     return results
+
+
+@register.inclusion_tag("includes/privacy_link.html", takes_context=True)
+def privacy_link(context):
+    """
+    The link to the privacy page, for every form that collects personal data.
+
+    Nothing while the club has no such page. test_privacy_links.py says which forms have it.
+    """
+    from apps.website.models import PrivacyPage
+
+    request = context.get("request")
+    page = PrivacyPage.for_visitor(request, Locale.get_active())
+    return {"privacy_url": page.get_url(request) if page else ""}
 
 
 @register.simple_tag

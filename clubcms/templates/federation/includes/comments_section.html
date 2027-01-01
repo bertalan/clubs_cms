@@ -1,4 +1,4 @@
-{% load i18n wagtailroutablepage_tags %}
+{% load i18n wagtailroutablepage_tags website_tags %}
 {# Comments section for external event detail page #}
 <div class="comments-section">
     <h3>{% trans "Club Discussion" %}</h3>
@@ -56,6 +56,7 @@
                           placeholder="{% trans 'Share your thoughts with fellow club members...' %}"
                           class="form-input"></textarea>
             </div>
+            {% privacy_link %}
             <button type="submit" class="btn btn-primary">
                 {% trans "Post Comment" %}
             </button>

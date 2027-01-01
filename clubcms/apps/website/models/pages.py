@@ -2643,7 +2643,10 @@ class ContactPage(OnePerLanguageMixin, Page):
 
 class PrivacyPage(OnePerLanguageMixin, Page):
     """
-    Privacy policy and legal information.
+    The text of the club, and under it the list of the data that the site collects.
+
+    The list is not written by hand: see apps/website/collected_data.py. Every form that
+    collects personal data links here with ``{% privacy_link %}``.
     """
 
     body = StreamField(
@@ -2651,6 +2654,11 @@ class PrivacyPage(OnePerLanguageMixin, Page):
         blank=True,
         use_json_field=True,
         verbose_name=_("Body"),
+        help_text=_(
+            "Write who is responsible for the data, what the club uses them for and what people "
+            "can ask. Under this text the site adds by itself which data it collects and how "
+            "long it keeps them."
+        ),
     )
     last_updated = models.DateField(
         null=True,
@@ -2677,6 +2685,18 @@ class PrivacyPage(OnePerLanguageMixin, Page):
     class Meta:
         verbose_name = _("Privacy page")
         verbose_name_plural = _("Privacy pages")
+
+    def get_context(self, request, *args, **kwargs):
+        from apps.members.models import MembersAreaPage
+        from apps.website.collected_data import collected_data
+        from apps.website.models.settings import SiteSettings
+
+        context = super().get_context(request, *args, **kwargs)
+        area = MembersAreaPage.for_visitor(request, self.locale)
+        context["club"] = SiteSettings.for_request(request)
+        context["collected"] = collected_data(request)
+        context["my_data_url"] = area.url + area.reverse_subpage("my_data") if area else ""
+        return context
 
 
 # ═══════════════════════════════════════════════════════════════════════════

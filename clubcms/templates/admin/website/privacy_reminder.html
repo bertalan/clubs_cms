@@ -1,0 +1,13 @@
+{% load i18n wagtailadmin_tags %}
+{% if missing %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% trans "The privacy page is not complete" %}</strong></p>
+    <ul>
+        {% for item in missing %}
+        <li>{{ item.text }}{% if item.url %} <a href="{{ item.url }}">{{ item.link }}</a>{% endif %}</li>
+        {% endfor %}
+    </ul>
+    <p>{% trans "The site writes by itself which data it collects and how long it keeps them. What the club does with the data, and whom people can ask, only the club can write." %}</p>
+</div>
+{% endif %}
