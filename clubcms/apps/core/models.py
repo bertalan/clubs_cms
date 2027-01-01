@@ -27,6 +27,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Locale, Page
 
 from apps.core.backups.models import BackupRun, BackupSettings  # noqa: F401
+from apps.core.languages import one_version_each
 from apps.core.page_access import visible_pages
 from apps.core.sections import OnePerLanguageMixin
 from apps.core.theming.models import Theme  # noqa: F401
@@ -386,6 +387,10 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     """
     Site-wide search page with full-text and geo-proximity filtering.
 
+    Each page comes once: the version in the language in use, which is the only one that
+    the words are looked for in. What does not exist in this language comes after the rest,
+    with the name of its own. Partner events carry no language and are always there.
+
     Query params: q, type, per_page, page. A search near a position is a POST with the
     same names and with lat, lng and radius: in the address the position would end up in
     the history of the browser and in the logs of the web server.
@@ -446,14 +451,24 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     @staticmethod
     def _search_pages(query, result_type, request=None):
         from django.db.models import Q
-        from apps.website.models.pages import EventDetailPage
+        from apps.website.models.pages import EventDetailPage, NewsPage
+
+        def once(queryset):
+            # A list of keys: the text search accepts only filters on indexed fields.
+            visible = visible_pages(queryset, request)
+            return queryset.model.objects.filter(pk__in=one_version_each(visible))
+
+        language = Locale.get_active()
+
+        def this_language_first(results):
+            return sorted(results, key=lambda page: page.locale_id != language.pk)
 
         events = []
         pages = []
         use_fulltext = len(query) >= SearchPage.MIN_FULLTEXT_LENGTH if query else False
 
         if result_type in ("all", "events"):
-            qs = visible_pages(EventDetailPage.objects.all(), request)
+            qs = once(EventDetailPage.objects.all())
             if query:
                 if use_fulltext:
                     qs = qs.search(query)
@@ -463,16 +478,21 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                         | Q(intro__icontains=query)
                         | Q(location_name__icontains=query)
                     )
-            events = list(qs)
+            events = this_language_first(qs)
 
         if result_type in ("all", "pages", "news"):
-            qs = visible_pages(Page.objects.not_type(EventDetailPage), request)
+            kinds = {
+                "all": Page.objects.not_type(EventDetailPage),
+                "pages": Page.objects.not_type(EventDetailPage, NewsPage),
+                "news": Page.objects.type(NewsPage),
+            }
+            qs = once(kinds[result_type])
             if query:
                 if use_fulltext:
                     qs = qs.search(query)
                 else:
                     qs = qs.filter(title__icontains=query)
-            pages = list(qs)
+            pages = this_language_first(qs)
 
         return events, pages
 
@@ -580,6 +600,9 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         except EmptyPage:
             page_obj = paginator.page(paginator.num_pages)
         self._link_partner_events(page_obj, request)
+        others = Locale.objects.exclude(pk=Locale.get_active().pk).in_bulk()
+        for item in page_obj:
+            item.other_language = others.get(getattr(item, "locale_id", None))
 
         context.update(
             {

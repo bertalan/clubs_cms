@@ -4,9 +4,24 @@ The same place of the site in the other languages.
 The menu and the links for search engines both read it here, so they agree.
 """
 
+from django.db.models import Case, When
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import override
-from wagtail.models import Page
+from wagtail.models import Locale, Page
+
+
+def one_version_each(pages):
+    """
+    The keys of *pages* with one version of each thing, for a list in the language in use.
+
+    Where that language is missing it is the version in the main language of the site or,
+    without one, the oldest.
+    """
+    choice = Case(
+        When(locale=Locale.get_active(), then=0), When(locale=Locale.get_default(), then=1), default=2
+    )
+    chosen = pages.order_by("translation_key", choice, "pk").distinct("translation_key")
+    return list(chosen.values_list("pk", flat=True))
 
 
 def _place(request, page):

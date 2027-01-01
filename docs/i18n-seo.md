@@ -147,6 +147,13 @@ The `hreflang` links, the canonical address and `og:url` come from the same code
 differences. They never carry what follows the `?`. For a sub-route that reads something from
 the address, such as the signature of a guest, they name only the page above it.
 
+## The site search
+
+The search answers in the language of its page. Each event, news article or page comes once,
+in that language, and the words are looked for only there. What does not exist in that
+language is not hidden: it comes after the rest, in the main language of the site, with the
+name of the language on it. Partner events carry no language, so they are in every search.
+
 ## What the pages tell search engines
 
 [`templates/includes/seo_head.html`](../clubcms/templates/includes/seo_head.html) writes

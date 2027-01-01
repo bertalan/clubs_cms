@@ -4222,7 +4222,8 @@ html.dark-mode {
   color: #fff;
 }
 
-.search-result .search-result__type--page {
+.search-result .search-result__type--page,
+.search-result .search-result__type--language {
   background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
   color: var(--club-text, #D0D0D0);
   border: 1px solid color-mix(in srgb, var(--color-text-primary) 20%, transparent);

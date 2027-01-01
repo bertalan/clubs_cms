@@ -154,10 +154,13 @@
                         <span aria-hidden="true">📄</span> {% trans "Page" %}
                     </span>
                 {% endif %}
+                {% if item.other_language %}
+                    <span class="search-result__type search-result__type--language" lang="{{ item.other_language.language_code }}">{{ item.other_language.get_display_name }}</span>
+                {% endif %}
 
                 {# Title #}
                 {% if item.url %}
-                    <h2 class="search-result__title">
+                    <h2 class="search-result__title"{% if item.other_language %} lang="{{ item.other_language.language_code }}"{% endif %}>
                         <a href="{% pageurl item %}">{{ item.title }}</a>
                     </h2>
                 {% elif item.page_url %}
@@ -179,7 +182,7 @@
                 {% endif %}
 
                 {# Snippet / excerpt #}
-                <div class="search-result__excerpt">
+                <div class="search-result__excerpt"{% if item.other_language %} lang="{{ item.other_language.language_code }}"{% endif %}>
                     {% if item.search_description %}
                         {{ item.search_description|truncatewords:30 }}
                     {% elif item.intro %}
