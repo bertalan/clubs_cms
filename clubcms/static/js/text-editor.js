@@ -20,11 +20,11 @@ const MAC = /Mac|iP(hone|ad|od)/.test(navigator.platform);
 
 // ---- A text as blocks: { tag: 'p', 'h3', 'ul' or 'ol', runs: [{ text, bold, italic, href }] }
 
-/** The address of a web page, or nothing. */
+/** The address of a web page, or nothing. The site refuses a link with a backslash. */
 function webAddress(text) {
   try {
     const url = new URL(text.trim());
-    return /^https?:$/.test(url.protocol) ? url.href : '';
+    return /^https?:$/.test(url.protocol) ? url.href.replaceAll('\\', '%5C') : '';
   } catch {
     return '';
   }
@@ -64,8 +64,10 @@ function read(root, lines) {
     if (!block || newLine) text = text.trimStart();
     if (!text) return;
     if (!block) blocks.push(block = { tag: format.list || (format.heading ? 'h3' : 'p'), runs: [] });
-    else if (newLine) text = `\n${text}`;
-    newLine = false;
+    else if (newLine) {
+      newLine = false;
+      endLine(format);
+    }
     const last = block.runs.at(-1);
     if (/[ \n]$/.test(last?.text)) text = text.replace(/^ /, '');
     const bold = format.bold && block.tag !== 'h3'; // a heading is bold by itself
@@ -73,9 +75,20 @@ function read(root, lines) {
     else if (text) block.runs.push({ text, bold, italic: format.italic, href: format.href });
   }
 
+  /** The panel of the staff loses the end of a line that is inside a link. */
+  const endLine = (format) => add('\n', { ...format, href: '', lines: true });
+
+  function addText(text, format) {
+    if (!format.lines) return add(text, format);
+    text.split('\n').forEach((line, number) => {
+      if (number) endLine(format);
+      add(line, format);
+    });
+  }
+
   function visit(node, format) {
-    if (node.nodeType === Node.TEXT_NODE) return add(node.data, format);
-    if (node.nodeName === 'BR') return add('\n', { ...format, lines: true });
+    if (node.nodeType === Node.TEXT_NODE) return addText(node.data, format);
+    if (node.nodeName === 'BR') return endLine(format);
     if (!node.style || LEFT_OUT.test(node.nodeName)) return;
     if (/mso-list:\s*ignore/i.test(node.getAttribute('style'))) return;
     const isBlock = BLOCK.test(node.nodeName);
@@ -196,25 +209,42 @@ function start(template) {
     remember();
   }
 
-  /** The browser leaves the items as lines of one paragraph: here each is a paragraph. */
-  function leaveList() {
-    change(inside('ul, ol').localName === 'ul' ? 'insertUnorderedList' : 'insertOrderedList');
-    change('formatBlock', '<p>');
-    const range = kept.cloneRange();
-    const ends = [...area.querySelectorAll('br')].filter((br) => br.nextSibling && range.intersectsNode(br));
-    for (const br of ends.reverse()) {
-      const end = document.createRange();
-      end.selectNode(br);
-      select(end);
-      command('insertParagraph');
-    }
+  /**
+   * Does something to each block of this kind in the selection, one at a time: of more blocks
+   * together the browsers make lines of one. Then selects them all again.
+   */
+  function forEachBlock(kind, action) {
+    const { startContainer, endContainer, endOffset } = kept;
+    // A triple click ends at the start of the next block, which is not part of it
+    const blocks = [...area.querySelectorAll(kind)].filter((block) => kept.intersectsNode(block)
+      && !block.querySelector('ul, ol')
+      && (block.contains(startContainer) || endOffset || !block.contains(endContainer)));
+    const endsInside = blocks.some((block) => block.contains(endContainer));
+    const range = document.createRange();
+    const made = blocks.map((block) => {
+      if (blocks.length > 1) {
+        range.selectNodeContents(block);
+        select(range);
+      }
+      action(block);
+      return inside('p, h3');
+    });
+    if (made.length < 2 || made.includes(null)) return;
+    range.setStart(made[0], 0);
+    if (endsInside) range.setEnd(made.at(-1), made.at(-1).childNodes.length);
+    else range.setEnd(endContainer, endOffset);
     select(range);
     remember();
   }
 
+  const leaveList = () => forEachBlock('li', (item) => {
+    change(item.parentElement.localName === 'ol' ? 'insertOrderedList' : 'insertUnorderedList');
+    change('formatBlock', '<p>');
+  });
+
   const toggleList = (name, tag) => () => {
     if (inside(tag)) return leaveList();
-    if (inside('h3')) change('formatBlock', '<p>');
+    forEachBlock('h3', () => change('formatBlock', '<p>'));
     command(name);
   };
 
@@ -227,8 +257,9 @@ function start(template) {
     heading: {
       isOn: () => Boolean(inside('h3')),
       toggle: () => {
-        if (inside('ul, ol')) leaveList();
-        command('formatBlock', inside('h3') ? '<p>' : '<h3>');
+        const tag = inside('h3') ? '<p>' : '<h3>';
+        leaveList();
+        forEachBlock('p, h3', () => change('formatBlock', tag));
       },
     },
     bullets: { isOn: () => Boolean(inside('ul')), toggle: toggleList('insertUnorderedList', 'ul') },
