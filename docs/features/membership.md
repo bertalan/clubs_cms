@@ -156,6 +156,13 @@ there. What stays out:
 Some rows have only an email address: newsletter, contact messages, registrations and requests
 for help sent without logging in. They are in the file if the member has confirmed that address.
 
+## A member changes the email address
+
+The page `/en/account/email/` adds an address, confirms it with an email, chooses the main one
+and removes the others. Every change asks for the password again, if it was not given in the
+last five minutes. Staff change their own address there too: the account page of the admin
+has only the name.
+
 ## The card
 
 - Only the owner can open the card page and download the PDF, QR code or barcode.
