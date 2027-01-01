@@ -19,9 +19,9 @@
         </header>
 
         {% if uploads %}
-        <div class="page-my-uploads__grid">
+        <div class="page-my-uploads__grid grid grid--auto-fit">
             {% for upload in uploads %}
-            <div class="upload-card upload-card--{{ upload.is_approved|yesno:'approved,pending' }}{% if upload.is_rejected %} upload-card--rejected{% endif %}">
+            <div class="upload-card flow upload-card--{{ upload.is_approved|yesno:'approved,pending' }}{% if upload.is_rejected %} upload-card--rejected{% endif %}">
                 {% if upload.is_pending and upload.source_file %}
                 <div class="upload-card__image">
                     <img src="{% routablepageurl page 'photo_preview' pk=upload.pk %}"
