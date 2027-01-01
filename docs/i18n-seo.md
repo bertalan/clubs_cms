@@ -148,6 +148,11 @@ The `hreflang` links, the canonical address and `og:url` come from the same code
 differences. They never carry what follows the `?`. For a sub-route that reads something from
 the address, such as the signature of a guest, they name only the page above it.
 
+A route whose template gets the page as `page` and not as `self`, such as the forms of the
+newsletter, has the `hreflang` links but no canonical address. If it reads something from the
+address, such as a letter of the archive, it has neither. The confirm and unsubscribe links of
+the newsletter emails are personal, so they have neither too.
+
 ## The site search
 
 The search answers in the language of its page. Each event, news article or page comes once,
