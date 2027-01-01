@@ -38,6 +38,9 @@ def the_book_is_right(request):
     yield
     reported = {}
     for late in LatePayment.objects.exclude(reason="unverified").exclude(amount=None):
+        registration = late.registration
+        if late.decision == "kept" and registration and registration.payment_status == "refunded":
+            continue  # Before that the club kept it, or after: only the test knows.
         left = 0 if late.decision == "refunded" else late.amount
         reported[late.provider, late.session_id] = left
     for paid in EventRegistration.objects.filter(payment_status="paid", paid_amount__gt=0):

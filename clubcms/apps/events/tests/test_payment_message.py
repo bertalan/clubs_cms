@@ -79,11 +79,11 @@ def guest(event, **fields):
 # ---------------------------------------------------------------------------
 
 
-def with_stripe(client, registration, payment="pi_1", cents=5000):
+def with_stripe(client, registration, page=1, cents=5000):
     metadata = {"registration_id": str(registration.pk), "event_id": str(registration.event_id)}
     session = {
-        "id": "cs_1",
-        "payment_intent": payment,
+        "id": f"cs_{registration.pk}_{page}",
+        "payment_intent": f"pi_{registration.pk}_{page}",
         "amount_total": cents,
         "metadata": metadata,
     }
@@ -100,8 +100,8 @@ def with_stripe(client, registration, payment="pi_1", cents=5000):
 def with_paypal(client, registration):
     record_payment(
         "paypal",
-        "order_1",
-        "capture_1",
+        f"order_{registration.pk}",
+        f"capture_{registration.pk}",
         registration_pk=registration.pk,
         amount=registration.payment_amount,
     )
@@ -325,7 +325,7 @@ def test_a_second_payment_promises_nothing(paid, event, mailoutbox):
     paid(with_stripe, registration)
     notices(registration).delete()
 
-    paid(with_stripe, registration, payment="pi_2")
+    paid(with_stripe, registration, page=2)
 
     assert LatePayment.objects.get().reason == "paid"
     assert silence(mailoutbox)

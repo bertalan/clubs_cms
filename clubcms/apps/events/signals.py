@@ -89,7 +89,7 @@ def before_registration_is_deleted(sender, instance, **kwargs):
     from apps.events.payment import is_to_decide
 
     instance.waits_for_a_decision = is_to_decide(instance)
-    instance.received_before_deletion = ledger.held_for(instance)
+    instance.received_before_deletion = ledger.own_money_of(instance)
     ledger.forget([instance.pk])
 
 

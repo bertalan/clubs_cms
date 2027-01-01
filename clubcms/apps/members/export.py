@@ -164,8 +164,8 @@ SHOWN = (
         "events.MoneyMovement",
         link="registration__user",
         fields=(
-            "kind amount moved_at day_is_known event_title event_day provider payment_id "
-            "transfer_reference site_name person written_at"
+            "kind amount moved_at day_is_known is_about_a_refund event_title event_day provider "
+            "payment_id transfer_reference site_name person written_at"
         ),
         left_out="registration session_id site",
     ),

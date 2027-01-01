@@ -120,17 +120,17 @@ def mark_payment_received(pk):
         registration.payment_status = "paid"
         registration.payment_provider = "bank_transfer" if registration.chose_transfer else ""
         registration.paid_on = timezone.localdate()
-        ledger.start_a_new_payment(registration)
+        ledger.paid_by_hand(registration)
         registration.save(
             update_fields=[
                 "payment_status",
                 "payment_provider",
                 "payment_id",
+                "payment_session_id",
                 "paid_amount",
                 "paid_on",
             ]
         )
-        ledger.marked_as_received(registration)
     tell_payment_arrived(registration)
     return True
 

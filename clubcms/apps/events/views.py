@@ -9,6 +9,7 @@ EventsAreaPage (RoutablePageMixin in apps.website.models.pages).
 import hashlib
 import hmac
 import logging
+from datetime import UTC, datetime
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -198,8 +199,10 @@ class StripeWebhookView(View):
         ):
             from apps.events.payment import record_stripe_payment
 
-            if not record_stripe_payment(session, sites):
-                return HttpResponse(status=503)  # Stripe tries again for some days.
+            created = getattr(event, "created", None)
+            paid_at = datetime.fromtimestamp(created, UTC) if created else None
+            if not record_stripe_payment(session, sites, paid_at):
+                return HttpResponse(status=503)  # Stripe tries again later.
 
         return HttpResponse(status=200)
 

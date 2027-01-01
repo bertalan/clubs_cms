@@ -260,8 +260,9 @@ online payment that had already started.
   mark as paid a registration of another.
 - Two sites can share one Stripe account, with a webhook each or with one for both. The session
   says which site opened it, and the other site does not write it down. Until the right site has
-  heard of the payment, Stripe gets an error as the answer, so it tries again for some days: a
-  wrong secret can be corrected in that time. Stripe shows these first attempts as failed.
+  heard of the payment, Stripe gets an error as the answer, so it tries again. Stripe shows these
+  first attempts as failed. If nobody has heard of the payment a day later, for example because a
+  secret is wrong, it goes to the payments to check and staff get a notice.
 - What staff mark as paid by hand is never the payment of an open order. If the provider then
   takes money too, staff find a second payment in the list. Only after "It has arrived" the site
   completes the payment with the ID that the provider sends later.
@@ -291,21 +292,27 @@ the name as staff see it in the list. Only [`ledger.py`](../../clubcms/apps/even
 writes these rows, in the same transaction as the change that they tell about.
 
 - The money that a provider reports is there from when it arrives, also if staff still have to
-  decide about it. The same message twice is one row. What staff mark as paid by hand is there
-  with the price of that moment.
-- The price is not the money. If it changes after the payment, the confirmation and the page of
-  the registration go on saying what the club received, and the form tells staff so.
+  decide about it. The same message twice is one row. Only a refund balances it. If staff set the
+  payment to pending, or give the place for free, the money is still in the book, and the payment
+  keeps its provider and its ID.
+- When staff set a payment to paid, the site writes down what is missing up to the price. After 50
+  by card for a price of 80 that is 30. If nothing is missing it writes nothing.
+- What staff wrote by hand they can take back: with pending, or with a place for free. This is a
+  correction of that day, so the month that the accountant already has stays true. If they set the
+  payment to paid again, that is on that day too, unless they write another one.
+- The price is not the money. If the price and the money are not the same, or if a change in the
+  form cannot change the money, the form says so and how to put it right.
 - A row never changes its amount or its day. When staff correct a payment, one row takes the old
   movement back and another writes the right one. Both say "Correction" and the day when they were
-  written. A payment that never arrived is taken back on the day of the correction, so the month
-  that the accountant already has stays true. A wrong day, provider or reference is corrected on
-  the day where it was.
+  written. A wrong day, provider or reference is corrected on the day where it was, also after a
+  refund.
 - The rows stay when the registration, the member, the event or the site is deleted. The name
-  goes away with the registration, with the account of the member, and a year after the event for
-  a guest. The amounts stay.
+  follows the registration: if staff give it to somebody else, the rows have the new name. It goes
+  away with the registration, with the account of the member, and a year after the event for a
+  guest. The amounts stay.
 - A place that staff give for free is not in the book, also if the registration has a price.
 - A payment made with the test keys is a row like the others. Before you delete a registration made
-  for a test, set its payment to pending and save: a correction then takes the amount back.
+  for a test, set its payment to refunded and save.
 - The rows for the payments from before this book come from the registrations and from the
   payments to check. Where nobody had written the day, it is the one of the registration, and the
   row says that the day is not sure.

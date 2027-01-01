@@ -60,18 +60,18 @@ def test_a_payment_that_never_arrived_is_taken_back_today(edit, event, clock):
     assert stored(registration).received_amount == 50
 
 
-def test_a_provider_that_has_the_money_puts_it_back(edit, event):
-    """Staff took back a real payment, and the hourly job asks the provider again."""
+def test_only_a_refund_takes_back_the_money_of_a_provider(edit, event):
+    """Staff set a real payment to pending, and the hourly job asks the provider again."""
     registration = to_pay(event)
     pay(registration)
     edit(registration, payment_status="pending")
-    assert total(DECEMBER) == 0
+    assert total(DECEMBER) == 50
 
     for _message in range(2):
         pay(registration)
 
     assert stored(registration).payment_status == "paid"
-    assert book() == [("received", 50), ("correction", -50), ("correction", 50)]
+    assert book() == [("received", 50)]
 
 
 def test_a_refund_that_did_not_happen(edit, event):
@@ -123,8 +123,9 @@ def test_cash_that_was_a_transfer(edit, event):
 def test_a_transfer_has_nothing_of_the_card_before(edit, event, where):
     registration = to_pay(event, payment_reference="EVT-9")
     pay(registration, amount=70)
+    edit(registration, payment_status="refunded")
     edit(registration, payment_status="expired", payment_provider="bank_transfer")
-    assert book() == [("received", 70), ("correction", -70)]
+    assert book() == [("received", 70), ("refunded", -70)]
 
     if where == "form":
         edit(registration, payment_status="paid")

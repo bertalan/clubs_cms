@@ -4,20 +4,22 @@ The book of the money: what the club received for its events and what it gave ba
 One row of ``MoneyMovement`` for each movement, written in the same transaction as the change
 that it tells about. Who calls holds the lock on the registration.
 
-- The money that a provider reports is here from when it arrives, also if no registration
-  waits for it and staff still have to decide. It has the session of the provider, so the same
-  message twice is one row.
-- The money that staff mark as paid by hand has no session, and is what the price was then.
+- The money that a provider reports has the session of the provider, so the same message twice
+  is one row. It is here from when it arrives, also if staff still have to decide. Only a refund
+  balances it: if staff change the state of a registration, the money is still there.
+- The money that staff mark as paid by hand has no session. It is what was missing up to the
+  price then. Staff can take it back, because they wrote it.
 - Giving money back is a row below zero, on its own day.
 
 The money of a row never changes. If staff correct a payment, one row takes the old movement
 back and another one writes the right one. This is simpler than a change with a history: the
-rows are the history, and the file that the accountant has already got stays true. A payment
-that never arrived is taken back today, not in the month when it was written by mistake. Only
-a wrong day, provider or reference is taken back on the day where it was.
+rows are the history, and the file that the accountant has already got stays true. What staff
+take back or write again is written today. Only a wrong day, provider or reference is put right
+on the day where it was.
 
-Two things are filled in or emptied in a row that is there: the ID of the payment, when the
-provider tells it later, and the name of the person, see ``forget``.
+Three things change in a row that is there: the ID of the payment, when the provider tells it
+later, the name of the person, which follows the registration, and the registration of money
+that nobody knew.
 """
 
 import logging
@@ -28,13 +30,16 @@ from django.db import transaction
 from django.db.models import Q, Sum
 from django.utils import timezone
 
-from apps.events.models import MoneyMovement
+from apps.events.models import LatePayment, MoneyMovement
 from apps.events.utils import person_of, site_of
 
 logger = logging.getLogger(__name__)
 
 ONLINE = ("stripe", "paypal")
 PAID = ("paid", "refunded")
+BY_HAND = ("", "")
+# Why staff decide about money that is not the payment of its registration.
+OTHERS = ["paid", "too_little"]
 FACTS = [
     "site",
     "site_name",
@@ -47,6 +52,7 @@ FACTS = [
     "person",
     "registration",
     "day_is_known",
+    "is_about_a_refund",
 ]
 
 
@@ -61,32 +67,20 @@ class Staff:
 # ---------------------------------------------------------------------------
 
 
-def rows_of(registration):
-    """The movements of the payment that the registration has now, not of earlier ones."""
-    by_hand = MoneyMovement.objects.filter(registration=registration.pk, session_id="")
-    # A provider writes the amount too. What staff mark as paid is other money, also if the
-    # order of the provider is still in the registration.
-    if (
-        registration.payment_provider in ONLINE
-        and registration.payment_session_id
-        and (registration.paid_amount is not None or not by_hand.exists())
-    ):
-        return _of_session(registration.payment_provider, registration.payment_session_id)
-    return by_hand
-
-
 def _of_session(provider, session_id):
     return MoneyMovement.objects.filter(provider=provider, session_id=session_id)
 
 
-def has_session(provider, session_id):
-    """Whether somebody has written down the money of this page of the provider."""
-    return _of_session(provider, session_id).exists()
+def is_written(provider, session_id, payment_id=""):
+    """Whether this payment is in the book, also if staff wrote its ID by hand."""
+    same = Q(session_id=session_id)
+    if payment_id:
+        same |= Q(payment_id=payment_id)
+    return MoneyMovement.objects.filter(same, provider=provider).exists()
 
 
-def _latest(rows):
-    """The one written last: its day can be an earlier one."""
-    return rows.order_by("pk").last()
+def _rows_of(registration):
+    return MoneyMovement.objects.filter(registration=registration.pk)
 
 
 def held(rows):
@@ -95,7 +89,33 @@ def held(rows):
 
 def held_for(registration):
     """What the club has received for a registration and not given back."""
-    return held(rows_of(registration)) if registration.pk else Decimal(0)
+    return held(_rows_of(registration)) if registration.pk else Decimal(0)
+
+
+def own_money_of(registration):
+    """Like ``held_for``, without what staff decide about in the list of the payments."""
+    return sum(map(_sum, _payments_of(registration).values()), Decimal(0))
+
+
+def _payments_of(registration):
+    """
+    The rows of each payment of a registration, oldest first, with the provider and its session
+    as the key. What staff wrote by hand is one payment.
+
+    Without a second payment or one that was too little, until staff keep it.
+    """
+    others = registration.late_payments.filter(reason__in=OTHERS)
+    others = set(others.exclude(decision="kept").values_list("provider", "session_id"))
+    payments = {}
+    for row in _rows_of(registration).order_by("pk"):
+        key = (row.provider, row.session_id) if row.session_id else BY_HAND
+        if key not in others:
+            payments.setdefault(key, []).append(row)
+    return payments
+
+
+def _sum(rows):
+    return sum((row.amount for row in rows), Decimal(0))
 
 
 # ---------------------------------------------------------------------------
@@ -106,16 +126,21 @@ def held_for(registration):
 def provider_received(
     provider, session_id, payment_id, amount, *, registration=None, event_title="", site=None
 ):
-    """A provider has taken this money. Nothing new if the row is there already."""
+    """
+    A provider has taken this money. Nothing new if the row is there already.
+
+    Returns "new", "known", or "given_back" for a payment that the club has refunded: the
+    provider says for ever that it was paid.
+    """
     if amount is None and registration:
         amount = registration.payment_amount
     with transaction.atomic():
         rows = _of_session(provider, session_id)
-        last = _latest(rows)
+        last = rows.order_by("pk").last()
         if last is None:
             if not amount:
                 logger.error("No amount for the payment %s %s", provider, session_id)
-                return
+                return "new"
             # The site of the event, if one is known: sites can share an account.
             facts = (
                 _facts_of(registration)
@@ -124,48 +149,58 @@ def provider_received(
             )
             facts |= {"provider": provider, "payment_id": payment_id, "transfer_reference": ""}
             # Two messages at the same moment, without a registration to wait for.
-            MoneyMovement.objects.get_or_create(
+            _row, is_new = MoneyMovement.objects.get_or_create(
                 provider=provider,
                 session_id=session_id,
                 kind="received",
                 defaults={**facts, "amount": amount, "moved_at": timezone.now()},
             )
-            return
+            return "new" if is_new else "known"
 
         present = held(rows)
-        if last.kind == "correction" and present == 0:
-            # Staff had taken it back by mistake.
-            _copy(last, "correction", amount or abs(last.amount), payment_id=payment_id)
-        elif payment_id and not last.payment_id:
+        if registration and last.registration_id is None:
+            # Nobody knew whose money it was.
+            facts = _facts_of(registration)
+            names = ["registration", "person", "event_title", "event_day", "site", "site_name"]
+            rows.update(**{name: facts[name] for name in names})
+            last.refresh_from_db()
+        if payment_id and not last.payment_id:
             # Staff had seen it there before the provider told the ID and the right amount.
             rows.filter(payment_id="").update(payment_id=payment_id)
             if amount and present > 0 and amount != present:
-                _copy(last, "correction", amount - present, payment_id=payment_id)
+                right = {"payment_id": payment_id, "is_about_a_refund": False}
+                _copy(last, "correction", amount - present, **right)
+        return "known" if present > 0 else "given_back"
 
 
 def given_back(late):
     """Staff have refunded a payment of the list: see ``payment.decide``."""
-    by_hand = MoneyMovement.objects.filter(session_id="")
-    rows = MoneyMovement.objects.none()
+    own = late.reason not in [*OTHERS, "unknown"]
+    left = late.amount or Decimal(0)
+    if own and late.registration:
+        for rows in _payments_of(late.registration).values():
+            _refund(rows)
+        return
     if late.provider in ONLINE and late.session_id:
-        rows = _of_session(late.provider, late.session_id)
-    if not rows.exists() and late.registration_id:
-        rows = by_hand.filter(registration=late.registration_id)
-    elif not rows.exists() and late.payment_id:
+        rows = list(_of_session(late.provider, late.session_id).order_by("pk"))
+        left -= _refund(rows)
+        if not own:
+            left = 0  # What was not in the book cannot go back.
+    elif late.payment_id:
         # The registration is gone. Each has its own reference for a transfer.
-        rows = by_hand.filter(
-            Q(transfer_reference=late.payment_id) | Q(payment_id=late.payment_id)
-        )
-    if rows.exists():
-        _refund(rows)
-    elif late.amount:
+        number = Q(transfer_reference=late.payment_id) | Q(payment_id=late.payment_id)
+        rows = MoneyMovement.objects.filter(number, session_id="").order_by("pk")
+        left -= _refund(list(rows))
+    if left > 0:
         # Cash for a registration that is gone: nothing tells which row it was.
+        by_card = bool(late.session_id)
         MoneyMovement.objects.create(
             kind="refunded",
-            amount=-late.amount,
+            is_about_a_refund=True,
+            amount=-left,
             moved_at=timezone.now(),
-            provider=late.provider,
-            payment_id=late.payment_id,
+            provider="" if by_card else late.provider,
+            payment_id="" if by_card else late.payment_id,
             event_title=late.event_title,
             **_site(late.site),
         )
@@ -176,22 +211,56 @@ def given_back(late):
 # ---------------------------------------------------------------------------
 
 
-def marked_as_received(registration):
-    """Staff received the price outside the site, or saw it at the bank."""
-    if registration.payment_amount > 0 and registration.payment_provider != "free":
-        MoneyMovement.objects.create(
-            kind="received",
-            amount=registration.payment_amount,
-            moved_at=_moment(registration.paid_on),
-            **_facts_of(registration),
-        )
+def marked_as_received(registration, amount=None):
+    """Staff received this outside the site, or saw it at the bank. By default the price."""
+    amount = registration.payment_amount if amount is None else amount
+    if amount <= 0 or registration.payment_provider == "free":
+        return
+    by_hand = [row for row in _rows_of(registration) if not row.session_id]
+    day = registration.paid_on
+    if _sum(_on(by_hand, day)) > 0:
+        day = None  # It is there on that day, and was taken back later: so it comes back today.
+    facts = _facts_by_hand(registration)
+    MoneyMovement.objects.create(kind="received", amount=amount, moved_at=_moment(day), **facts)
 
 
-def start_a_new_payment(registration):
-    """What a provider wrote about an earlier payment, now refunded, is not about the next."""
-    if registration.paid_amount is not None:
-        registration.paid_amount = None
-        registration.payment_id = ""
+def paid_by_hand(registration):
+    """
+    Staff say that the price is paid: write what is missing. The caller saves the registration.
+
+    Money of a provider is the payment that the registration had before, so it has its ID again.
+    Returns what was written.
+    """
+    missing = Decimal(0)
+    if registration.payment_provider != "free":
+        missing = max(registration.payment_amount - held_for(registration), missing)
+        if not missing and own_money_of(registration) <= 0:
+            # It is the one that staff had to decide about.
+            others = registration.late_payments.waiting().filter(reason__in=OTHERS)
+            others.update(decision="kept", decided_at=timezone.now())
+    marked_as_received(registration, missing)
+
+    payments = _payments_of(registration)
+    online = [rows for key, rows in payments.items() if key != BY_HAND and _sum(rows) > 0]
+    if not online:
+        if registration.paid_amount is not None:
+            # What a provider wrote about an earlier payment is not about this one.
+            registration.paid_amount = None
+            registration.payment_id = ""
+        return missing
+    last = online[-1][-1]
+    registration.payment_session_id = last.session_id
+    registration.payment_id = last.payment_id
+    registration.paid_amount = _sum(online[-1])
+    if not missing:
+        registration.payment_provider = last.provider
+        arrived = _latest_day(online[-1], refund=False)
+        if registration.paid_on in (None, timezone.localdate()):
+            registration.paid_on = arrived
+        elif registration.paid_on != arrived:
+            day = {"moved_at": _moment(registration.paid_on), "day_is_known": True}
+            _move(_on(online[-1], arrived), **day)
+    return missing
 
 
 def staff_changed(before, after):
@@ -199,58 +268,91 @@ def staff_changed(before, after):
     Write down what staff changed with the form, before it is saved.
 
     ``before`` is what is stored. ``after`` can change too: the next payment must not have the
-    day or the ID of the one before. For a new registration ``before`` is None and no row is
-    written: the caller does it with ``marked_as_received`` when the registration is stored.
+    day or the ID of the one before, and money of a provider keeps its provider and its ID.
+    Returns what was written because staff say that the price is paid, or None.
     """
-    was = before.payment_status if before else ""
-    now = after.payment_status
-    if now == "paid" and was != "paid":
-        if was == "refunded" and _is_same_payment(before, after):
-            # It was not refunded.
-            _undo(rows_of(before), "refunded")
-            after.refunded_on = None
-        else:
-            _paid_by_hand(before, after)
-    elif was == "paid" and now == "refunded":
-        _refund(rows_of(before), _moment(after.refunded_on))
-    elif was == "paid" and now != "paid":
-        # It never arrived.
-        rows = rows_of(before)
-        _take_back(_latest(rows), held(rows))
-    elif was == now == "paid":
-        _put_right(before, after)
-    elif was == now == "refunded" and after.refunded_on not in (None, before.refunded_on):
-        refund = _latest(rows_of(before).filter(amount__lt=0))
-        if refund:
-            _move(refund, moved_at=_moment(after.refunded_on), day_is_known=True)
-    elif was == "refunded":
-        # The person pays again: the old page of the provider says for ever that it is paid.
-        _forget_the_old_payment(before, after)
+    was, now = before.payment_status, after.payment_status
+    person = person_of(after, Staff)[:255]
+    if person != person_of(before, Staff)[:255]:
+        _rows_of(before).update(person=person)
 
-
-def _is_same_payment(before, after):
-    names = ["payment_provider", "payment_id", "payment_session_id", "payment_amount"]
-    return rows_of(before).exists() and all(
-        getattr(before, name) == getattr(after, name) for name in names
+    gets_a_price = (
+        before.payment_provider == after.payment_provider == "free"
+        and before.payment_amount == 0 < after.payment_amount
     )
+    if gets_a_price:
+        after.payment_provider = ""  # It was free because there was no price.
 
-
-def _paid_by_hand(before, after):
-    if before and before.payment_status == "refunded":
+    if now == "refunded" or was == now == "paid":
+        _keep_what_the_provider_said(before, after)
+    if now == "paid" and was == "refunded":
+        return _paid_after_a_refund(before, after)
+    if now == "paid" and was == "paid":
+        if before.payment_provider != after.payment_provider == "free":
+            _take_back(before)
+        elif gets_a_price:
+            pass  # A price is no money.
+        elif before.payment_provider == "free" != after.payment_provider:
+            if after.paid_on == before.paid_on:
+                after.paid_on = timezone.localdate()
+            return paid_by_hand(after)
+        else:
+            _put_right(before, after)
+    elif now == "paid":
+        return paid_by_hand(after)
+    elif now == "refunded":
+        _put_right(before, after)
+        if was != "refunded":
+            for rows in _payments_of(before).values():
+                _refund(rows, _moment(after.refunded_on))
+        elif after.refunded_on and after.refunded_on != before.refunded_on:
+            for rows in _current(before).values():
+                wrong = _on(rows, _latest_day(rows, refund=True), refund=True)
+                _move(wrong, moved_at=_moment(after.refunded_on), day_is_known=True)
+    elif was == "paid":
+        _take_back(before)
+    elif was == "refunded":
+        # The person pays again.
         _forget_the_old_payment(before, after)
-        if after.paid_on == before.paid_on:
-            after.paid_on = timezone.localdate()
-        after.refunded_on = None
-    else:
-        start_a_new_payment(after)
-    if before and before.payment_provider == after.payment_provider == "free":
-        # It was free before staff wrote a price. Who chooses it now gives the place for free.
-        after.payment_provider = "" if after.payment_amount > 0 else "free"
-    if after.pk:
-        marked_as_received(after)
+    return None
+
+
+def _paid_after_a_refund(before, after):
+    names = ["payment_provider", "payment_id", "payment_session_id", "payment_amount"]
+    is_the_same = all(getattr(before, name) == getattr(after, name) for name in names)
+    after.refunded_on = None
+    if is_the_same and _current(before):
+        if before.paid_on is None and after.paid_on == timezone.localdate():
+            after.paid_on = None  # The form wrote it. Nobody knows the day.
+        _put_right(before, after)
+        _undo_the_refund(before)
+        return None
+    _forget_the_old_payment(before, after)
+    if after.paid_on == before.paid_on:
+        after.paid_on = timezone.localdate()
+    return paid_by_hand(after)
+
+
+def _keep_what_the_provider_said(before, after):
+    """A card payment does not become a transfer: if it went back, that is a refund."""
+    payments = _current(before)
+    online = {key[1]: rows for key, rows in payments.items() if key != BY_HAND}
+    if not online:
+        return
+    rows = online.get(before.payment_session_id) or list(online.values())[-1]
+    after.payment_session_id = rows[-1].session_id
+    if BY_HAND not in payments:
+        after.payment_provider = rows[-1].provider
+    number = rows[-1].payment_id
+    if number:
+        after.payment_id = number
+    elif after.payment_id:
+        same = _of_session(rows[-1].provider, rows[-1].session_id)
+        same.filter(payment_id="").update(payment_id=after.payment_id)
 
 
 def _forget_the_old_payment(before, after):
+    """The book has it. The next one is another payment."""
     after.paid_amount = None
     for name in ("payment_id", "payment_session_id"):
         if getattr(after, name) == getattr(before, name):
@@ -258,42 +360,64 @@ def _forget_the_old_payment(before, after):
 
 
 def _put_right(before, after):
-    """It is paid as before, but on another day, or in another way, or it was for free."""
-    if before.payment_provider != after.payment_provider == "free":
-        _take_back(_latest(rows_of(before)), held(rows_of(before)))
-        return
-    if before.payment_provider == "free" != after.payment_provider:
-        marked_as_received(after)
-        return
-    rows = rows_of(before)
-    last = _latest(rows.filter(amount__gt=0))
-    if last is None or held(rows) <= 0:
-        return
-    wrong = {}
+    """The same money, but it came on another day, or in another way."""
+    payments = _current(before)
+    day = {}
     if after.paid_on and after.paid_on != before.paid_on:
-        wrong |= {"moved_at": _moment(after.paid_on), "day_is_known": True}
-    facts = _facts_of(after)
-    names = {
-        "payment_provider": "provider",
-        "payment_id": "payment_id",
-        "payment_reference": "transfer_reference",
-    }
-    if last.session_id:
-        names["payment_session_id"] = "session_id"
-        online = after.payment_provider in ONLINE
-        facts["session_id"] = after.payment_session_id if online else ""
-    if any(getattr(before, name) != getattr(after, name) for name in names):
-        wrong |= {name: facts[name] for name in names.values()}
-    wrong = {name: value for name, value in wrong.items() if getattr(last, name) != value}
-    if wrong.keys() == {"payment_id"} and not last.payment_id:
-        rows.filter(payment_id="").update(**wrong)
-    elif wrong:
-        _move(last, **wrong)
+        day = {"moved_at": _moment(after.paid_on), "day_is_known": True}
+    by_hand = payments.get(BY_HAND)
+    if not by_hand:
+        for rows in payments.values():
+            _move(_on(rows, _latest_day(rows, refund=False)), **day)
+        return
+
+    wrong = {}
+    names = ["payment_provider", "payment_id", "payment_reference"]
+    if after.payment_provider != "free" and any(
+        getattr(before, name) != getattr(after, name) for name in names
+    ):
+        facts = _facts_by_hand(after)
+        names = ["provider", "payment_id", "transfer_reference"]
+        wrong = {name: facts[name] for name in names if getattr(by_hand[-1], name) != facts[name]}
+    if wrong.keys() == {"payment_id"} and not by_hand[-1].payment_id:
+        # It was missing, so nothing was wrong.
+        _rows_of(before).filter(session_id="", payment_id="").update(**wrong)
+        wrong = {}
+    _move(_on(by_hand, _latest_day(by_hand, refund=False)), **wrong, **day)
+    if wrong and before.payment_status == "refunded":
+        _move(_on(by_hand, _latest_day(by_hand, refund=True), refund=True), **wrong)
 
 
 # ---------------------------------------------------------------------------
 # The rows
 # ---------------------------------------------------------------------------
+
+
+def _current(registration):
+    """The payments that the registration has now: what is there, or what was given back last."""
+    payments = _payments_of(registration)
+    if registration.payment_status != "refunded":
+        return {key: rows for key, rows in payments.items() if _sum(rows) > 0}
+    days = [registration.refunded_on] if registration.refunded_on else []
+    days += [_latest_day(rows, refund=True) for rows in payments.values()]
+    for day in filter(None, days):
+        found = {
+            key: rows for key, rows in payments.items() if _sum(_on(rows, day, refund=True)) < 0
+        }
+        if found:
+            return found
+    return {}
+
+
+def _facts_by_hand(registration):
+    """Staff leave the provider and the ID of a card payment, and the rest came in cash."""
+    facts = _facts_of(registration)
+    online = list(_rows_of(registration).exclude(session_id=""))
+    if any(row.payment_id == facts["payment_id"] for row in online):
+        facts["payment_id"] = ""
+    if any(row.provider == facts["provider"] for row in online) and not facts["payment_id"]:
+        facts["provider"] = ""
+    return facts
 
 
 def _facts_of(registration):
@@ -327,6 +451,22 @@ def _moment(day):
     return timezone.make_aware(datetime.combine(day, time(12)))
 
 
+def _on(rows, day, refund=False):
+    """The rows of this day that are about the money that arrived, or about the one given back."""
+    return [
+        row
+        for row in rows
+        if row.is_about_a_refund == refund and timezone.localdate(row.moved_at) == day
+    ]
+
+
+def _latest_day(rows, *, refund):
+    """The last day when money arrived, or went back, without what was taken back that day."""
+    sign = -1 if refund else 1
+    days = {timezone.localdate(row.moved_at) for row in rows}
+    return max((day for day in days if _sum(_on(rows, day, refund)) * sign > 0), default=None)
+
+
 def _copy(row, kind, amount, **changes):
     values = {name: getattr(row, name) for name in FACTS}
     values |= {"moved_at": timezone.now(), **changes}
@@ -335,26 +475,42 @@ def _copy(row, kind, amount, **changes):
 
 def _refund(rows, moment=None):
     """Only what is still there: staff can say it in the form and then in the list too."""
-    present, last = held(rows), _latest(rows)
-    if present > 0:
-        _copy(last, "refunded", -present, moved_at=moment or timezone.now(), day_is_known=True)
+    present = _sum(rows)
+    if present <= 0:
+        return Decimal(0)
+    _copy(
+        rows[-1],
+        "refunded",
+        -present,
+        moved_at=moment or timezone.now(),
+        day_is_known=True,
+        is_about_a_refund=True,
+    )
+    return present
 
 
-def _take_back(row, amount):
-    if row and amount > 0:
-        _copy(row, "correction", -amount, day_is_known=True)
+def _undo_the_refund(registration):
+    """The money is back today, not in the month of the refund."""
+    for rows in _current(registration).values():
+        refunded = _on(rows, _latest_day(rows, refund=True), refund=True)
+        _copy(refunded[-1], "correction", -_sum(refunded), day_is_known=True)
 
 
-def _undo(rows, kind):
-    row = _latest(rows.filter(kind=kind))
-    if row:
-        _copy(row, "correction", -row.amount, day_is_known=True)
+def _take_back(registration):
+    """What staff wrote by hand never arrived, or is for free now."""
+    rows = _payments_of(registration).get(BY_HAND, [])
+    if _sum(rows) > 0:
+        changes = {"day_is_known": True, "is_about_a_refund": False}
+        _copy(rows[-1], "correction", -_sum(rows), **changes)
 
 
-def _move(row, **right):
-    """The same money, on another day or in another way."""
-    _copy(row, "correction", -row.amount, moved_at=row.moved_at)
-    _copy(row, "correction", row.amount, **{"moved_at": row.moved_at, **right})
+def _move(rows, **right):
+    """The same money of one day, on another day or in another way."""
+    amount = _sum(rows)
+    if rows and amount and right:
+        row = rows[-1]
+        _copy(row, "correction", -amount, moved_at=row.moved_at)
+        _copy(row, "correction", amount, **{"moved_at": row.moved_at, **right})
 
 
 def forget(registrations):

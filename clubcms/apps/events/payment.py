@@ -82,7 +82,7 @@ def record_payment(
         if is_over and payment_id and registration.payment_id == payment_id:
             return
         # Whatever becomes of it, the club has the money from now on.
-        ledger.provider_received(
+        news = ledger.provider_received(
             provider,
             session_id,
             payment_id,
@@ -91,27 +91,28 @@ def record_payment(
             event_title=event_title[:255],
             site=site,
         )
+        if news == "given_back":
+            return
         if registration is None:
             reason = "unknown"
         elif is_over:
-            # Who writes down the money of an order writes the amount too: a provider, or
-            # staff who saw it there. What they mark as paid by hand is other money.
-            same_payment = (
-                registration.paid_amount is not None
-                and registration.payment_provider == provider
-                and registration.payment_session_id == session_id
-                and not (payment_id and registration.payment_id)
-            )
-            if same_payment:
-                if payment_id:
+            if news == "known":
+                # The site had this payment already, perhaps without its ID.
+                there = (registration.payment_provider, registration.payment_session_id)
+                if there == (provider, session_id) and payment_id:
                     registration.payment_id = payment_id
                     registration.paid_amount = details.get("amount", registration.paid_amount)
                     registration.save(update_fields=["payment_id", "paid_amount"])
                 return
+            # What staff mark as paid by hand is other money.
             reason = "paid"
         elif amount is not None and amount < registration.payment_amount:
             reason = "too_little"
         else:
+            # It is the payment of this registration, so there is no question about it.
+            LatePayment.objects.waiting().filter(
+                provider=provider, session_id=session_id
+            ).delete()
             _mark_as_paid(registration, provider, session_id, payment_id, amount)
             if not registration.holds_seats:
                 reason = "no_place"
@@ -352,14 +353,14 @@ def write_down_refund(registration, *, deleted=False):
     Returns the payment to tell staff about after the commit, or None if nothing was paid
     or staff already have this payment to decide about.
     """
-    if not registration.has_money or (
+    if not (registration.has_money and registration.amount_to_give_back) or (
         # After the deletion nothing says any more whose a payment was: see signals.py.
         registration.waits_for_a_decision if deleted else is_to_decide(registration)
     ):
         return None
     return LatePayment.objects.create(
         **payment_of(registration),
-        amount=registration.received_amount,
+        amount=registration.amount_to_give_back,
         paid_on=registration.paid_on,
         registration=None if deleted else registration,
         event_title=registration.event.title[:255],
@@ -689,7 +690,11 @@ def create_stripe_checkout_session(registration, payment_settings, request):
     return session.url if _remember_checkout(registration, "stripe", session.id) else ""
 
 
-def record_stripe_payment(session, sites):
+# So long Stripe says again a payment that another site has to hear about.
+REPEAT_FOR = timedelta(days=1)
+
+
+def record_stripe_payment(session, sites, paid_at=None):
     """
     Write down a paid Checkout Session, as the webhook or Stripe itself describes it.
 
@@ -701,7 +706,7 @@ def record_stripe_payment(session, sites):
     manages a site could mark as paid those of another one.
 
     Returns False if the payment is of another site and nobody has written it down: then
-    Stripe has to say it again.
+    Stripe has to say it again. A day after ``paid_at`` staff get it to decide about.
     """
     # StripeObject has no .get() since stripe 15
     metadata = getattr(session, "metadata", None)
@@ -710,21 +715,20 @@ def record_stripe_payment(session, sites):
     # Another shop can share the account of Stripe.
     is_ours = registration_id.isdigit() and event_id.isdigit()
 
+    payment_id = getattr(session, "payment_intent", None) or ""
+
     sites = {str(site.pk): site for site in sites}
     opened_by = str(getattr(metadata, "site_id", ""))
     if opened_by and opened_by not in sites:
         # Sites with the same account: each has its own webhook, and hears this from there. If
         # it does not, for example with an old secret, the payment must not get lost.
-        if opened_by.isdigit() and Site.objects.filter(pk=opened_by).exists():
-            is_written = ledger.has_session("stripe", session.id)
-            logger.info(
-                "Stripe: session %s is of site %s. Written down: %s",
-                session.id,
-                opened_by,
-                is_written,
-            )
-            return is_written
-        return True  # Of a site that is gone, or of another program.
+        is_here = opened_by.isdigit() and Site.objects.filter(pk=opened_by).exists()
+        if not (is_here and is_ours) or ledger.is_written("stripe", session.id, payment_id):
+            return True
+        logger.info("Stripe: session %s is of site %s, not written down", session.id, opened_by)
+        if paid_at is None or timezone.now() - paid_at < REPEAT_FOR:
+            return False
+        # From here on this account cannot pay a registration of the other site.
 
     same_session = Q(payment_session_id=session.id)
     registration = None
@@ -747,7 +751,7 @@ def record_stripe_payment(session, sites):
     record_payment(
         "stripe",
         session.id,
-        getattr(session, "payment_intent", None) or "",
+        payment_id,
         registration_pk=registration and registration.pk,
         amount=Decimal(cents) / 100 if cents else None,
         event_title=str(getattr(metadata, "event", "")),
