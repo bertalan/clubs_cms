@@ -1,11 +1,15 @@
 """The account pages that come from allauth have the card and the fields of the login page."""
 
+import json
+
 import pytest
 from allauth.account.forms import default_token_generator
 from allauth.account.models import EmailAddress, EmailConfirmationHMAC
 from allauth.account.utils import user_pk_to_url_str
 from bs4 import BeautifulSoup
+from django.templatetags.static import static
 from django.urls import reverse
+from django.utils.translation import override
 
 from apps.factories import ClubUserFactory
 
@@ -124,6 +128,48 @@ def test_the_addresses_say_which_is_which(client, member):
     main, new = (radio.parent for radio in card.select("input[type=radio]"))
     assert [badge.text.strip() for badge in main.select(".badge")] == ["Verified", "Primary"]
     assert [badge.text.strip() for badge in new.select(".badge")] == ["Unverified"]
+
+
+def test_an_address_is_removed_only_after_a_question(client, member):
+    client.force_login(member)
+    with override("it"):
+        address = reverse("account_email")
+
+    page = BeautifulSoup(client.get(address).content, "html.parser")
+
+    scripts = [script.get("src", "") for script in page.select("script")]
+    assert [name for name in scripts if "/account/js/" in name] == [
+        static("account/js/account.js"), static("account/js/onload.js"),
+    ]
+    [words] = page.select("script[data-allauth-onload]")
+    question = json.loads(words.string)["i18n"]["confirmDelete"]
+    assert question == "Sei sicuro di voler rimuovere l'indirizzo email selezionato?"
+    # The script looks for the button by its name.
+    assert len(page.select("button[name=action_remove]")) == 1
+
+
+def test_no_title_without_anything_below_it(client, member):
+    """No service such as Google is installed, so there is nothing to connect."""
+    client.force_login(member)
+
+    card = card_of(client.get(reverse("socialaccount_connections")))
+
+    assert "You currently have no third-party accounts" in card.text
+    assert not card.select("h2")
+
+
+@pytest.mark.parametrize("password", ["short", "1234567890123", "password1234", "mario-rossi-1"])
+def test_every_refusal_of_a_password_is_translated(client, password):
+    """Django changed some sentences and its Italian catalogue has the old ones."""
+    with override("it"):
+        address = reverse("account_signup")
+    data = {"username": "mario-rossi", "password1": password, "password2": password}
+
+    form = card_of(client.post(address, data)).select_one("form")
+
+    refusals = [error.get_text(strip=True) for error in form.select("#id_password1_error li")]
+    assert refusals
+    assert not [text for text in refusals if "password is" in text or "must contain" in text]
 
 
 def test_a_wrong_password_is_tied_to_its_field(client, member):

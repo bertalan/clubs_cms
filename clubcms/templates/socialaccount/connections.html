@@ -1,0 +1,13 @@
+{% extends "socialaccount/connections.html" %}
+{# The page of allauth, which without any service to connect ends with a title and nothing below it #}
+{% load allauth i18n socialaccount %}
+
+{% block content %}
+{% get_providers as providers %}
+{% if providers or form.accounts %}
+{{ block.super }}
+{% else %}
+{% element h1 %}{% trans "Account Connections" %}{% endelement %}
+{% element p %}{% trans "You currently have no third-party accounts connected to this account." %}{% endelement %}
+{% endif %}
+{% endblock content %}
