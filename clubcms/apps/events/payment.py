@@ -590,6 +590,9 @@ def close_stripe_checkout(session_id):
 # PayPal Orders API (via httpx)
 # ---------------------------------------------------------------------------
 
+# A capture needs up to three requests, and the worker stops a task after a minute.
+PAYPAL_TIMEOUT = httpx.Timeout(12, connect=5)
+
 
 def get_paypal_access_token(payment_settings):
     """
@@ -604,7 +607,7 @@ def get_paypal_access_token(payment_settings):
     Raises:
         httpx.HTTPStatusError: On PayPal API failure.
     """
-    with httpx.Client(timeout=30) as client:
+    with httpx.Client(timeout=PAYPAL_TIMEOUT) as client:
         response = client.post(
             f"{payment_settings.paypal_base_url}/v1/oauth2/token",
             auth=(payment_settings.paypal_client_id, payment_settings.paypal_secret),
@@ -665,7 +668,7 @@ def create_paypal_order(registration, payment_settings, request):
         },
     }
 
-    with httpx.Client(timeout=30) as client:
+    with httpx.Client(timeout=PAYPAL_TIMEOUT) as client:
         response = client.post(
             f"{payment_settings.paypal_base_url}/v2/checkout/orders",
             headers={
@@ -727,7 +730,7 @@ def capture_paypal_order(order_id, payment_settings, *, only_look=False):
     captures = []
     refused = False
 
-    with httpx.Client(timeout=30) as client:
+    with httpx.Client(timeout=PAYPAL_TIMEOUT) as client:
         if not only_look:
             try:
                 response = client.post(

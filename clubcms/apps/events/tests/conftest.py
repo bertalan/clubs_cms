@@ -11,8 +11,11 @@ import httpx
 import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from django.utils.module_loading import import_string
+from django_q.models import OrmQ
 
 from apps.events.models import EventRegistration
+from apps.events.tasks import expire_pending_bank_transfers
 
 User = get_user_model()
 
@@ -168,3 +171,19 @@ def paypal(monkeypatch):
         lambda **kwargs: client_class(transport=httpx.MockTransport(paypal)),
     )
     return paypal
+
+
+@pytest.fixture()
+def hourly_job(db):
+    """Runs the job and then, like the worker, the questions it left in the queue."""
+
+    def run():
+        count = expire_pending_bank_transfers()
+        for queued in OrmQ.objects.order_by("pk"):
+            task = queued.task
+            if task["func"].startswith("apps.events.tasks."):
+                queued.delete()
+                import_string(task["func"])(*task["args"])
+        return count
+
+    return run

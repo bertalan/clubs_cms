@@ -12,7 +12,6 @@ from wagtail.models import Site
 
 from apps.events.guests import guest_url
 from apps.events.models import EventRegistration, LatePayment
-from apps.events.tasks import expire_pending_bank_transfers
 from apps.events.utils import promote_from_waitlist
 from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
 
@@ -279,7 +278,9 @@ def test_paypal_says_no(registration, paypal, approved):
     assert not LatePayment.objects.exists()
 
 
-def test_paypal_does_not_answer(registration, paypal, approved, stripe_session, mailoutbox):
+def test_paypal_does_not_answer(
+    registration, paypal, approved, stripe_session, mailoutbox, hourly_job
+):
     response = Client().get(approved, follow=True)
 
     assert "please do not pay again" in text_of(response)
@@ -290,7 +291,7 @@ def test_paypal_does_not_answer(registration, paypal, approved, stripe_session, 
     # Later PayPal says that nothing was paid: the guest hears it and can choose again.
     mailoutbox.clear()
     paypal.capture, paypal.order = 422, "APPROVED"
-    expire_pending_bank_transfers()
+    hourly_job()
     [email] = mailoutbox
     assert (email.to, email.subject) == ([EMAIL], "Payment not received: Winter ride")
     for text in (email.body, email.alternatives[0][0]):

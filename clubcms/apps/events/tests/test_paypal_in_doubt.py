@@ -4,15 +4,16 @@ PayPal does not say if the money has moved.
 Nobody pays twice, staff find the order, and the site asks again.
 """
 
+from datetime import timedelta
 from unittest.mock import patch
 
 import httpx
 import pytest
 from django.contrib.auth.models import Permission
+from django.db.models import F
 from django.urls import reverse
 
 from apps.events.models import EventRegistration, LatePayment
-from apps.events.tasks import expire_pending_bank_transfers
 from apps.events.utils import events_area_url
 from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
 from apps.notifications.models import NotificationQueue
@@ -96,7 +97,7 @@ def test_a_clear_no_lets_the_person_try_again(client, registration, paypal, answ
 
 
 @pytest.mark.parametrize("answer", [None, 401, 409, 429, 500, 503])
-def test_an_order_without_a_capture_is_not_a_no(client, registration, paypal, answer):
+def test_an_order_without_a_capture_is_not_a_no(client, registration, paypal, answer, hourly_job):
     """The capture can still end: only PayPal refusing it is a clear answer."""
     paypal.capture, paypal.order = answer, "APPROVED"
 
@@ -108,7 +109,7 @@ def test_an_order_without_a_capture_is_not_a_no(client, registration, paypal, an
 
     # It ended, and the job finds it.
     paypal.order = "COMPLETED"
-    expire_pending_bank_transfers()
+    hourly_job()
     assert state(registration) == ("registered", "paid", "CAP-1")
 
 
@@ -164,11 +165,11 @@ def test_a_completed_order_without_its_capture_is_not_clear(client, registration
     assert LatePayment.objects.get().reason == "unverified"
 
 
-def test_the_same_capture_has_always_the_same_number(client, registration, paypal):
+def test_the_same_capture_has_always_the_same_number(client, registration, paypal, hourly_job):
     """So PayPal knows that it is one request, and takes the money once."""
     come_back(client, registration)
     come_back(client, registration)
-    expire_pending_bank_transfers()
+    hourly_job()
 
     assert paypal.asked.count("capture") == 3
     [request_id] = paypal.request_ids
@@ -203,14 +204,14 @@ def test_the_page_can_be_opened_again(client, registration, paypal, answer, expe
 
 @pytest.mark.parametrize("capture", ["COMPLETED", None])
 def test_the_job_takes_what_the_person_approved(
-    client, registration, paypal, treasurer, capture, django_capture_on_commit_callbacks
+    client, registration, paypal, treasurer, capture, hourly_job, django_capture_on_commit_callbacks
 ):
     """Also if PayPal had already moved the money: then only the order says it."""
     come_back(client, registration)
     paypal.capture, paypal.order = capture, "COMPLETED"
 
     with django_capture_on_commit_callbacks(execute=True):
-        expire_pending_bank_transfers()
+        hourly_job()
 
     assert state(registration) == ("registered", "paid", "CAP-1")
     assert not LatePayment.objects.exists()
@@ -218,11 +219,13 @@ def test_the_job_takes_what_the_person_approved(
     assert not mail_to(treasurer).exists()
 
 
-def test_the_job_tells_the_person_that_nothing_was_paid(client, registration, paypal, treasurer):
+def test_the_job_tells_the_person_that_nothing_was_paid(
+    client, registration, paypal, treasurer, hourly_job
+):
     come_back(client, registration)
     paypal.capture, paypal.order = 422, "APPROVED"
 
-    expire_pending_bank_transfers()
+    hourly_job()
 
     assert state(registration)[1] == "pending"
     assert not LatePayment.objects.exists()
@@ -233,23 +236,29 @@ def test_the_job_tells_the_person_that_nothing_was_paid(client, registration, pa
     assert 'value="paypal"' in client.get(notice.url).text
 
 
-def test_who_got_the_money_back_hears_nothing_from_the_job(client, registration, paypal):
+def test_who_got_the_money_back_hears_nothing_from_the_job(
+    client, registration, paypal, hourly_job
+):
     """Staff refunded it at PayPal, which tells the person."""
     come_back(client, registration)
     paypal.order = "REFUNDED"
 
-    expire_pending_bank_transfers()
+    hourly_job()
 
     assert state(registration)[1] == "pending"
     assert not LatePayment.objects.exists()
     assert not mail_to(registration.user).exists()
 
 
-def test_staff_hear_once_when_paypal_stays_silent(client, registration, paypal, treasurer):
+def test_staff_hear_once_when_paypal_stays_silent(
+    client, registration, paypal, treasurer, hourly_job
+):
     come_back(client, registration)
 
     for _hour in range(3):
-        expire_pending_bank_transfers()
+        hourly_job()
+        received = F("received_at") - timedelta(hours=1)
+        LatePayment.objects.update(received_at=received)
 
     assert LatePayment.objects.waiting().count() == 1
     notice = mail_to(treasurer).get()
@@ -268,13 +277,15 @@ def test_staff_hear_once_when_paypal_stays_silent(client, registration, paypal, 
     ],
     ids=["cancelled", "another way", "another order", "paid"],
 )
-def test_the_site_moves_no_money_that_nobody_waits_for(client, registration, paypal, change):
+def test_the_site_moves_no_money_that_nobody_waits_for(
+    client, registration, paypal, change, hourly_job
+):
     come_back(client, registration)
     EventRegistration.objects.filter(pk=registration.pk).update(**change)
     paypal.asked.clear()
     paypal.capture, paypal.order = "COMPLETED", "APPROVED"
 
-    expire_pending_bank_transfers()
+    hourly_job()
 
     assert paypal.asked == ["order"]
     # The first capture can still end.
@@ -282,24 +293,28 @@ def test_the_site_moves_no_money_that_nobody_waits_for(client, registration, pay
     assert not mail_to(registration.user).exists()
 
 
-def test_money_that_had_moved_for_a_cancelled_registration(client, registration, paypal, treasurer):
+def test_money_that_had_moved_for_a_cancelled_registration(
+    client, registration, paypal, treasurer, hourly_job
+):
     come_back(client, registration)
     EventRegistration.objects.filter(pk=registration.pk).update(status="cancelled")
     paypal.order = "COMPLETED"
 
-    expire_pending_bank_transfers()
+    hourly_job()
 
     late = LatePayment.objects.get()
     assert (late.reason, late.payment_id) == ("no_place", "CAP-1")
     assert mail_to(treasurer).count() == 1
 
 
-def test_money_that_had_moved_for_a_deleted_registration(client, registration, paypal, treasurer):
+def test_money_that_had_moved_for_a_deleted_registration(
+    client, registration, paypal, treasurer, hourly_job
+):
     come_back(client, registration)
     registration.delete()
     paypal.order = "COMPLETED"
 
-    expire_pending_bank_transfers()
+    hourly_job()
 
     late = LatePayment.objects.get()
     assert (late.reason, late.event_title, late.amount) == ("unknown", "Winter ride", 50)
