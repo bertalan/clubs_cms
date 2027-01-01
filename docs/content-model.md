@@ -25,8 +25,9 @@ the translation of the first one, so the language menu connects the two.
 | `ContributionsPage` | one | `ContributionPage` | `core` |
 
 `HomePage` accepts every page type that has it among its parents: these sections and the ones
-below. The demo loader (`load_demo`) creates them all except `SaleConditionsPage`: each club
-writes its own.
+below. The demo loader (`load_demo`) creates them all. The text of its `SaleConditionsPage` is
+an example without any value, and says so in its title and first line: each club writes its
+own.
 
 ### Sections without child pages
 
@@ -105,7 +106,8 @@ gives it the same meaning in every theme:
 - `hero_banner`, text position: the same in every theme. The other heroes have the position
   of the theme.
 - `hero_banner` and `hero_slider`, height: at least that part of the screen, more if the text
-  needs it. "Auto" is the height of the theme.
+  needs it. A new one has "Height of the theme", which each theme sets in its `main.css`. The
+  ones made before this was the default keep the height that they had.
 
 `MutualAidPage` accepts only `emergency_contact`. Newsletters use `NEWSLETTER_BLOCKS` from
 [`blocks/email.py`](../clubcms/apps/website/blocks/email.py), which render to HTML that
@@ -166,9 +168,11 @@ A load of the demo gives its gallery pages the collection "Demo gallery", with a
 demo photos. The languages share the albums, whose names are in the main language of the site. If one
 of the pages already has a root collection, the load gives the same one to the others.
 
-Other texts of the demo exist once too: names of the categories, press releases, partner clubs,
-newsletters, hours and description of the club. The pages show the version of the demo data in their
-own language, through the filter `in_current_language`. A text that somebody changes stays as written.
+Other texts of the demo exist once too: press releases, partner clubs, newsletters, hours and
+description of the club. The pages show the version of the demo data in their own language, through
+the filter `in_current_language`. A text that somebody changes stays as written. The categories are
+not among them: the load gives each one a translation, as staff do in the panel, and adds the missing
+ones to a demo that has them in one language only.
 
 ## What is translated
 

@@ -15,7 +15,6 @@ from wagtail.models import Locale, Page, ReferenceIndex, Site
 from wagtail_localize.models import Translation
 from wagtail_localize.segments.extract import extract_segments
 
-from apps.core.demo import photos
 from apps.core.forms import EventSubmissionForm, NewsSubmissionForm
 from apps.factories import (
     ClubUserFactory,
@@ -517,22 +516,6 @@ def test_the_search_knows_the_new_name_of_a_category(rides, italian):
 
     copy.delete()
     assert not found(page, "Gite") and found(page, "Rides") == {page, other}
-
-
-def test_on_a_demo_the_categories_keep_the_names_of_the_data(client, rides, settings):
-    index, category = rides
-    settings.DEMO_SITE = True
-    names = {
-        versions["en"]: versions["it"]
-        for versions in photos._versions(photos._category_names).values()
-        if versions["en"] != versions["it"]
-    }
-    english, other = sorted(names.items())[0]
-    type(category).objects.filter(pk=category.pk).update(name=english)
-
-    soup = read(client, index.get_translations().get().url)
-
-    assert other in soup.main.get_text() and english not in soup.main.get_text()
 
 
 # ---------------------------------------------------------------------------

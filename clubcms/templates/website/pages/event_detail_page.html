@@ -153,6 +153,15 @@
                     </div>
                     {% endif %}
 
+                    {# A total, never below 3: see federation/interest.py #}
+                    {% interest_of_the_partners page as interested %}
+                    {% if interested %}
+                    <div class="page-event-detail__info-item">
+                        <span class="page-event-detail__info-label" id="event-partners-label">{% trans "Partner clubs" %}</span>
+                        <div class="page-event-detail__info-value" aria-labelledby="event-partners-label">{% blocktrans %}At least {{ interested }} people are interested{% endblocktrans %}</div>
+                    </div>
+                    {% endif %}
+
                     {# User already registered — badge + link #}
                     {% if user_registration %}
                     <div class="page-event-detail__registered-badge" role="status">

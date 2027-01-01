@@ -249,7 +249,8 @@ def _partner_clubs(club):
         what=_(
             "Your interest in the events of the partner clubs and your comments on them. They "
             "stay on this site: the partner clubs receive only how many people are interested, "
-            "never who."
+            "from 3 up, and can show that number on the page of the event. They never learn "
+            "who."
         ),
         kept=_("As long as the account."),
         tables=("federation.ExternalEventInterest", "federation.ExternalEventComment"),
