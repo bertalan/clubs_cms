@@ -72,6 +72,17 @@ Some emails answer a form of the site: the link for a new password, the links to
 address or to leave the newsletter. They follow the choice of the person too. Who has chosen
 nothing, or has no account, gets them in the language of the page.
 
+### The links of an email
+
+An email has no page to start from, so every link and every image in it has a complete address.
+The domain is the one of `WAGTAILADMIN_BASE_URL` or, for some pages, the one of their site in
+Settings > Sites, and never the one of a request.
+
+The links that an editor puts in a newsletter are completed when it leaves, so this is true also
+for a newsletter that is already waiting. Its plain text shows the address in brackets after the
+words of the link. In a template use `{{ url|complete_address }}` from `email_tags`, in Python
+[`complete_address()`](../../clubcms/apps/core/email_links.py).
+
 ## Newsletter
 
 The newsletter works only after the club has

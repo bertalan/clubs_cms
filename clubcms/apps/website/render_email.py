@@ -7,26 +7,31 @@ table-based layout to ensure consistent rendering.
 """
 
 import re
+from html import unescape
 
-from django.utils.html import format_html
+from django.utils.html import format_html, strip_tags
 from django.utils.safestring import mark_safe
 
+from apps.core.email_links import complete_address, complete_links
 from apps.core.theming.email import ON_THE_SITE
+
+LINK = re.compile(r'<a\b[^<>]*?\shref="([^"]+)"[^<>]*>(.*?)</a>', re.DOTALL)
+END_OF_LINE = re.compile(r"</(?:p|li)>|<[bh]r\b[^<>]*>")
 
 
 # ── Renderer ──────────────────────────────────────────────────────────────
 
 
-def render_newsletter_body_html(newsletter, base_url="", look=ON_THE_SITE):
+def render_newsletter_body_html(newsletter, look=ON_THE_SITE):
     """
     Render a SentNewsletter's StreamField ``body`` to email-safe HTML.
+
+    Every link and every image has its complete address, whichever block it is in.
 
     Parameters
     ----------
     newsletter : SentNewsletter
         The newsletter instance whose ``body`` StreamField to render.
-    base_url : str
-        Site base URL for building absolute image URLs.
     look : EmailLook
         The colours. An email has the ones of the site, ``look_of_site()``. The page of
         the letter, on the site, keeps its white paper.
@@ -40,8 +45,8 @@ def render_newsletter_body_html(newsletter, base_url="", look=ON_THE_SITE):
     for block in newsletter.body:
         renderer = _BLOCK_RENDERERS.get(block.block_type)
         if renderer:
-            parts.append(renderer(block.value, base_url, look))
-    return mark_safe("\n".join(parts))
+            parts.append(renderer(block.value, look))
+    return mark_safe(complete_links("\n".join(parts)))
 
 
 def render_newsletter_body_text(newsletter):
@@ -61,7 +66,7 @@ def render_newsletter_body_text(newsletter):
 # ── HTML block renderers ──────────────────────────────────────────────────
 
 
-def _render_heading(value, base_url, look):
+def _render_heading(value, look):
     return format_html(
         '<h2 style="font-family: {}; font-size: 22px; font-weight: 600; '
         'color: {}; margin: 24px 0 12px 0; line-height: 1.3;">{}</h2>',
@@ -71,7 +76,7 @@ def _render_heading(value, base_url, look):
     )
 
 
-def _render_text(value, base_url, look):
+def _render_text(value, look):
     # RichTextBlock value is already safe HTML from Wagtail, without styles of its own.
     # Without a colour here an email program paints the links in its blue.
     html = re.sub(r"<a\b", f'<a style="color: {look.link};"', str(value))
@@ -81,7 +86,7 @@ def _render_text(value, base_url, look):
     )
 
 
-def _render_image(value, base_url, look):
+def _render_image(value, look):
     image = value.get("image")
     if not image:
         return ""
@@ -91,8 +96,6 @@ def _render_image(value, base_url, look):
     try:
         rendition = image.get_rendition("width-560")
         src = rendition.url
-        if base_url and src.startswith("/"):
-            src = base_url + src
     except Exception:
         return ""
 
@@ -115,7 +118,7 @@ def _render_image(value, base_url, look):
     return html
 
 
-def _render_button(value, base_url, look):
+def _render_button(value, look):
     text = value.get("text", "")
     url = value.get("url", "")
     style_choice = value.get("style", "primary")
@@ -130,13 +133,13 @@ def _render_button(value, base_url, look):
     )
 
 
-def _render_divider(value, base_url, look):
+def _render_divider(value, look):
     return format_html(
         '<hr style="border: 0; border-top: 1px solid {}; margin: 24px 0;" />', look.line
     )
 
 
-def _render_quote(value, base_url, look):
+def _render_quote(value, look):
     text = value.get("text", "")
     attribution = value.get("attribution", "")
     html = format_html(
@@ -166,9 +169,17 @@ def _text_heading(value):
     return str(value).upper()
 
 
+def _words_and_address(link):
+    """``the rides (https://...)``: plain text has no other way to show where a link leads."""
+    address, words = complete_address(link[1]).removeprefix("mailto:"), link[2]
+    if address.startswith("#") or address == strip_tags(words):
+        return words
+    return f"{words} ({address})"
+
+
 def _text_text(value):
-    from django.utils.html import strip_tags
-    return strip_tags(str(value))
+    html = LINK.sub(_words_and_address, str(value))
+    return unescape(strip_tags(END_OF_LINE.sub("\n", html))).strip()
 
 
 def _text_image(value):
@@ -180,7 +191,7 @@ def _text_image(value):
 def _text_button(value):
     text = value.get("text", "")
     url = value.get("url", "")
-    return f"{text}: {url}"
+    return f"{text}: {complete_address(url)}"
 
 
 def _text_divider(value):

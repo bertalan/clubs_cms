@@ -1,10 +1,13 @@
-"""The look of the HTML emails."""
+"""The look and the links of the HTML emails."""
 
 from django import template
 
+from apps.core.email_links import complete_address
 from apps.core.theming.email import look_of_site
 
 register = template.Library()
+
+register.filter("complete_address", complete_address)
 
 
 @register.simple_tag(takes_context=True)

@@ -209,16 +209,14 @@ def _prepare_email(newsletter):
         render_newsletter_body_text,
     )
 
-    base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
     look = look_of_site()
     return {
         "text_body": render_newsletter_body_text(newsletter),
         "context": {
             "subject": newsletter.subject,
             "look": look,
-            "body_html": render_newsletter_body_html(newsletter, base_url=base_url, look=look),
+            "body_html": render_newsletter_body_html(newsletter, look=look),
             "site_name": club_name(),
-            "base_url": base_url,
         },
     }
 

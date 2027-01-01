@@ -7,7 +7,6 @@ Requires superuser access.
 
 import logging
 
-from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
 from django.shortcuts import redirect
@@ -170,9 +169,8 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
             qs = qs.filter(categories=newsletter.category)
         subscriber_count = qs.count()
 
-        base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
         look = look_of_site()
-        body_preview = render_newsletter_body_html(newsletter, base_url=base_url, look=look)
+        body_preview = render_newsletter_body_html(newsletter, look=look)
 
         context = self.get_context_data()
         context.update(
@@ -240,9 +238,8 @@ class PreviewNewsletterView(WagtailAdminTemplateMixin, View):
             messages.error(request, _("Newsletter not found."))
             return redirect("wagtailadmin_home")
 
-        base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
         look = look_of_site()
-        body_preview = render_newsletter_body_html(newsletter, base_url=base_url, look=look)
+        body_preview = render_newsletter_body_html(newsletter, look=look)
 
         context = self.get_context_data()
         context.update(
