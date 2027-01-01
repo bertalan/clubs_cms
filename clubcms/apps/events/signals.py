@@ -142,6 +142,7 @@ def send_guest_email(registration, paid_amount=None, news=None):
     With ``paid_amount`` the news is the payment that has just arrived. ``news``, a title
     and a sentence, tells about one that did not arrive or that the club gave back.
     """
+    from apps.core.languages import address_in
     from apps.events.guests import guest_url
     from apps.events.payment import (
         NOT_A_TAX_DOCUMENT,
@@ -160,6 +161,7 @@ def send_guest_email(registration, paid_amount=None, news=None):
                 "registration": registration,
                 "event": registration.event,
                 "registration_url": guest_url(registration, full=True),
+                "event_url": address_in(registration.guest_language, registration.event),
                 "paid_amount": paid_amount,
                 "payment_details": payment_details(registration) if paid_amount else [],
                 "not_a_tax_document": NOT_A_TAX_DOCUMENT,

@@ -148,6 +148,16 @@ def keep_menu_in(language, page):
     page.get_url_parts = get_url_parts
 
 
+def address_in(language, page):
+    """The complete address of *page* with the menu in *language*, for an email."""
+    parts = type(page).get_url_parts(page)  # its own, also after ``keep_menu_in``
+    if not parts:
+        return ""
+    address = f"{parts[1]}{parts[2]}"
+    own = language == page.locale.language_code
+    return address if own else _with_menu_in(language, address)
+
+
 def menu_addresses(request, page, languages, refused=False):
     """
     Where the menu goes in each language: to the same place, with its filters.

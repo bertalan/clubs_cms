@@ -314,6 +314,14 @@ class EventRegistration(models.Model):
     )
 
     # ---- Guest registration fields (when user is null) ----
+    language = models.CharField(
+        max_length=10,
+        blank=True,
+        default="",
+        db_default="",
+        editable=False,
+        verbose_name=_("Language of the emails"),
+    )
     email = models.CharField(
         max_length=254,
         blank=True,
@@ -408,6 +416,17 @@ class EventRegistration(models.Model):
     @property
     def holds_seats(self):
         return self.status in SEAT_STATUSES
+
+    @property
+    def guest_language(self):
+        """
+        The language of the emails to a guest: the one of the page of the form.
+
+        The registrations without it, older or made by staff, have the one of the event.
+        """
+        if self.language in dict(settings.LANGUAGES):
+            return self.language
+        return self.event.locale.language_code
 
     @property
     def awaits_payment(self):

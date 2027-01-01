@@ -582,7 +582,7 @@ def _announce_promotion(registration):
     if not registration.user:
         offer_transfer(registration)
         # The active language is the one of who freed the place.
-        with override(event.locale.language_code):
+        with override(registration.guest_language):
             send_guest_email(registration)
         return
 

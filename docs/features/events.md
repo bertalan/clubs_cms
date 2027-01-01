@@ -35,6 +35,10 @@ which checks the signature, the event and that no account owns the registration.
 version that the guest used goes offline and another is online, the same address shows the
 other one.
 
+Every email to a guest is in the language of the page with the form, and so is the page that its
+link opens: the registration keeps it in `language`. A registration without it, made by staff or
+before this rule, uses the language of the event. In the code read `guest_language`.
+
 With "Allow guest registration" off, in the original page of the event, a visitor is asked to
 sign in. Users still register and can bring other people, and who has already registered without
 an account keeps the page.

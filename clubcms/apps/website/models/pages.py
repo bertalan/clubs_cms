@@ -1419,6 +1419,8 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
 
         if user:
             registration.user = user
+        else:
+            registration.language = get_language()
 
         if form.conditions:
             registration.conditions = accepted_version(form.conditions)
