@@ -106,7 +106,8 @@ gives it the same meaning in every theme:
 - `hero_banner`, text position: the same in every theme. The other heroes have the position
   of the theme.
 - `hero_banner` and `hero_slider`, height: at least that part of the screen, more if the text
-  needs it. "Auto" is the height of the theme.
+  needs it. A new one has "Height of the theme", which each theme sets in its `main.css`. The
+  ones made before this was the default keep the height that they had.
 
 `MutualAidPage` accepts only `emergency_contact`. Newsletters use `NEWSLETTER_BLOCKS` from
 [`blocks/email.py`](../clubcms/apps/website/blocks/email.py), which render to HTML that
