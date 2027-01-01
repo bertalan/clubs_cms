@@ -1395,6 +1395,7 @@ input[type="file"] {
   margin: 0;
 }
 .site-footer__bottom {
+  margin-top: 1.5rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -4766,6 +4767,10 @@ input[type="file"] {
   color: var(--color-text-primary, #111);
   overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+.form-check label a {
+  text-decoration: underline;
 }
 
 .form-check .field-help-btn {

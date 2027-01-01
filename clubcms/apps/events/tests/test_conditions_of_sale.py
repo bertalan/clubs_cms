@@ -12,6 +12,8 @@ from django.urls import reverse
 from django.utils import timezone
 from wagtail.models import PageViewRestriction
 
+from apps.core.tests.css_page import Page as StyledPage
+from apps.core.tests.test_theme_contrast import every_theme
 from apps.events.models import AcceptedConditions, EventRegistration
 from apps.factories import (
     ClubUserFactory,
@@ -87,6 +89,16 @@ def test_the_link_opens_the_conditions_in_the_language_of_the_event(reader, even
             label = form_of(response).find("label", attrs={"for": "id_accept_terms"})
             assert [link["href"] for link in label.select("a")] == [conditions.url]
         assert "gets the money back" in reader.get(conditions.url).text
+
+
+@every_theme
+def test_the_link_does_not_look_like_the_text(slug, client, event):
+    SaleConditionsPageFactory()
+    styled = StyledPage(slug, "light", client.get(event.url + "register/").text)
+
+    link = styled.soup.select_one('label[for="id_accept_terms"] a')
+
+    assert "underline" in (styled.property(link, "text-decoration") or "")
 
 
 @pytest.mark.parametrize("state", ["no page", "draft", "closed"])
