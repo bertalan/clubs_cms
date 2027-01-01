@@ -62,7 +62,10 @@ def animation_url(image):
     The address of the moving version of a picture, or "" if it does not move.
 
     It is made when a browser asks for it: see ``photo_urls`` in ``photo_tags``.
+    A draft can have a block whose picture nobody has chosen yet.
     """
+    if image is None:
+        return ""
     shorter, longer = sorted((image.width, image.height))
     if shorter * min(1, LARGEST / longer) < SMALLEST or not is_animated(image.file):
         return ""
