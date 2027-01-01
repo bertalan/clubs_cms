@@ -164,6 +164,9 @@ online payment that had already started.
   The page the browser returns to is never the proof.
 - For a bank transfer, the site shows the account details and a reference. Staff check the
   bank account and mark the transfer as received in the admin.
+- The reference is `EVT`, the number of the event, the number of the registration and a letter,
+  for example `EVT-42-1375-S`, so two registrations never have the same. The letter tells if a
+  digit is wrong. Older references, like `EVT-00042-A7B3`, stay valid.
 - A visitor pays in the same ways as a user. If the bank transfer is the only one, it starts with
   the registration and the email has the reference. If there is none, the page says to write to
   the club.
@@ -177,8 +180,8 @@ online payment that had already started.
   is sent if the registration is free or has no place, or if the event is offline or has started.
 - Every registration to pay has a deadline, from when it gets a place: the days set in the
   payment settings, but never later than the day before the event. Within a day of the event
-  the deadline is its start. Who chooses a bank transfer gets a new one. Without any way to
-  pay on the site there is no deadline, because people pay in person.
+  the deadline is its start. Who chooses a bank transfer gets a new one, the first time only.
+  Without any way to pay on the site there is no deadline, because people pay in person.
 - A payment that does not arrive in time cancels nothing. Staff get one notice and decide.
   The people keep their places until then, because a transfer may be on its way. The code
   is in [`transfers.py`](../../clubcms/apps/events/transfers.py).

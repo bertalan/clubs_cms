@@ -6,7 +6,6 @@ Stripe Checkout Session management, and PayPal Orders API
 integration via httpx.
 """
 
-import hashlib
 import logging
 from datetime import timedelta
 from decimal import Decimal
@@ -390,15 +389,15 @@ def deadline_note(registration):
 
 def generate_payment_reference(registration):
     """
-    Generate a unique payment reference for bank transfers.
+    The reference that the person writes in the bank transfer, for example EVT-42-1375-S.
 
-    Format: EVT-{event_pk:05d}-{hash:4}
-    Example: EVT-00042-A7B3
+    The numbers of the event and of the registration: nobody else can have the same. The
+    letter at the end tells if a digit is wrong or two are swapped. References of before look
+    like EVT-00042-A7B3: they stay valid and nobody gets a new one.
     """
-    hash_part = hashlib.sha256(
-        str(registration.pk).encode()
-    ).hexdigest()[:4].upper()
-    return f"EVT-{registration.event_id:05d}-{hash_part}"
+    numbers = int(f"{registration.event_id}{registration.pk}")
+    letter = "TRWAGMYFPDXBNJZSQVHLCKE"[numbers % 23]
+    return f"EVT-{registration.event_id}-{registration.pk}-{letter}"
 
 
 def last_moment_for_transfer(event):
@@ -430,15 +429,18 @@ def start_bank_transfer(registration, payment_settings):
     """
     The registration waits for a transfer: write down its reference and its deadline.
 
-    A deadline that has already passed stays: staff know about it and decide.
+    Both stay the same if the person had already chosen a transfer. Also a deadline that has
+    passed stays: staff know about it and decide.
     Returns False, and writes nothing, if it is too late for a transfer.
     """
     if is_late_for_transfer(registration.event):
         return False
 
     registration.payment_provider = "bank_transfer"
-    registration.payment_reference = generate_payment_reference(registration)
-    if not registration.is_overdue:
+    first_time = not registration.payment_reference
+    if first_time:
+        registration.payment_reference = generate_payment_reference(registration)
+    if not registration.is_overdue and (first_time or not registration.payment_expires_at):
         registration.payment_expires_at = payment_deadline(registration.event, payment_settings)
     registration.save(
         update_fields=["payment_provider", "payment_reference", "payment_expires_at"]

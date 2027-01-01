@@ -87,39 +87,34 @@ def create_mock_request():
 class TestGeneratePaymentReference:
     """Tests for generate_payment_reference function."""
 
-    def test_format_matches_pattern(self):
-        """Reference matches EVT-XXXXX-XXXX format."""
-        reg = SimpleNamespace(pk=1, event_id=42)
-        ref = generate_payment_reference(reg)
-        assert ref.startswith("EVT-")
-        parts = ref.split("-")
-        assert len(parts) == 3
-        assert len(parts[1]) == 5  # zero-padded event_id
-        assert len(parts[2]) == 4  # hash part
+    def test_the_numbers_make_it_unique(self):
+        reg = SimpleNamespace(pk=1375, event_id=42)
+        assert generate_payment_reference(reg) == "EVT-42-1375-S"
 
-    def test_deterministic(self):
-        """Same registration produces same reference."""
-        reg = SimpleNamespace(pk=1, event_id=42)
-        assert generate_payment_reference(reg) == generate_payment_reference(reg)
+    def test_registrations_never_share_one(self):
+        """The old ones had 65,536 endings, so some registrations shared one for ever."""
+        references = {
+            generate_payment_reference(SimpleNamespace(pk=pk, event_id=42))
+            for pk in range(1, 3000)
+        }
+        assert len(references) == 2999
 
-    def test_different_pks_differ(self):
-        """Different PKs produce different references."""
-        reg1 = SimpleNamespace(pk=1, event_id=42)
-        reg2 = SimpleNamespace(pk=2, event_id=42)
-        assert generate_payment_reference(reg1) != generate_payment_reference(reg2)
+    @pytest.mark.parametrize("typed", ["42-1385", "42-1735", "24-1375", "43-1375"])
+    def test_the_letter_tells_a_wrong_number(self, typed):
+        def letter(numbers):
+            event_id, pk = numbers.split("-")
+            reg = SimpleNamespace(pk=int(pk), event_id=int(event_id))
+            return generate_payment_reference(reg)[-1]
 
-    def test_hash_part_is_uppercase(self):
-        """Hash portion of the reference is uppercase hex."""
-        reg = SimpleNamespace(pk=99, event_id=7)
-        ref = generate_payment_reference(reg)
-        hash_part = ref.split("-")[2]
-        assert hash_part == hash_part.upper()
+        assert letter(typed) != letter("42-1375")
 
-    def test_event_id_zero_padded(self):
-        """Event ID is zero-padded to 5 digits."""
-        reg = SimpleNamespace(pk=1, event_id=3)
-        ref = generate_payment_reference(reg)
-        assert ref.startswith("EVT-00003-")
+    def test_it_has_no_letter_that_looks_like_a_number(self):
+        letters = {
+            generate_payment_reference(SimpleNamespace(pk=pk, event_id=1))[-1]
+            for pk in range(1, 200)
+        }
+        assert not letters & set("IO")
+        assert len(letters) == 23
 
 
 # ---------------------------------------------------------------------------

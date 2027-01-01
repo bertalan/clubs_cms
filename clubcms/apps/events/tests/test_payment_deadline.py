@@ -129,6 +129,24 @@ def test_a_transfer_starts_its_own_days(client, event):
     assert close(registration.payment_expires_at, timezone.now() + 5 * DAY)
 
 
+def test_choosing_the_transfer_again_gives_no_more_days(client, event):
+    """Also if the person went to the card in between, and the reference is an old one."""
+    registration = sign_up(client, event)
+    soon = timezone.now() + DAY
+    EventRegistration.objects.update(
+        payment_expires_at=soon, payment_reference="EVT-00042-A7B3", payment_provider="stripe"
+    )
+
+    client.post(
+        events_area_url("payment_choice", args=[registration.pk]), {"provider": "bank_transfer"}
+    )
+
+    registration.refresh_from_db()
+    assert registration.payment_provider == "bank_transfer"
+    assert registration.payment_reference == "EVT-00042-A7B3"
+    assert registration.payment_expires_at == soon
+
+
 def test_a_transfer_chosen_after_the_deadline_does_not_move_it(client, event):
     registration = unpaid(event, payment_status="expired")
     client.force_login(registration.user)
