@@ -272,6 +272,45 @@ def give_deadline(registration, payment_settings):
     return True
 
 
+def ways_to_pay(registration, payment_settings):
+    """What the person can choose now, and whether a transfer would arrive too late."""
+    providers = payment_settings.available_providers
+    transfer_too_late = (
+        "bank_transfer" in providers
+        and not registration.payment_reference
+        and is_late_for_transfer(registration.event)
+    )
+    if transfer_too_late:
+        providers.remove("bank_transfer")
+    return providers, transfer_too_late
+
+
+def open_checkout(provider, registration, payment_settings, request):
+    """The address where the person pays by card or with PayPal, "" if it does not work."""
+    try:
+        if provider == "stripe":
+            return create_stripe_checkout_session(registration, payment_settings, request)
+        _order_id, address = create_paypal_order(registration, payment_settings, request)
+        return address
+    except Exception:
+        logger.exception("%s opened no payment for registration %s", provider, registration.pk)
+        return ""
+
+
+def _way_back(registration, request):
+    """Where the provider sends the person after the payment, and who gives up."""
+    from apps.events.guests import guest_url
+
+    if registration.user_id:
+        pages = [
+            events_area_url(page, args=[registration.pk])
+            for page in ("payment_success", "payment_cancel")
+        ]
+    else:
+        pages = [guest_url(registration), guest_url(registration) + "?unpaid=1"]
+    return [request.build_absolute_uri(page) for page in pages]
+
+
 def deadline_note(registration):
     """A sentence for the messages, "" without a deadline. In the active language."""
     if not (registration.awaits_payment and registration.payment_expires_at):
@@ -307,6 +346,21 @@ def last_moment_for_transfer(event):
 def is_late_for_transfer(event):
     """Nobody can start a transfer now. Those started before keep their deadline."""
     return last_moment_for_transfer(event) < timezone.now()
+
+
+def resume_bank_transfer(registration):
+    """
+    Go back to a transfer that is late. Returns False if there is none.
+
+    Its deadline does not move: staff decide.
+    """
+    if not registration.payment_reference or not (
+        registration.is_overdue or is_late_for_transfer(registration.event)
+    ):
+        return False
+    registration.payment_provider = "bank_transfer"
+    registration.save(update_fields=["payment_provider"])
+    return True
 
 
 def start_bank_transfer(registration, payment_settings):
@@ -363,12 +417,8 @@ def create_stripe_checkout_session(registration, payment_settings, request):
 
     configure_stripe(payment_settings.stripe_secret_key)
 
-    success_url = request.build_absolute_uri(
-        events_area_url("payment_success", args=[registration.pk])
-    ) + "?session_id={CHECKOUT_SESSION_ID}"
-    cancel_url = request.build_absolute_uri(
-        events_area_url("payment_cancel", args=[registration.pk])
-    )
+    success_url, cancel_url = _way_back(registration, request)
+    success_url += "?session_id={CHECKOUT_SESSION_ID}"
 
     session = stripe.checkout.Session.create(
         allowed_payment_method_types=["card"],
@@ -441,6 +491,24 @@ def record_stripe_payment(session):
     )
 
 
+def check_stripe_session(registration):
+    """Who comes back from Stripe can be faster than the webhook: ask if the money is there."""
+    if (
+        registration.payment_provider != "stripe"
+        or registration.payment_status == "paid"
+        or not registration.payment_session_id
+    ):
+        return
+    try:
+        configure_stripe(site_payment_settings().stripe_secret_key)
+        session = stripe.checkout.Session.retrieve(registration.payment_session_id)
+        if session.payment_status == "paid":
+            record_stripe_payment(session)
+            registration.refresh_from_db()
+    except Exception:
+        logger.exception("Stripe payment verification failed for registration %s", registration.pk)
+
+
 def close_stripe_checkout(session_id):
     """Job: nobody can pay in this session any more. It may have ended by itself."""
     payment_settings = site_payment_settings()
@@ -500,12 +568,14 @@ def create_paypal_order(registration, payment_settings, request):
     """
     access_token = get_paypal_access_token(payment_settings)
 
-    return_url = request.build_absolute_uri(
-        reverse("events:paypal_return", args=[registration.pk])
-    )
-    cancel_url = request.build_absolute_uri(
-        events_area_url("payment_cancel", args=[registration.pk])
-    )
+    from apps.events.guests import guest_url
+
+    if registration.user_id:
+        return_url = reverse("events:paypal_return", args=[registration.pk])
+    else:
+        return_url = guest_url(registration, page="guest_paypal_return")
+    return_url = request.build_absolute_uri(return_url)
+    cancel_url = _way_back(registration, request)[1]
 
     order_body = {
         "intent": "CAPTURE",
@@ -631,6 +701,17 @@ def settle_paypal_order(registration, payment_settings):
     may have moved, so staff find the order with the payments to check, and the hourly job
     asks again.
     """
+    if registration.payment_status == "paid":
+        return "paid"
+    if (
+        registration.payment_provider != "paypal"
+        or not registration.payment_session_id
+        or not registration.holds_seats
+        or not is_online(registration.event)
+    ):
+        # The money moves only with the capture: nothing to give back.
+        return "unpaid"
+
     order_id = registration.payment_session_id
     try:
         order = capture_paypal_order(order_id, payment_settings)
@@ -713,15 +794,23 @@ def _tell_payment_failed(registration):
     """The person read that the payment was being processed."""
     try:
         event = registration.event
+
+        def body():
+            return _(
+                "PayPal did not take your payment for {event}, so you have paid nothing. "
+                "You can choose again how to pay."
+            ).format(event=event.title)
+
+        if not registration.user:
+            with override(event.locale.language_code):
+                send_guest_email(registration, payment_failed=body())
+            return
         with override(services.get_email_language(registration.user)):
             url = events_area_url("payment_choice", args=[registration.pk], default=event.url)
         services.create_notification(
             notification_type="payment_instructions",
             title=lambda: _("Payment not received: {event}").format(event=event.title),
-            body=lambda: _(
-                "PayPal did not take your payment for {event}, so you have paid nothing. "
-                "You can choose again how to pay."
-            ).format(event=event.title),
+            body=body,
             url=url,
             recipients=[registration.user],
             channels=["email"],

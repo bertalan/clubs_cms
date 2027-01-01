@@ -301,6 +301,7 @@ On the **Promote** tab of each article:
    - **Registration open**: Toggle to enable/disable
    - **Registration deadline**: Cutoff date
    - **Max attendees**: places for people. The registrant, each guest and the passenger take one each. 0 = unlimited
+   - **Allow guest registration**: if off, only people who sign in can register
    - **Base fee**: Standard price in EUR
    - **Early bird discount**: Percentage discount
    - **Early bird deadline**: When early bird pricing ends

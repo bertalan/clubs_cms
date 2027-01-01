@@ -119,11 +119,12 @@ def _title(registration):
     return title.format(event=registration.event.title)
 
 
-def send_guest_email(registration, paid_amount=None):
+def send_guest_email(registration, paid_amount=None, payment_failed=""):
     """
     Tell a guest, who has no account, what the status of the registration means.
 
-    With ``paid_amount`` the news is the payment that has just arrived.
+    With ``paid_amount`` the news is the payment that has just arrived, with
+    ``payment_failed``, a sentence, the one that did not.
     """
     from apps.events.guests import guest_url
     from apps.events.payment import deadline_note
@@ -139,6 +140,7 @@ def send_guest_email(registration, paid_amount=None):
                 "event": registration.event,
                 "registration_url": guest_url(registration, full=True),
                 "paid_amount": paid_amount,
+                "payment_failed": payment_failed,
                 # The text about a bank transfer has its own.
                 "deadline_note": "" if registration.awaits_transfer else deadline_note(registration),
             },
@@ -147,6 +149,8 @@ def send_guest_email(registration, paid_amount=None):
         subject = _title(registration)
         if paid_amount:
             subject = _("Payment received: {event}").format(event=registration.event.title)
+        elif payment_failed:
+            subject = _("Payment not received: {event}").format(event=registration.event.title)
 
         msg = EmailMultiAlternatives(
             subject=subject,

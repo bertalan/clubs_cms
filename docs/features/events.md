@@ -9,9 +9,9 @@ to the signed-in user.
 | Action | Visitor | User | Staff |
 |---|---|---|---|
 | Read events, download the event or the public calendar | yes | yes | yes |
-| Register for an event | with name and email | yes, if their products allow it | same as a user |
+| Register for an event | with name and email, if the event is open to guests | yes, if their products allow it | same as a user |
 | Save favourites, see and cancel their own registrations | no | yes | same as a user |
-| Choose how to pay | bank transfer only | for their own registrations | same as a user |
+| Choose how to pay | on the page of the registration | for their own registrations | same as a user |
 | See and edit all registrations | no | no | in the Wagtail admin |
 
 A user without any product can register. A user with products needs one that gives the event
@@ -25,10 +25,21 @@ Users can cancel until the event starts.
 "My registrations" is an `EventsAreaPage`. Without one, users can still register: the event page
 tells them so and, if there is something to pay, to write to the club.
 
-A visitor gets a page below the event with the date, the places, the amount and the account
-details for a bank transfer. Its address holds a signature and is the only way back to the
-registration: the page asks to keep it, and the email repeats it. The page shows no name, no
-email and no notes. The code is in [`guests.py`](../../clubcms/apps/events/guests.py).
+A visitor gets a page below the event with the date, the places, the amount and the ways to
+pay. Its address holds a signature and is the only way back to the registration: the page asks
+to keep it, and the email repeats it. Who has the address can pay, so Stripe and PayPal get it
+too, to send the person back. The page shows no name, no email and no notes, and the site gives
+none of them to the provider. The code is in
+[`guests.py`](../../clubcms/apps/events/guests.py): every step starts from `registration_of()`,
+which checks the signature, the event and that no account owns the registration.
+
+With "Allow guest registration" off, in the original page of the event, a visitor is asked to
+sign in. Users still register and can bring other people, and who has already registered without
+an account keeps the page.
+
+The site did not read this box before. The update switches it on for every published event, so
+none closes by itself. Where staff had switched it off, the event shows a change to publish, and
+the box counts from the next time it is published.
 
 ## Places
 
@@ -153,8 +164,9 @@ online payment that had already started.
   The page the browser returns to is never the proof.
 - For a bank transfer, the site shows the account details and a reference. Staff check the
   bank account and mark the transfer as received in the admin.
-- For a visitor the bank transfer starts with the registration. Card and PayPal need an account.
-  If the club takes no transfers, the page says to write to the club.
+- A visitor pays in the same ways as a user. If the bank transfer is the only one, it starts with
+  the registration and the email has the reference. If there is none, the page says to write to
+  the club.
 - Nobody can start a transfer when the event begins within a day: the page says to write to the
   club. A transfer started earlier keeps its reference and its deadline.
 - Until the payment arrives, messages and pages say that the registration is received. They say

@@ -154,9 +154,15 @@
                     {% elif page.is_registration_open and not page.is_past %}
                     {# Register button #}
                     <div class="page-event-detail__register">
+                        {% if user.is_authenticated or page.original.allow_guests %}
                         <a href="{% routablepageurl page 'register' %}" class="btn btn-primary" role="link" aria-label="{% trans "Register Now" %} — {{ page.title }}">
                             {% trans "Register Now" %}
                         </a>
+                        {% else %}
+                        <a href="{% routablepageurl page 'register' %}" class="btn btn-primary" aria-label="{% trans "Sign in to register" %} — {{ page.title }}">
+                            {% trans "Sign in to register" %}
+                        </a>
+                        {% endif %}
                     </div>
                     {% endif %}
 

@@ -214,21 +214,8 @@ class PayPalReturnView(LoginRequiredMixin, View):
             EventRegistration, pk=pk, user=request.user,
         )
 
-        from apps.events.payment import is_online, settle_paypal_order
+        from apps.events.payment import settle_paypal_order
         from apps.events.utils import events_area_url
-
-        if registration.payment_status == "paid":
-            return redirect(events_area_url("payment_success", args=[pk]))
-
-        if (
-            registration.payment_provider != "paypal"
-            or not registration.payment_session_id
-            or not registration.holds_seats
-            or not is_online(registration.event)
-        ):
-            # The money moves only with the capture: nothing to give back.
-            return redirect(events_area_url("payment_cancel", args=[pk]))
-
         from apps.website.models.settings import PaymentSettings
 
         outcome = settle_paypal_order(registration, PaymentSettings.for_request(request))

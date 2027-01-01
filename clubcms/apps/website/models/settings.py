@@ -812,7 +812,7 @@ class PaymentSettings(BaseSiteSetting):
     stripe_test_enabled = models.BooleanField(
         default=False, verbose_name=_("Stripe enabled (test)"),
         help_text=_(
-            "If on, members can pay event fees by card through Stripe. "
+            "If on, people can pay event fees by card through Stripe. "
             "Ask the club's own adviser before switching it on."
         ),
     )
@@ -838,7 +838,7 @@ class PaymentSettings(BaseSiteSetting):
             "In test mode, open Developers > Webhooks and add the endpoint "
             "https://your-domain/en/events/payment/webhook/stripe/ with the "
             "event checkout.session.completed, then copy its signing secret "
-            "(whsec_...). It confirms payments even when the member does not "
+            "(whsec_...). It confirms payments even when the person does not "
             "come back to the site after paying."
         ),
     )
@@ -847,7 +847,7 @@ class PaymentSettings(BaseSiteSetting):
     paypal_test_enabled = models.BooleanField(
         default=False, verbose_name=_("PayPal enabled (test)"),
         help_text=_(
-            "If on, members can pay event fees with PayPal. "
+            "If on, people can pay event fees with PayPal. "
             "Ask the club's own adviser before switching it on."
         ),
     )
@@ -871,7 +871,7 @@ class PaymentSettings(BaseSiteSetting):
     stripe_live_enabled = models.BooleanField(
         default=False, verbose_name=_("Stripe enabled (live)"),
         help_text=_(
-            "If on, members can pay event fees by card through Stripe. "
+            "If on, people can pay event fees by card through Stripe. "
             "Ask the club's own adviser before switching it on."
         ),
     )
@@ -897,7 +897,7 @@ class PaymentSettings(BaseSiteSetting):
             "With test mode off, open Developers > Webhooks and add the endpoint "
             "https://your-domain/en/events/payment/webhook/stripe/ with the "
             "event checkout.session.completed, then copy its signing secret "
-            "(whsec_...). It confirms payments even when the member does not "
+            "(whsec_...). It confirms payments even when the person does not "
             "come back to the site after paying."
         ),
     )
@@ -906,7 +906,7 @@ class PaymentSettings(BaseSiteSetting):
     paypal_live_enabled = models.BooleanField(
         default=False, verbose_name=_("PayPal enabled (live)"),
         help_text=_(
-            "If on, members can pay event fees with PayPal. "
+            "If on, people can pay event fees with PayPal. "
             "Ask the club's own adviser before switching it on."
         ),
     )
@@ -930,7 +930,7 @@ class PaymentSettings(BaseSiteSetting):
     bank_transfer_enabled = models.BooleanField(
         default=False, verbose_name=_("Bank transfer enabled"),
         help_text=_(
-            "If on, members can pay event fees by bank transfer. They get the "
+            "If on, people can pay event fees by bank transfer. They get the "
             "account details on screen and by email."
         ),
     )

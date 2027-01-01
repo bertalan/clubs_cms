@@ -6,7 +6,6 @@ Nobody pays twice, staff find the order, and the site asks again.
 
 from unittest.mock import patch
 
-import httpx
 import pytest
 from django.contrib.auth.models import Permission
 from django.urls import reverse
@@ -44,42 +43,6 @@ def registration():
     )
     NotificationQueue.objects.all().delete()
     return registration
-
-
-class PayPal:
-    """Answers like PayPal, and remembers what the site asked."""
-
-    def __init__(self):
-        self.asked = []
-        self.capture = self.order = None
-
-    def __call__(self, request):
-        if request.url.path == "/v1/oauth2/token":
-            return httpx.Response(200, json={"access_token": "TOKEN"})
-        self.asked.append("capture" if request.method == "POST" else "order")
-        status = self.capture if request.method == "POST" else self.order
-        if status is None:
-            raise httpx.ReadTimeout("slow")
-        captures = [{"id": "CAP-1"}] if status == "COMPLETED" else []
-        return httpx.Response(
-            200,
-            json={
-                "status": status,
-                "payer": {"email_address": "payer@example.org"},
-                "purchase_units": [{"payments": {"captures": captures}}],
-            },
-        )
-
-
-@pytest.fixture()
-def paypal(monkeypatch):
-    paypal = PayPal()
-    client_class = httpx.Client
-    monkeypatch.setattr(
-        "apps.events.payment.httpx.Client",
-        lambda **kwargs: client_class(transport=httpx.MockTransport(paypal)),
-    )
-    return paypal
 
 
 def come_back(client, registration):

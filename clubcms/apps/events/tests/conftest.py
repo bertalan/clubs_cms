@@ -2,10 +2,12 @@
 Shared fixtures for the payment tests (views and Stripe SDK).
 """
 
+import json
 from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+import httpx
 import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -103,3 +105,44 @@ def payment_settings(db):
     ps.bank_transfer_expiry_days = 5
     ps.save()
     return ps
+
+
+class PayPal:
+    """Answers like PayPal, and remembers what the site asked."""
+
+    def __init__(self):
+        self.asked = []
+        self.orders = []
+        self.capture = self.order = None
+
+    def __call__(self, request):
+        if request.url.path == "/v1/oauth2/token":
+            return httpx.Response(200, json={"access_token": "TOKEN"})
+        if request.url.path == "/v2/checkout/orders":
+            self.orders.append(json.loads(request.content))
+            link = {"rel": "payer-action", "href": "https://paypal.test/approve"}
+            return httpx.Response(200, json={"id": "ORDER-1", "links": [link]})
+        self.asked.append("capture" if request.method == "POST" else "order")
+        status = self.capture if request.method == "POST" else self.order
+        if status is None:
+            raise httpx.ReadTimeout("slow")
+        captures = [{"id": "CAP-1"}] if status == "COMPLETED" else []
+        return httpx.Response(
+            200,
+            json={
+                "status": status,
+                "payer": {"email_address": "payer@example.org"},
+                "purchase_units": [{"payments": {"captures": captures}}],
+            },
+        )
+
+
+@pytest.fixture()
+def paypal(monkeypatch):
+    paypal = PayPal()
+    client_class = httpx.Client
+    monkeypatch.setattr(
+        "apps.events.payment.httpx.Client",
+        lambda **kwargs: client_class(transport=httpx.MockTransport(paypal)),
+    )
+    return paypal

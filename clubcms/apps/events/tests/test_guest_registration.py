@@ -32,6 +32,14 @@ def site_address():
     Site.clear_site_root_paths_cache()
 
 
+@pytest.fixture
+def payment_settings(payment_settings):
+    """A club that takes only bank transfers. See test_guest_payments.py for the others."""
+    payment_settings.stripe_test_enabled = payment_settings.paypal_test_enabled = False
+    payment_settings.save()
+    return payment_settings
+
+
 def register(client, event, **data):
     values = {
         **GUEST,
@@ -96,7 +104,7 @@ def test_the_page_says_that_its_address_must_be_kept(client):
 
 
 def test_without_a_bank_transfer_the_guest_writes_to_the_club(client, payment_settings):
-    """Cards and PayPal need an account."""
+    """The site has no way to pay."""
     payment_settings.bank_transfer_enabled = False
     payment_settings.save()
     contact = ContactPageFactory()
