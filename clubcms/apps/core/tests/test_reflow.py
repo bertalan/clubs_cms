@@ -180,8 +180,9 @@ def test_a_hero_has_the_height_that_was_chosen(slug, name, width):
         page = Page(slug, "light", HERO.format(name=name, height=chosen), width=width)
         return page.property(page.soup.section, "min-height")
 
-    for chosen in ("50vh", "75vh", "100vh"):
-        assert height(chosen) == chosen
+    # A full screen is the part that the bars of the browser do not cover.
+    for chosen, wanted in (("50vh", "50vh"), ("75vh", "75vh"), ("100vh", "100svh")):
+        assert height(chosen) == wanted
     # "Auto" is the height of the theme.
     of_the_theme = Page(slug, "light", f'<html><body><section class="block-hero-{name}">', width=width)
     assert height("auto") == of_the_theme.property(of_the_theme.soup.section, "min-height")

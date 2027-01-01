@@ -108,7 +108,7 @@
    2. Default Color Variables
    -------------------------------------------------------------------------- */
 :root {
-  --hero-height: 70vh; /* as in theme.toml */
+  --hero-height: 75vh; /* as in theme.toml */
   --color-primary: #1E3A5F;
   --color-secondary: #D4AF37;
   --color-accent: #8B1538;
@@ -129,6 +129,7 @@
   --color-accent-ink: var(--club-accent-ink, #8B1538);
   /* The line around a full button, where the fill is hard to tell from a light page */
   --color-button-edge: var(--club-secondary-edge, #AF8D0C);
+  --color-secondary-edge: var(--color-button-edge);
   --color-button-edge-hover: var(--color-secondary-ink);
   --color-link: var(--color-accent-ink);
   --color-link-hover: var(--color-secondary-ink);
@@ -241,17 +242,14 @@ a:hover {
 }
 
 /* Two more full buttons with the same line, in the space that they already have */
-html:not(.dark-mode) .site-nav .site-nav__cta,
-html:not(.dark-mode) .event-card__cta:not(.event-card__cta--secondary) {
-  border: 2px solid var(--color-button-edge);
-}
-
 html:not(.dark-mode) .site-nav .site-nav__cta {
   padding: calc(0.5rem - 2px) calc(1.25rem - 2px);
+  border: 2px solid var(--club-secondary-on-primary, var(--color-button-edge));
 }
 
-html:not(.dark-mode) .event-card__cta:not(.event-card__cta--secondary) {
+.event-card__cta:not(.event-card__cta--secondary) {
   padding: calc(0.5rem - 2px) calc(1.5rem - 2px);
+  border: 2px solid var(--color-button-edge);
 }
 
 .btn-secondary {
@@ -466,7 +464,6 @@ html:not(.dark-mode) .event-card__cta:not(.event-card__cta--secondary) {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--hero-height);
   overflow: hidden;
   color: #fff;
 }

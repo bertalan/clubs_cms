@@ -718,6 +718,23 @@ MAIN_BUTTONS = """
   </div></section>
 </main></body></html>
 """
+# The smaller full buttons: the menu, the chosen filter of a list, an event, the emergency.
+SMALL_BUTTONS = """
+<html><body>
+<nav class="site-nav"><div class="site-nav__links"><div class="site-nav__user">
+  <a href="#" class="site-nav__cta">Log in</a>
+</div></div></nav>
+<main>
+  <nav class="page-events"><a href="#" class="page-events__filter-link" data-active>All</a></nav>
+  <nav class="page-news-index"><a href="#" class="page-news-index__filter-link" data-active>All</a></nav>
+  <nav class="page-partners"><a href="#" class="page-partners__filter-link" data-active>All</a></nav>
+  <article class="event-card"><a href="#" class="event-card__cta">Register</a></article>
+  <div class="helper-detail__emergency">
+    <a href="tel:112" class="helper-detail__call-btn helper-detail__call-btn--emergency">112</a>
+  </div>
+</main></body></html>
+"""
+FILTERS = ".page-events__filter-link, .page-news-index__filter-link, .page-partners__filter-link"
 # Clubs is made for a dark page and its red button has no other edge there, by choice of
 # the project: on a card it stays just under the minimum.
 WITHOUT_AN_EDGE = {"clubs": 2.98}
@@ -875,6 +892,59 @@ def test_the_buttons_of_the_menu_and_of_the_events_have_the_line_of_the_main_one
         for button in ("main > .btn-primary", ".event-card__cta", ".site-nav__cta")
     }
     assert len(lines) == 1, lines
+
+
+def small_buttons(slug):
+    """Tricolore hides this link of the menu."""
+    return "a:not(.site-nav__cta)" if slug == "tricolore" else "a"
+
+
+@every_theme
+@every_mode
+@every_state
+def test_a_small_button_is_easy_to_tell_from_what_is_around_it(slug, mode, state):
+    page = Page(slug, mode, SMALL_BUTTONS, state)
+
+    minimum = WITHOUT_AN_EDGE.get(slug, UI_MINIMUM) if mode == "light" else UI_MINIMUM
+    lowest = min(edge(page, button) for button in page.soup.select(small_buttons(slug)))
+    assert round(lowest, 2) >= minimum, hard_to_tell(page, small_buttons(slug))
+
+
+@every_theme
+@pytest.mark.parametrize("name", SAMPLE_SCHEMES)
+@every_state
+def test_a_small_button_is_not_lost_with_the_colours_of_a_club(slug, name, state):
+    mode, own = SAMPLE_SCHEMES[name]
+    page = Page(slug, mode, SMALL_BUTTONS, state, club=club(slug, mode, own))
+
+    # The header of Clubs stays black, and its button has no line.
+    buttons = "main a" if slug == "clubs" else small_buttons(slug)
+    assert hard_to_tell(page, buttons) == ""
+
+
+@pytest.mark.parametrize("slug", LINKS_AS_MAIN_BUTTONS)
+def test_the_line_of_the_chosen_filter_is_as_thick_as_the_one_of_a_button(slug):
+    """1px is its border, 1px is inside it. With the focus there is the halo of the focus."""
+    page = Page(slug, "light", SMALL_BUTTONS)
+    line = page.property(page.soup.select_one(".event-card__cta"), "border").split()[-1]
+
+    for chosen in page.soup.select(FILTERS):
+        assert page.property(chosen, "border-color") == line
+        assert page.property(chosen, "box-shadow") == f"inset 0 0 0 1px {line}"
+
+    focused = Page(slug, "light", SMALL_BUTTONS, "focus")
+    for chosen in focused.soup.select(FILTERS):
+        assert "inset" not in focused.property(chosen, "box-shadow")
+
+
+@every_theme
+@every_mode
+def test_the_button_of_the_emergency_number_is_red(slug, mode):
+    page = Page(slug, mode, SMALL_BUTTONS)
+    [button] = page.soup.select(".helper-detail__call-btn")
+
+    [(red, green, blue, _)] = page.fills(button)
+    assert red > 3 * max(green, blue)
 
 
 @every_theme

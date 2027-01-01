@@ -51,7 +51,7 @@ motion         = "300ms"
 hover-lift     = "0"
 section-pad    = "3.5rem"
 content-max    = "1200px"
-hero-height    = "70vh"
+hero-height    = "75vh"
 
 [tokens.light]
 bg             = "#FDFCF7"

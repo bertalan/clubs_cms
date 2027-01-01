@@ -155,7 +155,7 @@ class ActiveTheme:
                 variables[f"--club-{field}"] = colour
                 variables[f"--club-on-{field}"] = text_on(colour)
                 variables[f"--club-{field}-ink"] = readable(colour, page + rows)
-                variables[f"--club-{field}-edge"] = readable(colour, page, UI_MINIMUM)
+                variables[f"--club-{field}-edge"] = readable(colour, page + rows, UI_MINIMUM)
                 variables[f"--club-{field}-on-cards"] = readable(
                     colour, [*page, *COLOURED_CARDS], UI_MINIMUM
                 )

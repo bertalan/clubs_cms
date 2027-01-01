@@ -8,7 +8,6 @@ from apps.core.theming.contract import SAMPLE_SCHEMES
 from .css_page import Page, ratio
 from .test_theme_contrast import (
     LEGACY,
-    LINKS_AS_MAIN_BUTTONS,
     MAIN_BUTTONS,
     WITHOUT_AN_EDGE,
     club,
@@ -99,7 +98,7 @@ def test_a_full_button_is_not_lost_on_a_dark_page(slug, own, state):
     assert unreadable(page) == ""
 
 
-@pytest.mark.parametrize("slug", [slug for slug in LEGACY if slug not in WITHOUT_AN_EDGE])
+@every_theme
 @pytest.mark.parametrize("own", LIGHT_SCHEMES.values(), ids=LIGHT_SCHEMES)
 @every_state
 def test_a_full_button_is_not_lost_with_the_colours_of_a_club(slug, own, state):
@@ -107,8 +106,7 @@ def test_a_full_button_is_not_lost_with_the_colours_of_a_club(slug, own, state):
     main = Page(slug, "light", MAIN_BUTTONS, state, club=variables)
     filled = Page(slug, "light", FILLED, state, club=variables)
 
-    links = ", .event-card__cta" if slug in LINKS_AS_MAIN_BUTTONS else ""
-    assert hard_to_tell(main, f"main .btn{links}") == ""
+    assert hard_to_tell(main, "main a, main button") == ""
     assert hard_to_tell(filled, "a, button") == ""
     assert unreadable(main) == ""
 
