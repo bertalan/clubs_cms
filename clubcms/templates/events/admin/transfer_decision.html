@@ -32,7 +32,7 @@
     <p>{% trans "The person still has time to pay. If the transfer is already in the account of the club, mark it as received." %}</p>
     {% endif %}
     {% if rest %}
-    <p>{% blocktrans with part=part|floatformat:2 %}The club already has {{ part }} € of the price. Look at the bank how much has arrived now. If it is the whole price, you decide later about the first payment.{% endblocktrans %}</p>
+    <p>{% blocktrans with part=part|floatformat:2 %}The club already has {{ part }} € of the price. Check with the bank how much has arrived now. If it is the whole price, you decide later about the first payment.{% endblocktrans %}</p>
     {% endif %}
 </div>
 
