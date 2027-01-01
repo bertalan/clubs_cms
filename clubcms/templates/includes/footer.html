@@ -161,6 +161,9 @@
                     <i class="fa-brands fa-github" aria-hidden="true"></i> GitHub
                 </a>
                 {% endif %}
+                {% if site.legal_name or site.tax_number %}
+                <br><span class="site-footer__legal">{{ site.legal_name }}{% if site.legal_name and site.tax_number %} &ndash; {% endif %}{% if site.tax_number %}{% trans "Tax number" %}: {{ site.tax_number }}{% endif %}</span>
+                {% endif %}
             </p>
 
             {% theme_menu %}

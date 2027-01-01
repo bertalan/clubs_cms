@@ -11,9 +11,11 @@ import django_filters
 from django import forms
 from django.core.validators import validate_email
 from django.db import transaction
-from django.urls import reverse
+from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.functional import cached_property
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 from wagtail.admin import messages
@@ -24,11 +26,19 @@ from wagtail.admin.ui.tables import Column
 from wagtail.admin.views import generic
 from wagtail.admin.viewsets.model import ModelViewSet
 from wagtail.admin.widgets import BooleanRadioSelect, Button
+from wagtail.models import Page
 
+from apps.core.http import with_filters
 from apps.events.cancellations import after_change, cancel_registration
 from apps.events.models import EventRegistration
 from apps.events.payment import close_open_checkout, tell_payment_arrived
-from apps.events.utils import seats_over_the_limit
+from apps.events.utils import one_per_event, seats_over_the_limit
+from apps.events.views_export import (
+    PAYMENTS_PERMISSION,
+    PEOPLE_PERMISSION,
+    PaymentsExportView,
+    PeopleExportView,
+)
 
 
 # What the site itself changes, for example when a payment arrives. Each group stays whole:
@@ -44,6 +54,8 @@ SITE_FIELDS = [
         "payment_id",
         "payment_session_id",
         "payment_expires_at",
+        "paid_on",
+        "refunded_on",
     ],
 ]
 
@@ -103,8 +115,37 @@ class RegistrationForm(WagtailAdminModelForm):
         if paid_by_hand and self.instance.payment_session_id == stored.payment_session_id:
             self.instance.payment_session_id = ""
 
+    def write_down_the_day(self, was):
+        """Staff say that the money came, or went back: today, if they write no other day."""
+        registration, status = self.instance, self.instance.payment_status
+        if status in ("pending", "expired") and was in ("paid", "refunded"):
+            # It was a mistake: the next payment has a day of its own.
+            registration.paid_on = registration.refunded_on = None
+        name = {"paid": "paid_on", "refunded": "refunded_on"}.get(status)
+        if name and status != was and not getattr(registration, name):
+            setattr(registration, name, timezone.localdate())
+
+    def save(self, commit=True):
+        if self.instance._state.adding:
+            self.write_down_the_day(was="")
+        return super().save(commit)
+
+
+def events_to_choose():
+    """The events that somebody registered for, latest first, and each only once."""
+    from apps.website.models import EventDetailPage
+
+    pages = EventDetailPage.objects.filter(pk__in=EventRegistration.objects.values("event"))
+    return [
+        (page.pk, f"{page.title}, {date_format(timezone.localtime(page.start_date))}")
+        for page in one_per_event(pages.order_by("-start_date"), get_language())
+    ]
+
 
 class EventRegistrationFilterSet(WagtailFilterSet):
+    event = django_filters.ChoiceFilter(
+        label=_("Event"), choices=events_to_choose, method="filter_event"
+    )
     overdue = django_filters.BooleanFilter(
         label=_("Overdue payment"),
         method="filter_overdue",
@@ -114,6 +155,11 @@ class EventRegistrationFilterSet(WagtailFilterSet):
     class Meta:
         model = EventRegistration
         fields = ["status", "payment_status", "payment_provider"]
+
+    def filter_event(self, queryset, name, value):
+        """Who registered from the page in another language is there too."""
+        chosen = Page.objects.filter(pk=value).values("translation_key")
+        return queryset.filter(event__translation_key__in=chosen)
 
     def filter_overdue(self, queryset, name, value):
         overdue = EventRegistration.objects.overdue()
@@ -145,6 +191,23 @@ def transfer_buttons(registration):
 
 
 class RegistrationIndexView(generic.IndexView):
+    @cached_property
+    def header_more_buttons(self):
+        buttons = list(super().header_more_buttons)
+        if self.request.user.has_perm(PEOPLE_PERMISSION):
+            url = with_filters("eventregistrations:people", self.request)
+            buttons.append(
+                Button(
+                    _("Export the people of an event"), url=url, icon_name="download", priority=90
+                )
+            )
+        if self.request.user.has_perm(PAYMENTS_PERMISSION):
+            url = reverse("eventregistrations:payments")
+            buttons.append(
+                Button(_("Export the payments"), url=url, icon_name="download", priority=91)
+            )
+        return buttons
+
     def get_list_more_buttons(self, instance):
         buttons = super().get_list_more_buttons(instance)
         if self.user_has_permission("change"):
@@ -163,6 +226,7 @@ class RegistrationEditView(generic.EditView):
             before = EventRegistration.objects.select_for_update().get(pk=self.object.pk)
             old_page = form.keep_what_the_site_wrote(before)
             form.forget_the_open_order(before)
+            form.write_down_the_day(before.payment_status)
             response = super().form_valid(form)
             if before.stripe_page != self.object.stripe_page:
                 close_open_checkout(before)
@@ -272,6 +336,8 @@ class EventRegistrationViewSet(ModelViewSet):
         FieldPanel("payment_provider"),
         FieldPanel("payment_amount"),
         FieldPanel("paid_amount", read_only=True),
+        FieldPanel("paid_on"),
+        FieldPanel("refunded_on"),
         FieldPanel("payment_reference"),
         FieldPanel("payment_id"),
         FieldPanel("payment_session_id"),
@@ -305,6 +371,15 @@ class EventRegistrationViewSet(ModelViewSet):
         ],
         base_form_class=RegistrationForm,
     )
+
+    def get_urlpatterns(self):
+        people = self.construct_view(PeopleExportView, index_view=self.index_view)
+        payments = self.construct_view(PaymentsExportView, index_view=self.index_view)
+        return [
+            *super().get_urlpatterns(),
+            path("people/", people, name="people"),
+            path("payments/", payments, name="payments"),
+        ]
 
 
 event_registration_viewset = EventRegistrationViewSet("eventregistrations")

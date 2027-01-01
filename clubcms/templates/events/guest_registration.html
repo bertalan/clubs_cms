@@ -65,6 +65,8 @@
             </dl>
         </div>
 
+        {% include "events/includes/payment_details.html" %}
+
         {% if registration.payment_question %}
         {% include "events/includes/payment_in_doubt.html" %}
         {% elif registration.awaits_payment and processing %}

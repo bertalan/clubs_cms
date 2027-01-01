@@ -131,7 +131,7 @@ SHOWN = (
             "has_passenger passenger_is_member passenger_first_name passenger_last_name "
             "passenger_email passenger_phone passenger_emergency_contact payment_status "
             "payment_provider payment_amount paid_amount payment_reference payment_id "
-            "payment_expires_at conditions conditions_accepted_at"
+            "payment_expires_at paid_on refunded_on conditions conditions_accepted_at"
         ),
         left_out="payment_session_id passenger_member",
     ),
@@ -148,14 +148,17 @@ SHOWN = (
             "user registered_at first_name last_name email notes guests guest_names "
             "has_passenger passenger_is_member passenger_emergency_contact payment_status "
             "payment_provider payment_amount paid_amount payment_reference payment_id "
-            "payment_session_id payment_expires_at conditions conditions_accepted_at"
+            "payment_session_id payment_expires_at paid_on refunded_on conditions "
+            "conditions_accepted_at"
         ),
     ),
     Kind(
         "events.LatePayment",
         link="registration__user",
-        fields="event_title provider amount payment_id reason received_at decision decided_at",
-        left_out="registration session_id",
+        fields=(
+            "event_title provider amount payment_id reason received_at paid_on decision decided_at"
+        ),
+        left_out="registration session_id site",
     ),
     Kind("events.EventFavorite", link="user", fields="event added_at"),
     Kind(

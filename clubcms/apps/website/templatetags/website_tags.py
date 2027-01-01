@@ -297,12 +297,13 @@ def events_index_url():
     return page.url if page else ""
 
 
-@register.simple_tag
-def events_area_url(route_name, *args):
+@register.simple_tag(takes_context=True)
+def events_area_url(context, route_name, *args):
     """Return the URL for an EventsAreaPage sub-page, empty if the site has no such page."""
     from apps.events.utils import events_area_url
 
-    return events_area_url(route_name, args, default="")
+    site = Site.find_for_request(context.get("request"))
+    return events_area_url(route_name, args, default="", site=site)
 
 
 @register.filter

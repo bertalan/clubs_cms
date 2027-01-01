@@ -27,11 +27,13 @@ from django.utils.formats import date_format, number_format
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import override
 from django_q.tasks import async_task, schedule
+from wagtail.models import Site
 
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.signals import send_guest_email
-from apps.events.utils import events_area_url
+from apps.events.utils import events_area_url, site_of
 from apps.notifications import services
+from apps.website.models.settings import club_name
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +44,14 @@ logger = logging.getLogger(__name__)
 
 
 def record_payment(
-    provider, session_id, payment_id, *, registration_pk=None, amount=None, event_title=""
+    provider,
+    session_id,
+    payment_id,
+    *,
+    registration_pk=None,
+    amount=None,
+    event_title="",
+    site=None,
 ):
     """
     Write down a payment that a provider has taken. The only way in for all of them.
@@ -50,7 +59,7 @@ def record_payment(
     The registration that waits for it becomes paid, unless the money is less than the
     price. A payment never changes who has a place: if there is no place for it, or it is
     not enough, staff find it in a list and get a notice. The same payment can be reported
-    more than once.
+    more than once. ``site`` is the one whose account with the provider has the money.
     """
     with transaction.atomic():
         registration = (
@@ -109,6 +118,7 @@ def record_payment(
                 "registration": registration,
                 "event_title": (registration.event.title if registration else event_title)[:255],
                 "reason": reason,
+                "site": site,
             },
         )
     if created:
@@ -118,15 +128,19 @@ def record_payment(
 
 def close_open_checkout(registration):
     """The page of Stripe stays open for a day: nobody should pay there for nothing."""
-    _close_page(registration.stripe_page)
+    _close_page(registration, registration.stripe_page)
 
 
-def _close_page(session_id):
+def _close_page(registration, session_id):
     if session_id:
-        async_task("apps.events.payment.close_stripe_checkout", session_id)
+        async_task(
+            "apps.events.payment.close_stripe_checkout",
+            session_id,
+            site_pk=site_of(registration.event).pk,
+        )
 
 
-def _mark_as_paid(registration, provider, session_id, payment_id, amount):
+def _mark_as_paid(registration, provider, session_id, payment_id, amount, paid_on=None):
     if registration.stripe_page != session_id:
         close_open_checkout(registration)
     values = {
@@ -135,6 +149,7 @@ def _mark_as_paid(registration, provider, session_id, payment_id, amount):
         "payment_session_id": session_id,
         "payment_id": payment_id,
         "paid_amount": amount,
+        "paid_on": paid_on or timezone.localdate(),
     }
     for name, value in values.items():
         setattr(registration, name, value)
@@ -176,6 +191,7 @@ def decide(pk, decision):
                     payment.session_id,
                     payment.payment_id,
                     payment.amount,
+                    paid_on=timezone.localdate(payment.received_at),
                 )
                 accepted = registration
             elif to_pay:
@@ -189,7 +205,8 @@ def decide(pk, decision):
             == (payment.session_id, payment.payment_id)
         ):
             registration.payment_status = "refunded"
-            registration.save(update_fields=["payment_status"])
+            registration.refunded_on = timezone.localdate()
+            registration.save(update_fields=["payment_status", "refunded_on"])
     if accepted:
         tell_payment_arrived(accepted)
     if given_back and given_back.awaits_payment:
@@ -212,12 +229,44 @@ def _forget_checkout(registration, session_id):
         registration.save(update_fields=["payment_session_id"])
 
 
+NOT_A_TAX_DOCUMENT = _("This is not a tax document.")
+
+# In the words that the person read when choosing.
+WAYS_TO_PAY = {
+    "stripe": _("Credit / Debit Card"),
+    "paypal": _("PayPal"),
+    "bank_transfer": _("Bank Transfer"),
+    "": _("Outside the site"),
+}
+
+
+def payment_details(registration):
+    """
+    What the person reads about a payment that the club has, as names and values.
+
+    In the active language, the same in the email and on the pages. Empty if nothing was
+    paid. Where it is shown goes ``NOT_A_TAX_DOCUMENT`` too.
+    """
+    if not registration.has_money:
+        return []
+    amount = number_format(registration.received_amount, decimal_pos=2)
+    details = [
+        (_("Amount paid"), f"{amount} €"),
+        (_("Paid on"), registration.paid_on and date_format(registration.paid_on)),
+        (_("Way of paying"), WAYS_TO_PAY.get(registration.payment_provider)),
+        (_("Payment reference"), registration.payment_reference),
+        (_("Club"), club_name(site=site_of(registration.event))),
+    ]
+    return [(str(name), str(value)) for name, value in details if value]
+
+
 def tell_payment_arrived(registration):
     """
     Tell the person that the money is here and the place is sure.
 
     For a registration that has just become paid, after the commit. It says nothing if
     that is not true: nothing was paid, there is no place, the event is offline or over.
+    The message is also the confirmation of the payment.
     """
     try:
         event = registration.event
@@ -247,10 +296,8 @@ def tell_payment_arrived(registration):
                     timezone.localtime(event.original.start_date), "DATETIME_FORMAT"
                 ),
             )
-            if not registration.payment_reference:
-                return text
-            reference = _("Payment reference: {ref}").format(ref=registration.payment_reference)
-            return f"{text} {reference}"
+            details = [f"{name}: {value}" for name, value in payment_details(registration)]
+            return "\n".join([text, "", *details, "", str(NOT_A_TAX_DOCUMENT)])
 
         services.create_notification(
             notification_type="payment_confirmed",
@@ -265,7 +312,7 @@ def tell_payment_arrived(registration):
         logger.exception("Failed to announce the payment of registration %s", registration.pk)
 
 
-def _payment_of(registration):
+def payment_of(registration):
     payment_id = registration.payment_id
     if registration.payment_provider == "bank_transfer":
         payment_id = payment_id or registration.payment_reference
@@ -278,7 +325,7 @@ def _payment_of(registration):
 
 def is_to_decide(registration):
     """Whether staff already have the money of this registration to decide about."""
-    return registration.late_payments.waiting().filter(**_payment_of(registration)).exists()
+    return registration.late_payments.waiting().filter(**payment_of(registration)).exists()
 
 
 def write_down_refund(registration, *, deleted=False):
@@ -294,11 +341,13 @@ def write_down_refund(registration, *, deleted=False):
     ):
         return None
     return LatePayment.objects.create(
-        **_payment_of(registration),
+        **payment_of(registration),
         amount=registration.received_amount,
+        paid_on=registration.paid_on,
         registration=None if deleted else registration,
         event_title=registration.event.title[:255],
         reason="cancelled",
+        site=site_of(registration.event),
     )
 
 
@@ -363,13 +412,16 @@ def is_online(event):
 # ---------------------------------------------------------------------------
 
 
-def site_payment_settings():
-    """The settings for the jobs and for who pays from any page: those of the main site."""
-    from wagtail.models import Site
+def payment_settings_of(event):
+    """
+    The ways to pay of the site that the event belongs to, with its keys.
 
+    Never those of the site of the request: people can open the page of a payment on
+    another site, and the jobs have no request.
+    """
     from apps.website.models.settings import PaymentSettings
 
-    return PaymentSettings.for_site(Site.objects.get(is_default_site=True))
+    return PaymentSettings.for_site(site_of(event))
 
 
 def payment_deadline(event, payment_settings):
@@ -437,13 +489,13 @@ def _remember_checkout(registration, provider, session_id):
         stored = EventRegistration.objects.select_for_update().filter(pk=registration.pk).first()
         to_pay = stored and stored.awaits_payment and not stored.payment_question
         if to_pay:
-            _close_page(stored.stripe_page)
+            _close_page(stored, stored.stripe_page)
             for name, value in (("payment_session_id", session_id), ("payment_provider", provider)):
                 setattr(stored, name, value)
                 setattr(registration, name, value)
             stored.save(update_fields=["payment_session_id", "payment_provider"])
         elif provider == "stripe":
-            _close_page(session_id)
+            _close_page(registration, session_id)
     if to_pay:
         return True
     if stored:
@@ -456,8 +508,10 @@ def _way_back(registration, request):
     from apps.events.guests import guest_url
 
     if registration.user_id:
+        # The site of the request: the member is signed in there.
+        site = Site.find_for_request(request)
         pages = [
-            events_area_url(page, args=[registration.pk])
+            events_area_url(page, args=[registration.pk], site=site)
             for page in ("payment_success", "payment_cancel")
         ]
     else:
@@ -546,7 +600,12 @@ def start_bank_transfer(registration, payment_settings):
 
 
 def configure_stripe(secret_key):
-    """Set the Stripe key and the pinned API version (settings.STRIPE_API_VERSION)."""
+    """
+    Set the Stripe key and the pinned API version (settings.STRIPE_API_VERSION).
+
+    Just before each question: the key is one for the whole process, and the site before can
+    have had another one. The web server and the worker do one thing at a time.
+    """
     if stripe is None:
         raise RuntimeError("stripe package is not installed")
     stripe.api_key = secret_key
@@ -602,6 +661,8 @@ def create_stripe_checkout_session(registration, payment_settings, request):
         metadata={
             "registration_id": str(registration.pk),
             "event_id": str(registration.event_id),
+            # Two sites can share an account, and then both hear about the payment.
+            "site_id": str(payment_settings.site_id),
             # For staff, if the page is deleted before the payment. Stripe takes 500
             # characters.
             "event": registration.event.title[:255],
@@ -611,12 +672,16 @@ def create_stripe_checkout_session(registration, payment_settings, request):
     return session.url if _remember_checkout(registration, "stripe", session.id) else ""
 
 
-def record_stripe_payment(session):
+def record_stripe_payment(session, sites):
     """
     Write down a paid Checkout Session, as the webhook or Stripe itself describes it.
 
     A person can open more than one session for a registration, for example in two
     tabs, and the registration remembers only the last one.
+
+    ``sites`` are those whose account says so: the ones whose secret signed the message, or
+    the one whose key asked. An account pays only the registrations of its own sites, or who
+    manages a site could mark as paid those of another one.
     """
     # StripeObject has no .get() since stripe 15
     metadata = getattr(session, "metadata", None)
@@ -624,6 +689,13 @@ def record_stripe_payment(session):
     event_id = str(getattr(metadata, "event_id", ""))
     # Another shop can share the account of Stripe.
     is_ours = registration_id.isdigit() and event_id.isdigit()
+
+    sites = {str(site.pk): site for site in sites}
+    opened_by = str(getattr(metadata, "site_id", ""))
+    if opened_by and opened_by not in sites:
+        # Sites with the same account: each has its own webhook, and hears this from there.
+        logger.info("Stripe: session %s is of another site", session.id)
+        return
 
     same_session = Q(payment_session_id=session.id)
     registration = None
@@ -633,6 +705,11 @@ def record_stripe_payment(session):
         ).first()
     if registration is None:
         registration = EventRegistration.objects.filter(same_session).order_by("pk").first()
+    if registration and str(site_of(registration.event).pk) not in sites:
+        logger.warning(
+            "Stripe: session %s is for registration %s of another site", session.id, registration.pk
+        )
+        registration = None  # The money is there, so staff decide.
     if registration is None and not is_ours:
         logger.warning("Stripe: no registration found for session %s", session.id)
         return
@@ -645,6 +722,7 @@ def record_stripe_payment(session):
         registration_pk=registration and registration.pk,
         amount=Decimal(cents) / 100 if cents else None,
         event_title=str(getattr(metadata, "event", "")),
+        site=sites.get(opened_by) or next(iter(sites.values()), None),
     )
 
 
@@ -660,14 +738,14 @@ def check_stripe_session(registration):
     session_id = registration.stripe_page
     if not session_id:
         return "unpaid"
-    secret_key = site_payment_settings().stripe_secret_key
-    if not secret_key:
+    payment_settings = payment_settings_of(registration.event)
+    if not payment_settings.stripe_secret_key:
         return "unknown"
     try:
-        configure_stripe(secret_key)
+        configure_stripe(payment_settings.stripe_secret_key)
         session = stripe.checkout.Session.retrieve(session_id)
         if session.payment_status == "paid":
-            record_stripe_payment(session)
+            record_stripe_payment(session, [payment_settings.site])
             registration.refresh_from_db()
             return "paid"
         status = getattr(session, "status", None)
@@ -689,13 +767,21 @@ def check_stripe_session(registration):
     return "unpaid" if status in ("open", "expired") else "unknown"
 
 
-def close_stripe_checkout(session_id, last_try=False):
+def close_stripe_checkout(session_id, last_try=False, site_pk=None):
     """
     Job: nobody can pay in this session any more. It may have ended by itself.
 
     Stripe keeps the page open while a payment is in progress, so there is a second try.
+    ``site_pk`` is the site that opened the session. The jobs from before there was more
+    than one do not have it: they are for the main site.
     """
-    payment_settings = site_payment_settings()
+    from apps.website.models.settings import PaymentSettings
+
+    which = {"pk": site_pk} if site_pk else {"is_default_site": True}
+    site = Site.objects.filter(**which).first()
+    if site is None:
+        return
+    payment_settings = PaymentSettings.for_site(site)
     if not payment_settings.stripe_secret_key:
         return
     try:
@@ -707,7 +793,7 @@ def close_stripe_checkout(session_id, last_try=False):
         try:
             session = stripe.checkout.Session.retrieve(session_id)
             if session.payment_status == "paid":
-                record_stripe_payment(session)
+                record_stripe_payment(session, [site])
             still_open = session.status == "open"
         except Exception as error:
             logger.exception("Stripe does not say if session %s is paid", session_id)
@@ -717,6 +803,7 @@ def close_stripe_checkout(session_id, last_try=False):
                 "apps.events.payment.close_stripe_checkout",
                 session_id,
                 True,
+                site_pk=site.pk,
                 next_run=timezone.now() + timedelta(minutes=5),
             )
 
@@ -916,7 +1003,7 @@ def _captures_of(order):
     return units[0].get("payments", {}).get("captures", [])
 
 
-def _write_down_capture(capture, order_id, *, registration_pk, event_title):
+def _write_down_capture(capture, order_id, *, registration_pk, event_title, site):
     """Returns "paid", "unpaid", or "unknown" if it is not clear what happened."""
     if capture["status"] == "COMPLETED":
         record_payment(
@@ -926,6 +1013,7 @@ def _write_down_capture(capture, order_id, *, registration_pk, event_title):
             registration_pk=registration_pk,
             amount=capture["amount"],
             event_title=event_title,
+            site=site,
         )
         return "paid"
     if capture["status"] in ("REFUSED", "DECLINED", "FAILED", "REFUNDED"):
@@ -983,6 +1071,7 @@ def settle_paypal_order(registration, payment_settings):
             order_id,
             registration_pk=registration.pk,
             event_title=registration.event.title,
+            site=payment_settings.site,
         )
     except Exception:
         logger.exception("PayPal capture failed for registration %s", registration.pk)
@@ -1000,6 +1089,7 @@ def settle_paypal_order(registration, payment_settings):
                 "registration": EventRegistration.objects.filter(pk=registration.pk).first(),
                 "event_title": registration.event.title[:255],
                 "reason": "unverified",
+                "site": payment_settings.site,
             },
         )
         _note_pending(capture, order_id)
@@ -1016,6 +1106,18 @@ def _waiting_for(late):
     return None
 
 
+def _account_of(late):
+    """The settings with the keys that the order was made with."""
+    from apps.website.models.settings import PaymentSettings
+
+    if late.site:
+        return PaymentSettings.for_site(late.site)
+    # From before the site was written down.
+    if late.registration:
+        return payment_settings_of(late.registration.event)
+    return PaymentSettings.for_site(Site.objects.get(is_default_site=True))
+
+
 def ask_paypal_again(late):
     """
     Look again for a payment in doubt. Returns "paid", "unpaid", "unknown", or "closed" if
@@ -1027,14 +1129,16 @@ def ask_paypal_again(late):
     """
     still_waits = not late.decision and _waiting_for(late)
     try:
+        payment_settings = _account_of(late)
         capture = capture_paypal_order(
-            late.session_id, site_payment_settings(), only_look=not still_waits
+            late.session_id, payment_settings, only_look=not still_waits
         )
         outcome = _write_down_capture(
             capture,
             late.session_id,
             registration_pk=late.registration_id,
             event_title=late.event_title,
+            site=payment_settings.site,
         )
     except Exception as error:
         logger.warning(
@@ -1085,6 +1189,7 @@ def answer_doubt(pk, *, arrived):
                 registration_pk=late.registration_id,
                 amount=late.amount,
                 event_title=late.event_title,
+                site=late.site,
             )
             return True
         question.update(decision="not_arrived", decided_at=timezone.now())
@@ -1125,7 +1230,12 @@ def _tell_to_pay_again(
                 send_guest_email(registration, news=(title.format(event=event.title), body()))
             return
         with override(services.get_email_language(registration.user)):
-            url = events_area_url("payment_choice", args=[registration.pk], default=event.url)
+            url = events_area_url(
+                "payment_choice",
+                args=[registration.pk],
+                default=event.url,
+                site=site_of(event),
+            )
         services.create_notification(
             notification_type="payment_instructions",
             title=lambda: title.format(event=event.title),

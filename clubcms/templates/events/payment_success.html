@@ -49,6 +49,8 @@
             </dl>
         </div>
 
+        {% include "events/includes/payment_details.html" %}
+
         <footer class="page-payment__footer">
             <a href="{% routablepageurl page 'my_registrations' %}" class="btn btn--primary">{% trans "My Registrations" %}</a>
         </footer>

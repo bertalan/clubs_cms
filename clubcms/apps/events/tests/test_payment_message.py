@@ -173,9 +173,9 @@ def test_a_member_hears_that_the_payment_arrived(paid, event, pay):
     notice = notices(registration).get()
     assert (notice.notification_type, notice.channel) == ("payment_confirmed", "email")
     assert notice.title == "Payment received: Winter ride"
-    assert notice.body == (
+    assert notice.body.startswith(
         "We have received your payment of 50.00 € for Winter ride. "
-        f"Your place on {day_of(event)} is confirmed."
+        f"Your place on {day_of(event)} is confirmed.\n"
     )
     assert notice.url == event.url
 
@@ -219,7 +219,7 @@ def test_the_reference_is_there_if_the_payment_has_one(paid, event, pay, mailout
     paid(pay, member)
     paid(pay, visitor)
 
-    assert notices(member).get().body.endswith(f"Payment reference: {REFERENCE}")
+    assert f"\nPayment reference: {REFERENCE}\n" in notices(member).get().body
     [mail] = mailoutbox
     for text in texts_of(mail):
         assert f"Payment reference {REFERENCE}" in text

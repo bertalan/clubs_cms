@@ -57,20 +57,24 @@
                     <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.muted }};">{% trans "Status" %}</td>
                     <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};">{{ registration.get_status_display }}</td>
                 </tr>
-                {% if registration.payment_amount %}
+                {% if registration.payment_amount and not payment_details %}
                 <tr>
                     <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.muted }};">{% trans "Amount" %}</td>
-                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};"><strong>{% if paid_amount %}{{ paid_amount|floatformat:2 }}{% else %}{{ registration.payment_amount }}{% endif %} &euro;</strong></td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};"><strong>{{ registration.payment_amount }} &euro;</strong></td>
                 </tr>
                 {% endif %}
-                {% if paid_amount and registration.payment_reference %}
+                {% for name, value in payment_details %}
                 <tr>
-                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.muted }};">{% trans "Payment reference" %}</td>
-                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};">{{ registration.payment_reference }}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.muted }};">{{ name }}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};">{{ value }}</td>
                 </tr>
-                {% endif %}
+                {% endfor %}
             </table>
             {% endwith %}
+
+            {% if payment_details %}
+            <p>{{ not_a_tax_document }}</p>
+            {% endif %}
 
             {% if registration.awaits_transfer %}
             <div style="background-color: {{ look.box }}; border: 2px solid {{ look.accent }}; border-radius: 4px; padding: 16px; margin: 16px 0;">

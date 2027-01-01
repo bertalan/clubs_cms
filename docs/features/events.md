@@ -195,6 +195,13 @@ online payment that had already started.
   whether the provider or the staff report the payment. It leaves at once, like the message
   about the registration, unless the member has switched off the emails about events. Nothing
   is sent if the registration is free or has no place, or if the event is offline or has started.
+- That message is the confirmation of the payment: amount, day, way of paying, reference, name of
+  the club, and the sentence "This is not a tax document." The page of the registration says the
+  same: for a member behind "See the payment" in My Registrations, for a guest at the address in
+  the email. Both use `payment_details()`.
+- The site writes down the day of the payment (`paid_on`) and of the refund (`refunded_on`). Staff
+  can correct them in the tab Payment, for example with the day of the bank. Payments from before
+  this have no day: nobody knows it, so it stays empty until somebody writes it.
 - Every registration to pay has a deadline, from when it gets a place: the days set in the
   payment settings, but never later than the day before the event. Within a day of the event
   the deadline is its start. Who chooses a bank transfer gets a new one, the first time only.
@@ -236,6 +243,17 @@ online payment that had already started.
   card or PayPal payment. If somebody has just paid there, the payment is written down. If
   Stripe keeps the page open, for example during a payment, the site tries once more after five
   minutes.
+- With more than one site, a payment goes into the account of the site that the event belongs to:
+  its keys open the page of Stripe or PayPal, ask the questions of the hourly job and close the
+  page. So do its bank account and its days for a transfer. The code asks `payment_settings_of()`
+  and never the site of the request.
+- The address of the Stripe webhook is the same on all the sites and on each of their domains.
+  Each site has its own signing secret. The site tries the secrets one by one, and reads the
+  message only after one of them fits. Then the payment counts only for an event of that site. For
+  an event of another site it goes to the payments to check, so the account of one site cannot
+  mark as paid a registration of another.
+- Two sites can share one Stripe account, with a webhook each or with one for both. The session
+  says which site opened it, and the other site ignores the message.
 - What staff mark as paid by hand is never the payment of an open order. If the provider then
   takes money too, staff find a second payment in the list. Only after "It has arrived" the site
   completes the payment with the ID that the provider sends later.
@@ -243,6 +261,42 @@ online payment that had already started.
   sent there and sees the registration instead.
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
   registration, or press the button in the list of the payments to check.
+
+## The people of an event in a file
+
+The list of the registrations can be filtered by event: each event is there once, with the
+registrations from all its languages. "Export the people of an event" then makes a spreadsheet
+with the registrations of the list: name, status, number of people, names of the guests,
+passenger, payment and notes. It has no email, phone or emergency contact: those stay in the
+registration.
+
+It needs the permission "Can export the people registered for an event" besides the one to see
+the list. Nobody has it at the start except the superusers. Reports > Site history says who made
+a file, when, and with how many registrations.
+
+## The payments in a file for the accountant
+
+The list of the registrations has "Export the payments", for who has the permission "Can export
+the payments for the accountant" besides the one to see the list. Nobody has it at the start
+except the superusers: give it to a group in the settings of the admin, under Groups.
+
+The person chooses the first and the last day. The file is a spreadsheet (`.xlsx`) with one row
+for each payment:
+
+- The payments that arrived in those days, and the ones that the club gave back in those days. A
+  payment of December refunded in January is in the file of both months, with both days.
+- Also the ones of cancelled registrations, the second payment of somebody who paid twice, one
+  that was less than the price, and one whose registration no longer exists. If the person has
+  left, the payment is there without the name.
+- A payment from before the site wrote down the day has no day. It is there by the day of the
+  registration.
+- A payment that PayPal has not confirmed is not there.
+- The payments go with the event if somebody deletes its page in every language. Cancel an event
+  by unpublishing it.
+
+The refunds are the ones that staff wrote in the site: see above. Reports > Site history says who
+made a file, when, and for which days. The code is in
+[`accounts.py`](../../clubcms/apps/events/accounts.py).
 
 ## Privacy
 

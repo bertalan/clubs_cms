@@ -135,7 +135,7 @@ def send_guest_email(registration, paid_amount=None, news=None):
     and a sentence, tells about one that did not arrive or that the club gave back.
     """
     from apps.events.guests import guest_url
-    from apps.events.payment import deadline_note
+    from apps.events.payment import NOT_A_TAX_DOCUMENT, deadline_note, payment_details
 
     if not registration.email:
         return
@@ -148,6 +148,8 @@ def send_guest_email(registration, paid_amount=None, news=None):
                 "event": registration.event,
                 "registration_url": guest_url(registration, full=True),
                 "paid_amount": paid_amount,
+                "payment_details": payment_details(registration) if paid_amount else [],
+                "not_a_tax_document": NOT_A_TAX_DOCUMENT,
                 "news": news,
                 # The text about a bank transfer has its own.
                 "deadline_note": "" if registration.awaits_transfer else deadline_note(registration),

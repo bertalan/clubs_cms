@@ -1,0 +1,36 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n wagtailadmin_tags %}
+
+{% block main_content %}
+{% if form.errors %}
+<div class="help-block help-critical" role="alert">
+    {% icon name="warning" %}
+    <p><strong>{% trans "The file is not made: check the days." %}</strong></p>
+    <ul>
+        {% for field in form %}{% for error in field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ error }}</a></li>{% endfor %}{% endfor %}
+    </ul>
+</div>
+{% elif nothing %}
+<div class="help-block help-info" role="status">
+    {% icon name="help" %}
+    <p>{% trans "No payment arrived or went back in these days, so there is no file." %}</p>
+</div>
+{% endif %}
+
+<p>{% trans "One file with all the payments of a period, for the accountant of the club. It has the payments that arrived in these days and the ones that the club gave back in these days, also of registrations that are cancelled. If a person's data is deleted, the payment is there without the name." %}</p>
+<p>{% trans "A payment without a day is older than the day that the site writes down: it is there by the day of the registration. A payment that PayPal has not confirmed is not there." %}</p>
+<p>{% trans "Columns" %}: {{ columns|join:", " }}.</p>
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p>{% trans "The file holds personal data. Keep it where only the people who need it can open it. The site writes down who makes a file, when, and for which days: Reports, Site history." %}</p>
+</div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}{% formattedfield field error_message_id=field.error_id %}{% endfor %}
+    <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem;">
+        <button type="submit" class="button">{% trans "Download the file" %}</button>
+        <a href="{{ list_url }}" class="button button-secondary">{% trans "Back to the list" %}</a>
+    </div>
+</form>
+{% endblock %}

@@ -6,6 +6,18 @@ import ipaddress
 from functools import lru_cache
 
 from django.conf import settings
+from django.urls import reverse
+
+
+def with_filters(name, request):
+    """
+    The address of this name, with the filters, the search and the order of the list in the
+    admin that the request shows.
+    """
+    chosen = request.GET.copy()
+    for other in ("p", "_w_filter_fragment"):  # the page, and a detail of Wagtail
+        chosen.pop(other, None)
+    return f"{reverse(name)}?{chosen.urlencode()}"
 
 
 def _valid_ip(value):

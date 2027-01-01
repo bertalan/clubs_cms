@@ -19,7 +19,7 @@ from apps.events.models import EventRegistration
 from apps.events.payment import (
     close_open_checkout,
     give_deadline,
-    site_payment_settings,
+    payment_settings_of,
     tell_payment_arrived,
 )
 from apps.events.staff import tell_staff
@@ -32,17 +32,20 @@ def give_missing_deadlines():
     Those made before the site gave deadlines, or while it had no way to pay, and those
     that staff add by hand.
     """
-    payment_settings = site_payment_settings()
-    if not payment_settings.available_providers:
-        return
     without = (
         EventRegistration.objects.holding_seats()
         .ending_since(timezone.now())
         .filter(payment_status="pending", payment_amount__gt=0, payment_expires_at=None)
     )
-    for pk in list(without.values_list("pk", flat=True)):
+    settings_of = {}  # by event: each site has its own ways to pay
+    for found in list(without.select_related("event")):
+        if found.event_id not in settings_of:
+            settings_of[found.event_id] = payment_settings_of(found.event)
+        payment_settings = settings_of[found.event_id]
+        if not payment_settings.available_providers:
+            continue
         with transaction.atomic():
-            registration = EventRegistration.objects.select_for_update().get(pk=pk)
+            registration = EventRegistration.objects.select_for_update().get(pk=found.pk)
             if registration.event.original.start_date > timezone.now() and give_deadline(
                 registration, payment_settings
             ):
@@ -115,7 +118,8 @@ def mark_payment_received(pk):
         close_open_checkout(registration)
         registration.payment_status = "paid"
         registration.payment_provider = "bank_transfer" if registration.chose_transfer else ""
-        registration.save(update_fields=["payment_status", "payment_provider"])
+        registration.paid_on = timezone.localdate()
+        registration.save(update_fields=["payment_status", "payment_provider", "paid_on"])
     tell_payment_arrived(registration)
     return True
 
