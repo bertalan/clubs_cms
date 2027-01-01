@@ -572,6 +572,7 @@ def start_the_days(registration):
 
 
 def _announce_promotion(registration):
+    from apps.events.closing import remember_told
     from apps.events.guests import offer_transfer
     from apps.events.payment import deadline_note
     from apps.events.signals import send_guest_email
@@ -600,7 +601,7 @@ def _announce_promotion(registration):
 
     with override(get_email_language(registration.user)):
         url = events_area_url(*page, default=event.url, site=site_of(event))
-    create_notification(
+    notices = create_notification(
         notification_type="waitlist_promoted",
         title=lambda: _("Spot available: {event}").format(event=event.title),
         body=lambda: f"{text.format(event=event.title)} {deadline_note(registration)}".strip(),
@@ -609,3 +610,4 @@ def _announce_promotion(registration):
         channels=["email", "push"],
         content_object=registration,
     )
+    remember_told(registration, notices)

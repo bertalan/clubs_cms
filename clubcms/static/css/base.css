@@ -7160,6 +7160,10 @@ main .page-payment .container {
 .page-payment__text {
   margin: 0 0 1rem;
 }
+.page-payment__text a,
+.page-payment__alert a {
+  text-decoration: underline;
+}
 
 .page-payment__copy-status {
   min-height: 1.5rem;

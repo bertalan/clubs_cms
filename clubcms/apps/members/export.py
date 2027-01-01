@@ -131,10 +131,10 @@ SHOWN = (
             "has_passenger passenger_is_member passenger_first_name passenger_last_name "
             "passenger_email passenger_phone passenger_emergency_contact payment_status "
             "payment_provider payment_amount paid_amount payment_reference payment_id "
-            "payment_expires_at closed_by_site_at paid_on refunded_on conditions "
-            "conditions_accepted_at"
+            "payment_expires_at told_expires_at closed_by_site_at paid_on refunded_on "
+            "conditions conditions_accepted_at"
         ),
-        left_out="payment_session_id passenger_member",
+        left_out="payment_session_id passenger_member told_with",
     ),
     Kind(
         "events.EventRegistration",
@@ -149,8 +149,8 @@ SHOWN = (
             "user registered_at first_name last_name email notes guests guest_names "
             "has_passenger passenger_is_member passenger_emergency_contact payment_status "
             "payment_provider payment_amount paid_amount payment_reference payment_id "
-            "payment_session_id payment_expires_at closed_by_site_at paid_on refunded_on "
-            "conditions conditions_accepted_at"
+            "payment_session_id payment_expires_at told_expires_at told_with "
+            "closed_by_site_at paid_on refunded_on conditions conditions_accepted_at"
         ),
     ),
     Kind(
@@ -169,6 +169,12 @@ SHOWN = (
             "payment_id transfer_reference site_name person written_at"
         ),
         left_out="registration session_id site",
+    ),
+    Kind(
+        "events.CheckoutFailure",
+        link="registration__user",
+        fields="registration provider failed_at",
+        left_out="site is_solved",
     ),
     Kind("events.EventFavorite", link="user", fields="event added_at"),
     Kind(

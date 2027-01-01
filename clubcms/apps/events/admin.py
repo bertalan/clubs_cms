@@ -31,6 +31,7 @@ from wagtail.models import Page
 from apps.core.http import with_filters
 from apps.events import ledger
 from apps.events.cancellations import after_change, cancel_registration
+from apps.events.closing import is_same_time
 from apps.events.models import EventRegistration
 from apps.events.payment import close_open_checkout, tell_payment_arrived
 from apps.events.utils import one_per_event, seats_over_the_limit
@@ -195,7 +196,7 @@ class EventRegistrationFilterSet(WagtailFilterSet):
         widget=BooleanRadioSelect,
     )
     closed_by_site = django_filters.BooleanFilter(
-        label=_("Closed by the site"),
+        label=_("Cancelled by the site"),
         method="filter_closed_by_site",
         widget=BooleanRadioSelect,
     )
@@ -285,6 +286,14 @@ class RegistrationEditView(generic.EditView):
             old_page = form.keep_what_the_site_wrote(before)
             if before.status != self.object.status:
                 self.object.closed_by_site_at = None
+            if not old_page and (
+                before.payment_status != "pending" == self.object.payment_status
+                and not self.object.chose_transfer
+                and is_same_time(before.payment_expires_at, self.object.payment_expires_at)
+            ):
+                # The old deadline can be over. The hourly job gives new days and tells the person,
+                # unless staff write at once that the payment is complete.
+                self.object.payment_expires_at = None
             had = ledger.own_money_of(before)
             written = form.write_down_the_payment(before)
             response = super().form_valid(form)
@@ -442,9 +451,10 @@ class EventRegistrationViewSet(ModelViewSet):
         FieldPanel(
             "payment_expires_at",
             help_text=_(
-                "Until when the person can pay. After that the site closes the registration by "
-                "itself, or, for a bank transfer, asks you to decide. To give more time, write a "
-                "later day."
+                "Until when the person can pay. After that the site cancels the registration by "
+                "itself, or asks you to decide: for a bank transfer, for a registration that you "
+                "have confirmed, and if it is not certain that the person knew it and could pay. "
+                "To give more time, write a later day: the site tells the person."
             ),
         ),
         FieldPanel("closed_by_site_at", read_only=True),

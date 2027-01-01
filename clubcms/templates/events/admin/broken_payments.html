@@ -1,0 +1,13 @@
+{% load i18n wagtailadmin_tags %}
+{% for failure in failures %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% blocktrans with provider=failure.provider %}Payments with {{ provider }} do not work{% endblocktrans %}</strong></p>
+    <p>
+        {% blocktrans trimmed with date=failure.since %}
+        On {{ date }} somebody wanted to pay, the page did not open, and it has opened for nobody since. Until it does, the site cancels no registration by itself: you decide. Check the keys in the payment settings, then open a payment to try them.
+        {% endblocktrans %}
+        {% if failure.url %}<a href="{{ failure.url }}">{% trans "Payment settings" %}</a>{% endif %}
+    </p>
+</div>
+{% endfor %}

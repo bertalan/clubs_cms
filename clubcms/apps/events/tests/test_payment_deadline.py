@@ -167,7 +167,7 @@ def test_a_payment_that_arrives_together_with_the_place_stays(event):
     assert state(registration) == ("registered", "paid")
 
 
-def test_who_registers_on_the_last_day_and_does_not_pay(client, treasurer):
+def test_who_registers_on_the_last_day_and_does_not_pay(client, treasurer, hourly_job):
     """The deadline is the start of the event: until then nobody is late."""
     event = EventPageFactory(base_fee=50, start_date=timezone.now() + DAY / 2)
     registration = sign_up(client, event)
@@ -176,8 +176,8 @@ def test_who_registers_on_the_last_day_and_does_not_pay(client, treasurer):
     event.save()
     EventRegistration.objects.update(payment_expires_at=event.start_date)
 
-    expire_pending_bank_transfers()
-    expire_pending_bank_transfers()
+    hourly_job()
+    hourly_job()
 
     assert state(registration) == ("registered", "expired")
     notice = NotificationQueue.objects.get()
@@ -223,7 +223,7 @@ def test_who_goes_back_to_a_late_transfer_has_no_new_days(client, event):
     )
     client.force_login(registration.user)
 
-    response = client.post(
+    page = client.post(
         events_area_url("payment_choice", args=[registration.pk]), {"provider": "bank_transfer"}
     )
 
@@ -231,7 +231,7 @@ def test_who_goes_back_to_a_late_transfer_has_no_new_days(client, event):
     registration.refresh_from_db()
     assert registration.payment_expires_at == before
     assert registration.is_overdue
-    assert registration.payment_reference in client.get(response.url).text
+    assert "If your bank transfer has already left, you have nothing to do" in page.text
 
 
 # ---------------------------------------------------------------------------
@@ -239,11 +239,11 @@ def test_who_goes_back_to_a_late_transfer_has_no_new_days(client, event):
 # ---------------------------------------------------------------------------
 
 
-def test_older_registrations_get_a_deadline_from_now(event, shop):
+def test_older_registrations_get_a_deadline_from_now(event, shop, hourly_job):
     registration = unpaid(event, payment_expires_at=None)
     EventRegistration.objects.update(registered_at=timezone.now() - 90 * DAY)
 
-    assert expire_pending_bank_transfers() == 0
+    assert hourly_job() == 0
 
     registration.refresh_from_db()
     assert registration.payment_status == "pending"
@@ -260,46 +260,49 @@ def test_older_registrations_get_a_deadline_from_now(event, shop):
     ],
     ids=["waiting", "cancelled", "paid", "free"],
 )
-def test_who_has_nothing_to_pay_gets_no_deadline_later(event, fields):
+def test_who_has_nothing_to_pay_gets_no_deadline_later(event, hourly_job, fields):
+    if fields == {"status": "waitlist"}:  # Or the job would give the free place.
+        event.max_attendees = 0
+        event.save()
     registration = unpaid(event, payment_expires_at=None, **fields)
 
-    expire_pending_bank_transfers()
+    hourly_job()
 
     registration.refresh_from_db()
     assert registration.payment_expires_at is None
 
 
-def test_the_job_gives_no_deadline_if_people_pay_in_person(event, shop):
+def test_the_job_gives_no_deadline_if_people_pay_in_person(event, shop, hourly_job):
     shop.stripe_test_enabled = shop.paypal_test_enabled = shop.bank_transfer_enabled = False
     shop.save()
     registration = unpaid(event, payment_expires_at=None)
 
-    expire_pending_bank_transfers()
+    hourly_job()
 
     registration.refresh_from_db()
     assert registration.payment_expires_at is None
 
 
-def test_the_job_leaves_events_that_are_over_alone():
+def test_the_job_leaves_events_that_are_over_alone(hourly_job):
     event = EventPageFactory(start_date=timezone.now() - DAY, base_fee=50)
     registration = unpaid(event, payment_expires_at=None)
 
-    expire_pending_bank_transfers()
+    hourly_job()
 
     registration.refresh_from_db()
     assert registration.payment_expires_at is None
 
 
 @pytest.mark.parametrize("provider", ["", "stripe", "paypal"])
-def test_staff_hear_about_who_never_paid(treasurer, provider):
+def test_staff_hear_about_who_never_paid(treasurer, hourly_job, provider):
     """The site was off at the deadline, and the event has started in the meantime."""
     event = EventPageFactory(
         title="Winter ride", base_fee=50, start_date=timezone.now() - DAY / 24
     )
     registration = unpaid(event, payment_provider=provider)
 
-    assert expire_pending_bank_transfers() == 1
-    assert expire_pending_bank_transfers() == 0
+    hourly_job()
+    hourly_job()
 
     assert state(registration) == ("registered", "expired")
     notice = NotificationQueue.objects.get()
@@ -334,7 +337,7 @@ def test_staff_find_it_and_mark_it_as_paid(client, event, treasurer):
 
     assert url in client.get(reverse("eventregistrations:index"), {"overdue": "true"}).text
     page = client.get(url).text
-    assert "Nobody has paid for this registration" in page
+    assert "The person has paid nothing on the site." in page
     assert "Payment received" in page
     assert "transfer" not in page.split("help-info")[1].split("</form>")[0].lower()
     client.post(url, {"decision": "received"})

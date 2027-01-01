@@ -20,7 +20,7 @@ from wagtail.models import Site
 from apps.events import views_export
 from apps.events.admin import event_registration_viewset
 from apps.events.conditions import are_missing
-from apps.events.models import EventRegistration, LatePayment
+from apps.events.models import CheckoutFailure, EventRegistration, LatePayment
 from apps.events.staff import PERMISSION
 from apps.events.views_admin import LatePaymentsView, TransferDecisionView
 from apps.website.models import PaymentSettings, SaleConditionsPage
@@ -144,9 +144,49 @@ class MissingWebhookPanel(Component):
         return {}
 
 
+class BrokenPaymentsPanel(Component):
+    """
+    Nobody can pay with a provider, for example because of a wrong key.
+
+    For who manages the registrations, and for who can change the settings.
+    """
+
+    template_name = "events/admin/broken_payments.html"
+    order = 45
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        can_change = user.has_perm("website.change_paymentsettings")
+        if not (can_change or user.has_perm(PERMISSION)):
+            return {}
+        first = {}  # of each provider of each site
+        for failure in CheckoutFailure.objects.filter(is_solved=False).order_by("failed_at"):
+            first.setdefault((failure.site_id, failure.provider), failure)
+        return {
+            "failures": [
+                {
+                    "provider": failure.get_provider_display(),
+                    "since": date_format(timezone.localtime(failure.failed_at), "DATETIME_FORMAT"),
+                    "url": reverse(
+                        "wagtailsettings:edit",
+                        args=["website", "paymentsettings", failure.site_id],
+                    )
+                    if can_change
+                    else "",
+                }
+                for failure in first.values()
+            ]
+        }
+
+
 @hooks.register("construct_homepage_panels")
 def add_decisions(request, panels):
-    panels += [DecisionsPanel(), MissingConditionsPanel(), MissingWebhookPanel()]
+    panels += [
+        DecisionsPanel(),
+        MissingConditionsPanel(),
+        BrokenPaymentsPanel(),
+        MissingWebhookPanel(),
+    ]
 
 
 @hooks.register("construct_page_action_menu")

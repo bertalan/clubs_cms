@@ -30,10 +30,12 @@ from django_q.tasks import async_task, schedule
 from wagtail.models import Site
 
 from apps.events import ledger
-from apps.events.models import EventRegistration, LatePayment
+from apps.events.closing import closes_if_unpaid, remember_told, why_staff_decide
+from apps.events.models import CheckoutFailure, EventRegistration, LatePayment
 from apps.events.signals import send_guest_email
 from apps.events.utils import events_area_url, site_of, start_the_days
 from apps.notifications import services
+from apps.notifications.tasks import send_now
 from apps.website.models.settings import club_name
 
 logger = logging.getLogger(__name__)
@@ -499,6 +501,14 @@ def payment_deadline(event, payment_settings):
     return max(transfer_deadline(event, payment_settings), a_day)
 
 
+def can_pay_until(event, deadline):
+    """Whether the site has a way to pay until then. It is too late for a transfer before."""
+    providers = payment_settings_of(event).available_providers
+    if deadline > last_moment_for_transfer(event):
+        providers = [provider for provider in providers if provider != "bank_transfer"]
+    return bool(providers) and is_online(event)
+
+
 def give_deadline(registration, payment_settings):
     """
     Who has a place and still has to pay gets a deadline. Returns if it is a new one.
@@ -528,7 +538,8 @@ def give_days_again(registration):
 
 def ways_to_pay(registration, payment_settings):
     """What the person can choose now, and whether a transfer would arrive too late."""
-    if registration.is_too_late_to_pay:
+    # Here people pay the whole price: who has paid a part writes to the club about the rest.
+    if registration.is_too_late_to_pay or registration.received_amount > 0:
         return [], False
     providers = payment_settings.available_providers
     transfer_too_late = (
@@ -550,12 +561,34 @@ def open_checkout(provider, registration, payment_settings, request):
     """The address where the person pays by card or with PayPal, "" if it does not work."""
     try:
         if provider == "stripe":
-            return create_stripe_checkout_session(registration, payment_settings, request)
-        _order_id, address = create_paypal_order(registration, payment_settings, request)
-        return address
+            address = create_stripe_checkout_session(registration, payment_settings, request)
+        else:
+            _order_id, address = create_paypal_order(registration, payment_settings, request)
     except Exception:
         logger.exception("%s opened no payment for registration %s", provider, registration.pk)
+        _could_not_pay(registration, provider, payment_settings.site)
         return ""
+    _could_pay(registration, provider, payment_settings.site)
+    return address
+
+
+def _could_not_pay(registration, provider, site, *, only_this_one=False):
+    """The site does not close who could not pay: see apps/events/closing.py."""
+    failures = CheckoutFailure.objects
+    write = failures.get_or_create if only_this_one else failures.update_or_create
+    write(
+        registration=registration,
+        provider=provider,
+        defaults={"site": site, "is_solved": only_this_one},
+    )
+
+
+def _could_pay(registration, provider, site):
+    # Another provider can still not work, for the others too.
+    registration.checkout_failures.update(registration=None)
+    here = CheckoutFailure.objects.filter(site=site, provider=provider)
+    here.update(is_solved=True)
+    CheckoutFailure.objects.filter(registration=None, is_solved=True).delete()
 
 
 def _remember_checkout(registration, provider, session_id):
@@ -603,7 +636,8 @@ def deadline_note(registration):
     """A sentence for the messages, "" without a deadline. In the active language."""
     if not (registration.awaits_payment and registration.payment_expires_at):
         return ""
-    return pay_by(registration.payment_expires_at, closes=registration.closes_by_itself)
+    closes = not why_staff_decide(registration, once_told=True)
+    return pay_by(registration.payment_expires_at, closes=closes)
 
 
 def pay_by(deadline, *, closes):
@@ -611,7 +645,7 @@ def pay_by(deadline, *, closes):
     deadline = timezone.localtime(deadline)
     if closes:
         return _(
-            "Pay by {date}: a registration that is not paid by then closes by itself."
+            "Pay by {date}: a registration that is not paid by then cancels itself."
         ).format(date=date_format(deadline, "DATETIME_FORMAT"))
     return _("Pay by {date}: after that day the club can cancel the registration.").format(
         date=date_format(deadline)
@@ -627,14 +661,14 @@ def deadline_before_registering(event, payment_settings, user):
     if not user and providers == ["bank_transfer"] and not is_late_for_transfer(event):
         return pay_by(transfer_deadline(event, payment_settings), closes=False)
     deadline = payment_deadline(event, payment_settings)
-    return pay_by(deadline, closes=deadline < event.original.start_date)
+    return pay_by(deadline, closes=closes_if_unpaid(event, deadline, user))
 
 
 def closed_note(registration):
     """Why the site has closed the registration and what to do, "" if it has not."""
     if registration.status != "cancelled" or not registration.closed_by_site_at:
         return ""
-    why = _("Your registration for {event} was not paid by {date}, so the site has closed it.").format(
+    why = _("Your registration for {event} was not paid by {date}, so the site has cancelled it.").format(
         event=registration.event.title,
         date=date_format(timezone.localtime(registration.payment_expires_at), "DATETIME_FORMAT"),
     )
@@ -679,13 +713,11 @@ def is_late_for_transfer(event):
 
 def resume_bank_transfer(registration):
     """
-    Go back to a transfer that is late. Returns False if there is none.
+    Go back to a transfer that nobody could start now. Returns False if there is none.
 
     Its deadline does not move: staff decide.
     """
-    if not registration.payment_reference or not (
-        registration.is_overdue or is_late_for_transfer(registration.event)
-    ):
+    if not registration.payment_reference or not is_late_for_transfer(registration.event):
         return False
     registration.payment_provider = "bank_transfer"
     registration.save(update_fields=["payment_provider"])
@@ -901,8 +933,9 @@ def check_stripe_session(registration):
                 "Stripe payment verification failed for registration %s", registration.pk
             )
             return "unknown"
-        # Another account, or the club has left the test mode.
+        # Another account, or the club has left the test mode. Perhaps the person has paid there.
         status = "expired"
+        _could_not_pay(registration, "stripe", payment_settings.site, only_this_one=True)
 
     if status == "expired":
         _forget_stripe_page(registration, session_id)
@@ -926,9 +959,12 @@ def end_open_payment(registration):
     """
     if registration.stripe_page:
         return _end_stripe_page(registration)
-    if registration.payment_session_id:
-        return _look_at_paypal(registration)
-    return "unpaid"
+    order_id = registration.payment_session_id
+    outcome = _look_at_paypal(registration) if order_id else "unpaid"
+    if order_id and outcome == "unpaid":
+        # Only the site could take that money, and it is too late.
+        _forget_checkout(registration, order_id)
+    return outcome
 
 
 def _end_stripe_page(registration):
@@ -1439,11 +1475,18 @@ def answer_doubt(pk, *, arrived):
 TRY_AGAIN = _("Your payment was not completed. You can choose again how to pay.")
 
 
-def tell_to_pay(registration, text=None, title=_("Payment not received: {event}"), amount=0):
+def tell_to_pay(
+    registration,
+    text=None,
+    title=_("Payment not received: {event}"),
+    amount=0,
+    at_once=False,
+):
     """
     Tell the person that there is still something to pay, and until when.
 
     Without ``text`` after a payment in doubt: the person read that it was being processed.
+    ``at_once`` is for a job that has to know if the message has left: then it returns that.
     """
     try:
         event = registration.event
@@ -1455,13 +1498,18 @@ def tell_to_pay(registration, text=None, title=_("Payment not received: {event}"
                     "PayPal did not take your payment for {event}, so you have paid nothing. "
                     "You can choose again how to pay."
                 )
-            ).format(event=event.title, amount=number_format(amount, decimal_pos=2))
+            ).format(
+                event=event.title,
+                amount=number_format(amount, decimal_pos=2),
+                price=number_format(registration.payment_amount, decimal_pos=2),
+            )
 
         if not registration.user:
             with override(event.locale.language_code):
                 # The email has the deadline by itself.
-                send_guest_email(registration, news=(title.format(event=event.title), news()))
-            return
+                return send_guest_email(
+                    registration, news=(title.format(event=event.title), news())
+                )
         with override(services.get_email_language(registration.user)):
             url = events_area_url(
                 "payment_choice",
@@ -1469,7 +1517,7 @@ def tell_to_pay(registration, text=None, title=_("Payment not received: {event}"
                 default=event.url,
                 site=site_of(event),
             )
-        services.create_notification(
+        notices = services.create_notification(
             notification_type="payment_instructions",
             title=lambda: title.format(event=event.title),
             body=lambda: f"{news()} {deadline_note(registration)}".strip(),
@@ -1478,5 +1526,9 @@ def tell_to_pay(registration, text=None, title=_("Payment not received: {event}"
             channels=["email"],
             content_object=registration,
         )
+        if at_once:
+            return bool(notices) and send_now(notices[0])
+        remember_told(registration, notices)
     except Exception:
         logger.exception("Failed to tell who made registration %s", registration.pk)
+    return False

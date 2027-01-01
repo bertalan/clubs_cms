@@ -371,27 +371,32 @@ def test_nothing_starts_a_late_transfer(member, payment_settings):
     assert in_time.payment_expires_at > timezone.now()
 
 
+@pytest.mark.parametrize("provider", ["bank_transfer", "stripe"])
 @pytest.mark.parametrize("status", ["pending", "expired"])
-def test_a_transfer_chosen_before_stays_as_it_was(client, member, only_transfers, status):
+def test_a_transfer_chosen_before_stays_as_it_was(
+    client, member, only_transfers, status, provider
+):
     """The money may be on its way: the member still finds the account and the reference."""
     EventsAreaPageFactory()
     deadline = timezone.now() - timedelta(hours=1)
     registration = to_pay(
         member,
         timedelta(hours=23),
-        payment_provider="bank_transfer",
+        payment_provider=provider,
         payment_reference="EVT-1",
         payment_expires_at=deadline,
         payment_status=status,
     )
 
     address, page = choice(client, registration)
-    response = client.post(address, {"provider": "bank_transfer"})
+    client.post(address, {"provider": "bank_transfer"})
 
-    assert ways(page) == ["bank_transfer"]
+    # The deadline is over, so nothing starts here any more.
+    assert ways(page) == []
     assert TOO_LATE not in text_of(page)
-    assert response.url == events_area_url("bank_transfer_instructions", args=[registration.pk])
-    assert "EVT-1" in client.get(response.url).text
+    details = events_area_url("bank_transfer_instructions", args=[registration.pk])
+    assert page.find("a", string="See the details of the bank transfer")["href"] == details
+    assert "EVT-1" in client.get(details).text
     registration.refresh_from_db()
     assert registration.payment_expires_at == deadline
     assert registration.payment_reference == "EVT-1"

@@ -157,7 +157,7 @@ def _events():
             "registrations as long as the account."
         )
         % {"months": PEOPLE_MONTHS},
-        tables=("events.EventRegistration", "events.EventFavorite"),
+        tables=("events.EventRegistration", "events.EventFavorite", "events.CheckoutFailure"),
         is_on=_is_online("website.EventDetailPage"),
         rows_in=("events.EventRegistration",),
     )

@@ -1154,9 +1154,10 @@ class PaymentSettings(BaseSiteSetting):
                         help_text=_(
                             "How many days people have to pay for an event. Near the event "
                             "they have less: until the day before it, but at least one day. "
-                            "After that the site closes the registration by itself and the "
-                            "place is free again. A registration to be paid by bank transfer "
-                            "stays: staff get a notice and decide."
+                            "After that the site cancels the registration by itself and the "
+                            "place is free again. Staff get a notice and decide if the person "
+                            "chose a bank transfer, or if it is not certain that the person "
+                            "knew the day and could pay."
                         ),
                     ),
                 ],

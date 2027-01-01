@@ -92,9 +92,7 @@
         <h2 class="page-payment__bank-heading">{% trans "Choose Payment Method" %}</h2>
         {% include "events/includes/choose_payment.html" %}
         {% elif registration.awaits_payment and not registration.is_too_late_to_pay %}
-        <div class="alert alert-info page-payment__alert">
-            <p>{% trans "To pay, write to the club: it will tell you how." %}{% if contact_page %} <a href="{% pageurl contact_page %}">{{ contact_page.title }}</a>{% endif %}</p>
-        </div>
+        {% include "events/includes/ask_the_club.html" %}
         {% endif %}
 
         <footer class="page-payment__footer">

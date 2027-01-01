@@ -37,12 +37,14 @@ STAFF_TASK = "staff_task"
 # want these messages gets none.
 MEMBER_ASKS_FOR_HELP = "mutual_aid_request"
 
-# The answers to what the person has just done: they expect them now, not tomorrow. The last
-# two say until when to pay, and a weekly digest could arrive later than that.
+# News about a registration of the person, who expects it now, not tomorrow. Most say until when
+# to pay, and a weekly digest could arrive later than that. Who has lost the place can still
+# register again.
 OWN_REGISTRATION = (
     "event_registered",
     "payment_confirmed",
     "payment_instructions",
+    "payment_expired",
     "waitlist_promoted",
 )
 

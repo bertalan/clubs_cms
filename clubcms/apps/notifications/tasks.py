@@ -57,6 +57,11 @@ def _claim(notification):
     ).update(status="sending", claimed_at=timezone.now(), attempts=F("attempts") + 1)
 
 
+def send_now(notification):
+    """Send an email of the queue at once, for a job that has to know if it has left."""
+    return bool(_claim(notification)) and send_email_notification(notification)
+
+
 def _release_abandoned():
     """Free the rows of runs that were killed: no run lasts longer than the timeout."""
     cutoff = timezone.now() - timedelta(seconds=2 * settings.Q_CLUSTER["timeout"])
