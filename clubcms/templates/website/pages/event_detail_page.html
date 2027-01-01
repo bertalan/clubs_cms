@@ -79,6 +79,13 @@
                     </div>
                     {% endif %}
 
+                    {% if page.original.difficulty_level %}
+                    <div class="page-event-detail__info-item">
+                        <span class="page-event-detail__info-label" id="event-difficulty-label">{% trans "Difficulty" %}</span>
+                        <div class="page-event-detail__info-value" aria-labelledby="event-difficulty-label">{{ page.original.get_difficulty_level_display }}</div>
+                    </div>
+                    {% endif %}
+
                     {# Pricing #}
                     {% if page.original.base_fee %}
                     {% event_pricing page as pricing %}

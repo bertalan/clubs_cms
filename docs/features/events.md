@@ -56,8 +56,8 @@ A full event is closed, so nobody can join its waiting list.
 
 ## Beside the event
 
-The page of an event shows the date, the place, the meeting point, the price and the state of the
-registrations. A detail that the staff left empty is not there.
+The page of an event shows the date, the place, the meeting point, the difficulty, the price and
+the state of the registrations. A detail that the staff left empty is not there.
 
 ## Languages
 
@@ -74,7 +74,8 @@ language:
 - the start and the end;
 - if registration is open, and until when;
 - the limit of places;
-- the fees, the discounts and the price tiers.
+- the fees, the discounts and the price tiers;
+- the difficulty.
 
 wagtail-localize copies these fields to the translations and does not let translators
 change them. The copy happens only when staff update the translations, and a page detached

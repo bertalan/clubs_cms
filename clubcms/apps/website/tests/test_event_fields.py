@@ -3,7 +3,8 @@
 import pytest
 from bs4 import BeautifulSoup
 
-from apps.factories import EventPageFactory
+from apps.factories import EventPageFactory, translate
+from apps.website.models import EventDetailPage
 
 pytestmark = pytest.mark.django_db
 
@@ -41,3 +42,20 @@ def test_the_meeting_point_is_beside_the_event(details):
 
 def test_without_a_meeting_point_there_is_no_empty_line(details):
     assert "Meeting point" not in details(EventPageFactory())
+
+
+def test_the_difficulty_is_beside_the_event(details):
+    found = details(EventPageFactory(difficulty_level="hard", meeting_point="Lake"))
+
+    assert found["Difficulty"] == "Hard"
+    assert list(found).index("Difficulty") == list(found).index("Meeting point") + 1
+    assert "Difficulty" not in details(EventPageFactory())
+
+
+def test_a_translation_shows_the_difficulty_of_the_original(details):
+    """The copy in the translation is old until the staff update it."""
+    event = EventPageFactory(difficulty_level="easy")
+    translation = translate(event, "de")
+    EventDetailPage.objects.filter(pk=event.pk).update(difficulty_level="expert")
+
+    assert "Experte" in details(translation, "de").values()
