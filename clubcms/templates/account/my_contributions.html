@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base_public.html" %}
 {% load i18n wagtailcore_tags wagtailroutablepage_tags language_tags %}
 
 {% block body_class %}page-contributions{% endblock %}
@@ -16,7 +16,7 @@
                 <div class="page-contributions__intro"{% text_lang page %}>{{ page.intro|richtext }}</div>
                 {% endif %}
             </div>
-            {% if request.user.is_active_member %}
+            {% if not refusal %}
             <a href="{% routablepageurl page 'submit_contribution' %}" class="btn btn--primary">
                 <svg class="btn__icon" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -25,6 +25,10 @@
             </a>
             {% endif %}
         </header>
+
+        {% if refusal %}
+        {% include "includes/refusal.html" %}
+        {% endif %}
 
         {% if contributions %}
         <div class="contributions-list" role="list">
@@ -70,15 +74,13 @@
         </nav>
         {% endif %}
 
-        {% else %}
+        {% elif not refusal %}
         <div class="empty-state" role="status">
             <svg class="empty-state__icon" width="64" height="64" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
             </svg>
             <p class="empty-state__text">{% trans "You have not submitted any content yet." %}</p>
-            {% if request.user.is_active_member %}
             <a href="{% routablepageurl page 'submit_contribution' %}" class="btn btn--primary">{% trans "Submit your first contribution" %}</a>
-            {% endif %}
         </div>
         {% endif %}
     </div>

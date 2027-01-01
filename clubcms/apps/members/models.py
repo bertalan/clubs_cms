@@ -483,14 +483,24 @@ class ClubUser(AbstractUser):
         return f"{self.first_name} {last_initial}".strip() or str(_("Member"))
 
     @property
-    def is_active_member(self):
+    def membership_problem(self):
+        """
+        Why this is not an active member: "suspended", "terminated", "none" or "expired".
+        Empty for an active member.
+
+        The state of the card comes first: a renewal does not end a suspension.
+        """
         from django.utils import timezone
 
-        if not self.membership_expiry:
-            return False
         if self.card_status != "active":
-            return False
-        return self.membership_expiry >= timezone.localdate()
+            return self.card_status
+        if not self.membership_expiry:
+            return "none"
+        return "expired" if self.membership_expiry < timezone.localdate() else ""
+
+    @property
+    def is_active_member(self):
+        return not self.membership_problem
 
     @property
     def can_see_directory(self):

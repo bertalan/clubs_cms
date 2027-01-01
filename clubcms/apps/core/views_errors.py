@@ -20,10 +20,10 @@ from apps.core.exceptions import AccessDenied
 @requires_csrf_token
 def permission_denied(request, exception):
     if isinstance(exception, AccessDenied):
-        reason = str(exception)
+        reason, refusal = str(exception), exception.refusal
     else:
-        reason = _("You do not have permission to open this page.")
-    return _answer(request, 403, _("Access denied"), reason)
+        reason, refusal = _("You do not have permission to open this page."), None
+    return _answer(request, 403, _("Access denied"), reason, refusal=refusal)
 
 
 def csrf_failure(request, reason=""):
@@ -75,10 +75,15 @@ def too_many_requests(request):
     )
 
 
-def _answer(request, status, title, *texts):
+def _answer(request, status, title, *texts, refusal=None):
     if _reads_json(request):
         return JsonResponse({"error": " ".join(texts)}, status=status)
-    context = {"error_title": title, "error_texts": texts, "error_status": status}
+    context = {
+        "error_title": title,
+        "error_texts": texts,
+        "error_status": status,
+        "refusal": refusal,
+    }
     return render(request, "error.html", context, status=status)
 
 

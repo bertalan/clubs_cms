@@ -5,11 +5,16 @@ published by itself.
 
 ## Stories, news and events
 
-The "Contributions" page requires sign-in and shows the user's own submissions. An active
-member can send:
+The "Contributions" page shows the user's own submissions. An active member can send:
 
 - a story, which becomes a `ContributionPage`
 - a news article or an event, as a draft in its own section
+
+Everybody else reads there why they cannot, with a link to what they can do: log in, become a
+member, renew, or contact the club if the card is suspended. Who can add the same page in the
+admin has a link to do it, also without a membership. The form refuses with the same words:
+`why_no_contributions()` in `apps/members/access.py` decides and explains, from
+`ClubUser.membership_problem`, which is also the rule of `is_active_member`.
 
 The home page of the admin shows the staff how many photos, membership requests and contributions
 wait for a decision. Each person sees only what they can decide: the photos need the staff status,

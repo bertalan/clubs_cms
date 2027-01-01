@@ -15,7 +15,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import models, transaction
 from django.shortcuts import redirect, render
-from django.utils.decorators import method_decorator
+from django.urls import reverse
 from django.utils.html import linebreaks
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
@@ -32,7 +32,7 @@ from apps.core.sections import OnePerLanguageMixin
 from apps.core.theming.models import Theme  # noqa: F401
 from apps.core.translation_privacy import RestrictionCopy  # noqa: F401
 from apps.core.vulnerabilities import LibraryVulnerability  # noqa: F401
-from apps.members.decorators import active_member_required
+from apps.members.access import senders_only, why_no_contributions
 from apps.website.blocks import BODY_BLOCKS
 from apps.website.functions import FEDERATION, is_on
 
@@ -670,7 +670,7 @@ class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     as well as generic ContributionPage, all as drafts pending moderation.
 
     Routes:
-    - index: my submissions list (login required)
+    - index: my submissions list; a visitor reads who can send them
     - submit/: choose page type (active members)
     - submit/<type>/: type-specific form (active members)
     """
@@ -710,10 +710,23 @@ class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             counter += 1
         return slug
 
+    def refusal_for(self, user):
+        """Why this user cannot send a contribution from here. None for who can."""
+        admin = {}
+        if self.permissions_for_user(user).can_add_subpage():
+            admin = {
+                "admin_url": reverse(
+                    "wagtailadmin_pages:add", args=["core", "contributionpage", self.pk]
+                ),
+                "admin_label": _("Add a contribution in the admin"),
+            }
+        return why_no_contributions(user, **admin)
+
     # ── index: my submissions ─────────────────────────────────────────
 
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
+        context["refusal"] = self.refusal_for(request.user)
         if request.user.is_authenticated:
             qs = (
                 Page.objects.filter(
@@ -737,16 +750,10 @@ class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             context["is_paginated"] = paginator.num_pages > 1
         return context
 
-    def serve(self, request, *args, **kwargs):
-        if not request.user.is_authenticated:
-            from django.contrib.auth.views import redirect_to_login
-            return redirect_to_login(request.get_full_path())
-        return super().serve(request, *args, **kwargs)
-
     # ── submit: type selection ────────────────────────────────────────
 
     @route(r"^submit/$", name="submit_contribution")
-    @method_decorator(active_member_required)
+    @senders_only
     def submit_type_selector(self, request):
         return render(
             request,
@@ -760,7 +767,7 @@ class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     # ── submit: type-specific form ────────────────────────────────────
 
     @route(r"^submit/(?P<page_type>[\w-]+)/$", name="submit_page_type")
-    @method_decorator(active_member_required)
+    @senders_only
     def submit_page_type_view(self, request, page_type):
         type_info = SUBMITTABLE_PAGE_TYPES.get(page_type)
         if not type_info:
