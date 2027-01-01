@@ -294,9 +294,24 @@ def test_up_on_docker_waits_for_the_site(dev):
     assert "not responding" in result.stderr
 
 
+@pytest.mark.parametrize("name", ["docker", "container"])
+def test_up_says_to_the_site_where_it_answers(dev, name):
+    """The links in the emails start there: see complete_address() and configure_sites."""
+    result = dev("up", DEV_ENGINE=name, CLUBCMS_PORT="8889")
+
+    assert result.returncode == 0, result.stderr
+    inside = {"docker": f"{dev.compose} [exec] [-T] [web]", "container": "container [exec] [clubcms-web]"}
+    command = f"{inside[name]} [python] [manage.py] [configure_sites] [--domain=localhost:8889]"
+    assert dev.calls()[-1] == command
+    if name == "container":
+        [run] = [call for call in dev.calls() if call.startswith("container [run]")]
+        assert "[-e] [WAGTAILADMIN_BASE_URL=http://localhost:8889]" in run
+
+
 def test_the_port_of_docker_compose_can_change():
     compose = (BASE_DIR / "docker-compose.yml").read_text()
     assert '- "${CLUBCMS_PORT:-8888}:8888"' in compose
+    assert "- WAGTAILADMIN_BASE_URL=http://localhost:${CLUBCMS_PORT:-8888}\n" in compose
 
 
 @pytest.mark.parametrize("name", [

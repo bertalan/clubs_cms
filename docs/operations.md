@@ -87,7 +87,7 @@ What the commands are for:
 - `createcachetable` creates the cache table. The cache is in the database because all the processes must share it: it holds the counters of the rate limits.
 - `collectstatic` copies CSS and JavaScript to `staticfiles/`. Restart the application afterwards, because it reads the list of files only once.
 - `compilemessages` builds the `.mo` files from the translations. The repository has them already, and the Docker image takes them from there.
-- `configure_sites` writes the main domain in the database. Pass `--domain=` to choose another one.
+- `configure_sites` writes the main domain in the database. Pass `--domain=` to choose another one. On your own computer `scripts/dev.sh up` runs it with the address of the site, such as `localhost:8888`, and gives the same address to `WAGTAILADMIN_BASE_URL`: the links in the emails that you read in the log open your site.
 
 ### Once, before the update to Django 6.1.4
 

@@ -107,6 +107,9 @@ docker_up() {
         if "${COMPOSE[@]}" exec -T web python -c \
             'import socket; socket.create_connection(("127.0.0.1", 8888))' </dev/null 2>/dev/null; then
             address="$("${COMPOSE[@]}" port web 8888)"
+            # The links in the emails come from the database, which starts as example.com
+            "${COMPOSE[@]}" exec -T web python manage.py configure_sites \
+                --domain="localhost:${address##*:}" </dev/null >/dev/null
             echo "ClubCMS is running: http://localhost:${address##*:}/"
             return
         fi

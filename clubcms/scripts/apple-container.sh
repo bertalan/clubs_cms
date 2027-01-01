@@ -102,7 +102,7 @@ start_db() {
 }
 
 start_web() {
-    local database_url current port
+    local database_url current port address="http://localhost:$PORT"
     database_url="postgres://postgres:postgres@$DB_IP:5432/clubcms"
 
     current="$(state $WEB)"
@@ -110,7 +110,8 @@ start_web() {
     if [ "$current" = running ] &&
         [ "$(inspect $WEB '.configuration.image.reference')" = "$IMAGE" ] &&
         [ "$port" = "$PORT" ] &&
-        inspect $WEB '.configuration.initProcess.environment[]' | grep -qxF "DATABASE_URL=$database_url"; then
+        inspect $WEB '.configuration.initProcess.environment[]' | grep -qxF "DATABASE_URL=$database_url" &&
+        inspect $WEB '.configuration.initProcess.environment[]' | grep -qxF "WAGTAILADMIN_BASE_URL=$address"; then
         return
     fi
 
@@ -133,6 +134,7 @@ start_web() {
         -e DJANGO_SETTINGS_MODULE=clubcms.settings.dev \
         -e DATABASE_URL="$database_url" \
         -e SECRET_KEY=django-insecure-dev-only-key-do-not-use-in-production \
+        -e WAGTAILADMIN_BASE_URL="$address" \
         "$IMAGE" python manage.py runserver 0.0.0.0:8888 >/dev/null
 }
 
@@ -171,6 +173,8 @@ up() {
     ensure volume $MEDIA_VOLUME
     start_web
     wait_for_site
+    # The other links in the emails come from the database, which starts as example.com
+    container exec $WEB python manage.py configure_sites --domain="localhost:$PORT" >/dev/null
 
     echo "ClubCMS is running: http://localhost:$PORT/"
     if [ -n "$NEW_DATABASE" ]; then

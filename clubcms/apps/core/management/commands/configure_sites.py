@@ -7,6 +7,7 @@ Run after every deploy or first setup.
 Usage:
     python manage.py configure_sites
     python manage.py configure_sites --domain=clubs.betabi.it
+    python manage.py configure_sites --domain=localhost:8888
 """
 
 from django.conf import settings
@@ -23,7 +24,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--domain",
             type=str,
-            help="Domain to set (default: first entry in ALLOWED_HOSTS)",
+            help="Domain to set (default: first entry in ALLOWED_HOSTS), with a port if it is not 443",
         )
 
     def handle(self, *args, **options):
@@ -53,8 +54,8 @@ class Command(BaseCommand):
         if not ws:
             ws = WagtailSite.objects.first()
         if ws:
-            ws.hostname = domain
-            ws.port = 443
+            ws.hostname, _, port = domain.partition(":")
+            ws.port = int(port or 443)
             ws.save()
             self.stdout.write(f"  Wagtail Site: hostname={ws.hostname} port={ws.port}")
         else:
