@@ -16,10 +16,36 @@ from django.utils import timezone
 from django.utils.module_loading import import_string
 from django_q.models import OrmQ
 
-from apps.events.models import EventRegistration
+from apps.events import ledger
+from apps.events.models import EventRegistration, LatePayment, MoneyMovement
 from apps.events.tasks import expire_pending_bank_transfers
 
 User = get_user_model()
+
+
+@pytest.fixture(autouse=True)
+def the_book_is_right(request):
+    """
+    After each test the money that the providers reported is in the book, and only once.
+
+    A test that puts a payment in the database by hand says so with the mark "by_hand".
+    """
+    node = request.node
+    if not node.get_closest_marker("django_db") or node.get_closest_marker("by_hand"):
+        yield
+        return
+    request.getfixturevalue("db")
+    yield
+    reported = {}
+    for late in LatePayment.objects.exclude(reason="unverified").exclude(amount=None):
+        left = 0 if late.decision == "refunded" else late.amount
+        reported[late.provider, late.session_id] = left
+    for paid in EventRegistration.objects.filter(payment_status="paid", paid_amount__gt=0):
+        reported[paid.payment_provider, paid.payment_session_id] = paid.paid_amount
+    for (provider, session_id), left in reported.items():
+        if provider in ledger.ONLINE and session_id:
+            rows = MoneyMovement.objects.filter(provider=provider, session_id=session_id)
+            assert (rows.filter(kind="received").count(), ledger.held(rows)) == (1, left)
 
 
 @pytest.fixture

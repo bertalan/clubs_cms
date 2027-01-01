@@ -160,6 +160,15 @@ SHOWN = (
         ),
         left_out="registration session_id site",
     ),
+    Kind(
+        "events.MoneyMovement",
+        link="registration__user",
+        fields=(
+            "kind amount moved_at day_is_known event_title event_day provider payment_id "
+            "transfer_reference site_name person written_at"
+        ),
+        left_out="registration session_id site",
+    ),
     Kind("events.EventFavorite", link="user", fields="event added_at"),
     Kind(
         "federation.ExternalEventInterest",

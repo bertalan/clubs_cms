@@ -17,8 +17,8 @@
 </div>
 {% endif %}
 
-<p>{% trans "One file with all the payments of a period, for the accountant of the club. It has the payments that arrived in these days and the ones that the club gave back in these days, also of registrations that are cancelled. If a person's data is deleted, the payment is there without the name." %}</p>
-<p>{% trans "A payment without a day is older than the day that the site writes down: it is there by the day of the registration. A payment that PayPal has not confirmed is not there." %}</p>
+<p>{% trans "One file for the accountant of the club, with all the money that arrived in these days and all that the club gave back, which is below zero. If staff correct a payment, one row takes the wrong amount back and another one has the right one. So the amounts add up, also those of two files." %}</p>
+<p>{% trans "If a registration or the data of a person is deleted, the payment stays without the name. For older payments the site does not know the day: they are there by the day of the registration, with a note. A payment that PayPal has not confirmed is not there." %}</p>
 <p>{% trans "Columns" %}: {{ columns|join:", " }}.</p>
 <div class="help-block help-warning">
     {% icon name="warning" %}

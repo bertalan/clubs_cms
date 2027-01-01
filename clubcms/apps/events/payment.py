@@ -29,6 +29,7 @@ from django.utils.translation import override
 from django_q.tasks import async_task, schedule
 from wagtail.models import Site
 
+from apps.events import ledger
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.signals import send_guest_email
 from apps.events.utils import events_area_url, site_of
@@ -77,11 +78,22 @@ def record_payment(
             LatePayment.objects.filter(
                 provider=provider, session_id=session_id, payment_id=""
             ).update(**details)
+        is_over = registration and registration.payment_status in ledger.PAID
+        if is_over and payment_id and registration.payment_id == payment_id:
+            return
+        # Whatever becomes of it, the club has the money from now on.
+        ledger.provider_received(
+            provider,
+            session_id,
+            payment_id,
+            amount,
+            registration=registration,
+            event_title=event_title[:255],
+            site=site,
+        )
         if registration is None:
             reason = "unknown"
-        elif registration.payment_status in ("paid", "refunded"):
-            if payment_id and registration.payment_id == payment_id:
-                return
+        elif is_over:
             # Who writes down the money of an order writes the amount too: a provider, or
             # staff who saw it there. What they mark as paid by hand is other money.
             same_payment = (
@@ -179,10 +191,13 @@ def decide(pk, decision):
         )
         if not waiting.update(decision=decision, decided_at=timezone.now()):
             return False
+        if decision == "refunded":
+            ledger.given_back(payment)
         if registration is None:
             return True
         if payment.reason == "too_little":
-            # Nothing to do if it was paid with another payment.
+            # Nothing to do if it was paid with another payment. The book has this one since
+            # it arrived.
             to_pay = registration.payment_status in ("pending", "expired")
             if to_pay and decision == "kept":
                 _mark_as_paid(
@@ -249,12 +264,14 @@ def payment_details(registration):
     """
     if not registration.has_money:
         return []
+    # Who paid by card can have asked for a transfer before.
+    by_transfer = registration.payment_provider == "bank_transfer"
     amount = number_format(registration.received_amount, decimal_pos=2)
     details = [
         (_("Amount paid"), f"{amount} €"),
         (_("Paid on"), registration.paid_on and date_format(registration.paid_on)),
         (_("Way of paying"), WAYS_TO_PAY.get(registration.payment_provider)),
-        (_("Payment reference"), registration.payment_reference),
+        (_("Payment reference"), by_transfer and registration.payment_reference),
         (_("Club"), club_name(site=site_of(registration.event))),
     ]
     return [(str(name), str(value)) for name, value in details if value]
@@ -682,6 +699,9 @@ def record_stripe_payment(session, sites):
     ``sites`` are those whose account says so: the ones whose secret signed the message, or
     the one whose key asked. An account pays only the registrations of its own sites, or who
     manages a site could mark as paid those of another one.
+
+    Returns False if the payment is of another site and nobody has written it down: then
+    Stripe has to say it again.
     """
     # StripeObject has no .get() since stripe 15
     metadata = getattr(session, "metadata", None)
@@ -693,9 +713,18 @@ def record_stripe_payment(session, sites):
     sites = {str(site.pk): site for site in sites}
     opened_by = str(getattr(metadata, "site_id", ""))
     if opened_by and opened_by not in sites:
-        # Sites with the same account: each has its own webhook, and hears this from there.
-        logger.info("Stripe: session %s is of another site", session.id)
-        return
+        # Sites with the same account: each has its own webhook, and hears this from there. If
+        # it does not, for example with an old secret, the payment must not get lost.
+        if opened_by.isdigit() and Site.objects.filter(pk=opened_by).exists():
+            is_written = ledger.has_session("stripe", session.id)
+            logger.info(
+                "Stripe: session %s is of site %s. Written down: %s",
+                session.id,
+                opened_by,
+                is_written,
+            )
+            return is_written
+        return True  # Of a site that is gone, or of another program.
 
     same_session = Q(payment_session_id=session.id)
     registration = None
@@ -712,7 +741,7 @@ def record_stripe_payment(session, sites):
         registration = None  # The money is there, so staff decide.
     if registration is None and not is_ours:
         logger.warning("Stripe: no registration found for session %s", session.id)
-        return
+        return True
 
     cents = getattr(session, "amount_total", None)
     record_payment(
@@ -724,6 +753,7 @@ def record_stripe_payment(session, sites):
         event_title=str(getattr(metadata, "event", "")),
         site=sites.get(opened_by) or next(iter(sites.values()), None),
     )
+    return True
 
 
 def check_stripe_session(registration):

@@ -4,7 +4,8 @@ What stays of the registrations when an event is over.
 The notes go in the first night: they are for the organisers, and can say something about
 health. ``PEOPLE_MONTHS`` after the event go the guests without an account, and what a member
 wrote about who came along: names of the extra people, name and contacts of the passenger. The
-accounts of the club need the payments, so those rows stay, without the person.
+accounts of the club need the payments, so those rows stay, without the person. So do the rows
+in the book of the money, see ledger.py.
 
 The registrations of somebody with an account go with the account: see
 apps/members/retention.py, which uses ``forget_people`` too.
@@ -18,6 +19,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.core.retention import add_months, forget_titles
+from apps.events import ledger
 from apps.events.models import EventRegistration
 
 logger = logging.getLogger(__name__)
@@ -90,5 +92,6 @@ def forget_people(registrations):
         pk__in=list(registrations.values_list("pk", flat=True))
     )
     forget_titles(rows)
+    ledger.forget(rows)
     rows.exclude(FOR_THE_ACCOUNTS).delete()
     rows.update(user=None, passenger_member=None, **dict.fromkeys(PERSON_FIELDS, ""))

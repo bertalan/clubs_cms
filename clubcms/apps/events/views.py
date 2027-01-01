@@ -198,7 +198,8 @@ class StripeWebhookView(View):
         ):
             from apps.events.payment import record_stripe_payment
 
-            record_stripe_payment(session, sites)
+            if not record_stripe_payment(session, sites):
+                return HttpResponse(status=503)  # Stripe tries again for some days.
 
         return HttpResponse(status=200)
 

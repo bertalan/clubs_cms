@@ -22,7 +22,7 @@ from django_q.models import OrmQ
 from wagtail.models import Page, Site
 
 from apps.events.guests import guest_url, offer_transfer
-from apps.events.models import EventRegistration, LatePayment
+from apps.events.models import EventRegistration, LatePayment, MoneyMovement
 from apps.events.payment import ask_paypal_again, close_stripe_checkout, payment_details
 from apps.events.transfers import give_missing_deadlines
 from apps.events.utils import events_area_url
@@ -185,12 +185,40 @@ def test_two_sites_with_one_account_write_down_a_payment_once(client, main, seco
     registration = to_pay(second)
     site_id = str(second.site_id)
 
-    assert says_paid(client, registration, "whsec_test_xxx", site_id=site_id) == 200
+    # Stripe tries again later: by then the second site has written it down.
+    assert says_paid(client, registration, "whsec_test_xxx", site_id=site_id) == 503
     assert stored(registration).payment_status == "pending"
 
     assert says_paid(client, registration, "whsec_second", site_id=site_id) == 200
     assert stored(registration).payment_status == "paid"
+    assert says_paid(client, registration, "whsec_test_xxx", site_id=site_id) == 200
     assert not LatePayment.objects.exists()
+    assert MoneyMovement.objects.count() == 1
+
+
+def test_a_site_that_does_not_hear_from_stripe_loses_no_payment(client, main, second):
+    """The account is shared, and the secret of the second site is an old one."""
+    second.stripe_test_webhook_secret = "whsec_old"
+    second.save()
+    registration = to_pay(second)
+    site_id = str(second.site_id)
+
+    assert says_paid(client, registration, "whsec_test_xxx", site_id=site_id) == 503
+    assert stored(registration).payment_status == "pending"
+
+    second.stripe_test_webhook_secret = main.stripe_test_webhook_secret
+    second.save()
+    assert says_paid(client, registration, "whsec_test_xxx", site_id=site_id) == 200
+    assert stored(registration).payment_status == "paid"
+
+
+@pytest.mark.parametrize("site_id", ["999999", "somewhere"])
+def test_stripe_does_not_repeat_what_is_of_no_site_here(client, main, second, site_id):
+    """Another program can share the account, or the site is gone."""
+    registration = to_pay(second)
+
+    assert says_paid(client, registration, "whsec_test_xxx", site_id=site_id) == 200
+    assert stored(registration).payment_status == "pending"
 
 
 def test_two_sites_with_one_webhook(client, main, second):

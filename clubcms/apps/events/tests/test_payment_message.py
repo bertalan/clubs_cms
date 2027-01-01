@@ -212,17 +212,21 @@ def test_the_plain_text_of_a_guest_has_no_html_codes(event, mailoutbox):
 
 
 @WAYS
-def test_the_reference_is_there_if_the_payment_has_one(paid, event, pay, mailoutbox):
+def test_the_reference_is_there_if_the_transfer_has_one(paid, event, pay, mailoutbox):
+    """Who pays by card can have asked for a transfer before: the reference is not of the card."""
     member = unpaid(event, payment_reference=REFERENCE)
     visitor = guest(event, payment_reference=REFERENCE)
 
     paid(pay, member)
     paid(pay, visitor)
 
-    assert f"\nPayment reference: {REFERENCE}\n" in notices(member).get().body
+    by_transfer = pay in (transfer_received, in_the_form)
+    line = f"\nPayment reference: {REFERENCE}\n"
+    assert (line in notices(member).get().body) == by_transfer
     [mail] = mailoutbox
     for text in texts_of(mail):
-        assert f"Payment reference {REFERENCE}" in text
+        assert (f"Payment reference {REFERENCE}" in text) == by_transfer
+        assert (REFERENCE in text) == by_transfer
 
 
 @WAYS
