@@ -48,7 +48,7 @@ class TranslatedCategory(TranslatableMixin, models.Model):
 
     def clean(self):
         super().clean()
-        # The form of the panel has no locale, so Django does not check the two together.
-        same = type(self).objects.filter(slug=self.slug, locale_id=self.locale_id)
-        if same.exclude(pk=self.pk).exists():
+        # In any language: the address of a filter names one category.
+        same = type(self).objects.filter(slug=self.slug)
+        if same.exclude(translation_key=self.translation_key).exists():
             raise ValidationError({"slug": self.unique_error_message(type(self), ("slug",))})

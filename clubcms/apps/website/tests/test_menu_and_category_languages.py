@@ -398,17 +398,19 @@ def test_the_translation_of_an_article_keeps_its_category(home):
 
 
 @pytest.mark.parametrize("model", [NewsCategory, EventCategory, PartnerCategory])
-def test_the_panel_refuses_a_slug_used_in_the_same_language(admin, model, italian):
-    model.objects.create(name="Rides", slug="rides")
+def test_the_panel_refuses_the_slug_of_another_category(admin, model, italian):
+    """In any language: the address of a filter names one category."""
+    category = model.objects.create(name="Rides", slug="rides")
     address = reverse(model.snippet_viewset.get_url_name("add"))
     data = {"name": "Others", "slug": "rides", "color": "#000000", "order": "0", "description": ""}
 
-    response = admin.post(address, data)
+    for language in ("", "?locale=en", "?locale=it"):
+        response = admin.post(f"{address}{language}", data)
+        assert response.status_code == 200
+        assert "slug" in response.context["form"].errors
 
-    assert response.status_code == 200
-    assert "slug" in response.context["form"].errors
-    assert admin.post(f"{address}?locale=it", data).status_code == 302
-    assert set(model.objects.values_list("locale__language_code", flat=True)) == {"en", "it"}
+    assert model.objects.get() == category
+    translated(category, italian, "Giri").full_clean()
 
 
 def test_the_list_in_the_panel_opens_in_the_language_of_the_home_page(admin, home, italian):
@@ -480,6 +482,39 @@ def test_backwards_the_pages_keep_their_category(rides, italian):
     assert page.category == category
     slugs = list(type(category).objects.values_list("slug", flat=True))
     assert sorted(slugs) == ["meetings", "rides"]
+
+
+def test_backwards_two_categories_with_one_slug_get_two(rides, italian):
+    """The panel refuses them, but code can make them, and a slug is then unique again."""
+    index, category = rides
+    model = type(category)
+    other = model.objects.create(name="Altro", slug="rides", locale=italian)
+    model.objects.create(name="Taken", slug="rides-2")
+    page = index.get_translation(italian).get_children().get(title="To the lake").specific
+    type(page).objects.filter(pk=page.pk).update(category=other)
+
+    import_module(MIGRATION).keep_the_originals(apps, Editor)
+
+    page.refresh_from_db()
+    assert page.category == other
+    slugs = dict(model.objects.values_list("name", "slug"))
+    assert slugs == {
+        "Rides": "rides", "Meetings": "meetings", "Taken": "rides-2", "Altro": "rides-3",
+    }  # fmt: skip
+
+
+def test_backwards_a_draft_keeps_its_category(rides, italian):
+    """The panel opens the last revision of a page, not its row."""
+    index, category = rides
+    copy = translated(category, italian, "Giri")
+    page = index.get_translation(italian).get_children().get(title="To the lake").specific
+    page.category = copy
+    page.save_revision()
+
+    import_module(MIGRATION).keep_the_originals(apps, Editor)
+
+    page.refresh_from_db()
+    assert page.get_latest_revision_as_object().category == category
 
 
 def test_what_a_site_has_is_in_the_language_of_its_home_page(home, italian):
