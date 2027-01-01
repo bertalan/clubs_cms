@@ -324,7 +324,8 @@ class MutualAidPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, P
         from apps.website.services_contact import within_limit
 
         if not self._is_active_member(request.user):
-            raise AccessDenied(_("Active membership is required."))
+            refusal = why_no_helpers(request.user)
+            raise AccessDenied(refusal.text, refusal=refusal)
 
         helper = get_object_or_404(helpers_today(), pk=pk)
 

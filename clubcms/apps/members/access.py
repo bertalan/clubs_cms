@@ -47,29 +47,28 @@ def _problem(user):
     }[user.membership_problem]
 
 
-def why_no_contributions(user, **admin):
-    """The ``Refusal``, or None for who can send. ``admin`` has its fields about the admin."""
+def members_only(user, rule, **admin):
+    """
+    The ``Refusal`` of anything that every active membership includes, or None for who has one.
+
+    ``rule`` says what it is. ``admin`` has the fields of the ``Refusal`` about the admin.
+    """
     if problem := _problem(user):
         sentence, ways_out = problem
-        rule = _("Only members with an active membership can send contributions.")
         return Refusal(f"{rule} {sentence}", ways_out, **admin)
     return None
 
 
-def members_only(user, rule):
-    """The same for anything that every active membership includes. ``rule`` is its sentence."""
-    if problem := _problem(user):
-        sentence, ways_out = problem
-        return Refusal(f"{rule} {sentence}", ways_out)
-    return None
+def why_no_contributions(user, **admin):
+    rule = _("Only members with an active membership can send contributions.")
+    return members_only(user, rule, **admin)
 
 
 def why_no_photos(user, **admin):
-    """The same for the photos of the gallery, which not every membership includes."""
-    if problem := _problem(user):
-        sentence, ways_out = problem
-        rule = _("Only members with an active membership can send photos.")
-        return Refusal(f"{rule} {sentence}", ways_out, **admin)
+    """The photos of the gallery, which not every membership includes."""
+    rule = _("Only members with an active membership can send photos.")
+    if refusal := members_only(user, rule, **admin):
+        return refusal
     if not user.can_upload:
         text = _("Your membership does not include gallery upload privileges.")
         return Refusal(text, ("plans",), **admin)
@@ -77,12 +76,9 @@ def why_no_photos(user, **admin):
 
 
 def why_no_helpers(user):
-    """The same for the map of who can help on the road."""
-    if problem := _problem(user):
-        sentence, ways_out = problem
-        rule = _("Only members with an active membership can see who can help near you.")
-        return Refusal(f"{rule} {sentence}", ways_out)
-    return None
+    """The map of who can help on the road, and a request to one of them."""
+    rule = _("Only members with an active membership can see who can help near you.")
+    return members_only(user, rule)
 
 
 def senders_only(view):
