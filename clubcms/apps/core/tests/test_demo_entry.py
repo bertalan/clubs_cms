@@ -47,7 +47,7 @@ def test_the_button_logs_in_a_demo_member(client, marco):
 
     response = enter(client)
 
-    assert response.status_code == 302 and response.url == "/"
+    assert response.status_code == 302 and response.url == "/en/"
     assert who(client) == str(marco.pk)
 
 
@@ -57,7 +57,7 @@ def test_it_goes_back_to_the_page_that_asked(client, marco):
 
     assert enter(client, next="/en/members/").url == "/en/members/"
     client.logout()
-    assert enter(client, next="https://evil.example/").url == "/"
+    assert enter(client, next="https://evil.example/").url == "/en/"
 
 
 def test_it_needs_a_token_and_a_post(marco):

@@ -47,7 +47,7 @@ def trail_of(response):
 
 def expected(area, title):
     return [
-        ("Home", "/", "1", None),
+        ("Home", "/en/", "1", None),
         ("Members", area.url, "2", None),
         (title, None, "3", "page"),
     ]

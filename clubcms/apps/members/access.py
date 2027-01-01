@@ -1,5 +1,5 @@
 """
-Why someone cannot send contributions or photos.
+Why someone cannot send contributions or photos, or see who can help on the road.
 
 The pages that show the reason and the routes that refuse ask here, so they always agree.
 """
@@ -65,6 +65,15 @@ def why_no_photos(user, **admin):
     if not user.can_upload:
         text = _("Your membership does not include gallery upload privileges.")
         return Refusal(text, ("plans",), **admin)
+    return None
+
+
+def why_no_helpers(user):
+    """The same for the map of who can help on the road."""
+    if problem := _problem(user):
+        sentence, ways_out = problem
+        rule = _("Only members with an active membership can see who can help near you.")
+        return Refusal(f"{rule} {sentence}", ways_out)
     return None
 
 

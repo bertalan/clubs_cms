@@ -17,7 +17,8 @@ open to everybody.
 
 A user is who has an account and no valid membership. Everybody can open an account, so a
 user sees what a visitor sees: the list and the page of a helper lead to the open form, and
-the contact form and the JSON of the map answer 403.
+the contact form and the JSON of the map answer 403. Above the form the user reads why the map
+is not there and what to do, such as renewing: `why_no_helpers()` in `apps/members/access.py`.
 
 The list shows the helper's visible name, city, radius and, if the helper allows it, notes.
 

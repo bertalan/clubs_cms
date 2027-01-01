@@ -162,6 +162,10 @@ wrapped in `_()`. Italian is the only language with translated segments today, f
 `/it/eventi/calendario.ics`. If you change one of these translations, the links in emails
 already sent stop working.
 
+The address `/` follows the browser of the visitor, or the language picked in the menu. The
+logo, the breadcrumb, the login and the logout do not use it: they open the home page in the
+language of the page.
+
 ### The language menu
 
 The menu opens the same place in the other language: also a sub-route such as `register/`,

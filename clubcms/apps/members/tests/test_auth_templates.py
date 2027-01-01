@@ -184,4 +184,4 @@ class TestLoginRedirectURL:
     def test_login_redirect_url_is_home(self):
         """LOGIN_REDIRECT_URL points to the home page."""
         from django.conf import settings
-        assert str(settings.LOGIN_REDIRECT_URL) == "/"
+        assert str(settings.LOGIN_REDIRECT_URL) == "/en/"

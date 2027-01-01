@@ -15,7 +15,7 @@
             {% pageurl page as helpers_url %}
             {% if not request.user.is_authenticated %}
             <p class="page-contact__intro">{% trans "Are you a member?" %} <a href="{% url 'account_login' %}?next={{ helpers_url|urlencode }}">{% trans "Log in to see who can help near you" %}</a></p>
-            {% elif is_active_member %}
+            {% elif not refusal %}
             <p class="page-contact__intro"><a href="{{ helpers_url }}">{% trans "See who can help near you" %}</a></p>
             {% endif %}
         </header>
@@ -30,6 +30,8 @@
                 </a>
             </div>
         </div>
+
+        {% if refusal %}{% include "includes/refusal.html" %}{% endif %}
 
         <section class="page-contact__form-section" aria-labelledby="ask-heading">
             <h2 class="page-contact__form-title" id="ask-heading">{% trans "Ask our members" %}</h2>

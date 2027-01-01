@@ -466,7 +466,8 @@ def test_an_account_without_a_membership_finds_the_form(client, aid_page, url):
 
     assert page.redirect_chain == [(url, 302)]
     # A link to the list would only lead back here.
-    assert "near you" not in html_of(page)
+    assert "See who can help near you" not in html_of(page)
+    assert "Log in to see" not in html_of(page)
 
 
 @pytest.mark.parametrize("path", ["helper/{pk}/", "helper/{pk}/contact/", "api/helpers/"])

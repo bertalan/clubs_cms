@@ -4,7 +4,7 @@
 <nav class="site-nav" aria-label="{% trans 'Main navigation' %}">
     <div class="container">
         {# Logo / Brand #}
-        <a href="/" class="site-nav__logo" aria-label="{{ settings.website.SiteSettings.site_name }} - {% trans 'Home' %}">
+        <a href="/{{ LANGUAGE_CODE }}/" class="site-nav__logo" aria-label="{{ settings.website.SiteSettings.site_name }} - {% trans 'Home' %}">
             {% if navbar.logo %}
                 {% image navbar.logo max-200x60 as logo_img %}
                 <img src="{{ logo_img.url }}" alt="{{ settings.website.SiteSettings.site_name }}" width="{{ logo_img.width }}" height="{{ logo_img.height }}">

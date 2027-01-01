@@ -460,8 +460,8 @@ WEBPUSH_SETTINGS = {
 # --------------------------------------------------------------------------
 
 LOGIN_URL = reverse_lazy("account_login")
-LOGIN_REDIRECT_URL = "/"
-LOGOUT_REDIRECT_URL = "/"
+# The home page in the language of the page: "/" would follow the browser.
+LOGIN_REDIRECT_URL = LOGOUT_REDIRECT_URL = reverse_lazy("wagtail_serve", args=[""])
 
 # --------------------------------------------------------------------------
 # Security headers (via SecurityMiddleware)
