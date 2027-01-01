@@ -20,6 +20,7 @@ from django.utils import timezone
 from django.utils.html import escape, strip_tags
 from django.utils.translation import gettext as _, override
 
+from apps.core.email_links import complete_address
 from apps.website.functions import NEWSLETTER, is_on
 
 logger = logging.getLogger(__name__)
@@ -108,8 +109,7 @@ def _news_text(page):
 
 
 def _news_url(page):
-    base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
-    return f"{base_url}{page.url}" if page.url else ""
+    return complete_address(page.url or "")
 
 
 def _send_news_by_newsletter(page):

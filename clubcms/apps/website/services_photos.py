@@ -36,6 +36,11 @@ def delete_expired_positions():
     logger.info("Deleted %s photo positions that were not confirmed", count)
 
 
+def gallery_online():
+    """The page with "My uploads", the only place where an author can answer, or None."""
+    return GalleryPage.objects.live().first()
+
+
 def authors_to_ask(author_ids=()):
     """
     Active authors with a position to confirm who have not received the notice.
@@ -68,6 +73,7 @@ def ask_author(author):
     """
     Send one notice, whatever the number of photos, without any position.
 
+    Only while ``gallery_online()`` gives a page, because the notice asks a question.
     In the language of the author's emails, not of the command that calls it.
     Return the status of the email, or None if the author turned emails off.
 
@@ -80,10 +86,8 @@ def ask_author(author):
     deadline = PhotoUpload.objects.filter(
         uploaded_by=author, position_confirm_by__gte=timezone.localdate()
     ).aggregate(first=Min("position_confirm_by"))["first"]
-    gallery = GalleryPage.objects.live().first()
     with override(get_email_language(author)):
-        if gallery:
-            gallery = gallery.localized
+        gallery = gallery_online().localized
         notices = create_notification(
             notification_type=NOTICE,
             title=_("Do you want to keep the place of your photos?"),
@@ -94,11 +98,7 @@ def ask_author(author):
                 "it or to delete it. If you do not answer by %(date)s, it is deleted."
             )
             % {"date": date_format(deadline)},
-            url=(
-                gallery.full_url + gallery.reverse_subpage("my_uploads")
-                if gallery
-                else ""
-            ),
+            url=gallery.full_url + gallery.reverse_subpage("my_uploads"),
             recipients=[author],
             channels=channels,
             scheduled_for=timezone.now(),  # not in a digest: there is a deadline

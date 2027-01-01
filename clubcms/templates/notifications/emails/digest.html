@@ -1,5 +1,5 @@
 {% extends "notifications/emails/base.html" %}
-{% load i18n website_tags %}
+{% load i18n email_tags website_tags %}
 
 {% block email_title %}{% trans "Notification digest" %} | {{ site_name }}{% endblock %}
 
@@ -26,7 +26,7 @@
         {% if notification.url %}{{ notification.body|truncatewords:40 }}{% else %}{{ notification.body|linebreaksbr }}{% endif %}
     </p>
     {% if notification.url %}
-    <a href="{% if notification.url|slice:":4" != "http" %}{{ base_url }}{% endif %}{{ notification.url|localize_internal_url }}"
+    <a href="{{ notification.url|localize_internal_url|complete_address }}"
        style="font-size: 13px; color: {{ look.link }};">
         {% trans "View details" %} &rarr;
     </a>

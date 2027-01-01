@@ -24,6 +24,7 @@ from django.utils.html import strip_tags
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import override
 
+from apps.core.email_links import complete_address
 from apps.website.models.settings import club_name
 
 from .models import (
@@ -316,7 +317,6 @@ def build_email_html(notification):
         "notification": notification,
         "unsubscribe_url": _unsubscribe_url_of(notification),
         "site_name": club_name(),
-        "base_url": getattr(settings, "WAGTAILADMIN_BASE_URL", ""),
     }
     return render_to_string("notifications/emails/single.html", context)
 
@@ -334,9 +334,8 @@ def build_digest_html(user, notifications):
     # Resolve NotificationsPage URL (Wagtail page)
     from apps.notifications.models import NotificationsPage
 
-    base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "")
     page = NotificationsPage.objects.live().first()
-    history_path = page.localized.url if page else ""
+    history_url = page.localized.url if page else ""
 
     context = {
         "user": user,
@@ -344,8 +343,7 @@ def build_digest_html(user, notifications):
         # A digest has one link, for the news
         "unsubscribe_url": get_unsubscribe_url(user, "news_published"),
         "site_name": club_name(),
-        "base_url": base_url,
-        "history_url": base_url + history_path if history_path else "",
+        "history_url": complete_address(history_url or ""),
     }
     return render_to_string("notifications/emails/digest.html", context)
 

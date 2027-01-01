@@ -262,7 +262,7 @@ def test_signup_and_confirmation_still_work(client, member_login, mailoutbox):
         },
         **visitor,
     )
-    [link] = re.findall(r"http://testserver(/\S+)", mailoutbox[0].body)
+    [link] = re.findall(r"http://[^/\s]+(/\S+)", mailoutbox[0].body)
     client.post(link, **visitor)
 
     assert EmailAddress.objects.get(email="grace@example.com").verified

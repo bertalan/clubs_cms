@@ -17,7 +17,8 @@ data, before anybody approved them. This command
 
 The position of a waiting or approved photo is saved for its author only, who has
 90 days to confirm it, and one notice tells each author. The next run asks again
-the authors whose email failed or was skipped. The output never shows a position.
+the authors whose email failed or was skipped. Without a gallery page online, where the
+authors answer, nobody gets a notice. The output never shows a position.
 
 An image to delete that is used elsewhere is kept and reported. The check relies
 on the reference index of Wagtail: run rebuild_references_index first. The index
@@ -43,7 +44,7 @@ from wagtail.models import Revision
 from apps.core.images import clean_photo, clean_public_image, has_gps
 from apps.website.models import EventDetailPage, NewsPage
 from apps.website.models.uploads import PhotoUpload, other_uses
-from apps.website.services_photos import ask_author, authors_to_ask
+from apps.website.services_photos import ask_author, authors_to_ask, gallery_online
 
 
 class Command(BaseCommand):
@@ -102,6 +103,13 @@ class Command(BaseCommand):
         # Last, and from the database: a run that stops earlier tells nobody, and
         # the next one tells everybody.
         authors = list(authors_to_ask(self.to_ask))
+        if authors and not gallery_online():
+            self.stdout.write(
+                f"Authors who get no notice: {len(authors)}. There is no gallery page online, "
+                "where they would answer. The positions stay private and are deleted after "
+                "the 90 days. Run again with --apply if the page goes online before."
+            )
+            authors = []
         self.stdout.write(f"Authors to ask: {len(authors)}")
         if apply:
             self._ask(authors)

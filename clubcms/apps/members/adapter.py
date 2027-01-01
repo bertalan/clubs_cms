@@ -15,13 +15,13 @@ from allauth.mfa.adapter import get_adapter as get_mfa_adapter
 from allauth.mfa.models import Authenticator
 from allauth.mfa.utils import is_mfa_enabled
 from cryptography.fernet import InvalidToken
-from django.conf import settings
 from django.contrib.sites.models import Site
 from django.contrib.sites.shortcuts import get_current_site
 from django.urls import reverse
 from django.utils.translation import get_language, gettext_lazy, override
 from django.utils.translation import gettext as _
 
+from apps.core.email_links import complete_address
 from apps.core.encryption import decrypt, encrypt
 from apps.core.http import get_client_ip
 from apps.members import two_step
@@ -111,8 +111,18 @@ class AccountAdapter(DefaultAccountAdapter):
         path = reverse(
             "account_reset_password_from_key", kwargs={"uidb36": "UID", "key": "KEY"}
         )
-        base_url = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
-        return base_url + path.replace("UID-KEY", quote(key))
+        return complete_address(path.replace("UID-KEY", quote(key)))
+
+    def get_email_confirmation_url(self, request, emailconfirmation):
+        return complete_address(reverse("account_confirm_email", args=[emailconfirmation.key]))
+
+    def send_account_already_exists_mail(self, email):
+        """As in allauth, with the address of the site from the settings."""
+        context = {
+            "signup_url": complete_address(reverse("account_signup")),
+            "password_reset_url": complete_address(reverse("account_reset_password")),
+        }
+        self.send_mail("account/email/account_already_exists", email, context)
 
     def send_notification_mail(self, template_prefix, user, context=None, email=None):
         """

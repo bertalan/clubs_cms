@@ -600,7 +600,6 @@ class NewsletterPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, 
             if not is_subscriber:
                 raise Http404
 
-        base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
         # What a club sent stays in its language. The letters of the demo follow the page,
         # and so do their buttons, which open the article in the same language.
         article = None
@@ -612,8 +611,8 @@ class NewsletterPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, 
                 block.value.source = in_current_language(block.value.source)
             elif block.block_type == "button" and article:
                 block.value["text"] = _("Read the full article")
-                block.value["url"] = f"{base_url}{article.url}"
-        body_html = render_newsletter_body_html(newsletter, base_url=base_url)
+                block.value["url"] = article.url
+        body_html = render_newsletter_body_html(newsletter)
 
         ctx = {
             "newsletter": newsletter,

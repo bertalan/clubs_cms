@@ -119,6 +119,11 @@ who sees it. A position without an answer is deleted by a daily job, and is no l
 after the deadline even if the job does not run. Run the command without `--apply` first: it
 lists what it would do.
 
+"My uploads" is part of the gallery. While no gallery page is online the authors would have no
+place to answer, so the command sends no notice and says so. The positions stay private and the
+daily job deletes them after the same 90 days. If the page goes online before, run the command
+again: it asks the authors then, and the deadline does not move.
+
 ### Images of the staff
 
 An image that the staff add in the admin loses its metadata as well: in the images section, in

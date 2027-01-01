@@ -27,6 +27,7 @@ from apps.notifications.models import NotificationQueue
 from apps.website.management.commands import clean_photo_uploads
 from apps.website.models import GalleryPage, NewsIndexPage, NewsPage, PartnerPage
 from apps.website.models.uploads import PhotoUpload
+from apps.website.services_photos import delete_expired_positions
 
 pytestmark = pytest.mark.django_db
 
@@ -174,7 +175,7 @@ def test_position_of_a_published_photo_waits_for_its_author(clean):
     assert "Published photos with a position in the file: 1" in output
 
 
-def test_dry_run_counts_positions_without_printing_them(clean):
+def test_dry_run_counts_positions_without_printing_them(clean, gallery):
     upload = _older_upload(is_approved=True)
     content = Path(upload.image.file.path).read_bytes()
 
@@ -346,10 +347,58 @@ def test_image_of_the_staff_that_cannot_be_cleaned_is_reported(clean, settings):
 # ---------------------------------------------------------------------------
 
 
-def test_each_author_gets_one_notice(clean):
-    Page.objects.get(depth=2).add_child(
+@pytest.fixture
+def gallery():
+    """The page with "My uploads", where the authors answer."""
+    return Page.objects.get(depth=2).add_child(
         instance=GalleryPage(title="Gallery", slug="gallery")
     )
+
+
+@pytest.mark.parametrize("is_draft", [False, True])
+def test_without_a_gallery_online_nobody_is_asked(clean, request, is_draft):
+    """A notice without a link would ask a question that has no place for the answer."""
+    if is_draft:
+        request.getfixturevalue("gallery").unpublish()
+    upload = _older_upload(is_approved=True)
+
+    for output in (clean(), clean("--apply"), clean("--apply")):
+        assert "Authors to ask: 0" in output
+        assert "no gallery page online" in output
+
+    assert not mail.outbox
+    assert not NotificationQueue.objects.exists()
+    # The place is out of the public file, and only the author could see it.
+    assert not has_gps(io.BytesIO(Path(_file_of(upload.image)).read_bytes()))
+    assert _position(upload) == (LATITUDE, LONGITUDE, _in_90_days())
+    assert not upload.position_for(ClubUserFactory(is_staff=True, is_superuser=True))
+
+
+def test_a_place_that_nobody_was_asked_about_is_deleted_too(clean):
+    upload = _older_upload(is_approved=True)
+    clean("--apply")
+    PhotoUpload.objects.update(position_confirm_by=timezone.localdate() - timedelta(days=1))
+
+    delete_expired_positions()
+
+    assert _position(upload) == (None, None, None)
+    assert "Nothing to clean." in clean()
+
+
+def test_the_authors_are_asked_when_the_gallery_is_there(clean, request):
+    upload = _older_upload(is_approved=True)
+    clean("--apply")
+    request.getfixturevalue("gallery")
+
+    output = clean("--apply")
+
+    assert "Authors to ask: 1" in output and "1 sent" in output
+    (message,) = mail.outbox
+    assert message.to == [upload.uploaded_by.email]
+    assert "/gallery/my-uploads/" in message.alternatives[0].content
+
+
+def test_each_author_gets_one_notice(clean, gallery):
     author, other = ClubUserFactory(), ClubUserFactory(email_notifications=False)
     for user in (author, author, other):
         _older_upload(is_approved=True, uploaded_by=user)
@@ -415,7 +464,7 @@ def _no_address(author, monkeypatch):
     "problem, result",
     [(_email_fails, "failed"), (_five_emails_today, "skipped"), (_no_address, "skipped")],
 )
-def test_an_author_without_the_email_is_asked_again(clean, monkeypatch, problem, result):
+def test_an_author_without_the_email_is_asked_again(clean, gallery, monkeypatch, problem, result):
     author, told = ClubUserFactory(), ClubUserFactory()
     _older_upload(is_approved=True, uploaded_by=told)
     clean("--apply")
@@ -452,7 +501,7 @@ def test_an_email_that_still_waits_is_not_written_twice(clean):
     assert not mail.outbox
 
 
-def test_a_run_stopped_during_an_email_asks_that_author_again(clean, monkeypatch):
+def test_a_run_stopped_during_an_email_asks_that_author_again(clean, gallery, monkeypatch):
     upload = _older_upload(is_approved=True)
 
     def stop(*args, **kwargs):
@@ -468,7 +517,7 @@ def test_a_run_stopped_during_an_email_asks_that_author_again(clean, monkeypatch
     assert message.to == [upload.uploaded_by.email]
 
 
-def test_an_author_who_turned_emails_off_is_told_on_the_site(clean):
+def test_an_author_who_turned_emails_off_is_told_on_the_site(clean, gallery):
     author = ClubUserFactory(email_notifications=False)
     _older_upload(is_approved=True, uploaded_by=author)
 
@@ -538,7 +587,7 @@ def test_cover_of_a_waiting_contribution_becomes_private(clean):
     assert page.get_latest_revision_as_object().cover_image == page.cover_image
 
 
-def test_position_of_a_waiting_cover_is_kept_for_its_author_too(clean):
+def test_position_of_a_waiting_cover_is_kept_for_its_author_too(clean, gallery):
     page = _older_draft()
 
     assert "Authors to ask: 1" in clean()
@@ -550,7 +599,7 @@ def test_position_of_a_waiting_cover_is_kept_for_its_author_too(clean):
 
 
 @pytest.mark.parametrize("live", [True, False], ids=["published", "unpublished"])
-def test_cover_of_a_published_contribution_loses_its_position(clean, live):
+def test_cover_of_a_published_contribution_loses_its_position(clean, gallery, live):
     page = _older_draft(live=live, first_published_at=timezone.now())
     image = page.cover_image
     public_paths = [
