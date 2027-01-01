@@ -50,7 +50,7 @@
     {% if body_preview %}
     <details open style="margin-bottom: 1.5rem;">
         <summary style="cursor: pointer; font-weight: 600; margin-bottom: 0.5rem;">{% trans "Content preview" %}</summary>
-        <div style="background: #ffffff; border: 1px solid var(--w-color-border-furniture); border-radius: 8px; padding: 1.5rem; max-width: 600px;">
+        <div style="background: {{ look.paper }}; border: 1px solid var(--w-color-border-furniture); border-radius: 8px; padding: 1.5rem; max-width: 600px;">
             {{ body_preview }}
         </div>
     </details>

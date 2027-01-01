@@ -19,6 +19,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.translation import gettext, override
 
+from apps.core.theming.email import look_of_site
 from apps.notifications.services import get_email_language
 from apps.website.functions import NEWSLETTER, is_on
 from apps.website.models.newsletter import (
@@ -210,11 +211,13 @@ def _prepare_email(newsletter):
     )
 
     base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
+    look = look_of_site()
     return {
         "text_body": render_newsletter_body_text(newsletter),
         "context": {
             "subject": newsletter.subject,
-            "body_html": render_newsletter_body_html(newsletter, base_url=base_url),
+            "look": look,
+            "body_html": render_newsletter_body_html(newsletter, base_url=base_url, look=look),
             "site_name": club_name(),
             "base_url": base_url,
         },
