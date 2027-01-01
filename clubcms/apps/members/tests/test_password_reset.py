@@ -3,14 +3,18 @@
 import re
 
 import pytest
+from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
 from bs4 import BeautifulSoup
 from django.contrib.auth import get_user_model
 from django.core.mail import EmailMessage
 from django.urls import reverse
+from django.utils.translation import get_language, override
 from django_q.models import OrmQ
+from wagtail.users.models import UserProfile
 
 from apps.factories import ClubUserFactory
+from apps.members import password_reset
 
 pytestmark = pytest.mark.django_db
 
@@ -93,6 +97,39 @@ def test_the_email_is_in_the_language_of_the_page(client, run_jobs, mailoutbox):
     run_jobs()
 
     assert "https://club.example.org/de/" in mailoutbox[0].body
+
+
+@pytest.mark.parametrize(
+    "chosen, in_the_admin, expected", [("fr", "it", "fr"), ("", "it", "it"), ("", "", "de")]
+)
+@pytest.mark.parametrize("kind", ["link of a member", "link of the staff", "new address"])
+def test_a_choice_of_the_account_comes_before_the_language_of_the_page(
+    account, monkeypatch, kind, chosen, in_the_admin, expected
+):
+    get_user_model().objects.update(email_language=chosen)
+    UserProfile.objects.create(user=account, preferred_language=in_the_admin)
+    languages = []
+    bodies = []
+
+    def send(self):
+        languages.append(get_language())
+        bodies.append(self.body)
+
+    monkeypatch.setattr(EmailMessage, "send", send)
+
+    if kind == "link of a member":
+        password_reset.send_to_member(ADDRESS, "de")
+        assert f"https://club.example.org/{expected}/" in bodies[0]
+    elif kind == "link of the staff":
+        password_reset.send_to_staff(ADDRESS, "de")
+    else:
+        account.refresh_from_db()
+        with override("de"):
+            get_adapter().send_mail(
+                "account/email/email_confirmation", ADDRESS, {"user": account}
+            )
+
+    assert languages == [expected]
 
 
 def test_an_error_of_the_mail_server_leaves_no_address_in_the_log(

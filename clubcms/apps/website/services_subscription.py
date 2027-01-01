@@ -23,6 +23,7 @@ from django.utils.translation import gettext as _
 from django_q.tasks import async_task
 
 from apps.core.http import get_client_ip
+from apps.notifications.services import language_of_address
 from apps.website.functions import NEWSLETTER, is_on
 from apps.website.models.jobs import LastRun
 from apps.website.models.newsletter import KEEP_DAYS, NewsletterSubscription
@@ -122,6 +123,7 @@ def send_link_to_leave(pk, language):
     subscription = NewsletterSubscription.objects.filter(pk=pk, is_active=True).first()
     if subscription is None:
         return
+    language = language_of_address(subscription.email, language)
     with override(language), mail_errors_logged("The link to leave the newsletter"):
         site_name = club_name()
         EmailMessage(
@@ -183,21 +185,22 @@ def unsubscribe_account(user):
 def _send_link(request, subscription, categories):
     """Sent now and not through the queue, so the visitor knows about a failure."""
     site_name = club_name(request)
-    message = EmailMessage(
-        subject=_("Confirm your subscription to the newsletter of %(site)s")
-        % {"site": site_name},
-        body=render_to_string(
-            "website/emails/newsletter_confirm.txt",
-            {
-                "site_name": site_name,
-                "confirm_url": subscription.get_confirmation_url(categories),
-                "topics": ", ".join(category.name for category in categories),
-                "days": KEEP_DAYS,
-            },
-        ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        to=[subscription.email],
-    )
+    with override(language_of_address(subscription.email, get_language())):
+        message = EmailMessage(
+            subject=_("Confirm your subscription to the newsletter of %(site)s")
+            % {"site": site_name},
+            body=render_to_string(
+                "website/emails/newsletter_confirm.txt",
+                {
+                    "site_name": site_name,
+                    "confirm_url": subscription.get_confirmation_url(categories),
+                    "topics": ", ".join(category.name for category in categories),
+                    "days": KEEP_DAYS,
+                },
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[subscription.email],
+        )
     try:
         message.send()
     except Exception as error:

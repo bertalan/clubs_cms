@@ -15,6 +15,7 @@ from django_q.tasks import async_task
 from wagtail.admin.forms.auth import PasswordResetForm
 from wagtail.admin.views.account import PasswordResetView
 
+from apps.notifications.services import get_email_language
 from apps.website.services_contact import mail_errors_logged
 
 
@@ -41,8 +42,14 @@ def _leave_to_worker(job, email):
 
 def send_to_member(email, language):
     form = ResetPasswordForm({"email": email})
-    with override(language), mail_errors_logged("The email for a new password"):
-        if form.is_valid():
+    if not form.is_valid():
+        return
+    for user in list(form.users):
+        form.users = [user]
+        with (
+            override(get_email_language(user, language)),
+            mail_errors_logged("The email for a new password"),
+        ):
             form.save(None)
 
 
@@ -53,7 +60,10 @@ class _StaffEmail(PasswordResetForm):
         self, subject_template_name, email_template_name, context, from_email, to_email, **options
     ):
         """Django would log an error with its traceback, and a mail server can repeat the address."""
-        with mail_errors_logged("The email for a new password"):
+        with (
+            override(get_email_language(context["user"], get_language())),
+            mail_errors_logged("The email for a new password"),
+        ):
             subject = "".join(render_to_string(subject_template_name, context).splitlines())
             body = render_to_string(email_template_name, context)
             EmailMessage(subject, body, from_email, [to_email]).send()

@@ -290,6 +290,15 @@ def test_the_email_is_in_the_language_of_the_page(ask_to_leave, mailoutbox):
     assert "/de/" in _link_in(mailoutbox[0])
 
 
+def test_a_reader_with_an_account_gets_the_link_in_the_chosen_language(mailoutbox):
+    ClubUserFactory(email="Ada@example.com", email_language="fr")
+    subscription = NewsletterSubscriptionFactory(email="ada@example.com")
+
+    send_link_to_leave(subscription.pk, "de")
+
+    assert "/fr/" in _link_in(mailoutbox[0])
+
+
 def test_a_mail_server_that_refuses_leaves_no_address_in_the_log(
     ask_to_leave, run_jobs, monkeypatch, caplog
 ):

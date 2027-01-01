@@ -19,12 +19,13 @@ from django.conf import settings
 from django.contrib.sites.models import Site
 from django.contrib.sites.shortcuts import get_current_site
 from django.urls import reverse
+from django.utils.translation import get_language, gettext_lazy, override
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy
 
 from apps.core.encryption import decrypt, encrypt
 from apps.core.http import get_client_ip
 from apps.members import two_step
+from apps.notifications.services import get_email_language
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +102,9 @@ class AccountAdapter(DefaultAccountAdapter):
             domain=get_current_site(self.request).domain,
             name=get_mfa_adapter()._get_site_name(),
         )
-        super().send_mail(template_prefix, email, {"current_site": site, **context})
+        # Also the emails that leave during a request, such as the one for a new address.
+        with override(get_email_language(context.get("user"), get_language())):
+            super().send_mail(template_prefix, email, {"current_site": site, **context})
 
     def get_reset_password_from_key_url(self, key):
         """The worker writes that email: it has no request with the address of the site."""

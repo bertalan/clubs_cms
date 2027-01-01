@@ -65,6 +65,10 @@ the Wagtail admin for who chose one there, and `MEMBER_EMAIL_LANGUAGE` for every
 empty choice of the profile says which one that is. Every email, notification and newsletter to
 a person with an account asks `get_email_language()`.
 
+Some emails answer a form of the site: the link for a new password, the links to confirm an
+address or to leave the newsletter. They follow the choice of the person too. Who has chosen
+nothing, or has no account, gets them in the language of the page.
+
 ## Newsletter
 
 The newsletter works only after the club has
