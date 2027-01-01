@@ -8985,7 +8985,8 @@ main .page-payment .container {
   padding: 0.5rem 0;
 }
 .page-privacy__login,
-.page-account-profile__calendar {
+.page-account-profile__calendar,
+.page-account-profile__data {
   margin-top: 3rem;
 }
 /* .btn sets its own display */

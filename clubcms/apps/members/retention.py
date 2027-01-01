@@ -135,6 +135,7 @@ def _notice_for(member, club_email):
                 "login_url": settings.WAGTAILADMIN_BASE_URL.rstrip("/")
                 + reverse("account_login"),
                 "plans_url": _plans_url(member),
+                "data_url": _data_url(member),
                 # The email goes to that same address, so the link reaches its owner.
                 "newsletter": NewsletterSubscription.objects.receiving()
                 .filter(email__iexact=member.email)
@@ -163,6 +164,15 @@ def _plans_url(member):
     if not Product.objects.filter(is_active=True, locale=area.locale).exists():
         return ""
     return area.full_url + area.reverse_subpage("card")
+
+
+def _data_url(member):
+    """Where a person downloads their data, in the active language. Empty for who cannot log in."""
+    area = MembersAreaPage.objects.live().first()
+    if not area or not member.is_active:
+        return ""
+    area = area.localized
+    return area.full_url + area.reverse_subpage("my_data")
 
 
 def _give_back_the_days_off(limit):

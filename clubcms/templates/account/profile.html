@@ -104,6 +104,12 @@
                 <button type="submit" class="btn btn--secondary" aria-describedby="calendar-replace-help">{% trans "Replace the address" %}</button>
             </form>
         </section>
+
+        <section class="page-account-profile__data flow" id="data" aria-labelledby="data-heading">
+            <h2 id="data-heading">{% trans "Your data" %}</h2>
+            <p>{% trans "You can take with you everything that the site holds about you. Before that the site asks for your password." %}</p>
+            <a href="{% routablepageurl page 'my_data' %}" class="btn btn--secondary">{% trans "Download my data" %}</a>
+        </section>
     </div>
 </section>
 

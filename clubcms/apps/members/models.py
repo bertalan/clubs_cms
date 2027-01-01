@@ -884,6 +884,8 @@ class MembersAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         /profile/calendar/      — new address of the personal calendar (login required)
         /card/                  — digital membership card (login required)
         /privacy/               — privacy settings (login required)
+        /data/                  — what the site holds about the member (login and password)
+        /data/download/         — the file with it (login and password, POST)
         /notifications/         — notification preferences (login required)
         /aid/                   — mutual-aid availability (login required)
         /directory/             — member directory (active members and staff)
@@ -1116,6 +1118,22 @@ class MembersAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             messages.error(request, newsletter.not_sent())
         elif not newsletter.is_subscribed(request.user):
             messages.info(request, newsletter.next_step())
+
+    # ------------------------------------------------------------------
+    # The data of the member
+    # ------------------------------------------------------------------
+
+    @route(r"^data/$", name="my_data")
+    def my_data_view(self, request):
+        from apps.members import views_data
+
+        return views_data.my_data(self, request)
+
+    @route(r"^data/download/$", name="download_data")
+    def download_data_view(self, request):
+        from apps.members import views_data
+
+        return views_data.download_data(self, request)
 
     # ------------------------------------------------------------------
     # Notification preferences

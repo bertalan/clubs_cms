@@ -371,7 +371,7 @@ def test_who_cannot_come_back_with_a_request_writes_to_the_club(area, plan, mail
     _subject, text = text_for(not_told(former, **fields), mailoutbox)
 
     assert f"before that day. Write to the club: {CLUB}" in text
-    assert "http" not in text
+    assert "/card/" not in text
 
 
 def test_without_plans_on_the_site_nobody_is_sent_there(area, plan, mailoutbox):
@@ -379,7 +379,16 @@ def test_without_plans_on_the_site_nobody_is_sent_there(area, plan, mailoutbox):
 
     _subject, text = text_for(not_told(former), mailoutbox)
 
-    assert "http" not in text
+    assert "/card/" not in text
+
+
+@pytest.mark.parametrize("is_active", [True, False])
+def test_the_email_says_where_to_download_the_data(area, mailoutbox, is_active):
+    """An account that is off cannot log in: there only the club can help."""
+    _subject, text = text_for(not_told(former, is_active=is_active), mailoutbox)
+
+    assert (f"download it before that day: {area.full_url}data/" in text) == is_active
+    assert ("ask the club for it before that day" in text) != is_active
 
 
 def test_the_address_is_the_page_in_the_language_of_the_person(area, plan, settings, mailoutbox):
@@ -394,7 +403,7 @@ def test_the_address_is_the_page_in_the_language_of_the_person(area, plan, setti
 
     # No plan in Italian: the Italian page would be empty.
     run()
-    assert "http" not in mailoutbox.pop().body
+    assert "/card/" not in mailoutbox.pop().body
 
     ProductFactory(locale=italian)
     type(member).objects.update(delete_email_sent_on=None)

@@ -164,6 +164,15 @@ def test_the_pages_of_the_member(look, area, member, address, slug):
 
 
 @every_theme
+def test_the_page_with_the_data_of_the_member(look, area, member, monkeypatch, slug):
+    """It opens after the password."""
+    asks = "apps.members.views_data.raise_if_reauthentication_required"
+    monkeypatch.setattr(asks, lambda request, app: None)
+
+    assert look(area.url + "data/", slug, "form") == []
+
+
+@every_theme
 def test_the_help_page_without_the_function(look, area, member, switch, slug):
     switch(mutual_aid_enabled=False)
 

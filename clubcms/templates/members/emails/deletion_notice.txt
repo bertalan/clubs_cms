@@ -11,7 +11,7 @@ On {{ day }} the site deletes your account, {{ username }}, and the data in it. 
 {% elif member.is_active %}{% trans "To keep it, log in before that day:" %} {{ login_url }}
 {% else %}{% if club_email %}{% trans "To keep it, write to the club before that day:" %} {{ club_email }}{% else %}{% trans "To keep it, write to the club before that day." %}{% endif %}
 {% endif %}
-{% trans "If you want a copy of your data, ask the club for it before that day." %}
+{% if data_url %}{% trans "If you want a copy of your data, download it before that day:" %} {{ data_url }}{% else %}{% trans "If you want a copy of your data, ask the club for it before that day." %}{% endif %}
 
 {% trans "Payments, published articles and published photos stay, without your name. If you want to leave, you do not have to do anything." %}
 {% if newsletter %}

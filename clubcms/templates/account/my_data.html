@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load i18n wagtailroutablepage_tags %}
+
+{% block body_class %}page-account-privacy{% endblock %}
+
+{% block title %}{% trans "Your data" %} | {{ block.super }}{% endblock %}
+
+{% block content %}
+{% trans "Your data" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
+<section class="page-privacy" aria-labelledby="my-data-heading">
+    <div class="container container--narrow">
+        <header class="page-privacy__header">
+            <h1 id="my-data-heading" class="page-privacy__title">{% trans "Your data" %}</h1>
+        </header>
+
+        <section class="flow" aria-labelledby="download-heading">
+            <h2 id="download-heading">{% trans "Download my data" %}</h2>
+            <p>{% trans "You get one ZIP file with everything that the site holds about you: a page to read, the same data for a program, and the photos that you uploaded. Keep it in a safe place: whoever opens it reads your data." %}</p>
+            <form method="post" action="{% routablepageurl page 'download_data' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn--primary">{% trans "Download my data" %}</button>
+            </form>
+        </section>
+    </div>
+</section>
+{% endblock %}
