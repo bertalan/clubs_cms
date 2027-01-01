@@ -31,7 +31,7 @@ from apps.events.staff import tell_staff
 from apps.members.email_addresses import confirmed_addresses, sent_from
 from apps.members.models import ClubUser, DeletionRequest
 from apps.members.retention import area_url, erase, site_settings
-from apps.members.two_step import has_staff_access
+from apps.members.staff_accounts import is_staff_account, why_not
 from apps.mutual_aid.models import AidRequest
 from apps.notifications.services import get_email_language
 from apps.website.models import ContactMessage, PartnerPage
@@ -50,7 +50,7 @@ class NotDeleted(Exception):
 
 def is_for_staff(member):
     """Whoever works in the admin, or owns the site, is not deleted this way."""
-    return member.is_superuser or has_staff_access(member)
+    return is_staff_account(member)
 
 
 def ask(member):
@@ -217,6 +217,8 @@ def confirm(pk, by):
             raise NotDeleted(
                 _("There is nothing to delete: the member took the request back, or a colleague has already confirmed it.")
             )
+        if reason := why_not(by, member):
+            raise NotDeleted(reason)
         if is_for_staff(member):
             raise NotDeleted(
                 _("This account can open the admin. First take its role away, then confirm.")
@@ -240,6 +242,8 @@ def delete(pk, by):
         member = ClubUser.objects.select_for_update().filter(pk=pk).first()
         if member is None:
             return []
+        if reason := why_not(by, member):
+            raise NotDeleted(reason)
         left_open = _left_open(member)
         has_asked = DeletionRequest.objects.filter(user=member).exists()
         goodbye = _goodbye(member) if has_asked else None

@@ -40,6 +40,24 @@ VILLAGE = {
     "address": {"village": "Schilpario", "county": "Bergamo"},
 }
 
+# For "Lecco" the service answers with the province first, then with the town.
+PROVINCE = {
+    "lat": "45.9005485",
+    "lon": "9.4120248",
+    "addresstype": "county",
+    "name": "Lecco",
+    "display_name": "Lecco, Lombardia, Italia",
+    "address": {"county": "Lecco", "region": "Lombardia", "country": "Italia"},
+}
+TOWN = {
+    "lat": "45.8553764",
+    "lon": "9.3896050",
+    "addresstype": "city",
+    "name": "Lecco",
+    "display_name": "Lecco, Lombardia, 23900, Italia",
+    "address": {"city": "Lecco", "county": "Lecco", "region": "Lombardia"},
+}
+
 
 class FakeNominatim:
     """Answers like nominatim.openstreetmap.org, and counts the requests."""
@@ -146,6 +164,38 @@ def test_a_text_that_the_service_does_not_accept_is_not_found(client, member, no
     assert "No place found" in ask(client, q=",,,").json()["message"]
     nominatim.response = None
     assert ask(client, q=SEARCH).json()["places"]
+
+
+def test_a_province_with_the_name_of_its_town_has_that_town_and_comes_after_it(
+    client, member, nominatim
+):
+    nominatim.answers["/search"] = [PROVINCE, TOWN, VILLAGE]
+
+    places = ask(client, q="Lecco").json()["places"]
+
+    assert [(place["city"], place["lat"]) for place in places] == [
+        ("Lecco", 45.8553764),
+        ("Schilpario", 46.1),
+        ("Lecco", 45.9005485),
+    ]
+
+
+@pytest.mark.parametrize(
+    "area",
+    [
+        {"addresstype": "county", "name": "Sud Sardegna"},
+        {"addresstype": "road", "name": "Lecco"},
+        {"addresstype": "county"},
+    ],
+)
+def test_a_place_without_a_town_has_no_town(client, member, nominatim, area):
+    """Only the name of a town that is in the same answer is surely a town."""
+    unnamed = {key: value for key, value in PROVINCE.items() if key != "name"}
+    nominatim.answers["/search"] = [unnamed | area, TOWN]
+
+    places = ask(client, q="Lecco").json()["places"]
+
+    assert [place["city"] for place in places] == ["", "Lecco"]
 
 
 def test_one_place_is_named_in_the_message(client, member, nominatim):

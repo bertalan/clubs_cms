@@ -26,7 +26,12 @@ PAGES = {
     ),
     "privacy/": ({"public_profile": "on"}, {"public_profile": True, "show_in_directory": False}),
     "aid/": (
-        {"aid_available": "on", "aid_radius_km": 40, "aid_from_everybody": "on"},
+        {
+            "aid_available": "on",
+            "aid_radius_km": 40,
+            "aid_location_city": "Lecco",
+            "aid_from_everybody": "on",
+        },
         {"aid_available": True, "aid_radius_km": 40, "aid_open_since": timezone.localdate()},
     ),
     "notifications/preferences/": (

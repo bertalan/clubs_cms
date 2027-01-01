@@ -1,0 +1,7 @@
+{% extends "wagtailusers/bulk_actions/confirm_bulk_assign_role.html" %}
+{% load i18n %}
+
+{% block items_with_no_access %}
+{% trans "Only an administrator can give a role to an account." as no_access_msg %}
+{% include "wagtailusers/bulk_actions/list_items_with_no_access.html" with items=items_with_no_access no_access_msg=no_access_msg %}
+{% endblock %}

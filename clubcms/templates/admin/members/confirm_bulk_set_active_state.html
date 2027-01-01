@@ -1,0 +1,6 @@
+{% extends "wagtailusers/bulk_actions/confirm_bulk_set_active_state.html" %}
+
+{% block items_with_no_access %}
+{{ block.super }}
+{% include "admin/members/staff_accounts_kept.html" %}
+{% endblock %}

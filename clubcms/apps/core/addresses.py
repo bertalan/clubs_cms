@@ -26,6 +26,8 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 
 SERVICE = "https://nominatim.openstreetmap.org"
 MOST_PLACES = 5
+# They can have the name of their main town: the province of Lecco, the county of Durham.
+AREAS = ("county", "province", "state_district", "region", "state")
 MAX_BYTES = 200_000
 KEEP_SECONDS = 24 * 60 * 60
 
@@ -127,7 +129,17 @@ def _read(answer):
     """Only what the pages use. An answer that is not as expected raises an error."""
     if isinstance(answer, dict):
         answer = [] if "error" in answer else [answer]
-    return [_place(item) for item in answer[:MOST_PLACES]]
+    places = [_place(item) for item in answer[:MOST_PLACES]]
+    towns = {place["city"] for place in places if place["city"]}
+    others, areas = [], []
+    for item, place in zip(answer, places):
+        name = item.get("name")
+        if not place["city"] and item.get("addresstype") in AREAS and name in towns:
+            # Whoever writes only the name means the town, which the service puts after.
+            areas.append(place | {"city": name})
+        else:
+            others.append(place)
+    return others + areas
 
 
 def _place(item):

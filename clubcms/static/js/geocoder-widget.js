@@ -246,11 +246,11 @@
       });
     }
 
-    /** The town of a new position. When there is none, the person has to write it. */
+    /** The town of a new position. Without one the field stays, and the person reads it. */
     function setTown(town) {
       if (!cityInput) return;
-      cityInput.value = town;
-      if (!town) statusEl.textContent = texts.msgTown;
+      if (town) cityInput.value = town;
+      else statusEl.textContent = texts.msgTown;
     }
 
     // ── Helpers ────────────────────────────────────────────────────

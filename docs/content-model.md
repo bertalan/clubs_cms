@@ -115,6 +115,9 @@ gives it the same meaning in every theme:
 [`blocks/email.py`](../clubcms/apps/website/blocks/email.py), which render to HTML that
 email programs understand.
 
+A draft and its preview show a block as soon as somebody adds it, so a template has to work with
+no picture, no number and no text. `test_empty_blocks.py` tries every block of every model.
+
 Most section blocks share `BlockSettings` from
 [`blocks/common.py`](../clubcms/apps/website/blocks/common.py): anchor, extra classes,
 background and padding. The templates are in
