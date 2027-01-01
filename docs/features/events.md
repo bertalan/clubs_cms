@@ -334,9 +334,11 @@ writes these rows, in the same transaction as the change that they tell about.
   keeps its provider and its ID.
 - When staff set a payment to paid, the site writes down what is missing up to the price. After 50
   by card for a price of 80 that is 30. If nothing is missing it writes nothing.
-- When staff say that a bank transfer has arrived, the site writes down the whole transfer. If the
+- When staff say that a bank transfer has arrived, the site writes down the whole price. If the
   club already had money by card or PayPal for that registration, staff find it in the list of the
-  payments to decide about.
+  payments to decide about. If the club had only a part of the price, the page has two buttons: one
+  for a transfer of the missing part, which writes down only that and keeps the first payment, and
+  one for a transfer of the whole price.
 - A refund in that list takes back only that payment. If staff set the registration itself to
   refunded, everything that the club still has of it goes back. A second payment, or one that was
   less than the price, stays until staff decide about it.

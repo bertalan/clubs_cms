@@ -110,6 +110,12 @@ def real_money_of(registration):
     return held(_rows_of(registration).filter(is_test=False))
 
 
+def rest_of(registration):
+    """What is missing up to the price if the club has a part of it, or None."""
+    part = real_money_of(registration)
+    return registration.payment_amount - part if 0 < part < registration.payment_amount else None
+
+
 def has_a_test(registration):
     """Whether a payment with the test keys is there and nobody has given it back."""
     return held(_rows_of(registration).filter(is_test=True)) > 0
