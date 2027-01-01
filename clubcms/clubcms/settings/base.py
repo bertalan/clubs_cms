@@ -266,7 +266,11 @@ try:
     WAGTAIL_EMAIL_MANAGEMENT_ENABLED = False
     ACCOUNT_FORMS = {
         "signup": "apps.members.forms.RegistrationForm",
+        "reset_password": "apps.members.password_reset.MemberResetForm",
     }
+    # Who asks for a new password for an address without an account reads the same answer,
+    # and the address gets no email: a stranger could write to anybody.
+    ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
     # Every way to sign up asks for the declaration of age. With a social account allauth
     # would make the user without showing a form.
     ACCOUNT_SIGNUP_FORM_CLASS = "apps.members.signup.AdultDeclarationForm"

@@ -5,13 +5,13 @@ from datetime import timedelta
 import pytest
 from allauth.account.models import EmailAddress
 from django.core import mail
-from django.urls import reverse
 from django.utils import timezone
 from wagtail.models import Page, Site
 
 from apps.events import payment
 from apps.factories import ClubUserFactory, NewsletterFactory, NewsletterSubscriptionFactory
 from apps.members import retention
+from apps.members.password_reset import send_to_member
 from apps.mutual_aid import question
 from apps.mutual_aid.models import MutualAidPage
 from apps.mutual_aid.tests.test_areas import add_helpers
@@ -67,8 +67,7 @@ def question_to_a_helper(client, rf):
 
 
 def password_reset(client, rf):
-    member = ClubUserFactory()
-    client.post(reverse("account_reset_password"), {"email": member.email})
+    send_to_member(ClubUserFactory().email, "en")
 
 
 @pytest.mark.parametrize(

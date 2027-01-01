@@ -13,12 +13,17 @@ from wagtail import views as wagtail_views
 from wagtail.admin.views.account import PasswordResetView
 from wagtail.documents.views import serve as document_views
 
+from apps.members.password_reset import StaffResetForm
+
 
 class AdminPasswordResetView(PasswordResetView):
     """
     Password reset of the Wagtail admin, on the ``reset_password`` limit that
     django-allauth applies to the member page: per visitor and per target.
     """
+
+    def get_form_class(self):
+        return StaffResetForm
 
     def form_valid(self, form):
         # Same folding as Django's PasswordResetForm: another spelling that

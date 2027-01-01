@@ -32,7 +32,7 @@ def staff_user():
 
 
 @pytest.fixture
-def ask_reset(client, staff_user):
+def ask_reset(client, staff_user, run_jobs):
     """Ask for a reset link; return "sent", or the code of the error shown."""
 
     def attempt(email, address=ADDRESS):
@@ -44,6 +44,7 @@ def ask_reset(client, staff_user):
         )
         if response.status_code == 302:
             assert response["Location"] == reverse("wagtailadmin_password_reset_done")
+            assert run_jobs() == 1
             return "sent"
         [error] = response.context["form"].non_field_errors().as_data()
         assert escape(error.messages[0]) in response.content.decode()

@@ -168,6 +168,14 @@ and removes the others. Every change asks for the password again, if it was not 
 last five minutes. Staff change their own address there too: the account page of the admin
 has only the name.
 
+## A new password
+
+The members ask for a link at `/en/account/password/reset/`, and who works in the admin also at
+`/admin/password_reset/`. The page answers the same thing for every address, and the request does
+not look for the account: the worker does (`apps/members/password_reset.py`). So neither the
+answer nor its time tells who has an account. An address without an account gets no email: a
+stranger could make the site write to anybody. Without a running worker no link leaves.
+
 ## The card
 
 - Only the owner can open the card page and download the PDF, QR code or barcode.

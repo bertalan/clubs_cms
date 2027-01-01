@@ -5,6 +5,7 @@ django-allauth adapters.
 import base64
 import logging
 import secrets
+from urllib.parse import quote
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.models import EmailAddress
@@ -14,8 +15,10 @@ from allauth.mfa.adapter import get_adapter as get_mfa_adapter
 from allauth.mfa.models import Authenticator
 from allauth.mfa.utils import is_mfa_enabled
 from cryptography.fernet import InvalidToken
+from django.conf import settings
 from django.contrib.sites.models import Site
 from django.contrib.sites.shortcuts import get_current_site
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
@@ -100,6 +103,14 @@ class AccountAdapter(DefaultAccountAdapter):
         )
         super().send_mail(template_prefix, email, {"current_site": site, **context})
 
+    def get_reset_password_from_key_url(self, key):
+        """The worker writes that email: it has no request with the address of the site."""
+        path = reverse(
+            "account_reset_password_from_key", kwargs={"uidb36": "UID", "key": "KEY"}
+        )
+        base_url = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
+        return base_url + path.replace("UID-KEY", quote(key))
+
     def send_notification_mail(self, template_prefix, user, context=None, email=None):
         """
         Only the emails about two-step verification: the site does not send the others,
@@ -129,10 +140,11 @@ class AccountAdapter(DefaultAccountAdapter):
 
 class MFAAdapter(DefaultMFAAdapter):
     def _get_site_name(self):
-        """The name that the person reads in the app and next to the passkey."""
-        from apps.website.models.settings import SiteSettings
+        """The name that the person reads in the emails, in the app and next to the passkey."""
+        from apps.website.models.settings import club_name
 
-        return SiteSettings.for_request(self.request).resolved_site_name
+        # Without a request in the worker, see password_reset.py.
+        return club_name(self.request)
 
     def generate_authenticator_name(self, user, type):
         count = Authenticator.objects.filter(user=user, type=type).count()
