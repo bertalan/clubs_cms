@@ -6,6 +6,8 @@ expired and tells staff, who decide on a page of the admin. Until then the peopl
 keep their places, because the transfer may be on its way.
 """
 
+from datetime import timedelta
+
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -61,10 +63,11 @@ def flag_overdue_payment(pk):
 
 
 def tell_staff_about_overdue(registration):
-    """One notice for each registration, also if this runs every hour."""
+    """One notice for each registration and deadline, also if this runs every hour."""
     event = registration.event
-    # A run after a long stop also finds events that are over.
-    if event.original.start_date <= timezone.now():
+    # A run after a long stop also finds events that are over. But who registers on the last
+    # day has time until the event starts.
+    if event.original.start_date <= timezone.now() - timedelta(days=2):
         return
     if registration.chose_transfer:
         title = _("Overdue bank transfer: {event}")
@@ -89,6 +92,7 @@ def tell_staff_about_overdue(registration):
             date=date_format(timezone.localtime(registration.payment_expires_at)),
         ),
         url=reverse("events_transfer_decision", args=[registration.pk]),
+        since=registration.payment_expires_at,
     )
 
 

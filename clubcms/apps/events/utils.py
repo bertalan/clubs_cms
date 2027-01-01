@@ -528,10 +528,21 @@ def announce_promotion(registration):
 
 
 def _start_the_payment(registration):
+    from apps.events.models import EventRegistration
     from apps.events.payment import give_deadline, site_payment_settings
 
-    if give_deadline(registration, site_payment_settings()):
-        registration.save(update_fields=["payment_expires_at"])
+    if not registration.awaits_payment:
+        return
+    # Who had a place before, and lost it, has all the days again. Staff can have given more.
+    before = registration.payment_expires_at
+    registration.payment_expires_at = None
+    if give_deadline(registration, site_payment_settings()) and before:
+        registration.payment_expires_at = max(before, registration.payment_expires_at)
+    # Not with save(): a payment that arrives now must stay.
+    EventRegistration.objects.filter(
+        pk=registration.pk, payment_status__in=["pending", "expired"]
+    ).update(payment_status="pending", payment_expires_at=registration.payment_expires_at)
+    registration.refresh_from_db(fields=["payment_status", "payment_expires_at"])
 
 
 def _announce_promotion(registration):

@@ -183,6 +183,7 @@ online payment that had already started.
 - Every registration to pay has a deadline, from when it gets a place: the days set in the
   payment settings, but never later than the day before the event. Within a day of the event
   the deadline is its start. Who chooses a bank transfer gets a new one, the first time only.
+  Who loses the place and gets it again from the waiting list gets a new one too.
   Without any way to pay on the site there is no deadline, because people pay in person.
 - A payment that does not arrive in time cancels nothing. Staff get one notice and decide.
   The people keep their places until then, because a transfer may be on its way. The code

@@ -62,7 +62,7 @@ def expire_pending_bank_transfers():
 
     unpaid = (
         EventRegistration.objects.overdue()
-        .filter(payment_expires_at__isnull=False)
+        .filter(payment_expires_at__lt=now)
         .select_related("event")
     )
     doubts = LatePayment.objects.waiting().filter(reason="unverified")
