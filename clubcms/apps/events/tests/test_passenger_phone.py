@@ -1,4 +1,4 @@
-"""The phone of a passenger is checked like the other phone numbers."""
+"""The phone of a passenger is checked, and without a passenger nothing about one is."""
 
 import time
 
@@ -43,5 +43,15 @@ def test_a_number_or_nothing_is_accepted(client, phone):
     assert EventRegistration.objects.get().passenger_phone == phone
 
 
-def test_without_a_passenger_the_hidden_field_stops_nobody(client):
-    assert register(client, passenger_phone="ask me").status_code == 302
+@pytest.mark.parametrize(
+    "hidden",
+    [
+        {"passenger_phone": "ask me"},
+        {"passenger_phone": "+39 340 7654321 " * 3},
+        {"passenger_email": f"{'x' * 250}@example.org"},
+    ],
+)
+def test_without_a_passenger_the_hidden_fields_stop_nobody(client, hidden):
+    assert register(client, **hidden).status_code == 302
+    registration = EventRegistration.objects.get()
+    assert registration.passenger_first_name == registration.passenger_email == ""

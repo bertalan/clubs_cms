@@ -167,6 +167,12 @@ class EventRegistrationForm(forms.ModelForm):
                     validate_phone(cleaned_data["passenger_phone"])
                 except forms.ValidationError as error:
                     self.add_error("passenger_phone", error)
+        else:
+            # Hidden fields, which the person can neither see nor correct
+            for name in self.fields:
+                if name.startswith("passenger_"):
+                    self.errors.pop(name, None)
+                    cleaned_data[name] = ""
 
         return cleaned_data
 
