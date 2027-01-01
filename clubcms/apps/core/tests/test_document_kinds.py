@@ -1,8 +1,10 @@
 """The documents of the panel: a list of kinds, and what is already there keeps working."""
 
 import pytest
+from django.contrib import admin
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db.models import FileField
 from django.urls import reverse
 from wagtail.documents import get_document_model
 from wagtail.models import Collection
@@ -91,3 +93,26 @@ def test_the_demo_has_the_same_list(settings, admin_client):
 
     assert "The site does not take files of this kind" in answer.text
     assert not Document.objects.exists()
+
+
+@pytest.mark.parametrize("model", ["wagtaildocs/document", "wagtailimages/image"])
+def test_the_django_admin_does_not_take_files(admin_client, model):
+    """Its forms do not know the kinds of documents nor the limits of the photos."""
+    assert admin_client.get(f"/django-admin/{model}/", follow=True).status_code == 404
+    address = f"/django-admin/{model}/add/"
+    answer = admin_client.post(address, form("page.html"), follow=True)
+
+    assert answer.status_code == 404
+    assert not Document.objects.exists()
+
+
+def test_no_model_of_the_django_admin_has_a_file():
+    """A new one would be another road around the rules of the panel."""
+    with_a_file = {
+        model._meta.label
+        for model in admin.site._registry
+        for field in model._meta.fields
+        if isinstance(field, FileField)
+    }
+
+    assert with_a_file == set()

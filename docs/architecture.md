@@ -146,7 +146,9 @@ must agree on goes in this cache or in a model. Never keep it in a module variab
 
 Staff upload documents of the kinds in `KINDS`, in
 [`core/document_forms.py`](../clubcms/apps/core/document_forms.py). A document of another kind
-that was there before stays, and its title can still change.
+that was there before stays, and its title can still change. Documents and images are not in the
+Django admin, whose forms would not know these rules nor the limits of the photos: a test keeps
+models with a file out of it.
 
 Photos and cover images that wait for approval are private. The PDF, QR code and barcode of
 a membership card are built in memory at each request.
