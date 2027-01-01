@@ -12,7 +12,9 @@ from django.urls import reverse
 from django.utils import timezone
 from wagtail.models import PageViewRestriction
 
+from apps.events.guests import guest_url
 from apps.events.models import AcceptedConditions, EventRegistration
+from apps.events.utils import events_area_url
 from apps.factories import (
     ClubUserFactory,
     EventPageFactory,
@@ -24,7 +26,7 @@ from apps.factories import (
 
 pytestmark = pytest.mark.django_db
 
-TO_PAY = "Register with obligation to pay"
+TO_PAY = "Register and pay"
 
 
 @pytest.fixture(params=["member", "guest"])
@@ -39,8 +41,12 @@ def event():
     return EventPageFactory(base_fee=50)
 
 
+def soup(response):
+    return BeautifulSoup(response.content, "html.parser")
+
+
 def form_of(response):
-    return BeautifulSoup(response.content, "html.parser").select_one("form.register-form")
+    return soup(response).select_one("form.register-form")
 
 
 def open_form(client, event):
@@ -107,7 +113,7 @@ def test_only_the_passenger_pays(reader):
     form = open_form(reader, EventPageFactory(base_fee=0, passenger_fee=20))
 
     assert form.find(id="id_accept_terms")
-    assert form.find(id="submit-to-pay").get_text() == TO_PAY
+    assert form.find("button", type="submit").get_text() == TO_PAY
 
 
 def test_the_privacy_notice_is_apart(reader, event):
@@ -127,11 +133,69 @@ def test_no_privacy_page_no_link(reader, event):
     assert "How we handle your data" not in form.text
 
 
-def test_the_button_names_the_payment(reader, event):
+@pytest.mark.parametrize("taken", [0, 2], ids=["places left", "full"])
+def test_the_button_names_the_payment(reader, taken):
+    """Without JavaScript too. The script adds the amount, because the form can change it."""
     SaleConditionsPageFactory()
-    button = open_form(reader, event).find("button", type="submit")
-    visible = [span.get_text() for span in button.select("span") if not span.has_attr("hidden")]
-    assert visible == [TO_PAY]
+    event = EventPageFactory(base_fee=50, max_attendees=2)
+    EventRegistrationFactory.create_batch(taken, event=event)
+
+    form = open_form(reader, event)
+
+    button = form.find("button", type="submit")
+    assert button.get_text() == TO_PAY
+    assert button["data-places"] == str(2 - taken)
+    assert button["data-pay"] == "Register and pay {amount} €"
+    assert button["data-wait"] == "Join the waiting list: {amount} € if you get a place"
+    assert button["data-free"] == "Register"
+    # Right before it: what, when and how much.
+    review = button.find_previous_sibling()
+    assert review["id"] == "register-review"
+    assert event.title in review.text
+    assert str(event.start_date.year) in review.text
+    assert review.find(id="review-total").get_text() == "50.00"
+
+
+def test_an_event_without_places_to_count_has_no_waiting_list(reader, event):
+    SaleConditionsPageFactory()
+    assert open_form(reader, event).find("button", type="submit")["data-places"] == ""
+
+
+def test_the_button_of_a_free_event(reader):
+    button = open_form(reader, EventPageFactory(base_fee=0)).find("button", type="submit")
+    assert button.get_text() == "Register"
+    assert not any("pay" in str(value) for value in button.attrs.values())
+
+
+@pytest.mark.parametrize("fee", [50, 0])
+def test_a_paid_event_says_so_next_to_the_price(reader, fee):
+    SaleConditionsPageFactory()
+    event = EventPageFactory(base_fee=fee)
+
+    price = soup(reader.get(event.url)).select_one(".page-event-detail__price")
+    form_price = soup(reader.get(event.url + "register/")).select_one(
+        ".register-pricing__row--total"
+    )
+
+    assert ("Paid event" in form_price.text) == bool(fee)
+    assert bool(price and "Paid event" in price.parent.text) == bool(fee)
+
+
+@pytest.mark.parametrize("who", ["member", "guest"])
+def test_the_buttons_that_start_the_payment_say_so(client, events_area_page, payment_settings, who):
+    guest = {"user": None, "email": "guest@example.org"} if who == "guest" else {}
+    registration = EventRegistrationFactory(
+        event=EventPageFactory(base_fee=50), payment_amount=50, **guest
+    )
+    address = guest_url(registration)
+    if who == "member":
+        client.force_login(registration.user)
+        address = events_area_url("payment_choice", args=[registration.pk])
+
+    buttons = soup(client.get(address)).select("button[name=provider]")
+
+    assert [button["value"] for button in buttons] == ["stripe", "paypal", "bank_transfer"]
+    assert all("Pay " in " ".join(button.text.split()) for button in buttons)
 
 
 # ---------------------------------------------------------------------------

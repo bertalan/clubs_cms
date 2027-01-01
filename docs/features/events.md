@@ -154,7 +154,7 @@ The club writes its conditions of sale on a `SaleConditionsPage`, one for each l
 are separate from the privacy notice, which the form only links.
 
 - Who registers for an event where something has a price must accept the page in the language
-  of the event. The button says that the registration has to be paid.
+  of the event. The button says it too: see [Payments](#payments).
 - The registration keeps the text, word for word, and the date: the page can change or go.
   Staff read it in the tab Payment of the registration. Each text is stored once, in
   `AcceptedConditions`, and a row in use cannot be deleted.
@@ -214,6 +214,12 @@ online payment that had already started.
   because people pay in person.
 - The form says by when to pay, and that a registration that is not paid by then closes by
   itself.
+- The button of the form says what there is to pay: "Register and pay 20.00 €", with the total for
+  the people chosen in the form. For a group larger than the places left it says "Join the waiting
+  list: 20.00 € if you get a place". Without JavaScript it says "Register and pay", without the
+  amount, because the form can change it. With nothing to pay it says "Register". Right before it
+  the page shows the event, its date and the total. Next to the price, here and on the page of the
+  event, it says "Paid event".
 - When the deadline passes, the site takes no new payment for the registration. The hourly job
   closes it: the place goes to the waiting list, as when staff cancel, and the person gets a
   message with the reason and the way to register again. The code is in

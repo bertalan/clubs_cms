@@ -72,7 +72,7 @@
             {% endif %}
             <div class="register-pricing__row register-pricing__row--total">
                 <strong>{% trans "Price per person" %}</strong>
-                <strong>{{ pricing.final_price }}&nbsp;&euro;</strong>
+                <strong>{% if event.has_price %}<small>{% trans "Paid event" %}</small> {% endif %}{{ pricing.final_price }}&nbsp;&euro;</strong>
             </div>
             {# "hidden" is on a box without a class: the class gives a row its display and would show it. #}
             {% if pricing.passenger_price %}
@@ -162,7 +162,9 @@
         </fieldset>
         {% endif %}
 
-        {# GAP-16: Pre-submit summary #}
+        {% privacy_link %}
+
+        {# GAP-16: Pre-submit summary, right before the button: what, when and how much #}
         <div id="register-review" class="register-summary-review visible">
             <h3>{% trans "Registration Summary" %}</h3>
             <dl>
@@ -187,10 +189,13 @@
             {% endif %}
         </div>
 
-        {% privacy_link %}
-        {# Without JavaScript the button names the payment as soon as something has a price. #}
+        {# The form can still change the total, so only the script writes the amount on the button. #}
         {% if pricing.final_price > 0 or pricing.passenger_price > 0 %}
-        <button type="submit" class="btn btn-primary btn--block"><span id="submit-to-pay">{% trans "Register with obligation to pay" %}</span><span id="submit-free" hidden>{% trans "Register" %}</span></button>
+        <button type="submit" id="register-submit" class="btn btn-primary btn--block"
+                data-places="{{ event.spots_remaining|default_if_none:""|unlocalize }}"
+                data-free="{% trans "Register" %}"
+                data-pay="{% trans "Register and pay {amount} €" %}"
+                data-wait="{% trans "Join the waiting list: {amount} € if you get a place" %}">{% trans "Register and pay" %}</button>
         {% else %}
         <button type="submit" class="btn btn-primary btn--block">{% trans "Register" %}</button>
         {% endif %}
@@ -230,8 +235,10 @@
     var reviewGuestsCount = document.getElementById('review-guests-count');
     var reviewPassengerLabel = document.getElementById('review-passenger-label');
     var reviewPassengerPrice = document.getElementById('review-passenger-price');
-    var submitToPay = document.getElementById('submit-to-pay');
-    var submitFree = document.getElementById('submit-free');
+    var submit = document.getElementById('register-submit');
+    var withoutAmount = submit && submit.textContent;
+    var payBy = document.getElementById('pay-by');
+    var payByLater = document.getElementById('pay-by-later');
 
     /* Pricing card elements */
     var pricingTotalRow = document.getElementById('pricing-total-row');
@@ -271,16 +278,28 @@
             reviewPassengerPrice.hidden = !withPassenger;
         }
 
-        /* The button says that there is something to pay, for the people chosen now. */
-        if (submitToPay && submitFree) {
-            submitFree.hidden = /[1-9]/.test(total) || total === '-';
-            submitToPay.hidden = !submitFree.hidden;
+        /* The button says what the people chosen now have to pay, and if there is no place for
+           all of them. The pricing card above is what announces the total. */
+        if (submit) {
+            var people = 1 + guests + (withPassenger ? 1 : 0);
+            var waits = submit.dataset.places !== '' && people > parseInt(submit.dataset.places, 10);
+            var toPay = total === '-' || /[1-9]/.test(total);
+            var label = withoutAmount;
+            if (!toPay) label = submit.dataset.free;
+            else if (total !== '-') label = waits ? submit.dataset.wait : submit.dataset.pay;
+            submit.textContent = label
+                .replace('{amount} €', total + '\u00a0€')
+                .replace('{amount}', total);
+            if (payBy) payBy.hidden = !toPay || waits;
+            if (payByLater) payByLater.hidden = !toPay || !waits;
         }
     }
 
     if (guestsInput) guestsInput.addEventListener('input', updateTotal);
     if (hasPassenger) hasPassenger.addEventListener('change', updateTotal);
     updateTotal();
+    /* The browser can write back what was in the form before, without an event. */
+    window.addEventListener('pageshow', updateTotal);
 })();
 </script>
 {% endif %}
