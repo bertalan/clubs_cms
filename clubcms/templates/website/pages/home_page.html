@@ -134,7 +134,7 @@
                 <div class="home-partners__card-info">
                     <p class="home-partners__card-name">{{ partner.title }}</p>
                     {% if partner.category %}
-                    <p class="home-partners__card-category">{{ partner.category.name|in_current_language }}</p>
+                    <p class="home-partners__card-category">{% category_name partner.category %}</p>
                     {% endif %}
                 </div>
             </a>

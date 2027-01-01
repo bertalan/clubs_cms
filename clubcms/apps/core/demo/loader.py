@@ -418,33 +418,30 @@ class DemoLoader:
             )
             self.stdout.write(f"  Created ColorScheme: {row['name']}")
 
+    def _get_or_create_category(self, model, row, *fields):
+        """The languages of the demo share a category: its first version, if it has more."""
+        category = model.objects.filter(slug=row["slug"]).order_by("pk").first()
+        if category:
+            return category, False
+        texts = {"order" if name == "sort_order" else name: row[name] for name in fields}
+        return model.objects.create(
+            slug=row["slug"], name=row["name"], locale=self.locale, **texts
+        ), True
+
     def _load_categories(self):
         for row in self._rows("categories"):
             cat_type = row["cat_type"]
             if cat_type == "news":
-                cat, created = NewsCategory.objects.get_or_create(
-                    slug=row["slug"],
-                    defaults={
-                        "name": row["name"],
-                        "color": row["color"],
-                        "description": row["description"],
-                    },
+                cat, created = self._get_or_create_category(
+                    NewsCategory, row, "color", "description"
                 )
                 self.news_categories[row["slug"]] = cat
             elif cat_type == "event":
-                cat, created = EventCategory.objects.get_or_create(
-                    slug=row["slug"],
-                    defaults={"name": row["name"], "icon": row["icon"]},
-                )
+                cat, created = self._get_or_create_category(EventCategory, row, "icon")
                 self.event_categories[row["slug"]] = cat
             elif cat_type == "partner":
-                cat, created = PartnerCategory.objects.get_or_create(
-                    slug=row["slug"],
-                    defaults={
-                        "name": row["name"],
-                        "icon": row["icon"],
-                        "order": row["sort_order"],
-                    },
+                cat, created = self._get_or_create_category(
+                    PartnerCategory, row, "icon", "sort_order"
                 )
                 self.partner_categories[row["slug"]] = cat
             if created:
@@ -823,7 +820,9 @@ class DemoLoader:
         if Navbar.objects.exists():
             return Navbar.objects.first()
 
-        navbar = Navbar.objects.create(name="Main Navigation", show_search=True)
+        navbar = Navbar.objects.create(
+            name="Main Navigation", show_search=True, locale=self.locale
+        )
         rows = self._rows("navbar_items")
 
         # Group: top-level first, then sub-items
@@ -883,6 +882,7 @@ class DemoLoader:
         s = {r["key"]: r["value"] for r in self._rows("site_settings")}
         footer = Footer.objects.create(
             name="Main Footer",
+            locale=self.locale,
             description=s.get(
                 "footer_description",
                 "<p>Moto Club Aquile Rosse</p>",

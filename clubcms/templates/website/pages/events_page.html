@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags wagtailcore_tags wagtailimages_tags i18n %}
+{% load demo_tags wagtailcore_tags wagtailimages_tags i18n website_tags %}
 
 {% block body_class %}page-events{% endblock %}
 
@@ -70,7 +70,7 @@
                     {# Top meta: category pill + date inline #}
                     <div class="event-card__top-meta">
                         {% if event.category %}
-                        <span class="event-card__category-pill">{{ event.category.name|in_current_language }}</span>
+                        <span class="event-card__category-pill">{% category_name event.category %}</span>
                         {% endif %}
                         {% if event.start_date %}
                         <span class="event-card__date" itemprop="startDate" content="{{ event.start_date|date:'c' }}">

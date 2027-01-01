@@ -1,6 +1,6 @@
 {% load demo_tags i18n wagtailcore_tags wagtailimages_tags wagtailsettings_tags seo_tags theme_tags website_tags %}
 
-{% with footer=settings.website.SiteSettings.footer %}
+{% with footer=settings.website.SiteSettings.footer.localized %}
 {% with site=settings.website.SiteSettings %}
 <footer class="site-footer">
     <div class="container">

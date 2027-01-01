@@ -38,6 +38,14 @@ def _site_name():
     return getattr(django_settings, "WAGTAIL_SITE_NAME", "Club CMS")
 
 
+def _category_name(item):
+    """The name in the language of the item: a feed can have items in several languages."""
+    category = item.category
+    if category.locale_id != item.locale_id:
+        category = category.get_translation_or_none(item.locale_id) or category
+    return category.name
+
+
 class BrowsableFeed(Feed):
     """
     Feed base class that serves application/xml so browsers render inline.
@@ -114,7 +122,7 @@ class LatestNewsFeed(BrowsableFeed):
         categories = []
         category = getattr(item, "category", None)
         if category:
-            categories.append(str(category))
+            categories.append(_category_name(item))
         try:
             for tag in item.tags.all():
                 categories.append(tag.name)
@@ -204,7 +212,7 @@ class UpcomingEventsFeed(BrowsableFeed):
         categories = []
         category = getattr(item, "category", None)
         if category:
-            categories.append(str(category))
+            categories.append(_category_name(item))
         try:
             for tag in item.tags.all():
                 categories.append(tag.name)

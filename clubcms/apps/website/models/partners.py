@@ -25,6 +25,7 @@ from wagtail.search import index
 from apps.core.page_access import visible_pages
 from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks import BODY_BLOCKS
+from apps.website.models.categories import SAME_CATEGORY
 
 
 def without_expired(partners):
@@ -88,9 +89,13 @@ class PartnerIndexPage(OnePerLanguageMixin, Page):
         )
 
         # Category filtering
+        from apps.website.models.snippets import PartnerCategory
+
         category_slug = request.GET.get("category")
         if category_slug:
-            partners = partners.filter(category__slug=category_slug)
+            partners = partners.filter(
+                category__in=PartnerCategory.objects.with_slug(category_slug)
+            )
             context["current_category"] = category_slug
 
         # Pagination
@@ -107,9 +112,7 @@ class PartnerIndexPage(OnePerLanguageMixin, Page):
         context["paginator"] = paginator
 
         # Categories for filter navigation
-        from apps.website.models.snippets import PartnerCategory
-
-        context["categories"] = PartnerCategory.objects.all()
+        context["categories"] = PartnerCategory.objects.in_page_language()
 
         return context
 
@@ -393,6 +396,8 @@ class PartnerPage(Page):
         index.SearchField("contact_city"),
         index.RelatedFields("category", [index.SearchField("name")]),
     ]
+
+    override_translatable_fields = SAME_CATEGORY
 
     class Meta:
         verbose_name = _("Partner page")
