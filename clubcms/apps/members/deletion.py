@@ -21,7 +21,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, override
 
 from apps.events.cancellations import after_change, mark_cancelled
-from apps.events.models import EventRegistration
+from apps.events.models import EventRegistration, LatePayment
 from apps.events.retention import PASSENGER_FIELDS, forget_people
 from apps.events.staff import tell_staff
 from apps.members.email_addresses import confirmed_addresses, sent_from
@@ -115,6 +115,12 @@ def paid(registrations):
     first staff decide about the refund and cancel the registration.
     """
     return registrations.filter(payment_status="paid", payment_amount__gt=0)
+
+
+def late_payments(member):
+    """Money that arrived when no registration waited for it, until staff decide about it."""
+    registrations = EventRegistration.objects.filter(_of(member, "user", "email"))
+    return LatePayment.objects.waiting().filter(registration__in=registrations)
 
 
 def as_passenger(member):

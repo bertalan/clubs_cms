@@ -125,7 +125,8 @@ way as the one of a former member, see the table above, with these differences
   list. Nobody gets the message about a cancelled registration: the member knows.
 - If the member has paid for an event that is not over, the site does not delete: afterwards nobody
   would know whose money it was. Staff decide about the refund, cancel the registration and come
-  back.
+  back. A bank transfer that has not arrived yet and a late payment without a decision do not stop
+  the deletion, but the page says that they exist.
 - The open requests for help, sent and received, are deleted. The page says so, because only staff
   can tell the people who wait.
 - What has only an email address goes too: the newsletter subscription, the contact messages, the
@@ -137,7 +138,7 @@ way as the one of a former member, see the table above, with these differences
 
 Staff, superusers and whoever can enter the admin cannot ask, and a request does not count any more
 if the person gets such a role afterwards. The owner of a partner page can: the page stays, without
-an owner.
+an owner and without the address that staff wrote for them.
 
 ## A member downloads their data
 

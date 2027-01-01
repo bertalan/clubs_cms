@@ -5,6 +5,7 @@ from datetime import timedelta
 import pytest
 from allauth.account.models import EmailAddress
 from django.contrib.auth.models import Group, Permission
+from django.core.files.base import ContentFile
 from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
@@ -12,10 +13,12 @@ from django.urls import reverse
 from django.utils import timezone
 from wagtail.models import Page, Site
 from wagtail.search.index import RelatedFields, get_indexed_models
+from wagtail.users.models import UserProfile
+from wagtail_localize.models import TranslationSource
 
 from apps.core.schedules import JOBS
 from apps.events import cancellations
-from apps.events.models import EventRegistration
+from apps.events.models import EventRegistration, LatePayment
 from apps.factories import (
     AidRequestFactory,
     ClubUserFactory,
@@ -34,6 +37,7 @@ from apps.website.models import (
     NewsIndexPage,
     NewsletterSubscription,
     NewsPage,
+    PartnerPage,
     SiteSettings,
 )
 
@@ -510,6 +514,80 @@ def test_the_search_finds_people_only_as_authors_of_the_news():
     }
 
     assert with_a_person == {NewsPage}
+
+
+def test_a_partner_page_stays_without_the_address_of_the_owner(ada, boss):
+    home = Page.objects.get(depth=2)
+    page = home.add_child(
+        instance=PartnerPage(
+            title="Garage", slug="garage", email="info@garage.example", partner_owner=ada, owner_email="ada@private.example"
+        )
+    )
+    page.save_revision()
+    TranslationSource.update_or_create_from_instance(page)
+    deletion.ask(ada)
+
+    deletion.confirm(ada.pk, by=boss)
+
+    page.refresh_from_db()
+    assert (page.partner_owner, page.owner_email, page.email) == (None, "", "info@garage.example")
+    # What the editor opens next, and what a translation copies.
+    assert page.get_latest_revision_as_object().owner_email == ""
+    assert "ada@private.example" not in page.latest_revision.content["owner_email"]
+    assert "ada@private.example" not in TranslationSource.objects.get(object_id=page.translation_key).content_json
+
+
+def test_the_profile_picture_leaves_the_disk(ada, boss, django_capture_on_commit_callbacks):
+    profile = UserProfile.get_for_user(ada)
+    profile.avatar.save("me.jpg", ContentFile(b"a picture"))
+    storage, name = profile.avatar.storage, profile.avatar.name
+    assert storage.exists(name)
+    deletion.ask(ada)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        deletion.confirm(ada.pk, by=boss)
+
+    assert not storage.exists(name)
+
+
+def test_the_staff_read_about_money_that_can_still_come(ada, panel):
+    transfer = EventRegistrationFactory(
+        event=event_in(5, title="Alps"),
+        user=ada,
+        status="registered",
+        payment_amount=20,
+        payment_provider="bank_transfer",
+        payment_status="pending",
+    )
+    page = reverse("members_deletion", args=[ada.pk])
+    deletion.ask(ada)
+    assert "The site waits for a bank transfer for Alps" in panel.get(page).text
+    assert "arrived late" not in panel.get(page).text
+
+    EventRegistration.objects.filter(pk=transfer.pk).update(status="cancelled")
+    late = LatePayment.objects.create(amount=20, registration=transfer, provider="stripe", session_id="s-1")
+
+    shown = panel.get(page).text
+    assert "The site waits for a bank transfer" not in shown
+    assert "arrived late and waits for your decision" in shown
+    assert reverse("events_late_payments") in shown
+
+    late.decision = "refunded"
+    late.save()
+
+    assert "arrived late" not in panel.get(page).text
+
+
+@pytest.mark.parametrize("is_demo", [True, False])
+def test_a_demo_site_promises_no_email_to_the_person(ada, panel, settings, is_demo):
+    settings.DEMO_SITE = is_demo
+    deletion.ask(ada)
+
+    answer = confirm(panel, ada)
+
+    message = "The account was deleted. The person gets an email."
+    assert (f"{message} (This is a demo: it sends no emails.)" in answer.text) == is_demo
+    assert message in answer.text
 
 
 # ── Nothing leaves before the end ──────────────────────────────────────────

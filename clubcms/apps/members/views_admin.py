@@ -11,6 +11,7 @@ from django.views.generic import TemplateView
 from wagtail.admin.auth import permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
+from apps.core.mail import with_email_note
 from apps.members import deletion, two_step
 from apps.members.models import ClubUser, DeletionRequest
 from apps.website.models import PartnerPage
@@ -91,6 +92,7 @@ class DeletionView(WagtailAdminTemplateMixin, TemplateView):
             "for_staff": deletion.is_for_staff(person),
             "coming": coming,
             "to_refund": deletion.paid(coming),
+            "late_payments": deletion.late_payments(person).exists(),
             "passenger_in": deletion.as_passenger(person)
             .ending_since(timezone.now())
             .exclude(status="cancelled")
@@ -108,7 +110,9 @@ class DeletionView(WagtailAdminTemplateMixin, TemplateView):
             messages.error(request, str(reason))
             return redirect("members_deletion", user_id)
         if was_told:
-            messages.success(request, _("The account was deleted. The person gets an email."))
+            messages.success(
+                request, with_email_note(_("The account was deleted. The person gets an email."))
+            )
         else:
             messages.warning(
                 request,

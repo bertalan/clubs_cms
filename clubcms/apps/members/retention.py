@@ -11,8 +11,10 @@ person gets one email. The days start with that email: until it leaves the day m
 Payments stay, without the person.
 """
 
+import json
 import logging
 from datetime import timedelta
+from functools import partial
 from math import ceil
 from time import monotonic
 
@@ -27,8 +29,10 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.utils.translation import override
 from django_q.tasks import async_task
-from wagtail.models import Site
+from wagtail.models import Revision, Site
 from wagtail.search.index import insert_or_update_object
+from wagtail.users.models import UserProfile
+from wagtail_localize.models import TranslationSource
 
 from apps.core.retention import LOGS, add_months, forget_names, forget_titles, log_of
 from apps.events.models import EventRegistration
@@ -296,7 +300,9 @@ def erase(member):
         **dict.fromkeys(PASSENGER_FIELDS, "")
     )
     AidRequest.objects.filter(requester_user=member).delete()
+    _forget_the_owner(member)
     _forget_in_the_search(member)
+    _delete_the_admin_picture(member)
 
     # The portrait, unless the site shows it elsewhere or staff put it in a collection.
     photo = member.photo
@@ -305,6 +311,30 @@ def erase(member):
     if is_only_here:
         forget_titles(type(photo).objects.filter(pk=photo.pk))
         photo.delete()
+
+
+def _forget_the_owner(member):
+    """
+    The address that staff wrote next to the owner of a partner page. Also in its history: the
+    editor opens the last version, and a translation copies the one that was sent to it.
+    """
+    for page in PartnerPage.objects.filter(partner_owner=member):
+        PartnerPage.objects.filter(pk=page.pk).update(owner_email="")
+        versions = list(page.revisions.all())
+        for version in versions:
+            version.content["owner_email"] = ""
+        Revision.objects.bulk_update(versions, ["content"])
+        for source in TranslationSource.objects.filter(object_id=page.translation_key):
+            content = json.loads(source.content_json) | {"owner_email": ""}
+            source.content_json = json.dumps(content)
+            source.save(update_fields=["content_json"])
+
+
+def _delete_the_admin_picture(member):
+    """Who could enter the admin in the past may have one. Its row goes with the account."""
+    for profile in UserProfile.objects.filter(user=member).exclude(avatar=""):
+        picture = profile.avatar
+        transaction.on_commit(partial(picture.storage.delete, picture.name), robust=True)
 
 
 def _forget_in_the_search(member):
