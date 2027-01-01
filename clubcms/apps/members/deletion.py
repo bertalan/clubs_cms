@@ -20,7 +20,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, override
 
-from apps.events.cancellations import cancel_registration
+from apps.events.cancellations import after_change, mark_cancelled
 from apps.events.models import EventRegistration
 from apps.events.retention import forget_people
 from apps.events.staff import tell_staff
@@ -137,13 +137,14 @@ def confirm(pk, by):
     Returns whether the person got the last email.
     """
     with transaction.atomic():
-        # Locked: in the same moment the member can take the request back.
-        request = DeletionRequest.objects.select_for_update().filter(user_id=pk).first()
-        if request is None:
+        # Locked, the account first as in the job of the night: the member can take the
+        # request back in the same moment, and the job can delete the account.
+        member = ClubUser.objects.select_for_update().filter(pk=pk).first()
+        request = DeletionRequest.objects.select_for_update().filter(user=member).first()
+        if member is None or request is None:
             raise NotDeleted(
                 _("There is nothing to delete: the member took the request back, or a colleague has already confirmed it.")
             )
-        member = ClubUser.objects.select_for_update().get(pk=pk)
         if is_for_staff(member):
             raise NotDeleted(
                 _("This account can open the admin. First take its role away, then confirm.")
@@ -154,13 +155,28 @@ def confirm(pk, by):
                 _("The member has paid for an event that is not over. First decide about the refund and cancel that registration.")
             )
         goodbye = _goodbye(member)
-        # One at a time, so that the places go to the waiting list. The person knows.
-        for registration in list(coming):
-            cancel_registration(registration.pk, tell=False)
+        cancelled = [mark_cancelled(registration.pk) for registration in coming]
         _forget_the_address(member)
         erase(member)
     logger.info("Account %s deleted at the request of the member, confirmed by %s", pk, by.pk)
+    _give_the_places(filter(None, cancelled))
     return _send(goodbye)
+
+
+def _give_the_places(cancelled):
+    """
+    To the waiting lists, whose people get an email: only after the deletion, which until then
+    could still fail. The member knows, and gets no message about it.
+    """
+    for before, after in cancelled:
+        try:
+            after_change(before, after, tell=False)
+        except Exception as error:
+            logger.error(
+                "The places of a cancelled registration to the event %s stay free: %s",
+                before.event_id,
+                type(error).__name__,
+            )
 
 
 def _forget_the_address(member):

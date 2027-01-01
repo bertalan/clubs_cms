@@ -5,12 +5,15 @@ from datetime import timedelta
 import pytest
 from allauth.account.models import EmailAddress
 from django.contrib.auth.models import Group, Permission
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from wagtail.models import Page, Site
 
 from apps.core.schedules import JOBS
+from apps.events import cancellations
 from apps.events.models import EventRegistration
 from apps.factories import (
     AidRequestFactory,
@@ -431,3 +434,83 @@ def test_an_address_never_confirmed_can_be_of_somebody_else(ada, panel):
 
     assert not is_there(ada)
     assert count_rows() == [1, 1, 1, 1]
+
+
+# ── Nothing leaves before the end ──────────────────────────────────────────
+
+
+@pytest.fixture
+def full_event(ada):
+    """Ada has the last place, and a guest waits for it."""
+    event = event_in(5, max_attendees=1)
+    mine = EventRegistrationFactory(event=event, user=ada, status="confirmed")
+    waiting = EventRegistrationFactory(
+        event=event, user=None, email="guest@example.org", first_name="Bo", last_name="Lund", status="waitlist"
+    )
+    return mine, waiting
+
+
+def test_a_deletion_that_fails_tells_nobody(ada, boss, full_event, monkeypatch, mailoutbox):
+    mine, waiting = full_event
+    deletion.ask(ada)
+
+    def broken(member):
+        raise RuntimeError
+
+    monkeypatch.setattr(deletion, "erase", broken)
+
+    with pytest.raises(RuntimeError):
+        deletion.confirm(ada.pk, by=boss)
+
+    for registration, status in ((mine, "confirmed"), (waiting, "waitlist")):
+        registration.refresh_from_db()
+        assert registration.status == status
+    assert mailoutbox == []
+    assert is_there(ada)
+
+
+def test_the_places_go_to_the_waiting_list_after_the_deletion(ada, boss, full_event, monkeypatch, mailoutbox):
+    _mine, waiting = full_event
+    deletion.ask(ada)
+    give_places = cancellations.promote_from_waitlist
+
+    def watched(event):
+        assert not is_there(ada)
+        return give_places(event)
+
+    monkeypatch.setattr(cancellations, "promote_from_waitlist", watched)
+
+    deletion.confirm(ada.pk, by=boss)
+
+    waiting.refresh_from_db()
+    assert waiting.status == "registered"
+    assert {address for message in mailoutbox for address in message.to} == {
+        "guest@example.org",
+        "ada@example.org",
+    }
+
+
+def test_a_waiting_list_that_fails_does_not_stop_the_last_email(ada, boss, full_event, monkeypatch, mailoutbox):
+    deletion.ask(ada)
+
+    def broken(event):
+        raise RuntimeError
+
+    monkeypatch.setattr(cancellations, "promote_from_waitlist", broken)
+
+    assert deletion.confirm(ada.pk, by=boss)
+
+    assert not is_there(ada)
+    assert [message.to for message in mailoutbox] == [["ada@example.org"]]
+
+
+def test_the_account_is_locked_first_like_in_the_job_of_the_night(ada, boss):
+    """Two transactions that lock the same rows in another order can stop each other."""
+    deletion.ask(ada)
+
+    with CaptureQueriesContext(connection) as queries:
+        deletion.confirm(ada.pk, by=boss)
+
+    locks = [query["sql"] for query in queries if "FOR UPDATE" in query["sql"]]
+    assert 'FROM "members_clubuser"' in locks[0]
+    assert 'FROM "members_deletionrequest"' in locks[1]
