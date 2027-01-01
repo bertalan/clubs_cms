@@ -69,7 +69,7 @@
         {% endif %}
         {% if key_name %}
         <p>{% icon name="success" %} {% blocktrans trimmed with day=backup_settings.recovery_key_since|date:"DATE_FORMAT" %}
-            The key <code>{{ key_name }}</code> is in use since {{ day }}. This is only its name, which is also on the page that you printed.
+            The key <code>{{ key_name }}</code> is in use. First day: {{ day }}. This is only its name, which is also on the page that you printed.
         {% endblocktrans %}</p>
         <p>{% trans "If somebody may have seen the key, replace it. The copies already made still need the old key, so keep both until the old copies are gone." %}</p>
         {% elif not backup_settings.new_recovery_key %}

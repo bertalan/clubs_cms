@@ -67,8 +67,8 @@ def register_export_log(actions):
         def format_message(self, log_entry):
             total = log_entry.data["payments"]
             return ngettext(
-                "Exported the payments from %(first)s to %(last)s: %(total)s payment",
-                "Exported the payments from %(first)s to %(last)s: %(total)s payments",
+                "Exported the payments. First day: %(first)s. Last day: %(last)s. %(total)s payment",
+                "Exported the payments. First day: %(first)s. Last day: %(last)s. %(total)s payments",
                 total,
             ) % {
                 "total": total,

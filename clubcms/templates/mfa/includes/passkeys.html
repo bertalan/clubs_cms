@@ -6,8 +6,8 @@
     <li>
         <strong id="passkey-{{ pk }}">{{ passkey.name }}</strong>
         <span class="form-help">
-            {% blocktrans trimmed with day=passkey.instance.created_at|date:"DATE_FORMAT" %}Added on {{ day }}.{% endblocktrans %}
-            {% if passkey.instance.last_used_at %}{% blocktrans trimmed with day=passkey.instance.last_used_at|date:"DATE_FORMAT" %}Last used on {{ day }}.{% endblocktrans %}{% endif %}
+            {% blocktrans trimmed with day=passkey.instance.created_at|date:"DATE_FORMAT" %}Added: {{ day }}.{% endblocktrans %}
+            {% if passkey.instance.last_used_at %}{% blocktrans trimmed with day=passkey.instance.last_used_at|date:"DATE_FORMAT" %}Last used: {{ day }}.{% endblocktrans %}{% endif %}
         </span>
         <a href="{% url "mfa_edit_webauthn" pk=pk %}?next={% url "mfa_index" %}" id="passkey-{{ pk }}-rename" aria-labelledby="passkey-{{ pk }}-rename passkey-{{ pk }}">{% trans "Rename" %}</a>
         <a href="{% url "mfa_remove_webauthn" pk=pk %}?next={% url "mfa_index" %}" id="passkey-{{ pk }}-remove" aria-labelledby="passkey-{{ pk }}-remove passkey-{{ pk }}">{% trans "Remove" %}</a>

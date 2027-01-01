@@ -1,7 +1,7 @@
 {% load i18n wagtailcore_tags %}
 {% with conditions=self.instance.conditions %}
 <p>
-    {% blocktrans with accepted=self.instance.conditions_accepted_at|date:"SHORT_DATETIME_FORMAT" published=conditions.published_at|date:"SHORT_DATETIME_FORMAT" %}Accepted on {{ accepted }}. The text was published on {{ published }}.{% endblocktrans %}
+    {% blocktrans with accepted=self.instance.conditions_accepted_at|date:"SHORT_DATETIME_FORMAT" published=conditions.published_at|date:"SHORT_DATETIME_FORMAT" %}Accepted: {{ accepted }}. Publication of the text: {{ published }}.{% endblocktrans %}
 </p>
 <details>
     <summary>{% trans "Show the text that was accepted" %}</summary>

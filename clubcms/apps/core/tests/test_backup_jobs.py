@@ -279,7 +279,7 @@ def test_one_email_for_a_series_of_failures_and_one_at_the_end(admins, monkeypat
     (failure,) = mailoutbox
     assert failure.to == ["owner@example.com"]
     assert str(Problem.UNREACHABLE.label) in failure.body
-    assert "The last good copy is of" in failure.body
+    assert "Last good copy:" in failure.body
     assert "/admin/backups/" in failure.body
     assert BackupSettings.load().failing_since
 
@@ -553,7 +553,7 @@ def test_a_folder_of_another_user_is_told_like_a_failed_copy(
     assert not OrmQ.objects.exists()
     assert len(mailoutbox) == 1
     assert "a command typed as root" in mailoutbox[0].body
-    assert "The last good copy is of" in mailoutbox[0].body
+    assert "Last good copy:" in mailoutbox[0].body
 
     out_of_reach()
     monkeypatch.setattr(installation, "name", lambda: "site-00112233aabb")

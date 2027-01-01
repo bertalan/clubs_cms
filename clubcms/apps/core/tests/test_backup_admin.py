@@ -466,7 +466,7 @@ def test_there_is_no_question_without_a_restore(admin):
 @pytest.mark.parametrize(
     ("changes", "text"),
     [
-        ({"failing_since": timezone.now()}, "No copy has worked since"),
+        ({"failing_since": timezone.now()}, "The copies do not work. First failure:"),
         ({"active_since": timezone.now() - timedelta(days=60)}, "older than it should be"),
     ],
 )

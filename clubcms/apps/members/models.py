@@ -504,7 +504,7 @@ class ClubUser(AbstractUser):
     def get_aid_open_since_display(self):
         if not self.aid_open_since:
             return _("Not accepted")
-        return _("Accepted on %(day)s") % {"day": date_format(self.aid_open_since)}
+        return _("Accepted: %(day)s") % {"day": date_format(self.aid_open_since)}
 
     def clear_aid_data(self):
         from apps.mutual_aid.models import AidPrivacySettings
@@ -533,7 +533,7 @@ class ClubUser(AbstractUser):
     def get_adult_declared_on_display(self):
         if not self.adult_declared_on:
             return _("No declaration")
-        return _("At least 18 years old, declared on %(day)s") % {
+        return _("At least 18 years old. Declared: %(day)s") % {
             "day": date_format(self.adult_declared_on)
         }
 

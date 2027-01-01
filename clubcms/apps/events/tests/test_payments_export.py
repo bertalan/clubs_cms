@@ -151,7 +151,7 @@ def test_the_site_writes_down_who_did_it_and_for_which_days(treasurer, event, ad
     assert entry.content_type.model == "site"
     assert entry.data == {"payments": 1, "first": "2026-12-01", "last": "2026-12-31"}
     report = admin_client.get("/admin/reports/site-history/").text
-    assert "Exported the payments from 1 Dec 2026 to 31 Dec 2026: 1 payment" in report
+    assert "First day: 1 Dec 2026. Last day: 31 Dec 2026. 1 payment" in report
 
 
 # ---------------------------------------------------------------------------

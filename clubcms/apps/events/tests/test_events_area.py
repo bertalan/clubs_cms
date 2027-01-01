@@ -11,6 +11,7 @@ from django.template import Context, Template
 from django.utils import timezone, translation
 from wagtail.models import Page
 
+from apps.events.forms import EventRegistrationForm
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.payment import payment_of, start_bank_transfer
 from apps.events.tasks import expire_pending_bank_transfers
@@ -493,6 +494,12 @@ def test_nobody_cancels_when_the_event_has_started(client, member, starts_in, of
     page = soup(client.get(events_area_url("my_registrations")))
 
     assert bool(page.select_one(".page-registrations__cancel-form")) == offered
+
+
+def test_the_help_of_a_field_needs_no_line_breaks():
+    """On the page they are spaces: two guests seemed to be one person."""
+    for name, field in EventRegistrationForm.base_fields.items():
+        assert "\n" not in str(field.help_text), name
 
 
 # ---------------------------------------------------------------------------
