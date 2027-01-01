@@ -131,6 +131,20 @@
     .event-meta span { display: flex; align-items: center; gap: 0.3rem; }
     .event-price { font-weight: 700; color: var(--verde); }
 
+    /* === ROUTES === */
+    .routes-grid {
+      --verde-testo: #007a3a; --oro-testo: #7d6212;
+    }
+    .routes-grid .event-image { display: flex; align-items: center; justify-content: center; font-size: 4rem; }
+    .routes-grid .event-card:nth-child(1) .event-image { background: linear-gradient(135deg, var(--verde), #00a650); }
+    .routes-grid .event-card:nth-child(2) .event-image { background: linear-gradient(135deg, var(--rosso), #e03040); }
+    .routes-grid .event-card:nth-child(3) .event-image { background: linear-gradient(135deg, var(--oro), #d4a82a); }
+    .routes-grid .event-card .event-tag { color: var(--verde-testo); }
+    .routes-grid .event-card:nth-child(2) .event-tag { color: var(--rosso); }
+    .routes-grid .event-card:nth-child(3) .event-tag { color: var(--oro-testo); }
+    .routes .btn-verde { background: #007a3a; }
+    .routes .btn-verde:hover { background: var(--rosso); }
+
     /* === GALLERY PREVIEW === */
     .gallery-preview { padding: 5rem 0; background: white; }
     .gallery-preview-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
@@ -372,6 +386,56 @@
       </div>
       <div class="section-cta">
         <a href="events.html" class="btn-verde">View All Events</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="events routes" style="padding-top: 0;">
+    <div class="container">
+      <div class="section-header">
+        <h2>Featured Routes</h2>
+        <p>The roads most loved by our members</p>
+      </div>
+      <div class="events-grid routes-grid">
+        <article class="event-card">
+          <div class="event-image"><span aria-hidden="true">🏔️</span></div>
+          <div class="event-content">
+            <span class="event-tag">Alps</span>
+            <h3>Stelvio Pass</h3>
+            <p>48 breathtaking hairpin turns through the Alps, an unforgettable experience.</p>
+            <div class="event-meta">
+              <span>South Tyrol</span>
+              <span>180 km</span>
+            </div>
+          </div>
+        </article>
+        <article class="event-card">
+          <div class="event-image"><span aria-hidden="true">🌊</span></div>
+          <div class="event-content">
+            <span class="event-tag">Coastal</span>
+            <h3>Amalfi Coast Road</h3>
+            <p>The most famous coastal road in the world, among lemon trees and sea views.</p>
+            <div class="event-meta">
+              <span>Campania</span>
+              <span>50 km</span>
+            </div>
+          </div>
+        </article>
+        <article class="event-card">
+          <div class="event-image"><span aria-hidden="true">🏛️</span></div>
+          <div class="event-content">
+            <span class="event-tag">Classic</span>
+            <h3>Via Francigena</h3>
+            <p>In the footsteps of pilgrims, through Tuscan hills and medieval villages.</p>
+            <div class="event-meta">
+              <span>Tuscany</span>
+              <span>320 km</span>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="section-cta">
+        <a href="events.html#routes" class="btn-verde">Explore Routes</a>
       </div>
     </div>
   </section>

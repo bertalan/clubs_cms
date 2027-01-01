@@ -124,6 +124,12 @@
       z-index: 10; border: 2px solid white;
     }
 
+    /* An item without a photo: its text is always in sight, and it does not open */
+    .g-plain { background: linear-gradient(135deg, #004a99, #0066cc); cursor: default; }
+    .g-plain .gallery-overlay { background: none; opacity: 1; }
+    .g-plain .gallery-icon { font-size: 3rem; line-height: 1.2; }
+    .g-plain .gallery-overlay p { opacity: 1; margin-bottom: 0; }
+
     /* === LIGHTBOX === */
     .lightbox {
       display: none; position: fixed; inset: 0; z-index: 1000;
@@ -371,6 +377,14 @@
           </div>
         </div>
 
+        <div class="gallery-item g-plain" lang="it">
+          <div class="gallery-overlay">
+            <span class="gallery-icon" aria-hidden="true">🌋</span>
+            <h4>Etna</h4>
+            <p>Sicilia • Vulcano attivo</p>
+          </div>
+        </div>
+
       </div>
     </div>
   </section>
@@ -455,7 +469,7 @@
 
   <script>
     (function() {
-      var items = document.querySelectorAll('.gallery-item');
+      var items = document.querySelectorAll('.gallery-item[data-full]');
       var lightbox = document.getElementById('lightbox');
       var lbImg = document.getElementById('lightbox-img');
       var lbTitle = document.getElementById('lightbox-title');
