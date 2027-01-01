@@ -21,7 +21,7 @@
                 <dd><strong class="page-payment__amount">{{ registration.payment_amount }}&nbsp;&euro;</strong></dd>
                 {% if registration.payment_expires_at %}
                 <dt>{% trans "Deadline" %}</dt>
-                <dd>{{ registration.payment_expires_at }}</dd>
+                <dd>{% include "events/includes/payment_deadline.html" %}</dd>
                 {% endif %}
             </dl>
         </div>

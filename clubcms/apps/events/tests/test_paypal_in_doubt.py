@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import httpx
 import pytest
+from bs4 import BeautifulSoup
 from django.contrib.auth.models import Permission
 from django.db.models import F
 from django.urls import reverse
@@ -83,6 +84,21 @@ def test_nobody_pays_again_while_it_is_in_doubt(client, registration, paypal):
     with patch("apps.events.payment.create_stripe_checkout_session") as create:
         client.post(url, {"provider": "stripe"})
     create.assert_not_called()
+
+
+def test_the_list_does_not_ask_to_pay_while_it_is_in_doubt(client, registration, paypal):
+    """The button said "Pay", and the page behind it "do not pay again"."""
+    address = events_area_url("payment_choice", args=[registration.pk])
+
+    def button():
+        page = BeautifulSoup(client.get(events_area_url("my_registrations")).content, "html.parser")
+        return page.main.select_one(f'td a[href="{address}"]').find(string=True, recursive=False)
+
+    client.force_login(registration.user)
+    assert button() == "Pay"
+
+    come_back(client, registration)
+    assert button() == "View details"
 
 
 @pytest.mark.parametrize("answer", ["CREATED", "APPROVED"])

@@ -56,7 +56,12 @@
                             </td>
                             <td class="page-registrations__cell page-registrations__cell--actions" role="cell" data-label="{% trans "Actions" %}">
                                 {% if reg.awaits_payment %}
+                                {# While a payment is in doubt the page asks not to pay again. #}
+                                {% if reg.payment_question %}
+                                <a href="{% routablepageurl page 'payment_choice' reg.pk %}" class="btn btn--secondary btn--sm">{% trans "View details" %}<span class="sr-only">: {{ event.title }}</span></a>
+                                {% else %}
                                 <a href="{% routablepageurl page 'payment_choice' reg.pk %}" class="btn btn--primary btn--sm">{% trans "Pay" %}<span class="sr-only">: {{ event.title }}</span></a>
+                                {% endif %}
                                 {% endif %}
                                 {% if reg.status != "cancelled" %}
                                 <form method="post" action="{% routablepageurl page 'cancel' reg.pk %}" class="page-registrations__cancel-form">

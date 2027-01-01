@@ -201,7 +201,8 @@ online payment that had already started.
   Who loses the place and gets it again from the waiting list gets a new one too.
   Without any way to pay on the site there is no deadline, because people pay in person.
 - A payment that does not arrive in time cancels nothing. Staff get one notice and decide.
-  The people keep their places until then, because a transfer may be on its way. The code
+  The people keep their places until then, because a transfer may be on its way, and their
+  pages say next to the date that the deadline is over. The code
   is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
 - A payment never gives or gives back a place. If it arrives for a registration that is
   cancelled, deleted, already paid or for an event that is offline, the site writes it down
@@ -218,7 +219,8 @@ online payment that had already started.
   Declined, failed or refunded, or a capture that PayPal refuses, is not paid. Everything else
   is in doubt: a pending capture, no answer, an error.
 - If PayPal does not say whether the money moved, the site asks again every hour. Until then
-  the payment is in the same list, and the person cannot pay a second time. The site takes the
+  the payment is in the same list, and the person cannot pay a second time: their own list of
+  registrations has no "Pay", only the way to the page that explains it. The site takes the
   money of an order only while the registration still waits for that order. Staff can also look
   on the site of PayPal and say in the list if the payment has arrived.
 - Stripe cannot be switched on without its webhook secret, because Stripe could not tell the

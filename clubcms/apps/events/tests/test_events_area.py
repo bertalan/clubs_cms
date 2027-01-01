@@ -442,6 +442,8 @@ def test_the_iban_is_in_groups_and_can_be_copied(client, member, payment_setting
         assert button.has_attr("hidden")  # until the script knows that it can copy
         assert page.find(id=button["data-status"])["role"] == "status"
         assert button["data-done"] and button["data-failed"]
+        # Without one of our kinds of button it has no border in the dark, and reads as plain text.
+        assert "btn--secondary" in button["class"]
     assert "copy-button.js" in str(page.parent)
 
 

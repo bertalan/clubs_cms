@@ -60,7 +60,7 @@
                 {% endif %}
                 {% if registration.awaits_payment and registration.payment_expires_at and not registration.awaits_transfer %}
                 <dt>{% trans "Deadline" %}</dt>
-                <dd>{{ registration.payment_expires_at }}</dd>
+                <dd>{% include "events/includes/payment_deadline.html" %}</dd>
                 {% endif %}
             </dl>
         </div>

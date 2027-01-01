@@ -8,12 +8,14 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from bs4 import BeautifulSoup
 from django.contrib.auth.models import Permission
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django_q.models import OrmQ
 
+from apps.events.guests import guest_url
 from apps.events.models import EventRegistration
 from apps.events.tasks import expire_pending_bank_transfers
 from apps.events.utils import events_area_url
@@ -72,6 +74,33 @@ def notices(user):
 
 def decision_url(registration):
     return reverse("events_transfer_decision", args=[registration.pk])
+
+
+# ---------------------------------------------------------------------------
+# What the person reads
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("status, shown", [("expired", "Expired"), ("pending", None)])
+@pytest.mark.parametrize("provider", ["bank_transfer", "stripe"])
+@pytest.mark.parametrize("who", ["member", "guest"])
+def test_a_deadline_that_is_over_says_so(
+    client, event, events_area_page, payment_settings, who, provider, status, shown
+):
+    """The page showed a day in the past and not a word about it."""
+    guest = {"user": None, "email": "guest@example.org"} if who == "guest" else {}
+    registration = unpaid(event, payment_provider=provider, payment_status=status, **guest)
+    if who == "guest":
+        address = guest_url(registration)
+    else:
+        client.force_login(registration.user)
+        address = events_area_url("payment_choice", args=[registration.pk])
+
+    page = BeautifulSoup(client.get(address).content, "html.parser").main
+
+    deadline = page.find("dt", string="Deadline").find_next_sibling("dd")
+    badge = deadline.select_one(".badge")
+    assert (badge and badge.get_text(strip=True)) == shown
 
 
 # ---------------------------------------------------------------------------
