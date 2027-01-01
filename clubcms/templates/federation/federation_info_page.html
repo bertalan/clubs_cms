@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags wagtailcore_tags wagtailroutablepage_tags i18n on_click_tags %}
+{% load demo_tags wagtailcore_tags wagtailroutablepage_tags i18n on_click_tags language_tags %}
 
 {% block body_class %}page-federation{% endblock %}
 
@@ -10,9 +10,9 @@
     <div class="container">
         {# Header #}
         <header class="page-federation__header">
-            <h1 class="page-federation__title">{{ page.title }}</h1>
+            <h1 class="page-federation__title"{% text_lang page %}>{{ page.title }}</h1>
             {% if page.intro %}
-            <div class="page-federation__intro">
+            <div class="page-federation__intro"{% text_lang page %}>
                 {{ page.intro|richtext }}
             </div>
             {% endif %}
@@ -124,7 +124,7 @@
 
         {# Body StreamField #}
         {% if page.body %}
-        <div class="page-federation__body">
+        <div class="page-federation__body"{% text_lang page %}>
             {% for block in page.body %}
                 {% include_block block %}
             {% endfor %}

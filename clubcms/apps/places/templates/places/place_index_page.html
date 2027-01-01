@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags places_tags %}
+{% load i18n wagtailcore_tags places_tags language_tags %}
 
 {% block body_class %}page-places{% endblock %}
 {% block title %}{{ page.title }}{% endblock %}
@@ -8,9 +8,9 @@
 <section class="page-places">
     <div class="container">
         <header class="page-places__header">
-            <h1 class="page-places__title">{{ page.title }}</h1>
+            <h1 class="page-places__title"{% text_lang page %}>{{ page.title }}</h1>
             {% if page.intro %}
-                <div class="page-places__intro rich-text">
+                <div class="page-places__intro rich-text"{% text_lang page %}>
                     {{ page.intro|richtext }}
                 </div>
             {% endif %}

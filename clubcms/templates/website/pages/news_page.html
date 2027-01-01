@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags i18n wagtailcore_tags wagtailimages_tags website_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailimages_tags website_tags language_tags %}
 
 {% block body_class %}page-news-detail{% endblock %}
 
@@ -24,7 +24,7 @@
             </span>
             {% endif %}
 
-            <h1 class="page-news-detail__title" itemprop="headline">{{ page.title }}</h1>
+            <h1 class="page-news-detail__title" itemprop="headline"{% text_lang page %}>{{ page.title }}</h1>
 
             <div class="page-news-detail__meta">
                 <time datetime="{{ page.display_date|date:'c' }}" class="page-news-detail__date" itemprop="datePublished">
@@ -45,14 +45,14 @@
 
         {# Intro #}
         {% if page.intro %}
-        <div class="page-news-detail__intro" itemprop="description">
+        <div class="page-news-detail__intro" itemprop="description"{% text_lang page %}>
             <p>{{ page.intro }}</p>
         </div>
         {% endif %}
 
         {# Body StreamField #}
         {% if page.body %}
-        <div class="page-news-detail__body" itemprop="articleBody">
+        <div class="page-news-detail__body" itemprop="articleBody"{% text_lang page %}>
             {% for block in page.body %}
                 {% include_block block %}
             {% endfor %}

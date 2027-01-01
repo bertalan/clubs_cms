@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags wagtailcore_tags wagtailimages_tags website_tags i18n %}
+{% load demo_tags wagtailcore_tags wagtailimages_tags website_tags i18n language_tags %}
 
 {% block body_class %}page-home{% endblock %}
 
@@ -14,7 +14,7 @@
     </div>
     <div class="block-hero-banner__overlay">
         <div class="container page-home__hero-inner">
-        <div class="block-hero-banner__content page-home__hero-panel">
+        <div class="block-hero-banner__content page-home__hero-panel"{% text_lang page %}>
             {% if page.hero_badge %}
                 <span class="block-hero-banner__badge">{{ page.hero_badge }}</span>
             {% endif %}
@@ -68,7 +68,7 @@
         <div class="home-events__header page-home__section-head">
             <div class="page-home__section-copy">
                 {% trans "Upcoming Events" as default_events_title %}
-                <p class="home-events__label page-home__section-kicker">{{ page.events_section_title|default:default_events_title }}</p>
+                <p class="home-events__label page-home__section-kicker"{% if page.events_section_title %}{% text_lang page %}{% endif %}>{{ page.events_section_title|default:default_events_title }}</p>
                 <h2 class="home-events__title page-home__section-title">{% trans "News & Events" %}</h2>
             </div>
             {% events_index_url as ev_url %}
@@ -90,10 +90,10 @@
                 <p class="home-events__card-date page-home__card-meta">{% if event.translation_key == page.featured_event.translation_key %}{% trans "Featured event" %} · {% endif %}{{ event.start_date|date:"DATE_FORMAT" }}</p>
                 {% endif %}
                 <h3 class="home-events__card-title page-home__card-title">
-                    <a href="{% pageurl event %}">{{ event.title }}</a>
+                    <a href="{% pageurl event %}"{% text_lang event %}>{{ event.title }}</a>
                 </h3>
                 {% if event.intro %}
-                <p class="home-events__card-text page-home__card-text">{{ event.intro|truncatewords:25 }}</p>
+                <p class="home-events__card-text page-home__card-text"{% text_lang event %}>{{ event.intro|truncatewords:25 }}</p>
                 {% endif %}
                 </div>
             </article>
@@ -132,7 +132,7 @@
                     {% endif %}
                 </div>
                 <div class="home-partners__card-info">
-                    <p class="home-partners__card-name">{{ partner.title }}</p>
+                    <p class="home-partners__card-name"{% text_lang partner %}>{{ partner.title }}</p>
                     {% if partner.category %}
                     <p class="home-partners__card-category">{% category_name partner.category %}</p>
                     {% endif %}
@@ -146,7 +146,7 @@
 
 {# Body StreamField #}
 {% if page.home_intro_section.enabled or page.remaining_body_blocks %}
-<section class="home-body">
+<section class="home-body"{% text_lang page %}>
     <div class="container">
         {% with intro=page.home_intro_section %}
         {% if intro.enabled %}

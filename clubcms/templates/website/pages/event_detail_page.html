@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags i18n demo_tags website_tags on_click_tags %}
+{% load wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags i18n demo_tags website_tags on_click_tags language_tags %}
 
 {% block body_class %}page-event-detail{% endblock %}
 
@@ -25,10 +25,10 @@
             <span class="page-event-detail__category">{% category_name page.category %}</span>
             {% endif %}
 
-            <h1 class="page-event-detail__title" itemprop="name">{{ page.title }}</h1>
+            <h1 class="page-event-detail__title" itemprop="name"{% text_lang page %}>{{ page.title }}</h1>
 
             {% if page.intro %}
-            <p class="page-event-detail__intro" itemprop="description">{{ page.intro }}</p>
+            <p class="page-event-detail__intro" itemprop="description"{% text_lang page %}>{{ page.intro }}</p>
             {% endif %}
         </header>
 
@@ -37,7 +37,7 @@
             <div class="page-event-detail__main">
                 {# Body StreamField #}
                 {% if page.body %}
-                <div class="page-event-detail__body">
+                <div class="page-event-detail__body"{% text_lang page %}>
                     {% for block in page.body %}
                         {% include_block block %}
                     {% endfor %}
@@ -75,7 +75,7 @@
                     {% if page.meeting_point %}
                     <div class="page-event-detail__info-item">
                         <span class="page-event-detail__info-label" id="event-meeting-label">{% trans "Meeting point" %}</span>
-                        <div class="page-event-detail__info-value" aria-labelledby="event-meeting-label">{{ page.meeting_point }}</div>
+                        <div class="page-event-detail__info-value" aria-labelledby="event-meeting-label"{% text_lang page %}>{{ page.meeting_point }}</div>
                     </div>
                     {% endif %}
 

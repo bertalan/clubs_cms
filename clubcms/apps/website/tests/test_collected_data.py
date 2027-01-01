@@ -124,11 +124,12 @@ def test_the_events_and_the_photos_are_there_with_their_page(entries):
     assert not {"Events", "Photos, articles and comments"} & set(entries())
 
 
-def test_the_contact_form_needs_its_page_and_the_address_of_the_club(entries, club):
+@pytest.mark.parametrize("address", ["email", "messages_email"])
+def test_the_contact_form_needs_its_page_and_an_address_of_the_club(entries, club, address):
     ContactPageFactory()
     assert "Contact form" not in entries()
 
-    change(club, email="club@example.org")
+    change(club, **{address: "club@example.org"})
 
     assert "Contact form" in entries()
 

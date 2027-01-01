@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags %}
+{% load wagtailcore_tags language_tags %}
 
 {% block body_class %}page-transparency{% endblock %}
 
@@ -10,19 +10,19 @@
     <div class="container">
         {# Header #}
         <header class="page-transparency__header">
-            <h1 class="page-transparency__title">{{ page.title }}</h1>
+            <h1 class="page-transparency__title"{% text_lang page %}>{{ page.title }}</h1>
         </header>
 
         {# Intro #}
         {% if page.intro %}
-        <div class="page-transparency__intro">
+        <div class="page-transparency__intro"{% text_lang page %}>
             {{ page.intro|richtext }}
         </div>
         {% endif %}
 
         {# Body StreamField #}
         {% if page.body %}
-        <div class="page-transparency__body">
+        <div class="page-transparency__body"{% text_lang page %}>
             {% for block in page.body %}
                 {% include_block block %}
             {% endfor %}

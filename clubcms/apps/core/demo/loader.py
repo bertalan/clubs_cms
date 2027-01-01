@@ -975,6 +975,7 @@ class DemoLoader:
         settings.footer = footer
         settings.phone = s.get("phone", "")
         settings.email = s.get("email", "")
+        settings.messages_email = s.get("messages_email", "")
         settings.address = s.get("address", "")
         settings.hours = s.get("hours", "")
         settings.facebook_url = s.get("facebook_url", "")

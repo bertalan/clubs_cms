@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags i18n static wagtailcore_tags wagtailimages_tags places_tags photo_tags %}
+{% load demo_tags i18n static wagtailcore_tags wagtailimages_tags places_tags photo_tags language_tags %}
 
 {% block body_class %}page-place-detail{% endblock %}
 {% block title %}{{ page.title }}{% endblock %}
@@ -33,9 +33,9 @@
             {% if not page.cover_image %}
                 <span class="page-place-detail__category">{{ page.get_place_type_display }}</span>
             {% endif %}
-            <h1 class="page-place-detail__title">{{ page.title }}</h1>
+            <h1 class="page-place-detail__title"{% text_lang page %}>{{ page.title }}</h1>
             {% if page.short_description %}
-                <p class="page-place-detail__intro">{{ page.short_description }}</p>
+                <p class="page-place-detail__intro"{% text_lang page %}>{{ page.short_description }}</p>
             {% endif %}
         </header>
 
@@ -51,7 +51,7 @@
 
                 {# Descrizione #}
                 {% if page.description %}
-                    <div class="page-place-detail__body rich-text">
+                    <div class="page-place-detail__body rich-text"{% text_lang page %}>
                         {{ page.description|richtext }}
                     </div>
                 {% endif %}
@@ -133,7 +133,7 @@
                                 <i class="fa-solid fa-clock" aria-hidden="true"></i>
                                 {% trans "Opening hours" %}
                             </span>
-                            <div class="page-place-detail__info-value" aria-labelledby="place-hours-label">
+                            <div class="page-place-detail__info-value" aria-labelledby="place-hours-label"{% text_lang page %}>
                                 {{ page.opening_hours }}
                             </div>
                         </div>

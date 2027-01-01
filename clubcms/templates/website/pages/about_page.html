@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags i18n demo_tags website_tags %}
+{% load wagtailcore_tags wagtailimages_tags i18n demo_tags website_tags language_tags %}
 
 {% block body_class %}page-about{% endblock %}
 
@@ -10,7 +10,7 @@
     <div class="container">
         {# Header #}
         <header class="page-about__header">
-            <h1 class="page-about__title">{{ page.title }}</h1>
+            <h1 class="page-about__title"{% text_lang page %}>{{ page.title }}</h1>
         </header>
 
         {# Cover image #}
@@ -26,14 +26,14 @@
 
                 {# Intro #}
                 {% if page.intro %}
-                <section class="page-about__intro page-about__prose" aria-label="{% trans 'Introduction' %}">
+                <section class="page-about__intro page-about__prose" aria-label="{% trans 'Introduction' %}"{% text_lang page %}>
                     {{ page.intro|richtext }}
                 </section>
                 {% endif %}
 
                 {# Body StreamField #}
                 {% if page.body %}
-                <section class="page-about__body page-about__prose" aria-label="{% trans 'Page content' %}">
+                <section class="page-about__body page-about__prose" aria-label="{% trans 'Page content' %}"{% text_lang page %}>
                     {% for block in page.body %}
                         {% include_block block %}
                     {% endfor %}
@@ -50,7 +50,7 @@
                     <ul class="page-about__subpages-list">
                         {% for child in children %}
                         <li class="page-about__subpages-item">
-                            <a href="{% pageurl child %}" class="page-about__subpages-link">{{ child.title }}</a>
+                            <a href="{% pageurl child %}" class="page-about__subpages-link"{% text_lang child %}>{{ child.title }}</a>
                         </li>
                         {% endfor %}
                     </ul>

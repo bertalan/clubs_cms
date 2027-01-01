@@ -24,7 +24,7 @@
     {% endif %}
 
     {# js/hero-video.js shows it: without it the button would do nothing #}
-    <button class="block-hero-slider__pause block-hero-video__pause" type="button" hidden aria-label="{% trans 'Pause the video' %}" data-pause="{% trans 'Pause the video' %}" data-play="{% trans 'Play the video' %}">
+    <button lang="{{ LANGUAGE_CODE }}" class="block-hero-slider__pause block-hero-video__pause" type="button" hidden aria-label="{% trans 'Pause the video' %}" data-pause="{% trans 'Pause the video' %}" data-play="{% trans 'Play the video' %}">
         <svg class="block-hero-slider__pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
         <svg class="block-hero-slider__play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>
     </button>

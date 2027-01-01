@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags website_tags %}
+{% load i18n wagtailcore_tags wagtailroutablepage_tags website_tags language_tags %}
 
 {% block body_class %}page-registrations{% endblock %}
 
@@ -33,7 +33,7 @@
                         {% for reg in registrations %}{% with event=reg.event.localized %}
                         <tr class="page-registrations__row" role="row">
                             <td class="page-registrations__cell page-registrations__cell--event" role="cell" data-label="{% trans "Event" %}">
-                                <a href="{{ event.url }}" class="page-registrations__event-link">{{ event.title }}</a>
+                                <a href="{{ event.url }}" class="page-registrations__event-link"{% text_lang event %}>{{ event.title }}</a>
                             </td>
                             <td class="page-registrations__cell page-registrations__cell--date" role="cell" data-label="{% trans "Date" %}">
                                 <span>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</span>

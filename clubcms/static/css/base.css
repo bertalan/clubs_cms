@@ -1882,6 +1882,23 @@ input[type="file"] {
 .message--warning, .alert-warning { background: var(--color-warning-bg); color: var(--color-warning); border: 1px solid var(--color-warning-border); }
 .message--info, .alert-info    { background: var(--color-info-bg);    color: var(--color-info);    border: 1px solid var(--color-info-border); }
 
+/* The page is not in the language of the menu (includes/untranslated_notice.html) */
+.translation-notice {
+  max-width: min(var(--container-max, 1200px), 100% - 2rem);
+  margin: 0.75rem auto;
+}
+.translation-notice p { margin: 0; }
+.translation-notice a {
+  display: inline-block;
+  padding-block: 0.25rem;
+  text-decoration: underline;
+}
+/* Also on hover: the one of the theme is for the colour of the page */
+.translation-notice a:any-link { color: inherit; }
+
+/* An email address shown after an action (includes/hidden_email.html) */
+.hidden-email { overflow-wrap: anywhere; }
+
 /* ==========================================================================
    Home — Structural shell only
    Theme files own the visual language.

@@ -34,7 +34,7 @@ from wagtail.admin.panels import (
     TabbedInterface,
 )
 from wagtail.fields import RichTextField, StreamField
-from wagtail.models import Collection, Page, Site
+from wagtail.models import Collection, Locale, Page, Site
 from wagtail.search import index
 from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 
@@ -1535,7 +1535,7 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
                 "no_place": registration.has_money
                 and not registration.holds_seats
                 and registration.late_payments.waiting().exists(),
-                "contact_page": ContactPage.for_visitor(request, self.locale),
+                "contact_page": ContactPage.for_visitor(request, Locale.get_active()),
                 "page": self,
             },
         )
@@ -1865,7 +1865,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             "event": registration.event.localized,
             "available_providers": providers,
             "transfer_too_late": transfer_too_late,
-            "contact_page": ContactPage.for_visitor(request, self.locale),
+            "contact_page": ContactPage.for_visitor(request, Locale.get_active()),
             "payment_settings": payment_settings,
             "page": self,
         }
@@ -2630,7 +2630,7 @@ class ContactPage(OnePerLanguageMixin, Page):
         )
         if not automatic.minutes():  # a demo site deletes the messages much earlier
             context["keep_days"] = KEEP_DAYS
-        context["privacy_page"] = PrivacyPage.for_visitor(request, self.locale)
+        context["privacy_page"] = PrivacyPage.for_visitor(request, Locale.get_active())
         return context
 
     def serve(self, request, *args, **kwargs):
@@ -2725,7 +2725,7 @@ class PrivacyPage(OnePerLanguageMixin, Page):
         from apps.website.models.settings import SiteSettings
 
         context = super().get_context(request, *args, **kwargs)
-        area = MembersAreaPage.for_visitor(request, self.locale)
+        area = MembersAreaPage.for_visitor(request, Locale.get_active())
         context["club"] = SiteSettings.for_request(request)
         context["collected"] = collected_data(request)
         context["my_data_url"] = area.url + area.reverse_subpage("my_data") if area else ""

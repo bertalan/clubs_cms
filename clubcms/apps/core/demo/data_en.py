@@ -1139,6 +1139,7 @@ DATA = {
         "theme": "velocity",
         "phone": "+39 035 123 4567",
         "email": "info@example.com",
+        "messages_email": "messages@example.com",
         "address": "Via Borgo Palazzo 22\n24121 Bergamo (BG)\nItaly",
         "hours": "Wed/Fri 20:30-23:00, Sat 15:00-18:00",
         "facebook_url": "https://www.facebook.com/motoclubaquilerosse",

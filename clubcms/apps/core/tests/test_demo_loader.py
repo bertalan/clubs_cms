@@ -91,7 +91,8 @@ def test_the_contact_form_of_the_demo_writes_to_nobody(load_demo):
 
     recipients = {*SiteSettings.objects.values_list("email", flat=True)}
     recipients |= {*Footer.objects.values_list("email", flat=True)}
-    assert recipients == {"info@example.com"}
+    recipients |= {*SiteSettings.objects.values_list("messages_email", flat=True)}
+    assert recipients == {"info@example.com", "messages@example.com"}
 
 
 BUTTONS = {

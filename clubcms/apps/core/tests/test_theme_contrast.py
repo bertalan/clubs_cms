@@ -262,6 +262,10 @@ STATES_SAMPLE = """
   <div class="message message--info">You already have a request.</div>
   <div class="message message--warning">Your card is about to expire.</div>
   <div class="message message--error">The card was refused.</div>
+  <div class="translation-notice message message--info">
+    <p>This page is not available in English yet.</p>
+    <p><span class="hidden-email"><a href="/">Ask the staff to translate this page</a></span></p>
+  </div>
   <div class="alert alert-success">Saved.</div>
   <div class="alert alert-info">You already have a request.</div>
   <div class="alert alert-warning">Your card is about to expire.</div>

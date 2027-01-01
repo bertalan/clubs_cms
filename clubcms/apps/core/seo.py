@@ -19,7 +19,7 @@ from datetime import date, datetime
 from django.utils.safestring import mark_safe
 
 from apps.core.demo.photos import in_current_language
-from apps.core.languages import public_address
+from apps.core.languages import own_address, public_address
 
 
 def dump_json_ld(data):
@@ -200,7 +200,7 @@ def get_article_schema(page, request, site_settings=None):
     schema = {
         "@type": "Article",
         "headline": page.title,
-        "url": request.build_absolute_uri(page.url),
+        "url": request.build_absolute_uri(own_address(page)),
     }
 
     # Image
@@ -263,7 +263,7 @@ def get_event_schema(page, request, site_settings=None):
     schema = {
         "@type": "Event",
         "name": page.title,
-        "url": request.build_absolute_uri(page.url),
+        "url": request.build_absolute_uri(own_address(page)),
     }
 
     # Image
@@ -321,7 +321,7 @@ def get_event_schema(page, request, site_settings=None):
                 if getattr(page, "is_registration_open", False)
                 else "https://schema.org/SoldOut"
             ),
-            "url": request.build_absolute_uri(page.url),
+            "url": request.build_absolute_uri(own_address(page)),
         }
     else:
         schema["isAccessibleForFree"] = True
@@ -355,7 +355,7 @@ def get_contact_page_schema(page, request, site_settings=None):
     schema = {
         "@type": "ContactPage",
         "name": page.title,
-        "url": request.build_absolute_uri(page.url),
+        "url": request.build_absolute_uri(own_address(page)),
     }
 
     intro = getattr(page, "intro", "") or getattr(page, "search_description", "")
@@ -390,7 +390,7 @@ def get_item_list_schema(page, items, request):
     schema = {
         "@type": "ItemList",
         "name": page.title,
-        "url": request.build_absolute_uri(page.url),
+        "url": request.build_absolute_uri(own_address(page)),
         "numberOfItems": total,
     }
 

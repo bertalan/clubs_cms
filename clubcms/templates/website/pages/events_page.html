@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags wagtailcore_tags wagtailimages_tags i18n website_tags %}
+{% load demo_tags wagtailcore_tags wagtailimages_tags i18n website_tags language_tags %}
 
 {% block body_class %}page-events{% endblock %}
 
@@ -10,9 +10,9 @@
     <div class="container">
         {# Header #}
         <header class="page-events__header">
-            <h1 class="page-events__title">{{ page.title }}</h1>
+            <h1 class="page-events__title"{% text_lang page %}>{{ page.title }}</h1>
             {% if page.intro %}
-            <div class="page-events__intro">
+            <div class="page-events__intro"{% text_lang page %}>
                 {{ page.intro|richtext }}
             </div>
             {% endif %}
@@ -80,11 +80,11 @@
                     </div>
 
                     <h2 class="event-card__title" itemprop="name">
-                        <a href="{% pageurl event %}" itemprop="url">{{ event.title }}</a>
+                        <a href="{% pageurl event %}" itemprop="url"{% text_lang event %}>{{ event.title }}</a>
                     </h2>
 
                     {% if event.intro %}
-                    <p class="event-card__excerpt">{{ event.intro|truncatewords:25 }}</p>
+                    <p class="event-card__excerpt"{% text_lang event %}>{{ event.intro|truncatewords:25 }}</p>
                     {% endif %}
 
                     {# Footer: location left, CTA right #}
@@ -120,7 +120,7 @@
 
         {# Body StreamField #}
         {% if page.body %}
-        <div class="page-events__body">
+        <div class="page-events__body"{% text_lang page %}>
             {% for block in page.body %}
                 {% include_block block %}
             {% endfor %}

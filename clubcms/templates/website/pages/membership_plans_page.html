@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags i18n wagtailcore_tags seo_tags %}
+{% load demo_tags i18n wagtailcore_tags seo_tags language_tags %}
 
 {% block title %}{{ page.title }} | {{ block.super }}{% endblock %}
 
@@ -12,9 +12,9 @@
 <section class="page-membership-plans">
     <div class="container">
         <header class="page-membership-plans__header">
-            <h1 class="page-membership-plans__title">{{ page.title }}</h1>
+            <h1 class="page-membership-plans__title"{% text_lang page %}>{{ page.title }}</h1>
             {% if page.intro %}
-            <div class="page-membership-plans__intro">{{ page.intro|richtext }}</div>
+            <div class="page-membership-plans__intro"{% text_lang page %}>{{ page.intro|richtext }}</div>
             {% endif %}
         </header>
 
@@ -24,13 +24,13 @@
                 {% if product.pk in user_products %}
                     <span class="pricing-card__badge">{% trans "Your plan" %}</span>
                 {% endif %}
-                <h2 class="pricing-card__name">{{ product.name }}</h2>
+                <h2 class="pricing-card__name"{% text_lang product %}>{{ product.name }}</h2>
                 <div class="pricing-card__price">
                     &euro;{{ product.price }}
                     <small>/ {{ product.duration_label }}</small>
                 </div>
                 {% if product.description %}
-                <p class="pricing-card__desc">{{ product.description }}</p>
+                <p class="pricing-card__desc"{% text_lang product %}>{{ product.description }}</p>
                 {% endif %}
                 <ul class="pricing-card__features">
                     {% if product.grants_events %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags wagtailcore_tags wagtailimages_tags i18n %}
+{% load demo_tags wagtailcore_tags wagtailimages_tags i18n language_tags %}
 
 {% block body_class %}page-press{% endblock %}
 
@@ -10,9 +10,9 @@
     <div class="container">
         {# Header #}
         <header class="page-press__header">
-            <h1 class="page-press__title">{{ page.title }}</h1>
+            <h1 class="page-press__title"{% text_lang page %}>{{ page.title }}</h1>
             {% if page.intro %}
-            <div class="page-press__intro">
+            <div class="page-press__intro"{% text_lang page %}>
                 {{ page.intro|richtext }}
             </div>
             {% endif %}
@@ -102,7 +102,7 @@
 
         {# Body StreamField #}
         {% if page.body %}
-        <div class="page-press__body">
+        <div class="page-press__body"{% text_lang page %}>
             {% for block in page.body %}
                 {% include_block block %}
             {% endfor %}

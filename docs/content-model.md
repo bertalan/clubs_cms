@@ -145,6 +145,14 @@ Forms, Map, SEO, Analytics and GitHub. In Contact the club can also write its le
 its tax number, as it wants them shown: what is filled in stands at the bottom of every page.
 The site checks neither.
 
+Two fields hold an email address of the club, and they do different things:
+
+- "Email", in the Contact tab, is the public address. The site shows it to everybody, and the
+  emails that members receive name it.
+- "Email for messages from the site", in the Forms tab, only receives: the messages of the
+  contact form and the requests to translate a page. No page shows it. While it is empty these
+  messages go to the public address. In the code read `SiteSettings.inbox`, which decides.
+
 `PaymentSettings` holds the payment mode (test or live), Stripe, PayPal and the bank
 transfer details. It is a separate model so that its permission can go to different
 people.

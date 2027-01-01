@@ -5,6 +5,7 @@ import smtplib
 import time
 
 import pytest
+from bs4 import BeautifulSoup
 from django.core.mail import EmailMessage
 from django.test import Client
 from django_q.models import OrmQ
@@ -92,6 +93,41 @@ def test_a_message_reaches_the_club(client, page, mailoutbox):
     assert "Sunday ride" in mail.subject
     for text in ("Ada Rossi", VISITOR, "Can I join you?\nI have a 500 cc.", page.url):
         assert text in mail.body
+
+
+@pytest.mark.parametrize("public", [CLUB, ""])
+def test_the_address_for_the_messages_comes_before_the_public_one(
+    client, page, mailoutbox, public
+):
+    SiteSettings.objects.update(email=public, messages_email="messages@example.com")
+
+    assert form_of(client.get(page.url))
+    client.post(page.url, message())
+
+    assert [mail.to for mail in mailoutbox] == [["messages@example.com"]]
+
+
+def test_the_address_for_the_messages_is_never_on_the_page(client, page):
+    SiteSettings.objects.update(messages_email="messages@example.com")
+
+    assert "messages@example.com" not in html_of(client.get(page.url))
+
+
+def test_the_settings_keep_the_two_addresses_apart(admin_client, page):
+    """In two tabs, and the help text of each one names the other."""
+    site = Site.objects.get(is_default_site=True)
+    response = admin_client.get(f"/admin/settings/website/sitesettings/{site.pk}/")
+    html = BeautifulSoup(response.content, "html.parser")
+
+    def tab_and_help(name):
+        field = html.find("input", id=f"id_{name}")
+        words = html.find(id=field["aria-describedby"]).get_text()
+        return field.find_parent(attrs={"role": "tabpanel"})["id"], words
+
+    public, messages = tab_and_help("email"), tab_and_help("messages_email")
+    assert public[0] != messages[0]
+    assert "Email for messages from the site" in public[1] and "Forms tab" in public[1]
+    assert "public address" in messages[1] and "Contact tab" in messages[1]
 
 
 def test_the_email_does_not_change_the_characters_of_the_message(client, page, mailoutbox):

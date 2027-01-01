@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load i18n wagtailcore_tags wagtailroutablepage_tags language_tags %}
 
 {% block title %}{% trans "Events Archive" %} | {{ block.super }}{% endblock %}
 {% block body_class %}page-my-events page-my-events--archive{% endblock %}
@@ -43,7 +43,7 @@
                         <article class="page-my-events__card page-my-events__card--past" aria-labelledby="event-{{ event.pk }}">
                             <header class="page-my-events__card-header">
                                 <h3 id="event-{{ event.pk }}" class="page-my-events__card-title">
-                                    <a href="{{ event.url }}" class="page-my-events__card-link">{{ event.title }}</a>
+                                    <a href="{{ event.url }}" class="page-my-events__card-link"{% text_lang event %}>{{ event.title }}</a>
                                 </h3>
                             </header>
                             <div class="page-my-events__card-meta">

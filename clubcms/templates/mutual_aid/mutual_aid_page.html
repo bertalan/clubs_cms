@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static l10n wagtailcore_tags wagtailroutablepage_tags on_click_tags %}
+{% load i18n static l10n wagtailcore_tags wagtailroutablepage_tags on_click_tags language_tags %}
 
 {% block title %}{% trans "Mutual Aid" %} | {{ block.super }}{% endblock %}
 
@@ -14,7 +14,7 @@
         <header class="page-mutual-aid__header">
             <h1 class="page-mutual-aid__title">{% trans "Mutual Aid" %}</h1>
             {% if aid_page and aid_page.intro %}
-                <div class="page-mutual-aid__intro">{{ aid_page.intro|safe }}</div>
+                <div class="page-mutual-aid__intro"{% text_lang aid_page %}>{{ aid_page.intro|safe }}</div>
             {% endif %}
         </header>
 
@@ -215,7 +215,7 @@
         {% for block in aid_page.body %}
         <div class="aid-emergency__item">
             <strong>{{ block.value.name }}</strong>
-            {% if block.value.role %}<span> — {{ block.value.role }}</span>{% endif %}
+            {% if block.value.role %}<span{% text_lang aid_page %}> — {{ block.value.role }}</span>{% endif %}
             <br>
             <a href="tel:{{ block.value.phone }}" class="aid-emergency__phone">
                 <span aria-hidden="true">&#9742;</span>

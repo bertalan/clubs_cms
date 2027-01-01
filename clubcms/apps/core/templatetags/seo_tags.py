@@ -13,7 +13,13 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 from wagtail.models import Page
 
-from apps.core.languages import menu_addresses, public_address, public_addresses
+from apps.core.languages import (
+    menu_addresses,
+    own_address,
+    public_address,
+    public_addresses,
+    untranslated_page_of,
+)
 from apps.core.seo import (
     _get_site_settings,
     _json_ld_script,
@@ -88,7 +94,7 @@ def json_ld_tag(context):
         data = {
             "@type": "WebPage",
             "name": page.title,
-            "url": request.build_absolute_uri(page.url),
+            "url": request.build_absolute_uri(own_address(page)),
         }
         desc = getattr(page, "search_description", "") or getattr(page, "intro", "")
         if desc:
@@ -221,8 +227,10 @@ def canonical_url_tag(context):
     instead of the request host.
     """
     request = context.get("request")
-    page = context.get("self")
-    if not page or not request:
+    if not request:
+        return ""
+    page = context.get("self") or untranslated_page_of(request)
+    if not page:
         return ""
 
     site_settings = _get_site_settings(request)

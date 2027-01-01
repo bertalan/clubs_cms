@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags i18n wagtailcore_tags wagtailimages_tags places_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailimages_tags places_tags language_tags %}
 
 {% block body_class %}page-route-detail{% endblock %}
 {% block title %}{{ page.title }}{% endblock %}
@@ -26,9 +26,9 @@
         {% endif %}
 
         <header class="page-route-detail__header">
-            <h1 class="page-route-detail__title">{{ page.title }}</h1>
+            <h1 class="page-route-detail__title"{% text_lang page %}>{{ page.title }}</h1>
             {% if page.short_description %}
-                <p class="page-route-detail__intro">{{ page.short_description }}</p>
+                <p class="page-route-detail__intro"{% text_lang page %}>{{ page.short_description }}</p>
             {% endif %}
         </header>
 
@@ -57,7 +57,7 @@
 
         {# Descrizione #}
         {% if page.description %}
-            <div class="page-route-detail__body rich-text">
+            <div class="page-route-detail__body rich-text"{% text_lang page %}>
                 {{ page.description|richtext }}
             </div>
         {% endif %}
@@ -68,7 +68,7 @@
             <ol class="page-route-detail__stops-list">
                 {% for stop in stops %}
                     <li class="page-route-detail__stop-item">
-                        <a href="{% pageurl stop.place %}">{{ stop.place.title }}</a>
+                        <a href="{% pageurl stop.place %}"{% text_lang stop.place %}>{{ stop.place.title }}</a>
                         {% if stop.note %}
                             <span class="page-route-detail__stop-note">— {{ stop.note }}</span>
                         {% endif %}

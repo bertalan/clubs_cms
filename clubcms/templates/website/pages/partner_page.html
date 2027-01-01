@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags i18n demo_tags on_click_tags website_tags %}
+{% load wagtailcore_tags wagtailimages_tags i18n demo_tags on_click_tags website_tags language_tags %}
 
 {% block body_class %}page-partner{% endblock %}
 
@@ -15,14 +15,14 @@
             <span class="page-partner__category">{% category_name page.category %}</span>
             {% endif %}
 
-            <h1 class="page-partner__title" itemprop="name">{{ page.title }}</h1>
+            <h1 class="page-partner__title" itemprop="name"{% text_lang page %}>{{ page.title }}</h1>
 
             {% if page.is_featured %}
             <span class="page-partner__badge">{% trans "Featured Partner" %}</span>
             {% endif %}
 
             {% if page.intro %}
-            <p class="page-partner__intro" itemprop="description">{{ page.intro }}</p>
+            <p class="page-partner__intro" itemprop="description"{% text_lang page %}>{{ page.intro }}</p>
             {% endif %}
         </header>
 
@@ -44,7 +44,7 @@
                 {% endif %}
 
                 {% if page.body %}
-                <div class="page-partner__body">
+                <div class="page-partner__body"{% text_lang page %}>
                     {% for block in page.body %}
                         {% include_block block %}
                     {% endfor %}

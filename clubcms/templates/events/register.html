@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n l10n wagtailcore_tags website_tags %}
+{% load i18n l10n wagtailcore_tags website_tags language_tags %}
 
 {% block body_class %}page-register{% endblock %}
 
@@ -15,7 +15,7 @@
 
     {# ── Event summary card ── #}
     <div class="register-summary">
-        <h2 class="register-summary__title">{{ event.title }}</h2>
+        <h2 class="register-summary__title"{% text_lang event %}>{{ event.title }}</h2>
         <div class="register-summary__details">
             <div class="register-summary__item">
                 <span class="register-summary__icon" aria-hidden="true">&#128197;</span>
@@ -161,7 +161,7 @@
             <h3>{% trans "Registration Summary" %}</h3>
             <dl>
                 <dt>{% trans "Event" %}</dt>
-                <dd>{{ event.title }}</dd>
+                <dd{% text_lang event %}>{{ event.title }}</dd>
                 <dt>{% trans "Date" %}</dt>
                 <dd>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</dd>
                 {% if pricing.final_price > 0 or pricing.passenger_price > 0 %}
