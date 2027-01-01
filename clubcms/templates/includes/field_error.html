@@ -1,0 +1,3 @@
+{# What is wrong in `field`, with the id that Django writes in aria-describedby. Not an alert: #}
+{# the box at the top of the page is one, see form_errors.html. #}
+{% if field.errors %}<span class="form-error" id="{{ field.auto_id }}_error">{{ field.errors|join:" " }}</span>{% endif %}

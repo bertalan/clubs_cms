@@ -3,11 +3,19 @@
 import pytest
 from bs4 import BeautifulSoup
 from django import forms
-from django.template.loader import render_to_string
+from django.template.loader import get_template, render_to_string
+from django.urls import reverse
 from django.utils.safestring import mark_safe
+from wagtail.models import Page
 
-from apps.factories import EventPageFactory, PageFactory, SaleConditionsPageFactory
+from apps.factories import (
+    ClubUserFactory,
+    EventPageFactory,
+    PageFactory,
+    SaleConditionsPageFactory,
+)
 from apps.members.models import MembersAreaPage
+from apps.website.models import GalleryPage
 
 
 class SampleForm(forms.Form):
@@ -109,6 +117,54 @@ def test_the_registration_for_an_event(client):
     # It comes before what the page says about the event.
     assert box.sourceline < page.select_one(".register-summary").sourceline
     assert len(page.select("[autofocus]")) == 1
+
+
+def box_and_links(page):
+    """The only box of the page, and the fields it leads to, each with its error beside it."""
+    [box] = page.select("[role=alert]")
+    assert box == page.select_one(".form-errors-box[autofocus]")
+    linked = [link["href"][1:] for link in box.select("a")]
+    for name in linked:
+        assert page.find(id=f"{name}_error").get_text(strip=True)
+        assert page.select(f"[aria-describedby~={name}_error]")
+    return box, linked
+
+
+@pytest.mark.django_db
+def test_the_upload_of_photos(client, active_member, all_functions_on):
+    gallery = Page.objects.get(depth=2).add_child(instance=GalleryPage(title="Photos", slug="ph"))
+    client.force_login(active_member)
+
+    url = gallery.url + gallery.reverse_subpage("upload_photo")
+    response = client.post(url, {"event": "0", "tags": ["0"]})
+
+    _box, linked = box_and_links(BeautifulSoup(response.content, "html.parser").main)
+    assert linked == ["id_photos", "id_event", "id_tags"]
+
+
+@pytest.mark.django_db
+def test_the_check_of_a_card(client, all_functions_on):
+    client.force_login(ClubUserFactory(is_staff=True))
+
+    response = client.post(reverse("website:verify_member"), {"verification_type": "city"})
+
+    _box, linked = box_and_links(BeautifulSoup(response.content, "html.parser").main)
+    assert linked == ["id_card_number", "id_verification_value"]
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "account/privacy.html",
+        "website/uploads/upload_photo.html",
+        "website/verification/verify_member.html",
+    ],
+)
+def test_the_pages_have_no_box_of_their_own(template):
+    source = get_template(template).template.source
+
+    assert '{% include "includes/form_errors.html" %}' in source
+    assert "form.errors" not in source
 
 
 class MembersAreaPageFactory(PageFactory):

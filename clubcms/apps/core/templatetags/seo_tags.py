@@ -11,6 +11,7 @@ from django import template
 from django.conf import settings
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
+from wagtail.models import Page
 
 from apps.core.languages import menu_addresses, public_address, public_addresses
 from apps.core.seo import (
@@ -147,6 +148,20 @@ def twitter_tags_tag(context):
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+def _page_of_a_form(request, context):
+    """
+    The page of a route that is drawn without ``self``, such as the form of the newsletter.
+
+    Not for a route that reads something from the address, such as a letter of the archive:
+    the links would say that the archive is its translation.
+    """
+    route = getattr(request, "routable_resolver_match", None)
+    page = context.get("page")
+    if route and not route.args and not route.kwargs and isinstance(page, Page):
+        return page
+    return None
+
+
 @register.simple_tag(takes_context=True)
 def hreflang_tags_tag(context):
     """
@@ -156,8 +171,10 @@ def hreflang_tags_tag(context):
     x-default is the page in the main language, as in the sitemap: see sitemaps.py.
     """
     request = context.get("request")
-    page = context.get("self")
-    if not page or not request:
+    if not request:
+        return ""
+    page = context.get("self") or _page_of_a_form(request, context)
+    if not page:
         return ""
 
     addresses = public_addresses(request, page)
@@ -305,8 +322,6 @@ def localized_slugurl(context, slug):
     Usage:
         {% localized_slugurl 'federazione' as fed_url %}
     """
-    from wagtail.models import Page
-
     page = Page.objects.filter(slug=slug).live().first()
     if page and page.specific_class not in switched_off_pages(context.get("request")):
         return page.localized.url

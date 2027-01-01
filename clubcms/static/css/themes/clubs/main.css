@@ -5797,12 +5797,6 @@ a:hover {
 }
 
 /* ── Verification page ── */
-.page-verification__errors {
-  border-radius: 0;
-  background: var(--color-surface-alt);
-  color: inherit;
-  border-left: 4px solid var(--color-secondary, #C41E3A);
-}
 .page-verification__submit-btn {
   border-radius: 0;
   background: var(--color-primary);

@@ -1,4 +1,4 @@
-"""Admin pages about one person: reset the two-step verification, delete who asked for it."""
+"""Admin pages about people: reset the two-step verification, delete accounts."""
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -6,10 +6,11 @@ from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext_lazy, ngettext
 from django.views.generic import TemplateView
 from wagtail.admin.auth import permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
+from wagtail.users.views.bulk_actions import DeleteBulkAction
 
 from apps.core.mail import with_email_note
 from apps.members import deletion, two_step
@@ -50,6 +51,37 @@ class ResetTwoStepView(WagtailAdminTemplateMixin, TemplateView):
                 _("Two-step verification of %(name)s was reset, but the email could not be sent: tell the person yourself.") % name,
             )
         return redirect("clubusers:edit", self.person.pk)
+
+
+def delete_accounts(request, members, next_url):
+    """
+    For the pages of Wagtail that delete accounts, after their check of the permissions.
+    Each account on its own: one that has to stay does not keep the others.
+    """
+    deleted = 0
+    for member in members:
+        name = member.get_visible_name(viewer=request.user)
+        try:
+            deletion.delete(member.pk, by=request.user)
+        except deletion.NotDeleted as reason:
+            messages.error(request, f"{name}: {reason}")
+        else:
+            deleted += 1
+    if deleted:
+        messages.success(
+            request,
+            ngettext(
+                "%(count)d account was deleted.", "%(count)d accounts were deleted.", deleted
+            )
+            % {"count": deleted},
+        )
+    return redirect(next_url)
+
+
+class DeleteAccountsBulkAction(DeleteBulkAction):
+    def prepare_action(self, objects, objects_without_access):
+        # Here and not in execute_action, which has one transaction around all of them.
+        return delete_accounts(self.request, objects, self.next_url)
 
 
 @method_decorator(permission_required(deletion.PERMISSION), name="dispatch")

@@ -104,6 +104,8 @@ gives it the same meaning in every theme:
   the text has a dark box. In Zen the text is always on its card.
 - `hero_banner`, text position: the same in every theme. The other heroes have the position
   of the theme.
+- `hero_banner` and `hero_slider`, height: at least that part of the screen, more if the text
+  needs it. "Auto" is the height of the theme.
 
 `MutualAidPage` accepts only `emergency_contact`. Newsletters use `NEWSLETTER_BLOCKS` from
 [`blocks/email.py`](../clubcms/apps/website/blocks/email.py), which render to HTML that

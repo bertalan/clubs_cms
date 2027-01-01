@@ -23,27 +23,14 @@
         </div>
         {% endif %}
 
+        {% include "includes/form_errors.html" %}
+
         <div class="page-upload__form-wrapper">
             <form method="post"
                   action="{% routablepageurl page 'upload_photo' %}"
                   enctype="multipart/form-data"
                   class="page-upload__form">
                 {% csrf_token %}
-
-                {% if form.errors %}
-                <div class="page-upload__errors" role="alert">
-                    <ul>
-                        {% for field in form %}
-                            {% if field.errors %}
-                            <li id="{{ field.auto_id }}_error">{{ field.label }}: {{ field.errors|join:" " }}</li>
-                            {% endif %}
-                        {% endfor %}
-                        {% for error in form.non_field_errors %}
-                        <li>{{ error }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-                {% endif %}
 
                 <div class="page-upload__field">
                     <label for="{{ form.photos.id_for_label }}" class="page-upload__label">
@@ -53,6 +40,7 @@
                     {% if form.photos.help_text %}
                     <p class="page-upload__help" id="{{ form.photos.auto_id }}_helptext">{{ form.photos.help_text }}</p>
                     {% endif %}
+                    {% include "includes/field_error.html" with field=form.photos %}
                 </div>
 
                 <div class="page-upload__field">
@@ -63,6 +51,7 @@
                     {% if form.title_prefix.help_text %}
                     <p class="page-upload__help" id="{{ form.title_prefix.auto_id }}_helptext">{{ form.title_prefix.help_text }}</p>
                     {% endif %}
+                    {% include "includes/field_error.html" with field=form.title_prefix %}
                 </div>
 
                 <div class="page-upload__field">
@@ -73,15 +62,17 @@
                     {% if form.event.help_text %}
                     <p class="page-upload__help" id="{{ form.event.auto_id }}_helptext">{{ form.event.help_text }}</p>
                     {% endif %}
+                    {% include "includes/field_error.html" with field=form.event %}
                 </div>
 
                 <div class="page-upload__field">
-                    <fieldset>
+                    <fieldset{% if form.tags.errors %} aria-describedby="{{ form.tags.auto_id }}_error"{% endif %}>
                         <legend class="page-upload__label">{{ form.tags.label }}</legend>
                         {{ form.tags }}
                         {% if form.tags.help_text %}
                         <p class="page-upload__help">{{ form.tags.help_text }}</p>
                         {% endif %}
+                        {% include "includes/field_error.html" with field=form.tags %}
                     </fieldset>
                 </div>
 

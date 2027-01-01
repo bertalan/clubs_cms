@@ -6,7 +6,7 @@ GuestRegistrationForm for non-logged-in visitors.
 """
 
 from django import forms
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, validate_email
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _, gettext
@@ -107,6 +107,7 @@ class EventRegistrationForm(forms.ModelForm):
                 "placeholder": "Mario Rossi\nLucia Bianchi",
             }),
             "notes": forms.Textarea(attrs={"rows": 3}),
+            "passenger_email": forms.EmailInput(),
             "passenger_phone": forms.TextInput(attrs={
                 "placeholder": "+39 333 1234567",
             }),
@@ -180,12 +181,14 @@ class EventRegistrationForm(forms.ModelForm):
                     "passenger_last_name",
                     _("Passenger last name is required."),
                 )
-            # Not a validator of the field: without the passenger the field is hidden.
-            if cleaned_data.get("passenger_phone"):
-                try:
-                    validate_phone(cleaned_data["passenger_phone"])
-                except forms.ValidationError as error:
-                    self.add_error("passenger_phone", error)
+            # Not validators of the fields: without the passenger the fields are hidden.
+            checks = {"passenger_email": validate_email, "passenger_phone": validate_phone}
+            for name, validate in checks.items():
+                if cleaned_data.get(name):
+                    try:
+                        validate(cleaned_data[name])
+                    except forms.ValidationError as error:
+                        self.add_error(name, error)
         else:
             # Hidden fields, which the person can neither see nor correct
             for name in self.fields:

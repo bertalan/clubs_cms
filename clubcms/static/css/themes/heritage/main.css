@@ -3911,17 +3911,6 @@ a:hover {
 }
 
 /* ── Verification page ── */
-.page-verification__errors {
-  border-radius: 4px;
-  background: #FDF0F0;
-  color: #8B1538;
-  border: 1px solid #E0B0B8;
-}
-.dark-mode .page-verification__errors {
-  background: rgba(139, 21, 56, 0.12);
-  color: #F0B8C4;
-  border-color: rgba(224, 176, 184, 0.3);
-}
 .page-verification__submit-btn {
   border-radius: 4px;
   background: var(--color-primary);

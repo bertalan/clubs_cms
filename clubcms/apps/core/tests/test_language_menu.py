@@ -15,7 +15,7 @@ from apps.factories import (
     PageFactory,
     translate,
 )
-from apps.website.models import EventsPage, NewsletterPage
+from apps.website.models import EventsPage, NewsletterPage, SentNewsletter
 
 pytestmark = pytest.mark.django_db
 
@@ -136,6 +136,46 @@ def test_a_sub_page_that_does_not_name_its_page_in_the_template(client, switch):
     assert menu(soup) == {
         "en": f"{page.url}subscribe/", "it": f"{italian.url}subscribe/",
     }
+
+
+def alternates(soup):
+    links = soup.head.select("link[rel=alternate][hreflang]")
+    return {link["hreflang"]: link["href"].removeprefix("http://testserver") for link in links}
+
+
+@pytest.mark.parametrize("form", ["subscribe/", "unsubscribe/"])
+def test_the_forms_of_the_newsletter_name_their_translations(client, switch, form):
+    switch(newsletter_enabled=True)
+    page = NewsletterPageFactory()
+    italian = translate(page, "it")
+    here, there = f"{page.url}{form}", f"{italian.url}{form}"
+
+    for address in (here, there):
+        soup = soup_of(client, f"{address}?from=home")
+        assert alternates(soup) == {"en": here, "it": there, "x-default": here}
+
+
+def test_a_letter_of_the_archive_does_not_name_the_archive_as_its_translation(client, switch):
+    switch(newsletter_enabled=True)
+    page = NewsletterPageFactory()
+    translate(page, "it")
+    letter = SentNewsletter.objects.create(
+        subject="May", body="[]", status="sent", is_public=True
+    )
+
+    assert alternates(soup_of(client, f"{page.url}{letter.pk}/")) == {}
+
+
+@pytest.mark.parametrize("name", ["newsletter_confirm", "newsletter_unsubscribe"])
+def test_the_links_of_the_newsletter_emails_stay_out_of_the_head(client, switch, name):
+    """They belong to one person: the token must not be in the links for search engines."""
+    switch(newsletter_enabled=True)
+    translate(NewsletterPageFactory(), "it")
+
+    soup = soup_of(client, reverse(f"website:{name}", args=[1, "personal-token"]))
+
+    assert alternates(soup) == {}
+    assert "personal-token" in menu(soup)["it"]
 
 
 def test_without_a_translation_it_opens_the_nearest_parent(client):

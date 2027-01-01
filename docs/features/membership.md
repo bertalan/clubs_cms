@@ -144,6 +144,14 @@ Staff, superusers and whoever can enter the admin cannot ask, and a request does
 if the person gets such a role afterwards. The owner of a partner page can: the page stays, without
 an owner and without the address that staff wrote for them.
 
+## Staff delete an account
+
+Staff can also delete an account that did not ask, one from the list of members or some together
+under Settings, Users. The same data goes and the same data stays, and a paid registration for an
+event to come stops it too. If one of several accounts has to stay, the others go and the page
+says which one stayed and why. Nobody writes to the person, unless they had asked for the deletion.
+Staff delete neither themselves nor, unless they are superusers, a superuser.
+
 ## A member downloads their data
 
 The profile has the button "Download my data". The site asks for the password again, and gives a

@@ -15,6 +15,7 @@ from django.utils.translation import gettext_lazy as _
 from wagtail.admin.forms import WagtailAdminModelForm
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel, TabbedInterface, ObjectList
 from wagtail.admin.viewsets.model import ModelViewSet
+from wagtail.users.views.users import DeleteView
 
 from apps.core.forms_helpers import SaveOwnFieldsMixin
 from apps.members.models import ClubUser, MembershipRequest
@@ -73,6 +74,8 @@ class ClubUserViewSet(ModelViewSet):
 
     model = ClubUser
     index_view_class = MemberIndexView
+    # With the hook in wagtail_hooks.py and the rules about who can delete whom.
+    delete_view_class = DeleteView
     edit_template_name = "admin/members/clubuser_edit.html"
     icon = "user"
     menu_label = _("Members")

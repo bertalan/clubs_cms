@@ -6,6 +6,8 @@ the site finds by the confirmed email addresses: here the person wants nothing t
 
 Whoever can delete a member in the admin can confirm. Until then the member can take the
 request back, and nothing changes.
+
+The pages of the admin that delete accounts without a request use ``delete``.
 """
 
 import logging
@@ -153,18 +155,43 @@ def confirm(pk, by):
             raise NotDeleted(
                 _("This account can open the admin. First take its role away, then confirm.")
             )
-        coming = coming_registrations(member)
-        if paid(coming).exists():
-            raise NotDeleted(
-                _("The member has paid for an event that is not over. First decide about the refund and cancel that registration.")
-            )
         goodbye = _goodbye(member)
-        cancelled = [mark_cancelled(registration.pk) for registration in coming]
-        _forget_the_address(member)
-        erase(member)
+        cancelled = _delete(member)
     logger.info("Account %s deleted at the request of the member, confirmed by %s", pk, by.pk)
-    _give_the_places(filter(None, cancelled))
+    _give_the_places(cancelled)
     return _send(goodbye)
+
+
+def delete(pk, by):
+    """
+    Delete an account that staff chose in the admin, also one of the staff. Raises NotDeleted,
+    and then nothing has changed.
+
+    Nobody writes to the person, unless they had asked for it.
+    """
+    with transaction.atomic():
+        member = ClubUser.objects.select_for_update().filter(pk=pk).first()
+        if member is None:
+            return
+        has_asked = DeletionRequest.objects.filter(user=member).exists()
+        goodbye = _goodbye(member) if has_asked else None
+        cancelled = _delete(member)
+    logger.info("Account %s deleted in the admin by %s", pk, by.pk)
+    _give_the_places(cancelled)
+    _send(goodbye)
+
+
+def _delete(member):
+    """Returns the cancelled registrations, for ``_give_the_places`` after the commit."""
+    coming = coming_registrations(member)
+    if paid(coming).exists():
+        raise NotDeleted(
+            _("The member has paid for an event that is not over. First decide about the refund and cancel that registration.")
+        )
+    cancelled = [mark_cancelled(registration.pk) for registration in coming]
+    _forget_the_address(member)
+    erase(member)
+    return list(filter(None, cancelled))
 
 
 def _give_the_places(cancelled):
