@@ -66,8 +66,10 @@ def start_payment(provider, registration, payment_settings, request):
         return open_checkout(provider, registration, payment_settings, request)
 
     is_new = not registration.payment_reference
-    if not resume_bank_transfer(registration):
-        start_bank_transfer(registration, payment_settings)
+    if not resume_bank_transfer(registration) and not start_bank_transfer(
+        registration, payment_settings
+    ):
+        return ""
     if is_new:  # The email at the registration did not have the reference.
         with override(registration.event.locale.language_code):
             send_guest_email(registration)

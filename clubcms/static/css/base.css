@@ -4596,8 +4596,13 @@ html:not(.dark-mode) .page-home__spotlight-cta {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.75rem;
   font-size: 0.95rem;
   padding: 0.25rem 0;
+}
+
+.register-pricing__row > :last-child {
+  text-align: end;
 }
 
 .register-pricing__row--discount {
@@ -4928,6 +4933,8 @@ main form :is(input, select, textarea) {
 }
 .register-summary-review dt { font-weight: 600; color: var(--color-text-muted); }
 .register-summary-review dd { margin: 0; }
+.register-summary-review dl + p { margin: 0.75rem 0 0; }
+.register-summary-review p + p { margin: 0.75rem 0 0; }
 
 /* --- Form: ensure Django-rendered inputs inherit base styles --- */
 .register-form input[type="text"],

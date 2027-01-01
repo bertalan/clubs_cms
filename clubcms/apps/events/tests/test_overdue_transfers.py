@@ -119,7 +119,7 @@ def test_who_cannot_pay_on_the_site_reads_what_to_do(
     page = client.get(events_area_url("payment_choice", args=[registration.pk])).text
 
     assert "You can still pay" not in page
-    assert "To pay, write to the club" in page
+    assert "Write to the club: it decides about your registration." in page
 
 
 def test_while_a_payment_is_in_doubt_nobody_reads_to_pay(

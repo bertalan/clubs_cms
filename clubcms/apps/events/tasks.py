@@ -16,6 +16,7 @@ from apps.events.payment import (
     tell_staff_about_payment,
 )
 from apps.events.transfers import (
+    close_if_nobody_paid,
     flag_overdue_payment,
     give_missing_deadlines,
     tell_staff_about_overdue,
@@ -26,11 +27,12 @@ logger = logging.getLogger(__name__)
 
 def expire_pending_bank_transfers():
     """
-    Flag the registrations that nobody paid in time, by bank transfer or in another way.
+    Look for the registrations that nobody paid in time, by bank transfer or in another way.
 
-    Staff get one notice for each and decide: nothing is cancelled here. The job also tells
-    staff what nobody could be told before, and has the providers asked about the payments
-    that are open or in doubt. Runs every hour, see apps/core/schedules.py.
+    Who chose a bank transfer keeps the place: staff get one notice for each and decide. The
+    others are closed, see ``close_unpaid``. The job also tells staff what nobody could be told
+    before, and has the providers asked about the payments that are open or in doubt. Runs
+    every hour, see apps/core/schedules.py.
     """
     now = timezone.now()
     try:
@@ -78,12 +80,22 @@ def expire_pending_bank_transfers():
     # A provider can be slow, and the worker stops a task after a minute: one task for each.
     for late in LatePayment.objects.to_ask():
         async_task("apps.events.tasks.ask_about_paypal_order", late.pk)
-    for registration in card_payments:
+    late = EventRegistration.objects.after_the_deadline().select_related("event")
+    to_close = [registration.pk for registration in late if registration.is_to_close]
+    for pk in to_close:
+        async_task("apps.events.tasks.close_unpaid", pk)
+    for registration in card_payments.exclude(pk__in=to_close):
         async_task("apps.events.tasks.ask_about_stripe_page", registration.pk)
     return count
 
 
 # One question of the hourly job each. They never fail, or the worker would repeat them.
+
+
+def close_unpaid(pk):
+    registration = EventRegistration.objects.after_the_deadline().filter(pk=pk).first()
+    if registration and registration.is_to_close and not registration.payment_question:
+        _try(close_if_nobody_paid, registration, "Failed to close the unpaid %s %s")
 
 
 def ask_about_paypal_order(pk):

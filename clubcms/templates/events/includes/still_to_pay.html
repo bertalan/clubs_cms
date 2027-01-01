@@ -1,5 +1,10 @@
-{% load i18n %}
-{# The deadline of `registration` has passed: the site takes the money until staff decide. #}
-{% if registration.is_overdue and not registration.payment_question %}{% if available_providers or registration.awaits_transfer %}
+{% load i18n wagtailcore_tags %}
+{# The deadline of `registration` has passed. The site takes only a bank transfer, until staff decide. #}
+{% if registration.payment_question or processing %}
+{% elif registration.is_too_late_to_pay and registration.is_overdue %}
+<p class="page-payment__text">{% trans "The time to pay is over. Write to the club: it decides about your registration." %}{% if contact_page %} <a href="{% pageurl contact_page %}">{{ contact_page.title }}</a>{% endif %}</p>
+{% elif registration.is_too_late_to_pay %}
+<p class="page-payment__text">{% trans "The time to pay is over. In the next hours your registration closes by itself: then you can register again, if there are places." %}</p>
+{% elif registration.is_overdue %}{% if available_providers or registration.awaits_transfer %}
 <p class="page-payment__text">{% trans "The deadline has passed. You can still pay until the club cancels the registration." %}</p>
 {% endif %}{% endif %}

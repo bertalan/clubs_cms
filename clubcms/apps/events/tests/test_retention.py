@@ -13,7 +13,12 @@ from wagtail.models import Locale, ModelLogEntry
 from apps.core.schedules import JOBS
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.tests.test_seats import form_data
-from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
+from apps.factories import (
+    ClubUserFactory,
+    EventPageFactory,
+    EventRegistrationFactory,
+    accepted_conditions,
+)
 from apps.members.models import ClubUser
 
 pytestmark = pytest.mark.django_db
@@ -306,7 +311,7 @@ def test_no_other_table_has_a_copy_of_who_came_along(client):
     """From the public form to the panel of staff, with a price and a cancellation."""
     event = EventPageFactory(base_fee=25, max_attendees=10)
     client.force_login(ClubUserFactory())
-    data = {**form_data(guests=2, has_passenger=True), **COMPANIONS}
+    data = {**form_data(guests=2, has_passenger=True), **COMPANIONS, **accepted_conditions()}
     assert client.post(event.url + "register/", data).status_code == 302
     registration = EventRegistration.objects.get()
 
