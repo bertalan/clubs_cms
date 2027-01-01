@@ -89,6 +89,9 @@
             {% if registration_url and registration.status != "cancelled" %}
             <p style="margin: 16px 0 0 0;">{% if registration.awaits_payment %}{% trans "See your registration and how to pay:" %}{% else %}{% trans "See your registration:" %}{% endif %}<br>
                 <a href="{{ registration_url }}" style="color: {{ look.link }}; word-break: break-all;">{{ registration_url }}</a></p>
+            {% if can_cancel %}
+            <p style="margin: 16px 0 0 0;">{% trans "If you cannot come, you can cancel your registration on the same page." %}</p>
+            {% endif %}
             {% endif %}
 {% endblock %}
 

@@ -143,11 +143,13 @@ def send_guest_email(registration, paid_amount=None, news=None):
     Tell a guest, who has no account, what the status of the registration means.
 
     With ``paid_amount`` the news is the payment that has just arrived. ``news``, a title
-    and a sentence, tells about one that did not arrive or that the club gave back.
+    and a sentence, tells about one that did not arrive or that the club gave back, or that
+    the guest has cancelled.
 
     Returns whether the email has left.
     """
     from apps.core.languages import address_in
+    from apps.events.cancellations import can_cancel
     from apps.events.closing import remember_told
     from apps.events.guests import guest_url
     from apps.events.payment import (
@@ -170,6 +172,7 @@ def send_guest_email(registration, paid_amount=None, news=None):
                 "registration": registration,
                 "event": registration.event,
                 "registration_url": guest_url(registration, full=True),
+                "can_cancel": can_cancel(registration),
                 "event_url": address_in(registration.guest_language, registration.event),
                 "paid_amount": paid_amount,
                 "payment_details": payment_details(registration) if paid_amount else [],

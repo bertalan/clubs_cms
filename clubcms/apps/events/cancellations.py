@@ -51,6 +51,46 @@ def cancel_registration(pk, *, only_overdue=False, by_the_person=False, by_the_s
     return True
 
 
+def can_cancel(registration):
+    """Whether the person can still cancel it on the site: until the event starts."""
+    return (
+        registration.status != "cancelled"
+        and registration.event.original.start_date >= timezone.now()
+    )
+
+
+def cancel_own(registration):
+    """
+    The person cancels the registration, signed in or with the address of a guest.
+
+    Returns what to tell them, "" if there was nothing to cancel.
+    """
+    if not can_cancel(registration) or not cancel_registration(
+        registration.pk, by_the_person=True
+    ):
+        return ""
+    registration.refresh_from_db()
+    done = _said(registration)
+    if not registration.user:
+        # Who has the address can cancel, and it can be in the hands of somebody else.
+        with override(registration.guest_language):
+            title = _("Registration cancelled: {event}").format(event=registration.event.title)
+            not_you = _("If you did not cancel it yourself, write to the club.")
+            send_guest_email(registration, news=(title, f"{_said(registration)} {not_you}"))
+    return done
+
+
+def _said(registration):
+    if registration.own_amount:
+        return str(
+            _(
+                "Your registration is cancelled. You had already paid: the club "
+                "knows it and decides about the refund."
+            )
+        )
+    return str(_("Your registration is cancelled."))
+
+
 def mark_cancelled(pk, *, only_overdue=False, by_the_site=False):
     """
     Only the change in the database, for who has a larger transaction open: the caller gives

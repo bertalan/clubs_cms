@@ -10,7 +10,8 @@ to the signed-in user.
 |---|---|---|---|
 | Read events, download the event or the public calendar | yes | yes | yes |
 | Register for an event | with name and email, if the event is open to guests | yes, if their products allow it | same as a user |
-| Save favourites, see and cancel their own registrations | no | yes | same as a user |
+| Save favourites | no | yes | same as a user |
+| See and cancel their own registrations | on the page of the registration | yes | same as a user |
 | Choose how to pay | on the page of the registration | for their own registrations | same as a user |
 | See and edit all registrations | no | no | in the Wagtail admin |
 
@@ -20,15 +21,23 @@ right. Each user has one active registration for an event, and it can include ot
 Registrations close when the deadline passes, when the event is full or when it is over. If
 a price tier is marked as the deadline, it wins over the date written on the event.
 
-Users can cancel until the event starts.
+Everybody can cancel until the event starts, and nobody gets money back from the site by itself:
+see [Payments](#payments). Users do it in "My registrations", visitors on the page of the
+registration: it opens a page that asks to confirm, because mail programs open the addresses by
+themselves. Both go through `cancel_own()` in
+[`cancellations.py`](../../clubcms/apps/events/cancellations.py). A visitor gets an email too: who
+has the address can cancel, and it can be in the hands of somebody else.
+
+Who is already registered, or on the waiting list, reads it in the favourites and in the list of
+the events, and the address of the form opens "My registrations".
 
 "My registrations" is an `EventsAreaPage`. Without one, users can still register: the event page
 tells them so and, if there is something to pay, to write to the club.
 
 A visitor gets a page below the event with the date, the places, the amount and the ways to
 pay. Its address holds a signature and is the only way back to the registration: the page asks
-to keep it, and the email repeats it. Who has the address can pay, so Stripe and PayPal get it
-too, to send the person back. The page shows no name, no email and no notes, and the site gives
+to keep it, and the email repeats it. Who has the address can pay and cancel. Stripe and PayPal
+get it too, to send the person back. The page shows no name, no email and no notes, and the site gives
 none of them to the provider. The code is in
 [`guests.py`](../../clubcms/apps/events/guests.py): every step starts from `registration_of()`,
 which checks the signature, the event and that no account owns the registration. If the language

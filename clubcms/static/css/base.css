@@ -7304,6 +7304,10 @@ main .page-payment .container {
   text-decoration: underline;
 }
 
+.page-payment__cancel {
+  margin: 0 0 2rem;
+}
+
 .page-payment__copy-status {
   min-height: 1.5rem;
   margin: 0 0 1rem;
