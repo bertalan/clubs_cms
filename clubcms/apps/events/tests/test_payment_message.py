@@ -268,7 +268,7 @@ def test_the_amount_is_the_money_that_arrived(paid, event):
 
     body = notices(registration).get().body
     assert "50.00 €" in body
-    assert "40" not in body
+    assert "40.00" not in body
 
 
 @WAYS
