@@ -321,7 +321,8 @@ STATES_SAMPLE = """
   <div class="page-contact__field"><span class="page-contact__error">Write it.</span></div>
   <div class="alert alert-error form-errors-box"><p>Correct this:</p><ul><li><a href="#">Name</a></li></ul></div>
   <div class="page-newsletter__field"><span class="page-newsletter__error">Write it.</span></div>
-  <div class="newsletter-detail__body"><p>The text of an email.</p></div>
+  <div class="newsletter-detail__body"><p>The text of an email.
+    <span class="hidden-email"><a href="#">Show the email</a></span></p></div>
   <div class="auth-card"><p class="auth-subtitle">Write to <a href="#">us</a></p>
     <span class="badge badge--success">Verified</span> <span class="badge badge--warning">Unverified</span>
     <span class="badge badge--muted">Primary</span></div>
