@@ -61,7 +61,7 @@
     // Search radius circle
     var startMarker = null;
     if (searchLat && searchLng) {
-      L.circle([searchLat, searchLng], {
+      var searched = L.circle([searchLat, searchLng], {
         radius: searchRadius * 1000,
         color: 'var(--color-primary, #1a73e8)',
         fillColor: 'var(--color-primary, #1a73e8)',
@@ -69,6 +69,8 @@
         weight: 1,
         dashArray: '6 4',
       }).addTo(map);
+      // Who answers from the edge of the circle is in the frame too
+      map.fitBounds(searched.getBounds());
 
       // User position marker
       startMarker = L.circleMarker([searchLat, searchLng], {
