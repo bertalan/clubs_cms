@@ -47,6 +47,24 @@ def test_no_route_accepts_an_event_that_is_not_shown(act, active_member, state):
     ]
 
 
+def test_an_answer_that_does_not_exist_gets_a_page_that_says_so(act):
+    response = act("set_interest", ExternalEventFactory(), interest_level="never")
+
+    assert response.status_code == 400
+    assert response.templates[0].name == "error.html"
+    assert "Choose one of the answers of the page." in response.content.decode()
+    assert not ExternalEventInterest.objects.exists()
+
+
+def test_the_address_of_an_answer_leads_back_to_the_event(act, client):
+    """Who logs in again after an answer comes back here with a GET."""
+    event = ExternalEventFactory()
+
+    response = act("set_interest", event)
+
+    assert client.get(response.url).context["event"] == event
+
+
 def test_every_route_accepts_an_event_that_is_shown(act):
     event = ExternalEventFactory()
     assert act("event_detail", event).status_code == 200

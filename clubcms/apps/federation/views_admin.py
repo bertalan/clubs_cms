@@ -16,7 +16,7 @@ import urllib.request
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
-from django.http import HttpResponseForbidden
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -74,7 +74,7 @@ def show_new_credential(request, club):
 @staff_member_required
 def regenerate_inbound(request, pk):
     if not request.user.has_perm("federation.change_federatedclub"):
-        return HttpResponseForbidden()
+        raise PermissionDenied
     club = get_object_or_404(FederatedClub, pk=pk)
     club.regenerate_inbound_credential()
     messages.success(
@@ -126,7 +126,7 @@ def _connection_error_message(club, exc):
 @staff_member_required
 def test_connection(request, pk):
     if not request.user.has_perm("federation.change_federatedclub"):
-        return HttpResponseForbidden()
+        raise PermissionDenied
     club = get_object_or_404(FederatedClub, pk=pk)
     edit_url = _edit_url(club)
 

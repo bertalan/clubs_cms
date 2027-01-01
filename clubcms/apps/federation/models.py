@@ -11,7 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import models
-from django.http import HttpResponseForbidden, HttpResponseRedirect
+from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -28,6 +28,7 @@ from apps.core.exceptions import AccessDenied
 from apps.core.secret_field import SecretField
 from apps.core.sections import OnePerLanguageMixin
 from apps.core.seo import dump_json_ld
+from apps.core.views_errors import not_valid
 from apps.federation.utils import generate_public_key, generate_secret_key, web_address
 from apps.website.blocks import BODY_BLOCKS, FAQBlock, TimelineBlock
 from apps.website.functions import FEDERATION, FunctionPageMixin
@@ -691,9 +692,9 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
     @method_decorator(login_required)
     def set_interest_view(self, request, club_code, event_id):
         if request.method != "POST":
-            return HttpResponseRedirect(self.reverse_subpage(
-                "event_detail", args=[club_code, event_id]
-            ))
+            return HttpResponseRedirect(
+                self.url + self.reverse_subpage("event_detail", args=[club_code, event_id])
+            )
 
         if not _is_active_member(request.user):
             raise AccessDenied(_("Active membership is required."))
@@ -713,7 +714,7 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
                 defaults={"interest_level": interest_level},
             )
         else:
-            return HttpResponseForbidden("Invalid interest level")
+            return not_valid(request, _("Choose one of the answers of the page."))
 
         return HttpResponseRedirect(
             self.url + self.reverse_subpage("event_detail", args=[club_code, event_id])
