@@ -27,6 +27,7 @@ from apps.website.models.newsletter import (
     SentNewsletter,
 )
 from apps.website.models.settings import club_name
+from apps.website.render_email import has_something_to_read
 
 logger = logging.getLogger(__name__)
 
@@ -99,6 +100,12 @@ def _start(newsletter_id, sent_by_id, requested_at):
         logger.warning("Newsletter %s already sent, skipping", newsletter_id)
         return None
     if _stopped_by_age(newsletter, requested_at):
+        return None
+    if not has_something_to_read(newsletter):
+        # Back to draft, or the periodic job finds it again every 5 minutes.
+        newsletter.status = "draft"
+        newsletter.save(update_fields=["status"])
+        logger.warning("Newsletter %s not sent: no text and no picture", newsletter.pk)
         return None
     if newsletter.status == "sending" and newsletter.deliveries.exists():
         return newsletter

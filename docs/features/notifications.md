@@ -148,7 +148,8 @@ months.
 Editors write a newsletter in the admin with the
 [email blocks](../content-model.md#streamfield-blocks) and leave it as a draft, send it or
 schedule it. The [worker](../architecture.md#background-tasks) sends it. Without a text or a
-picture the admin neither sends it nor schedules it, and says so.
+picture the admin neither sends it nor schedules it, and says so. If the worker finds one all the
+same, nobody receives it: it goes back to draft, with a line in the log.
 
 The first run writes down the recipients in `NewsletterDelivery`, with the status Sending for
 the newsletter. A run lasts up to 30 seconds, and every 5 minutes the periodic job goes on
