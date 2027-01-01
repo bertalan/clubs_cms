@@ -131,7 +131,8 @@ way as the one of a former member, see the table above, with these differences
 - If the member has paid for an event that is not over, the site does not delete: afterwards nobody
   would know whose money it was. Staff decide about the refund, cancel the registration and come
   back. A bank transfer that has not arrived yet and a late payment without a decision do not stop
-  the deletion, but the page says that they exist.
+  the deletion, but the page says that they exist. If staff had set a payment to pending and the
+  club has the money, the account goes, and staff decide about it in the list of the payments.
 - The open requests for help, sent and received, are deleted. The page says so, because only staff
   can tell the people who wait.
 - What has only an email address goes too: the newsletter subscription, the contact messages, the

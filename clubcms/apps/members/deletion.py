@@ -24,6 +24,7 @@ from django.utils.translation import gettext_lazy, override
 
 from apps.events.cancellations import after_change, mark_cancelled
 from apps.events.models import EventRegistration, LatePayment
+from apps.events.payment import refunds_to_decide, report_to_staff, write_down_refund
 from apps.events.retention import PASSENGER_FIELDS, forget_people
 from apps.events.staff import tell_staff
 from apps.members.email_addresses import confirmed_addresses, sent_from
@@ -170,7 +171,7 @@ def _left_open(member):
         for registration in now["coming"]
         if registration.awaits_transfer
     ]
-    if now["late_payments"]:
+    if now["late_payments"] or any(map(refunds_to_decide, now["coming"])):
         texts.append(_("A payment still waits for your decision, in Payments to check."))
     if now["help_sent"]:
         texts.append(_("An open request for help of this person was deleted."))
@@ -201,9 +202,9 @@ def confirm(pk, by):
                 _("This account can open the admin. First take its role away, then confirm.")
             )
         goodbye = _goodbye(member)
-        cancelled = _delete(member, by)
+        cancelled, refunds = _delete(member, by)
     logger.info("Account %s deleted at the request of the member, confirmed by %s", pk, by.pk)
-    _give_the_places(cancelled)
+    _give_the_places(cancelled, refunds)
     return _send(goodbye)
 
 
@@ -222,28 +223,35 @@ def delete(pk, by):
         left_open = _left_open(member)
         has_asked = DeletionRequest.objects.filter(user=member).exists()
         goodbye = _goodbye(member) if has_asked else None
-        cancelled = _delete(member, by)
+        cancelled, refunds = _delete(member, by)
     logger.info("Account %s deleted in the admin by %s", pk, by.pk)
-    _give_the_places(cancelled)
+    _give_the_places(cancelled, refunds)
     _send(goodbye)
     return left_open
 
 
 def _delete(member, by):
-    """Returns the cancelled registrations, for ``_give_the_places`` after the commit."""
+    """
+    Returns the cancelled registrations and the money that staff have to decide about, for
+    ``_give_the_places`` after the commit.
+    """
     coming = coming_registrations(member)
     if paid(coming).exists():
         raise NotDeleted(why_not_yet())
     cancelled = [mark_cancelled(registration.pk) for registration in coming]
+    cancelled = list(filter(None, cancelled))
+    # The club can have money also if the payment is set to pending.
+    refunds = [late for _before, after in cancelled for late in write_down_refund(after)]
     _forget_the_address(member)
     erase(member, by)
-    return list(filter(None, cancelled))
+    return cancelled, refunds
 
 
-def _give_the_places(cancelled):
+def _give_the_places(cancelled, refunds):
     """
     To the waiting lists, whose people get an email: only after the deletion, which until then
-    could still fail. The member knows, and gets no message about it.
+    could still fail. The member knows, and gets no message about it. Staff hear about the
+    money that they have to decide about.
     """
     for before, after in cancelled:
         try:
@@ -254,6 +262,8 @@ def _give_the_places(cancelled):
                 before.event_id,
                 type(error).__name__,
             )
+    for late in refunds:
+        report_to_staff(late)
 
 
 def _forget_the_address(member):

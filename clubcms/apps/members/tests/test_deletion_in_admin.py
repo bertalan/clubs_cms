@@ -10,7 +10,8 @@ from wagtail.log_actions import log
 from wagtail.models import ModelLogEntry
 
 from apps.core.models import Comment
-from apps.events.models import EventRegistration, LatePayment
+from apps.events.models import EventRegistration, LatePayment, MoneyMovement
+from apps.events.payment import decide, record_payment
 from apps.factories import AidRequestFactory, ClubUserFactory, EventRegistrationFactory
 from apps.members import deletion
 from apps.members.models import ClubUser
@@ -22,6 +23,7 @@ from apps.members.tests.test_deletion_request import (
     rows_with_the_address,
 )
 from apps.mutual_aid.models import AidRequest
+from apps.notifications.models import NotificationQueue
 
 pytestmark = pytest.mark.django_db
 
@@ -105,6 +107,31 @@ def test_money_for_an_event_to_come_stops_every_page(ada, panel, way):
     assert "First decide about the refund" in answer.text
     assert "deleted." not in answer.text
     assert is_there(ada)
+
+
+@pytest.mark.parametrize("way", [*WAYS, "request"])
+def test_money_of_a_payment_set_to_pending_is_to_decide(ada, boss, panel, way):
+    """Staff had set it to pending, so nothing stops the deletion, but the club has the money."""
+    mine = EventRegistrationFactory(
+        event=event_in(5, title="Alps"), user=ada, status="confirmed", payment_amount=50
+    )
+    record_payment("paypal", "order-1", "CAP-1", registration_pk=mine.pk, amount=50)
+    EventRegistration.objects.filter(pk=mine.pk).update(payment_status="pending")
+
+    if way == "request":
+        deletion.ask(ada)
+        panel.post(reverse("members_deletion", args=[ada.pk]))
+    else:
+        answer = delete(panel, way, ada).text
+        assert "A payment still waits for your decision" in answer
+
+    assert not is_there(ada)
+    late = LatePayment.objects.waiting().get()
+    assert (late.payment_id, late.amount, late.event_title) == ("CAP-1", 50, "Alps")
+    notices = NotificationQueue.objects.filter(recipient=boss, title="Payment to check: Alps")
+    assert "50.00 €" in notices.get().body
+    assert decide(late.pk, "refunded")
+    assert sum(row.amount for row in MoneyMovement.objects.all()) == 0
 
 
 def named(name):

@@ -109,6 +109,32 @@ def test_who_cancels_has_a_question_for_each_payment(edit, event):
     assert each() == {("stripe", "pi_1"): 50}
 
 
+@pytest.mark.parametrize("state", ["paid", "refunded", "pending"])
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {},
+        {"payment_provider": "bank_transfer", "payment_reference": "EVT-1"},
+        {"payment_id": "BANK-9"},  # one transfer for two people
+    ],
+    ids=["cash", "transfer", "same number"],
+)
+def test_a_deleted_registration_gives_back_only_what_is_left(edit, event, fields, state):
+    """Nothing tells any more whose cash it was, and the 50 of somebody else stay."""
+    registration = to_pay(event, **fields)
+    other = to_pay(event, payment_id=fields.get("payment_id", ""))
+    for who in (registration, other):
+        edit(who, payment_status="paid")
+    cancel_registration(registration.pk, by_the_person=True)
+    edit(registration, payment_status=state)
+
+    stored(registration).delete()
+
+    assert decide(question().pk, "refunded")
+    assert sum(each().values()) == 50
+    assert stored(other).received_amount == 50
+
+
 # ---------------------------------------------------------------------------
 # A transfer after a card payment
 # ---------------------------------------------------------------------------

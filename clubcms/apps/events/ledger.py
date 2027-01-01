@@ -223,6 +223,18 @@ def provider_received(
         return "known" if present > 0 else "given_back"
 
 
+def keep_what_is_left(registration):
+    """
+    Before the registration is deleted. Afterwards nothing tells which cash was its own, so the
+    question to staff about it says what the club still has.
+    """
+    left = max(_sum(_payments_of(registration).get(BY_HAND, [])), Decimal(0))
+    for late in registration.late_payments.waiting().filter(reason="cancelled"):
+        if key_of(late) == BY_HAND:
+            late.amount = left
+            late.save(update_fields=["amount"])
+
+
 def given_back(late):
     """Staff have refunded this payment of the list, and no other: see ``payment.decide``."""
     if key_of(late) != BY_HAND:
@@ -232,14 +244,17 @@ def given_back(late):
     if late.registration:
         _refund(_payments_of(late.registration).get(BY_HAND, []))
         return
+    # The registration is gone, and this was left of the payment: see keep_what_is_left.
     left = late.amount or Decimal(0)
+    rows = MoneyMovement.objects.none()
     if late.payment_id:
-        # The registration is gone. Each has its own reference for a transfer.
         number = Q(transfer_reference=late.payment_id) | Q(payment_id=late.payment_id)
-        rows = MoneyMovement.objects.filter(number, session_id="").order_by("pk")
-        left -= _refund(list(rows))
-    if left > 0:
-        # Cash for a registration that is gone: nothing tells which row it was.
+        rows = MoneyMovement.objects.filter(number, session_id="", registration=None)
+    if rows:
+        # Two people can have paid with one transfer.
+        _refund(list(rows.order_by("pk")), most=left)
+    elif left > 0:
+        # Cash: nothing tells which row it was.
         MoneyMovement.objects.create(
             kind="refunded",
             is_about_a_refund=True,
@@ -522,9 +537,9 @@ def _copy(row, kind, amount, **changes):
     return MoneyMovement.objects.create(kind=kind, amount=amount, **values)
 
 
-def _refund(rows, moment=None):
+def _refund(rows, moment=None, most=None):
     """Only what is still there: staff can say it in the form and then in the list too."""
-    present = _sum(rows)
+    present = _sum(rows) if most is None else min(_sum(rows), most)
     if present <= 0:
         return Decimal(0)
     _copy(

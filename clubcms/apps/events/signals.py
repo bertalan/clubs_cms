@@ -89,6 +89,7 @@ def before_registration_is_deleted(sender, instance, **kwargs):
     from apps.events.payment import refunds_to_decide
 
     instance.refunds_before_deletion = refunds_to_decide(instance)
+    ledger.keep_what_is_left(instance)
     ledger.forget([instance.pk])
 
 
