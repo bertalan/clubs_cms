@@ -1108,10 +1108,12 @@ class PaymentSettings(BaseSiteSetting):
                     # Here and not on the field: the text changes without a migration.
                     FieldPanel(
                         "bank_transfer_expiry_days",
+                        heading=_("Days to pay"),
                         help_text=_(
-                            "Days the member has to pay, but never later than the day "
-                            "before the event. After that staff get a notice and "
-                            "decide: the site cancels nothing by itself."
+                            "How many days people have to pay for an event, by bank "
+                            "transfer or in another way, but never later than the day "
+                            "before it. After that staff get a notice and decide: the "
+                            "site cancels nothing by itself."
                         ),
                     ),
                 ],

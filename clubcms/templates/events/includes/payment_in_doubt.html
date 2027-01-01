@@ -1,0 +1,5 @@
+{# PayPal did not say if the payment arrived: the person must not pay again. #}
+{% load i18n demo_tags %}
+<div class="alert alert-info page-payment__alert" role="status">
+    <p>{% trans "PayPal has not told us yet if your payment has arrived, so please do not pay again. We ask again every hour and we will write to you." %} {% email_note %}</p>
+</div>

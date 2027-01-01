@@ -15,13 +15,15 @@
             {% if paid_amount %}
             <p>{% blocktrans with amount=paid_amount|floatformat:2 event_title=event.title date=event.original.start_date|date:"DATETIME_FORMAT" %}We have received your payment of <strong>{{ amount }} €</strong> for <strong>{{ event_title }}</strong>. Your place on {{ date }} is confirmed.{% endblocktrans %}</p>
             {% elif registration.awaits_payment %}
-            <p>{% trans "Your place is booked. The club confirms it when the payment arrives." %}</p>
+            <p>{% trans "Your place is booked. The club confirms it when the payment arrives." %}{% if deadline_note %} {{ deadline_note }}{% endif %}</p>
             {% elif registration.holds_seats %}
             <p>{% blocktrans with event_title=event.title %}Your registration for <strong>{{ event_title }}</strong> has been confirmed.{% endblocktrans %}</p>
             {% elif registration.status == "waitlist" %}
             <p>{% blocktrans with event_title=event.title %}There are not enough places left for <strong>{{ event_title }}</strong>: you are on the waiting list. We will write to you if a place becomes free.{% endblocktrans %}</p>
-            {% elif registration.payment_status == "expired" %}
+            {% elif registration.payment_status == "expired" and registration.chose_transfer %}
             <p>{% blocktrans with event_title=event.title %}Your bank transfer for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
+            {% elif registration.payment_status == "expired" %}
+            <p>{% blocktrans with event_title=event.title %}Your payment for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
             {% else %}
             <p>{% blocktrans with event_title=event.title %}The club has cancelled your registration for <strong>{{ event_title }}</strong>. If you did not expect this, please contact the club.{% endblocktrans %}</p>
             {% endif %}

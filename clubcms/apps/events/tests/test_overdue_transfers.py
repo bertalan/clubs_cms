@@ -105,12 +105,11 @@ def test_the_site_cancels_nothing_and_tells_staff_once(event, treasurer):
     "fields",
     [
         {"payment_expires_at": timezone.now() + 100 * HOUR},
-        {"payment_provider": "stripe"},
         {"payment_status": "paid"},
         {"status": "cancelled"},
         {"status": "waitlist"},
     ],
-    ids=["in time", "card", "paid", "cancelled", "waiting"],
+    ids=["in time", "paid", "cancelled", "waiting"],
 )
 def test_other_registrations_are_left_alone(event, treasurer, fields):
     registration = unpaid(event, **fields)
@@ -120,6 +119,16 @@ def test_other_registrations_are_left_alone(event, treasurer, fields):
 
     assert state(registration) == before
     assert not NotificationQueue.objects.exists()
+
+
+def test_a_card_payment_that_was_only_opened_does_not_stop_the_time(event, treasurer):
+    registration = unpaid(event, payment_provider="stripe")
+
+    assert expire_pending_bank_transfers() == 1
+
+    assert state(registration) == ("registered", "expired")
+    # The transfer that the person chose before can still be on its way.
+    assert notices(treasurer).get().title == "Overdue bank transfer: Winter ride"
 
 
 def test_a_notice_that_fails_is_tried_again(event, treasurer):

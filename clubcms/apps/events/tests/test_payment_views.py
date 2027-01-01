@@ -363,17 +363,17 @@ class TestPayPalReturnView:
         assert registration.payment_id == "CAP_456"
 
     @patch("apps.events.payment.capture_paypal_order")
-    def test_failed_capture_redirects_to_cancel(
+    def test_refused_capture_redirects_to_cancel(
         self, mock_capture, auth_client, registration, payment_settings
     ):
-        """Failed capture redirects to cancel page."""
+        """PayPal answers that it took nothing: the person can try again."""
         registration.payment_provider = "paypal"
         registration.payment_session_id = "ORDER_FAIL"
         registration.save(
             update_fields=["payment_provider", "payment_session_id"]
         )
 
-        mock_capture.side_effect = Exception("PayPal API error")
+        mock_capture.return_value = {"status": "PAYER_ACTION_REQUIRED", "id": ""}
 
         url = reverse("events:paypal_return", args=[registration.pk])
         response = auth_client.get(url)

@@ -1312,12 +1312,14 @@ class EventDetailPage(RoutablePageMixin, Page):
 
         from apps.events.guests import guest_url, offer_transfer
         from apps.events.models import EventRegistration
+        from apps.events.payment import give_deadline
         from apps.events.utils import (
             calculate_price,
             lock_event,
             price_key,
             registration_total,
         )
+        from apps.website.models.settings import PaymentSettings
 
         # Validate registration is open
         if not self.is_registration_open:
@@ -1402,6 +1404,7 @@ class EventDetailPage(RoutablePageMixin, Page):
                 registration.status = "waitlist"
             else:
                 registration.status = "registered"
+            give_deadline(registration, PaymentSettings.for_request(request))
             registration.save()
             offer_transfer(registration)  # the email of the commit says how to pay
 
@@ -1701,8 +1704,18 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from apps.events.models import EventRegistration
 
         registration = get_object_or_404(EventRegistration, pk=pk, user=request.user)
-        if registration.event.original.start_date >= timezone.now():
-            cancel_registration(registration.pk, tell=False)
+        if registration.event.original.start_date >= timezone.now() and cancel_registration(
+            registration.pk, by_the_person=True
+        ):
+            registration.refresh_from_db()
+            if registration.has_money:
+                messages.info(
+                    request,
+                    _(
+                        "Your registration is cancelled. You had already paid: the club "
+                        "knows it and decides about the refund."
+                    ),
+                )
 
         return redirect(self.url + self.reverse_subpage("my_registrations"))
 
@@ -1729,7 +1742,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
 
         payment_settings = PaymentSettings.for_request(request)
 
-        if request.method == "POST":
+        if request.method == "POST" and not registration.payment_in_doubt:
             provider = request.POST.get("provider", "")
 
             if provider == "bank_transfer" and payment_settings.bank_transfer_enabled:
@@ -1749,7 +1762,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         providers = payment_settings.available_providers
         transfer_too_late = (
             "bank_transfer" in providers
-            and not registration.payment_expires_at
+            and not registration.payment_reference
             and is_late_for_transfer(registration.event)
         )
         if transfer_too_late:
@@ -1776,7 +1789,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
 
         from apps.events.payment import is_late_for_transfer, start_bank_transfer
 
-        if registration.payment_expires_at and (
+        if registration.payment_reference and (
             registration.is_overdue or is_late_for_transfer(registration.event)
         ):
             # The deadline has passed: staff decide, a new choice does not move it.

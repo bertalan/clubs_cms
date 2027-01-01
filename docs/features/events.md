@@ -47,6 +47,10 @@ place each, in the statuses Registered and Confirmed. The code is
   counted. Everyone keeps the place, and nobody is added until enough places are free.
 - Staff can go over the limit in the admin: the form warns them and saves. Only the public
   form refuses.
+- Who gets a place from the waiting list gets a message, also when staff change the status by
+  hand.
+- If a payment arrives or the status changes while the form of the admin is open, the new
+  values stay: the form saves the other fields and says so.
 - However staff cancel a registration, in its form, by deleting it or on the page of an
   overdue transfer, the person gets a message and the places go to the waiting list. Fewer
   guests, or a deleted account, free places too. The code is in
@@ -141,14 +145,23 @@ online payment that had already started.
   whether the provider or the staff report the payment. It leaves at once, like the message
   about the registration, unless the member has switched off the emails about events. Nothing
   is sent if the registration is free or has no place, or if the event is offline or has started.
-- A transfer that does not arrive in time cancels nothing. Staff get one notice and decide.
-  The people keep their places until then, because the transfer may be on its way. The code
+- Every registration to pay has a deadline, from when it gets a place: the days set in the
+  payment settings, but never later than the day before the event. Within a day of the event
+  the deadline is its start. Who chooses a bank transfer gets a new one. Without any way to
+  pay on the site there is no deadline, because people pay in person.
+- A payment that does not arrive in time cancels nothing. Staff get one notice and decide.
+  The people keep their places until then, because a transfer may be on its way. The code
   is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
 - A payment never gives or gives back a place. If it arrives for a registration that is
   cancelled, deleted, already paid or for an event that is offline, the site writes it down
   as a `LatePayment`, and staff get a notice and decide. Every payment goes through
   `record_payment()` in [`payment.py`](../../clubcms/apps/events/payment.py), which accepts
   the same payment more than once.
+- When somebody cancels their own registration that is already paid, or closes the account,
+  staff find it in the same list and decide about the refund.
+- If PayPal does not say whether the money moved, the site asks again every hour. Until then
+  the payment is in the same list, and the person cannot pay a second time. The site takes the
+  money of an order only while the registration still waits for that order.
 - When a registration is cancelled, the site closes the Stripe page that is still open for it.
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
   registration, or press the button in the list of the payments to check.

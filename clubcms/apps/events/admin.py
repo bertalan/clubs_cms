@@ -5,7 +5,10 @@ Registers EventRegistration via a Wagtail ModelViewSet with
 list/filter/search capabilities for the Wagtail admin sidebar.
 """
 
+import json
+
 import django_filters
+from django import forms
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -14,6 +17,7 @@ from django.utils.translation import gettext_lazy as _
 
 from wagtail.admin import messages
 from wagtail.admin.filters import WagtailFilterSet
+from wagtail.admin.forms import WagtailAdminModelForm
 from wagtail.admin.panels import FieldPanel, TabbedInterface, ObjectList
 from wagtail.admin.ui.tables import Column
 from wagtail.admin.views import generic
@@ -26,9 +30,55 @@ from apps.events.payment import tell_payment_arrived
 from apps.events.utils import seats_over_the_limit
 
 
+# What the site itself changes, for example when a payment arrives. Each group stays whole:
+# a status from the form with the ID of another payment would say something false.
+SITE_FIELDS = [
+    ["status"],
+    [
+        "payment_status",
+        "payment_provider",
+        "payment_amount",
+        "payment_reference",
+        "payment_id",
+        "payment_session_id",
+        "payment_expires_at",
+    ],
+]
+
+
+def _as_text(registration, names):
+    return {name: registration._meta.get_field(name).value_to_string(registration) for name in names}
+
+
+class RegistrationForm(WagtailAdminModelForm):
+    """Remembers what the page showed, to notice what the site writes while it is open."""
+
+    seen = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            names = [name for group in SITE_FIELDS for name in group]
+            self.initial["seen"] = json.dumps(_as_text(self.instance, names))
+
+    def keep_what_the_site_wrote(self, stored):
+        """Put back the groups that changed since the page was opened. Returns if any did."""
+        try:
+            seen = dict(json.loads(self.cleaned_data.get("seen") or "{}"))
+        except (TypeError, ValueError):
+            return False
+        changed = False
+        for group in SITE_FIELDS:
+            if any(seen.get(name, now) != now for name, now in _as_text(stored, group).items()):
+                changed = True
+                for name in group:
+                    setattr(self.instance, name, getattr(stored, name))
+        return changed
+
+
 class EventRegistrationFilterSet(WagtailFilterSet):
     overdue = django_filters.BooleanFilter(
-        label=_("Overdue bank transfer"),
+        label=_("Overdue payment"),
         method="filter_overdue",
         widget=BooleanRadioSelect,
     )
@@ -48,7 +98,7 @@ def transfer_buttons(registration):
         return []
     return [
         Button(
-            _("Check the bank transfer"),
+            _("Check the payment"),
             url=reverse("events_transfer_decision", args=[registration.pk]),
             icon_name="tick-inverse",
             priority=5,
@@ -73,7 +123,17 @@ class RegistrationEditView(generic.EditView):
         with transaction.atomic():
             # The form has already changed the object of the view.
             before = EventRegistration.objects.select_for_update().get(pk=self.object.pk)
+            old_page = form.keep_what_the_site_wrote(before)
             response = super().form_valid(form)
+        if old_page:
+            messages.warning(
+                self.request,
+                _(
+                    "The status or the payment changed while this page was open. The new "
+                    "values stay, and your other changes are saved. Open the registration "
+                    "again to check it."
+                ),
+            )
         after = self.object
         after_change(before, after)
         if before.payment_status != "paid" == after.payment_status:
@@ -199,7 +259,8 @@ class EventRegistrationViewSet(ModelViewSet):
             ObjectList(payment_panels, heading=_("Payment")),
             ObjectList(guest_panels, heading=_("Guest info")),
             ObjectList(passenger_panels, heading=_("Passenger")),
-        ]
+        ],
+        base_form_class=RegistrationForm,
     )
 
 

@@ -37,8 +37,14 @@ STAFF_TASK = "staff_task"
 # want these messages gets none.
 MEMBER_ASKS_FOR_HELP = "mutual_aid_request"
 
-# The answers to what the person has just done: they expect them now, not tomorrow.
-OWN_REGISTRATION = ("event_registered", "payment_confirmed")
+# The answers to what the person has just done: they expect them now, not tomorrow. The last
+# two say until when to pay, and a weekly digest could arrive later than that.
+OWN_REGISTRATION = (
+    "event_registered",
+    "payment_confirmed",
+    "payment_instructions",
+    "waitlist_promoted",
+)
 
 # Never in a digest, and not counted by the limits that hold back the news.
 IMMEDIATE = (STAFF_TASK, MEMBER_ASKS_FOR_HELP, *OWN_REGISTRATION)

@@ -336,6 +336,24 @@ class EventRegistration(models.Model):
         )
 
     @property
+    def has_money(self):
+        """The club has been paid for it and has not given the money back."""
+        return self.payment_status == "paid" and self.payment_amount > 0
+
+    @property
+    def payment_in_doubt(self):
+        """PayPal did not say what happened: until it does, nobody should pay again."""
+        return (
+            self.awaits_payment
+            and self.late_payments.waiting().filter(reason="unverified").exists()
+        )
+
+    @property
+    def chose_transfer(self):
+        """Also when the person then tried to pay in another way."""
+        return self.payment_provider == "bank_transfer" or bool(self.payment_reference)
+
+    @property
     def awaits_transfer(self):
         return (
             self.holds_seats
@@ -346,9 +364,9 @@ class EventRegistration(models.Model):
     @property
     def is_overdue(self):
         """
-        The bank transfer did not arrive in time and staff have not decided yet.
+        Nobody paid in time and staff have not decided yet.
 
-        Also when the person then tried to pay in another way and did not finish.
+        The transfer did not arrive, or the person never finished paying in another way.
         """
         return self.holds_seats and self.payment_status == "expired"
 
@@ -361,10 +379,14 @@ class LatePaymentQuerySet(models.QuerySet):
 
 class LatePayment(models.Model):
     """
-    Money that arrived when no registration was waiting for it. Staff decide.
+    Money that staff have to decide about.
+
+    It arrived when no registration was waiting for it, or the person then cancelled the
+    registration, or PayPal never said if it arrived.
 
     It stays when the registration or the event is deleted, so it has the title of the
-    event. The payer is not here: the provider shows who it is, by the payment ID.
+    event. The payer is not here: the provider shows who it is, by the payment ID. For a
+    bank transfer the ID is its reference.
     """
 
     REASON_CHOICES = [
@@ -372,6 +394,8 @@ class LatePayment(models.Model):
         ("paid", _("The registration was already paid.")),
         ("offline", _("The event is no longer online.")),
         ("unknown", _("The registration no longer exists.")),
+        ("cancelled", _("The person paid and then cancelled the registration.")),
+        ("unverified", _("PayPal has not said if the payment has arrived.")),
     ]
     DECISION_CHOICES = [
         ("refunded", _("Refunded")),
@@ -421,9 +445,12 @@ class LatePayment(models.Model):
     class Meta:
         ordering = ["received_at", "pk"]
         constraints = [
-            # A provider can report the same payment more than once.
+            # A provider can report the same payment more than once. Who cancels can have
+            # paid by bank transfer, which has no session.
             models.UniqueConstraint(
-                fields=["provider", "session_id"], name="one_late_payment_per_session"
+                fields=["provider", "session_id"],
+                condition=~Q(reason="cancelled"),
+                name="one_late_payment_per_session",
             )
         ]
 

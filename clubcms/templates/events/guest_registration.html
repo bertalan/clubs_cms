@@ -23,8 +23,10 @@
         <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your registration for <strong>{{ event_title }}</strong> has been confirmed.{% endblocktrans %}</p>
         {% elif registration.status == "waitlist" %}
         <p class="page-payment__text">{% blocktrans with event_title=event.title %}There are not enough places left for <strong>{{ event_title }}</strong>: you are on the waiting list. We will write to you if a place becomes free.{% endblocktrans %} {% email_note %}</p>
-        {% elif registration.payment_status == "expired" %}
+        {% elif registration.payment_status == "expired" and registration.chose_transfer %}
         <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your bank transfer for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
+        {% elif registration.payment_status == "expired" %}
+        <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your payment for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
         {% else %}
         <p class="page-payment__text">{% blocktrans with event_title=event.title %}The club has cancelled your registration for <strong>{{ event_title }}</strong>. If you did not expect this, please contact the club.{% endblocktrans %}</p>
         {% endif %}
@@ -47,6 +49,10 @@
                 {% if registration.payment_amount %}
                 <dt>{% trans "Amount" %}</dt>
                 <dd><strong class="page-payment__amount">{{ registration.payment_amount }}&nbsp;&euro;</strong></dd>
+                {% endif %}
+                {% if registration.awaits_payment and registration.payment_expires_at and not registration.awaits_transfer %}
+                <dt>{% trans "Deadline" %}</dt>
+                <dd>{{ registration.payment_expires_at }}</dd>
                 {% endif %}
             </dl>
         </div>

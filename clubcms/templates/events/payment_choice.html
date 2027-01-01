@@ -19,6 +19,10 @@
                 <dd>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</dd>
                 <dt>{% trans "Amount" %}</dt>
                 <dd><strong class="page-payment__amount">{{ registration.payment_amount }}&nbsp;&euro;</strong></dd>
+                {% if registration.payment_expires_at %}
+                <dt>{% trans "Deadline" %}</dt>
+                <dd>{{ registration.payment_expires_at }}</dd>
+                {% endif %}
             </dl>
         </div>
 
@@ -31,6 +35,9 @@
         </div>
         {% endif %}
 
+        {% if registration.payment_in_doubt %}
+        {% include "events/includes/payment_in_doubt.html" %}
+        {% else %}
         {% if transfer_too_late %}
         <div class="alert alert-info page-payment__alert">
             <p>{% trans "It is too late for a bank transfer: it would not arrive before the event." %}</p>
@@ -76,6 +83,7 @@
 
         {% if transfer_too_late %}
         <p class="page-payment__text">{% if available_providers %}{% trans "Or write to the club." %}{% else %}{% trans "To pay, write to the club: it will tell you how." %}{% endif %}{% if contact_page %} <a href="{% pageurl contact_page %}">{{ contact_page.title }}</a>{% endif %}</p>
+        {% endif %}
         {% endif %}
 
         <footer class="page-payment__footer">

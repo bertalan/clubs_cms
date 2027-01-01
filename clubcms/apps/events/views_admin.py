@@ -1,4 +1,4 @@
-"""Admin page where staff decide about a bank transfer."""
+"""Admin pages where staff decide about overdue payments and about payments to check."""
 
 from django.contrib import messages
 from django.db import transaction
@@ -13,8 +13,9 @@ from wagtail.admin.auth import permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
 from apps.events.models import EventRegistration, LatePayment
+from apps.events.payment import ask_paypal_again
 from apps.events.staff import PERMISSION
-from apps.events.transfers import cancel_overdue_registration, mark_transfer_received
+from apps.events.transfers import cancel_overdue_registration, mark_payment_received
 
 
 def person_of(registration, viewer):
@@ -26,10 +27,10 @@ def person_of(registration, viewer):
 
 @method_decorator(permission_required(PERMISSION), name="dispatch")
 class TransferDecisionView(WagtailAdminTemplateMixin, View):
-    """Mark a bank transfer as received, or cancel the registration if it is overdue."""
+    """Mark a payment as received, or cancel the registration if it is overdue."""
 
     template_name = "events/admin/transfer_decision.html"
-    page_title = gettext_lazy("Check the bank transfer")
+    page_title = gettext_lazy("Check the payment")
     header_icon = "calendar"
 
     def get(self, request, pk):
@@ -48,7 +49,7 @@ class TransferDecisionView(WagtailAdminTemplateMixin, View):
         get_object_or_404(EventRegistration, pk=pk)
         decision = request.POST.get("decision")
 
-        if decision == "received" and mark_transfer_received(pk):
+        if decision == "received" and mark_payment_received(pk):
             messages.success(request, _("The registration is now paid."))
         elif decision == "cancel" and cancel_overdue_registration(pk):
             messages.success(request, _("The registration is cancelled."))
@@ -66,7 +67,11 @@ class TransferDecisionView(WagtailAdminTemplateMixin, View):
 
 @method_decorator(permission_required(PERMISSION), name="dispatch")
 class LatePaymentsView(WagtailAdminTemplateMixin, View):
-    """The payments without a place. Staff refund them at the provider and say it here."""
+    """
+    The payments without a place, or that PayPal did not confirm.
+
+    Staff refund them at the provider and say it here, or ask PayPal again.
+    """
 
     template_name = "events/admin/late_payments.html"
     page_title = gettext_lazy("Payments to check")
@@ -81,11 +86,33 @@ class LatePaymentsView(WagtailAdminTemplateMixin, View):
 
     def post(self, request):
         pk = request.POST.get("payment", "")
-        if pk.isdigit() and decide(pk, request.POST.get("decision")):
+        decision = request.POST.get("decision")
+        if pk.isdigit() and decision == "ask":
+            self.ask_again(request, pk)
+        elif pk.isdigit() and decide(pk, decision):
             messages.success(request, _("Your decision is saved."))
         else:
             messages.warning(request, _("Nothing changed: check the payment again."))
         return redirect("events_late_payments")
+
+    def ask_again(self, request, pk):
+        late = LatePayment.objects.waiting().filter(pk=pk, reason="unverified").first()
+        outcome = ask_paypal_again(late) if late else "unknown"
+        if outcome == "paid":
+            messages.success(request, _("PayPal confirms it: the payment has arrived."))
+        elif outcome == "unpaid":
+            messages.success(
+                request,
+                _("PayPal took no money for this order. The person can choose again how to pay."),
+            )
+        else:
+            messages.warning(
+                request,
+                _(
+                    "PayPal still gives no clear answer. Try again later, or look for the "
+                    "payment on its site."
+                ),
+            )
 
 
 def decide(pk, decision):
@@ -100,10 +127,11 @@ def decide(pk, decision):
         payment.decided_at = timezone.now()
         payment.save(update_fields=["decision", "decided_at"])
         if decision == "refunded":
-            # Not if the registration was paid with another payment.
-            EventRegistration.objects.filter(
-                pk=payment.registration_id,
-                payment_session_id=payment.session_id,
-                payment_id=payment.payment_id,
-            ).update(payment_status="refunded")
+            registrations = EventRegistration.objects.filter(pk=payment.registration_id)
+            if payment.reason != "cancelled":
+                # Not if the registration was paid with another payment.
+                registrations = registrations.filter(
+                    payment_session_id=payment.session_id, payment_id=payment.payment_id
+                )
+            registrations.update(payment_status="refunded")
     return True

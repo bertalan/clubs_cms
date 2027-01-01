@@ -444,9 +444,9 @@ def test_the_home_page_of_the_admin_shows_what_waits(client, late, event, treasu
 
     page = client.get(home).text
 
-    assert "2 overdue bank transfers wait for your decision" in page
+    assert "2 registrations were not paid in time and wait for your decision" in page
     assert reverse("eventregistrations:index") + "?overdue=true" in page
-    assert "1 payment has arrived without a registration to pay" in page
+    assert "1 payment waits for your decision" in page
     assert reverse("events_late_payments") in page
 
     LatePayment.objects.all().delete()
