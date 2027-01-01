@@ -48,8 +48,9 @@ writing the pictures again.
 ### Messages about photos
 
 When a member sends photos, the staff with an email address get one message, whatever the number
-of photos. It says how many wait and has no names. If more photos arrive before it leaves, a new
-message takes its place.
+of photos. It says how many photos of other people wait, without the covers of the contributions,
+and has no names. If more photos arrive before it leaves, or the staff decide about some, a new
+message takes its place. If none is left, no message leaves.
 
 The author gets one message with the decisions of the staff: the photos that are approved, and
 those that are not, with the reason if the staff wrote one. It leaves half an hour after the

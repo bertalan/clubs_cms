@@ -66,6 +66,9 @@ def decide(client, gallery, staff_user):
     return post
 
 
+STAFF_TASKS = {"notification_type": "staff_task"}
+
+
 def waiting():
     return NotificationQueue.objects.filter(status="pending").order_by("pk")
 
@@ -118,6 +121,69 @@ def test_the_author_and_who_cannot_decide_hear_nothing(send, staff_user, active_
     send(1)
 
     assert [notice.recipient for notice in waiting()] == [staff_user]
+
+
+@pytest.fixture()
+def colleague(active_member):
+    """Someone of the staff who also sends photos."""
+    user = ClubUserFactory(is_staff=True, membership_expiry=active_member.membership_expiry)
+    user.products.set(active_member.products.all())
+    return user
+
+
+def test_who_sends_photos_keeps_the_notice_about_those_of_the_others(
+    send, staff_user, colleague, mailoutbox
+):
+    send(1)
+    send(2, colleague)
+    process_notification_queue()
+
+    assert {message.to[0]: message.body for message in mailoutbox} == {
+        colleague.email: "1 photo sent by the members waits for your decision.",
+        staff_user.email: "3 photos sent by the members wait for your decision.",
+    }
+
+
+def test_the_notice_says_how_many_photos_wait_when_it_leaves(
+    send, decide, staff_user, colleague, mailoutbox
+):
+    send(1, colleague)
+    send(3)
+    mine, first, second, third = PhotoUpload.objects.order_by("pk")
+    decide("approve", first)
+    decide("reject", second)
+
+    bodies = {notice.recipient: notice.body for notice in waiting().filter(**STAFF_TASKS)}
+    assert bodies == {
+        staff_user: "2 photos sent by the members wait for your decision.",
+        colleague: "1 photo sent by the members waits for your decision.",
+    }
+    decide("approve", third)
+    process_notification_queue()
+    assert [message.to for message in mailoutbox] == [[staff_user.email]], "the other has none left"
+
+
+def test_no_notice_leaves_when_all_the_photos_are_decided(send, decide, staff_user, mailoutbox):
+    send(1)
+    decide("approve", PhotoUpload.objects.get())
+    process_notification_queue()
+
+    assert not mailoutbox
+
+
+def test_a_decision_writes_no_new_notice_to_the_staff(send, decide, staff_user, mailoutbox):
+    send(2)
+    process_notification_queue()
+    decide("approve", PhotoUpload.objects.first())
+
+    assert not waiting().filter(**STAFF_TASKS).exists()
+
+
+def test_a_cover_is_not_one_of_the_photos(send, staff_user, gallery):
+    PhotoUploadFactory(page=gallery)
+    send(1)
+
+    assert waiting().get().body == "1 photo sent by the members waits for your decision."
 
 
 def test_the_notice_of_the_staff_has_no_names(send, staff_user, active_member):

@@ -2346,7 +2346,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
 
         from apps.members import two_step
         from apps.website.models.uploads import PhotoUpload
-        from apps.website.services_photo_notices import tell_author
+        from apps.website.services_photo_notices import correct_staff_notices, tell_author
 
         if not request.user.is_authenticated or not request.user.is_staff:
             raise AccessDenied(_("Staff only."))
@@ -2373,6 +2373,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             error = exc.messages[0]
         else:
             tell_author(self, upload, request.user)
+            correct_staff_notices(self, upload)
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             if error:
@@ -2414,7 +2415,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
 
         from apps.members import two_step
         from apps.website.models.uploads import PhotoUpload
-        from apps.website.services_photo_notices import tell_author
+        from apps.website.services_photo_notices import correct_staff_notices, tell_author
 
         if not request.user.is_authenticated or not request.user.is_staff:
             raise AccessDenied(_("Staff only."))
@@ -2435,6 +2436,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             )
             upload.reject(reason or _("Rejected by moderator."))
         tell_author(self, upload, request.user, reason)
+        correct_staff_notices(self, upload)
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({
