@@ -3,6 +3,8 @@ The Wagtail features editors work with every day, through the real admin views:
 preview, translations, moderation and search. They run at every Wagtail upgrade.
 """
 
+from datetime import timedelta
+
 import pytest
 from django.contrib.auth.models import Group, Permission
 from django.db import connection
@@ -24,7 +26,7 @@ from wagtail.models import (
 from wagtail.test.utils.form_data import querydict_from_html
 from wagtail_localize.models import StringTranslation, Translation, TranslationSource
 
-from apps.core.models import SearchPage
+from apps.core.models import ContributionPage, ContributionsPage, SearchPage
 from apps.factories import ClubUserFactory
 from apps.places.models import PlacePage, RoutePage, RouteStop
 from apps.website.models import AboutPage, HomePage, NewsIndexPage, NewsPage
@@ -248,6 +250,63 @@ def test_moderation(home, moderation, client, action, status, title):
     assert state.status == status
     assert fresh(page).title == title
     assert title in client.get(page.get_url(), HTTP_HOST="localhost").content.decode()
+
+
+@pytest.fixture
+def story(home):
+    """A draft that a member has sent from the site."""
+    hub = home.add_child(instance=ContributionsPage(title="Contributions", slug="wf-hub"))
+    member = ClubUserFactory()
+    story = hub.add_child(
+        instance=ContributionPage(
+            title="My ride", slug="wf-story", contribution_type="story",
+            author=member, owner=member, live=False,
+        )
+    )  # fmt: skip
+    story.save_revision()
+    return story
+
+
+def save_story(admin, story, **changes):
+    data = {**edit_form(admin, story).dict(), **changes}
+    assert admin.post(edit_url(story), data).status_code == 302
+    return fresh(story)
+
+
+@pytest.mark.parametrize("before", ["pending", "rejected"])
+def test_to_publish_a_contribution_approves_it(admin, story, before):
+    save_story(admin, story, moderation_status=before)
+
+    published = save_story(admin, story, **{"action-publish": "1"})
+
+    assert published.live
+    assert published.moderation_status == "approved"
+    assert published.moderated_by.is_superuser
+    shown = admin.get(edit_url(story)).context["form"]
+    assert shown["moderation_status"].value() == "approved"
+    assert shown["moderated_by"].value() == published.moderated_by_id
+
+
+def test_a_contribution_with_a_date_waits_until_it_is_online(story):
+    story.go_live_at = timezone.now() + timedelta(days=2)
+    story.save_revision().publish()
+    assert (fresh(story).live, fresh(story).moderation_status) == (False, "pending")
+
+    story.go_live_at = timezone.now() - timedelta(minutes=1)
+    story.save_revision().publish()
+    assert (fresh(story).live, fresh(story).moderation_status) == (True, "approved")
+
+
+def test_a_rejected_draft_and_a_page_taken_offline_keep_the_decision(admin, story):
+    rejected = save_story(admin, story, moderation_status="rejected")
+    assert (rejected.live, rejected.moderation_status) == (False, "rejected")
+
+    save_story(admin, story, **{"action-publish": "1"})
+    assert admin.post(
+        reverse("wagtailadmin_pages:unpublish", args=[story.pk])
+    ).status_code == 302  # fmt: skip
+
+    assert (fresh(story).live, fresh(story).moderation_status) == (False, "approved")
 
 
 # ---------------------------------------------------------------------------

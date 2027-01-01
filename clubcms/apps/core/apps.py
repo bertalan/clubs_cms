@@ -10,12 +10,16 @@ class CoreConfig(AppConfig):
     def ready(self):
         import filetype
         from django.db.models.signals import post_migrate
+        from wagtail.signals import page_published
 
         from . import checks  # noqa: F401
         from .images import AnimatedAvif, AnimatedPng
+        from .models import ContributionPage
         from .schedules import sync_schedules
+        from .signals import approve_contribution
         from .theming.sync import sync as sync_themes
 
+        page_published.connect(approve_contribution, sender=ContributionPage)
         post_migrate.connect(sync_schedules, sender=self)
         post_migrate.connect(sync_themes, sender=self)
         filetype.add_type(AnimatedPng())
