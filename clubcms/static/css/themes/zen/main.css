@@ -509,6 +509,25 @@ a:hover {
   }
 }
 
+/* The text of a banner is on its card, whatever the editor wants over the photo */
+.block-hero-banner[data-overlay] .block-hero-banner__content {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.block-hero-banner[data-overlay] .block-hero-banner__title {
+  color: var(--color-primary-ink);
+}
+
+.block-hero-banner[data-overlay] .block-hero-banner__subtitle {
+  color: var(--color-text-muted);
+}
+
+/* With room for its shadow */
+.block-hero-banner[data-text-position^="bottom"] .block-hero-banner__overlay {
+  padding-bottom: 2.5rem;
+}
+
 .page-home__hero-panel {
   max-width: 52rem;
 }

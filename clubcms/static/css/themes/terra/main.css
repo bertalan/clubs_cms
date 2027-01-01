@@ -387,6 +387,11 @@ a:hover {
   z-index: 2;
 }
 
+/* A text at the bottom stays above it */
+.block-hero-banner[data-text-position^="bottom"] .block-hero-banner__overlay {
+  padding-bottom: 80px;
+}
+
 .block-hero-slider__content,
 .block-hero-banner__content,
 .block-hero-video__content,
