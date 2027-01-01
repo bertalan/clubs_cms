@@ -367,9 +367,9 @@ writes these rows, in the same transaction as the change that they tell about.
   end of the event. The amounts stay.
 - The number of the membership card (`member_number`) is the one of the day of the payment, and it
   stays when the name goes: the accountant finds the member by it in the register of the club. Who
-  paid before getting a number has it from when the name goes. A guest has none. The site never
-  gives a number that it made to somebody else. Staff can write by hand any number that nobody has
-  now, also the one of a deleted member.
+  paid before getting a number has it from when the name goes. A guest has none. A number in
+  the book counts as used, also after its member is deleted: the site does not give it again, and
+  the model of the member refuses it for somebody else (`ClubUser.clean_fields`).
 - A place that staff give for free is not in the book, also if the registration has a price.
 - A payment made with the test keys has its rows too, with a mark (`is_test`), and the payments to
   check have the same mark. It comes from the provider: Stripe says it with the payment, and for
