@@ -12,7 +12,7 @@ from html import unescape
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
-from django.db.models.signals import post_delete, post_save
+from django.db.models.signals import post_delete, post_save, pre_delete
 from django.dispatch import receiver
 from django.template.loader import render_to_string
 from django.utils import timezone
@@ -76,6 +76,14 @@ def on_registration_created(sender, instance, created, **kwargs):
         content_object=instance,
         scheduled_for=None,
     )
+
+
+@receiver(pre_delete, sender=EventRegistration)
+def before_registration_is_deleted(sender, instance, **kwargs):
+    """The payments to check lose their registration: remember if this one has any."""
+    from apps.events.payment import is_to_decide
+
+    instance.waits_for_a_decision = is_to_decide(instance)
 
 
 @receiver(post_delete, sender=EventRegistration)

@@ -171,6 +171,37 @@ def test_a_deleted_account_can_have_money_with_the_club(
     assert tasks(treasurer).count() == 1
 
 
+@pytest.mark.parametrize("way", PAID)
+def test_a_deleted_account_does_not_repeat_the_question(
+    client, event, treasurer, django_capture_on_commit_callbacks, way
+):
+    """The person cancelled, staff gave the place back, and then the account goes."""
+    registration = register(event, **PAID[way])
+    cancel(client, registration)
+    EventRegistration.objects.filter(pk=registration.pk).update(status="registered")
+
+    with django_capture_on_commit_callbacks(execute=True):
+        registration.user.delete()
+
+    assert LatePayment.objects.waiting().count() == 1
+    assert tasks(treasurer).count() == 1
+
+
+@pytest.mark.parametrize("way", PAID)
+def test_a_deleted_account_asks_again_after_a_decision(
+    client, event, django_capture_on_commit_callbacks, way
+):
+    registration = register(event, **PAID[way])
+    cancel(client, registration)
+    LatePayment.objects.update(decision="kept")
+    EventRegistration.objects.filter(pk=registration.pk).update(status="registered")
+
+    with django_capture_on_commit_callbacks(execute=True):
+        registration.user.delete()
+
+    assert LatePayment.objects.waiting().count() == 1
+
+
 def test_a_deleted_event_asks_nothing(event, treasurer, django_capture_on_commit_callbacks):
     register(event, **PAID["card"])
 

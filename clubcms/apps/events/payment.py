@@ -212,6 +212,22 @@ def tell_payment_arrived(registration):
         logger.exception("Failed to announce the payment of registration %s", registration.pk)
 
 
+def _payment_of(registration):
+    payment_id = registration.payment_id
+    if registration.payment_provider == "bank_transfer":
+        payment_id = payment_id or registration.payment_reference
+    return {
+        "provider": registration.payment_provider,
+        "session_id": registration.payment_session_id,
+        "payment_id": payment_id,
+    }
+
+
+def is_to_decide(registration):
+    """Whether staff already have the money of this registration to decide about."""
+    return registration.late_payments.waiting().filter(**_payment_of(registration)).exists()
+
+
 def write_down_refund(registration, *, deleted=False):
     """
     The person gave up a registration that is paid: staff decide about the money.
@@ -219,20 +235,13 @@ def write_down_refund(registration, *, deleted=False):
     Returns the payment to tell staff about after the commit, or None if nothing was paid
     or staff already have this payment to decide about.
     """
-    if not registration.has_money:
-        return None
-    payment_id = registration.payment_id
-    if registration.payment_provider == "bank_transfer":
-        payment_id = payment_id or registration.payment_reference
-    payment = {
-        "provider": registration.payment_provider,
-        "session_id": registration.payment_session_id,
-        "payment_id": payment_id,
-    }
-    if not deleted and registration.late_payments.waiting().filter(**payment).exists():
+    if not registration.has_money or (
+        # After the deletion nothing says any more whose a payment was: see signals.py.
+        registration.waits_for_a_decision if deleted else is_to_decide(registration)
+    ):
         return None
     return LatePayment.objects.create(
-        **payment,
+        **_payment_of(registration),
         amount=registration.received_amount,
         registration=None if deleted else registration,
         event_title=registration.event.title[:255],
