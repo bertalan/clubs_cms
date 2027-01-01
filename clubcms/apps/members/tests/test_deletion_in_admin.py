@@ -244,6 +244,7 @@ def test_the_history_says_who_deleted_which_account(ada, boss, panel, way):
 @pytest.mark.parametrize("way", WAYS)
 def test_who_had_asked_still_gets_the_last_email(ada, panel, way, mailoutbox):
     deletion.ask(ada)
+    mailoutbox.clear()
 
     delete(panel, way, ada)
 

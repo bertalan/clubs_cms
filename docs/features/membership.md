@@ -122,6 +122,11 @@ account". The site asks for the password first, and stores the request (`Deletio
 can delete members gets a task by email, and the home page of the admin lists the requests. Until
 somebody confirms, nothing changes and the member can take the request back from the profile.
 
+The member gets an email at once, whatever the settings of the notifications say. It tells what
+happens next, how to keep the account, and what to do if somebody else made the request: take it
+back from the profile and change the password. It has no personal data apart from the visible
+name. If it cannot leave, the log says so without the address, and the request stays.
+
 The page where staff confirm says what happens to this member. Then the account goes in the same
 way as the one of a former member, see the table above, with these differences
 (`apps/members/deletion.py`):
