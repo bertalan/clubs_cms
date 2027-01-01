@@ -158,7 +158,8 @@ The club writes its conditions of sale on a `SaleConditionsPage`, one for each l
 are separate from the privacy notice, which the form only links.
 
 - Who registers for an event where something has a price must accept the page in the language
-  of the event. The button says it too: see [Payments](#payments).
+  of the menu. If the club has not written it in that language, it is the one of the event.
+  The button says it too: see [Payments](#payments).
 - The registration keeps the text, word for word, and the date: the page can change or go.
   Staff read it in the tab Payment of the registration. Each text is stored once, in
   `AcceptedConditions`, and a row in use cannot be deleted.
