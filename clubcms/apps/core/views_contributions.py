@@ -1,7 +1,7 @@
 """The drafts that members have sent, for the staff who can publish them."""
 
 from django.contrib.auth import get_user_model
-from django.db.models import Q
+from django.db.models import Exists, OuterRef
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.views.reports.base import PageReportView
 from wagtail.models import Page
@@ -16,12 +16,18 @@ def waiting_contributions(user):
 
     News and events of the members are drafts like those of the staff, in the same
     sections. What tells them apart is the owner, who cannot enter the admin.
+
+    A translation has the owner of the original, but it is not a contribution: the staff
+    decide about the original, the first page that was made.
     """
     people = get_user_model().objects
     staff = people.with_perm(
         "wagtailadmin.access_admin",
         is_active=None,
         backend="django.contrib.auth.backends.ModelBackend",
+    )
+    original = Page.objects.filter(
+        translation_key=OuterRef("translation_key"), pk__lt=OuterRef("pk")
     )
     return (
         page_permission_policy.instances_user_has_permission_for(user, "publish")
@@ -32,7 +38,8 @@ def waiting_contributions(user):
             owner__isnull=False,
             alias_of=None,
         )
-        .exclude(Q(owner__in=staff.values("pk")) | Q(owner__is_staff=True))
+        .exclude(owner__in=staff.values("pk"))
+        .exclude(Exists(original))
         .exclude(contributionpage__moderation_status="rejected")
         .annotate_approved_schedule()
         .filter(_approved_schedule=False)  # the others go online by themselves

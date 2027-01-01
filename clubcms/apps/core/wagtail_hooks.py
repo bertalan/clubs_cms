@@ -137,7 +137,8 @@ class WaitingPanel(Component):
         for gallery in GalleryPage.objects.live() if user.is_staff else ():
             gallery = gallery.localized
             if gallery.url:  # a page outside of every site has none
-                context["photos"] = PhotoUpload.objects.pending().count()
+                # A cover waits with its page, which is one of the contributions
+                context["photos"] = PhotoUpload.objects.pending().filter(page=None).count()
                 context["photos_url"] = gallery.url + gallery.reverse_subpage("moderation_queue")
                 break
         return context

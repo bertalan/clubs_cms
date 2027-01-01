@@ -14,9 +14,10 @@ member can send:
 The home page of the admin shows the staff how many photos, membership requests and contributions
 wait for a decision. Each person sees only what they can decide: the photos need the staff status,
 the requests the permission to change them, the contributions the permission to publish in that
-part of the site. Each line has a link to the list. In the list of the contributions there are the
-drafts of people who cannot enter the admin; a draft that was published once, or has a date to go
-online, is not there.
+part of the site. Each line has a link to the list. A cover image counts with its page, not with
+the photos. In the list of the contributions there are the drafts of people who cannot enter the
+admin, also if they have the staff status; a draft that was published once, or has a date to go
+online, is not there, and a translation is not a second contribution.
 
 Staff find the drafts in the Wagtail admin, edit them and publish them. Publishing a news
 article can also [send a newsletter](notifications.md#news-pages).

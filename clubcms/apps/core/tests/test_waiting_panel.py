@@ -7,9 +7,10 @@ from bs4 import BeautifulSoup
 from django.contrib.auth.models import Group, Permission
 from django.urls import reverse
 from django.utils import timezone
-from wagtail.models import GroupPagePermission, Page
+from wagtail.models import GroupPagePermission, Locale, Page
 
 from apps.core.models import ContributionPage, ContributionsPage
+from apps.core.views_contributions import waiting_contributions
 from apps.factories import ClubUserFactory, PhotoUploadFactory, ProductFactory
 from apps.members.models import MembershipRequest
 from apps.website.models import EventDetailPage, EventsPage, GalleryPage, NewsIndexPage, NewsPage
@@ -148,6 +149,14 @@ def test_a_gallery_without_an_address_does_not_stop_the_home_page(client, home, 
     }
 
 
+def test_a_cover_waits_with_its_page_and_not_with_the_photos(client, news, gallery):
+    PhotoUploadFactory(page=draft(news, ClubUserFactory()))
+
+    assert list(panel(client, ClubUserFactory(is_staff=True, is_superuser=True))) == [
+        "1 contribution of the members waits for your decision."
+    ]
+
+
 def test_the_list_of_the_requests_has_only_those_that_wait(client, person):
     product = ProductFactory()
     waiting, done = ask(product), ask(product, status="approved")
@@ -164,7 +173,7 @@ def test_the_list_of_the_requests_has_only_those_that_wait(client, person):
 
 @pytest.fixture()
 def pages(home, news):
-    """One page for each case. The names of the first three say that they wait."""
+    """One page for each case. The names of those that wait say so."""
     member = ClubUserFactory()
     events = home.add_child(instance=EventsPage(title="Events", slug="events"))
     hub = home.add_child(instance=ContributionsPage(title="Contributions", slug="c"))
@@ -177,11 +186,13 @@ def pages(home, news):
     draft(news, member, slug="waits-news")
     draft(events, member, EventDetailPage, slug="waits-event", start_date=start)
     story("waits-story")
+    # The staff status alone does not open the admin: this one used the public form.
+    story("waits-moderator", owner=ClubUserFactory(is_staff=True))
 
     story("rejected", moderation_status="rejected")
     draft(home, member, GalleryPage, slug="not-a-contribution")
     draft(news, None, slug="of-nobody")
-    draft(news, ClubUserFactory(is_staff=True), slug="of-the-staff")
+    draft(news, ClubUserFactory(is_staff=True, is_superuser=True), slug="of-the-staff")
     published = draft(news, member, slug="published")
     published.get_latest_revision().publish()
     offline = draft(news, member, slug="taken-offline")
@@ -203,12 +214,13 @@ def test_the_list_has_the_drafts_of_the_members_only(client, pages, person, home
     assert answer.status_code == 200
     assert sorted(page.slug for page in answer.context["pages"]) == [
         "waits-event",
+        "waits-moderator",
         "waits-news",
         "waits-story",
     ]
     for page in answer.context["pages"]:
         assert reverse("wagtailadmin_pages:edit", args=[page.pk]) in answer.text
-    assert "3 contributions of the members wait for your decision." in panel(client, editor)
+    assert "4 contributions of the members wait for your decision." in panel(client, editor)
 
 
 def test_the_list_is_for_who_can_publish(client, pages, person):
@@ -218,3 +230,18 @@ def test_the_list_is_for_who_can_publish(client, pages, person):
         client.force_login(person(publishes=Page.objects.get(slug="events")))
         answer = client.get(reverse(name))
         assert [page.slug for page in answer.context["pages"]] == ["waits-event"]
+
+
+def test_a_translation_is_not_another_contribution(client, home, news):
+    german = Locale.objects.create(language_code="de")
+    for page in (home, news):
+        page.copy_for_translation(german)
+    page = draft(news, ClubUserFactory(), slug="a-ride")
+    translation = page.copy_for_translation(german)
+    assert (translation.owner, translation.live) == (page.owner, False)
+    boss = ClubUserFactory(is_staff=True, is_superuser=True)
+
+    assert [waiting.pk for waiting in waiting_contributions(boss)] == [page.pk]
+
+    page.get_latest_revision().publish()
+    assert not waiting_contributions(boss), "the staff have decided"
