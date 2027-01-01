@@ -28,6 +28,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import override
 from django_q.tasks import async_task
 from wagtail.models import Site
+from wagtail.search.index import insert_or_update_object
 
 from apps.core.retention import LOGS, add_months, forget_names, forget_titles, log_of
 from apps.events.models import EventRegistration
@@ -36,7 +37,7 @@ from apps.members.models import ClubUser, MembersAreaPage, MembershipRequest
 from apps.members.two_step import has_staff_access
 from apps.mutual_aid.models import AidRequest
 from apps.notifications.services import get_email_language
-from apps.website.models import LastRun, PartnerPage, Product, SiteSettings
+from apps.website.models import LastRun, NewsPage, PartnerPage, Product, SiteSettings
 from apps.website.models.newsletter import NewsletterSubscription
 from apps.website.models.uploads import other_uses
 from apps.website.services_contact import mail_errors_logged
@@ -295,6 +296,7 @@ def erase(member):
         **dict.fromkeys(PASSENGER_FIELDS, "")
     )
     AidRequest.objects.filter(requester_user=member).delete()
+    _forget_in_the_search(member)
 
     # The portrait, unless the site shows it elsewhere or staff put it in a collection.
     photo = member.photo
@@ -303,6 +305,20 @@ def erase(member):
     if is_only_here:
         forget_titles(type(photo).objects.filter(pk=photo.pk))
         photo.delete()
+
+
+def _forget_in_the_search(member):
+    """
+    The search finds the news also by the name of the author, and keeps a copy of it. The
+    articles stay without an author, but that is no save: nothing would write the copy again.
+    """
+    written = list(NewsPage.objects.filter(author=member).values_list("pk", flat=True))
+
+    def write_again():
+        for article in NewsPage.objects.filter(pk__in=written):
+            insert_or_update_object(article)
+
+    transaction.on_commit(write_again, robust=True)
 
 
 def _forget_in_the_logs(member):

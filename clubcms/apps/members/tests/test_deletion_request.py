@@ -11,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from wagtail.models import Page, Site
+from wagtail.search.index import RelatedFields, get_indexed_models
 
 from apps.core.schedules import JOBS
 from apps.events import cancellations
@@ -28,7 +29,13 @@ from apps.members import deletion
 from apps.members.models import ClubUser, DeletionRequest, MembersAreaPage, MembershipRequest
 from apps.mutual_aid.models import AidRequest
 from apps.notifications.models import NotificationQueue
-from apps.website.models import ContactMessage, NewsletterSubscription, SiteSettings
+from apps.website.models import (
+    ContactMessage,
+    NewsIndexPage,
+    NewsletterSubscription,
+    NewsPage,
+    SiteSettings,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -475,6 +482,34 @@ def test_a_passenger_known_only_by_the_address_is_forgotten_too(ada, panel, addr
     assert {getattr(of_other, field) for field in person} == {""}
     somebody_else.refresh_from_db()
     assert somebody_else.passenger_last_name == "Rossi"
+
+
+def test_the_search_forgets_who_wrote_an_article(ada, boss, django_capture_on_commit_callbacks):
+    ada.display_name = "Nebbiolina"
+    ada.save()
+    index = Page.objects.get(depth=2).add_child(instance=NewsIndexPage(title="News", slug="news"))
+    article = index.add_child(instance=NewsPage(title="A ride", slug="a-ride", author=ada))
+    assert list(NewsPage.objects.search("Nebbiolina")) == [article]
+    deletion.ask(ada)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        deletion.confirm(ada.pk, by=boss)
+
+    assert not NewsPage.objects.search("Nebbiolina")
+    assert list(NewsPage.objects.search("ride")) == [article]
+
+
+def test_the_search_finds_people_only_as_authors_of_the_news():
+    """Another page with the name of a person in the index needs a place in retention.py."""
+    with_a_person = {
+        model
+        for model in get_indexed_models()
+        for field in model.search_fields
+        if isinstance(field, RelatedFields)
+        and model._meta.get_field(field.field_name).related_model is ClubUser
+    }
+
+    assert with_a_person == {NewsPage}
 
 
 # ── Nothing leaves before the end ──────────────────────────────────────────
