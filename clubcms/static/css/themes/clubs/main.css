@@ -26,6 +26,20 @@
   --color-danger-ink: var(--club-danger-ink, #F87171);
   --color-federated-ink: var(--club-federated-ink, #FFB74D);
 
+  /* The messages, as on the dark pages of base.css: this theme is dark in both modes */
+  --color-success-bg: rgba(16, 185, 129, 0.1);
+  --color-success-border: rgba(16, 185, 129, 0.4);
+  --color-success: color-mix(in srgb, var(--club-success-ink, #6EE7B7) 75%, var(--club-text, #6EE7B7));
+  --color-warning-bg: rgba(245, 158, 11, 0.1);
+  --color-warning-border: rgba(245, 158, 11, 0.4);
+  --color-warning: color-mix(in srgb, var(--club-warning-ink, #FCD34D) 75%, var(--club-text, #FCD34D));
+  --color-error-bg: rgba(239, 68, 68, 0.1);
+  --color-error-border: rgba(239, 68, 68, 0.4);
+  --color-error: color-mix(in srgb, var(--club-danger-ink, #FCA5A5) 75%, var(--club-text, #FCA5A5));
+  --color-info-bg: rgba(59, 130, 246, 0.1);
+  --color-info-border: rgba(59, 130, 246, 0.45);
+  --color-info: var(--club-text, #93C5FD);
+
   /* What is written on each colour, and the colour as it writes on the page */
   --color-on-primary: var(--club-on-primary, #FFFFFF);
   --color-on-secondary: var(--club-on-secondary, #FFFFFF);

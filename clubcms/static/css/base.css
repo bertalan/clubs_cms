@@ -1455,6 +1455,19 @@ input[type="file"] {
   --color-success-ink: var(--club-success-ink, #22C55E);
   --color-danger-ink: var(--club-danger-ink, #F87171);
   --color-federated-ink: var(--club-federated-ink, #FFB74D);
+  /* The messages: a light box in the middle of a dark page dazzles */
+  --color-success-bg: rgba(16, 185, 129, 0.1);
+  --color-success-border: rgba(16, 185, 129, 0.4);
+  --color-success: color-mix(in srgb, var(--club-success-ink, #6EE7B7) 75%, var(--club-text, #6EE7B7));
+  --color-warning-bg: rgba(245, 158, 11, 0.1);
+  --color-warning-border: rgba(245, 158, 11, 0.4);
+  --color-warning: color-mix(in srgb, var(--club-warning-ink, #FCD34D) 75%, var(--club-text, #FCD34D));
+  --color-error-bg: rgba(239, 68, 68, 0.1);
+  --color-error-border: rgba(239, 68, 68, 0.4);
+  --color-error: color-mix(in srgb, var(--club-danger-ink, #FCA5A5) 75%, var(--club-text, #FCA5A5));
+  --color-info-bg: rgba(59, 130, 246, 0.1);
+  --color-info-border: rgba(59, 130, 246, 0.45);
+  --color-info: var(--club-text, #93C5FD);
 }
 
 /* --------------------------------------------------------------------------
@@ -4841,9 +4854,9 @@ input[type="file"] {
 
 .alert--error,
 .alert-error {
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  color: #991B1B;
+  background: var(--color-error-bg);
+  border: 1px solid var(--color-error-border);
+  color: var(--color-error);
 }
 
 /* What is wrong in a form, at the top of the page: includes/form_errors.html */
@@ -4959,13 +4972,6 @@ main form :is(input, select, textarea) {
 .dark-mode .register-pricing {
   background: rgba(255, 255, 255, 0.04);
   border-color: rgba(255, 255, 255, 0.1);
-}
-
-.dark-mode .alert-error,
-.dark-mode .alert--error {
-  background: rgba(220, 38, 38, 0.1);
-  border-color: rgba(220, 38, 38, 0.3);
-  color: #FCA5A5;
 }
 
 /* The themes colour the text of one of these boxes for the light page only */
