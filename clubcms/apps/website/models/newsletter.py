@@ -79,6 +79,8 @@ class NewsletterCategory(models.Model):
 
 # Days to confirm an address. After that the site deletes it.
 KEEP_DAYS = 30
+# Months that the address of who left stays.
+LEFT_MONTHS = 12
 
 
 class NewsletterSubscriptionQuerySet(models.QuerySet):
