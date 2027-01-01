@@ -15,7 +15,8 @@ holds for a social account, if a club adds one.
 ## From request to card
 
 1. The user chooses a product on the membership plans page and sends a request. The site
-   takes no online payment for memberships.
+   takes no online payment for memberships. Staff cannot write a request for somebody: to give
+   a card without one they have "Issue Card" on the page of the member.
 2. Staff approve or reject the request in the Wagtail admin. This needs the permission to
    change membership requests.
 3. An approval adds the product to the user and extends the expiry date by the validity of

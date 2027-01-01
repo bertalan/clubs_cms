@@ -251,10 +251,12 @@ class MembershipRequestViewSet(ModelViewSet):
     """
     Wagtail ModelViewSet for managing membership requests.
 
-    Allows admins to view, approve, and reject membership requests.
+    Allows admins to view, approve, and reject membership requests. Only a member makes one:
+    staff who give a card without a request have "Issue Card" on the page of the member.
     """
 
     model = MembershipRequest
+    copy_view_enabled = False
     edit_template_name = "admin/members/membershiprequest_edit.html"
     icon = "form"
     menu_label = _("Membership Requests")
@@ -305,6 +307,13 @@ class MembershipRequestViewSet(ModelViewSet):
         ],
         base_form_class=MembershipRequestForm,
     )
+
+    def get_common_view_kwargs(self, **kwargs):
+        # Without the name of the page the list has no button for it.
+        return super().get_common_view_kwargs(**{"add_url_name": None, **kwargs})
+
+    def get_urlpatterns(self):
+        return [each for each in super().get_urlpatterns() if each.name != "add"]
 
 
 membership_request_viewset = MembershipRequestViewSet("membership_requests")
