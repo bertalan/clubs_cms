@@ -16,7 +16,13 @@ colours of the browser bar and of the installed app.
 A full button must be easy to tell from the page around it, at least 3:1. Where its fill is
 not, the stylesheet of the theme gives its border another colour with
 `--color-button-edge`, and `--color-button-edge-hover` for the button under the pointer.
-The six themes do it in dark mode.
+The border is always there, so the button keeps its size. The six themes do it in dark mode,
+and all but `clubs` in light mode too. In `clubs` the red button on a card has 2.98:1.
+
+With the colours of a club the site computes the border: `--club-primary-edge`,
+`--club-secondary-edge` and `--club-accent-edge` are the colour of the club, darker or
+lighter only if it needs to be. In the manifest the same value is `action-edge`. It is the
+colour of the button unless the theme says otherwise.
 
 The other values wait for the common stylesheet, which is in the
 [planned work](BACKLOG.md). You can write and check a new theme now, but a site cannot
@@ -93,8 +99,12 @@ error if a theme does not pass. It checks:
 
 ### Contrast
 
-The minimum comes from WCAG 2.2, level AA: 4.5:1 for text and 3:1 for the focus outline.
-Below it the theme does not pass. Body text under 7:1 only gives a note.
+The minimum comes from WCAG 2.2, level AA: 4.5:1 for text, and 3:1 for the focus outline and
+for the edge of a main button on the page and on a card. Below the minimum the theme does
+not pass. Body text under 7:1 only gives a note.
+
+If `action` is too close to the page or to a card, give `action-edge` a darker or lighter
+version of the same colour.
 
 In the themes that use an old stylesheet, `migration.known_contrast` lists the pairs below
 the minimum when this check was added. A new pair below the minimum is an error. A listed

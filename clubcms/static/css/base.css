@@ -2058,6 +2058,12 @@ input[type="file"] {
   justify-self: start;
 }
 
+/* This button is on a coloured box and not on the page: its border keeps its own colour */
+html:not(.dark-mode) .page-home__spotlight-cta {
+  --color-button-edge: initial;
+  --color-button-edge-hover: initial;
+}
+
 .page-home__section,
 .home-events,
 .home-partners {

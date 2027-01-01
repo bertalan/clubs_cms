@@ -153,6 +153,9 @@
   --color-link-hover: var(--color-secondary-ink);
   --color-focus-ring: var(--color-accent-ink);
   --color-button-text: var(--color-on-secondary);
+  /* The line around a full button, where the fill is hard to tell from a light page */
+  --color-button-edge: var(--club-secondary-edge, #C7800C);
+  --color-button-edge-hover: var(--club-accent-ink, var(--color-accent-hover));
 
   /* ── Derived: semantic ── */
   --color-danger: #DC2626;
@@ -275,6 +278,22 @@ a:hover {
   border-color: var(--color-button-edge-hover, var(--color-accent-hover));
   color: var(--color-on-accent);
   box-shadow: var(--velocity-glow-accent);
+}
+
+/* The button of a plan has the accent colour */
+.pricing-card {
+  --color-button-edge: var(--club-accent-edge, var(--color-accent));
+  --color-button-edge-hover: var(--club-primary-ink, var(--color-primary));
+}
+
+/* Two more full buttons with the same line, in the space that they already have */
+html:not(.dark-mode) .site-nav .site-nav__cta,
+html:not(.dark-mode) .event-card__cta:not(.event-card__cta--secondary) {
+  border: 2px solid var(--color-button-edge);
+}
+
+html:not(.dark-mode) .site-nav .site-nav__cta {
+  padding: calc(0.5rem - 2px) calc(1.25rem - 2px);
 }
 
 .btn-secondary {
@@ -4409,6 +4428,7 @@ a:hover {
   font-weight: 700;
   font-size: 0.9375rem;
   background: var(--color-accent);
+  border-color: var(--club-accent-edge, transparent);
   color: var(--color-on-accent);
   border-radius: var(--velocity-radius-sm);
   transition: background var(--velocity-transition), transform var(--velocity-transition);
@@ -4416,6 +4436,7 @@ a:hover {
 
 .page-notification-prefs__submit:hover {
   background: var(--color-primary);
+  border-color: var(--club-primary-ink, transparent);
   transform: translateY(-1px);
   color: var(--color-on-primary);
 }
