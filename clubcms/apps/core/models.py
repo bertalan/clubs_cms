@@ -435,7 +435,9 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         query = searched.get("q", "").strip()
         lat = self._safe_float(request.POST.get("lat"))
         lng = self._safe_float(request.POST.get("lng"))
-        radius = self._safe_float(searched.get("radius")) or DEFAULT_RADIUS_KM
+        radius = self._safe_int(searched.get("radius"))
+        if radius not in RADIUS_CHOICES:
+            radius = DEFAULT_RADIUS_KM
         result_type = searched.get("type", "all")
         if result_type not in ("all", "events", "news", "pages"):
             result_type = "all"
