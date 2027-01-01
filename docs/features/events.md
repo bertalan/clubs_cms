@@ -187,6 +187,10 @@ online payment that had already started.
   as a `LatePayment`, and staff get a notice and decide. Every payment goes through
   `record_payment()` in [`payment.py`](../../clubcms/apps/events/payment.py), which accepts
   the same payment more than once.
+- The site writes down what the provider really took, in `paid_amount`. If it is less than the
+  price, for example because staff changed it while the page of the provider was open, the
+  registration is not paid: staff find the payment in the same list, and accept it as it is or
+  refund it. Until then the person cannot pay again.
 - When somebody cancels their own registration that is already paid, or closes the account,
   staff find it in the same list and decide about the refund.
 - For PayPal the status of the capture counts, not the one of the order. Completed is paid.

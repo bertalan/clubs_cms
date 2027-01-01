@@ -64,7 +64,7 @@
                 {% if registration.payment_amount %}
                 <tr>
                     <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "Amount" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>{{ registration.payment_amount }} &euro;</strong></td>
+                    <td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>{% if paid_amount %}{{ paid_amount|floatformat:2 }}{% else %}{{ registration.payment_amount }}{% endif %} &euro;</strong></td>
                 </tr>
                 {% endif %}
                 {% if paid_amount and registration.payment_reference %}

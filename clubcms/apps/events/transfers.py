@@ -52,7 +52,7 @@ def flag_overdue_payment(pk):
             or not registration.payment_expires_at
             or registration.payment_expires_at > timezone.now()
             # Staff already have this one among the payments to check.
-            or registration.payment_in_doubt
+            or registration.payment_question
         ):
             return False
         registration.payment_status = "expired"

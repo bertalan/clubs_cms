@@ -1487,7 +1487,7 @@ class EventDetailPage(RoutablePageMixin, Page):
         error = ""
 
         if request.method == "POST":
-            if not registration.awaits_payment or registration.payment_in_doubt:
+            if not registration.awaits_payment or registration.payment_question:
                 return redirect(address)
             next_address = start_payment(
                 request.POST.get("provider", ""), registration, payment_settings, request
@@ -1813,7 +1813,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         payment_settings = PaymentSettings.for_request(request)
         error = None
 
-        if request.method == "POST" and not registration.payment_in_doubt:
+        if request.method == "POST" and not registration.payment_question:
             provider = request.POST.get("provider", "")
             if provider in payment_settings.available_providers:
                 if provider == "bank_transfer":

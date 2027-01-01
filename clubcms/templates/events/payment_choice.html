@@ -26,7 +26,7 @@
             </dl>
         </div>
 
-        {% if registration.payment_in_doubt %}
+        {% if registration.payment_question %}
         {% include "events/includes/payment_in_doubt.html" %}
         {% else %}
         {% include "events/includes/choose_payment.html" %}

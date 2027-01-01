@@ -224,6 +224,15 @@ class EventRegistration(models.Model):
         default=0,
         verbose_name=_("Payment amount"),
     )
+    # What a provider really took, if it says so. The price can change after the payment.
+    paid_amount = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=_("Amount paid"),
+    )
     payment_reference = models.CharField(
         max_length=50,
         blank=True,
@@ -356,14 +365,25 @@ class EventRegistration(models.Model):
     @property
     def has_money(self):
         """The club has been paid for it and has not given the money back."""
-        return self.payment_status == "paid" and self.payment_amount > 0
+        return self.payment_status == "paid" and self.received_amount > 0
 
     @property
-    def payment_in_doubt(self):
-        """PayPal did not say what happened: until it does, nobody should pay again."""
+    def received_amount(self):
+        """For money that staff received outside the site, the price."""
+        return self.payment_amount if self.paid_amount is None else self.paid_amount
+
+    @property
+    def payment_question(self):
+        """
+        The payment that stops this registration, or None.
+
+        PayPal did not say what happened, or the person paid too little. Until somebody
+        decides, nobody should pay again.
+        """
+        if not self.awaits_payment:
+            return None
         return (
-            self.awaits_payment
-            and self.late_payments.waiting().filter(reason="unverified").exists()
+            self.late_payments.waiting().filter(reason__in=["unverified", "too_little"]).first()
         )
 
     @property
@@ -421,8 +441,8 @@ class LatePayment(models.Model):
     """
     Money that staff have to decide about.
 
-    It arrived when no registration was waiting for it, or the person then cancelled the
-    registration, or PayPal never said if it arrived.
+    It arrived when no registration was waiting for it, or it is less than the price, or the
+    person then cancelled the registration, or PayPal never said if it arrived.
 
     It stays when the registration or the event is deleted, so it has the title of the
     event. The payer is not here: the provider shows who it is, by the payment ID. For a
@@ -436,6 +456,7 @@ class LatePayment(models.Model):
         ("unknown", _("The registration no longer exists.")),
         ("cancelled", _("The person paid and then cancelled the registration.")),
         ("unverified", _("PayPal has not said if the payment has arrived.")),
+        ("too_little", _("The person paid less than the price.")),
     ]
     DECISION_CHOICES = [
         ("refunded", _("Refunded")),

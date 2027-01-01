@@ -104,7 +104,7 @@ def test_an_order_without_a_capture_is_not_a_no(client, registration, paypal, an
 
     assert response.url == events_area_url("payment_success", args=[registration.pk])
     registration.refresh_from_db()
-    assert registration.payment_in_doubt
+    assert registration.payment_question
 
     # It ended, and the job finds it.
     paypal.order = "COMPLETED"
@@ -120,7 +120,7 @@ def test_a_refusal_because_the_money_was_already_taken(client, registration, pay
 
     registration.refresh_from_db()
     assert (registration.payment_status == "paid") is paid
-    assert registration.payment_in_doubt is not paid
+    assert (registration.payment_question is None) is paid
 
 
 @pytest.mark.parametrize("seen_in", ["capture", "order"])

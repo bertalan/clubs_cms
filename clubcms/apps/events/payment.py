@@ -47,9 +47,10 @@ def record_payment(
     """
     Write down a payment that a provider has taken. The only way in for all of them.
 
-    The registration that waits for it becomes paid. A payment never changes who has a
-    place: if there is no place for it, staff find it in a list and get a notice. The
-    same payment can be reported more than once.
+    The registration that waits for it becomes paid, unless the money is less than the
+    price. A payment never changes who has a place: if there is no place for it, or it is
+    not enough, staff find it in a list and get a notice. The same payment can be reported
+    more than once.
     """
     with transaction.atomic():
         registration = (
@@ -69,25 +70,16 @@ def record_payment(
             if known:
                 return
             reason = "paid"
+        elif amount is not None and amount < registration.payment_amount:
+            reason = "too_little"
         else:
-            registration.payment_status = "paid"
-            registration.payment_provider = provider
-            registration.payment_session_id = session_id
-            registration.payment_id = payment_id
-            registration.save(
-                update_fields=[
-                    "payment_status",
-                    "payment_provider",
-                    "payment_session_id",
-                    "payment_id",
-                ]
-            )
+            _mark_as_paid(registration, provider, session_id, payment_id, amount)
             if not registration.holds_seats:
                 reason = "no_place"
             elif not is_online(registration.event):
                 reason = "offline"
             else:
-                transaction.on_commit(lambda: tell_payment_arrived(registration, amount))
+                transaction.on_commit(lambda: tell_payment_arrived(registration))
                 return
 
         late, created = LatePayment.objects.get_or_create(
@@ -106,7 +98,69 @@ def record_payment(
         report_to_staff(late)
 
 
-def tell_payment_arrived(registration, amount=None):
+def _mark_as_paid(registration, provider, session_id, payment_id, amount):
+    values = {
+        "payment_status": "paid",
+        "payment_provider": provider,
+        "payment_session_id": session_id,
+        "payment_id": payment_id,
+        "paid_amount": amount,
+    }
+    for name, value in values.items():
+        setattr(registration, name, value)
+    registration.save(update_fields=list(values))
+
+
+def decide(pk, decision):
+    """
+    Staff say what becomes of money that has arrived.
+
+    "kept": the club keeps it, and if it was less than the price that is enough. Returns
+    False if somebody else has already decided.
+    """
+    if decision not in ("refunded", "kept"):
+        return False
+    accepted = None
+    with transaction.atomic():
+        waiting = LatePayment.objects.waiting().filter(pk=pk).exclude(reason="unverified")
+        payment = waiting.first()
+        if payment is None:
+            return False
+        # The registration first, like record_payment.
+        registration = (
+            EventRegistration.objects.select_for_update()
+            .filter(pk=payment.registration_id)
+            .first()
+        )
+        if not waiting.update(decision=decision, decided_at=timezone.now()):
+            return False
+        if registration is None:
+            return True
+        if payment.reason == "too_little":
+            # After a refund the registration is still to pay.
+            if decision == "kept" and registration.payment_status in ("pending", "expired"):
+                _mark_as_paid(
+                    registration,
+                    payment.provider,
+                    payment.session_id,
+                    payment.payment_id,
+                    payment.amount,
+                )
+                accepted = registration
+        elif decision == "refunded" and (
+            payment.reason == "cancelled"
+            # Not if the registration was paid with another payment.
+            or (registration.payment_session_id, registration.payment_id)
+            == (payment.session_id, payment.payment_id)
+        ):
+            registration.payment_status = "refunded"
+            registration.save(update_fields=["payment_status"])
+    if accepted:
+        tell_payment_arrived(accepted)
+    return True
+
+
+def tell_payment_arrived(registration):
     """
     Tell the person that the money is here and the place is sure.
 
@@ -115,7 +169,7 @@ def tell_payment_arrived(registration, amount=None):
     """
     try:
         event = registration.event
-        amount = amount or registration.payment_amount
+        amount = registration.received_amount
         if (
             registration.payment_provider == "free"
             or amount <= 0
@@ -180,7 +234,7 @@ def write_down_refund(registration, *, deleted=False):
         return None
     return LatePayment.objects.create(
         **payment,
-        amount=registration.payment_amount,
+        amount=registration.received_amount,
         registration=None if deleted else registration,
         event_title=registration.event.title[:255],
         reason="cancelled",
@@ -210,6 +264,12 @@ def tell_staff_about_payment(late):
             "PayPal does not say if the payment with ID {id} has arrived. The site asks again "
             "every hour. You can also look for it on the site of PayPal."
         )
+    elif late.reason == "too_little":
+        text = _(
+            "{amount} € have arrived through {provider} with ID {id}, but the price is "
+            "{price} €. The registration is not paid: accept the payment as it is, or "
+            "give the money back."
+        )
     else:
         text = _(
             "A payment has arrived through {provider} with ID {id}. {reason} No place "
@@ -223,6 +283,9 @@ def tell_staff_about_payment(late):
             id=late.payment_id or late.session_id,
             reason=late.get_reason_display(),
             amount=number_format(late.amount or 0, decimal_pos=2),
+            price=number_format(
+                late.registration.payment_amount if late.registration else 0, decimal_pos=2
+            ),
         ),
         url=reverse("events_late_payments"),
     )

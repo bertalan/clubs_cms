@@ -1,10 +1,8 @@
 """Admin pages where staff decide about overdue payments and about payments to check."""
 
 from django.contrib import messages
-from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -13,7 +11,7 @@ from wagtail.admin.auth import permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
 from apps.events.models import EventRegistration, LatePayment
-from apps.events.payment import answer_doubt, ask_paypal_again
+from apps.events.payment import answer_doubt, ask_paypal_again, decide
 from apps.events.staff import PERMISSION
 from apps.events.transfers import cancel_overdue_registration, mark_payment_received
 
@@ -124,25 +122,3 @@ class LatePaymentsView(WagtailAdminTemplateMixin, View):
                     "payment on its site."
                 ),
             )
-
-
-def decide(pk, decision):
-    """About money that has arrived. Returns False if somebody else has already decided."""
-    if decision not in ("refunded", "kept"):
-        return False
-    with transaction.atomic():
-        payment = LatePayment.objects.waiting().select_for_update().filter(pk=pk).first()
-        if payment is None or payment.reason == "unverified":
-            return False
-        payment.decision = decision
-        payment.decided_at = timezone.now()
-        payment.save(update_fields=["decision", "decided_at"])
-        if decision == "refunded":
-            registrations = EventRegistration.objects.filter(pk=payment.registration_id)
-            if payment.reason != "cancelled":
-                # Not if the registration was paid with another payment.
-                registrations = registrations.filter(
-                    payment_session_id=payment.session_id, payment_id=payment.payment_id
-                )
-            registrations.update(payment_status="refunded")
-    return True

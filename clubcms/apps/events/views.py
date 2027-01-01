@@ -189,10 +189,15 @@ class StripeWebhookView(View):
         except (ValueError, stripe_lib.SignatureVerificationError):
             return HttpResponse(status=400)
 
-        if event["type"] == "checkout.session.completed":
+        session = event["data"]["object"]
+        if (
+            event["type"] == "checkout.session.completed"
+            # Some ways to pay send the money days after the end of the session.
+            and getattr(session, "payment_status", "") != "unpaid"
+        ):
             from apps.events.payment import record_stripe_payment
 
-            record_stripe_payment(event["data"]["object"])
+            record_stripe_payment(session)
 
         return HttpResponse(status=200)
 

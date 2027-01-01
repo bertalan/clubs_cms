@@ -20,6 +20,18 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.AddField(
+            model_name="eventregistration",
+            name="paid_amount",
+            field=models.DecimalField(
+                blank=True,
+                decimal_places=2,
+                editable=False,
+                max_digits=8,
+                null=True,
+                verbose_name="Amount paid",
+            ),
+        ),
         migrations.RemoveConstraint(
             model_name="latepayment",
             name="one_late_payment_per_session",
@@ -35,6 +47,7 @@ class Migration(migrations.Migration):
                     ("unknown", "The registration no longer exists."),
                     ("cancelled", "The person paid and then cancelled the registration."),
                     ("unverified", "PayPal has not said if the payment has arrived."),
+                    ("too_little", "The person paid less than the price."),
                 ],
                 max_length=20,
                 verbose_name="Reason",

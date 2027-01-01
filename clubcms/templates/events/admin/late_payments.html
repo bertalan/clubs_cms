@@ -29,7 +29,7 @@
             <td>{{ payment.event_title|default:"-" }}</td>
             <td>{% if payment.registration %}<a href="{% url 'eventregistrations:edit' payment.registration.pk %}">{{ payment.person }}</a>{% else %}-{% endif %}</td>
             <td>{% if payment.amount is not None %}{{ payment.amount }} &euro;{% else %}-{% endif %}</td>
-            <td>{{ payment.get_reason_display }}</td>
+            <td>{{ payment.get_reason_display }}{% if payment.reason == "too_little" and payment.registration %} {% blocktrans with price=payment.registration.payment_amount %}Price: {{ price }} €.{% endblocktrans %}{% endif %}</td>
             <td>
                 <form method="post" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
                     {% csrf_token %}
@@ -40,7 +40,7 @@
                     <button type="submit" name="decision" value="not_arrived" class="button button-small button-secondary" aria-describedby="payment-{{ payment.pk }}">{% trans "It has not arrived" %}</button>
                     {% else %}
                     <button type="submit" name="decision" value="refunded" class="button button-small" aria-describedby="payment-{{ payment.pk }}">{% trans "I have refunded it" %}</button>
-                    <button type="submit" name="decision" value="kept" class="button button-small button-secondary" aria-describedby="payment-{{ payment.pk }}">{% trans "No refund needed" %}</button>
+                    <button type="submit" name="decision" value="kept" class="button button-small button-secondary" aria-describedby="payment-{{ payment.pk }}">{% if payment.reason == "too_little" %}{% trans "It is enough: the registration is paid" %}{% else %}{% trans "No refund needed" %}{% endif %}</button>
                     {% endif %}
                 </form>
             </td>
