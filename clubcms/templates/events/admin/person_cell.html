@@ -1,0 +1,4 @@
+{% load i18n %}
+<td{% if column.classname %} class="{{ column.classname }}"{% endif %}>
+    {{ value }}{% if not instance.user_id %}<br>{% trans "Guest" %}{% endif %}
+</td>

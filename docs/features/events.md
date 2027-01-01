@@ -342,7 +342,12 @@ online payment that had already started.
 
 ## The people of an event in a file
 
-The list of the registrations can be filtered by event: each event is there once, with the
+The list of the registrations has the name of who registered, also without an account, and below
+the number of people the names of the guests. In the form each member has the number of the card
+next to the name, or the day when the account was made if there is no card: two people can have
+the same name.
+
+The list can be filtered by event: each event is there once, with the
 registrations from all its languages. "Export the people of an event" then makes a spreadsheet
 with the registrations of the list: name, status, number of people, names of the guests,
 passenger, payment and notes. It has no email, phone or emergency contact: those stay in the
@@ -400,6 +405,9 @@ writes these rows, in the same transaction as the change that they tell about.
   the book counts as used, also after its member is deleted: the site does not give it again, and
   the model of the member refuses it for somebody else (`ClubUser.clean_fields`).
 - A place that staff give for free is not in the book, also if the registration has a price.
+- "Paid" with an amount of 0 would be in no file for the accountant, so the form does not save it
+  and says what to do: write the amount, or choose "Free" as the provider. An older registration
+  like that can still get other changes.
 - A payment made with the test keys has its rows too, with a mark (`is_test`), and the payments to
   check have the same mark. It comes from the provider: Stripe says it with the payment, and for
   PayPal it is the address that took the money. The setting of the day does not count, so the
