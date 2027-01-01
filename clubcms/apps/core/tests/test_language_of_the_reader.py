@@ -6,9 +6,10 @@ from bs4 import BeautifulSoup
 from django.test import Client
 from django.urls import reverse
 from django.utils.translation import override
-from wagtail.models import Locale
+from wagtail.models import Locale, Page
 
 from apps.factories import ClubUserFactory, EventPageFactory
+from apps.members.models import MembersAreaPage
 
 pytestmark = pytest.mark.django_db
 
@@ -60,6 +61,21 @@ def test_the_logo_and_home_stay_in_the_language_of_the_page(client):
     assert homes(client.get(page.url)) == ["/en/", "/en/"]
     # The page is in English, with the menu in Italian.
     assert homes(client.get(f"/it{page.url}")) == ["/it/", "/it/"]
+
+
+def test_the_login_of_the_members_area_opens_it(client, member):
+    area = Page.objects.get(depth=2).add_child(
+        instance=MembersAreaPage(title="Members", slug="members")
+    )
+    page = BeautifulSoup(client.get(area.url).content, "html.parser")
+    link = page.select_one(f'main a[href^="{address("account_login")}"]')
+
+    after = client.get(link["href"])
+    target = BeautifulSoup(after.content, "html.parser").select_one("main [name=next]")
+
+    assert log_in(client, member, next=target["value"]).url == area.url
+    # Then it opens the card, as for who is logged in already
+    assert client.get(area.url).url == area.url + "card/"
 
 
 @pytest.mark.parametrize("language", ["en", "it"])

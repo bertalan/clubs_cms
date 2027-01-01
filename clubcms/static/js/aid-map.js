@@ -79,7 +79,16 @@
         fillColor: '#e53935',
         fillOpacity: 0.9,
         weight: 2,
-      }).addTo(map).bindPopup('<b>' + escapeHtml(locationInput && locationInput.value || texts.msgPosition) + '</b>');
+      }).addTo(map).bindPopup('<b>' + escapeHtml(locationInput && locationInput.value || texts.msgPosition) + '</b>', popupRoom());
+    }
+
+    // Clear of the zoom buttons, in a small map too
+    function popupRoom() {
+      return {
+        autoPanPaddingTopLeft: [54, 8],
+        maxWidth: Math.min(300, map.getSize().x - 110),
+        maxHeight: Math.min(260, map.getSize().y - 70),
+      };
     }
 
     // ── Load helpers from API ───────────────────────────────────
@@ -151,12 +160,7 @@
           return circle === layer || map.distance(at, circle.getLatLng()) <= circle.getRadius();
         });
         return popupOf(list === pins ? pinsNear(at) : [], around);
-      }, {
-        // Clear of the zoom buttons, in a small map too
-        autoPanPaddingTopLeft: [54, 8],
-        maxWidth: Math.min(300, map.getSize().x - 110),
-        maxHeight: Math.min(260, map.getSize().y - 70),
-      });
+      }, popupRoom());
       list.push(layer);
       markersGroup.addLayer(layer);
     }

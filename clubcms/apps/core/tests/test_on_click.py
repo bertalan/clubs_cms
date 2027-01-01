@@ -240,6 +240,8 @@ def test_the_zoom_buttons_do_not_cover_a_popup():
     for script in (SCRIPT, AID_SCRIPT):
         [room] = re.findall(r"autoPanPaddingTopLeft: \[(\d+), \d+\]", script)
         assert int(room) >= 44
+    # The searched place, and the helpers
+    assert AID_SCRIPT.count("bindPopup(") == AID_SCRIPT.count(", popupRoom())") == 2
 
 
 def test_searched_place_is_text_in_the_popup_of_the_aid_map():

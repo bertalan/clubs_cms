@@ -2539,23 +2539,6 @@ a:hover {
 /* --------------------------------------------------------------------------
    About / Events / News / Gallery — Tricolore
    -------------------------------------------------------------------------- */
-.page-shell__header {
-  justify-items: center;
-  text-align: center;
-}
-
-.page-shell__title {
-  font-weight: 900;
-  color: var(--color-text-primary);
-}
-
-.page-shell__intro {
-  max-width: 42rem;
-  margin-inline: auto;
-  color: var(--color-text-muted);
-  line-height: 1.75;
-}
-
 .page-about__header,
 .page-events__header,
 .page-news-index__header,
@@ -2655,19 +2638,6 @@ a:hover {
 .page-partner__social-link:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 3px;
-}
-
-.page-event-detail .page-shell__header,
-.page-news-detail .page-shell__header,
-.page-partner .page-shell__header {
-  justify-items: start;
-  text-align: left;
-}
-
-.page-event-detail .page-shell__intro,
-.page-news-detail .page-shell__intro,
-.page-partner .page-shell__intro {
-  margin-inline: 0;
 }
 
 @media (max-width: 1023px) {

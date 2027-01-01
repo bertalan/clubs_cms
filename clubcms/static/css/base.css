@@ -2649,31 +2649,6 @@ html:not(.dark-mode) .page-home__spotlight-cta {
   gap: 1rem;
 }
 
-/* Shared shell used by page headers across templates.
-   Themes define typography, alignment, and accents. */
-.page-shell__header {
-  display: grid;
-  gap: 1rem;
-  margin-bottom: clamp(2rem, 4vw, 3.5rem);
-}
-
-.page-shell__title {
-  margin: 0;
-}
-
-.page-shell__intro {
-  margin: 0;
-  max-width: 46rem;
-}
-
-.page-shell__intro > :first-child {
-  margin-top: 0;
-}
-
-.page-shell__intro > :last-child {
-  margin-bottom: 0;
-}
-
 /* These page families keep only structural defaults here.
    Theme files own alignment, typography, and color. */
 .page-about__header,
@@ -8739,10 +8714,10 @@ main .page-payment .container {
   margin-bottom: 2rem;
 }
 
-.page-places__filters .btn--active {
-  background: var(--color-secondary);
-  color: var(--color-on-secondary);
-  pointer-events: none;
+/* Eight of them: as large as the filters of the news, also where a theme has large buttons */
+.page-places__filters .btn {
+  padding: 0.5rem 1rem;
+  font-size: 0.8rem;
 }
 
 .page-places__grid {

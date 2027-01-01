@@ -80,6 +80,7 @@
                     {% if card.theme.is_usable %}
                     <form action="{% url 'themes_try' card.theme.slug %}" method="post">
                         {% csrf_token %}
+                        {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
                         <button type="submit" class="button button-secondary">{% blocktrans trimmed with theme=card.theme.label %}Try “{{ theme }}”{% endblocktrans %}</button>
                     </form>
                     {% endif %}

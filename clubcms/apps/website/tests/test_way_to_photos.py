@@ -87,6 +87,15 @@ def test_the_own_photos_have_one_button_to_send_more(client, gallery, active_mem
         PhotoUploadFactory(uploaded_by=active_member)
 
 
+def test_the_own_photos_are_the_second_level_of_the_page(client, gallery, active_member):
+    client.force_login(active_member)
+    PhotoUploadFactory(uploaded_by=active_member)
+
+    headings = main(client, gallery, "my-uploads/").select("h1, h2, h3, h4")
+
+    assert [heading.name for heading in headings] == ["h1", "h2"]
+
+
 def test_who_cannot_send_photos_reads_why_in_the_gallery(
     client, gallery, hub, plans, outsider
 ):

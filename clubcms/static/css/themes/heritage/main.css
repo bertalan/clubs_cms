@@ -2295,24 +2295,6 @@ html:not(.dark-mode) .site-nav .site-nav__cta {
 /* --------------------------------------------------------------------------
    About / Events / News / Gallery — Heritage
    -------------------------------------------------------------------------- */
-.page-shell__header {
-  justify-items: center;
-  text-align: center;
-}
-
-.page-shell__title {
-  font-family: 'Playfair Display', serif;
-  font-weight: 700;
-  color: var(--color-primary-ink);
-}
-
-.page-shell__intro {
-  max-width: 42rem;
-  margin-inline: auto;
-  color: var(--color-text-muted);
-  line-height: 1.75;
-}
-
 .page-about__header,
 .page-events__header,
 .page-news-index__header,
@@ -2403,19 +2385,6 @@ html:not(.dark-mode) .site-nav .site-nav__cta {
 .page-partner__social-link:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 3px;
-}
-
-.page-event-detail .page-shell__header,
-.page-news-detail .page-shell__header,
-.page-partner .page-shell__header {
-  justify-items: start;
-  text-align: left;
-}
-
-.page-event-detail .page-shell__intro,
-.page-news-detail .page-shell__intro,
-.page-partner .page-shell__intro {
-  margin-inline: 0;
 }
 
 @media (max-width: 1023px) {

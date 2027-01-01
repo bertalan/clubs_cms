@@ -1,12 +1,13 @@
 """The admin page of the themes: see them, try them, turn them on or off, choose one."""
 
+from django.conf import settings as django_settings
 from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect
 from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import get_language, gettext_lazy
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
@@ -31,6 +32,22 @@ def _all_settings():
 
 def _names(settings):
     return ", ".join(str(each.site) for each in settings)
+
+
+def _home():
+    """In the language of this person in the admin, which can be one that the site has not."""
+    language = get_language()
+    return f"/{language}/" if language in dict(django_settings.LANGUAGES) else "/"
+
+
+def _back(request, otherwise):
+    """To the page where the person was, when it is a page of this site."""
+    address = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(
+        address, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return HttpResponseRedirect(address)
+    return redirect(otherwise)
 
 
 @method_decorator(permission_required(PERMISSION), name="dispatch")
@@ -77,19 +94,14 @@ def try_theme(request, slug):
         messages.error(request, theme.problem)
         return redirect(INDEX)
     request.session[TRIAL_KEY] = slug
-    return redirect("/")
+    return _back(request, _home())
 
 
 @require_POST
 @permission_required(PERMISSION)
 def stop_trial(request):
     request.session.pop(TRIAL_KEY, None)
-    address = request.POST.get("next", "")
-    if url_has_allowed_host_and_scheme(
-        address, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-    ):
-        return HttpResponseRedirect(address)
-    return redirect(INDEX)
+    return _back(request, INDEX)
 
 
 @require_POST
