@@ -41,6 +41,9 @@ exception. When automatic import is off and the partner changes the name, descri
 venue, address, image or link, the event leaves the site and waits for a new approval.
 A new date or a cancellation appears at once.
 
+Of the description our site keeps the first 20,000 characters, about 3,000 words, and only
+the formatting of a text: no scripts, images or forms.
+
 The areas of roadside help are read in the same synchronisation. If a partner does not give
 a good answer, its areas leave the site until the next one. A partner with an older version
 refuses the request, and nothing else happens.
