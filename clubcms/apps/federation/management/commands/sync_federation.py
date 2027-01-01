@@ -17,7 +17,6 @@ from apps.federation.interest import clubs_to_tell
 from apps.federation.models import FederatedClub
 from apps.federation.sync.tasks import (
     cleanup_past_events,
-    clubs_to_tell,
     past_events,
     send_interest_counts,
     sync_aid_areas,
