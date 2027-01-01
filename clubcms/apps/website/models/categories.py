@@ -12,9 +12,20 @@ from django.utils.translation import get_language
 from wagtail.models import TranslatableMixin
 from wagtail_localize.fields import SynchronizedField
 
-# For the pages that have a category: their translations keep it. By default wagtail-localize
-# would also make a translation of the category, still without its words.
-SAME_CATEGORY = [SynchronizedField("category")]
+
+class PageWithCategory:
+    """What the pages that have a category share."""
+
+    # Their translations keep it. By default wagtail-localize would also make a translation of
+    # the category, still without its words.
+    override_translatable_fields = [SynchronizedField("category")]
+
+    def category_names(self):
+        """For the search: the name that the page shows, and the one written first."""
+        if not self.category:
+            return []
+        first, *others = self.category.get_translations(inclusive=True).order_by("pk")
+        return [first.name] + [row.name for row in others if row.locale_id == self.locale_id]
 
 
 class CategoryQuerySet(models.QuerySet):

@@ -25,7 +25,7 @@ from wagtail.search import index
 from apps.core.page_access import visible_pages
 from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks import BODY_BLOCKS
-from apps.website.models.categories import SAME_CATEGORY
+from apps.website.models.categories import PageWithCategory
 
 
 def without_expired(partners):
@@ -122,7 +122,7 @@ class PartnerIndexPage(OnePerLanguageMixin, Page):
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-class PartnerPage(Page):
+class PartnerPage(PageWithCategory, Page):
     """
     Individual partner organisation page with detailed contact, social,
     ownership, and display information.
@@ -394,10 +394,8 @@ class PartnerPage(Page):
         index.SearchField("intro"),
         index.SearchField("body"),
         index.SearchField("contact_city"),
-        index.RelatedFields("category", [index.SearchField("name")]),
+        index.SearchField("category_names"),
     ]
-
-    override_translatable_fields = SAME_CATEGORY
 
     class Meta:
         verbose_name = _("Partner page")

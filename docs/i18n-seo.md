@@ -187,6 +187,9 @@ name of the language on it. An alias and its page count as one. An alias that Wa
 put in a language, with the text of another, has the name of that other language on it. Partner
 events carry no language, so they are in every search.
 
+The name of its category finds a news article, an event or a partner too: the name in the
+language of the page and the one written first. A new name or a new translation counts at once.
+
 A search near a position shows only what has one: events, partner events and places. The nearest
 comes first, whatever its language, and the name of the language stays on it. To choose another
 distance sends nothing: the button next to the distances does, so who moves with the arrow keys

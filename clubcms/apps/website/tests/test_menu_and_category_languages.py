@@ -486,6 +486,39 @@ def test_a_feed_reads_the_names_of_the_categories_once(client, home, italian, ki
     assert names_and_queries("Hill", "Sea", "Bar") == (4, queries_for_one)
 
 
+def found(page, words):
+    return set(type(page).objects.search(words))
+
+
+def test_the_search_finds_a_page_by_the_category_that_it_shows(rides, italian):
+    index, category = rides
+    page = index.get_children().get(title="To the lake").specific
+    other = page.get_translation(italian)
+
+    copy = translated(category, italian, "Giri")
+
+    assert found(page, "Giri") == {other}
+    assert found(page, "Rides") == {page, other}
+    page.category = copy
+    page.save()
+    assert found(page, "Giri") == {other}
+    assert found(page, "Rides") == {page, other}
+
+
+def test_the_search_knows_the_new_name_of_a_category(rides, italian):
+    index, category = rides
+    page = index.get_children().get(title="To the lake").specific
+    other = page.get_translation(italian)
+    copy = translated(category, italian, "Giri")
+
+    copy.name = "Gite"
+    copy.save()
+    assert found(page, "Gite") == {other} and not found(page, "Giri")
+
+    copy.delete()
+    assert not found(page, "Gite") and found(page, "Rides") == {page, other}
+
+
 def test_on_a_demo_the_categories_keep_the_names_of_the_data(client, rides, settings):
     index, category = rides
     settings.DEMO_SITE = True

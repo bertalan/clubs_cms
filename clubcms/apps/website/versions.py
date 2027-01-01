@@ -2,12 +2,14 @@
 The versions of a menu, a footer or a category in the other languages.
 
 When one is deleted, what uses it takes another one: the pages keep their category, the site
-keeps its menu.
+keeps its menu. When one changes its name, the search learns it.
 """
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from wagtail.models import ReferenceIndex, Revision
+from wagtail.search.backends import get_search_backends
+from wagtail.search.index import Indexed
 
 VERSIONED = (
     "website.Navbar",
@@ -55,6 +57,23 @@ def use_another_version(sender, instance, origin=None, **kwargs):
         for row in rows:
             ReferenceIndex.create_or_update_for_object(row)
         _change_revisions(field, instance.pk, other.pk)
+
+
+def index_what_uses(sender, instance, raw=False, **kwargs):
+    """
+    ``post_save`` and ``post_delete`` handler: the search keeps a copy of the category names.
+
+    A page can point to any version, so these are the pages of all of them.
+    """
+    if raw:
+        return
+    for field in _fields_that_use(sender):
+        if issubclass(field.model, Indexed):
+            pages = field.model.get_indexed_objects().filter(
+                **{f"{field.name}__translation_key": instance.translation_key}
+            )
+            for backend in get_search_backends(with_auto_update=True):
+                backend.add_bulk(field.model, pages)
 
 
 def _change_revisions(field, old, new):
