@@ -234,7 +234,8 @@ class SiteSettings(BaseSiteSetting):
     legal_name = models.CharField(
         max_length=255, blank=True, default="", verbose_name=_("Legal name"),
         help_text=_(
-            "The full name of the club as it is registered. Leave it empty to show nothing."
+            "The full name of the club as it is registered. It is also in the confirmation of a "
+            "payment. If you leave it empty, the confirmation has the name of the site."
         ),
     )
     # As the club writes it: the site does not know which countries have which numbers.
@@ -638,10 +639,7 @@ class SiteSettings(BaseSiteSetting):
             MultiFieldPanel(
                 [FieldPanel("legal_name"), FieldPanel("tax_number")],
                 heading=_("Legal details"),
-                help_text=_(
-                    "Shown at the bottom of every page, if you write them here. The legal name is "
-                    "also in the confirmation of a payment."
-                ),
+                help_text=_("Shown at the bottom of every page, if you write them here."),
             ),
         ],
         heading=_("Contact"),
