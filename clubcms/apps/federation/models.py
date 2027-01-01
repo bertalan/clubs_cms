@@ -216,7 +216,7 @@ class FederatedClub(models.Model):
     @property
     def code_in_address(self):
         """Wagtail finds a page only if its address has letters, digits, "_" and "-"."""
-        return re.sub(r"[^\w-]+", "-", self.short_code)
+        return re.sub(r"[^\w-]+", "-", self.short_code) or "-"
 
     @property
     def has_outbound_credential(self):
