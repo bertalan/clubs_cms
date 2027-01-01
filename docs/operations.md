@@ -192,7 +192,8 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | [Notes of the registrations to past events emptied; 12 months after the event, guests without an account deleted, names of the extra guests and contacts of the passengers emptied](features/events.md#after-the-event) | every day at 03:45 |
 | Deletion of what has expired in the cache, for example the answers of the address search after a day | every day at 03:50 |
 | Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
-| Events, interest counts and roadside help areas of partner clubs, if the exchange is on | every hour |
+| Count of the members interested in the events of the partner clubs, if the exchange is on | every day at 04:00 |
+| Events and roadside help areas of partner clubs, and the interest counts that they do not have yet, if the exchange is on | every hour |
 | New load of the demo, only on a [demo site that reloads itself](#a-demo-that-reloads-itself) | every `DEMO_RESET_MINUTES` |
 | Deletion of partner events that began more than 90 days ago | every day at 03:30 |
 

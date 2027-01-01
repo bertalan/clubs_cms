@@ -15,7 +15,6 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import models, transaction
 from django.shortcuts import redirect, render
-from django.urls import NoReverseMatch
 from django.utils.decorators import method_decorator
 from django.utils.html import linebreaks
 from django.utils.text import slugify
@@ -534,13 +533,9 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         if page is None:
             return
         for event in events:
-            try:
-                path = page.reverse_subpage(
-                    "event_detail", args=[event.source_club.short_code, event.pk]
-                )
-            except NoReverseMatch:
-                continue  # a club code with a space, which the admin accepts
-            event.page_url = page.url + path
+            event.page_url = page.url + page.reverse_subpage(
+                "event_detail", args=[event.source_club.code_in_address, event.pk]
+            )
 
     # ── geo filtering ─────────────────────────────────────────────────
 

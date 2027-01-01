@@ -15,12 +15,10 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.cache import cache
-from django.db.models import Count
 from django.utils import timezone as dj_tz
 
 from apps.federation.api.security import build_signed_request
-from apps.federation.interest import numbers_to_share
-from apps.federation.models import ExternalEvent, ExternalEventInterest, FederatedClub
+from apps.federation.models import ExternalEvent, FederatedClub
 from apps.federation.utils import sanitize_html, web_address
 from apps.mutual_aid.areas import MIN_MEMBERS, is_town
 from apps.website.functions import FEDERATION, MUTUAL_AID, is_on
@@ -36,6 +34,10 @@ REVIEWED_FIELDS = (
     "event_name", "description", "location_name", "location_address",
     "image_url", "detail_url",
 )
+
+# One request for each event. A partner accepts 60 in an hour, and the events, the areas of
+# roadside help and the button of the staff need some too.
+INTERESTS_PER_HOUR = 40
 
 # The answer about roadside help is short: bytes, and areas.
 MAX_AID_ANSWER = 100_000
@@ -265,62 +267,40 @@ def _address_on_the_site_of(club, url):
 
 def sync_interest_counts():
     """
-    Batch POST our members' interest counts to each partner club.
-
-    Aggregates ``ExternalEventInterest`` records per external event,
-    grouped by source club, and sends a POST to each partner's
-    ``/api/federation/interest/`` endpoint. An event with only small numbers goes
-    without numbers, so that the partner forgets the ones of before.
+    Send each partner the numbers of last night that it does not have yet: see
+    ``count_interests``. What does not fit in this hour, or does not arrive, goes in the next
+    one with the same numbers.
     """
     if not is_on(FEDERATION):
         return
-    # Get all interest counts grouped by event and source club
-    interests = (
-        ExternalEventInterest.objects.filter(
-            external_event__start_date__gte=dj_tz.now()
-        )
-        .values(
-            "external_event__source_club",
-            "external_event__external_id",
-            "interest_level",
-        )
-        .annotate(count=Count("id"))
-        .order_by("external_event__source_club")
-    )
-
-    # Group by club
-    club_events = {}
-    for row in interests:
-        club_id = row["external_event__source_club"]
-        event_id = row["external_event__external_id"]
-        level = row["interest_level"]
-        count = row["count"]
-
-        if club_id not in club_events:
-            club_events[club_id] = {}
-        if event_id not in club_events[club_id]:
-            club_events[club_id][event_id] = {}
-        club_events[club_id][event_id][level] = count
-
     our_code = getattr(settings, "FEDERATION_OUR_CLUB_CODE", "")
 
-    for club_id, events in club_events.items():
-        try:
-            club = FederatedClub.objects.get(pk=club_id, is_active=True)
-        except FederatedClub.DoesNotExist:
-            continue
-
-        for event_id, counts in events.items():
-            _post_interest_to_partner(club, event_id, numbers_to_share(counts), our_code)
+    for club in FederatedClub.objects.filter(is_active=True, is_approved=True):
+        waiting = club.external_events.filter(
+            numbers_to_send__isnull=False, start_date__gte=dj_tz.now()
+        ).order_by("start_date", "pk")
+        for event in waiting[:INTERESTS_PER_HOUR]:
+            numbers = event.numbers_to_send
+            answer = _post_interest_to_partner(club, event.external_id, numbers, our_code)
+            if answer is None:
+                break
+            changes = {"partner_has_numbers": bool(numbers)} if answer else {}
+            # Not if the numbers of a new day have come in the meantime.
+            ExternalEvent.objects.filter(pk=event.pk, numbers_to_send=numbers).update(
+                numbers_to_send=None, **changes
+            )
 
 
 def _post_interest_to_partner(club, event_id, counts, our_code):
     """
     POST interest counts for a single event to a partner club.
+
+    Return True if the partner has taken them, False if it does not want this event, and None
+    if the next events would not arrive either.
     """
     if not club.has_outbound_credential:
         logger.warning("Missing the partner's access key or secret for %s: interest push skipped", club.short_code)
-        return
+        return None
     url = f"{club.base_url.rstrip('/')}/api/federation/interest/"
 
     body_data = {
@@ -340,11 +320,14 @@ def _post_interest_to_partner(club, event_id, counts, our_code):
                 "Posted interest to %s for event %s: %s",
                 club.short_code, event_id, result,
             )
+            return True
     except Exception as exc:
         logger.warning(
             "Failed to post interest to %s for event %s: %s",
             club.short_code, event_id, exc,
         )
+        # Each partner answers 400 or 404 for an event that it has taken away.
+        return False if getattr(exc, "code", None) in (400, 404) else None
 
 
 def past_events(days):

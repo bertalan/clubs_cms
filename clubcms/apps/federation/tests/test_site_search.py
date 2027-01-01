@@ -52,7 +52,7 @@ def event():
 
 def address(page, event):
     return page.url + page.reverse_subpage(
-        "event_detail", args=[event.source_club.short_code, event.pk]
+        "event_detail", args=[event.source_club.code_in_address, event.pk]
     )
 
 
@@ -85,14 +85,19 @@ def test_without_the_federation_page_the_link_goes_to_the_partner(search, event)
     assert NOTE not in result
 
 
-def test_a_club_code_that_fits_no_address_does_not_stop_the_search(
-    search, event, federation_page
+@pytest.mark.parametrize("code", ["CLUB PISA", "A&B", ""])
+def test_every_club_code_leads_to_the_page_on_this_site(
+    client, search, event, federation_page, code
 ):
-    type(event.source_club).objects.update(short_code="CLUB PISA")
+    type(event.source_club).objects.update(short_code=code)
+    event.refresh_from_db()
+    client.force_login(ClubUserFactory())
 
     (result,) = search()
 
-    assert 'href="https://partner.example/events/1/"' in result
+    link = address(federation_page, event)
+    assert f'href="{link}"' in result
+    assert client.get(link).status_code == 200
 
 
 def test_without_any_page_the_event_still_has_its_name(search, event):
