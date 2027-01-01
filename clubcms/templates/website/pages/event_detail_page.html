@@ -115,6 +115,16 @@
                             {% endif %}
                         </div>
                     </div>
+                    {% elif page.has_price %}
+                    {# Only the passenger pays. #}
+                    {% event_pricing page as pricing %}
+                    <div class="page-event-detail__info-item">
+                        <span class="page-event-detail__info-label" id="event-price-label">{% trans "Price" %}</span>
+                        <div class="page-event-detail__info-value" aria-labelledby="event-price-label">
+                            {% trans "Passenger" %}: <span class="page-event-detail__price">{{ pricing.passenger_price|floatformat:2 }} &euro;</span>
+                            <small>{% trans "Paid event" %}</small>
+                        </div>
+                    </div>
                     {% endif %}
 
                     {# Registration status #}

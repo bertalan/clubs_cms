@@ -25,7 +25,7 @@
 <div class="help-block help-info">
     <svg class="icon icon-help icon" aria-hidden="true"><use href="#icon-help"></use></svg>
     {% if registration.is_overdue and not registration.chose_transfer %}
-    <p>{% trans "Nobody has paid for this registration on the site in time. The people keep their places until you decide. If you cancel, the person gets a message and the places go to the waiting list." %}</p>
+    <p>{{ why }} {% trans "The time to pay is over. The people keep their places until you decide. If you cancel, the site writes to the person, if it can, and the places go to the waiting list." %}</p>
     {% elif registration.is_overdue %}
     <p>{% trans "The transfer did not arrive in time. The people keep their places until you decide. If you cancel, the person gets a message and the places go to the waiting list." %}</p>
     {% else %}

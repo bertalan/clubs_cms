@@ -240,6 +240,14 @@ def test_a_paid_event_says_so_next_to_the_price(reader, fee):
     assert bool(price and "Paid event" in price.parent.text) == bool(fee)
 
 
+def test_the_page_shows_the_price_if_only_the_passenger_pays(reader):
+    event = EventPageFactory(base_fee=0, passenger_fee=20)
+
+    price = soup(reader.get(event.url)).select_one(".page-event-detail__price")
+
+    assert " ".join(price.parent.text.split()) == "Passenger: 20.00 € Paid event"
+
+
 @pytest.mark.parametrize("who", ["member", "guest"])
 def test_the_buttons_that_start_the_payment_say_so(client, events_area_page, payment_settings, who):
     guest = {"user": None, "email": "guest@example.org"} if who == "guest" else {}
@@ -337,7 +345,7 @@ def test_the_text_changes_while_the_form_is_open(reader, event):
 # ---------------------------------------------------------------------------
 
 
-MISSING = "Registrations are closed: the conditions of sale are missing"
+MISSING = "Registrations for events with a price are closed: the conditions of sale are missing"
 
 
 @pytest.fixture()

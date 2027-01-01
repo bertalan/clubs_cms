@@ -81,13 +81,13 @@ def decision_url(registration):
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("status, shown", [("expired", "Expired"), ("pending", None)])
+@pytest.mark.parametrize("status", ["expired", "pending"])
 @pytest.mark.parametrize("provider", ["bank_transfer", "stripe"])
 @pytest.mark.parametrize("who", ["member", "guest"])
 def test_a_deadline_that_is_over_says_so(
-    client, event, events_area_page, payment_settings, who, provider, status, shown
+    client, event, events_area_page, payment_settings, who, provider, status
 ):
-    """The page showed a day in the past and not a word about it."""
+    """The transfer can be on its way, and nobody has to pay a second time."""
     guest = {"user": None, "email": "guest@example.org"} if who == "guest" else {}
     registration = unpaid(event, payment_provider=provider, payment_status=status, **guest)
     if who == "guest":
@@ -99,11 +99,9 @@ def test_a_deadline_that_is_over_says_so(
     page = BeautifulSoup(client.get(address).content, "html.parser").main
 
     deadline = page.find("dt", string="Deadline").find_next_sibling("dd")
-    badge = deadline.select_one(".badge")
-    assert (badge and badge.get_text(strip=True)) == shown
-    # The site takes the money until staff cancel the registration.
-    said = page.get_text().count("You can still pay until the club cancels the registration.")
-    assert said == (1 if shown else 0)
+    assert deadline.select_one(".badge").get_text(strip=True) == "Expired"
+    assert page.get_text().count("If your bank transfer has already left") == 1
+    assert not page.select("button[name=provider]")
 
 
 def test_who_cannot_pay_on_the_site_reads_what_to_do(
@@ -118,7 +116,6 @@ def test_who_cannot_pay_on_the_site_reads_what_to_do(
 
     page = client.get(events_area_url("payment_choice", args=[registration.pk])).text
 
-    assert "You can still pay" not in page
     assert "Write to the club: it decides about your registration." in page
 
 
@@ -134,7 +131,7 @@ def test_while_a_payment_is_in_doubt_nobody_reads_to_pay(
     page = client.get(events_area_url("payment_choice", args=[registration.pk])).text
 
     assert "Expired" in page
-    assert "You can still pay" not in page
+    assert "The time to pay is over" not in page
 
 
 # ---------------------------------------------------------------------------
@@ -471,9 +468,7 @@ def test_the_person_cannot_move_the_deadline_that_passed(
 
     response = client.post(payment, {"provider": "bank_transfer"})
 
-    assert response.url == events_area_url(
-        "bank_transfer_instructions", args=[registration.pk]
-    )
+    assert "If your bank transfer has already left" in response.text
     stored = EventRegistration.objects.get(pk=registration.pk)
     assert stored.payment_expires_at == registration.payment_expires_at
     assert not NotificationQueue.objects.exists()

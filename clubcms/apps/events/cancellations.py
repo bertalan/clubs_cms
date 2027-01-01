@@ -67,10 +67,9 @@ def mark_cancelled(pk, *, only_overdue=False, by_the_site=False):
         ):
             return None
         if by_the_site and (
-            not registration.is_to_close
-            # Money can still arrive there, or staff have to decide about it.
+            not (registration.is_time_over and registration.closes_by_itself)
+            # Money can still arrive there.
             or registration.stripe_page
-            or registration.payment_question
         ):
             return None
         before = copy(registration)
@@ -91,16 +90,7 @@ def after_change(before, after, *, tell=True):
     # Nobody can take a place at an event that is over, and there is nothing to tell.
     if before.event.original.start_date <= timezone.now():
         return
-    if before.holds_seats and (
-        not after.holds_seats
-        or after.seats < before.seats
-        or after.event.translation_key != before.event.translation_key
-    ):
-        promote_from_waitlist(before.event)
-    if before.status == "waitlist" and after.holds_seats:
-        announce_promotion(after)
-    if before.status == "cancelled" and after.holds_seats:
-        _open_again(before, after)
+    # First who has lost the place: nothing tries that message again.
     if cancelled and tell:
         try:
             _tell_the_person(after)
@@ -108,6 +98,20 @@ def after_change(before, after, *, tell=True):
             logger.exception(
                 "Failed to announce the cancellation of registration %s", after.pk
             )
+    if before.holds_seats and (
+        not after.holds_seats
+        or after.seats < before.seats
+        or after.event.translation_key != before.event.translation_key
+    ):
+        try:
+            promote_from_waitlist(before.event)
+        except Exception:
+            # The hourly job does it.
+            logger.exception("Failed to call who waits for event %s", before.event.pk)
+    if before.status == "waitlist" and after.holds_seats:
+        announce_promotion(after)
+    if before.status == "cancelled" and after.holds_seats:
+        _open_again(before, after)
 
 
 def _open_again(before, after):

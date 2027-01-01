@@ -1094,8 +1094,20 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         self._sync_lat_lng()
 
     def save(self, *args, **kwargs):
+        from apps.events.closing import event_has_moved
+        from apps.events.utils import original_version
+
         self._sync_lat_lng()
+        # A draft is saved without its dates.
+        fields = kwargs.get("update_fields")
+        stored = EventDetailPage.objects.filter(pk=self.pk)
+        before = fields is None or "start_date" in fields
+        before = before and stored.values_list("start_date", flat=True).first()
         super().save(*args, **kwargs)
+        if before and before != self.start_date:
+            versions = EventDetailPage.objects.filter(translation_key=self.translation_key)
+            if original_version(versions).pk == self.pk:
+                event_has_moved(self, before)
 
     def _sync_lat_lng(self):
         """Parse location_coordinates and set latitude/longitude."""
@@ -1981,7 +1993,9 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         registration = get_object_or_404(
             EventRegistration, pk=pk, user=request.user,
         )
-        if registration.payment_provider != "bank_transfer" or not registration.holds_seats:
+        late = registration.chose_transfer and registration.is_too_late_to_pay
+        chosen = registration.payment_provider == "bank_transfer" or late
+        if not chosen or not registration.holds_seats:
             return redirect(self.url + self.reverse_subpage("my_registrations"))
 
         payment_settings = payment_settings_of(registration.event)
@@ -1991,6 +2005,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             template="events/payment_bank_transfer.html",
             context_overrides={
                 "registration": registration,
+                "contact_page": ContactPage.for_visitor(request, self.locale),
                 "event": registration.event.localized,
                 "payment_settings": payment_settings,
                 "page": self,

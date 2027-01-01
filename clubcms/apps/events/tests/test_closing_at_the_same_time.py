@@ -24,8 +24,9 @@ pytestmark = [pytest.mark.django_db, pytest.mark.by_hand]
 
 
 @pytest.fixture()
-def people(in_threads):
+def people(in_threads, monkeypatch):
     """An unpaid registration and two who wait for the only place."""
+    monkeypatch.setattr(PaymentSettings, "available_providers", ["stripe"])
 
     def create():
         event = EventPageFactory(title="Winter ride", max_attendees=1, base_fee=50)
@@ -74,7 +75,6 @@ def slowly(function, seconds=0.5):
 
 
 def test_two_runs_close_it_once(people, in_threads, monkeypatch):
-    monkeypatch.setattr(PaymentSettings, "available_providers", ["stripe"])
     monkeypatch.setattr(cancellations, "copy", slowly(copy))
 
     closed = in_threads(*[lambda: close_if_nobody_paid(stored(people[0]))] * 2)

@@ -58,7 +58,8 @@ place each, in the statuses Registered and Confirmed. The code is
 - A registration larger than the whole event is refused.
 - When a registration is cancelled, its places go to the waiting list in order of
   registration. A group that does not fit yet keeps its turn, and the places go to those
-  after it.
+  after it. Every hour a job looks for free places that nobody has got, for example because the
+  site stopped in between or staff have raised the limit.
 - An event can be over its limit, for example with registrations made before the guests
   counted. Everyone keeps the place, and nobody is added until enough places are free.
 - Staff can go over the limit in the admin: the form warns them and saves. Only the public
@@ -149,7 +150,8 @@ The final price starts from the base fee of the event:
    one given by the member's products.
 3. The two percentages are added and never go above 100.
 
-The passenger has a separate fee, set on the event. The code is `calculate_price()` in
+The passenger has a separate fee, set on the event. If only the passenger pays, the page of the
+event shows that price. The code is `calculate_price()` in
 [`utils.py`](../../clubcms/apps/events/utils.py): use it everywhere a price appears.
 
 ## Conditions of sale
@@ -219,36 +221,53 @@ online payment that had already started.
   first time only. Who loses the place and gets it again gets a new one too, and so does who had
   to wait for an answer about a payment. Without any way to pay on the site there is no deadline,
   because people pay in person.
-- The form says by when to pay, and that a registration that is not paid by then closes by
-  itself.
+- The days start again when staff set a payment back to pending, and also when the event moves to a
+  later day. If it moves to an earlier one, they do for who had time until after the new date. The
+  hourly job gives the new days and tells the person. Who chose a bank transfer keeps the deadline,
+  or gets the new start of the event if that comes first.
+- If staff write another deadline, the hourly job tells the person, as long as there is a day left.
+- The form says by when to pay, and that a registration that is not paid by then cancels
+  itself, if the site would do it.
 - The button of the form says what there is to pay: "Register and pay 20.00 €", with the total for
   the people chosen in the form. For a group larger than the places left it says "Join the waiting
   list: 20.00 € if you get a place". Without JavaScript it says "Register and pay", without the
   amount, because the form can change it. With nothing to pay it says "Register". Right before it
   the page shows the event, its date and the total. Next to the price, here and on the page of the
   event, it says "Paid event".
-- When the deadline passes, the site takes no new payment for the registration. The hourly job
-  closes it: the place goes to the waiting list, as when staff cancel, and the person gets a
-  message with the reason and the way to register again. The code is in
-  [`transfers.py`](../../clubcms/apps/events/transfers.py).
-- The site never closes these, and staff decide about them:
-  - who chose a bank transfer, also if the person then tried another way: it may be on its way.
-    Staff get one notice, the people keep their places, and their pages say that the deadline is
-    over and that they can still pay;
-  - a payment in doubt, or less than the price;
-  - a registration whose deadline is the start of the event, or whose event has started;
-  - a payment about which the provider has given no answer for a day;
-  - a registration that perhaps nobody could pay, because at the deadline the event is offline or
-    the site has no way to pay.
+- When the deadline passes, the site takes no new payment for the registration, also from who
+  chose a bank transfer. The hourly job cancels it, if the site is certain: the place goes to the
+  waiting list, as when staff cancel, and the person gets a message with the reason and the way to
+  register again. The code is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
+- Certain means that the person was told the deadline, could pay until then and has paid nothing,
+  and that nobody of the staff has settled the matter by hand. `why_staff_decide()` in
+  [`closing.py`](../../clubcms/apps/events/closing.py) is the only place with this rule: the job,
+  the pages, the messages and the admin ask it. In every other case the people keep their places,
+  staff get one notice with the reason, and the page tells the person to write to the club:
+  - the person chose a bank transfer, also if another way came after: it may be on its way;
+  - the place is for free, or the event has no price any more;
+  - the book of the money has something for it, or had before staff changed the payment;
+  - staff have set the registration to confirmed;
+  - the deadline is the start of the event, or the event has started;
+  - a payment is in doubt, or less than the price, or the provider has given no answer for a day;
+  - the event is offline, or the site had no way to pay until the deadline;
+  - a page of Stripe or PayPal did not open for this person, or opens for nobody now, or belongs
+    to an account that the club does not use any more;
+  - the message with the deadline has not left: the member does not want the emails about events,
+    the guest has no address, the mail server was down, or it is a demo site.
+- Who has paid a part cannot pay the rest on the site, which would ask for the whole price: the
+  page and the message say how much the club has and to write to it.
+- A payment made with the test keys is no money. If staff set it back to pending, the person can
+  pay the price on the site. But staff decide when the time is over, because the person got a
+  confirmation of that payment.
 - Who had opened the page of Stripe or PayPal has half an hour more to finish there, and the site
-  closes the registration an hour after the deadline. First it asks the provider. If the money is
+  cancels the registration an hour after the deadline. First it asks the provider. If the money is
   there, the registration is paid. Otherwise the site closes the page of Stripe, and if Stripe
   refuses, because somebody is paying, or nobody answers, it tries again an hour later. An order
   of PayPal needs no closing: only the site can take its money.
 - Money that arrives all the same goes to the payments to check, which say that the site had
-  closed the registration. To give the place back, staff change the status: the site asks for no
+  cancelled the registration. To give the place back, staff change the status: the site asks for no
   second payment. Who gets the place back without having paid has all the days again.
-- In the list of the registrations the closed ones say "Closed by the site: not paid in time",
+- In the list of the registrations these say "Cancelled by the site: not paid in time",
   and there is a filter for them. The page of the payments to check and, for a week, the home page
   of the admin say how many they are (`closed_by_site_at`).
 - A payment made with the test keys of Stripe or PayPal goes through the same steps as a real one.

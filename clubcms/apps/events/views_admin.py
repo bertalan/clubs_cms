@@ -13,6 +13,7 @@ from wagtail.admin.auth import permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
 from apps.events import ledger
+from apps.events.closing import note_for_staff
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.payment import answer_doubt, ask_paypal_again, decide
 from apps.events.staff import PERMISSION
@@ -39,6 +40,7 @@ class TransferDecisionView(WagtailAdminTemplateMixin, View):
             self.get_context_data(
                 registration=registration,
                 person=person_of(registration, request.user),
+                why=note_for_staff(registration) if registration.is_overdue else "",
                 index_url=self.index_url,
                 part=ledger.real_money_of(registration),
                 rest=ledger.rest_of(registration) if registration.chose_transfer else None,

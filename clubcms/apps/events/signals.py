@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 @receiver(post_save, sender=EventRegistration)
 def on_registration_created(sender, instance, created, **kwargs):
     """Tell the person about a new registration: confirmed, to pay or on the waiting list."""
+    from apps.events.closing import remember_told
     from apps.events.payment import deadline_note
     from apps.notifications.services import (
         create_notification,
@@ -60,7 +61,7 @@ def on_registration_created(sender, instance, created, **kwargs):
                 _("Your place is booked. The club confirms it when the payment arrives."),
             )
 
-    create_notification(
+    notices = create_notification(
         notification_type="event_registered",
         title=lambda: _title(instance),
         body=lambda: "{} {}".format(
@@ -76,6 +77,8 @@ def on_registration_created(sender, instance, created, **kwargs):
         content_object=instance,
         scheduled_for=None,
     )
+    if instance.awaits_payment:
+        remember_told(instance, notices)
 
 
 @receiver(pre_delete, sender=EventRegistration)
@@ -141,8 +144,11 @@ def send_guest_email(registration, paid_amount=None, news=None):
 
     With ``paid_amount`` the news is the payment that has just arrived. ``news``, a title
     and a sentence, tells about one that did not arrive or that the club gave back.
+
+    Returns whether the email has left.
     """
     from apps.core.languages import address_in
+    from apps.events.closing import remember_told
     from apps.events.guests import guest_url
     from apps.events.payment import (
         NOT_A_TAX_DOCUMENT,
@@ -152,9 +158,12 @@ def send_guest_email(registration, paid_amount=None, news=None):
     )
 
     if not registration.email:
-        return
+        return False
 
     try:
+        # The text about a bank transfer has its own.
+        has_note = not (registration.awaits_transfer or paid_amount)
+        note = deadline_note(registration) if has_note else ""
         html = render_to_string(
             "events/emails/registration_confirmation.html",
             {
@@ -167,8 +176,7 @@ def send_guest_email(registration, paid_amount=None, news=None):
                 "not_a_tax_document": NOT_A_TAX_DOCUMENT,
                 "news": news,
                 "closed_note": closed_note(registration),
-                # The text about a bank transfer has its own.
-                "deadline_note": "" if registration.awaits_transfer else deadline_note(registration),
+                "deadline_note": note,
             },
         )
         text_body = unescape(strip_tags(html))
@@ -191,3 +199,7 @@ def send_guest_email(registration, paid_amount=None, news=None):
             "Failed to send guest confirmation email for registration %s",
             registration.pk,
         )
+        return False
+    if note:
+        remember_told(registration)
+    return True

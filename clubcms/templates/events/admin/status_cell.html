@@ -1,4 +1,4 @@
 {% load i18n wagtailadmin_tags %}
 <td{% if column.classname %} class="{{ column.classname }}"{% endif %}>
-    {{ value }}{% if instance.closed_by_site_at %}<br>{% icon name="time" classname="default" %} {% trans "Closed by the site: not paid in time" %}{% endif %}
+    {{ value }}{% if instance.closed_by_site_at %}<br>{% icon name="time" classname="default" %} {% trans "Cancelled by the site: not paid in time" %}{% endif %}
 </td>

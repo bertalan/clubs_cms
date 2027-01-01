@@ -24,7 +24,6 @@ from wagtail.models import Page, Site
 from apps.events.guests import guest_url, offer_transfer
 from apps.events.models import EventRegistration, LatePayment, MoneyMovement
 from apps.events.payment import ask_paypal_again, close_stripe_checkout, payment_details
-from apps.events.transfers import give_missing_deadlines
 from apps.events.utils import events_area_url
 from apps.factories import EventPageFactory, EventRegistrationFactory
 from apps.website.models import PaymentSettings, SiteSettings
@@ -501,19 +500,19 @@ def test_a_doubt_from_before_has_the_site_of_its_registration(main, second, payp
 # ---------------------------------------------------------------------------
 
 
-def test_each_site_gives_its_own_deadline(main, second):
+def test_each_site_gives_its_own_deadline(main, second, hourly_job):
     of_main, of_second = (
         to_pay(payment_settings, payment_expires_at=None) for payment_settings in (main, second)
     )
 
-    give_missing_deadlines()
+    hourly_job()
 
     now = timezone.now()
     assert stored(of_main).payment_expires_at - now > 4 * DAY
     assert DAY < stored(of_second).payment_expires_at - now < 3 * DAY
 
 
-def test_a_site_without_ways_to_pay_gives_no_deadline(main, second):
+def test_a_site_without_ways_to_pay_gives_no_deadline(main, second, hourly_job):
     PaymentSettings.objects.filter(pk=main.pk).update(
         stripe_test_enabled=False, paypal_test_enabled=False, bank_transfer_enabled=False
     )
@@ -521,7 +520,7 @@ def test_a_site_without_ways_to_pay_gives_no_deadline(main, second):
         to_pay(payment_settings, payment_expires_at=None) for payment_settings in (main, second)
     )
 
-    give_missing_deadlines()
+    hourly_job()
 
     assert stored(of_main).payment_expires_at is None
     assert stored(of_second).payment_expires_at

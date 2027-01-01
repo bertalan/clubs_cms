@@ -29,9 +29,9 @@
     {% icon name="help" %}
     <p>
         {% blocktrans trimmed count closed=closed %}
-        In the last 7 days the site has closed {{ closed }} registration that nobody had paid in time.
+        In the last 7 days the site has cancelled {{ closed }} registration that nobody had paid in time.
         {% plural %}
-        In the last 7 days the site has closed {{ closed }} registrations that nobody had paid in time.
+        In the last 7 days the site has cancelled {{ closed }} registrations that nobody had paid in time.
         {% endblocktrans %}
         <a href="{% url 'eventregistrations:index' %}?closed_by_site=true">{% trans "See the registrations" %}</a>
     </p>

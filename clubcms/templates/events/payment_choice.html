@@ -29,7 +29,13 @@
         {% include "events/includes/still_to_pay.html" %}
         {% if registration.payment_question %}
         {% include "events/includes/payment_in_doubt.html" %}
-        {% elif not registration.is_too_late_to_pay %}
+        {% elif registration.is_too_late_to_pay %}
+        {% if registration.chose_transfer %}
+        <p class="page-payment__text"><a href="{% routablepageurl page 'bank_transfer_instructions' registration.pk %}">{% trans "See the details of the bank transfer" %}</a></p>
+        {% endif %}
+        {% elif registration.real_amount %}
+        {% include "events/includes/ask_the_club.html" %}
+        {% else %}
         {% include "events/includes/choose_payment.html" %}
         {% endif %}
 

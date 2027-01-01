@@ -69,9 +69,13 @@ def expire(stripe_session):
 
 
 def unpaid(event, late=2 * HOUR, **fields):
+    """The person was told the deadline, unless ``told_expires_at`` says otherwise."""
     values = {"payment_amount": 50, "payment_expires_at": timezone.now() - late, **fields}
+    told = values.pop("told_expires_at", values["payment_expires_at"])
     registration = EventRegistrationFactory(event=event, **values)
     NotificationQueue.objects.all().delete()
+    registration.told_expires_at, registration.told_with = told, None
+    registration.save(update_fields=["told_expires_at", "told_with"])
     return registration
 
 
@@ -120,7 +124,7 @@ def test_the_place_becomes_free_and_everybody_hears_it(
     [mail] = mail_to(registration.user)
     assert mail.title == "Payment expired: Winter ride"
     day = date_format(timezone.localtime(registration.payment_expires_at), "DATETIME_FORMAT")
-    assert f"was not paid by {day}, so the site has closed it" in mail.body
+    assert f"was not paid by {day}, so the site has cancelled it" in mail.body
     assert "register again" in mail.body
     assert mail.url == event.url
     assert mail_to(waiting.user).get().title == "Spot available: Winter ride"
@@ -137,10 +141,10 @@ def test_a_guest_hears_it_too(event, hourly_job, mailoutbox, client):
 
     [mail] = mailoutbox
     assert mail.subject == "Payment expired: Winter ride"
-    assert "so the site has closed it" in mail.body
+    assert "so the site has cancelled it" in mail.body
     assert event.full_url in mail.body
     page = soup(client.get(guest_url(registration)))
-    assert "so the site has closed it" in page.text
+    assert "so the site has cancelled it" in page.text
     assert not page.select("button[name=provider]")
 
 
@@ -175,6 +179,7 @@ def test_who_was_closed_can_register_again(event, hourly_job, client):
     ],
 )  # fmt: skip
 def test_the_others_stay(event, hourly_job, fields):
+    EventRegistrationFactory(event=event, payment_status="paid")
     registration = unpaid(event, **fields)
 
     hourly_job()
@@ -237,7 +242,10 @@ def test_who_has_just_opened_the_payment_can_finish(event, hourly_job, paypal, e
     hourly_job()
     assert state(registration) == ("registered", "pending")
 
-    EventRegistration.objects.update(payment_expires_at=timezone.now() - HOUR)
+    an_hour_ago = timezone.now() - HOUR
+    EventRegistration.objects.update(
+        payment_expires_at=an_hour_ago, told_expires_at=an_hour_ago
+    )
     hourly_job()
     assert is_closed(registration)
 
@@ -437,7 +445,7 @@ def test_the_site_takes_no_new_payment(client, event, stripe_session, paypal, wh
 
     page = soup(client.get(address))
     assert "The time to pay is over" in page.text
-    assert "closes by itself" in page.text
+    assert "cancels itself" in page.text
     assert page.find("dt", string="Deadline").find_next_sibling("dd").select_one(".badge")
     assert not page.select("button[name=provider]")
     assert "No way to pay is available" not in page.text
@@ -512,7 +520,7 @@ def test_staff_find_the_payment_and_give_the_place_back(client, event, hourly_jo
     client.force_login(treasurer)
     page = soup(client.get(reverse("events_late_payments")))
     row = page.select_one("table.listing tbody tr")
-    assert "The site had closed the registration, because nobody had paid in time." in row.text
+    assert "The site had cancelled the registration, because nobody had paid in time." in row.text
     assert "change the status of the registration" in row.text
 
     post_form(client, registration, status="registered")
@@ -614,7 +622,7 @@ def test_an_older_registration_gets_a_deadline_and_hears_it(hourly_job, starts_i
     assert left > min(starts_in, DAY) - HOUR / 60
     told = mail_to(registration.user)
     if registration.closes_by_itself:
-        assert "then closes by itself" in told.get().body
+        assert "then cancels itself" in told.get().body
         assert told.get().title == "Still to pay: Winter ride"
     else:
         assert not told.exists()
@@ -629,15 +637,16 @@ def test_an_older_guest_hears_it_too(event, hourly_job, mailoutbox):
 
     [mail] = mailoutbox
     assert mail.subject == "Still to pay: Winter ride"
-    assert "then closes by itself" in mail.body
+    assert "then cancels itself" in mail.body
 
 
 def test_two_runs_give_one_deadline(event, hourly_job):
     registration = unpaid(event, payment_expires_at=None)
 
     expire_pending_bank_transfers()
+    hourly_job()  # the worker finds both in the queue
     first = stored(registration).payment_expires_at
-    expire_pending_bank_transfers()
+    hourly_job()
 
     assert stored(registration).payment_expires_at == first
     assert mail_to(registration.user).count() == 1
@@ -664,7 +673,7 @@ def test_a_deadline_from_before_the_update_starts_again(event, hourly_job):
     for registration in near:
         assert state(registration) == ("registered", "pending")
         assert stored(registration).payment_expires_at > timezone.now() + 4 * DAY
-        assert "then closes by itself" in mail_to(registration.user).get().body
+        assert "then cancels itself" in mail_to(registration.user).get().body
     assert [stored(registration).payment_expires_at for registration in others] == before
 
 
@@ -685,7 +694,7 @@ def test_the_form_says_by_when_to_pay(client, who, starts_in, time_left, closes)
     text = page.find(id="pay-by").text
     days = {date_format(timezone.localtime(now + time_left)) for now in (before, timezone.now())}
     assert any(f"Pay by {day}" in text for day in days)
-    assert ("closes by itself" in text) == closes
+    assert ("cancels itself" in text) == closes
     assert page.find(id="pay-by-later").has_attr("hidden")
 
 
@@ -698,7 +707,7 @@ def test_who_goes_on_the_waiting_list_reads_about_the_place_first(client):
 
     assert page.find(id="pay-by").has_attr("hidden")
     assert not page.find(id="pay-by-later").has_attr("hidden")
-    assert "closes by itself" in page.find(id="pay-by-later").text
+    assert "cancels itself" in page.find(id="pay-by-later").text
 
 
 def test_the_form_promises_nothing_without_a_way_to_pay(client, shop):
@@ -719,7 +728,7 @@ def test_a_guest_with_only_the_transfer_is_never_closed(client, shop, hourly_job
     text = soup(client.get(event.url + "register/")).find(id="pay-by").text
 
     assert "after that day the club can cancel the registration" in text
-    assert "closes by itself" not in text
+    assert "cancels itself" not in text
 
 
 # ---------------------------------------------------------------------------
@@ -727,7 +736,7 @@ def test_a_guest_with_only_the_transfer_is_never_closed(client, shop, hourly_job
 # ---------------------------------------------------------------------------
 
 
-MARK = "Closed by the site: not paid in time"
+MARK = "Cancelled by the site: not paid in time"
 
 
 def test_staff_see_which_ones_the_site_has_closed(client, event, hourly_job, treasurer):
@@ -776,5 +785,5 @@ def test_the_registration_says_when_it_was_closed(client, event, hourly_job, tre
     page = soup(client.get(reverse("eventregistrations:edit", args=[registration.pk])))
 
     moment = timezone.localtime(stored(registration).closed_by_site_at)
-    assert "Closed by the site on" in page.text
+    assert "Cancelled by the site on" in page.text
     assert date_format(moment, "DATETIME_FORMAT") in page.text
