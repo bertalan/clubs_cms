@@ -519,7 +519,8 @@ def promote_from_waitlist(event_page):
 
         registrations = EventRegistration.objects.of_event(event_page)
         free = limit - registrations.holding_seats().seats()
-        waiting = registrations.filter(status="waitlist").order_by("registered_at", "pk")
+        # By number and not by time: the clock of a computer can go back when it is set right.
+        waiting = registrations.filter(status="waitlist").order_by("pk")
         for registration in waiting.select_for_update():
             if registration.seats <= free:
                 registration.status = "registered"
