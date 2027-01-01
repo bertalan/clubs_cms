@@ -50,7 +50,8 @@ These choices concern the members of the same club. Visitors and partner clubs n
 any of it.
 
 Users say that they offer help, with city, radius and notes, in the "Aid" page of the
-members area. While roadside assistance is off, that page answers only who saved something
+members area. Who offers help has to write the city: the list and the map leave out a helper
+without one, and the page tells it to who was saved without. While roadside assistance is off, that page answers only who saved something
 there: it shows what is saved and has a button that deletes it, together with the choices
 about the contacts.
 
