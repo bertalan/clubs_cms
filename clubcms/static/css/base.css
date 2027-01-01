@@ -1586,10 +1586,6 @@ input[type="file"] {
 .site-nav__lang-menu .site-nav__lang-link.active {
   font-weight: 700;
 }
-.site-nav__lang-menu .site-nav__lang-link--unavailable {
-  opacity: 0.45;
-  pointer-events: none;
-}
 
 /* --------------------------------------------------------------------------
    Navbar Compact Search
@@ -3334,13 +3330,6 @@ input[type="file"] {
   outline-offset: 2px;
 }
 
-.page-contact__form-errors a {
-  display: inline-block;
-  min-height: 24px;
-  color: inherit;
-  text-decoration: underline;
-}
-
 /* Fieldset reset for form contexts */
 .page-contact__fieldset,
 .page-newsletter__fieldset {
@@ -4836,8 +4825,7 @@ main form :is(input, select, textarea) {
 .dark-mode .form-errors li,
 .dark-mode .form-required,
 .dark-mode .form-group .required,
-.dark-mode .page-contact__error,
-.dark-mode .page-contact__form-errors {
+.dark-mode .page-contact__error {
   color: #FCA5A5;
 }
 
@@ -5007,7 +4995,8 @@ main form :is(input, select, textarea) {
   text-decoration: underline;
 }
 /* The rules for a new password */
-.auth-card .form-help-text ul {
+.form-help-text ul,
+#field-help-modal-text ul {
   padding-left: 1.125rem;
   list-style: disc;
 }

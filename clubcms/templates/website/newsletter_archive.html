@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailroutablepage_tags %}
 
 {% block title %}{% trans "Newsletter Archive" %}{% endblock %}
 
@@ -41,7 +41,7 @@
                     <div class="newsletter-archive__item-inner">
                         <div>
                             <h2 class="newsletter-archive__item-title">
-                                <a href="{% routablepageurl page "detail" nl.pk %}">{{ nl.subject }}</a>
+                                <a href="{% routablepageurl page "detail" nl.pk %}">{{ nl.subject|in_current_language }}</a>
                             </h2>
                             <p class="newsletter-archive__item-meta">
                                 {{ nl.sent_at|date:"DATE_FORMAT" }}

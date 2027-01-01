@@ -145,5 +145,7 @@ def test_no_fragment_of_the_admin_has_a_form():
     # which is outside the form of the page.
     del fragments["core/held_image_form.html"]
     assert [name for name, html in fragments.items() if "<form" in html] == []
+    # Two columns on a phone cut the second one.
+    assert [name for name, html in fragments.items() if "columns: 1fr 1fr" in html] == []
     # A panel does not know the request: the tag prints nothing there.
     assert [name for name, html in fragments.items() if "csrf_token" in html] == []

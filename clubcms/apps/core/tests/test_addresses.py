@@ -218,7 +218,10 @@ def test_it_takes_only_a_form_of_the_site(member, nominatim):
     strict = Client(enforce_csrf_checks=True)
     strict.force_login(member)
 
-    assert ask(strict, q=SEARCH).status_code == 403
+    refused = ask(strict, q=SEARCH)
+    assert refused.status_code == 403
+    # The script tells an expired form from the other answers by this
+    assert refused["Content-Type"].startswith("text/html")
     assert strict.get(reverse("address_search"), {"q": SEARCH}).status_code == 405
     assert nominatim.requests == []
 

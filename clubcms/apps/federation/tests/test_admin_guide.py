@@ -10,6 +10,7 @@ import urllib.error
 from unittest.mock import patch
 
 import pytest
+from django.contrib.auth.models import Permission
 from django.test import Client
 from django.urls import NoReverseMatch, reverse
 from django.utils.html import escape
@@ -166,6 +167,18 @@ def test_regenerate_requires_post_and_permission(admin_client, club, django_user
     assert c.post(url).status_code in (302, 403)
     club.refresh_from_db()
     assert club.inbound_key == old_key
+
+
+@pytest.mark.parametrize("name", ["federation_regenerate_inbound", "federation_test_connection"])
+def test_who_may_not_reads_why(client, club, staff_user, name):
+    """Not an empty page: the panel says it and goes back to its home page."""
+    staff_user.user_permissions.add(Permission.objects.get(codename="access_admin"))
+    client.force_login(staff_user)
+
+    response = client.post(reverse(name, args=[club.pk]), follow=True)
+
+    assert response.redirect_chain[0][0] == reverse("wagtailadmin_home")
+    assert "do not have permission" in response.content.decode()
 
 
 # ---------------------------------------------------------------------------

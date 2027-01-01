@@ -202,7 +202,7 @@ def test_the_box_says_what_happens(client, availability_url):
     [box] = re.findall(r'<input[^>]*name="aid_from_everybody"[^>]*>', html)
     assert "checked" not in box
     help_id = re.search(r'aria-describedby="([^"]+)"', box)[1]
-    text = re.search(rf'<p[^>]*id="{help_id}"[^>]*>(.*?)</p>', html, re.S)[1]
+    text = re.search(rf'<div[^>]*id="{help_id}"[^>]*>(.*?)</div>', html, re.S)[1]
     assert "without seeing your contacts" in text
     assert "only members can ask you for help" in text
 

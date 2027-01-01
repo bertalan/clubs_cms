@@ -55,6 +55,16 @@ def page_not_found(request, exception):
     )
 
 
+def not_valid(request, reason):
+    """
+    For a view that cannot use what it received.
+
+    Not the handler of Django for a 400, which also answers to a host that the site does
+    not know: there a page of the site cannot be drawn.
+    """
+    return _answer(request, 400, _("The form was not sent"), reason)
+
+
 def too_many_requests(request):
     """For allauth, which looks for ``handler429`` next to the ones of Django."""
     return _answer(
@@ -68,7 +78,7 @@ def too_many_requests(request):
 def _answer(request, status, title, *texts):
     if _reads_json(request):
         return JsonResponse({"error": " ".join(texts)}, status=status)
-    context = {"error_title": title, "error_texts": texts}
+    context = {"error_title": title, "error_texts": texts, "error_status": status}
     return render(request, "error.html", context, status=status)
 
 

@@ -24,8 +24,9 @@ from django.utils.translation import gettext_lazy as _
 from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.admin.panels import FieldPanel
-from wagtail.models import Page
+from wagtail.models import Locale, Page
 
+from apps.core.demo.photos import in_current_language
 from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks.email import NEWSLETTER_BLOCKS
 from apps.website.functions import NEWSLETTER, FunctionPageMixin
@@ -599,6 +600,18 @@ class NewsletterPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, 
                 raise Http404
 
         base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
+        # What a club sent stays in its language. The letters of the demo follow the page,
+        # and so do their buttons, which open the article in the same language.
+        article = None
+        if in_current_language(newsletter.subject) != newsletter.subject:
+            versions = Page.objects.live().filter(translation_key=newsletter.news_key)
+            article = versions.filter(locale=Locale.get_active()).first()
+        for block in newsletter.body:
+            if block.block_type == "text":
+                block.value.source = in_current_language(block.value.source)
+            elif block.block_type == "button" and article:
+                block.value["text"] = _("Read the full article")
+                block.value["url"] = f"{base_url}{article.url}"
         body_html = render_newsletter_body_html(newsletter, base_url=base_url)
 
         ctx = {

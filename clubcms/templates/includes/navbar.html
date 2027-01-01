@@ -197,24 +197,22 @@
 
             {# Language switcher #}
             {% get_current_language as LANGUAGE_CODE %}
-            {% get_active_locales as languages %}
-            {% get_page_translations as page_trans %}
+            {% language_menu as languages %}
             <nav class="site-nav__lang" aria-label="{% trans 'Language' %}">
                 <button class="site-nav__lang-toggle" type="button" aria-expanded="false" aria-haspopup="true">
                     {{ LANGUAGE_CODE|upper }}
                     <span aria-hidden="true">&#9662;</span>
                 </button>
                 <ul class="site-nav__lang-menu" role="menu">
-                    {% for lang_code, lang_name in languages %}
+                    {% for lang_code, lang_name, lang_url in languages %}
                     <li role="none">
-                        <a href="{% translate_url request.get_full_path lang_code %}"
+                        <a href="{{ lang_url }}"
                            data-lang="{{ lang_code }}"
                            lang="{{ lang_code }}"
                            hreflang="{{ lang_code }}"
                            role="menuitem"
-                           class="site-nav__lang-link{% if lang_code == LANGUAGE_CODE %} active{% endif %}{% if page_trans and lang_code not in page_trans %} site-nav__lang-link--unavailable{% endif %}"
-                           {% if lang_code == LANGUAGE_CODE %}aria-current="true"{% endif %}
-                           {% if page_trans and lang_code not in page_trans %}aria-disabled="true"{% endif %}>
+                           class="site-nav__lang-link{% if lang_code == LANGUAGE_CODE %} active{% endif %}"
+                           {% if lang_code == LANGUAGE_CODE %}aria-current="true"{% endif %}>
                             {{ lang_name }}
                         </a>
                     </li>

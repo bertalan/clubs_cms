@@ -88,7 +88,7 @@ def admin_colorpicker_js():
     return format_html(
         '<script src="{}" data-msg-label="{}"></script>',
         static("js/admin_colorpicker.js"),
-        gettext("Color picker"),
+        gettext("Colour picker"),
     )
 
 

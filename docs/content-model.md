@@ -150,6 +150,10 @@ A load of the demo gives its gallery pages the collection "Demo gallery", with a
 demo photos. The languages share the albums, whose names are in the main language of the site. If one
 of the pages already has a root collection, the load gives the same one to the others.
 
+Other texts of the demo exist once too: names of the categories, press releases, partner clubs,
+newsletters, hours and description of the club. The pages show the version of the demo data in their
+own language, through the filter `in_current_language`. A text that somebody changes stays as written.
+
 ## What is translated
 
 The project uses the default rules of wagtail-localize.

@@ -12,7 +12,7 @@
         {# Header with logo #}
         <header class="page-partner__header">
             {% if page.category %}
-            <span class="page-partner__category">{{ page.category.name }}</span>
+            <span class="page-partner__category">{{ page.category.name|in_current_language }}</span>
             {% endif %}
 
             <h1 class="page-partner__title" itemprop="name">{{ page.title }}</h1>

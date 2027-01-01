@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags website_tags i18n %}
+{% load demo_tags wagtailcore_tags wagtailimages_tags website_tags i18n %}
 
 {% block body_class %}page-home{% endblock %}
 
@@ -134,7 +134,7 @@
                 <div class="home-partners__card-info">
                     <p class="home-partners__card-name">{{ partner.title }}</p>
                     {% if partner.category %}
-                    <p class="home-partners__card-category">{{ partner.category.name }}</p>
+                    <p class="home-partners__card-category">{{ partner.category.name|in_current_language }}</p>
                     {% endif %}
                 </div>
             </a>

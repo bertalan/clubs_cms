@@ -9,6 +9,6 @@
         <li>{{ item.day|date:"DATE_FORMAT" }}: {{ item.count }}</li>
         {% endfor %}
     </ul>
-    <p>{% trans "Who wants to stay must subscribe again on the newsletter page and confirm. The site does not write to them: tell your members in another way." %} <a href="{% url 'newslettersubscription:index' %}">{% trans "See the subscribers" %}</a></p>
+    <p>{% trans "Anyone who wants to stay must subscribe again on the newsletter page and confirm. The site does not write to them: tell your members in another way." %} <a href="{% url 'newslettersubscription:index' %}">{% trans "See the subscribers" %}</a></p>
 </div>
 {% endif %}

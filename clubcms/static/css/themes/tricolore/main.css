@@ -2360,15 +2360,6 @@ a:hover {
   color: var(--color-secondary-ink);
 }
 
-.page-contact__form-errors {
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
-  background: rgba(206, 43, 55, 0.06);
-  border-left: 4px solid var(--tricolore-rosso);
-  border-radius: 0 var(--tricolore-radius-sm) var(--tricolore-radius-sm) 0;
-  color: var(--tricolore-rosso-ink);
-}
-
 .page-contact__success {
   padding: 2rem;
   background: rgba(8, 129, 62, 0.06);

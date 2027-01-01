@@ -136,6 +136,30 @@ wrapped in `_()`. Italian is the only language with translated segments today, f
 `/it/eventi/calendario.ics`. If you change one of these translations, the links in emails
 already sent stop working.
 
+### The language menu
+
+The menu opens the same place in the other language: also a sub-route such as `register/`,
+with the filters and the page number of the address. Where the page is not published in that
+language, it opens the nearest parent that is, and in the end the home page. On an "Access
+denied" page it opens the page without the sub-route, which may be one that only takes forms.
+
+The `hreflang` links, the canonical address and `og:url` come from the same code,
+[`core/languages.py`](../clubcms/apps/core/languages.py), and name the same place, with two
+differences. They never carry what follows the `?`. For a sub-route that reads something from
+the address, such as the signature of a guest, they name only the page above it.
+
+## The site search
+
+The search answers in the language of its page. Each event, news article or page comes once,
+in that language, and the words are looked for only there. What does not exist in that
+language is not hidden: it comes after all the rest, in the main language of the site, with the
+name of the language on it. An alias and its page count as one. An alias that Wagtail Localize
+put in a language, with the text of another, has the name of that other language on it. Partner
+events carry no language, so they are in every search.
+
+A search near a position shows only what has one: events, partner events and places. The nearest
+comes first, whatever its language, and the name of the language stays on it.
+
 ## What the pages tell search engines
 
 [`templates/includes/seo_head.html`](../clubcms/templates/includes/seo_head.html) writes

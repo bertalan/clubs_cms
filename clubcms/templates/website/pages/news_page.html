@@ -20,7 +20,7 @@
         <header class="page-news-detail__header">
             {% if page.category %}
             <span class="page-news-detail__category">
-                <a href="{{ page.get_parent.url }}?category={{ page.category.slug }}">{{ page.category.name }}</a>
+                <a href="{{ page.get_parent.url }}?category={{ page.category.slug }}">{{ page.category.name|in_current_language }}</a>
             </span>
             {% endif %}
 

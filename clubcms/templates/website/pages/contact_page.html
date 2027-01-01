@@ -46,21 +46,7 @@
                     <form method="post" action="{% pageurl page %}" class="page-contact__form" novalidate>
                         {% csrf_token %}
 
-                        {# The focus brings here who uses a screen reader, without JavaScript. #}
-                        {% if form.errors %}
-                        <div class="page-contact__form-errors" role="alert" tabindex="-1" autofocus>
-                            {% for error in form.non_field_errors %}
-                            <p>{{ error }}</p>
-                            {% empty %}
-                            <p>{% trans "Please correct the errors below:" %}</p>
-                            <ul>
-                                {% for field in form.visible_fields %}{% if field.errors %}
-                                <li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors|join:" " }}</a></li>
-                                {% endif %}{% endfor %}
-                            </ul>
-                            {% endfor %}
-                        </div>
-                        {% endif %}
+                        {% include "includes/form_errors.html" %}
 
                         <div class="page-contact__field-row">
                             {% include "website/pages/includes/contact_field.html" with field=form.name %}
@@ -137,7 +123,7 @@
                         {% if settings.website.SiteSettings.site_name %}
                         <p><strong>{{ settings.website.SiteSettings.site_name }}</strong></p>
                         {% endif %}
-                        <p>{{ settings.website.SiteSettings.address|linebreaksbr }}</p>
+                        <p>{{ settings.website.SiteSettings.address|in_current_language|linebreaksbr }}</p>
                     </address>
                 </div>
                 {% endif %}
@@ -179,7 +165,7 @@
                         <span class="page-contact__info-card-icon" aria-hidden="true">🕐</span>
                         {% trans "Opening Hours" %}
                     </h3>
-                    <p>{{ settings.website.SiteSettings.hours }}</p>
+                    <p>{{ settings.website.SiteSettings.hours|in_current_language }}</p>
                 </div>
                 {% endif %}
 

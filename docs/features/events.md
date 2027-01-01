@@ -174,4 +174,4 @@ online payment that had already started.
   address sees these events without a login, so another button replaces it: from then on the
   earlier addresses do not work, also the ones made with an earlier `SECRET_KEY`.
 - The passenger's name is typed by hand. Staff can link a passenger to a member in the
-  admin.
+  admin. The phone must be a phone number, as in the other forms.
