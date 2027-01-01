@@ -96,9 +96,9 @@ def test_the_email_is_in_the_language_of_the_page(client, run_jobs, mailoutbox):
 
 
 def test_an_error_of_the_mail_server_leaves_no_address_in_the_log(
-    client, run_jobs, monkeypatch, caplog
+    ask, run_jobs, monkeypatch, caplog
 ):
-    client.post(reverse("account_reset_password"), {"email": ADDRESS})
+    ask(ADDRESS)
 
     def refuse(self):
         raise OSError(f"{ADDRESS} refused")
@@ -106,7 +106,8 @@ def test_an_error_of_the_mail_server_leaves_no_address_in_the_log(
     monkeypatch.setattr(EmailMessage, "send", refuse)
     run_jobs()
 
-    assert "OSError" in caplog.text
+    [note] = [record for record in caplog.records if record.levelname == "ERROR"]
+    assert note.getMessage().startswith("The email for a new password was not sent: OSError")
     assert ADDRESS not in caplog.text
 
 

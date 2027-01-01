@@ -8,6 +8,8 @@ the club to anybody.
 """
 
 from allauth.account.forms import ResetPasswordForm
+from django.core.mail import EmailMessage
+from django.template.loader import render_to_string
 from django.utils.translation import get_language, override
 from django_q.tasks import async_task
 from wagtail.admin.forms.auth import PasswordResetForm
@@ -44,9 +46,22 @@ def send_to_member(email, language):
             form.save(None)
 
 
+class _StaffEmail(PasswordResetForm):
+    """The form as the worker uses it."""
+
+    def send_mail(
+        self, subject_template_name, email_template_name, context, from_email, to_email, **options
+    ):
+        """Django would log an error with its traceback, and a mail server can repeat the address."""
+        with mail_errors_logged("The email for a new password"):
+            subject = "".join(render_to_string(subject_template_name, context).splitlines())
+            body = render_to_string(email_template_name, context)
+            EmailMessage(subject, body, from_email, [to_email]).send()
+
+
 def send_to_staff(email, language):
-    form = PasswordResetForm({"email": email})
-    with override(language), mail_errors_logged("The email for a new password"):
+    form = _StaffEmail({"email": email})
+    with override(language):
         if form.is_valid():
             form.save(
                 subject_template_name=PasswordResetView.subject_template_name,
