@@ -57,6 +57,14 @@ there.
    each recipient, in the language of that person. A string that is already translated is in
    the language of whoever caused the notification.
 
+### The language of a person
+
+Each member chooses "Language of the emails" in the profile (`ClubUser.email_language`), and
+staff can set it in the admin, in the tab Notifications. Without a choice it is the language of
+the Wagtail admin for who chose one there, and `MEMBER_EMAIL_LANGUAGE` for everybody else. The
+empty choice of the profile says which one that is. Every email, notification and newsletter to
+a person with an account asks `get_email_language()`.
+
 ## Newsletter
 
 The newsletter works only after the club has
@@ -100,6 +108,13 @@ address of the account receives the newsletter, and changes it:
   state and cannot unsubscribe it, because it could be the address of somebody else.
 - The same box in the sign-up form sends the usual email, next to the one that verifies the
   address.
+
+To leave, a person uses the link of any newsletter: one button and it is done. Whoever has no
+newsletter at hand writes the address in the form "Unsubscribe from Newsletter" of the page.
+The form removes nobody by itself, because anybody can write the address of somebody else: the
+site sends that address an email with the same link. The answer is the same for every address,
+and only an address that receives the newsletter gets the email. The limits are those of the
+form to subscribe, with a count of their own. The box in the account needs no email.
 
 Editors write a newsletter in the admin with the
 [email blocks](../content-model.md#streamfield-blocks) and leave it as a draft, send it or

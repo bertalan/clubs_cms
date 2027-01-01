@@ -556,23 +556,24 @@ class NewsletterPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, 
     def unsubscribe_view(self, request):
         from django.contrib import messages as msg_framework
         from apps.website.forms import NewsletterUnsubscribeForm
+        from apps.website.services_subscription import (
+            ask_to_leave,
+            next_step_to_leave,
+            within_limit,
+        )
 
         if request.method == "POST":
             form = NewsletterUnsubscribeForm(request.POST)
             if form.is_valid():
-                NewsletterSubscription.unsubscribe(
-                    email__iexact=form.cleaned_data["email"]
+                if within_limit(request, "newsletter_unsubscribe"):
+                    ask_to_leave(request, form.cleaned_data["email"])
+                    # Not a success: nobody has left yet.
+                    msg_framework.info(request, next_step_to_leave())
+                    return redirect(self.url + self.reverse_subpage("unsubscribe"))
+                form.add_error(
+                    None,
+                    _("You have sent too many requests. Please try again in an hour."),
                 )
-                # The same answer for every address: who is subscribed is private.
-                msg_framework.success(
-                    request,
-                    _(
-                        "If this address was subscribed, it will no longer receive"
-                        " our newsletter."
-                    ),
-                )
-                return redirect(self.url + self.reverse_subpage("unsubscribe"))
-
         else:
             form = NewsletterUnsubscribeForm()
 

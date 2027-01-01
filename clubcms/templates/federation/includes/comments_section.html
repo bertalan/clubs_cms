@@ -22,7 +22,7 @@
                     {# Delete button (own comments only) #}
                     {% if comment.user == request.user %}
                         <form method="post"
-                              action="{% routablepageurl page 'delete_comment' event.source_club.short_code event.pk %}"
+                              action="{% routablepageurl page 'delete_comment' event.source_club.code_in_address event.pk %}"
                               class="comments-section__delete-form">
                             {% csrf_token %}
                             <input type="hidden" name="comment_id" value="{{ comment.pk }}">
@@ -45,7 +45,7 @@
     {# Add comment form #}
     {% if is_active_member %}
         <form method="post"
-              action="{% routablepageurl page 'add_comment' event.source_club.short_code event.pk %}"
+              action="{% routablepageurl page 'add_comment' event.source_club.code_in_address event.pk %}"
               class="comments-section__form">
             {% csrf_token %}
             <div class="form-group">

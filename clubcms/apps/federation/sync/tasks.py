@@ -19,6 +19,7 @@ from django.db.models import Count
 from django.utils import timezone as dj_tz
 
 from apps.federation.api.security import build_signed_request
+from apps.federation.interest import numbers_to_share
 from apps.federation.models import ExternalEvent, ExternalEventInterest, FederatedClub
 from apps.federation.utils import sanitize_html, web_address
 from apps.mutual_aid.areas import MIN_MEMBERS, is_town
@@ -268,13 +269,17 @@ def sync_interest_counts():
 
     Aggregates ``ExternalEventInterest`` records per external event,
     grouped by source club, and sends a POST to each partner's
-    ``/api/federation/interest/`` endpoint.
+    ``/api/federation/interest/`` endpoint. An event with only small numbers goes
+    without numbers, so that the partner forgets the ones of before.
     """
     if not is_on(FEDERATION):
         return
     # Get all interest counts grouped by event and source club
     interests = (
-        ExternalEventInterest.objects.values(
+        ExternalEventInterest.objects.filter(
+            external_event__start_date__gte=dj_tz.now()
+        )
+        .values(
             "external_event__source_club",
             "external_event__external_id",
             "interest_level",
@@ -306,7 +311,7 @@ def sync_interest_counts():
             continue
 
         for event_id, counts in events.items():
-            _post_interest_to_partner(club, event_id, counts, our_code)
+            _post_interest_to_partner(club, event_id, numbers_to_share(counts), our_code)
 
 
 def _post_interest_to_partner(club, event_id, counts, our_code):

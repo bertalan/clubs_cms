@@ -6,10 +6,11 @@ a "Federation" menu group in the Wagtail sidebar.
 """
 
 from django.contrib.auth import get_user_model
-from django.urls import path
+from django.urls import path, reverse
 from django.utils.translation import gettext_lazy as _
 
 from wagtail import hooks
+from wagtail.admin.menu import MenuItem
 from wagtail.admin.panels import FieldPanel, HelpPanel, MultiFieldPanel
 from wagtail.permission_policies import ModelPermissionPolicy
 from wagtail.permissions import register_permission_policy
@@ -21,7 +22,7 @@ from apps.core.secret_field import end_of
 from apps.federation import views_admin
 from apps.federation.admin_guides import FEDERATED_CLUB_GUIDE
 from apps.federation.models import ExternalEvent, FederatedClub
-from apps.website.functions import FEDERATION, FunctionMenuMixin
+from apps.website.functions import FEDERATION, FunctionMenuMixin, is_on
 
 
 class _PartnerToolsPanel(HelpPanel):
@@ -235,7 +236,29 @@ def register_federation_admin_urls():
             views_admin.test_connection,
             name="federation_test_connection",
         ),
+        path(
+            "reports/partner-interest/",
+            views_admin.PartnerInterestView.as_view(),
+            name="federation_interest_report",
+        ),
     ]
+
+
+class PartnerInterestMenuItem(MenuItem):
+    def is_shown(self, request):
+        return is_on(FEDERATION, request) and any(
+            request.user.has_perm(permission) for permission in views_admin.READ_INTEREST
+        )
+
+
+@hooks.register("register_reports_menu_item")
+def register_partner_interest_menu_item():
+    return PartnerInterestMenuItem(
+        views_admin.PartnerInterestView.page_title,
+        reverse("federation_interest_report"),
+        icon_name="globe",
+        order=1100,
+    )
 
 
 @hooks.register("after_create_snippet")

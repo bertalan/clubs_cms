@@ -1,0 +1,9 @@
+{% load i18n %}{% autoescape off %}{% blocktrans trimmed %}
+Somebody, we hope you, asked to remove this address from the newsletter of {{ site_name }}.
+{% endblocktrans %}
+
+{% trans "To unsubscribe, open this link and press the button on the page:" %}
+{{ url }}
+
+{% trans "If it was not you, do nothing: you keep receiving the newsletter." %}
+{% endautoescape %}

@@ -63,6 +63,22 @@ def default_language():
 
 
 @pytest.fixture()
+def run_jobs(db):
+    """A function that does the jobs waiting for the worker, and returns how many they were."""
+    from django.utils.module_loading import import_string
+    from django_q.models import OrmQ
+
+    def run():
+        jobs = list(OrmQ.objects.order_by("pk"))
+        for job in jobs:
+            job.delete()
+            import_string(job.task["func"])(*job.task["args"], **job.task["kwargs"])
+        return len(jobs)
+
+    return run
+
+
+@pytest.fixture()
 def in_threads(db):
     """
     Run functions at the same time, each with its own connection.

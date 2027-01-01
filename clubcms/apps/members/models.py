@@ -12,6 +12,7 @@ all member-account views (profile, card, directory, etc.) as sub-routes.
 import secrets
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AbstractUser
 from django.db import models, transaction
@@ -32,6 +33,11 @@ from apps.website.functions import MUTUAL_AID, is_on
 # How many days before the expiry a member can ask again for a plan. The first reminder
 # leaves on that day.
 RENEWAL_DAYS = 30
+
+
+def email_languages():
+    """A function, so that another language of the site needs no migration."""
+    return settings.LANGUAGES
 
 
 def new_profile_code():
@@ -390,6 +396,14 @@ class ClubUser(AbstractUser):
             "07:00. Immediate sends each notification right away."
         ),
     )
+    email_language = models.CharField(
+        max_length=10, choices=email_languages, blank=True, default="", db_default="",
+        verbose_name=_("Language of the emails"),
+        help_text=_(
+            "The member chooses it in the profile. Empty: the language that the person "
+            "has in the admin, or the usual one of the club."
+        ),
+    )
 
     # ---- Products (composable membership) ----
     products = models.ManyToManyField(
@@ -406,6 +420,7 @@ class ClubUser(AbstractUser):
     class Meta:
         verbose_name = _("Club User")
         verbose_name_plural = _("Club Users")
+        permissions = [("export_clubuser", "Can export the list of members")]
 
     def __str__(self):
         return self.get_visible_name()

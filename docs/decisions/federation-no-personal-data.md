@@ -15,8 +15,9 @@ single member never leave the site where the member has an account.
 ## Consequences
 
 - Interest in an event travels as three numbers: interested, going, maybe.
-- Roadside help travels as areas and numbers, and a number below 3 never leaves the site:
-  with one member in an area, everybody there knows who it is.
+- Roadside help travels as areas and numbers.
+- A number below 3 never leaves the site: with one member in an area, or one who goes to an
+  event, everybody there knows who it is.
 - Comments on a partner's event stay on the site where they are written.
 - To register for a partner's event, a member uses the partner's site.
 - A new API field needs a check against this record before it is added.

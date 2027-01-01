@@ -56,6 +56,10 @@ card number or the expiry date is no longer the one on the page: a double click 
 period. A suspended or terminated card makes the member inactive, whatever the expiry date
 says.
 
+Several people can change the same member at once. The page of a member in the admin saves only
+what that person changed on it, so a page that stayed open does not undo a renewal or a choice
+that the member made in the meantime. The buttons of the card lock the row first.
+
 ## When somebody leaves the club
 
 The site deletes the account and the data of who is no longer a member after 12 months. The
@@ -161,12 +165,33 @@ Some rows have only an email address: newsletter, contact messages, registration
 for help sent without logging in. They are in the file if the member has confirmed that address,
 also when it is not the main one any more.
 
+## The list of the members in a file
+
+The list of the members in the admin has "Export the list", for who has the permission "Can
+export the list of members" besides the one to see the list. Nobody has it at the start except
+the superusers: give it to a group in the settings of the admin, under Groups.
+
+The file is a spreadsheet (`.xlsx`) with the members of the list, with the same filters, search
+and order. It holds the card, the name, the contacts, the address and the plans; the columns are
+in `COLUMNS` in `apps/members/views_list.py`. The notes, the choices of the member, the photo
+and the reason of a suspension stay out. What a member wrote never runs as a formula.
+
+Reports > Site history says who made a file, when, and with how many people.
+
 ## A member changes the email address
 
 The page `/en/account/email/` adds an address, confirms it with an email, chooses the main one
 and removes the others. Every change asks for the password again, if it was not given in the
 last five minutes. Staff change their own address there too: the account page of the admin
 has only the name.
+
+## A new password
+
+The members ask for a link at `/en/account/password/reset/`, and who works in the admin also at
+`/admin/password_reset/`. The page answers the same thing for every address, and the request does
+not look for the account: the worker does (`apps/members/password_reset.py`). So neither the
+answer nor its time tells who has an account. An address without an account gets no email: a
+stranger could make the site write to anybody. Without a running worker no link leaves.
 
 ## The card
 
@@ -229,6 +254,8 @@ rule is `ClubUser.can_see_directory`.
   read the products directly.
 - Any new page about members uses `get_visible_name()` and respects the three choices.
 - A new personal field stays out of the QR code, the directory and the public profile.
+- A form of one person uses `SaveOwnFieldsMixin`, which writes only the columns of the form. A
+  view that reads a row, decides and writes takes it with `select_for_update()`.
 - The PDF of the card is in `apps/members/card/`. Write every text with `fit()`, which
   measures it, and draw inside `tag()` or `decoration()`. The tests fail when two texts
   overlap, a text is smaller than 6 points or a drawing has no tag.

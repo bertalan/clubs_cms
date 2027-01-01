@@ -4,6 +4,7 @@ ExternalEventComment, FederationInfoPage.
 """
 
 import logging
+import re
 import uuid
 
 from django.conf import settings
@@ -11,7 +12,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import models
-from django.http import HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -211,6 +212,11 @@ class FederatedClub(models.Model):
             raise ValidationError(
                 {"logo_url": _("Logo must be a URL (http/https) or a /static/ path.")}
             )
+
+    @property
+    def code_in_address(self):
+        """Wagtail finds a page only if its address has letters, digits, "_" and "-"."""
+        return re.sub(r"[^\w-]+", "-", self.short_code)
 
     @property
     def has_outbound_credential(self):
@@ -630,13 +636,18 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
     @staticmethod
     def _get_event(club_code, event_id):
         """The event for every route: 404 unless it is approved and not hidden."""
-        return get_object_or_404(
-            ExternalEvent.objects.select_related("source_club"),
-            source_club__short_code=club_code,
-            pk=event_id,
-            is_approved=True,
-            is_hidden=False,
-        )
+        try:
+            event = get_object_or_404(
+                ExternalEvent.objects.select_related("source_club"),
+                pk=event_id,
+                is_approved=True,
+                is_hidden=False,
+            )
+        except ValidationError as error:  # a link that was cut
+            raise Http404 from error
+        if event.source_club.code_in_address != club_code:
+            raise Http404
+        return event
 
     # ------------------------------------------------------------------
     # Route: event detail

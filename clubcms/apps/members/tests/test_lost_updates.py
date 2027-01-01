@@ -1,15 +1,19 @@
 """Who saves a page does not undo what somebody else changed in the meantime."""
 
 from datetime import timedelta
+from threading import Event
+from time import monotonic, sleep
 
 import pytest
 from bs4 import BeautifulSoup
+from django.contrib.messages.storage.fallback import FallbackStorage
+from django.db import connection, transaction
 from django.db.models.signals import pre_save
-from django.urls import reverse
+from django.urls import resolve, reverse
 from django.utils import timezone
 from wagtail.models import Page
 
-from apps.factories import ClubUserFactory, ProductFactory
+from apps.factories import ClubUserFactory, ImageFactory, ProductFactory
 from apps.members.models import ClubUser, MembersAreaPage, MembershipRequest
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
@@ -24,6 +28,10 @@ PAGES = {
     "aid/": (
         {"aid_available": "on", "aid_radius_km": 40, "aid_from_everybody": "on"},
         {"aid_available": True, "aid_radius_km": 40, "aid_open_since": timezone.localdate()},
+    ),
+    "notifications/preferences/": (
+        {"email_notifications": "on", "digest_frequency": "weekly"},
+        {"email_notifications": True, "digest_frequency": "weekly", "news_updates": False},
     ),
 }
 
@@ -83,6 +91,181 @@ def test_the_answer_of_the_member_about_the_open_form_is_saved_too(client, meanw
     client.post(f"{area.url}aid/", PAGES["aid/"][0])
 
     assert not ClubUser.objects.get(pk=asked.user_id).aid_question_due
+
+
+# ---------------------------------------------------------------------------
+# The form of a member in the admin
+# ---------------------------------------------------------------------------
+
+
+def _what_a_browser_sends(form):
+    data = {}
+    for field in form.select("input[name], select[name], textarea[name]"):
+        name, value = field["name"], field.get("value", "")
+        if field.name == "textarea":
+            # A browser sends the line breaks like this.
+            data[name] = field.text.removeprefix("\n").replace("\n", "\r\n")
+        elif field.name == "select":
+            data[name] = [option["value"] for option in field.select("option[selected]")]
+        elif field.get("type") not in ("checkbox", "radio"):
+            data[name] = value
+        elif field.has_attr("checked"):
+            data.setdefault(name, []).append(value or "on")
+    return data
+
+
+@pytest.fixture
+def open_the_member(admin_client):
+    """Open the form of a member. What comes back saves it later, as a browser does."""
+
+    def open_page(member):
+        address = reverse("clubusers:edit", args=[member.pk])
+        page = BeautifulSoup(admin_client.get(address).content, "html.parser")
+        shown = _what_a_browser_sends(page.find(id="id_username").find_parent("form"))
+
+        def save(**written):
+            answer = admin_client.post(address, shown | written)
+            assert answer.status_code == 302, answer.context["form"].errors
+            return ClubUser.objects.get(pk=member.pk)
+
+        return save
+
+    return open_page
+
+
+@pytest.fixture
+def member():
+    """Every kind of field has something in it."""
+    member = ClubUserFactory(
+        bio="Two\nlines",
+        phone="+39 0341 123456",
+        public_profile=True,
+        aid_radius_km=40,
+        photo=ImageFactory(),
+        email_language="de",
+    )
+    member.products.add(ProductFactory(), ProductFactory())
+    return member
+
+
+def test_what_the_member_changes_stays_when_staff_save_an_older_page(open_the_member, member):
+    save = open_the_member(member)
+    product = ProductFactory()
+    photo = ImageFactory()
+    ClubUser.objects.filter(pk=member.pk).update(
+        public_profile=False, bio="", aid_radius_km=10, email_language="fr", photo=photo
+    )
+    member.products.set([product])
+
+    saved = save(city="Lecco")
+
+    assert saved.city == "Lecco"
+    assert (saved.public_profile, saved.bio, saved.aid_radius_km) == (False, "", 10)
+    assert (saved.email_language, saved.photo) == ("fr", photo)
+    assert list(saved.products.all()) == [product]
+
+
+def test_a_renewal_stays_when_staff_save_the_member_in_that_moment(
+    open_the_member, meanwhile, asked
+):
+    save = open_the_member(asked.user)
+    other = MembershipRequest.objects.get(pk=asked.pk)
+    meanwhile(ClubUser, other.approve)
+
+    saved = save(city="Lecco")
+
+    assert saved.city == "Lecco"
+    assert saved.membership_expiry > timezone.localdate() + timedelta(days=300)
+    assert list(saved.products.all()) == [asked.product]
+
+
+def test_what_staff_change_on_purpose_is_saved(open_the_member, member):
+    save = open_the_member(member)
+    ClubUser.objects.filter(pk=member.pk).update(bio="Of the member")
+
+    saved = save(bio="", public_profile=[], products=[], photo="", digest_frequency="weekly")
+
+    assert (saved.bio, saved.public_profile, saved.photo) == ("", False, None)
+    assert saved.digest_frequency == "weekly"
+    assert not saved.products.exists()
+
+
+def test_an_error_in_the_form_keeps_what_the_page_showed(admin_client, open_the_member, member):
+    """The second attempt compares with the first page, not with the data of now."""
+    address = reverse("clubusers:edit", args=[member.pk])
+    page = BeautifulSoup(admin_client.get(address).content, "html.parser")
+    shown = _what_a_browser_sends(page.find(id="id_username").find_parent("form"))
+    ClubUser.objects.filter(pk=member.pk).update(public_profile=False)
+
+    again = admin_client.post(address, shown | {"email": "wrong"})
+    page = BeautifulSoup(again.content, "html.parser")
+    shown = _what_a_browser_sends(page.find(id="id_username").find_parent("form"))
+    admin_client.post(address, shown | {"email": "new@example.com"})
+
+    member = ClubUser.objects.get(pk=member.pk)
+    assert (member.email, member.public_profile) == ("new@example.com", False)
+
+
+# ---------------------------------------------------------------------------
+# The status of the card
+# ---------------------------------------------------------------------------
+
+
+def _waits_for_a_lock():
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT count(*) FROM pg_stat_activity"
+            " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+        )
+        return cursor.fetchone()[0] > 0
+
+
+@pytest.mark.parametrize(
+    "before, press",
+    [("active", "members_suspend_card"), ("suspended", "members_reactivate_card")],
+)
+def test_a_closed_card_is_not_opened_again_by_a_colleague(in_threads, rf, before, press):
+    """Somebody closes the card while the other button is at work."""
+
+    def make():
+        boss = ClubUser.objects.create_superuser(f"boss-{before}", "boss@example.com", "x")
+        return boss, ClubUserFactory(card_number=f"C-{before}", card_status=before)
+
+    [(boss, member)] = in_threads(make)
+    closing = Event()
+
+    def close():
+        with transaction.atomic():
+            ClubUser.objects.filter(pk=member.pk).update(
+                card_status="terminated", card_status_reason="Left"
+            )
+            closing.set()
+            limit = monotonic() + 10
+            while not _waits_for_a_lock() and monotonic() < limit:
+                sleep(0.05)
+
+    def press_the_button():
+        closing.wait(10)
+        address = reverse(press, args=[member.pk])
+        request = rf.post(address, {"reason": "Late"})
+        request.user, request.session = boss, {}
+        request._messages = FallbackStorage(request)
+        view = resolve(address)
+        view.func(request, *view.args, **view.kwargs)
+        return [str(message) for message in request._messages]
+
+    try:
+        _, [message] = in_threads(close, press_the_button)
+        member.refresh_from_db()
+        assert (member.card_status, member.card_status_reason) == ("terminated", "Left")
+        assert "terminated" in message
+    finally:
+        in_threads(boss.delete, member.delete)
+
+
+# ---------------------------------------------------------------------------
+# The answer to a request
+# ---------------------------------------------------------------------------
 
 
 def test_an_approval_stays_when_staff_write_to_the_member(admin_client, meanwhile, asked):

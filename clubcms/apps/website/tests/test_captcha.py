@@ -311,16 +311,16 @@ def test_the_script_is_only_where_the_form_is(client, provider):
         assert external_scripts(html_of(client.get(page.url + route))) == []
 
 
-def test_unsubscribing_needs_no_check(client, provider, service):
-    subscription = NewsletterSubscriptionFactory(email=VISITOR)
+def test_unsubscribing_needs_no_check(client, provider, service, run_jobs, mailoutbox):
+    NewsletterSubscriptionFactory(email=VISITOR)
 
     client.post(
         newsletter_page().url + "unsubscribe/",
         {"email": VISITOR, "form_ts": str(int(time.time()) - 60)},
     )
+    run_jobs()
 
-    subscription.refresh_from_db()
-    assert not subscription.is_active
+    assert [message.to for message in mailoutbox] == [[VISITOR]]
     assert service.requests == []
 
 

@@ -446,6 +446,7 @@ def test_the_update_asks_only_who_offers_help_and_has_not_said_yes():
             cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
         MigrationExecutor(connection).migrate(target)
 
-    due = ClubUser.objects.filter(aid_question_due=True)
-    assert list(due) == [helper]
-    assert willing not in due
+    # Only the key: the newer columns are not in the table now
+    due = ClubUser.objects.filter(aid_question_due=True).values_list("pk", flat=True)
+    assert list(due) == [helper.pk]
+    assert willing.pk not in due

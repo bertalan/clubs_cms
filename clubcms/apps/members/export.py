@@ -91,7 +91,7 @@ SHOWN = (
             "aid_open_since aid_question_sent_on "
             "email_notifications push_notifications news_updates event_updates "
             "event_reminders membership_alerts partner_updates aid_requests partner_events "
-            "partner_event_comments digest_frequency"
+            "partner_event_comments digest_frequency email_language"
         ),
         left_out=(
             "password profile_code calendar_version aid_question_due user_permissions "

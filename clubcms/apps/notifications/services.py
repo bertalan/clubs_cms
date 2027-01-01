@@ -282,9 +282,14 @@ def get_email_language(user):
     """
     Return the language code for the emails sent to *user*.
 
-    The only language stored for a person is the one of their Wagtail admin
-    account. Everyone else gets MEMBER_EMAIL_LANGUAGE.
+    First what the person chose in the profile of the site.
     """
+    chosen = getattr(user, "email_language", "")
+    return chosen if chosen in dict(settings.LANGUAGES) else usual_email_language(user)
+
+
+def usual_email_language(user):
+    """Without a choice: the language of the Wagtail admin account, or the one of the club."""
     profile = getattr(user, "wagtail_userprofile", None)
     language = profile.preferred_language if profile else ""
     if language in dict(settings.LANGUAGES):

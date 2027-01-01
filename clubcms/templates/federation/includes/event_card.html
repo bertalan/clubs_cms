@@ -4,7 +4,7 @@
     {% if event.image_url %}
         {% other_site event.image_url as image_site %}
         {% if image_site %}<template data-on-click="partner-images">{% endif %}
-        <a href="{% routablepageurl page 'event_detail' event.source_club.short_code event.pk %}" class="event-card__image">
+        <a href="{% routablepageurl page 'event_detail' event.source_club.code_in_address event.pk %}" class="event-card__image">
             <img src="{{ event.image_url }}" alt="{{ event.event_name }}" loading="lazy">
         </a>
         {% if image_site %}</template>{% endif %}
@@ -19,7 +19,7 @@
             {% endif %}
         </div>
         <h3 class="event-card__title">
-            <a href="{% routablepageurl page 'event_detail' event.source_club.short_code event.pk %}">
+            <a href="{% routablepageurl page 'event_detail' event.source_club.code_in_address event.pk %}">
                 {{ event.event_name }}
             </a>
         </h3>
