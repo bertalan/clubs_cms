@@ -173,11 +173,18 @@ def test_tab_goes_round_in_the_open_menu():
 
 
 @every_theme
-@pytest.mark.parametrize("height", ["50vh", "75vh", "100vh"])
-def test_the_slider_has_the_height_that_was_chosen(slug, height):
-    page = Page(slug, "light", HERO.format(name="slider", height=height))
+@pytest.mark.parametrize("name", ["slider", "banner"])
+@pytest.mark.parametrize("width", [PHONE, 1280])
+def test_a_hero_has_the_height_that_was_chosen(slug, name, width):
+    def height(chosen):
+        page = Page(slug, "light", HERO.format(name=name, height=chosen), width=width)
+        return page.property(page.soup.section, "min-height")
 
-    assert page.property(page.soup.section, "min-height") == height
+    for chosen in ("50vh", "75vh", "100vh"):
+        assert height(chosen) == chosen
+    # "Auto" is the height of the theme.
+    of_the_theme = Page(slug, "light", f'<html><body><section class="block-hero-{name}">', width=width)
+    assert height("auto") == of_the_theme.property(of_the_theme.soup.section, "min-height")
 
 
 @every_theme

@@ -533,15 +533,18 @@ section.block-cta .block-cta__text p {
 }
 
 /* The height that the panel chooses. Without a choice, the one of the theme. */
-.block-hero-slider[data-height="50vh"] {
+.block-hero-slider[data-height="50vh"],
+.block-hero-banner[data-height="50vh"] {
   min-height: 50vh;
 }
 
-.block-hero-slider[data-height="75vh"] {
+.block-hero-slider[data-height="75vh"],
+.block-hero-banner[data-height="75vh"] {
   min-height: 75vh;
 }
 
-.block-hero-slider[data-height="100vh"] {
+.block-hero-slider[data-height="100vh"],
+.block-hero-banner[data-height="100vh"] {
   min-height: 100vh;
 }
 
