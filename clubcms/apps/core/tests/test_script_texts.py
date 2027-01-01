@@ -272,9 +272,10 @@ def test_status_of_a_partner_event_follows_the_language(add_translations):
 
 
 def test_refusal_of_an_expired_member_follows_the_language(db, rf, add_translations):
-    add_translations("it", {"Active membership is required.": "Solo per i soci"})
+    source = "Only active members can express interest in partner events."
+    add_translations("it", {source: "Solo per i soci."})
     request = rf.post("/")
     request.user = ClubUser(username="expired")
 
-    with translation.override("it"), pytest.raises(AccessDenied, match="^Solo per i soci$"):
+    with translation.override("it"), pytest.raises(AccessDenied, match=r"^Solo per i soci\. "):
         FederationInfoPage().set_interest_view(request, "club", "event")
