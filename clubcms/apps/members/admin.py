@@ -149,7 +149,14 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("display_name"),
         FieldPanel("phone"),
         FieldPanel("mobile"),
-        FieldPanel("photo"),
+        # Here and below, not in the model: the help of a field there is a migration.
+        FieldPanel(
+            "photo",
+            help_text=_(
+                "Shown in the member directory, on the public profile and on the helper page, "
+                "if the member has turned them on. The member can change it or remove it."
+            ),
+        ),
         FieldPanel("bio"),
         DisplayPanel("adult_declared_on"),
         TwoStepPanel(heading=_("Two-step verification")),
@@ -175,7 +182,13 @@ class ClubUserViewSet(ModelViewSet):
 
     privacy_panels = [
         FieldPanel("show_in_directory"),
-        FieldPanel("public_profile"),
+        FieldPanel(
+            "public_profile",
+            help_text=_(
+                "If on, anyone can open the member's profile page without logging in. It "
+                "shows the display name, photo, city, bio and member since date."
+            ),
+        ),
         FieldPanel("show_real_name_to_members"),
     ]
 
