@@ -1511,6 +1511,7 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         from apps.events.payment import (
             NOT_A_TAX_DOCUMENT,
             check_stripe_session,
+            closed_note,
             payment_details,
             payment_settings_of,
             ways_to_pay,
@@ -1553,6 +1554,7 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
                 "payment_settings": payment_settings,
                 "payment_details": payment_details(registration),
                 "not_a_tax_document": NOT_A_TAX_DOCUMENT,
+                "closed_note": closed_note(registration),
                 "available_providers": providers,
                 "transfer_too_late": transfer_too_late,
                 "error": error,
@@ -1585,9 +1587,13 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
     def _render_register_form(self, request, form, user):
         """Render the register form with its prices."""
         from apps.events.conditions import digest_of
+        from apps.events.payment import deadline_before_registering, payment_settings_of
         from apps.events.utils import calculate_price, price_key, registration_totals
 
         pricing = calculate_price(self, user=user)
+        pay_by = ""
+        if pricing["final_price"] or pricing["passenger_price"]:
+            pay_by = deadline_before_registering(self, payment_settings_of(self), user)
         return self.render(
             request,
             template="events/register.html",
@@ -1598,6 +1604,7 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
                 "price_key": price_key(pricing),
                 "conditions_key": digest_of(form.conditions) if form.conditions else "",
                 "totals": registration_totals(pricing),
+                "pay_by": pay_by,
                 "page": self,
             },
         )
@@ -1917,6 +1924,8 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             )
 
         if not start_bank_transfer(registration, payment_settings):
+            if not registration.awaits_payment:
+                return redirect(request.path)
             return self._render_payment_choice(request, registration, payment_settings)
 
         if registration.user:

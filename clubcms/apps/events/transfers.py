@@ -1,9 +1,11 @@
 """
 Payments that did not arrive in time: a bank transfer, or nobody finished paying.
 
-The site cancels nothing by itself: the hourly job marks the registration as
-expired and tells staff, who decide on a page of the admin. Until then the people
-keep their places, because the transfer may be on its way.
+Who chose a bank transfer keeps the place: it may be on its way. The hourly job marks the
+registration as expired and tells staff, who decide on a page of the admin.
+
+The others lose the place. The site asks the provider first, if the person had opened a payment,
+and closes the registration only when no money can arrive any more.
 """
 
 from datetime import timedelta
@@ -20,10 +22,13 @@ from apps.events.models import EventRegistration
 from apps.events.payment import (
     ask_about_other_payments,
     close_open_checkout,
+    end_open_payment,
     give_deadline,
+    is_online,
     payment_settings_of,
     report_to_staff,
     tell_payment_arrived,
+    tell_to_pay,
 )
 from apps.events.staff import tell_staff
 
@@ -49,18 +54,55 @@ def give_missing_deadlines():
             continue
         with transaction.atomic():
             registration = EventRegistration.objects.select_for_update().get(pk=found.pk)
-            if registration.event.original.start_date > timezone.now() and give_deadline(
-                registration, payment_settings
-            ):
+            is_new = (
+                registration.event.original.start_date > timezone.now()
+                # Then the page says not to pay: the days start with the answer.
+                and not registration.payment_question
+                and give_deadline(registration, payment_settings)
+            )
+            if is_new:
                 registration.save(update_fields=["payment_expires_at"])
+        if is_new and registration.closes_by_itself:
+            # Nobody has told the person before.
+            tell_to_pay(
+                registration,
+                _("Your registration for {event} is not paid yet."),
+                title=_("Still to pay: {event}"),
+            )
 
 
-def flag_overdue_payment(pk):
-    """Mark an unpaid registration as expired. Returns if it did."""
+def close_if_nobody_paid(registration):
+    """
+    The time to pay is over: close the registration and free the place. Returns if it did.
+
+    If the person had opened a payment the provider is asked first. Without an answer the next
+    run tries again, and after a day staff decide. They decide at once if the site takes no
+    payments now: perhaps the person could not pay.
+    """
+    outcome = end_open_payment(registration)
+    event = registration.event
+    could_pay = is_online(event) and payment_settings_of(event).available_providers
+    if outcome == "unpaid" and could_pay:
+        return cancel_registration(registration.pk, by_the_site=True)
+    too_long = registration.payment_expires_at + timedelta(days=1) < timezone.now()
+    if outcome == "unpaid" or (outcome == "unknown" and too_long):
+        if flag_overdue_payment(registration.pk, instead_of_closing=True):
+            tell_staff_about_overdue(registration)
+    return False
+
+
+def flag_overdue_payment(pk, *, instead_of_closing=False):
+    """
+    Mark an unpaid registration as expired, so staff decide. Returns if it did.
+
+    One that the site closes only if the caller says so: see ``close_if_nobody_paid``.
+    """
     with transaction.atomic():
         registration = EventRegistration.objects.select_for_update().get(pk=pk)
+        has_started = registration.event.original.start_date <= timezone.now()
         if (
             not (registration.awaits_transfer or registration.awaits_payment)
+            or (registration.closes_by_itself and not has_started and not instead_of_closing)
             or registration.is_overdue
             or not registration.payment_expires_at
             or registration.payment_expires_at > timezone.now()

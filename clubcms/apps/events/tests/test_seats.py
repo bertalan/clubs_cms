@@ -25,7 +25,6 @@ pytestmark = pytest.mark.django_db
 
 def form_data(guests=0, has_passenger=False, **extra):
     data = {
-        **accepted_conditions(),
         "guests": guests,
         "first_name": "Maria",
         "last_name": "Rossi",
@@ -285,7 +284,7 @@ def test_who_waits_does_not_pay_until_there_is_a_place(
     client.force_login(member)
     NotificationQueue.objects.all().delete()
 
-    response = register(client, event, guests=1)
+    response = register(client, event, guests=1, **accepted_conditions())
 
     registration = event.registrations.get(user=member)
     payment = events_area_url("payment_choice", args=[registration.pk])

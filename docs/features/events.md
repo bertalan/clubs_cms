@@ -207,15 +207,37 @@ online payment that had already started.
   can correct them in the tab Payment, for example with the day of the bank. Payments from before
   this have no day there: nobody knows it, so it stays empty until somebody writes it.
 - Every registration to pay has a deadline, from when it gets a place: the days set in the
-  payment settings, but never later than the day before the event. Within a day of the event
-  the deadline is its start. Who chooses a bank transfer gets a new one, the first time only.
-  Who loses the place and gets it again from the waiting list gets a new one too.
-  Without any way to pay on the site there is no deadline, because people pay in person.
-- A payment that does not arrive in time cancels nothing. Staff get one notice and decide.
-  The people keep their places until then, because a transfer may be on its way, and their
-  pages say that the deadline is over and that they can still pay on the site. They do not say
-  so while a payment is in doubt, or if no way to pay is left. The code
-  is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
+  payment settings, but never later than the day before the event, and at least a day. Within a
+  day of the event the deadline is its start. Who chooses a bank transfer gets a new one, the
+  first time only. Who loses the place and gets it again gets a new one too, and so does who had
+  to wait for an answer about a payment. Without any way to pay on the site there is no deadline,
+  because people pay in person.
+- The form says by when to pay, and that a registration that is not paid by then closes by
+  itself.
+- When the deadline passes, the site takes no new payment for the registration. The hourly job
+  closes it: the place goes to the waiting list, as when staff cancel, and the person gets a
+  message with the reason and the way to register again. The code is in
+  [`transfers.py`](../../clubcms/apps/events/transfers.py).
+- The site never closes these, and staff decide about them:
+  - who chose a bank transfer, also if the person then tried another way: it may be on its way.
+    Staff get one notice, the people keep their places, and their pages say that the deadline is
+    over and that they can still pay;
+  - a payment in doubt, or less than the price;
+  - a registration whose deadline is the start of the event, or whose event has started;
+  - a payment about which the provider has given no answer for a day;
+  - a registration that perhaps nobody could pay, because at the deadline the event is offline or
+    the site has no way to pay.
+- Who had opened the page of Stripe or PayPal has half an hour more to finish there, and the site
+  closes the registration an hour after the deadline. First it asks the provider. If the money is
+  there, the registration is paid. Otherwise the site closes the page of Stripe, and if Stripe
+  refuses, because somebody is paying, or nobody answers, it tries again an hour later. An order
+  of PayPal needs no closing: only the site can take its money.
+- Money that arrives all the same goes to the payments to check, which say that the site had
+  closed the registration. To give the place back, staff change the status: the site asks for no
+  second payment. Who gets the place back without having paid has all the days again.
+- In the list of the registrations the closed ones say "Closed by the site: not paid in time",
+  and there is a filter for them. The page of the payments to check and, for a week, the home page
+  of the admin say how many they are (`closed_by_site_at`).
 - The question before cancelling says what happens to the money: paid, in doubt, or a transfer
   that may be on its way. When the event has started the button is not there. Who waits for a
   place reads the price "only if a place becomes free".
@@ -246,9 +268,7 @@ online payment that had already started.
 - Stripe cannot be switched on without its webhook secret, because Stripe could not tell the
   site about a person who pays and closes the page. A site that already had it on without the
   secret goes on, and the home page of the admin asks for it.
-- Every hour the site also asks Stripe about the card payments that are still open. After the
-  deadline a registration becomes overdue only when Stripe says that nobody has paid, or when
-  Stripe has given no answer for a day.
+- Every hour the site also asks Stripe about the card payments that are still open.
 - The site closes the Stripe page that is still open when the registration is cancelled or paid
   in another way, also when staff set it to paid by hand, and when the person opens another
   card or PayPal payment. If somebody has just paid there, the payment is written down. If

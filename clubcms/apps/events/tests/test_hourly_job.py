@@ -59,7 +59,7 @@ def told(user):
 
 
 def test_the_job_asks_nobody_itself(paypal, treasurer):
-    overdue = EventRegistrationFactory(
+    unpaid = EventRegistrationFactory(
         event=EventPageFactory(base_fee=50),
         payment_amount=50,
         payment_expires_at=timezone.now() - HOUR,
@@ -67,14 +67,16 @@ def test_the_job_asks_nobody_itself(paypal, treasurer):
     first, second = in_doubt("ORDER-1"), in_doubt("ORDER-2")
     OrmQ.objects.all().delete()
 
-    assert tasks.expire_pending_bank_transfers() == 1
+    tasks.expire_pending_bank_transfers()
 
-    overdue.refresh_from_db()
-    assert overdue.payment_status == "expired"
+    unpaid.refresh_from_db()
+    assert unpaid.status == "registered"
     assert paypal.asked == []
     asked = [(job.task["func"], job.task["args"]) for job in OrmQ.objects.order_by("pk")]
-    assert asked == [
-        ("apps.events.tasks.ask_about_paypal_order", (late.pk,)) for late in (first, second)
+    assert sorted(asked) == [
+        ("apps.events.tasks.ask_about_paypal_order", (first.pk,)),
+        ("apps.events.tasks.ask_about_paypal_order", (second.pk,)),
+        ("apps.events.tasks.close_unpaid", (unpaid.pk,)),
     ]
 
 
@@ -186,20 +188,6 @@ def test_the_job_finds_a_payment_that_nobody_reported(
     assert (registration.payment_status, registration.payment_provider) == ("paid", "stripe")
     assert (registration.payment_id, registration.paid_amount) == ("pi_1", 50)
     assert not overdue_notices(treasurer).exists()
-
-
-def test_stripe_is_asked_before_a_registration_is_overdue(hourly_job, stripe_session, treasurer):
-    registration = by_card(-HOUR)
-
-    assert tasks.expire_pending_bank_transfers() == 0
-    assert stored(registration).payment_status == "pending"
-
-    hourly_job()
-    assert stored(registration).payment_status == "expired"
-    assert overdue_notices(treasurer).count() == 1
-
-    hourly_job()
-    assert overdue_notices(treasurer).count() == 1
 
 
 def test_who_has_time_left_is_not_overdue(hourly_job, stripe_session, treasurer):

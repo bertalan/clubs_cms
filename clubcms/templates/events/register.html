@@ -181,6 +181,10 @@
                 <dd><strong><span id="review-total">{{ pricing.final_price|floatformat:2 }}</span>&nbsp;&euro;</strong></dd>
                 {% endif %}
             </dl>
+            {% if pay_by %}
+            <p id="pay-by"{% if event.spots_remaining == 0 %} hidden{% endif %}>{{ pay_by }}</p>
+            <p id="pay-by-later"{% if event.spots_remaining != 0 %} hidden{% endif %}>{% trans "On the waiting list you pay nothing. If you get a place, we write to you by when to pay: a registration that is not paid by then closes by itself." %}</p>
+            {% endif %}
         </div>
 
         {% privacy_link %}

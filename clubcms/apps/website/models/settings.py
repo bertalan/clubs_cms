@@ -1152,10 +1152,11 @@ class PaymentSettings(BaseSiteSetting):
                         "bank_transfer_expiry_days",
                         heading=_("Days to pay"),
                         help_text=_(
-                            "How many days people have to pay for an event, by bank "
-                            "transfer or in another way, but never later than the day "
-                            "before it. After that staff get a notice and decide: the "
-                            "site cancels nothing by itself."
+                            "How many days people have to pay for an event. Near the event "
+                            "they have less: until the day before it, but at least one day. "
+                            "After that the site closes the registration by itself and the "
+                            "place is free again. A registration to be paid by bank transfer "
+                            "stays: staff get a notice and decide."
                         ),
                     ),
                 ],
