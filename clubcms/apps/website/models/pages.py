@@ -1817,7 +1817,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from django.shortcuts import get_object_or_404, redirect
 
         from apps.events.models import EventRegistration
-        from apps.events.payment import open_checkout
+        from apps.events.payment import open_checkout, ways_to_pay
         from apps.website.models.settings import PaymentSettings
 
         registration = get_object_or_404(
@@ -1831,7 +1831,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
 
         if request.method == "POST" and not registration.payment_question:
             provider = request.POST.get("provider", "")
-            if provider in payment_settings.available_providers:
+            if provider in ways_to_pay(registration, payment_settings)[0]:
                 if provider == "bank_transfer":
                     return self._setup_bank_transfer(request, registration, payment_settings)
                 address = open_checkout(provider, registration, payment_settings, request)

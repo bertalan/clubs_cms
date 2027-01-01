@@ -353,6 +353,11 @@ def ways_to_pay(registration, payment_settings):
     )
     if transfer_too_late:
         providers.remove("bank_transfer")
+    event = registration.event
+    if event.original.is_past or not is_online(event):
+        # The club would have to give the money back. A transfer can be on its way.
+        started = ["bank_transfer"] if registration.payment_reference else []
+        providers = [provider for provider in providers if provider in started]
     return providers, transfer_too_late
 
 

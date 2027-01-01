@@ -174,6 +174,8 @@ online payment that had already started.
   the club.
 - Nobody can start a transfer when the event begins within a day: the page says to write to the
   club. A transfer started earlier keeps its reference and its deadline.
+- Nobody can start any payment for an event that is over or offline in every language. Only a
+  transfer started before goes on.
 - Until the payment arrives, messages and pages say that the registration is received. They say
   confirmed when there is nothing left to pay.
 - When a registration becomes paid, the person gets one message with the amount and the date,
