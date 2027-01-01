@@ -266,13 +266,13 @@ a:hover {
 .btn--primary {
   background: var(--color-secondary);
   color: var(--color-on-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-button-edge, var(--color-secondary));
 }
 
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
+  border-color: var(--color-button-edge-hover, var(--color-accent-hover));
   color: var(--color-on-accent);
   box-shadow: var(--velocity-glow-accent);
 }
@@ -1966,6 +1966,11 @@ a:hover {
   --color-primary-ink: var(--club-primary-ink, #F1F5F9);
   --color-secondary-ink: var(--club-secondary-ink, #F59E0B);
   --color-accent-ink: var(--club-accent-ink, #A684FF);
+
+  /* The line around a full button: WCAG 1.4.11 */
+  --color-button-edge: var(--color-secondary-ink);
+  --color-button-edge-hover: var(--color-accent-ink);
+
 
   /* Dark semantic */
   --color-success: #22C55E;
@@ -4482,6 +4487,14 @@ a:hover {
 }
 
 /* Dark mode */
+.dark-mode .page-notification-prefs__submit {
+  border-color: var(--color-accent-ink);
+}
+
+.dark-mode .page-notification-prefs__submit:hover {
+  border-color: var(--color-primary-ink);
+}
+
 .dark-mode .page-notification-prefs__form {
   background: var(--color-surface-alt);
   border-color: rgba(255, 255, 255, 0.08);

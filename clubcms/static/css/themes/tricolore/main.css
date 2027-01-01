@@ -2054,6 +2054,10 @@ a:hover {
    29. Dark Mode Support
    -------------------------------------------------------------------------- */
 .dark-mode {
+  /* The line around a full button: WCAG 1.4.11 */
+  --color-button-edge: var(--color-primary-ink);
+  --color-button-edge-hover: var(--color-accent-ink);
+
   --color-surface: #1A1A1A;
   --color-surface-alt: #252525;
   --color-surface-muted: #202020;
@@ -4495,6 +4499,10 @@ a:hover {
 }
 
 /* Dark mode */
+.dark-mode .page-notification-prefs__submit {
+  border-color: var(--color-primary-ink);
+}
+
 .dark-mode .page-notification-prefs__form {
   background: var(--color-surface-alt);
   border-color: rgba(255, 255, 255, 0.1);

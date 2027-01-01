@@ -5246,17 +5246,21 @@ main form :is(input, select, textarea) {
 
 /* --------------------------------------------------------------------------
    Button Variants
+
+   The border of a full button has the colour of its background. Where that is hard to
+   tell from the page, a theme gives the border another one with --color-button-edge
+   and --color-button-edge-hover.
    -------------------------------------------------------------------------- */
 .btn-primary,
 .btn--primary {
   background: var(--color-primary, #1d4ed8);
   color: var(--color-on-primary);
-  border: 2px solid var(--color-primary, #1d4ed8);
+  border: 2px solid var(--color-button-edge, var(--color-primary, #1d4ed8));
 }
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--color-accent, #0066FF);
-  border-color: var(--color-accent, #0066FF);
+  border-color: var(--color-button-edge-hover, var(--color-accent, #0066FF));
   color: var(--color-on-accent);
 }
 
@@ -5278,19 +5282,23 @@ main form :is(input, select, textarea) {
 }
 
 /* Pricing card button overrides for visibility */
+.dark-mode .pricing-card {
+  --color-button-edge: var(--color-accent-ink);
+  --color-button-edge-hover: var(--color-primary-ink);
+}
 .pricing-card .btn {
   margin-top: auto;
 }
 .pricing-card .btn-primary,
 .pricing-card .btn--primary {
   background: var(--color-accent, #22c55e);
-  border-color: var(--color-accent, #22c55e);
+  border-color: var(--color-button-edge, var(--color-accent, #22c55e));
   color: var(--color-on-accent);
 }
 .pricing-card .btn-primary:hover,
 .pricing-card .btn--primary:hover {
   background: var(--color-primary, #1d4ed8);
-  border-color: var(--color-primary, #1d4ed8);
+  border-color: var(--color-button-edge-hover, var(--color-primary, #1d4ed8));
   color: var(--color-on-primary);
 }
 .pricing-card .btn-outline,
@@ -6704,9 +6712,10 @@ main form :is(input, select, textarea) {
 .page-notification-prefs__submit {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   padding: 0.875rem 2rem;
   cursor: pointer;
-  border: none;
+  border: 2px solid transparent;
 }
 
 .page-notification-prefs__submit:focus-visible {

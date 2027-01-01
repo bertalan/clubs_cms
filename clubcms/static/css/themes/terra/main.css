@@ -114,13 +114,13 @@ a:hover {
 .btn--primary {
   background: var(--color-secondary);
   color: var(--color-on-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-button-edge, var(--color-secondary));
 }
 
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--color-action-hover);
-  border-color: var(--color-action-hover);
+  border-color: var(--color-button-edge-hover, var(--color-action-hover));
   color: var(--color-on-primary);
 }
 
@@ -1735,6 +1735,10 @@ a:hover {
    28. Dark Mode Support (default recommended for terra)
    -------------------------------------------------------------------------- */
 .dark-mode {
+  /* The line around a full button: WCAG 1.4.11 */
+  --color-button-edge: var(--color-secondary-ink);
+  --color-button-edge-hover: var(--color-secondary-ink);
+
   --color-surface: #1A1F1A;
   --color-surface-alt: #252D25;
   --color-surface-muted: #202720;
@@ -3961,6 +3965,14 @@ a:hover {
 }
 
 /* Dark mode */
+.dark-mode .page-notification-prefs__submit {
+  border-color: var(--color-accent-ink);
+}
+
+.dark-mode .page-notification-prefs__submit:hover {
+  border-color: var(--color-primary-ink);
+}
+
 .dark-mode .page-notification-prefs__form {
   background: var(--color-surface-alt);
   border-left-color: var(--color-accent);
