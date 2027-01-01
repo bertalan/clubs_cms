@@ -14,6 +14,7 @@ from django.utils.translation import gettext_lazy as _, gettext
 from apps.core.antispam import AntispamMixin
 from apps.core.forms_helpers import _apply_wcag_attrs
 from apps.core.mail import with_email_note
+from apps.core.phones import validate_phone
 from apps.events.models import EventRegistration
 from apps.events.utils import MAX_GUESTS
 
@@ -160,6 +161,12 @@ class EventRegistrationForm(forms.ModelForm):
                     "passenger_last_name",
                     _("Passenger last name is required."),
                 )
+            # Not a validator of the field: without the passenger the field is hidden.
+            if cleaned_data.get("passenger_phone"):
+                try:
+                    validate_phone(cleaned_data["passenger_phone"])
+                except forms.ValidationError as error:
+                    self.add_error("passenger_phone", error)
 
         return cleaned_data
 
