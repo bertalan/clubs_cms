@@ -19,6 +19,7 @@
 
         {% if registration.awaits_payment %}
         <p class="page-payment__text">{% trans "Your place is booked. The club confirms it when the payment arrives." %}</p>
+        {% include "events/includes/still_to_pay.html" %}
         {% elif registration.holds_seats and registration.has_money %}
         <p class="page-payment__text">{% trans "Your payment has been received. You are registered for this event." %}</p>
         {% elif registration.holds_seats %}

@@ -101,6 +101,40 @@ def test_a_deadline_that_is_over_says_so(
     deadline = page.find("dt", string="Deadline").find_next_sibling("dd")
     badge = deadline.select_one(".badge")
     assert (badge and badge.get_text(strip=True)) == shown
+    # The site takes the money until staff cancel the registration.
+    said = page.get_text().count("You can still pay until the club cancels the registration.")
+    assert said == (1 if shown else 0)
+
+
+def test_who_cannot_pay_on_the_site_reads_what_to_do(
+    client, events_area_page, payment_settings
+):
+    """After the event a card pays nothing any more."""
+    over = EventPageFactory(base_fee=50, start_date=timezone.now() - timedelta(days=9))
+    registration = unpaid(
+        over, payment_provider="stripe", payment_reference="", payment_status="expired"
+    )
+    client.force_login(registration.user)
+
+    page = client.get(events_area_url("payment_choice", args=[registration.pk])).text
+
+    assert "You can still pay" not in page
+    assert "To pay, write to the club" in page
+
+
+def test_while_a_payment_is_in_doubt_nobody_reads_to_pay(
+    client, event, events_area_page, payment_settings
+):
+    registration = unpaid(
+        event, payment_provider="paypal", payment_reference="", payment_status="expired"
+    )
+    registration.late_payments.create(provider="paypal", amount=50, reason="unverified")
+    client.force_login(registration.user)
+
+    page = client.get(events_area_url("payment_choice", args=[registration.pk])).text
+
+    assert "Expired" in page
+    assert "You can still pay" not in page
 
 
 # ---------------------------------------------------------------------------
