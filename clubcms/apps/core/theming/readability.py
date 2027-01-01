@@ -30,6 +30,7 @@ NAMES = {
     "footer-link": gettext_lazy("Links of the footer"),
     **{f"{state}-fg": gettext_lazy("Messages of the site") for state in STATES},
     "focus": gettext_lazy("Outline that shows where the keyboard is"),
+    "action-edge": gettext_lazy("Edge of the main buttons"),
 }
 
 
