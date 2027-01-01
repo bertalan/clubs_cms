@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 from wagtail import hooks
 from wagtail.admin.auth import permission_required
 from wagtail.admin.ui.components import Component
+from wagtail.admin.utils import get_valid_next_url_from_request
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.log_actions import LogFormatter
 from wagtail.permissions import policy_registry
@@ -23,7 +24,12 @@ from wagtail.permissions import policy_registry
 from apps.members import deletion, two_step
 from apps.members.admin import clubuser_viewset, membership_request_viewset
 from apps.members.models import ClubUser, DeletionRequest, MembershipRequest
-from apps.members.views_admin import DeletionView, ResetTwoStepView
+from apps.members.views_admin import (
+    DeleteAccountsBulkAction,
+    DeletionView,
+    ResetTwoStepView,
+    delete_accounts,
+)
 
 
 @hooks.register("register_admin_viewset")
@@ -324,8 +330,21 @@ def add_two_step_soon(request, panels):
 
 
 # ---------------------------------------------------------------------------
-# Members who ask for the deletion of their account
+# Deletion of accounts
 # ---------------------------------------------------------------------------
+
+
+@hooks.register("before_delete_user")
+def delete_account(request, user):
+    """In the list of members and in the one of Wagtail, under Settings, Users."""
+    if request.method == "POST":
+        listing = reverse(f"{request.resolver_match.namespace}:index")
+        next_url = get_valid_next_url_from_request(request) or listing
+        return delete_accounts(request, [user], next_url)
+
+
+# After the action of Wagtail with the same name, so it takes its place.
+hooks.register("register_bulk_action", DeleteAccountsBulkAction, order=1)
 
 
 class DeletionRequestsPanel(Component):
