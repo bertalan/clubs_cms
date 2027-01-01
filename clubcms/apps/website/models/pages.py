@@ -18,6 +18,7 @@ from django.template.response import TemplateResponse
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.text import slugify
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 from modelcluster.contrib.taggit import ClusterTaggableManager
@@ -1562,6 +1563,21 @@ class EventDetailPage(RoutablePageMixin, Page):
                 "page": self,
             },
         )
+
+    # The last one of the class: above it, ``route`` is the decorator.
+    def route(self, request, path_components):
+        """
+        A guest has only the address of the registration, below one language of the event.
+
+        If that language is offline, another one answers at the same address.
+        """
+        if not self.live and path_components[:1] == ["registration"]:
+            from apps.events.utils import one_per_event
+
+            online = EventDetailPage.objects.live().filter(translation_key=self.translation_key)
+            for page in one_per_event(online, get_language()):
+                return page.route(request, path_components)
+        return super().route(request, path_components)
 
 
 # ═══════════════════════════════════════════════════════════════════════════

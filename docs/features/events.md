@@ -31,7 +31,9 @@ to keep it, and the email repeats it. Who has the address can pay, so Stripe and
 too, to send the person back. The page shows no name, no email and no notes, and the site gives
 none of them to the provider. The code is in
 [`guests.py`](../../clubcms/apps/events/guests.py): every step starts from `registration_of()`,
-which checks the signature, the event and that no account owns the registration.
+which checks the signature, the event and that no account owns the registration. If the language
+version that the guest used goes offline and another is online, the same address shows the
+other one.
 
 With "Allow guest registration" off, in the original page of the event, a visitor is asked to
 sign in. Users still register and can bring other people, and who has already registered without

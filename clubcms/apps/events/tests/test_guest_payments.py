@@ -11,7 +11,12 @@ from wagtail.models import Site
 from apps.events.guests import guest_url
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.utils import promote_from_waitlist
-from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
+from apps.factories import (
+    ClubUserFactory,
+    EventPageFactory,
+    EventRegistrationFactory,
+    translate,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -247,6 +252,18 @@ def test_a_guest_pays_with_paypal(registration, paypal, approved):
     # The page is opened again: the money does not move twice
     assert Client().get(approved).url == guest_url(registration)
     assert paypal.asked == ["capture"]
+
+
+def test_the_page_goes_offline_in_one_language_during_the_payment(registration, paypal, approved):
+    translate(registration.event, "it")
+    registration.event.unpublish()
+    paypal.capture = "COMPLETED"
+
+    response = Client().get(approved, follow=True)
+
+    assert paid(registration)
+    assert response.status_code == 200
+    assert "50,00 €" in text_of(response)
 
 
 def test_paypal_says_no(registration, paypal, approved):
