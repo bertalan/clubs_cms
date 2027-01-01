@@ -1,0 +1,5 @@
+{% load i18n %}
+{# The deadline of `registration` has passed: the site takes the money until staff decide. #}
+{% if registration.is_overdue and not registration.payment_question %}{% if available_providers or registration.awaits_transfer %}
+<p class="page-payment__text">{% trans "The deadline has passed. You can still pay until the club cancels the registration." %}</p>
+{% endif %}{% endif %}

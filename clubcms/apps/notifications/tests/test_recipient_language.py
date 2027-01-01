@@ -153,7 +153,7 @@ def test_payment_instructions(home, client, add_translations):
             "Payment instructions: {event}": "Come pagare: {event}",
             (
                 "Please complete the bank transfer of \u20ac{amount} "
-                "with reference {ref} by {expires}."
+                "with reference {ref}. Deadline: {expires}."
             ): "Paga {amount} entro il {expires}.",
         },
     )

@@ -1695,6 +1695,8 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                 "page_obj": page_obj,
                 "is_paginated": page_obj.has_other_pages(),
                 "page": self,
+                # Nobody cancels a registration when the event has started: see cancel_view.
+                "now": timezone.now(),
             },
         )
 
@@ -1908,7 +1910,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                     ),
                     body=lambda: _(
                         "Please complete the bank transfer of \u20ac{amount} "
-                        "with reference {ref} by {expires}."
+                        "with reference {ref}. Deadline: {expires}."
                     ).format(
                         amount=registration.payment_amount,
                         ref=registration.payment_reference,

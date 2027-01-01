@@ -873,6 +873,22 @@ def test_the_borders_and_the_focus_are_visible_with_the_club_colours(slug, schem
     assert faint_outlines(focus) == ""
 
 
+MESSAGES = ".message, .alert, .page-payment__alert"
+
+
+# The theme clubs is dark in both modes.
+@pytest.mark.parametrize("slug, mode", [*((slug, "dark") for slug in LEGACY), ("clubs", "light")])
+def test_a_message_is_dark_on_a_dark_page(slug, mode):
+    """A white box in the middle of a dark page dazzles."""
+    page = Page(slug, mode, STATES_SAMPLE)
+    boxes = page.soup.select(MESSAGES)
+
+    assert boxes
+    for box in boxes:
+        _, _, background = page.text_contrast(box)
+        assert contrast("#FFFFFF", background) >= 7, f"{name_of(box)} on {background}"
+
+
 def alert_lines(page):
     """The colour of the line of each type of alert. The box may be the same for all."""
     names = ("border", "border-left", "border-color")

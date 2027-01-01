@@ -121,7 +121,7 @@ def renew_card_view(request, user_id):
     if user.renew_card():
         messages.success(
             request,
-            _("Card renewed until %(expiry)s")
+            _("Card renewed. New expiry date: %(expiry)s")
             % {"expiry": date_format(user.membership_expiry)}
         )
     else:

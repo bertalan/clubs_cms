@@ -74,8 +74,8 @@ class EventRegistrationForm(forms.ModelForm):
                 "or your passenger). Example: 2"
             ),
             "guest_names": _(
-                "List each guest on a separate line. "
-                "Example:\nMario Rossi\nLucia Bianchi"
+                "Write one guest on each line. Example: Mario Rossi on the first line, "
+                "Lucia Bianchi on the second."
             ),
             "notes": _(
                 "If you have a food intolerance, write only that there is one. "

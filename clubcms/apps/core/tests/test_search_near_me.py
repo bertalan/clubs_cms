@@ -248,3 +248,16 @@ def test_the_position_is_a_number_in_every_language(client, page, events):
 
     kept = fields_of(soup_of(response))
     assert (kept["lat"], kept["lng"]) == (HERE["lat"], HERE["lng"])
+
+
+@pytest.mark.parametrize(
+    "asked, shown", [("25", 25), ("50.0", 50), ("30", 50), ("nan", 50), ("", 50)]
+)
+def test_the_distance_is_one_of_the_choices_in_whole_kilometres(browser, page, asked, shown):
+    """The page said "Within 50.0 km"."""
+    sent = fields_of(soup_of(browser.get(page.url))) | HERE | {"q": "Ride", "radius": asked}
+    soup = soup_of(browser.post(page.url, sent))
+
+    assert " ".join(soup.select_one("#geo-status").get_text().split()) == f"Within {shown} km"
+    [chosen] = soup.select("[name=radius][checked]")
+    assert chosen["value"] == str(shown)

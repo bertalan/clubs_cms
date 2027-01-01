@@ -79,7 +79,7 @@
             {% if registration.awaits_transfer %}
             <div style="background-color: {{ look.box }}; border: 2px solid {{ look.accent }}; border-radius: 4px; padding: 16px; margin: 16px 0;">
                 <p style="margin: 0 0 8px 0; font-weight: bold;">{% trans "Bank Transfer Payment Required" %}</p>
-                <p style="margin: 0;">{% blocktrans with ref=registration.payment_reference expires=registration.payment_expires_at|date:"DATE_FORMAT" %}Please complete the bank transfer with reference <strong>{{ ref }}</strong> before {{ expires }}.{% endblocktrans %}</p>
+                <p style="margin: 0;">{% blocktrans with ref=registration.payment_reference expires=registration.payment_expires_at|date:"DATE_FORMAT" %}Please complete the bank transfer with reference <strong>{{ ref }}</strong>. Deadline: {{ expires }}.{% endblocktrans %}</p>
             </div>
             {% endif %}
 

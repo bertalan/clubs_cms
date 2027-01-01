@@ -17,6 +17,7 @@
             <p class="page-payment__event-date">{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</p>
         </div>
 
+        {% include "events/includes/still_to_pay.html" %}
         {% include "events/includes/bank_transfer_details.html" %}
 
         <footer class="page-payment__footer">

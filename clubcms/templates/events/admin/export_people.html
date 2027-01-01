@@ -3,7 +3,7 @@
 
 {% block main_content %}
 {% if total %}
-<p>
+<p style="margin-top: 1.5rem;">
     {% blocktrans trimmed with event=event.title count total=total %}
     The file holds {{ total }} registration for {{ event }}.
     {% plural %}
@@ -22,7 +22,7 @@
     <a href="{{ list_url }}" class="button button-secondary">{% trans "Back to the list" %}</a>
 </form>
 {% else %}
-<p>{% if event %}{% trans "The list is empty with these filters, so there is nothing to export." %}{% else %}{% trans "First choose the event: go back to the list, open the filters and choose one under Event. Then come back here." %}{% endif %}</p>
+<p style="margin-top: 1.5rem;">{% if event %}{% trans "The list is empty with these filters, so there is nothing to export." %}{% else %}{% trans "First choose the event: go back to the list, open the filters and choose one under Event. Then come back here." %}{% endif %}</p>
 <p><a href="{{ list_url }}" class="button button-secondary">{% trans "Back to the list" %}</a></p>
 {% endif %}
 {% endblock %}

@@ -19,6 +19,7 @@
 
         {% if registration.awaits_payment %}
         <p class="page-payment__text">{% trans "Your place is booked. The club confirms it when the payment arrives." %}</p>
+        {% include "events/includes/still_to_pay.html" %}
         {% elif registration.holds_seats and registration.has_money %}
         <p class="page-payment__text">{% trans "Your payment has been received. You are registered for this event." %}</p>
         {% elif registration.holds_seats %}
@@ -56,7 +57,11 @@
                 <dd>{{ registration.seats }}</dd>
                 {% if registration.payment_amount %}
                 <dt>{% trans "Amount" %}</dt>
+                {% if registration.status == "waitlist" and not registration.has_money %}
+                <dd>{% blocktrans with amount=registration.payment_amount %}{{ amount }} € only if a place becomes free{% endblocktrans %}</dd>
+                {% else %}
                 <dd><strong class="page-payment__amount">{{ registration.payment_amount }}&nbsp;&euro;</strong></dd>
+                {% endif %}
                 {% endif %}
                 {% if registration.awaits_payment and registration.payment_expires_at and not registration.awaits_transfer %}
                 <dt>{% trans "Deadline" %}</dt>

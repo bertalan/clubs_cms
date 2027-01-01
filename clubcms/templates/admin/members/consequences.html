@@ -1,6 +1,6 @@
 {% load i18n %}{# deletion.consequences() gives the values. Each page has its own <ul>. #}
 {% if person.is_active_member and person.membership_expiry %}
-<li>{% blocktrans with day=person.membership_expiry|date:"DATE_FORMAT" %}The membership is valid until {{ day }}. It ends with the account.{% endblocktrans %}</li>
+<li>{% blocktrans with day=person.membership_expiry|date:"DATE_FORMAT" %}The membership ends with the account. Expiry date: {{ day }}.{% endblocktrans %}</li>
 {% endif %}
 {% if pending_requests %}<li>{% trans "A membership request that waits for your answer is deleted." %}</li>{% endif %}
 {% for registration in coming %}
