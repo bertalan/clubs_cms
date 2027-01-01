@@ -36,6 +36,12 @@ from apps.members.views_users import (
 )
 
 
+TOWN_IS_MISSING = _(
+    "Who offers help needs a town: without it the member is neither in the list of the helpers "
+    "nor on the map."
+)
+
+
 class MemberForm(SaveOwnFieldsMixin, WagtailAdminModelForm):
     """
     Writes only what this person changed on the page. Almost every field also belongs to
@@ -70,7 +76,17 @@ class MemberForm(SaveOwnFieldsMixin, WagtailAdminModelForm):
             for name in self._own_fields():
                 if name in cleaned and self._as_shown(name, cleaned[name]) == shown.get(name):
                     del cleaned[name]
+        self._ask_for_the_town(cleaned)
         return cleaned
+
+    def _ask_for_the_town(self, cleaned):
+        """As ``AidAvailabilityForm`` does, if this person changed one of the two."""
+        names = ["aid_available", "aid_location_city"]
+        if not cleaned.keys() & set(names):
+            return
+        available, town = (cleaned.get(name, getattr(self.instance, name)) for name in names)
+        if available and not town and not self.has_error("aid_location_city"):
+            self.add_error("aid_location_city", TOWN_IS_MISSING)
 
     def _save_m2m(self):
         shown = self.cleaned_data.get("shown") or {}
