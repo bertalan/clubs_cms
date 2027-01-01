@@ -1,13 +1,12 @@
 """The messages of the contact form in the Wagtail admin: to read, and to delete."""
 
 from django.template.defaultfilters import linebreaksbr
-from django.utils.translation import gettext, gettext_lazy as _
-from wagtail.admin.ui.tables import BooleanColumn
-from wagtail.admin.views.generic import InspectView
+from django.utils.translation import gettext_lazy as _
 from wagtail.admin.viewsets.model import ModelViewSet
 from wagtail.permission_policies import ModelPermissionPolicy
 from wagtail.permissions import register_permission_policy
 
+from apps.core.admin_words import InspectView, YesNoColumn
 from apps.website.models.contact import ContactMessage
 
 
@@ -31,9 +30,6 @@ class ContactMessageInspectView(InspectView):
     def get_message_display_value(self):
         return linebreaksbr(self.object.message)
 
-    def get_email_sent_display_value(self):
-        return gettext("Yes") if self.object.email_sent else gettext("No")
-
 
 class ContactMessageViewSet(ModelViewSet):
     model = ContactMessage
@@ -46,7 +42,7 @@ class ContactMessageViewSet(ModelViewSet):
         "name",
         "email",
         "subject",
-        BooleanColumn("email_sent", label=_("Email sent"), sort_key="email_sent"),
+        YesNoColumn(ContactMessage, "email_sent"),
     ]
     list_filter = ["email_sent"]
     search_fields = ["name", "email", "subject", "message"]

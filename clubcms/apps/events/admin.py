@@ -29,6 +29,7 @@ from wagtail.admin.viewsets.model import ModelViewSet
 from wagtail.admin.widgets import BooleanRadioSelect, Button
 from wagtail.models import Page
 
+from apps.core.admin_words import InspectView, ReadOnlyPanel
 from apps.core.http import with_filters
 from apps.events import ledger
 from apps.events.cancellations import after_change, cancel_registration
@@ -305,13 +306,6 @@ class AcceptedConditionsPanel(Panel):
             return self.instance.conditions_id is not None
 
 
-class ReadOnlyPanel(FieldPanel):
-    """For ``read_only``: nothing where there is no value, and not the word "None"."""
-
-    def format_value_for_display(self, value):
-        return "" if value is None else super().format_value_for_display(value)
-
-
 class TestPaymentPanel(Panel):
     class BoundPanel(Panel.BoundPanel):
         template_name = "events/admin/test_payment.html"
@@ -334,7 +328,7 @@ def transfer_buttons(registration):
     ]
 
 
-class RegistrationInspectView(generic.InspectView):
+class RegistrationInspectView(InspectView):
     def get_payment_status_display_value(self):
         return payment_state(self.object, self.object.is_test_payment)
 

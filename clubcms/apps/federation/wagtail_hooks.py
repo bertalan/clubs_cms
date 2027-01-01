@@ -18,6 +18,7 @@ from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
 
 from apps.core.admin_guides import GuidePanel
+from apps.core.admin_words import ReadOnlyPanel, YesNoColumn
 from apps.core.secret_field import end_of
 from apps.federation import views_admin
 from apps.federation.admin_guides import FEDERATED_CLUB_GUIDE
@@ -77,9 +78,9 @@ class FederatedClubViewSet(SnippetViewSet):
         "short_code",
         "city",
         "base_url",
-        "is_active",
-        "is_approved",
-        "share_our_events",
+        YesNoColumn(FederatedClub, "is_active"),
+        YesNoColumn(FederatedClub, "is_approved"),
+        YesNoColumn(FederatedClub, "share_our_events"),
         "last_sync",
     ]
     list_filter = ["is_active", "is_approved", "share_our_events"]
@@ -122,10 +123,10 @@ class FederatedClubViewSet(SnippetViewSet):
         ),
         MultiFieldPanel(
             [
-                FieldPanel("last_sync", read_only=True),
-                FieldPanel("last_error", read_only=True),
-                FieldPanel("created_at", read_only=True),
-                FieldPanel("created_by", read_only=True),
+                ReadOnlyPanel("last_sync", read_only=True),
+                ReadOnlyPanel("last_error", read_only=True),
+                ReadOnlyPanel("created_at", read_only=True),
+                ReadOnlyPanel("created_by", read_only=True),
             ],
             heading=_("Filled in by the system"),
         ),
@@ -165,8 +166,8 @@ class ExternalEventViewSet(SnippetViewSet):
         "source_club",
         "start_date",
         "event_status",
-        "is_approved",
-        "is_hidden",
+        YesNoColumn(ExternalEvent, "is_approved"),
+        YesNoColumn(ExternalEvent, "is_hidden"),
     ]
     list_filter = ["source_club", "is_approved", "is_hidden", "event_status"]
     search_fields = ["event_name", "location_name"]
@@ -181,7 +182,7 @@ class ExternalEventViewSet(SnippetViewSet):
         ),
         MultiFieldPanel(
             [
-                FieldPanel(name, read_only=True)
+                ReadOnlyPanel(name, read_only=True)
                 for name in (
                     "source_club",
                     "event_name",
@@ -202,8 +203,8 @@ class ExternalEventViewSet(SnippetViewSet):
         ),
         MultiFieldPanel(
             [
-                FieldPanel("fetched_at", read_only=True),
-                FieldPanel("updated_at", read_only=True),
+                ReadOnlyPanel("fetched_at", read_only=True),
+                ReadOnlyPanel("updated_at", read_only=True),
             ],
             heading=_("Filled in by the system"),
         ),

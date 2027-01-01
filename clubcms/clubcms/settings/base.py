@@ -6,6 +6,7 @@ Common settings shared across all environments.
 import os
 from pathlib import Path
 from urllib.parse import unquote
+from zoneinfo import available_timezones
 
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse_lazy
@@ -80,6 +81,7 @@ DEMO_PHOTO_HEIGHT = int(os.environ.get("DEMO_PHOTO_HEIGHT") or 1080)
 DEMO_UPLOAD_MAX_MB = int(os.environ.get("DEMO_UPLOAD_MAX_MB") or 2)
 DEMO_UPLOAD_MAX_FILES = int(os.environ.get("DEMO_UPLOAD_MAX_FILES") or 2)
 DEMO_UPLOAD_TOTAL_MB = int(os.environ.get("DEMO_UPLOAD_TOTAL_MB") or 50)
+WAGTAILDOCS_DOCUMENT_FORM_BASE = "apps.core.document_forms.DocumentForm"
 if DEMO_SITE:
     FILE_UPLOAD_HANDLERS = ["apps.core.demo.uploads.DemoUploadHandler"]
     WAGTAILIMAGES_MAX_UPLOAD_SIZE = DEMO_PHOTO_MAX_MB * 1024 * 1024
@@ -303,6 +305,9 @@ LANGUAGE_CODE = "en"
 TIME_ZONE = "Europe/Rome"
 USE_I18N = True
 USE_TZ = True
+# The list of "My account". These two are not places, and at the first one the script of
+# that page stops with an error.
+WAGTAIL_USER_TIME_ZONES = sorted(available_timezones() - {"localtime", "Factory"})
 
 WAGTAIL_I18N_ENABLED = True
 WAGTAIL_CONTENT_LANGUAGES = LANGUAGES = [

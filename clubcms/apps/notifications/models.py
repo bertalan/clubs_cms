@@ -239,7 +239,7 @@ class PushSubscription(models.Model):
         verbose_name_plural = _("push subscriptions")
 
     def __str__(self):
-        return f"Push sub {self.pk} for {self.user}"
+        return f"{self._meta.verbose_name} {self.pk}: {self.user}"
 
 
 class UnsubscribeToken(models.Model):

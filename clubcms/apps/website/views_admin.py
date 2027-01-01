@@ -157,12 +157,18 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
             return redirect("wagtailadmin_home")
         return super().dispatch(request, *args, **kwargs)
 
+    def ask_for_a_text(self, request, newsletter):
+        from apps.website.render_email import NEWSLETTER_IS_EMPTY
+
+        messages.error(request, NEWSLETTER_IS_EMPTY)
+        return redirect("sentnewsletter:edit", newsletter.pk)
+
     def get(self, request, pk):
         from apps.website.models.newsletter import (
             NewsletterSubscription,
             SentNewsletter,
         )
-        from apps.website.render_email import render_newsletter_body_html
+        from apps.website.render_email import has_something_to_read, render_newsletter_body_html
 
         newsletter = SentNewsletter.objects.filter(pk=pk).first()
         if not newsletter:
@@ -172,6 +178,9 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
         if newsletter.status == "sending":
             messages.warning(request, _("This newsletter is being sent."))
             return redirect("sentnewsletter:index")
+
+        if newsletter.status != "sent" and not has_something_to_read(newsletter):
+            return self.ask_for_a_text(request, newsletter)
 
         # Count subscribers — filter by category if set
         qs = NewsletterSubscription.objects.receiving()
@@ -198,6 +207,7 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
         from django_q.tasks import async_task
 
         from apps.website.models.newsletter import SentNewsletter
+        from apps.website.render_email import has_something_to_read
 
         newsletter = SentNewsletter.objects.filter(pk=pk).first()
         if not newsletter:
@@ -210,6 +220,9 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
         if newsletter.status == "sending":
             messages.warning(request, _("This newsletter is being sent."))
             return redirect("sentnewsletter:index")
+
+        if not has_something_to_read(newsletter):
+            return self.ask_for_a_text(request, newsletter)
 
         async_task(
             "apps.website.services_newsletter.send_newsletter",

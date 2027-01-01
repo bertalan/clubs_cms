@@ -81,6 +81,10 @@ s3_secret = SecretField(context="apps.core.backups", blank=True)
 What the owner of a site needs to know is in
 [operations](operations.md#keys-of-outside-services).
 
+In the lists, the details and the forms of the admin Wagtail shows an empty value as None, and a
+box as True or False. `YesNoColumn`, `InspectView` and `ReadOnlyPanel`, from
+[`core/admin_words.py`](../clubcms/apps/core/admin_words.py), show words.
+
 ## Users and permissions
 
 The user model is `members.ClubUser`. Always refer to it with `get_user_model()` or
@@ -139,6 +143,10 @@ must agree on goes in this cache or in a model. Never keep it in a module variab
 - Private media is in `PRIVATE_MEDIA_ROOT`, outside the web server. It has no address: a
   view checks who is asking and sends the file. Use
   [`PrivateMediaStorage`](../clubcms/apps/core/storage.py) for it.
+
+Staff upload documents of the kinds in `KINDS`, in
+[`core/document_forms.py`](../clubcms/apps/core/document_forms.py). A document of another kind
+that was there before stays, and its title can still change.
 
 Photos and cover images that wait for approval are private. The PDF, QR code and barcode of
 a membership card are built in memory at each request.

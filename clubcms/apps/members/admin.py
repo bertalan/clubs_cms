@@ -19,6 +19,7 @@ from wagtail.admin.panels import FieldPanel, MultiFieldPanel, TabbedInterface, O
 from wagtail.admin.views.generic import EditView
 from wagtail.admin.viewsets.model import ModelViewSet
 
+from apps.core.admin_words import InspectView, ReadOnlyPanel, YesNoColumn
 from apps.core.forms_helpers import SaveOwnFieldsMixin
 from apps.members.models import ClubUser, MembershipRequest
 from apps.members.panels import (
@@ -126,6 +127,7 @@ class ClubUserViewSet(ModelViewSet):
     menu_order = 200
     add_to_admin_menu = True
     inspect_view_enabled = True
+    inspect_view_class = InspectView
     # The password is a hash that staff must not read; the code is only of use in
     # the address of the profile, linked from the directory; the number is only a part
     # of the address of the calendar; the last one is a note for a job of the worker.
@@ -141,7 +143,7 @@ class ClubUserViewSet(ModelViewSet):
         "last_name",
         "card_number",
         "membership_expiry",
-        "is_active",
+        YesNoColumn(ClubUser, "is_active"),
     ]
     list_filter = [
         "is_active",
@@ -186,8 +188,8 @@ class ClubUserViewSet(ModelViewSet):
     # expiry and card status: no read-only duplicates of those fields.
     membership_panels = [
         CardActionsPanel(),
-        FieldPanel("delete_on", read_only=True),
-        FieldPanel("delete_email_sent_on", read_only=True),
+        ReadOnlyPanel("delete_on", read_only=True),
+        ReadOnlyPanel("delete_email_sent_on", read_only=True),
         FieldPanel("is_active"),
         FieldPanel("products"),
     ]
@@ -216,7 +218,7 @@ class ClubUserViewSet(ModelViewSet):
     aid_panels = [
         FieldPanel("aid_available"),
         DisplayPanel("aid_open_since"),
-        FieldPanel("aid_question_sent_on", read_only=True),
+        ReadOnlyPanel("aid_question_sent_on", read_only=True),
         FieldPanel("aid_radius_km"),
         FieldPanel("aid_location_city"),
         FieldPanel("aid_coordinates"),
@@ -279,6 +281,7 @@ class MembershipRequestViewSet(ModelViewSet):
     menu_order = 210
     add_to_admin_menu = True
     inspect_view_enabled = True
+    inspect_view_class = InspectView
     list_per_page = 30
 
     list_display = [
@@ -307,16 +310,16 @@ class MembershipRequestViewSet(ModelViewSet):
             RequestActionsPanel(),
             MultiFieldPanel(
                 [
-                    FieldPanel("notes", read_only=True),
+                    ReadOnlyPanel("notes", read_only=True),
                     FieldPanel("admin_notes"),
                 ],
                 heading=_("Notes"),
             ),
             MultiFieldPanel(
                 [
-                    FieldPanel("created_at", read_only=True),
-                    FieldPanel("processed_at", read_only=True),
-                    FieldPanel("processed_by", read_only=True),
+                    ReadOnlyPanel("created_at", read_only=True),
+                    ReadOnlyPanel("processed_at", read_only=True),
+                    ReadOnlyPanel("processed_by", read_only=True),
                 ],
                 heading=_("Processing info"),
             ),

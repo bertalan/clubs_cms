@@ -581,7 +581,7 @@ class AidPrivacySettings(models.Model):
         verbose_name_plural = _("Aid Privacy Settings")
 
     def __str__(self):
-        return f"Aid privacy for {self.user}"
+        return f"{self._meta.verbose_name}: {self.user}"
 
     @property
     def labels_on(self):

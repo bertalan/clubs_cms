@@ -189,7 +189,8 @@ online payment that had already started.
 - A card or PayPal payment counts as paid only after the provider confirms it to the server.
   The page the browser returns to is never the proof.
 - For a bank transfer, the site shows the account details and a reference. Staff check the
-  bank account and mark the transfer as received in the admin.
+  bank account and mark the transfer as received in the admin. The payment settings refuse an
+  IBAN whose check digits are wrong, without asking any outside service.
 - The reference is `EVT`, the number of the event, the number of the registration and a letter,
   for example `EVT-42-1375-S`, so two registrations never have the same. The letter tells if a
   digit is wrong. Older references, like `EVT-00042-A7B3`, stay valid.

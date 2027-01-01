@@ -452,7 +452,7 @@ class EventRegistration(models.Model):
 
     def __str__(self):
         user_display = self.user or self.email or _("Guest")
-        return f"{user_display} - {self.event} ({self.status})"
+        return f"{user_display} - {self.event} ({self.get_status_display()})"
 
     @property
     def seats(self):
