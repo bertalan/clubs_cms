@@ -415,6 +415,15 @@ class EventRegistration(models.Model):
         return ledger.held_for(self)
 
     @property
+    def amount_to_give_back(self):
+        """Without the payments that staff already have to decide about."""
+        from apps.events import ledger
+
+        if self.received_before_deletion is not None:
+            return self.received_before_deletion
+        return ledger.own_money_of(self)
+
+    @property
     def payment_question(self):
         """
         The payment that stops this registration, or None.
@@ -621,6 +630,8 @@ class MoneyMovement(models.Model):
     moved_at = models.DateTimeField(db_index=True, verbose_name=_("Day"))
     # Payments from before the site wrote down the day have the one of the registration.
     day_is_known = models.BooleanField(default=True, verbose_name=_("The day is sure"))
+    # A correction is about the money that arrived, or about the money that went back.
+    is_about_a_refund = models.BooleanField(default=False, verbose_name=_("About a refund"))
     written_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Written down on"))
     site = models.ForeignKey(
         "wagtailcore.Site",

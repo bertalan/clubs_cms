@@ -64,6 +64,37 @@ SITE_FIELDS = [
 def _as_text(registration, names):
     return {name: registration._meta.get_field(name).value_to_string(registration) for name in names}
 
+# What staff read when the payment that they write and the money in the book are not the same.
+LESS_THAN_THE_PRICE = _(
+    "The price is %(price)s €, but the site has %(amount)s € written down as received. If the "
+    "rest has arrived too, set the payment to pending, save, and then set it to paid."
+)
+MORE_THAN_THE_PRICE = _(
+    "The price is %(price)s €, but the site has %(amount)s € written down as received. If "
+    "somebody wrote a wrong amount here, set the payment to pending, save, and then set it to "
+    "paid. Money that came by card or PayPal stays until the club gives it back."
+)
+ONLY_THE_REST = _(
+    "A part of the price had arrived before, so the site has written down only the rest: "
+    "%(rest)s €."
+)
+FOR_FREE = _(
+    "The place is for free, so the site has written down no money. If the person has paid, choose "
+    "how in Payment provider."
+)
+STILL_THERE = _(
+    "The site still has %(amount)s € written down as received for this registration. Money that "
+    "came by card or PayPal stays until the club gives it back: then set the payment to refunded."
+)
+NOTHING_TO_GIVE_BACK = _(
+    "The site has no money written down for this registration, so it has written down no refund."
+)
+KEEPS_ITS_PROVIDER = _(
+    "Money that came by card or PayPal keeps its provider and its ID. If the club gave it back "
+    "and the person paid in another way, set the payment to refunded, save, and then set it to "
+    "paid."
+)
+
 
 class RegistrationForm(WagtailAdminModelForm):
     """Remembers what the page showed, to notice what the site writes while it is open."""
@@ -103,6 +134,12 @@ class RegistrationForm(WagtailAdminModelForm):
                     setattr(self.instance, name, getattr(stored, name))
         return changed
 
+    def write_down_the_payment(self, stored):
+        """In the book of the money too. Returns what staff have added to it, or None."""
+        self.forget_the_open_order(stored)
+        self.write_down_the_day(stored.payment_status)
+        return ledger.staff_changed(stored, self.instance)
+
     def forget_the_open_order(self, stored):
         """
         Staff mark as paid what arrived in another way, for example in cash.
@@ -130,11 +167,10 @@ class RegistrationForm(WagtailAdminModelForm):
         if not self.instance._state.adding:
             return super().save(commit)
         self.write_down_the_day(was="")
-        ledger.staff_changed(None, self.instance)
         with transaction.atomic():
             registration = super().save(commit)
             if commit and registration.payment_status == "paid":
-                ledger.marked_as_received(registration)
+                ledger.paid_by_hand(registration)
         return registration
 
 
@@ -232,9 +268,8 @@ class RegistrationEditView(generic.EditView):
             # The form has already changed the object of the view.
             before = EventRegistration.objects.select_for_update().get(pk=self.object.pk)
             old_page = form.keep_what_the_site_wrote(before)
-            form.forget_the_open_order(before)
-            form.write_down_the_day(before.payment_status)
-            ledger.staff_changed(before, self.object)
+            had = ledger.own_money_of(before)
+            written = form.write_down_the_payment(before)
             response = super().form_valid(form)
             if before.stripe_page != self.object.stripe_page:
                 close_open_checkout(before)
@@ -251,24 +286,45 @@ class RegistrationEditView(generic.EditView):
         after_change(before, after)
         if before.payment_status != "paid" == after.payment_status:
             tell_payment_arrived(after)
-        elif after.payment_status == "paid" and after.payment_amount > before.payment_amount:
-            self._warn_about_the_price(after)
+        if not old_page and set(form.changed_data) & set(SITE_FIELDS[1]):
+            self._tell_about_the_money(before.payment_status, form, had, written)
         if after.holds_seats and not (before.holds_seats and before.seats >= after.seats):
             self._warn_if_too_many(after.event)
         return response
 
-    def _warn_about_the_price(self, registration):
-        """A higher price is no money that has arrived."""
-        received = number_format(registration.received_amount, decimal_pos=2)
-        messages.warning(
-            self.request,
-            _(
-                "The price changed, but not the money: the site has %(amount)s € written down "
-                "as received. If the person paid the new price, set the payment to pending, "
-                "save, and then set it to paid."
-            )
-            % {"amount": received},
-        )
+    def _tell_about_the_money(self, was, form, had, written):
+        """
+        Staff change what the site says about a payment. The money is what the book has: ``had``
+        before, and ``written`` is what staff have added now.
+        """
+        after = self.object
+        now = after.payment_status
+        price, received = after.payment_amount, after.received_amount
+        free = after.payment_provider == "free"
+        texts = []
+        by_card = after.payment_session_id and after.payment_provider in ledger.ONLINE
+        if by_card and received and (
+            form.cleaned_data["payment_provider"] != after.payment_provider
+            or form.cleaned_data["payment_id"] not in ("", after.payment_id)
+        ):
+            texts.append(KEEPS_ITS_PROVIDER)
+        if now == "paid" and not free and received != price:
+            texts.append(LESS_THAN_THE_PRICE if received < price else MORE_THAN_THE_PRICE)
+        elif now == "paid" != was and written and written < price:
+            texts.append(ONLY_THE_REST)
+        elif now == "paid" != was and free and price and not received:
+            texts.append(FOR_FREE)
+        elif now == "refunded" != was and had <= 0 and not received:
+            texts.append(NOTHING_TO_GIVE_BACK)
+        elif (now != "paid" or free) and received > 0:
+            texts.append(STILL_THERE)
+        values = {
+            "amount": number_format(received, decimal_pos=2),
+            "price": number_format(price, decimal_pos=2),
+            "rest": number_format(written or 0, decimal_pos=2),
+        }
+        for text in texts:
+            messages.warning(self.request, text % values)
 
     def _warn_if_too_many(self, event):
         over = seats_over_the_limit(event)

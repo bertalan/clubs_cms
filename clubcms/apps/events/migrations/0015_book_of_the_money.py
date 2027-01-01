@@ -44,6 +44,7 @@ def fill(apps, schema_editor):
             rows.append(
                 Movement(
                     kind="refunded",
+                    is_about_a_refund=True,
                     amount=-amount,
                     moved_at=moment,
                     day_is_known=is_known,
@@ -208,6 +209,7 @@ class Migration(migrations.Migration):
                 ('amount', models.DecimalField(decimal_places=2, max_digits=8, verbose_name='Amount')),
                 ('moved_at', models.DateTimeField(db_index=True, verbose_name='Day')),
                 ('day_is_known', models.BooleanField(default=True, verbose_name='The day is sure')),
+                ('is_about_a_refund', models.BooleanField(default=False, verbose_name='About a refund')),
                 ('written_at', models.DateTimeField(auto_now_add=True, verbose_name='Written down on')),
                 ('site_name', models.CharField(blank=True, max_length=255, verbose_name='Site')),
                 ('provider', models.CharField(blank=True, choices=[('stripe', 'Stripe'), ('paypal', 'PayPal'), ('bank_transfer', 'Bank Transfer'), ('free', 'Free')], max_length=20, verbose_name='Payment provider')),
