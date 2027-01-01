@@ -4233,16 +4233,6 @@ a:hover {
   color: var(--color-on-primary);
 }
 
-.page-my-events__map {
-  background: var(--color-surface);
-  border: 3px solid var(--color-primary);
-  box-shadow: 4px 4px 0 var(--color-primary);
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted);
-}
-
 .page-my-events__year-title {
   font-weight: 900;
   color: var(--color-primary-ink);

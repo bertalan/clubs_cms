@@ -5265,15 +5265,28 @@ main form :is(input, select, textarea) {
 }
 
 .btn-outline,
-.btn--outline {
+.btn--outline,
+.btn--secondary {
   background: transparent;
   color: var(--color-primary-ink);
   border: 2px solid var(--color-primary-ink);
 }
 .btn-outline:hover,
-.btn--outline:hover {
+.btn--outline:hover,
+.btn--secondary:hover {
   background: var(--color-primary, #1d4ed8);
   color: var(--color-on-primary);
+}
+
+/* For what cannot be undone. Both classes: a theme may give .btn a border of its own. */
+.btn.btn--danger {
+  background: var(--color-danger-fill);
+  color: #fff;
+  border-color: var(--color-danger-ink);
+}
+.btn.btn--danger:hover {
+  background: transparent;
+  color: var(--color-danger-ink);
 }
 
 /* Alias for Bootstrap convention */
@@ -7108,23 +7121,6 @@ main .page-payment .container {
   flex-shrink: 0;
 }
 
-.page-my-events__map {
-  background: var(--color-surface-alt, #f9fafb);
-  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.1));
-  padding: 3rem;
-  text-align: center;
-  margin-bottom: 2rem;
-  min-height: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted, #6b7280);
-  margin: 0;
-}
-
 .page-my-events__year-group {
   margin-bottom: 2.5rem;
 }
@@ -7358,11 +7354,6 @@ main .page-payment .container {
 
 .dark-mode .page-my-events__nav-link--active {
   color: #fff;
-}
-
-.dark-mode .page-my-events__map {
-  background: var(--color-surface-alt, rgba(255, 255, 255, 0.05));
-  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .dark-mode .page-my-events__year-title {

@@ -152,10 +152,6 @@ a:hover {
   color: var(--color-surface);
 }
 
-.btn--secondary {
-  color: var(--color-text-primary);
-}
-
 .btn-outline-light {
   background: transparent;
   color: #fff;
@@ -5489,16 +5485,6 @@ a:hover {
   background: var(--color-secondary);
   border-color: var(--color-secondary);
   color: var(--color-on-secondary);
-}
-
-.page-my-events__map {
-  background: var(--color-surface-alt);
-  border: var(--clubs-border);
-  border-radius: 0;
-}
-
-.page-my-events__map-placeholder {
-  color: var(--club-text-muted, #9CA3AF); /* Contrast fix */
 }
 
 .page-my-events__year-title {

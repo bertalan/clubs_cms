@@ -51,6 +51,23 @@ SEARCH = """
   </form>
 </section></main></body></html>
 """
+# The second choice and what cannot be undone, where the pages have them.
+OTHERS = """
+<html><body><main>
+  <form class="page-account-profile"><div class="page-account-profile__actions">
+    <button class="btn btn--primary">Save Profile</button>
+    <a href="#" class="btn btn--secondary">Privacy Settings</a>
+  </div></form>
+  <div class="request-detail-card"><div class="request-detail-actions">
+    <button class="btn btn--danger">Cancel Request</button>
+    <a href="#" class="btn btn--secondary">Back</a>
+  </div></div>
+  <div class="page-registrations"><table class="page-registrations__table"><tr class="page-registrations__row">
+    <td class="page-registrations__cell page-registrations__cell--actions">
+      <button class="btn btn--danger btn--sm">Cancel</button></td>
+  </tr></table></div>
+</main></body></html>
+"""
 
 
 def edge(page, button, around=None):
@@ -81,6 +98,29 @@ def test_a_full_button_is_not_lost_on_a_dark_page(slug, own, state):
 
     assert hard_to_tell(page, "a, button") == ""
     assert unreadable(page) == ""
+
+
+@every_theme
+@every_mode
+@every_state
+def test_the_second_choice_and_the_danger_look_like_buttons(slug, mode, state):
+    for own in [None, *(one for of, one in SAMPLE_SCHEMES.values() if of == mode)]:
+        page = Page(slug, mode, OTHERS, state, club=own and club(slug, mode, own))
+
+        assert hard_to_tell(page, ".btn--secondary, .btn--danger") == ""
+        assert unreadable(page) == ""
+
+
+@every_theme
+@every_mode
+def test_the_danger_is_red_and_the_second_choice_is_only_a_line(slug, mode):
+    page = Page(slug, mode, OTHERS)
+
+    for button in page.soup.select(".btn--danger"):
+        [(red, green, blue, _)] = page.fills(button)
+        assert red > 3 * max(green, blue)
+    for button in page.soup.select(".btn--secondary"):
+        assert page.backgrounds(button) == page.backgrounds(button.parent)
 
 
 @every_theme

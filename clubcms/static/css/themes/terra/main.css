@@ -3418,16 +3418,6 @@ a:hover {
   color: var(--color-on-secondary);
 }
 
-.page-my-events__map {
-  background: var(--color-surface-muted);
-  border: 1px solid var(--terra-border);
-  border-radius: var(--terra-radius-lg);
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted);
-}
-
 .page-my-events__year-title {
   color: var(--color-primary-ink);
   font-weight: 700;

@@ -3603,17 +3603,6 @@ a:hover {
   color: var(--color-on-secondary);
 }
 
-.page-my-events__map {
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-}
-
-.page-my-events__map-placeholder {
-  font-family: var(--heritage-font-body);
-  color: var(--color-text-muted);
-}
-
 .page-my-events__year-title {
   font-family: var(--heritage-font-heading);
   color: var(--color-primary-ink);

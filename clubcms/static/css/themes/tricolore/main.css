@@ -3856,16 +3856,6 @@ a:hover {
   color: var(--tricolore-on-verde);
 }
 
-.page-my-events__map {
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted);
-}
-
 .page-my-events__year-title {
   color: var(--color-primary-ink);
   font-weight: 700;

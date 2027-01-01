@@ -2068,20 +2068,6 @@ a:hover {
 .message--warning, .alert-warning { color: var(--color-warning-text); }
 .message--info, .alert-info    { color: var(--color-info-text); }
 
-.btn--danger {
-  background: var(--color-danger-fill);
-  color: #fff;
-  border: 2px solid var(--color-danger-fill);
-  border-radius: var(--velocity-radius-pill);
-  font-weight: 700;
-  cursor: pointer;
-  transition: all var(--velocity-transition);
-}
-.btn--danger:hover {
-  background: transparent;
-  color: var(--color-danger-ink);
-}
-
 .block-card__badge { display: inline-block; background: var(--color-primary); color: var(--color-on-primary); padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; position: absolute; top: 0.75rem; left: 0.75rem; border-radius: var(--velocity-radius-sm); z-index: 1; }
 .block-card { position: relative; }
 
@@ -3873,16 +3859,6 @@ a:hover {
   background: var(--color-accent);
   border-color: transparent;
   color: var(--color-on-accent);
-}
-
-.page-my-events__map {
-  background: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
-  border-radius: var(--velocity-radius-lg);
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted);
 }
 
 .page-my-events__year-title {
