@@ -47,6 +47,10 @@ reject this one in the photo moderation queue, the member's image is deleted.
 | See the state of their own photos | yes | yes | yes |
 | Approve or reject | no | no | yes |
 
+The gallery page and the "Contributions" page have the links to send photos and to see one's own. Who
+cannot send them reads why in the gallery, with what to do about it: `why_no_photos()` in
+`apps/members/access.py`, the same function that closes the form.
+
 Members send JPEG, PNG, WebP, AVIF or GIF files of 10 MB at most, up to 20 files and 20 MB at a
 time. A demo site has [limits of its own](../operations.md#limits-for-visitors). A JPEG can have up to 52
 megapixels, the other formats fewer; the limit is `PHOTO_MAX_PIXELS` in the settings. The site

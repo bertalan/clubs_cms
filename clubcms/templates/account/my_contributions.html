@@ -83,6 +83,13 @@
             <a href="{% routablepageurl page 'submit_contribution' %}" class="btn btn--primary">{% trans "Submit your first contribution" %}</a>
         </div>
         {% endif %}
+
+        {% if gallery %}
+        <section class="page-contributions__photos" aria-labelledby="photos-heading">
+            <h2 id="photos-heading">{% trans "Photos" %}</h2>
+            {% include "includes/send_photos.html" with said=refusal refusal=photo_refusal %}
+        </section>
+        {% endif %}
     </div>
 </section>
 {% endblock %}

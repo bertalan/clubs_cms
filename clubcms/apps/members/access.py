@@ -1,5 +1,5 @@
 """
-Why someone cannot send contributions.
+Why someone cannot send contributions or photos.
 
 The pages that show the reason and the routes that refuse ask here, so they always agree.
 """
@@ -53,6 +53,18 @@ def why_no_contributions(user, **admin):
         sentence, ways_out = problem
         rule = _("Only members with an active membership can send contributions.")
         return Refusal(f"{rule} {sentence}", ways_out, **admin)
+    return None
+
+
+def why_no_photos(user, **admin):
+    """The same for the photos of the gallery, which not every membership includes."""
+    if problem := _problem(user):
+        sentence, ways_out = problem
+        rule = _("Only members with an active membership can send photos.")
+        return Refusal(f"{rule} {sentence}", ways_out, **admin)
+    if not user.can_upload:
+        text = _("Your membership does not include gallery upload privileges.")
+        return Refusal(text, ("plans",), **admin)
     return None
 
 

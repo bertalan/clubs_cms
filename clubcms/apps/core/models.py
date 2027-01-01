@@ -732,6 +732,11 @@ class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         context = super().get_context(request, *args, **kwargs)
         context["refusal"] = self.refusal_for(request.user)
         if request.user.is_authenticated:
+            from apps.website.models import GalleryPage
+
+            if gallery := GalleryPage.for_visitor(request, self.locale):
+                context["gallery"] = gallery
+                context["photo_refusal"] = gallery.refusal_for(request.user)
             qs = (
                 Page.objects.filter(
                     owner=request.user,

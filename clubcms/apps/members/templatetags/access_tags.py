@@ -30,6 +30,7 @@ def _section(name):
 LINKS = {
     "login": (_("Log in"), _login),
     "join": (_("Become a Member"), _section("MembershipPlansPage")),
+    "plans": (_("View Membership Plans"), _section("MembershipPlansPage")),
     "renew": (_("Renew this membership"), _section("MembershipPlansPage")),
     "contact": (_("Contact us"), _section("ContactPage")),
 }
