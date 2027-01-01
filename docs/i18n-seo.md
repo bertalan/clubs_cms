@@ -276,6 +276,8 @@ The site offers itself as an app when the PWA name is set in the site settings.
 [`static/pwa/`](../clubcms/static/pwa/).
 
 The service worker, `/sw.js`, stores static files and the offline page, and nothing else.
+It answers with the stored copy only for files that have the hash of their content in the
+name, as on a live site. In development it asks for every file again.
 To make browsers drop the old files, change `CACHE_NAME` in
 [`apps/core/views.py`](../clubcms/apps/core/views.py). The service worker also displays
 the push notifications.
