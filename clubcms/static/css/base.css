@@ -4146,6 +4146,12 @@ html:not(.dark-mode) .page-home__spotlight-cta {
   margin-bottom: 2rem;
 }
 
+/* Without a cover photo it comes first, and has the space of the other pages */
+.page-event-detail__header:first-child,
+.page-news-detail__header:first-child {
+  padding-top: 4rem;
+}
+
 .page-event-detail__category,
 .page-news-detail__category {
   display: inline-block;

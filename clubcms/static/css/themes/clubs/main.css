@@ -3687,10 +3687,6 @@ a:hover {
 /* --------------------------------------------------------------------------
    Partner Detail Page — Clubs Theme (mirrors event detail)
    -------------------------------------------------------------------------- */
-.page-partner {
-  padding: 0 0 4rem;
-}
-
 .page-partner__cover {
   margin-bottom: 2rem;
   text-align: center;
