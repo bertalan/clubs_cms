@@ -79,6 +79,11 @@ def _of_session(provider, session_id):
     return MoneyMovement.objects.filter(provider=provider, session_id=session_id)
 
 
+def has_session(provider, session_id):
+    """Whether somebody has written down the money of this page of the provider."""
+    return _of_session(provider, session_id).exists()
+
+
 def _latest(rows):
     """The one written last: its day can be an earlier one."""
     return rows.order_by("pk").last()

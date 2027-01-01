@@ -253,7 +253,9 @@ online payment that had already started.
   an event of another site it goes to the payments to check, so the account of one site cannot
   mark as paid a registration of another.
 - Two sites can share one Stripe account, with a webhook each or with one for both. The session
-  says which site opened it, and the other site ignores the message.
+  says which site opened it, and the other site does not write it down. Until the right site has
+  heard of the payment, Stripe gets an error as the answer, so it tries again for some days: a
+  wrong secret can be corrected in that time. Stripe shows these first attempts as failed.
 - What staff mark as paid by hand is never the payment of an open order. If the provider then
   takes money too, staff find a second payment in the list. Only after "It has arrived" the site
   completes the payment with the ID that the provider sends later.
@@ -319,7 +321,8 @@ for each movement of the book in those days:
 - Also the payments of cancelled registrations are there, the second payment of somebody who paid
   twice, one that was less than the price, and one whose registration no longer exists.
 - "Written down on" is the day when the site got to know it. If it is later than the day of the
-  movement, somebody has corrected a payment or written an earlier day.
+  movement, somebody has corrected a payment or written an earlier day. For the payments from
+  before the book it is the day when the site got this version.
 - A payment that PayPal has not confirmed is not there.
 
 The refunds are the ones that staff wrote in the site: see above. Reports > Site history says who

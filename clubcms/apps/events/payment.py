@@ -699,6 +699,9 @@ def record_stripe_payment(session, sites):
     ``sites`` are those whose account says so: the ones whose secret signed the message, or
     the one whose key asked. An account pays only the registrations of its own sites, or who
     manages a site could mark as paid those of another one.
+
+    Returns False if the payment is of another site and nobody has written it down: then
+    Stripe has to say it again.
     """
     # StripeObject has no .get() since stripe 15
     metadata = getattr(session, "metadata", None)
@@ -710,9 +713,18 @@ def record_stripe_payment(session, sites):
     sites = {str(site.pk): site for site in sites}
     opened_by = str(getattr(metadata, "site_id", ""))
     if opened_by and opened_by not in sites:
-        # Sites with the same account: each has its own webhook, and hears this from there.
-        logger.info("Stripe: session %s is of another site", session.id)
-        return
+        # Sites with the same account: each has its own webhook, and hears this from there. If
+        # it does not, for example with an old secret, the payment must not get lost.
+        if opened_by.isdigit() and Site.objects.filter(pk=opened_by).exists():
+            is_written = ledger.has_session("stripe", session.id)
+            logger.info(
+                "Stripe: session %s is of site %s. Written down: %s",
+                session.id,
+                opened_by,
+                is_written,
+            )
+            return is_written
+        return True  # Of a site that is gone, or of another program.
 
     same_session = Q(payment_session_id=session.id)
     registration = None
@@ -729,7 +741,7 @@ def record_stripe_payment(session, sites):
         registration = None  # The money is there, so staff decide.
     if registration is None and not is_ours:
         logger.warning("Stripe: no registration found for session %s", session.id)
-        return
+        return True
 
     cents = getattr(session, "amount_total", None)
     record_payment(
@@ -741,6 +753,7 @@ def record_stripe_payment(session, sites):
         event_title=str(getattr(metadata, "event", "")),
         site=sites.get(opened_by) or next(iter(sites.values()), None),
     )
+    return True
 
 
 def check_stripe_session(registration):
