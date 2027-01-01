@@ -3052,13 +3052,6 @@ html.dark-mode {
   color: var(--color-secondary-ink);
 }
 
-.page-contact__form-errors {
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
-  background: rgba(196, 30, 58, 0.15);
-  border-left: 4px solid var(--color-secondary);
-}
-
 .page-contact__success {
   padding: 2rem;
   background: var(--color-surface-alt);

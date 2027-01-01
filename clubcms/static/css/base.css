@@ -3273,13 +3273,6 @@ input[type="file"] {
   outline-offset: 2px;
 }
 
-.page-contact__form-errors a {
-  display: inline-block;
-  min-height: 24px;
-  color: inherit;
-  text-decoration: underline;
-}
-
 /* Fieldset reset for form contexts */
 .page-contact__fieldset,
 .page-newsletter__fieldset {
@@ -4775,8 +4768,7 @@ main form :is(input, select, textarea) {
 .dark-mode .form-errors li,
 .dark-mode .form-required,
 .dark-mode .form-group .required,
-.dark-mode .page-contact__error,
-.dark-mode .page-contact__form-errors {
+.dark-mode .page-contact__error {
   color: #FCA5A5;
 }
 

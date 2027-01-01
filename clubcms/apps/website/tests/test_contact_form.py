@@ -336,7 +336,7 @@ def test_errors_are_next_to_the_fields(client, page, mailoutbox):
 def test_the_summary_of_the_errors_receives_the_focus(client, page):
     html = html_of(client.post(page.url, message(message="")))
 
-    [summary] = re.findall(r'<div class="page-contact__form-errors"[^>]*>', html)
+    [summary] = re.findall(r'<div class="[^"]*form-errors-box"[^>]*>', html)
     assert 'role="alert"' in summary
     assert 'tabindex="-1"' in summary
     assert "autofocus" in summary

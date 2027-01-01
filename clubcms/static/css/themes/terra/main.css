@@ -1986,14 +1986,6 @@ a:hover {
   color: #B91C1C;
 }
 
-.page-contact__form-errors {
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
-  background: rgba(185, 28, 28, 0.06);
-  border-left: 4px solid #B91C1C;
-  border-radius: 0 var(--terra-radius-sm) var(--terra-radius-sm) 0;
-}
-
 .page-contact__success {
   padding: 2rem;
   background: rgba(34, 197, 94, 0.08);

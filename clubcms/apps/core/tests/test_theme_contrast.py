@@ -314,7 +314,6 @@ STATES_SAMPLE = """
     <span class="form-error">Write your name.</span>
   </div>
   <div class="page-contact__success"><h2>Thank you</h2><p>We have your message.</p></div>
-  <div class="page-contact__form-errors"><p>Something is missing.</p></div>
   <div class="page-contact__field"><span class="page-contact__error">Write it.</span></div>
   <div class="alert alert-error form-errors-box"><p>Correct this:</p><ul><li><a href="#">Name</a></li></ul></div>
   <div class="page-newsletter__field"><span class="page-newsletter__error">Write it.</span></div>

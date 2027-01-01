@@ -238,6 +238,8 @@ def test_a_mistake_is_tied_to_its_field(client, url, changes, field):
     for name in described.split():
         assert f'id="{name}"' in html
     assert f"id_{field}_error" in described
+    assert re.search(r'<div class="[^"]*form-errors-box"[^>]* autofocus>', html)
+    assert f'<a href="#id_{field}">' in html
     assert f'<label for="id_{field}"' in html
     assert not worker_emails() and not AidRequest.objects.exists()
 
