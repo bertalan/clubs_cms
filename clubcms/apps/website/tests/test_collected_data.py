@@ -345,7 +345,7 @@ def test_the_page_has_the_text_the_contact_and_the_list(client, club, page):
     for text in (
         "We organise rides.",
         "write to Moto Club Aquile:",
-        'href="mailto:club@example.org"',
+        'data-email="Y2x1YkBleGFtcGxlLm9yZw=="',  # club@example.org
         "Via Roma 1<br>Bologna",
         '<h2 id="privacy-collected">Which data this site collects</h2>',
         "<h3>Your account</h3>",

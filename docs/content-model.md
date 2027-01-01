@@ -153,6 +153,23 @@ Two fields hold an email address of the club, and they do different things:
   contact form and the requests to translate a page. No page shows it. While it is empty these
   messages go to the public address. In the code read `SiteSettings.inbox`, which decides.
 
+### Email addresses on public pages
+
+No public page has an email address in clear, because programs collect them. The visitor reads
+"Show the email". The first click, touch or Enter puts the address in its place, and then it is
+a normal email link. In a template write `{% hidden_email club.email %}`, from
+[`hidden_email_tags.py`](../clubcms/apps/core/templatetags/hidden_email_tags.py):
+
+- The page holds the address in base64, and
+  [`hidden-email.js`](../clubcms/static/js/hidden-email.js) decodes it when a person acts.
+- Without JavaScript the link goes to the form of the contact page. A site without that page
+  spells the address: "info [at] club [dot] example".
+- The structured data for search engines has the phone number and no email address.
+
+`test_hidden_emails.py` opens a page of every type and looks for addresses in clear. The card and
+the pages of roadside help need a sign-in, and keep the plain link. An address that staff write
+inside a text stays as they wrote it.
+
 `PaymentSettings` holds the payment mode (test or live), Stripe, PayPal and the bank
 transfer details. It is a separate model so that its permission can go to different
 people.

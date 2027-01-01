@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags wagtailcore_tags i18n language_tags %}
+{% load demo_tags wagtailcore_tags i18n hidden_email_tags language_tags %}
 
 {% block body_class %}page-privacy{% endblock %}
 
@@ -33,7 +33,7 @@
                 <h2 id="privacy-contact">{% trans "Whom to ask" %}</h2>
                 <p>{% blocktrans with club=club.resolved_site_name %}For a question about your data, write to {{ club }}:{% endblocktrans %}</p>
                 <address>
-                    {% if club.email %}<a href="mailto:{{ club.email }}">{{ club.email }}</a>{% endif %}
+                    {% if club.email %}{% hidden_email club.email %}{% endif %}
                     {% if club.address %}<p>{{ club.address|in_current_language|linebreaksbr }}</p>{% endif %}
                 </address>
                 {% if my_data_url %}

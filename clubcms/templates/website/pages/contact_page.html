@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags wagtailcore_tags wagtailimages_tags wagtail_cache wagtailsettings_tags i18n website_tags language_tags %}
+{% load demo_tags wagtailcore_tags wagtailimages_tags wagtail_cache wagtailsettings_tags i18n website_tags hidden_email_tags language_tags %}
 
 {% block body_class %}page-contact{% endblock %}
 
@@ -145,13 +145,13 @@
                         {% if settings.website.SiteSettings.email %}
                         <li>
                             <span class="page-contact__contact-label">{% trans "Email" %}</span>
-                            <a href="mailto:{{ settings.website.SiteSettings.email }}">{{ settings.website.SiteSettings.email }}</a>
+                            {% hidden_email settings.website.SiteSettings.email %}
                         </li>
                         {% endif %}
                         {% if settings.website.SiteSettings.certified_email %}
                         <li>
                             <span class="page-contact__contact-label">{% trans "Certified email (PEC)" %}</span>
-                            <a href="mailto:{{ settings.website.SiteSettings.certified_email }}">{{ settings.website.SiteSettings.certified_email }}</a>
+                            {% trans "Show the certified email" as show_certified %}{% hidden_email settings.website.SiteSettings.certified_email label=show_certified %}
                         </li>
                         {% endif %}
                     </ul>

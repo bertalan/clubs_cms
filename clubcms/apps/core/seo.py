@@ -156,14 +156,10 @@ def get_organization_schema(site_settings, request):
     if description:
         schema["description"] = description
 
-    # Contact info
+    # Contact info. Not the email address: the pages hide it from programs.
     phone = getattr(site_settings, "phone", "")
     if phone:
         schema["telephone"] = phone
-
-    email = getattr(site_settings, "email", "")
-    if email:
-        schema["email"] = email
 
     address = getattr(site_settings, "address", "")
     if address:
@@ -366,9 +362,6 @@ def get_contact_page_schema(page, request, site_settings=None):
         phone = getattr(site_settings, "phone", "")
         if phone:
             schema["telephone"] = phone
-        email = getattr(site_settings, "email", "")
-        if email:
-            schema["email"] = email
 
     return schema
 

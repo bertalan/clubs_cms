@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags wagtailcore_tags wagtailimages_tags i18n language_tags %}
+{% load demo_tags wagtailcore_tags wagtailimages_tags i18n hidden_email_tags language_tags %}
 
 {% block body_class %}page-press{% endblock %}
 
@@ -28,7 +28,7 @@
                 {% endif %}
                 {% if page.press_email %}
                 <p class="page-press__contact-email">
-                    <a href="mailto:{{ page.press_email }}">{{ page.press_email }}</a>
+                    {% hidden_email page.press_email %}
                 </p>
                 {% endif %}
                 {% if page.press_phone %}

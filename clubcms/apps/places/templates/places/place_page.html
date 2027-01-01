@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags i18n static wagtailcore_tags wagtailimages_tags places_tags photo_tags language_tags %}
+{% load demo_tags i18n static wagtailcore_tags wagtailimages_tags places_tags photo_tags hidden_email_tags language_tags %}
 
 {% block body_class %}page-place-detail{% endblock %}
 {% block title %}{{ page.title }}{% endblock %}
@@ -108,7 +108,7 @@
                                 {% trans "Email" %}
                             </span>
                             <div class="page-place-detail__info-value" aria-labelledby="place-email-label">
-                                <a href="mailto:{{ page.email }}">{{ page.email }}</a>
+                                {% hidden_email page.email %}
                             </div>
                         </div>
                     {% endif %}
