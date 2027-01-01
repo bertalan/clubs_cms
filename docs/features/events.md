@@ -280,7 +280,9 @@ online payment that had already started.
 - Stripe cannot be switched on without its webhook secret, because Stripe could not tell the
   site about a person who pays and closes the page. A site that already had it on without the
   secret goes on, and the home page of the admin asks for it.
-- Every hour the site also asks Stripe about the card payments that are still open.
+- Every hour the site also asks Stripe about the card payments that are still open. If staff set a
+  card or PayPal payment to pending by mistake, the same job asks the provider and the
+  registration is paid again. To say that the money went back, staff set the payment to refunded.
 - The site closes the Stripe page that is still open when the registration is cancelled or paid
   in another way, also when staff set it to paid by hand, and when the person opens another
   card or PayPal payment. If somebody has just paid there, the payment is written down. If

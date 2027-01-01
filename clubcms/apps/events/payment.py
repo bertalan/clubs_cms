@@ -1336,6 +1336,29 @@ def _look_at_paypal(registration):
     return outcome
 
 
+def find_paid_order(registration):
+    """
+    Staff set a payment of PayPal to pending. If PayPal still has it as completed, the
+    registration is paid again. It takes no money, and the book has it already: nothing to ask
+    the staff if the answer is another one.
+    """
+    order_id = registration.payment_session_id
+    account = payment_settings_of(registration.event)
+    if not registration.movements.filter(
+        session_id=order_id, is_test=account.is_test_mode
+    ).exists():
+        return  # The other account of PayPal, for the tests or the real one, does not know it.
+    capture = capture_paypal_order(order_id, account, only_look=True)
+    if capture["status"] == "COMPLETED":
+        _write_down_capture(
+            capture,
+            order_id,
+            registration_pk=registration.pk,
+            event_title=registration.event.title,
+            account=account,
+        )
+
+
 def _waiting_for(late):
     """The registration of a payment in doubt, if it still waits for this order, or None."""
     registration = EventRegistration.objects.filter(

@@ -148,6 +148,17 @@ class EventRegistrationQuerySet(EventQuerySet):
             .exclude(payment_session_id="")
         )
 
+    def with_money_of_paypal(self):
+        """Those to pay whose order is in the book: staff took them back to pending."""
+        order = MoneyMovement.objects.filter(
+            registration=OuterRef("pk"),
+            provider="paypal",
+            session_id=OuterRef("payment_session_id"),
+        )
+        return self.holding_seats().filter(
+            Exists(order), payment_provider="paypal", payment_status__in=("pending", "expired")
+        ).exclude(payment_session_id="")
+
     def ending_since(self, moment):
         """
         The registrations to the events that end at or after this moment.
