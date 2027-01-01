@@ -3957,6 +3957,7 @@ a:hover {
 
 .site-nav__search-submit {
   background: var(--color-secondary);
+  color: var(--color-on-secondary);
 }
 
 .site-nav__search-submit:hover {

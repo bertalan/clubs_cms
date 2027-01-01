@@ -386,6 +386,7 @@ a:hover {
 @media (max-width: 1023px) {
   .site-nav__links.open {
     background: var(--color-surface);
+    color: var(--color-text-primary);
     border-top: 1px solid rgba(0, 0, 0, 0.08);
   }
   .site-nav__links.open > a {
@@ -409,11 +410,13 @@ a:hover {
     border-radius: 0;
     position: static;
   }
-  .site-nav__dropdown-menu a {
-    color: var(--color-text-primary);
-  }
   .site-nav__user {
     border-top-color: rgba(0, 0, 0, 0.08);
+  }
+  /* A link here, not a button: it is a row like the others */
+  .site-nav .site-nav__cta {
+    justify-content: flex-start;
+    color: var(--color-text-primary);
   }
 }
 

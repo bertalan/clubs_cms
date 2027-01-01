@@ -181,6 +181,29 @@ themes on a page of every type.
 Show a rich text with the filter `richtext`, never with `safe`. Without it a link to a page of
 the site has no address.
 
+## The menu
+
+Up to 1023px the menu opens with a button. From 1024px it is a row. `base.css` has the
+layout of both, and a theme gives the colours:
+
+- `.site-nav__links` has the colour of the text on the bar. In the menu behind the button,
+  submenus and languages have no ground of their own, so they use this colour too.
+- On a wide screen a submenu is a panel. Its ground and its text are in
+  `.site-nav__dropdown-menu` and `.site-nav__lang-menu`.
+- The search opens in a panel with the ground of the page.
+- Arrows and the focus mark of an entry have the colour of the text next to them.
+
+In the row, a long name of the club goes on more lines and a long name of a person is cut,
+so the entries stay on one line. With too many entries the row goes on a second line. A
+submenu that is taller than the screen scrolls, and one near the edge opens to the left.
+
+One submenu is open at a time. Escape closes it and goes back to its button, and a second
+Escape closes the menu behind the button. The submenus are lists of links without
+`role="menu"`, because that role promises the arrow keys.
+
+`test_theme_contrast.py` measures every entry of both menus, with the colours of the theme
+and with the sample colours of a club.
+
 ## The stylesheet of a theme
 
 Try the tokens, the variants and the tones first. For decoration that they cannot express, a
