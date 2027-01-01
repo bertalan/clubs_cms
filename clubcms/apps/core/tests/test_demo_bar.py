@@ -84,7 +84,8 @@ def test_the_bar_links_the_code_of_the_site(client):
 
     html = bar(client)
 
-    assert 'href="https://github.com/club/site"' in html and "Fork me on GitHub" in html
+    assert 'href="https://github.com/club/site"' in html
+    assert '<i class="fa-brands fa-github" aria-hidden="true"></i>Fork me on GitHub</a>' in html
 
 
 def test_other_sites_have_no_bar_and_no_note(demo, client, next_run):

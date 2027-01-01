@@ -1,7 +1,7 @@
 {% load i18n static %}
 {% if is_demo_site %}
 <aside class="demo-bar" aria-label="{% trans 'Demo site' %}">
-    <p><strong>{% trans "Demo site." %}</strong> {% include "includes/demo_countdown.html" %} <a href="{% url 'demo_privacy' %}">{% trans "What this site records" %}</a>{% if code_url %} <a href="{{ code_url }}" class="demo-bar__code" target="_blank" rel="noopener noreferrer">{% trans "Fork me on GitHub" %}</a>{% endif %}</p>
+    <p><strong>{% trans "Demo site." %}</strong> {% include "includes/demo_countdown.html" %} <a href="{% url 'demo_privacy' %}">{% trans "What this site records" %}</a>{% if code_url %} <a href="{{ code_url }}" class="demo-bar__code" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github" aria-hidden="true"></i>{% trans "Fork me on GitHub" %}</a>{% endif %}</p>
 </aside>
 <script src="{% static 'js/demo-countdown.js' %}" defer></script>
 {% endif %}
