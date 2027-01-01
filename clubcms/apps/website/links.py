@@ -3,6 +3,7 @@ Links written by hand, in the fields beside a page chooser.
 
 They lead to another site, or to this one without its domain: /events/ or #contacts. The
 fields that need the address of another site, such as a social network, stay URLField.
+A button with a text and no link is not on the page, and the panel says so at save time.
 The template tags ``link_attrs`` and ``link_href`` print them.
 """
 
@@ -13,7 +14,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from wagtail.blocks import URLBlock
+from wagtail.blocks import StreamValue, URLBlock
+from wagtail.blocks.list_block import ListValue
 
 LINK_HELP = _(
     "Used only when no page is chosen. For a page of this site, choose the page instead: "
@@ -25,6 +27,9 @@ LINK_ERROR = _(
     "This address does not work here. Write https://example.com for another site, /events/ "
     "for a page of this site or #contacts for a point of the same page, without spaces."
 )
+
+# A button is <name>_text with <name>_url, and with <name>_link where a page can be chosen.
+_BUTTONS = ("primary_cta", "secondary_cta", "membership_cta", "cta", "button")
 
 # Browsers read a backslash as a slash and drop tabs and new lines, so /\site.com and
 # /<tab>/site.com lead to another site.
@@ -79,3 +84,23 @@ class LinkBlock(URLBlock):
             min_length=min_length,
             validators=validators,
         )
+
+
+def buttons_without_link(page):
+    """The texts of the buttons that visitors do not see, because they lead nowhere."""
+    return list(_without_link({f.name: getattr(page, f.attname) for f in page._meta.fields}))
+
+
+def _without_link(value):
+    if isinstance(value, dict):
+        for name in _BUTTONS:
+            text, url = value.get(f"{name}_text"), f"{name}_url"
+            if text and url in value and not (value[url] or value.get(f"{name}_link")):
+                yield text
+        value = value.values()
+    elif isinstance(value, (StreamValue, ListValue)):
+        value = [getattr(child, "value", child) for child in value]
+    else:
+        return
+    for inner in value:
+        yield from _without_link(inner)

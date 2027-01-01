@@ -115,6 +115,17 @@ gives it the same meaning in every theme:
 [`blocks/email.py`](../clubcms/apps/website/blocks/email.py), which render to HTML that
 email programs understand.
 
+An address written by hand, in a block, a menu or a page, goes through
+[`website/links.py`](../clubcms/apps/website/links.py). It takes an address of this site without
+its domain (`/events/`, `/media/documents/ride.mp4`, `#contacts`) or a whole one with `http://` or
+`https://`, and its message says so when it refuses one. The button of a newsletter takes the same,
+except `#contacts`, and the email gets the whole address. Use `LinkBlock` or `LinkField` for a new
+field. Only what is always on another site stays a `URLField`: social networks, partners, the web
+site of a place.
+
+A button with a text and no link is not on the page. The page can be saved, and the panel names
+the buttons that visitors do not see.
+
 A draft and its preview show a block as soon as somebody adds it, so a template has to work with
 no picture, no number and no text. `test_empty_blocks.py` tries every block of every model.
 
