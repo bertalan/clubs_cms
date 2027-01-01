@@ -5660,6 +5660,7 @@ main form :is(input, select, textarea) {
    -------------------------------------------------------------------------- */
 .theme-switcher {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
   font-size: 0.75rem;
@@ -5681,6 +5682,7 @@ main form :is(input, select, textarea) {
 
 .theme-switcher__select {
   position: relative;
+  max-width: 100%;
   padding: 0.25rem 1.5rem 0.25rem 0.5rem;
   font-size: 0.75rem;
   background: rgba(128, 128, 128, 0.15);
@@ -9480,9 +9482,10 @@ main .page-payment .container {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+/* On a line of its own before it breaks, and never wider than the bar */
 .demo-bar__code {
+  display: inline-block;
   margin-inline-start: 0.75rem;
-  white-space: nowrap;
 }
 .demo-bar__code i {
   margin-inline-end: 0.35rem;
