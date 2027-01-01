@@ -539,7 +539,6 @@ a:hover {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: var(--hero-height);
   overflow: hidden;
   color: var(--tricolore-on-verde);
   background: linear-gradient(135deg, var(--tricolore-verde) 0%, color-mix(in srgb, var(--tricolore-verde), black 12%) 50%, var(--tricolore-verde) 100%);
@@ -2201,6 +2200,10 @@ a:hover {
   background: #a82230;
   border-color: #a82230;
   color: #fff;
+}
+
+.dark-mode .event-card__cta {
+  border-color: var(--tricolore-rosso-ink);
 }
 
 .event-card__cta--secondary {
@@ -4146,7 +4149,7 @@ a:hover {
 }
 .helper-detail__call-btn--emergency {
   background: var(--color-secondary, #CE2B37);
-  border-color: var(--color-secondary, #CE2B37);
+  border-color: var(--color-secondary-edge);
   color: var(--color-on-secondary);
 }
 .helper-detail__call-btn--emergency:hover {

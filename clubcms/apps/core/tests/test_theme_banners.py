@@ -16,7 +16,7 @@ from apps.core.theming.manifest import load
 from apps.website.blocks import HeroBannerBlock, HeroSliderBlock
 from apps.website.models import HomePage
 
-from .css_page import Page, over, parse, to_hex
+from .css_page import Page, _read, declared, over, parse, split, to_hex
 from .test_theme_blocks import own_schemes
 from .test_theme_contrast import club, every_mode, every_state, every_theme, name_of
 
@@ -144,7 +144,42 @@ def test_a_theme_has_one_height_and_its_manifest_says_it(slug, width):
     on_a_phone = {"clubs": "85vh"} if width == 360 else {}
     theme = load(settings.BASE_DIR / "themes" / slug)
     wanted = theme.tokens[theme.modes[0]]["hero-height"]
-    assert heights == {on_a_phone.get(slug, wanted)}
+    # Never more than what the bars of the browser leave in sight.
+    assert heights == {f"min({on_a_phone.get(slug, wanted)}, 100svh)"}
+
+
+@every_theme
+def test_a_browser_that_is_not_recent_has_the_height_of_the_theme(slug):
+    plain = [
+        declarations["min-height"]
+        for prelude, declarations in _read("base.css")
+        if ".block-hero-banner" in split(prelude) and "min-height" in declarations
+    ]
+
+    assert plain[0] == "var(--hero-height)"
+    assert "--hero-height" in declared(":root", slug)
+
+
+@pytest.mark.parametrize("width", [360, 1280])
+def test_a_full_screen_says_that_the_page_goes_on(width):
+    """
+    In Velocity the header pushes the end of the banner out of the screen. The arrow is
+    above that part, and the text is above the arrow.
+    """
+    html = (
+        '<html><body><section class="block-hero-banner page-home__hero">'
+        '<div class="block-hero-banner__overlay"><div class="page-home__hero-inner"></div></div>'
+        '<div class="block-hero-banner__scroll-indicator"><svg></svg></div>'
+        "</section></body></html>"
+    )
+    page = Page("velocity", "light", html, width=width, club={"--header-height": "91px"})
+    [inner] = page.soup.select(".page-home__hero-inner")
+    [arrow] = page.soup.select(".block-hero-banner__scroll-indicator")
+
+    assert page.property(arrow, "position") == "absolute"
+    assert page.property(arrow, "bottom") == "calc(91px + 1rem)"
+    assert page.property(arrow, "height") == "2.25rem"
+    assert page.property(inner, "padding-bottom") == "calc(calc(91px + 1rem) + 3rem)"
 
 
 @pytest.mark.parametrize("block", [HeroBannerBlock(), HeroSliderBlock()], ids=["banner", "slider"])

@@ -31,6 +31,9 @@
   --color-photo-veil: var(--club-photo-veil, var(--color-primary));
   /* For what is white or cream in both modes */
   --color-primary-on-white: var(--club-primary-on-white, var(--color-primary));
+  /* The line around what has the second colour as its fill. A theme gives a darker one
+     where the fill is hard to tell from the page. */
+  --color-secondary-edge: var(--club-secondary-edge, var(--color-secondary));
   /* For the header and the footer, which have the main colour of the club behind them */
   --color-secondary-on-primary: var(--club-secondary-on-primary, var(--color-secondary));
   --color-accent-on-primary: var(--club-accent-on-primary, var(--color-accent));
@@ -532,7 +535,14 @@ section.block-cta .block-cta__text p {
   }
 }
 
-/* The height that the panel chooses. Without a choice, the one of the theme. */
+/* The height of the theme */
+.block-hero-slider,
+.block-hero-banner,
+.block-hero-video {
+  min-height: var(--hero-height);
+}
+
+/* The height that the panel chooses */
 .block-hero-slider[data-height="50vh"],
 .block-hero-banner[data-height="50vh"] {
   min-height: 50vh;
@@ -546,6 +556,20 @@ section.block-cta .block-cta__text p {
 .block-hero-slider[data-height="100vh"],
 .block-hero-banner[data-height="100vh"] {
   min-height: 100vh;
+}
+
+/* On a phone the bars of the browser cover a part of 100vh. A full screen is what one sees. */
+@supports (height: 100svh) {
+  .block-hero-slider,
+  .block-hero-banner,
+  .block-hero-video {
+    min-height: min(var(--hero-height), 100svh);
+  }
+
+  .block-hero-slider[data-height="100vh"],
+  .block-hero-banner[data-height="100vh"] {
+    min-height: 100svh;
+  }
 }
 
 /* Slider. The slides lie on one another in one cell, so the slider is as tall as the
@@ -2619,8 +2643,16 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 .page-partners__filter-link:hover,
 .page-partners__filter-link[data-active] {
   color: var(--color-on-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-edge);
   background: var(--color-secondary);
+}
+
+/* The line of the chosen one is 2px, and the chip keeps its size. With the focus there is
+   the halo instead. */
+.page-events__filter-link[data-active]:where(:not(:focus-visible)),
+.page-news-index__filter-link[data-active]:where(:not(:focus-visible)),
+.page-partners__filter-link[data-active]:where(:not(:focus-visible)) {
+  box-shadow: inset 0 0 0 1px var(--color-secondary-edge);
 }
 
 /* Search/filter form (federation events, etc.) */
@@ -8396,7 +8428,7 @@ main .page-payment .container {
 .dark-mode .helper-detail__call-btn--emergency {
   background: #b91c1c;
   color: #fff;
-  border-color: #b91c1c;
+  border-color: #f87171; /* the red of the button is hard to tell from its dark box */
 }
 .dark-mode .helper-detail__club-contacts {
   background: var(--color-surface-alt, #2a2a2a);

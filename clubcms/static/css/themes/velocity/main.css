@@ -124,7 +124,7 @@
    2. Default Color Variables (fallback when ColorScheme not injected)
    -------------------------------------------------------------------------- */
 :root {
-  --hero-height: 75vh; /* as in theme.toml */
+  --hero-height: 100vh; /* as in theme.toml */
   /* ── 9 Core (override by ColorScheme if set) ── */
   --color-primary: #0F172A;
   --color-secondary: #F59E0B;
@@ -156,6 +156,7 @@
   --color-button-text: var(--color-on-secondary);
   /* The line around a full button, where the fill is hard to tell from a light page */
   --color-button-edge: var(--club-secondary-edge, #C7800C);
+  --color-secondary-edge: var(--color-button-edge);
   --color-button-edge-hover: var(--club-accent-ink, var(--color-accent-hover));
 
   /* ── Derived: semantic ── */
@@ -288,13 +289,13 @@ a:hover {
 }
 
 /* Two more full buttons with the same line, in the space that they already have */
-html:not(.dark-mode) .site-nav .site-nav__cta,
-html:not(.dark-mode) .event-card__cta:not(.event-card__cta--secondary) {
-  border: 2px solid var(--color-button-edge);
-}
-
 html:not(.dark-mode) .site-nav .site-nav__cta {
   padding: calc(0.5rem - 2px) calc(1.25rem - 2px);
+  border: 2px solid var(--club-secondary-on-primary, var(--color-button-edge));
+}
+
+.event-card__cta:not(.event-card__cta--secondary) {
+  border: 2px solid var(--color-button-edge);
 }
 
 .btn-secondary {
@@ -527,7 +528,6 @@ html:not(.dark-mode) .site-nav .site-nav__cta {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--hero-height);
   overflow: hidden;
   color: var(--color-text-inverse);
   background: var(--club-photo-veil, transparent); /* until the photo is there */
@@ -615,6 +615,37 @@ html:not(.dark-mode) .site-nav .site-nav__cta {
 
 .page-home__hero .block-hero-banner__overlay {
   align-items: center;
+}
+
+/* The banner is as high as the screen, and the header is above it. What the header pushes
+   out of the screen stays empty, with the arrow just above. */
+.page-home__hero {
+  --arrow-bottom: calc(var(--header-height, 6rem) + 1rem);
+}
+
+.page-home__hero-inner {
+  padding-top: 1.5rem;
+  padding-bottom: calc(var(--arrow-bottom) + 3rem);
+}
+
+.block-hero-banner__scroll-indicator {
+  position: absolute;
+  bottom: var(--arrow-bottom);
+  left: calc(50% - 1.125rem);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-photo-veil) 78%, transparent);
+}
+
+.block-hero-banner__scroll-indicator svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke: var(--color-text-inverse);
+  fill: none;
 }
 
 .page-home__hero-panel {

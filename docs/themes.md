@@ -17,11 +17,14 @@ A full button must be easy to tell from the page around it, at least 3:1. Where 
 not, the stylesheet of the theme gives its border another colour with
 `--color-button-edge`, and `--color-button-edge-hover` for the button under the pointer.
 The border is always there, so the button keeps its size. The six themes do it in dark mode,
-and all but `clubs` in light mode too. In `clubs` the red button on a card has 2.98:1.
+and all but `clubs` in light mode too. In `clubs` the red button on a card has 2.98:1. The
+same goes for the button of an event, the chosen filter of a list, the button in the menu and
+the one that calls 112.
 
 With the colours of a club the site computes the border: `--club-primary-edge`,
 `--club-secondary-edge` and `--club-accent-edge` are the colour of the club, darker or
-lighter only if it needs to be. In the manifest the same value is `action-edge`. It is the
+lighter only if it needs to be. The filters read it from `--color-secondary-edge`. In the
+manifest the same value is `action-edge`. It is the
 colour of the button unless the theme says otherwise.
 
 The other values wait for the common stylesheet, which is in the

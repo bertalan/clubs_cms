@@ -21,7 +21,11 @@ CSS = Path(settings.BASE_DIR) / "static" / "css"
 SCREEN_WIDTH = 1280
 STATES = ("hover", "focus")
 # The conditions of the stylesheets that the page meets, whatever its width.
-TRUE = ("@media (hover: hover)", "@supports (hyphenate-limit-chars: 15 5 5)")
+TRUE = (
+    "@media (hover: hover)",
+    "@supports (hyphenate-limit-chars: 15 5 5)",
+    "@supports (height: 100svh)",
+)
 
 PIECE = re.compile(r""""[^"]*"|'[^']*'|[{};]|[^{};"']+""")
 # Up to two pairs of parentheses inside the fallback of a variable.
