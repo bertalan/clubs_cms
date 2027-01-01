@@ -45,6 +45,22 @@
                  data-initial-lng="{{ initial_lng|unlocalize }}"
                  {% endif %}>
             </div>
+            {# It follows what is saved, not what is in the form. #}
+            <p class="form-help-text" id="aid-seen-by-others">
+                {% if not contacts.has_position %}
+                {% blocktrans with km=contacts.area_km choice=contacts.show_exact_location.label trimmed %}
+                    No position is saved, so you are not on the map of the helpers: the members read only your town. With a position they see an area of about {{ km }} km, or your exact point if you turn on “{{ choice }}” below.
+                {% endblocktrans %}
+                {% elif contacts.is_exact %}
+                {% blocktrans with km=contacts.area_km choice=contacts.show_exact_location.label trimmed %}
+                    While you offer help, the map of the helpers shows the members your exact point. To show only an area of about {{ km }} km, turn off “{{ choice }}” below and save.
+                {% endblocktrans %}
+                {% else %}
+                {% blocktrans with km=contacts.area_km choice=contacts.show_exact_location.label trimmed %}
+                    While you offer help, the map of the helpers shows the members an area of about {{ km }} km, never your exact point. To show the point, turn on “{{ choice }}” below and save.
+                {% endblocktrans %}
+                {% endif %}
+            </p>
             {# Hidden coordinates field (populated by JS) #}
             {{ form.aid_coordinates }}
         </div>

@@ -102,23 +102,33 @@
     <p class="aid-map__note" id="aid-map-note">
         {% if not all_helpers %}
         {% trans "No helpers are currently available." %}
-        {% elif on_the_map %}
-        {% blocktrans count total=on_the_map trimmed %}
+        {% elif not has_map %}
+        {% trans "No helper gave a position, so there is no map: the list says the town of each one." %}
+        {% else %}
+        {% if pins %}
+        {% blocktrans count total=pins trimmed %}
             {{ total }} helper shares the exact position and is on the map.
         {% plural %}
             {{ total }} helpers share their exact position and are on the map.
         {% endblocktrans %}
-        {% else %}
-        {% trans "Nobody here shares the exact position, so the map shows no one." %}
+        {% endif %}
+        {% if areas %}
+        {% blocktrans count total=areas with km=area_km trimmed %}
+            {{ total }} helper does not share the exact position: the map shows an area of about {{ km }} km, as a circle.
+        {% plural %}
+            {{ total }} helpers do not share their exact position: for them the map shows an area of about {{ km }} km, as a circle.
+        {% endblocktrans %}
         {% endif %}
         {% if only_the_town %}
         {% blocktrans count total=only_the_town trimmed %}
-            {{ total }} helper shares only the town: you find them in the list.
+            {{ total }} helper gave only the town and is not on the map: look in the list.
         {% plural %}
-            {{ total }} helpers share only their town: you find them in the list.
+            {{ total }} helpers gave only the town and are not on the map: look in the list.
         {% endblocktrans %}
         {% endif %}
+        {% endif %}
     </p>
+    {% if has_map %}
     <div class="aid-map" id="aid-map"
          role="region"
          aria-label="{% trans 'Map of available helpers' %}"
@@ -128,11 +138,15 @@
          data-search-lng="{% if search_lng != None %}{% localize off %}{{ search_lng }}{% endlocalize %}{% endif %}"
          data-search-radius="{{ search_radius|default:'50' }}"
          data-msg-details="{% trans 'Details' %}"
+         data-msg-count="{% trans 'Available Helpers' %}"
          data-msg-request="{% trans 'Request Help' %}"
          data-msg-position="{% trans 'Your position' %}"
+         data-msg-area="{% trans 'Approximate area, not the exact place.' %}"
+         data-msg-reach="{% trans 'Coverage radius' %}"
          data-msg-failed="{% trans 'The map could not read the helpers. Use the list below.' %}">
         {% map_on_click %}
     </div>
+    {% endif %}
 
     {# ── Helpers Grid ───────────────────────────────────────── #}
     <h2 class="aid-grid__heading">{% trans "Available Helpers" %}</h2>
@@ -158,10 +172,10 @@
                     {% if h.distance_km != None %}
                         <span class="aid-card__distance" aria-label="{% trans 'Distance from you' %}">
                             <svg class="aid-card__icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                            {% if not h.is_on_the_map %}≈ {% endif %}{{ h.distance_km }} km
+                            {% if not h.is_pin %}≈ {% endif %}{{ h.distance_km }} km
                         </span>
                     {% endif %}
-                    <span class="aid-card__position">{% if h.is_on_the_map %}{% trans "On the map" %}{% else %}{% trans "Only the town" %}{% endif %}</span>
+                    <span class="aid-card__position">{% if h.is_pin %}{% trans "On the map" %}{% elif h.is_area %}{% trans "Area on the map" %}{% else %}{% trans "Only the town" %}{% endif %}</span>
                 </div>
                 {% if h.notes %}
                     <p class="aid-card__notes">{{ h.notes|truncatewords:30 }}</p>

@@ -23,6 +23,18 @@ AREA_DECIMALS = 1
 AREA_ERROR_KM = 8
 
 
+def area_centre(coords):
+    """
+    Return the centre of the area of *coords*: all that the others may know about a
+    position that is not shared, both as a distance and as a circle on the map.
+
+    The same for every point of the area, down to the text: adding zero turns -0.0, which
+    would say on which side of the meridian of Greenwich the helper is, into 0.0.
+    """
+    lat, lon = (round(value, AREA_DECIMALS) + 0.0 for value in coords)
+    return lat, lon
+
+
 def distance_within(lat, lng, coords, radius_km, exact):
     """
     Return the km from (lat, lng) to *coords*, or None when out of the radius.
@@ -34,8 +46,7 @@ def distance_within(lat, lng, coords, radius_km, exact):
     if exact:
         distance = haversine_km(lat, lng, *coords)
         return round(distance, 1) if distance <= radius_km else None
-    area = (round(value, AREA_DECIMALS) for value in coords)
-    distance = haversine_km(lat, lng, *area)
+    distance = haversine_km(lat, lng, *area_centre(coords))
     return round(distance) if distance <= radius_km + AREA_ERROR_KM else None
 
 

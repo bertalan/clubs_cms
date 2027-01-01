@@ -190,19 +190,22 @@ class MutualAidPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, P
     def _helpers(self, request):
         """
         Who can help, the nearest first. The page and its map both start here: the number on
-        the page and the pins must speak of the same people.
+        the page and the shapes on the map must speak of the same people.
 
-        ``pin`` is the exact position, only of who shares it. ``distance_km`` is None when
+        ``pin`` is the exact position, only of who shares it. ``area`` is the centre of the
+        area of who does not. Who gave no position has neither. ``distance_km`` is None when
         nobody searched near a place, or when the helper gave no position.
         """
-        from apps.mutual_aid.geo import distance_within, parse_coordinates
+        from apps.mutual_aid.geo import area_centre, distance_within, parse_coordinates
 
         lat, lng, radius = self._parse_geo_params(request)
         helpers = []
         for helper in helpers_today().exclude(aid_location_city="").order_by("aid_location_city"):
             helper.shares = self._get_privacy(helper)
             position = parse_coordinates(helper.aid_coordinates)
-            helper.pin = position if helper.shares.show_exact_location else None
+            is_exact = helper.shares.show_exact_location
+            helper.pin = position if is_exact else None
+            helper.area = area_centre(position) if position and not is_exact else None
             helper.distance_km = None
             if lat is not None and position:
                 helper.distance_km = distance_within(
@@ -220,6 +223,7 @@ class MutualAidPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, P
     @route(r"^$")
     def map_view(self, request):
         from apps.mutual_aid.forms import GeoSearchForm
+        from apps.mutual_aid.geo import AREA_ERROR_KM
 
         # Who needs help on the road must not stop at a login: that page has a link to it.
         if not self._is_active_member(request.user):
@@ -228,7 +232,8 @@ class MutualAidPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, P
         user_lat, user_lng, radius = self._parse_geo_params(request)
         is_geo = user_lat is not None
         helpers = self._helpers(request)
-        on_the_map = sum(1 for helper in helpers if helper.pin)
+        pins = sum(1 for helper in helpers if helper.pin)
+        areas = sum(1 for helper in helpers if helper.area)
         # Nobody knows if they are near: they do not count, and the page says it.
         without_position = sum(1 for h in helpers if h.distance_km is None) if is_geo else 0
 
@@ -240,13 +245,18 @@ class MutualAidPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, P
                     "city": h.aid_location_city,
                     "radius_km": h.aid_radius_km,
                     "notes": h.aid_notes if h.shares.show_bio_on_aid else "",
-                    "is_on_the_map": bool(h.pin),
+                    "is_pin": bool(h.pin),
+                    "is_area": bool(h.area),
                     "distance_km": h.distance_km,
                 }
                 for h in helpers
             ],
-            "on_the_map": on_the_map,
-            "only_the_town": len(helpers) - on_the_map,
+            "pins": pins,
+            "areas": areas,
+            "area_km": AREA_ERROR_KM,
+            "only_the_town": len(helpers) - pins - areas,
+            # After a search the map shows at least where one searched.
+            "has_map": bool(pins or areas or is_geo),
             "partner_areas": self.partner_areas(request),
             "geo_form": GeoSearchForm(self._searched(request) or None),
             "search_active": is_geo,
@@ -464,6 +474,8 @@ class MutualAidPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, P
     @route(r"^api/helpers/$", name="helpers_api")
     @method_decorator(login_required)
     def helpers_api_view(self, request):
+        from apps.mutual_aid.geo import AREA_ERROR_KM
+
         if not self._is_active_member(request.user):
             return JsonResponse({"error": "Active membership required"}, status=403)
 
@@ -481,6 +493,9 @@ class MutualAidPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, P
                 helper_data["lat"], helper_data["lon"] = helper.pin
                 if helper.distance_km is not None:
                     helper_data["distance_km"] = helper.distance_km
+            elif helper.area:
+                # Not "lat" and "lon": nobody may take the centre of an area for a position.
+                helper_data["area"] = {"centre": helper.area, "error_km": AREA_ERROR_KM}
 
             if privacy.show_photo_on_aid and helper.photo:
                 try:
@@ -539,7 +554,9 @@ class AidPrivacySettings(models.Model):
     show_exact_location = models.BooleanField(
         default=False,
         verbose_name=_("Show exact location"),
-        help_text=_("If off, the member gets no pin on the helpers map and only their city is shown."),
+        help_text=_(
+            "If off, the helpers map shows an approximate area instead of the exact point."
+        ),
     )
     show_photo_on_aid = models.BooleanField(
         default=False,

@@ -1,7 +1,8 @@
 /**
  * Aid Map — map of the helpers, opened with a click, and search of the place around it.
  *
- * Reads data from the helpers API endpoint and renders markers. The form is sent with
+ * Reads data from the helpers API endpoint and renders two shapes: a pin for who shares
+ * the exact position, a wide circle for who shares only an area. The form is sent with
  * POST: a place in the address of the page would end up in the logs of the web server.
  *
  * Needs address-search.js.
@@ -9,8 +10,8 @@
 (function () {
   'use strict';
 
+  // Without anybody to draw the page has no map, only the search.
   var mapContainer = document.getElementById('aid-map');
-  if (!mapContainer) return;
 
   /**
    * Parse a coordinate string that might use comma as decimal separator
@@ -23,11 +24,11 @@
     return isNaN(n) ? null : n;
   }
 
-  var texts = mapContainer.dataset;
-  var apiUrl = mapContainer.dataset.apiUrl;
-  var searchLat = parseCoord(mapContainer.dataset.searchLat);
-  var searchLng = parseCoord(mapContainer.dataset.searchLng);
-  var searchRadius = parseInt(mapContainer.dataset.searchRadius, 10) || 50;
+  var texts = mapContainer ? mapContainer.dataset : {};
+  var apiUrl = texts.apiUrl;
+  var searchLat = parseCoord(texts.searchLat);
+  var searchLng = parseCoord(texts.searchLng);
+  var searchRadius = parseInt(texts.searchRadius, 10) || 50;
 
   // Form elements
   var form = document.getElementById('aid-search-form');
@@ -44,7 +45,7 @@
   if (lngInput && lngInput.value) lngInput.value = lngInput.value.replace(',', '.');
 
   // ── Map: it waits for a click, see on-click.js ──────────────
-  mapContainer.addEventListener('map:ready', function (event) {
+  if (mapContainer) mapContainer.addEventListener('map:ready', function (event) {
     var defaultCenter = [44.5, 11.0]; // Italy center
     var defaultZoom = 6;
     var center = (searchLat && searchLng) ? [searchLat, searchLng] : defaultCenter;
@@ -54,11 +55,13 @@
     event.detail.tiles.addTo(map);
 
     var markersGroup = L.featureGroup().addTo(map);
+    var pins = [];
+    var areas = [];
 
     // Search radius circle
-    var searchCircle = null;
+    var startMarker = null;
     if (searchLat && searchLng) {
-      searchCircle = L.circle([searchLat, searchLng], {
+      L.circle([searchLat, searchLng], {
         radius: searchRadius * 1000,
         color: 'var(--color-primary, #1a73e8)',
         fillColor: 'var(--color-primary, #1a73e8)',
@@ -68,7 +71,7 @@
       }).addTo(map);
 
       // User position marker
-      L.circleMarker([searchLat, searchLng], {
+      startMarker = L.circleMarker([searchLat, searchLng], {
         radius: 8,
         color: '#e53935',
         fillColor: '#e53935',
@@ -93,12 +96,14 @@
           return r.json();
         })
         .then(function (data) {
-          renderMarkers(data.helpers || []);
+          renderShapes(data.helpers || []);
 
-          // Fit bounds if we have markers and no geo search
+          // Fit bounds if we have shapes and no geo search
           if (!searchLat && !searchLng && markersGroup.getLayers().length > 0) {
             map.fitBounds(markersGroup.getBounds().pad(0.1));
           }
+          keepAreasWide();
+          map.on('zoomend', keepAreasWide);
         })
         .catch(function (err) {
           console.error('Failed to load helpers:', err);
@@ -106,39 +111,99 @@
         });
     }
 
-    function renderMarkers(helpers) {
-      var color = '#1565c0';
+    // ── Shapes ──────────────────────────────────────────────────
+    var COLOR = '#1565c0'; // the map is light in every theme
+    var PIN_WIDTH = 25; // pixels, the image of Leaflet
+    var AREA_MIN = 16; // pixels: from far away an area must not become a dot
 
+    function renderShapes(helpers) {
+      var byCentre = {};
       helpers.forEach(function (h) {
-        var lat = h.lat || h.latitude;
-        var lon = h.lon || h.longitude;
-        if (!lat || !lon) return;
-
-        var marker = L.circleMarker([lat, lon], {
-          radius: 7,
-          color: color,
-          fillColor: color,
-          fillOpacity: 0.7,
+        if (h.area) {
+          var key = h.area.centre.join();
+          (byCentre[key] = byCentre[key] || []).push(h);
+        } else if (h.lat != null && h.lon != null) {
+          addShape(pins, L.marker([h.lat, h.lon], { alt: h.display_name }), [h]);
+        }
+      });
+      Object.keys(byCentre).forEach(function (key) {
+        var area = byCentre[key][0].area;
+        var circle = L.circle(area.centre, {
+          radius: area.error_km * 1000,
+          color: COLOR,
+          fillColor: COLOR,
+          fillOpacity: 0.18,
           weight: 2,
         });
-
-        var popup = '<div class="aid-popup">';
-        popup += '<b class="aid-popup__name">' + escapeHtml(h.display_name) + '</b>';
-        popup += '<div class="aid-popup__meta">' + escapeHtml(h.city || '');
-        if (h.radius_km) popup += ' &middot; ' + h.radius_km + ' km';
-        if (h.distance_km != null) popup += ' &middot; <strong>' + h.distance_km + ' km</strong>';
-        popup += '</div>';
-        if (h.notes) popup += '<div class="aid-popup__notes">' + escapeHtml(h.notes).substring(0, 80) + '</div>';
-        popup += '<div class="aid-popup__actions">';
-        if (h.id) {
-          popup += '<a href="helper/' + h.id + '/" class="aid-popup__link">' + escapeHtml(texts.msgDetails) + '</a>';
-          popup += '<a href="helper/' + h.id + '/contact/" class="aid-popup__link aid-popup__link--primary">' + escapeHtml(texts.msgRequest) + '</a>';
-        }
-        popup += '</div></div>';
-
-        marker.bindPopup(popup);
-        markersGroup.addLayer(marker);
+        addShape(areas, circle, byCentre[key]);
       });
+      if (startMarker) startMarker.bringToFront();
+    }
+
+    // Shapes lie one over the other: a popup lists everybody drawn there, so nobody is hidden.
+    function addShape(list, layer, helpers) {
+      layer.helpers = helpers;
+      layer.bindPopup(function () {
+        var at = layer.getPopup().getLatLng(); // the point of a pin, or the click in a circle
+        var around = areas.filter(function (circle) {
+          return circle === layer || map.distance(at, circle.getLatLng()) <= circle.getRadius();
+        });
+        return popupOf(list === pins ? pinsNear(at) : [], around);
+      }, {
+        // Clear of the zoom buttons, in a small map too
+        autoPanPaddingTopLeft: [54, 8],
+        maxWidth: Math.min(300, map.getSize().x - 110),
+        maxHeight: Math.min(260, map.getSize().y - 70),
+      });
+      list.push(layer);
+      markersGroup.addLayer(layer);
+    }
+
+    function pinsNear(latLng) {
+      var at = map.latLngToLayerPoint(latLng);
+      return pins.filter(function (pin) {
+        return at.distanceTo(map.latLngToLayerPoint(pin.getLatLng())) < PIN_WIDTH;
+      });
+    }
+
+    function keepAreasWide() {
+      areas.forEach(function (circle) {
+        var real = circle.helpers[0].area.error_km * 1000;
+        var centre = circle.getLatLng();
+        var side = map.latLngToLayerPoint(centre).add([AREA_MIN, 0]);
+        circle.setRadius(Math.max(real, map.distance(centre, map.layerPointToLatLng(side))));
+      });
+    }
+
+    // ── Popups: names and notes are text, never HTML ────────────
+    function popupOf(here, around) {
+      var total = here.concat(around).reduce(function (sum, shape) { return sum + shape.helpers.length; }, 0);
+      var popup = '<div class="aid-popup">';
+      // The box scrolls: the number says that there is more below.
+      if (total > 1) popup += '<p class="aid-popup__count">' + escapeHtml(texts.msgCount) + ': ' + total + '</p>';
+      popup += listOf(here);
+      if (around.length) popup += '<p class="aid-popup__area">' + escapeHtml(texts.msgArea) + '</p>' + listOf(around);
+      return popup + '</div>';
+    }
+
+    function listOf(shapes) {
+      if (!shapes.length) return '';
+      var items = shapes.map(function (shape) { return shape.helpers.map(itemOf).join(''); });
+      return '<ul class="aid-popup__list">' + items.join('') + '</ul>';
+    }
+
+    function itemOf(h) {
+      var item = '<li class="aid-popup__helper">';
+      item += '<b class="aid-popup__name">' + escapeHtml(h.display_name) + '</b>';
+      item += '<div class="aid-popup__meta">' + escapeHtml(h.city || '');
+      if (h.radius_km) item += ' &middot; ' + escapeHtml(texts.msgReach) + ': ' + h.radius_km + ' km';
+      if (h.distance_km != null) item += ' &middot; <strong>' + h.distance_km + ' km</strong>';
+      item += '</div>';
+      if (h.notes) item += '<div class="aid-popup__notes">' + escapeHtml(h.notes.substring(0, 80)) + '</div>';
+      item += '<div class="aid-popup__actions">';
+      item += '<a href="helper/' + h.id + '/" class="aid-popup__link">' + escapeHtml(texts.msgDetails) + '</a>';
+      item += '<a href="helper/' + h.id + '/contact/" class="aid-popup__link aid-popup__link--primary">' + escapeHtml(texts.msgRequest) + '</a>';
+      return item + '</div></li>';
     }
 
     loadHelpers();
