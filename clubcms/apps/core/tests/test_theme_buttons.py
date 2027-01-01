@@ -45,7 +45,7 @@ SEARCH = """
       <button class="search-geo__btn">Near me</button>
       <button class="search-geo__btn search-geo__btn--active">Near me</button>
       <label class="search-geo__chip">25 km</label>
-      <label class="search-geo__chip search-geo__chip--active">50 km</label>
+      <label class="search-geo__chip"><input type="radio" class="sr-only" checked>50 km</label>
       <button class="search-geo__clear">Clear</button>
     </div>
   </form>
@@ -143,9 +143,13 @@ def test_the_choice_of_the_search_is_not_as_the_others(slug, mode):
     """The one that is chosen has another background, which is easy to tell from theirs."""
     for own in [None, *(one for of, one in SAMPLE_SCHEMES.values() if of == mode)]:
         page = Page(slug, mode, SEARCH, club=own and club(slug, mode, own))
-        for name in ("search-form__tab", "search-geo__btn", "search-geo__chip"):
-            [chosen] = page.soup.select(f".{name}--active")
-            [other] = page.soup.select(f".{name}:not(.{name}--active)")
+        for name, mark in (
+            ("search-form__tab", ".search-form__tab--active"),
+            ("search-geo__btn", ".search-geo__btn--active"),
+            ("search-geo__chip", ":has(input)"),
+        ):
+            [chosen] = page.soup.select(f".{name}{mark}")
+            [other] = page.soup.select(f".{name}:not({mark})")
             [one], [two] = page.backgrounds(chosen), page.backgrounds(other)
 
             assert ratio(one, two) >= UI_MINIMUM, name

@@ -163,7 +163,9 @@ put in a language, with the text of another, has the name of that other language
 events carry no language, so they are in every search.
 
 A search near a position shows only what has one: events, partner events and places. The nearest
-comes first, whatever its language, and the name of the language stays on it.
+comes first, whatever its language, and the name of the language stays on it. To choose another
+distance sends nothing: the button next to the distances does, so who moves with the arrow keys
+can pass over the ones in between.
 
 ## What the pages tell search engines
 
