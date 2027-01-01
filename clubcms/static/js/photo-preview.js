@@ -18,6 +18,7 @@ let ui; // the window and its parts, made once
 let grid; // the gallery that is open
 let current; // the link of the photo on show
 let finger = null; // where a swipe started
+let calm = null; // takes away the button of an animation, and stops it
 
 function addElement(parent, tag, className, attributes = {}) {
   const element = document.createElement(tag);
@@ -63,6 +64,7 @@ function build(labels) {
   });
   dialog.addEventListener('close', () => {
     release();
+    calm?.();
     ui.stage.replaceChildren();
     prepared.clear();
     current.focus({ preventScroll: true });
@@ -170,6 +172,7 @@ function describe() {
 }
 
 function show(link, side) {
+  calm?.();
   current = link;
   ui.problem.textContent = '';
   ui.stage.removeAttribute('aria-busy');
@@ -180,8 +183,10 @@ function show(link, side) {
   const put = () => {
     if (current !== link || !ui.dialog.open) return;
     ui.stage.removeAttribute('aria-busy');
-    if (image.naturalWidth) ui.stage.replaceChildren(image);
-    else addElement(ui.stage, 'p', 'lightbox__missing', { role: 'alert' }).textContent = grid.dataset.missingLabel;
+    if (image.naturalWidth) {
+      ui.stage.replaceChildren(image);
+      move(image, link);
+    } else addElement(ui.stage, 'p', 'lightbox__missing', { role: 'alert' }).textContent = grid.dataset.missingLabel;
     prepareBeside('next', link);
     prepareBeside('previous', link);
   };
@@ -202,6 +207,28 @@ function show(link, side) {
   ui.stage.setAttribute('aria-busy', 'true');
   ui.stage.replaceChildren(sketch);
   image.decode().then(put, put);
+}
+
+/** An animation moves here, with its button: see js/animation.js. */
+async function move(image, link) {
+  const template = link.parentElement.querySelector('template');
+  if (!template) return;
+  const button = document.importNode(template.content.querySelector('button'), true);
+  const { animate } = await import(button.dataset.script);
+  if (current !== link || !ui.dialog.open || calm) return;
+  // The moving version is smaller than the large photo: it takes the same place.
+  image.style.width = `${image.offsetWidth}px`;
+  image.style.height = `${image.offsetHeight}px`;
+  ui.stage.after(button);
+  const stop = animate(image, button);
+  calm = () => {
+    calm = null;
+    stop();
+    image.style.width = image.style.height = '';
+    // With the focus lost the arrow keys would not reach the window.
+    if (document.activeElement === button) ui.close.focus();
+    button.remove();
+  };
 }
 
 /** The photo before and the one after, also when they are in another page of the album. */

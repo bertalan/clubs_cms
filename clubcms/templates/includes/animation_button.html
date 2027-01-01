@@ -1,0 +1,6 @@
+{% load i18n static %}{# After the <img> of the first picture, in the same element. js/animation.js shows it: without the script nothing moves. #}
+<button class="block-hero-slider__pause animation__button" type="button" hidden aria-label="{% trans 'Stop the animation' %}" data-stop="{% trans 'Stop the animation' %}" data-start="{% trans 'Start the animation' %}" data-animation="{{ moving }}" data-script="{% static 'js/animation.js' %}">
+    <svg class="block-hero-slider__pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+    <svg class="block-hero-slider__play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>
+</button>
+<script type="module" src="{% static 'js/animation.js' %}"></script>

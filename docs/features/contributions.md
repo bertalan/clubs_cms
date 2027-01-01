@@ -36,8 +36,22 @@ pictures, only the first one. The same rules apply to the cover images of articl
 
 An animated PNG, WebP, GIF or AVIF keeps all its pictures, their times and the loop, and an AVIF
 photo keeps its quality and its size: the site removes the metadata from the file without
-writing the pictures again. The pages show a still copy of an animation, because the image
-library of the site does not resize animations.
+writing the pictures again.
+
+### Animations in the pages
+
+An animation moves in the image block, inside a text, in the window that opens from a gallery,
+and in a gallery whose photos do not open. Covers, cards, portraits, logos, emails and the
+thumbnails of an album show its first picture only.
+
+- The page starts with the first picture, still. `static/js/animation.js` loads the moving
+  version when the picture is on the screen, and shows a button that stops it and starts it
+  again. Without JavaScript nothing moves.
+- Visitors whose device asks for less motion, or for less data, see the first picture and can
+  start the animation with the button.
+- The moving version is a WebP of 800 pixels at most, made the first time that a browser asks
+  for it. Over 3 MB it is made again at 60% of the size. If it is still over 3 MB, only the
+  first picture is shown. The limits are in `apps/core/animations.py`.
 
 ### When a photo cannot be kept whole
 

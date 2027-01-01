@@ -527,6 +527,54 @@ section.block-cta .block-cta__text p {
   display: none;
 }
 
+/* An animation in the page (includes/animation_button.html). The frame is as large as
+   the picture, for the button to stay on it. */
+.animation {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.animation__button {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 1;
+}
+
+.animation__button[hidden] {
+  display: none;
+}
+
+/* In an image block the frame has the place that a theme gives to the picture */
+.block-image[data-align] .animation img {
+  display: block;
+  float: none;
+  max-width: 100%;
+  margin: 0;
+}
+
+.block-image[data-align="full"] .animation {
+  width: 100%;
+}
+
+.block-image[data-align="left"] .animation {
+  float: left;
+  max-width: 50%;
+  margin: 0 1.5rem 1rem 0;
+}
+
+.block-image[data-align="right"] .animation {
+  float: right;
+  max-width: 50%;
+  margin: 0 0 1rem 1.5rem;
+}
+
+.block-image[data-align="center"] .animation {
+  margin-inline: auto;
+}
+
 .block-hero-video:has(.block-hero-video__pause:not([hidden])) .block-hero-video__overlay {
   padding-bottom: 4rem;
 }
@@ -9353,6 +9401,19 @@ html:has(.lightbox[open]) {
   border: var(--lightbox-frame, 0);
   border-radius: var(--lightbox-radius, 0);
   object-fit: contain;
+}
+/* On the corner of an animation, to stop it */
+.lightbox .animation__button {
+  grid-area: stage;
+  place-self: end start;
+  position: static;
+  border: 1px solid #fff;
+  border-radius: var(--lightbox-button-radius, 50%);
+  background: #0a0a0a;
+}
+.lightbox .animation__button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
 }
 /* The thumbnail, until the large photo is here */
 .lightbox__image--sketch {
