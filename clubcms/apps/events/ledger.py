@@ -10,8 +10,6 @@ that it tells about. Who calls holds the lock on the registration.
 - The money that staff mark as paid by hand has no session. It is what was missing up to the
   price then. Staff can take it back, because they wrote it.
 - Giving money back is a row below zero, on its own day.
-- A payment with the test keys of a provider has its rows too, with a mark. They never count as
-  money: not in the file for the accountant, and not for what is missing up to the price.
 - A payment made with the test keys of a provider is here too, with ``is_test``, and goes on as a
   real one: staff refund it in the same way. But it is no money. It never fills the price when
   staff say that somebody has paid, and as soon as there is real money it does not count.

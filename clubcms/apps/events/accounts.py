@@ -1,8 +1,9 @@
 """
 The payments of a period, for the accountant of the club: one row for each movement of money.
 
-It reads only the book, see ledger.py, and leaves out what was paid with the test keys. What the club gave back is below zero, in the month when
-it did, so the amounts of a file add up, and so do two files for two periods.
+It reads only the book, see ledger.py, and leaves out what was paid with the test keys. What the
+club gave back is below zero, in the month when it did, so the amounts of a file add up, and so
+do two files for two periods.
 """
 
 from collections import defaultdict
@@ -32,7 +33,7 @@ COLUMNS = (
 
 
 def movements_between(first, last):
-    """The money that arrived or went back in these days, oldest first."""
+    """The real money that arrived or went back in these days, oldest first."""
     return list(_rows_between(first, last).filter(is_test=False))
 
 
