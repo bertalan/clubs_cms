@@ -15,8 +15,8 @@ from django.utils import timezone
 from django_q.models import OrmQ
 
 from apps.events.cancellations import cancel_registration
-from apps.events.models import EventRegistration
-from apps.events.payment import close_stripe_checkout
+from apps.events.models import EventRegistration, LatePayment, MoneyMovement
+from apps.events.payment import close_stripe_checkout, record_payment
 from apps.events.utils import events_area_url
 from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
 from apps.notifications.models import NotificationQueue
@@ -78,6 +78,72 @@ def cancel_in_form(client, registration):
 
 def delete(client, registration):
     client.post(reverse("eventregistrations:delete", args=[registration.pk]))
+
+
+BY_CARD = {"payment_provider": "stripe", "payment_session_id": "cs_1", "payment_id": "pi_1"}
+
+
+@pytest.mark.parametrize("method", ["get", "post"])
+@pytest.mark.parametrize(
+    "payment",
+    [
+        {"payment_status": "paid", "paid_amount": 50, **BY_CARD},
+        {"payment_status": "paid", "payment_provider": "bank_transfer"},
+        {"payment_status": "paid"},
+    ],
+    ids=["by card", "by transfer", "in cash"],
+)
+def test_a_registration_with_money_stays(client, event, staff, payment, method):
+    """Or nobody would decide about the refund, and nobody could write it down."""
+    registration = register(event, payment_amount=50, **payment)
+    form = reverse("eventregistrations:edit", args=[registration.pk])
+
+    answer = getattr(client, method)(
+        reverse("eventregistrations:delete", args=[registration.pk]), follow=True
+    )
+
+    assert answer.redirect_chain == [(form, 302)]
+    assert "cannot be deleted: the club has received 50.00 € for it" in answer.text
+    assert status(registration) == "registered"
+    assert not notices(registration.user).exists()
+
+    # As the message says: after the refund it can go, and the book still has the money.
+    edit(client, EventRegistration.objects.get(pk=registration.pk), payment_status="refunded")
+    delete(client, registration)
+    assert not EventRegistration.objects.filter(pk=registration.pk).exists()
+    assert [int(row.amount) for row in MoneyMovement.objects.order_by("pk")] == [50, -50]
+
+
+def test_money_that_waits_for_a_decision_stops_the_deletion_too(client, event, staff):
+    registration = register(event, payment_amount=50)
+    record_payment("stripe", "cs_1", "pi_1", registration_pk=registration.pk, amount=20)
+
+    delete(client, registration)
+
+    assert status(registration) == "registered"
+    assert LatePayment.objects.get().registration == registration
+
+
+def test_who_cannot_open_the_form_goes_back_to_the_list(client, event, staff):
+    staff.user_permissions.remove(Permission.objects.get(codename="change_eventregistration"))
+    registration = register(event, payment_amount=50, payment_status="paid")
+
+    answer = client.get(reverse("eventregistrations:delete", args=[registration.pk]), follow=True)
+
+    assert answer.redirect_chain == [(reverse("eventregistrations:index"), 302)]
+    assert "cannot be deleted" in answer.text
+
+
+def test_a_registration_made_to_try_the_site_can_go(client, event, staff):
+    """The payment had the test keys, so no money has moved."""
+    registration = register(event, payment_amount=50)
+    record_payment(
+        "stripe", "cs_1", "pi_1", registration_pk=registration.pk, amount=50, is_test=True
+    )
+
+    delete(client, registration)
+
+    assert not EventRegistration.objects.filter(pk=registration.pk).exists()
 
 
 WAYS = pytest.mark.parametrize("cancel", [cancel_in_form, delete], ids=["form", "deletion"])

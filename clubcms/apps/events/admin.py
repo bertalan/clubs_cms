@@ -11,6 +11,7 @@ import django_filters
 from django import forms
 from django.core.validators import validate_email
 from django.db import transaction
+from django.shortcuts import redirect
 from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.formats import date_format, number_format
@@ -97,6 +98,11 @@ KEEPS_ITS_PROVIDER = _(
     "Money that came by card or PayPal keeps its provider and its ID. If the club gave it back "
     "and the person paid in another way, set the payment to refunded, save, and then set it to "
     "paid and choose the new way in Payment provider, or none for cash."
+)
+HAS_MONEY = _(
+    "This registration cannot be deleted: the club has received %(amount)s € for it. You can cancel "
+    "it in the field Status. If the club gives the money back, set the payment to refunded: then "
+    "you can delete the registration."
 )
 
 
@@ -386,6 +392,22 @@ class RegistrationEditView(generic.EditView):
 
 
 class RegistrationDeleteView(generic.DeleteView):
+    def get(self, request, *args, **kwargs):
+        return self._stays() or super().get(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        return self._stays() or super().post(request, *args, **kwargs)
+
+    def _stays(self):
+        """With real money: afterwards nobody could decide about it or write down a refund."""
+        money = ledger.real_money_of(self.object)
+        if money <= 0:
+            return None
+        messages.error(self.request, HAS_MONEY % {"amount": number_format(money, decimal_pos=2)})
+        if self.user_has_permission("change"):
+            return redirect("eventregistrations:edit", self.object.pk)
+        return redirect("eventregistrations:index")
+
     @property
     def confirmation_message(self):
         message = super().confirmation_message
