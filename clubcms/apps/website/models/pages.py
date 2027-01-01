@@ -1577,6 +1577,10 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         providers, transfer_too_late = ways_to_pay(registration, payment_settings)
         if registration.awaits_transfer:
             providers = [provider for provider in providers if provider != "bank_transfer"]
+        # What the staff still have to decide about: only the refund of who gave up the place,
+        # or also money that came when there was no place.
+        undecided = set(registration.late_payments.waiting().values_list("reason", flat=True))
+        refund_to_decide = registration.status == "cancelled" and undecided == {"cancelled"}
         response = self.render(
             request,
             template="events/guest_registration.html",
@@ -1595,9 +1599,11 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
                 else "",
                 # Stripe has sent the person back, but does not confirm the payment yet.
                 "processing": "session_id" in request.GET,
+                "refund_to_decide": refund_to_decide,
                 "no_place": registration.has_money
                 and not registration.holds_seats
-                and registration.late_payments.waiting().exists(),
+                and bool(undecided)
+                and not refund_to_decide,
                 "contact_page": ContactPage.for_visitor(request, Locale.get_active()),
                 "page": self,
             },
@@ -1622,8 +1628,8 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
             raise Http404
         address = self.url + self.reverse_subpage("guest_registration", args=[pk, signature])
         if request.method == "POST":
-            if said := cancel_own(registration):
-                messages.success(request, said)
+            # The page of the registration says it, now and later: no message above it.
+            cancel_own(registration)
             return redirect(address)
         if not can_cancel(registration):
             return redirect(address)

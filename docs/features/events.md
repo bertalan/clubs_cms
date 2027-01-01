@@ -26,7 +26,9 @@ see [Payments](#payments). Users do it in "My registrations", visitors on the pa
 registration: it opens a page that asks to confirm, because mail programs open the addresses by
 themselves. Both go through `cancel_own()` in
 [`cancellations.py`](../../clubcms/apps/events/cancellations.py). A visitor gets an email too: who
-has the address can cancel, and it can be in the hands of somebody else.
+has the address can cancel, and it can be in the hands of somebody else. Afterwards the page of the
+registration says that it is cancelled and, while the staff have to decide, what happens to the
+money. It does not say who cancelled it: the site does not write that down.
 
 Who is already registered, or on the waiting list, reads it in the favourites and in the list of
 the events, and the address of the form opens "My registrations".

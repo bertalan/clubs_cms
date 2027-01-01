@@ -17,7 +17,9 @@
             <h1 id="registration-title" class="page-payment__title">{% if registration.awaits_payment %}{% trans "Registration received" %}{% elif registration.holds_seats %}{% trans "Registration Confirmed" %}{% elif registration.status == "waitlist" %}{% trans "Waiting list" %}{% else %}{% trans "Registration cancelled" %}{% endif %}</h1>
         </header>
 
-        {% if closed_note %}
+        {% if refund_to_decide %}
+        <p class="page-payment__text">{% trans "Your registration is cancelled. You had already paid: the club knows it and decides about the refund." %}</p>
+        {% elif closed_note %}
         <p class="page-payment__text">{{ closed_note }}</p>
         {% elif registration.awaits_payment %}
         {% if processing or not registration.is_too_late_to_pay %}
@@ -30,11 +32,8 @@
         <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your registration for <strong>{{ event_title }}</strong> has been confirmed.{% endblocktrans %}</p>
         {% elif registration.status == "waitlist" %}
         <p class="page-payment__text">{% blocktrans with event_title=event.title %}There are not enough places left for <strong>{{ event_title }}</strong>: you are on the waiting list. We will write to you if a place becomes free.{% endblocktrans %} {% email_note %}</p>
-        {% elif registration.payment_status == "expired" and registration.chose_transfer %}
-        <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your bank transfer for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
-        {% elif registration.payment_status == "expired" %}
-        <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your payment for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
         {% else %}
+        {# By the club or by the guest, also when nobody paid in time: nothing says who did it. #}
         <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your registration for <strong>{{ event_title }}</strong> is cancelled. If you did not expect this, please contact the club.{% endblocktrans %}</p>
         {% endif %}
 
@@ -96,7 +95,7 @@
         {% endif %}
 
         {% if cancel_url %}
-        <p class="page-payment__text">{% trans "If you cannot come, cancel your registration: your place becomes free for somebody else." %}</p>
+        <p class="page-payment__text">{% if registration.status == "waitlist" %}{% trans "If you no longer want to come, you can leave the waiting list: cancel your registration." %}{% else %}{% trans "If you cannot come, cancel your registration: your place becomes free for somebody else." %}{% endif %}</p>
         <p class="page-payment__cancel"><a href="{{ cancel_url }}" class="btn btn--secondary">{% trans "Cancel the registration" %}</a></p>
         {% endif %}
 

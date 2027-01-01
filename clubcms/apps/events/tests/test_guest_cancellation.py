@@ -68,7 +68,7 @@ def test_the_guest_cancels_after_a_question(event):
 
     assert status_of(registration) == "cancelled"
     assert answer.redirect_chain == [(guest_url(registration), 302)]
-    assert "Your registration is cancelled." in answer.text
+    assert "is cancelled. If you did not expect this" in text_of(answer)
     assert "The club has cancelled" not in answer.text
     assert cancel_address(registration) not in answer.text
 
@@ -128,6 +128,52 @@ def test_what_was_paid_goes_to_the_staff(event):
     assert registration.payment_status == "paid"
     assert LatePayment.objects.get().reason == "cancelled"
     assert "the club knows it and decides about the refund" in answer.text
+
+
+def words_of(response):
+    """Of the whole page, messages too."""
+    return " ".join(BeautifulSoup(response.content, "html.parser").body.get_text(" ").split())
+
+
+@pytest.mark.parametrize("fields", [
+    {},
+    {"payment_amount": 50, "payment_status": "paid"},
+    {"payment_amount": 50, "payment_status": "expired", "payment_provider": "stripe"},
+    {"payment_amount": 50, "payment_status": "expired", "payment_provider": "bank_transfer"},
+])
+def test_after_the_cancellation_the_page_says_it_once(event, fields):
+    registration = guest_of(event, **fields)
+    answer = Client().post(cancel_address(registration), follow=True)
+
+    for page in (answer, Client().get(guest_url(registration))):
+        text = words_of(page)
+        assert text.count("is cancelled") == 1
+        # Both are for other cases: the money that came too late, and the site that closed it.
+        assert "Your payment has arrived" not in text
+        assert "was not received in time" not in text
+        assert ("decides about the refund" in text) == (fields.get("payment_status") == "paid")
+
+
+def test_the_staff_have_decided_about_the_money(event):
+    registration = guest_of(event, payment_amount=50, payment_status="paid")
+    Client().post(cancel_address(registration))
+    LatePayment.objects.update(decision="kept", decided_at=timezone.now())
+
+    text = words_of(Client().get(guest_url(registration)))
+
+    assert "decides about the refund" not in text
+    assert "Your registration for Winter ride is cancelled." in text
+
+
+def test_who_is_waiting_has_no_place_to_leave(event):
+    booked, waiting = (
+        text_of(Client().get(guest_url(guest_of(event, status=status))))
+        for status in ("registered", "waitlist")
+    )
+
+    assert "your place becomes free for somebody else" in booked
+    assert "your place" not in waiting
+    assert "If you no longer want to come, you can leave the waiting list" in waiting
 
 
 def test_who_has_sent_a_transfer_is_told_to_write(event):
