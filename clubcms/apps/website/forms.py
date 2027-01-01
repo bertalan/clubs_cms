@@ -6,7 +6,9 @@ import re
 
 from django import forms
 from django.conf import settings
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
+from wagtail.models import Locale
 
 from apps.core.antispam import AntispamMixin
 from apps.core.demo import uploads
@@ -172,8 +174,12 @@ class PhotoUploadForm(forms.Form):
         })
         if request is not None:
             hold_for(self, request.user)
-            self.fields["event"].queryset = visible_pages(
-                EventDetailPage.objects.order_by("-start_date"), request
+            events = visible_pages(EventDetailPage.objects.order_by("-start_date"), request)
+            # Each event once: in the language of the page, or in the one it has
+            language = Locale.get_active()
+            here = events.filter(locale=language).order_by().values("translation_key")
+            self.fields["event"].queryset = events.filter(
+                Q(locale=language) | ~Q(translation_key__in=here)
             )
 
     def clean_photos(self):

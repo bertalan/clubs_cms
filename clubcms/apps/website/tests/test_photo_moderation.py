@@ -18,9 +18,11 @@ from wagtail.models import Collection, Page, ReferenceIndex
 from apps.core.images import has_gps
 from apps.factories import (
     ClubUserFactory,
+    EventPageFactory,
     ImageFactory,
     PhotoUploadFactory,
     tagged_photo,
+    translate,
 )
 from apps.website.models import GalleryPage, PartnerPage
 from apps.website.models.uploads import PhotoUpload
@@ -73,6 +75,24 @@ def test_the_moderation_looks_like_the_rest_of_the_site(client, url):
     assert approve.button["class"] == ["btn", "btn--primary", "btn--sm"]
     assert reject.button["class"] == ["btn", "btn--outline", "btn--sm"]
     assert reject.select_one(".form-group > [name=reason]")["class"] == ["form-input"]
+
+
+@pytest.mark.parametrize("language, title", [("en", "Spring ride"), ("it", "Giro di primavera")])
+def test_an_event_is_in_the_list_once(client, url, gallery, active_member, language, title):
+    """With each language of the site the list had one more copy of every event."""
+    ride = EventPageFactory(title="Spring ride")
+    italian = translate(ride, "it")
+    italian.title = "Giro di primavera"
+    italian.save()
+    EventPageFactory(title="Only in English")
+    translate(gallery, "it")
+    client.force_login(active_member)
+    page = gallery if language == "en" else gallery.get_translations().get()
+
+    form = client.get(page.url + page.specific.reverse_subpage("upload_photo")).context["form"]
+
+    titles = sorted(event.title for event in form.fields["event"].queryset)
+    assert titles == sorted([title, "Only in English"])
 
 
 # ---------------------------------------------------------------------------
