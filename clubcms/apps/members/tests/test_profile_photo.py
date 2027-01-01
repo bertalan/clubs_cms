@@ -12,6 +12,7 @@ from wagtail.models import Collection, Page
 
 from apps.core import image_metadata
 from apps.core.images import has_gps
+from apps.core.tests.css_page import declared
 from apps.factories import ClubUserFactory, ImageFactory, tagged_animation, tagged_photo
 from apps.members.models import MembersAreaPage
 from apps.mutual_aid.models import AidPrivacySettings, MutualAidPage
@@ -290,3 +291,10 @@ def test_the_privacy_page_names_the_photo(client, area, profile):
 
     for name in ("show_in_directory", "public_profile"):
         assert "your photo" in page.select_one(f"#id_{name}_helptext").text
+
+
+def test_only_the_photo_is_a_circle():
+    circle = declared(".page-account-profile__photo", "velocity")
+    assert (circle["width"], circle["height"]) == ("100px", "100px")
+    # The section about the two-step verification follows it in the stylesheet.
+    assert declared(".page-privacy__login", "velocity") == {"margin-top": "3rem"}

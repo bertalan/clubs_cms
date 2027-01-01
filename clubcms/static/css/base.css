@@ -9412,7 +9412,6 @@ main .page-payment .container {
   margin-right: 1rem;
   padding: 0.5rem 0;
 }
-.page-privacy__login,
 .page-account-profile__photo {
   width: 100px;
   height: 100px;
@@ -9420,6 +9419,7 @@ main .page-payment .container {
   object-fit: cover;
 }
 
+.page-privacy__login,
 .page-account-profile__calendar,
 .page-account-profile__data {
   margin-top: 3rem;
