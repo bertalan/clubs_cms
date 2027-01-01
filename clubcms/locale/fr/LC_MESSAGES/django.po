@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClubCMS 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 05:24+0100\n"
+"POT-Creation-Date: 2027-01-01 06:01+0100\n"
 "PO-Revision-Date: 2024-01-01 00:00+0000\n"
 "Last-Translator: ClubCMS Team\n"
 "Language-Team: French\n"
@@ -675,7 +675,7 @@ msgid "Select the type of contribution."
 msgstr "Sélectionnez le type de contribution."
 
 #: apps/core/forms.py:74 apps/core/forms.py:99 apps/core/models.py:304
-#: apps/events/models.py:474 apps/website/blocks/content.py:58
+#: apps/events/models.py:483 apps/website/blocks/content.py:58
 #: apps/website/blocks/content.py:321 apps/website/blocks/content.py:649
 #: apps/website/blocks/hero.py:48 apps/website/blocks/hero.py:153
 #: apps/website/blocks/hero.py:317 apps/website/blocks/layout.py:34
@@ -896,8 +896,8 @@ msgstr "(Ceci est une démo : elle n'envoie pas d'e-mails.)"
 msgid "Upload"
 msgstr "Téléversement"
 
-#: apps/core/models.py:54 apps/events/admin.py:390 apps/events/models.py:549
-#: apps/events/models.py:656 apps/website/models/pages.py:1063
+#: apps/core/models.py:54 apps/events/admin.py:446 apps/events/models.py:558
+#: apps/events/models.py:667 apps/website/models/pages.py:1063
 #: templates/website/pages/event_detail_page.html:121
 msgid "Registration"
 msgstr "Inscription"
@@ -919,7 +919,7 @@ msgid "Login"
 msgstr "Connexion"
 
 #: apps/core/models.py:65 apps/core/models.py:136 apps/core/models.py:199
-#: apps/events/models.py:172 apps/events/models.py:782
+#: apps/events/models.py:172 apps/events/models.py:793
 #: apps/members/models.py:741 apps/members/models.py:898
 msgid "User"
 msgstr "Utilisateur"
@@ -1214,7 +1214,7 @@ msgstr ""
 "Il a besoin de la feuille de style commune, que cette version n'a pas "
 "encore."
 
-#: apps/core/theming/readability.py:17 apps/events/models.py:475
+#: apps/core/theming/readability.py:17 apps/events/models.py:484
 #: apps/website/blocks/__init__.py:100 apps/website/blocks/content.py:63
 #: apps/website/blocks/content.py:149 apps/website/blocks/email.py:113
 msgid "Text"
@@ -1615,7 +1615,7 @@ msgstr "Transport"
 msgid "Events"
 msgstr "Événements"
 
-#: apps/core/wagtail_hooks.py:364 apps/events/admin.py:325
+#: apps/core/wagtail_hooks.py:364 apps/events/admin.py:381
 #: apps/events/views_export.py:154
 #: templates/events/admin/transfer_decision.html:10
 #: templates/events/guest_registration.html:56
@@ -1680,19 +1680,19 @@ msgctxt "icons"
 msgid "Outlined"
 msgstr "Contour seul"
 
-#: apps/events/accounts.py:18 apps/events/models.py:621
+#: apps/events/accounts.py:18 apps/events/models.py:630
 msgid "Day"
 msgstr "Jour"
 
-#: apps/events/accounts.py:19 apps/events/models.py:576
-#: apps/events/models.py:630 apps/events/models.py:632
+#: apps/events/accounts.py:19 apps/events/models.py:585
+#: apps/events/models.py:641 apps/events/models.py:643
 #: templates/core/admin/backup_key.html:22
 msgid "Site"
 msgstr "Site"
 
-#: apps/events/accounts.py:20 apps/events/admin.py:154
-#: apps/events/models.py:164 apps/events/models.py:552
-#: apps/events/models.py:647 apps/events/models.py:788
+#: apps/events/accounts.py:20 apps/events/admin.py:190
+#: apps/events/models.py:164 apps/events/models.py:561
+#: apps/events/models.py:658 apps/events/models.py:799
 #: apps/website/blocks/hero.py:249 apps/website/forms.py:143
 #: apps/website/models/uploads.py:68 apps/website/models/uploads.py:194
 #: templates/admin/federation/interest.html:18
@@ -1705,11 +1705,11 @@ msgstr "Site"
 msgid "Event"
 msgstr "Événement"
 
-#: apps/events/accounts.py:21 apps/events/models.py:648
+#: apps/events/accounts.py:21 apps/events/models.py:659
 msgid "Day of the event"
 msgstr "Jour de l'événement"
 
-#: apps/events/accounts.py:22 apps/events/models.py:650
+#: apps/events/accounts.py:22 apps/events/models.py:661
 #: apps/events/views_export.py:152 apps/mutual_aid/models.py:46
 #: apps/places/models.py:60 apps/website/blocks/content.py:370
 #: apps/website/blocks/content.py:694 apps/website/blocks/route.py:78
@@ -1727,12 +1727,12 @@ msgstr "Jour de l'événement"
 msgid "Name"
 msgstr "Nom"
 
-#: apps/events/accounts.py:23 apps/events/models.py:618
+#: apps/events/accounts.py:23 apps/events/models.py:627
 msgid "Movement"
 msgstr "Mouvement"
 
-#: apps/events/accounts.py:24 apps/events/models.py:542
-#: apps/events/models.py:620 templates/events/admin/late_payments.html:22
+#: apps/events/accounts.py:24 apps/events/models.py:551
+#: apps/events/models.py:629 templates/events/admin/late_payments.html:22
 #: templates/events/admin/transfer_decision.html:12
 #: templates/events/emails/registration_confirmation.html:62
 #: templates/events/guest_registration.html:59
@@ -1743,21 +1743,21 @@ msgid "Amount"
 msgstr "Montant"
 
 #: apps/events/accounts.py:25 apps/events/models.py:220
-#: apps/events/models.py:533 apps/events/models.py:637
+#: apps/events/models.py:542 apps/events/models.py:648
 msgid "Payment provider"
 msgstr "Fournisseur de paiement"
 
 #: apps/events/accounts.py:26 apps/events/models.py:225
-#: apps/events/models.py:539 apps/events/models.py:643
+#: apps/events/models.py:548 apps/events/models.py:654
 msgid "Payment ID"
 msgstr "ID de paiement"
 
 #: apps/events/accounts.py:27 apps/events/models.py:250
-#: apps/events/models.py:645 apps/events/payment.py:274
+#: apps/events/models.py:656 apps/events/payment.py:275
 msgid "Payment reference"
 msgstr "Référence de paiement"
 
-#: apps/events/accounts.py:28 apps/events/models.py:624
+#: apps/events/accounts.py:28 apps/events/models.py:635
 msgid "Written down on"
 msgstr "Noté le"
 
@@ -1783,25 +1783,97 @@ msgstr "Ancien paiement : le jour n'est pas certain."
 msgid "Total"
 msgstr "Total"
 
-#: apps/events/admin.py:157
+#: apps/events/admin.py:69
+#, python-format
+msgid ""
+"The price is %(price)s €, but the site has %(amount)s € written down as "
+"received. If the rest has arrived too, set the payment to pending, save, and"
+" then set it to paid."
+msgstr ""
+"Le prix est de %(price)s €, mais le site a noté %(amount)s € comme reçus. Si"
+" le reste est arrivé aussi, mettez le statut du paiement sur En attente, "
+"enregistrez, puis mettez-le sur Payé."
+
+#: apps/events/admin.py:73
+#, python-format
+msgid ""
+"The price is %(price)s €, but the site has %(amount)s € written down as "
+"received. If somebody wrote a wrong amount here, set the payment to pending,"
+" save, and then set it to paid. Money that came by card or PayPal stays "
+"until the club gives it back."
+msgstr ""
+"Le prix est de %(price)s €, mais le site a noté %(amount)s € comme reçus. Si"
+" un montant erroné a été saisi ici, mettez le statut du paiement sur En "
+"attente, enregistrez, puis mettez-le sur Payé. L'argent arrivé par carte ou "
+"PayPal reste noté jusqu'à ce que le club le rende."
+
+#: apps/events/admin.py:78
+#, python-format
+msgid ""
+"A part of the price had arrived before, so the site has written down only "
+"the rest: %(rest)s €."
+msgstr ""
+"Une partie du prix était déjà arrivée, le site n'a donc noté que le reste : "
+"%(rest)s €."
+
+#: apps/events/admin.py:82
+msgid ""
+"The place is for free, so the site has written down no money. If the person "
+"has paid, choose how in Payment provider."
+msgstr ""
+"La place est gratuite, le site n'a donc noté aucun argent reçu. Si la "
+"personne a payé, choisissez le moyen de paiement dans Fournisseur de "
+"paiement."
+
+#: apps/events/admin.py:86
+#, python-format
+msgid ""
+"The site still has %(amount)s € written down as received for this "
+"registration. Money that came by card or PayPal stays until the club gives "
+"it back: then set the payment to refunded."
+msgstr ""
+"Pour cette inscription, le site a encore %(amount)s € notés comme reçus. "
+"L'argent arrivé par carte ou PayPal reste noté jusqu'à ce que le club le "
+"rende : mettez alors le statut du paiement sur Remboursé."
+
+#: apps/events/admin.py:90
+msgid ""
+"The site has no money written down for this registration, so it has written "
+"down no refund."
+msgstr ""
+"Le site n'a noté aucun argent reçu pour cette inscription, il n'a donc noté "
+"aucun remboursement."
+
+#: apps/events/admin.py:93
+msgid ""
+"Money that came by card or PayPal keeps its provider and its ID. If the club"
+" gave it back and the person paid in another way, set the payment to "
+"refunded, save, and then set it to paid."
+msgstr ""
+"Pour l'argent arrivé par carte ou PayPal, le fournisseur et l'ID de paiement"
+" ne changent pas. Si le club l'a rendu et que la personne a payé autrement, "
+"mettez le statut du paiement sur Remboursé, enregistrez, puis mettez-le sur "
+"Payé."
+
+#: apps/events/admin.py:193
 msgid "Overdue payment"
 msgstr "Paiement en retard"
 
-#: apps/events/admin.py:192 apps/events/views_admin.py:25
+#: apps/events/admin.py:228 apps/events/views_admin.py:25
 msgid "Check the payment"
 msgstr "Vérifier le paiement"
 
-#: apps/events/admin.py:208 apps/events/views_export.py:80
+#: apps/events/admin.py:244 apps/events/views_export.py:80
 #: apps/events/wagtail_hooks.py:53
 msgid "Export the people of an event"
 msgstr "Exporter les personnes d'un événement"
 
-#: apps/events/admin.py:214 apps/events/views_export.py:187
+#: apps/events/admin.py:250 apps/events/views_export.py:187
 #: apps/events/wagtail_hooks.py:65
 msgid "Export the payments"
 msgstr "Exporter les paiements"
 
-#: apps/events/admin.py:245
+#: apps/events/admin.py:280
 msgid ""
 "The status or the payment changed while this page was open. The new values "
 "stay, and your other changes are saved. Open the registration again to check"
@@ -1811,18 +1883,7 @@ msgstr ""
 "nouvelles valeurs restent et vos autres modifications sont enregistrées. "
 "Ouvrez de nouveau l'inscription pour la vérifier."
 
-#: apps/events/admin.py:266
-#, python-format
-msgid ""
-"The price changed, but not the money: the site has %(amount)s € written down"
-" as received. If the person paid the new price, set the payment to pending, "
-"save, and then set it to paid."
-msgstr ""
-"Le prix a changé, mais pas l'argent reçu : le site a noté %(amount)s €. Si "
-"la personne a payé le nouveau prix, mettez le statut du paiement sur En "
-"attente, enregistrez, puis mettez-le sur Payé."
-
-#: apps/events/admin.py:278
+#: apps/events/admin.py:334
 #, python-format
 msgid ""
 "Now the event has more people than places: %(people)s people, %(places)s "
@@ -1831,18 +1892,18 @@ msgstr ""
 "L'événement compte maintenant plus de personnes que de places : %(people)s "
 "personnes, %(places)s places."
 
-#: apps/events/admin.py:293
+#: apps/events/admin.py:349
 msgid "The person gets a message and the places go to the waiting list."
 msgstr ""
 "La personne inscrite reçoit un message et les places reviennent à la liste "
 "d'attente."
 
-#: apps/events/admin.py:315 apps/events/views_export.py:114
+#: apps/events/admin.py:371 apps/events/views_export.py:114
 #: templates/events/admin/late_payments.html:58
 msgid "Registrations"
 msgstr "Inscriptions"
 
-#: apps/events/admin.py:348
+#: apps/events/admin.py:404
 msgid ""
 "If you cancel the registration, the person gets a message and the places go "
 "to the waiting list."
@@ -1850,23 +1911,23 @@ msgstr ""
 "Si vous annulez l'inscription, la personne inscrite reçoit un message et les"
 " places reviennent à la liste d'attente."
 
-#: apps/events/admin.py:368 apps/events/models.py:286
-#: apps/events/models.py:479 apps/events/models.py:480
+#: apps/events/admin.py:424 apps/events/models.py:286
+#: apps/events/models.py:488 apps/events/models.py:489
 msgid "Accepted conditions of sale"
 msgstr "Conditions de vente acceptées"
 
-#: apps/events/admin.py:391 templates/events/admin/late_payments.html:19
+#: apps/events/admin.py:447 templates/events/admin/late_payments.html:19
 #: templates/events/includes/payment_details.html:5
 #: templates/events/my_registrations.html:27
 #: templates/events/my_registrations.html:46
 msgid "Payment"
 msgstr "Paiement"
 
-#: apps/events/admin.py:392
+#: apps/events/admin.py:448
 msgid "Guest info"
 msgstr "Infos invité"
 
-#: apps/events/admin.py:393 apps/events/views_export.py:156
+#: apps/events/admin.py:449 apps/events/views_export.py:156
 #: templates/events/register.html:172
 msgid "Passenger"
 msgstr "Passager"
@@ -2096,8 +2157,8 @@ msgstr "Liste d'attente"
 msgid "Paid"
 msgstr "Payé"
 
-#: apps/events/models.py:46 apps/events/models.py:525
-#: apps/events/models.py:614
+#: apps/events/models.py:46 apps/events/models.py:534
+#: apps/events/models.py:623
 msgid "Refunded"
 msgstr "Remboursé"
 
@@ -2112,12 +2173,12 @@ msgstr "Expiré"
 msgid "Stripe"
 msgstr "Stripe"
 
-#: apps/events/models.py:52 apps/events/payment.py:252
+#: apps/events/models.py:52 apps/events/payment.py:253
 #: templates/events/includes/choose_payment.html:41
 msgid "PayPal"
 msgstr "PayPal"
 
-#: apps/events/models.py:53 apps/events/payment.py:253
+#: apps/events/models.py:53 apps/events/payment.py:254
 #: templates/events/includes/choose_payment.html:53
 msgid "Bank Transfer"
 msgstr "Virement Bancaire"
@@ -2166,8 +2227,8 @@ msgstr ""
 msgid "Payment status"
 msgstr "Statut du paiement"
 
-#: apps/events/models.py:230 apps/events/models.py:536
-#: apps/events/models.py:641
+#: apps/events/models.py:230 apps/events/models.py:545
+#: apps/events/models.py:652
 msgid "Payment session ID"
 msgstr "ID de session de paiement"
 
@@ -2175,7 +2236,7 @@ msgstr "ID de session de paiement"
 msgid "Payment amount"
 msgstr "Montant du paiement"
 
-#: apps/events/models.py:245 apps/events/payment.py:271
+#: apps/events/models.py:245 apps/events/payment.py:272
 msgid "Amount paid"
 msgstr "Montant payé"
 
@@ -2183,8 +2244,8 @@ msgstr "Montant payé"
 msgid "Payment expires at"
 msgstr "Le paiement expire le"
 
-#: apps/events/models.py:261 apps/events/models.py:561
-#: apps/events/payment.py:272
+#: apps/events/models.py:261 apps/events/models.py:570
+#: apps/events/payment.py:273
 msgid "Paid on"
 msgstr "Payé le"
 
@@ -2266,97 +2327,101 @@ msgstr "Inscriptions aux Événements"
 msgid "Guest"
 msgstr "Invité"
 
-#: apps/events/models.py:473 templates/includes/navbar.html:201
+#: apps/events/models.py:482 templates/includes/navbar.html:201
 msgid "Language"
 msgstr "Langue"
 
-#: apps/events/models.py:476
+#: apps/events/models.py:485
 msgid "Published at"
 msgstr "Publié le"
 
-#: apps/events/models.py:516
+#: apps/events/models.py:525
 msgid "The registration is cancelled or on the waiting list."
 msgstr "L'inscription est annulée ou sur liste d'attente."
 
-#: apps/events/models.py:517
+#: apps/events/models.py:526
 msgid "The registration was already paid."
 msgstr "L'inscription était déjà payée."
 
-#: apps/events/models.py:518
+#: apps/events/models.py:527
 msgid "The event is no longer online."
 msgstr "L'événement n'est plus en ligne."
 
-#: apps/events/models.py:519
+#: apps/events/models.py:528
 msgid "The registration no longer exists."
 msgstr "L'inscription n'existe plus."
 
-#: apps/events/models.py:520
+#: apps/events/models.py:529
 msgid "The person paid and then cancelled the registration."
 msgstr "La personne a payé, puis a annulé l'inscription."
 
-#: apps/events/models.py:521
+#: apps/events/models.py:530
 msgid "PayPal has not said if the payment has arrived."
 msgstr "PayPal n'a pas dit si le paiement est arrivé."
 
-#: apps/events/models.py:522
+#: apps/events/models.py:531
 msgid "The person paid less than the price."
 msgstr "La personne a payé moins que le prix."
 
-#: apps/events/models.py:526
+#: apps/events/models.py:535
 msgid "No refund"
 msgstr "Aucun remboursement"
 
-#: apps/events/models.py:527 templates/events/admin/late_payments.html:44
+#: apps/events/models.py:536 templates/events/admin/late_payments.html:44
 msgid "It has not arrived"
 msgstr "Il n'est pas arrivé"
 
-#: apps/events/models.py:555
+#: apps/events/models.py:564
 #: templates/admin/members/panels/card_actions.html:83
 msgid "Reason"
 msgstr "Motif"
 
-#: apps/events/models.py:558 apps/website/models/contact.py:23
+#: apps/events/models.py:567 apps/website/models/contact.py:23
 msgid "Received at"
 msgstr "Reçu le"
 
-#: apps/events/models.py:566 apps/members/models.py:1504
+#: apps/events/models.py:575 apps/members/models.py:1504
 #: templates/events/admin/late_payments.html:24
 msgid "Decision"
 msgstr "Décision"
 
-#: apps/events/models.py:568
+#: apps/events/models.py:577
 msgid "Decided at"
 msgstr "Décidé le"
 
-#: apps/events/models.py:613
+#: apps/events/models.py:622
 msgid "Received"
 msgstr "Reçu"
 
-#: apps/events/models.py:615
+#: apps/events/models.py:624
 msgid "Correction"
 msgstr "Correction"
 
-#: apps/events/models.py:623
+#: apps/events/models.py:632
 msgid "The day is sure"
 msgstr "Le jour est certain"
 
-#: apps/events/models.py:660
+#: apps/events/models.py:634
+msgid "About a refund"
+msgstr "Concerne un remboursement"
+
+#: apps/events/models.py:671
 msgid "Movement of money"
 msgstr "Mouvement d'argent"
 
-#: apps/events/models.py:661
+#: apps/events/models.py:672
 msgid "Movements of money"
 msgstr "Mouvements d'argent"
 
-#: apps/events/models.py:695 apps/website/models/pages.py:78
+#: apps/events/models.py:706 apps/website/models/pages.py:78
 msgid "Event page"
 msgstr "Page d'événement"
 
-#: apps/events/models.py:699
+#: apps/events/models.py:710
 msgid "Days before event"
 msgstr "Jours avant l'événement"
 
-#: apps/events/models.py:701
+#: apps/events/models.py:712
 msgid ""
 "Days, hours and minutes together set when this tier ends, counted back from "
 "the event start. The total must be greater than zero."
@@ -2365,19 +2430,19 @@ msgstr ""
 "comptée à rebours depuis le début de l'événement. Le total doit être "
 "supérieur à zéro."
 
-#: apps/events/models.py:707
+#: apps/events/models.py:718
 msgid "Hours before event"
 msgstr "Heures avant l'événement"
 
-#: apps/events/models.py:711
+#: apps/events/models.py:722
 msgid "Minutes before event"
 msgstr "Minutes avant l'événement"
 
-#: apps/events/models.py:716 apps/website/models/snippets.py:918
+#: apps/events/models.py:727 apps/website/models/snippets.py:918
 msgid "Discount percent"
 msgstr "Pourcentage de réduction"
 
-#: apps/events/models.py:718
+#: apps/events/models.py:729
 msgid ""
 "Discount on the base fee while this tier is active, added to any member "
 "discount. Example: 20"
@@ -2385,13 +2450,13 @@ msgstr ""
 "Remise sur le tarif de base tant que ce palier tarifaire est actif. Elle "
 "s'ajoute à toute remise membre. Exemple : 20"
 
-#: apps/events/models.py:724 apps/website/blocks/content.py:214
+#: apps/events/models.py:735 apps/website/blocks/content.py:214
 #: apps/website/blocks/content.py:966 apps/website/models/snippets.py:250
 #: apps/website/models/snippets.py:390
 msgid "Label"
 msgstr "Libellé"
 
-#: apps/events/models.py:726
+#: apps/events/models.py:737
 msgid ""
 "Shown with the price on the registration form while this tier is active. "
 "Example: Early bird"
@@ -2399,39 +2464,39 @@ msgstr ""
 "Affiché avec le prix sur le formulaire d'inscription tant que ce palier "
 "tarifaire est actif. Exemple : Tarif précoce"
 
-#: apps/events/models.py:732
+#: apps/events/models.py:743
 msgid "Is registration deadline"
 msgstr "Est date limite d'inscription"
 
-#: apps/events/models.py:733
+#: apps/events/models.py:744
 msgid "If checked, registration closes when this tier expires."
 msgstr "Si coché, les inscriptions ferment à l'expiration de ce niveau."
 
-#: apps/events/models.py:746
+#: apps/events/models.py:757
 msgid "Pricing Tier"
 msgstr "Niveau de tarification"
 
-#: apps/events/models.py:747
+#: apps/events/models.py:758
 msgid "Pricing Tiers"
 msgstr "Niveaux de tarification"
 
-#: apps/events/models.py:762
+#: apps/events/models.py:773
 msgid "The time offset must be greater than zero."
 msgstr "L'intervalle de temps doit être supérieur à zéro."
 
-#: apps/events/models.py:792
+#: apps/events/models.py:803
 msgid "Added at"
 msgstr "Ajouté le"
 
-#: apps/events/models.py:798
+#: apps/events/models.py:809
 msgid "Event Favorite"
 msgstr "Événement Favori"
 
-#: apps/events/models.py:799
+#: apps/events/models.py:810
 msgid "Event Favorites"
 msgstr "Événements Favoris"
 
-#: apps/events/payment.py:231
+#: apps/events/payment.py:232
 #, python-brace-format
 msgid ""
 "The club has given back your payment of {amount} € for {event}, because it "
@@ -2440,33 +2505,33 @@ msgstr ""
 "Le club vous a rendu votre paiement de {amount} € pour {event}, parce qu'il "
 "était inférieur au prix. Vous pouvez choisir de nouveau comment payer."
 
-#: apps/events/payment.py:234
+#: apps/events/payment.py:235
 #, python-brace-format
 msgid "Payment given back: {event}"
 msgstr "Paiement remboursé : {event}"
 
-#: apps/events/payment.py:247
+#: apps/events/payment.py:248
 msgid "This is not a tax document."
 msgstr "Ceci n'est pas un document fiscal."
 
-#: apps/events/payment.py:251 templates/events/includes/choose_payment.html:29
+#: apps/events/payment.py:252 templates/events/includes/choose_payment.html:29
 msgid "Credit / Debit Card"
 msgstr "Carte de Crédit / Débit"
 
-#: apps/events/payment.py:254
+#: apps/events/payment.py:255
 msgid "Outside the site"
 msgstr "En dehors du site"
 
-#: apps/events/payment.py:273
+#: apps/events/payment.py:274
 msgid "Way of paying"
 msgstr "Moyen de paiement"
 
-#: apps/events/payment.py:275 templates/admin/federation/interest.html:20
+#: apps/events/payment.py:276 templates/admin/federation/interest.html:20
 #: templates/federation/external_event_detail.html:42
 msgid "Club"
 msgstr "Club"
 
-#: apps/events/payment.py:307
+#: apps/events/payment.py:308
 #, python-brace-format
 msgid ""
 "We have received your payment of {amount} € for {event}. Your place on "
@@ -2475,12 +2540,12 @@ msgstr ""
 "Nous avons reçu votre paiement de {amount} € pour {event}. Votre place pour "
 "le {date} est confirmée."
 
-#: apps/events/payment.py:321 apps/events/signals.py:168
+#: apps/events/payment.py:322 apps/events/signals.py:168
 #, python-brace-format
 msgid "Payment received: {event}"
 msgstr "Paiement reçu : {event}"
 
-#: apps/events/payment.py:386
+#: apps/events/payment.py:387
 #, python-brace-format
 msgid ""
 "The person paid {amount} € and then cancelled the registration. The places "
@@ -2489,7 +2554,7 @@ msgstr ""
 "La personne a payé {amount} €, puis a annulé l'inscription. Les places sont "
 "de nouveau libres. Décidez si le club rend l'argent."
 
-#: apps/events/payment.py:391
+#: apps/events/payment.py:392
 #, python-brace-format
 msgid ""
 "PayPal does not say if the payment with ID {id} has arrived. The site asks "
@@ -2499,7 +2564,7 @@ msgstr ""
 "la question toutes les heures. Vous pouvez aussi le chercher sur le site de "
 "PayPal."
 
-#: apps/events/payment.py:396
+#: apps/events/payment.py:397
 #, python-brace-format
 msgid ""
 "{amount} € have arrived through {provider} with ID {id}, but the price is "
@@ -2510,7 +2575,7 @@ msgstr ""
 "{price} €. L'inscription n'est pas payée : acceptez le paiement tel quel ou "
 "rendez l'argent."
 
-#: apps/events/payment.py:402
+#: apps/events/payment.py:403
 #, python-brace-format
 msgid ""
 "A payment has arrived through {provider} with ID {id}. {reason} No place was"
@@ -2519,30 +2584,30 @@ msgstr ""
 "Un paiement est arrivé par {provider} avec l'ID {id}. {reason} Aucune place "
 "n'a été attribuée : remboursez-le ou décidez quoi en faire."
 
-#: apps/events/payment.py:407
+#: apps/events/payment.py:408
 #, python-brace-format
 msgid "Payment to check: {event}"
 msgstr "Paiement à vérifier : {event}"
 
-#: apps/events/payment.py:543
+#: apps/events/payment.py:544
 #, python-brace-format
 msgid "Pay by {date}: after that day the club can cancel the registration."
 msgstr ""
 "Payez au plus tard le {date} : après ce jour, le club peut annuler "
 "l'inscription."
 
-#: apps/events/payment.py:1239 apps/website/models/pages.py:1516
+#: apps/events/payment.py:1243 apps/website/models/pages.py:1516
 msgid "Your payment was not completed. You can choose again how to pay."
 msgstr ""
 "Votre paiement n'a pas été effectué. Vous pouvez choisir de nouveau comment "
 "payer."
 
-#: apps/events/payment.py:1243
+#: apps/events/payment.py:1247
 #, python-brace-format
 msgid "Payment not received: {event}"
 msgstr "Paiement non reçu : {event}"
 
-#: apps/events/payment.py:1253
+#: apps/events/payment.py:1257
 #, python-brace-format
 msgid ""
 "PayPal did not take your payment for {event}, so you have paid nothing. You "
@@ -2660,7 +2725,7 @@ msgstr ""
 msgid "Spot available: {event}"
 msgstr "Place disponible : {event}"
 
-#: apps/events/views.py:147
+#: apps/events/views.py:148
 msgid "All Upcoming Events"
 msgstr "Tous les événements à venir"
 
@@ -3724,7 +3789,7 @@ msgid "Digital membership card"
 msgstr "Carte de membre numérique"
 
 #: apps/members/card/drawing.py:192 apps/members/models.py:186
-#: templates/account/card.html:100 templates/account/public_profile.html:33
+#: templates/account/card.html:100
 msgid "Member since"
 msgstr "Membre depuis"
 
@@ -11744,6 +11809,7 @@ msgid "members visible"
 msgstr "membres visibles"
 
 #: templates/account/directory.html:60
+#: templates/account/public_profile.html:33
 #, python-format
 msgid "Member since: %(date)s"
 msgstr "Membre depuis le %(date)s"
@@ -17699,9 +17765,6 @@ msgstr "Vérifier un autre membre"
 
 #~ msgid "Amount received"
 #~ msgstr "Montant reçu"
-
-#~ msgid "Amount refunded"
-#~ msgstr "Montant remboursé"
 
 #, python-format
 #~ msgid "No copy has worked since %(moment)s."
