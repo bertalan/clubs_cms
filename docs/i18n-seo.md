@@ -140,7 +140,8 @@ already sent stop working.
 
 The menu opens the same place in the other language: also a sub-route such as `register/`,
 with the filters and the page number of the address. Where the page is not published in that
-language, it opens the nearest parent that is, and in the end the home page.
+language, it opens the nearest parent that is, and in the end the home page. On an "Access
+denied" page it opens the page without the sub-route, which may be one that only takes forms.
 
 The `hreflang` links, the canonical address and `og:url` come from the same code,
 [`core/languages.py`](../clubcms/apps/core/languages.py), and name the same place, with two

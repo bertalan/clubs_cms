@@ -76,24 +76,30 @@ def _versions(page):
     return {version.locale.language_code: version.url for version in versions if version.url}
 
 
-def menu_addresses(request, page, languages):
+def menu_addresses(request, page, languages, refused=False):
     """
     Where the menu goes in each language: to the same place, with its filters.
 
     Without a translation it is the nearest parent that has one, or the home page.
+
+    A route that has refused the request can be one that only takes forms, where a link shows
+    nothing: then it is the page of the route and, for a form outside Wagtail, the home page.
     """
     query = "".join(request.get_full_path().partition("?")[1:])
     page, route = _place(request, page)
     addresses = {}
     if page:
-        rest = _below(page, route) + query
+        rest = "" if refused else _below(page, route) + query
         addresses = {language: url + rest for language, url in _versions(page).items()}
         for parent in page.get_ancestors().filter(depth__gt=1).order_by("-depth"):
             if all(language in addresses for language in languages):
                 break
             addresses = {**_versions(parent), **addresses}
-    elif request.resolver_match and request.resolver_match.url_name != "wagtail_serve":
-        match = request.resolver_match
+    elif (
+        (match := request.resolver_match)
+        and match.url_name != "wagtail_serve"
+        and not (refused and request.method == "POST")
+    ):
         for language in languages:
             with override(language):
                 try:

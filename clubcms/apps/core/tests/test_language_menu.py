@@ -2,6 +2,7 @@
 
 import pytest
 from bs4 import BeautifulSoup
+from django.test import Client
 from django.urls import reverse
 from django.utils.translation import override
 from wagtail.models import Locale, Site
@@ -179,3 +180,42 @@ def test_a_place_that_does_not_exist_opens_the_home_page(client, address):
 
     assert response.status_code == 404
     assert menu(BeautifulSoup(response.content, "html.parser")) == {"en": "/en/", "it": "/it/"}
+
+
+def refused(client, address):
+    response = client.post(address)
+    assert response.status_code == 403
+    return menu(BeautifulSoup(response.content, "html.parser"))
+
+
+def test_a_form_that_is_refused_leads_to_its_page():
+    """The address of the form can be one that only takes forms: a link to it shows nothing."""
+    page = EventPageFactory()
+    italian = translate(page, "it")
+
+    links = refused(Client(enforce_csrf_checks=True), f"{page.url}register/?from=home")
+
+    assert links == {"en": page.url, "it": italian.url}
+
+
+def test_a_form_that_is_refused_outside_wagtail_leads_to_the_home_page():
+    with override("en"):
+        address = reverse("account_logout")
+
+    links = refused(Client(enforce_csrf_checks=True), address)
+
+    assert links == {"en": "/en/", "it": "/it/"}
+
+
+def test_a_page_that_is_refused_keeps_its_address(client, active_member):
+    """Outside Wagtail the same address says no in the other language too."""
+    client.force_login(active_member)
+    with override("en"):
+        here = reverse("website:verify_member")
+    with override("it"):
+        there = reverse("website:verify_member")
+
+    response = client.get(here)
+
+    assert response.status_code == 403
+    assert menu(BeautifulSoup(response.content, "html.parser")) == {"en": here, "it": there}
