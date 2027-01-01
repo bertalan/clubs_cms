@@ -6820,6 +6820,15 @@ main form :is(input, select, textarea) {
     font-size: 1.0625rem;
   }
 
+  /* Two buttons side by side stay as tall as each other, also if one has two lines. */
+  .page-registrations__table tr .page-registrations__cell--actions {
+    align-items: stretch;
+  }
+
+  .page-registrations__cell--actions .page-registrations__cancel-form {
+    display: flex;
+  }
+
   .page-registrations__table tr .page-registrations__cell--event::before,
   .page-registrations__table tr .page-registrations__cell--actions::before {
     content: none;
