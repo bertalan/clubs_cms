@@ -36,8 +36,10 @@ def photo_description(image):
 
 
 @register.inclusion_tag("includes/demo_bar.html")
-def demo_bar():
+def demo_bar(code_url=""):
     """The bar at the top of every page of a demo site. On any other site it is empty."""
     from apps.core.demo import automatic
 
-    return {"is_demo_site": True, **automatic.countdown()} if settings.DEMO_SITE else {}
+    if not settings.DEMO_SITE:
+        return {}
+    return {"is_demo_site": True, "code_url": code_url, **automatic.countdown()}

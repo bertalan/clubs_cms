@@ -6,9 +6,11 @@ from datetime import datetime, timedelta
 import pytest
 from django.urls import reverse
 from django.utils import timezone
+from wagtail.models import Site
 
 from apps.core.demo import automatic
 from apps.factories import ClubUserFactory
+from apps.website.models import SiteSettings
 
 pytestmark = pytest.mark.django_db
 
@@ -70,6 +72,19 @@ def test_the_bar_promises_nothing_that_nobody_can_keep(client):
     """Before the first reload by hand, or when the worker does not run."""
     assert UNKNOWN in bar(client)
     assert "data-demo-next" not in bar(client)
+
+
+def test_the_bar_links_the_code_of_the_site(client):
+    """The ribbon in the corner shows only where it does not cover the menu."""
+    assert "Fork me on GitHub" not in bar(client)
+    SiteSettings.objects.update_or_create(
+        site=Site.objects.get(is_default_site=True),
+        defaults={"github_url": "https://github.com/club/site"},
+    )
+
+    html = bar(client)
+
+    assert 'href="https://github.com/club/site"' in html and "Fork me on GitHub" in html
 
 
 def test_other_sites_have_no_bar_and_no_note(demo, client, next_run):

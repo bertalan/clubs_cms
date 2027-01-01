@@ -269,7 +269,9 @@ table {
   background: #444d56;
   color: #fff;
 }
-@media (max-width: 767px) {
+/* Only where the corner is free: on a narrower page it covers the languages or the menu button.
+   There the bar of a demo site has the same link. The footer has it at every width. */
+@media (max-width: 1439.98px) {
   .github-ribbon { display: none; }
 }
 
@@ -9443,6 +9445,14 @@ main .page-payment .container {
 .demo-bar a:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+.demo-bar__code {
+  margin-inline-start: 0.75rem;
+  white-space: nowrap;
+}
+/* From here on the ribbon in the corner has the same link */
+@media (min-width: 1440px) {
+  .demo-bar__code { display: none; }
 }
 .demo-enter {
   margin-bottom: 1.5rem;

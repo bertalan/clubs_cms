@@ -263,6 +263,16 @@ def test_the_demo_shows_every_function(load_demo):
     assert PaymentSettings.objects.get().available_providers == ["stripe", "bank_transfer"]
 
 
+@pytest.mark.parametrize("language", ["en", "it"])
+def test_the_demo_says_where_its_code_is(load_demo, client, language):
+    load_demo()
+
+    page = BeautifulSoup(client.get(f"/{language}/").content, "html.parser")
+
+    links = page.select(".github-ribbon, .site-footer__github")
+    assert [link["href"] for link in links] == ["https://github.com/bertalan/clubs_cms"] * 2
+
+
 def test_the_demo_does_not_touch_the_bank_account_of_a_club(load_demo):
     load_demo()
     payments = PaymentSettings.for_site(Site.objects.get(is_default_site=True))
