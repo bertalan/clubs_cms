@@ -5,6 +5,7 @@ the test image has no JavaScript runtime.
 """
 
 import json
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -33,6 +34,7 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")
 
 IMG = "<img src=x onerror=alert(1)>"
 SCRIPT = (Path(settings.BASE_DIR) / "static/js/on-click.js").read_text()
+AID_SCRIPT = (Path(settings.BASE_DIR) / "static/js/aid-map.js").read_text()
 
 
 class Boxes(HTMLParser):
@@ -233,10 +235,15 @@ def test_names_go_into_the_popups_as_text():
     assert "insertAdjacentHTML" not in SCRIPT
 
 
-def test_searched_place_is_text_in_the_popup_of_the_aid_map():
-    script = (Path(settings.BASE_DIR) / "static/js/aid-map.js").read_text()
+def test_the_zoom_buttons_do_not_cover_a_popup():
+    """The buttons of Leaflet are 34 pixels wide, 10 from the edge of the map."""
+    for script in (SCRIPT, AID_SCRIPT):
+        [room] = re.findall(r"autoPanPaddingTopLeft: \[(\d+), \d+\]", script)
+        assert int(room) >= 44
 
-    assert "bindPopup('<b>' + escapeHtml(locationInput" in script
+
+def test_searched_place_is_text_in_the_popup_of_the_aid_map():
+    assert "bindPopup('<b>' + escapeHtml(locationInput" in AID_SCRIPT
 
 
 # ── Videos ───────────────────────────────────────────────────────────────

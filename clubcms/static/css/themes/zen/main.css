@@ -2284,6 +2284,7 @@ a:hover {
 .page-about__header,
 .page-events__header,
 .page-news-index__header,
+.page-members-area__header,
 .page-gallery__header,
 .page-notification-history__header,
 .page-notification-prefs__header {
@@ -2294,6 +2295,7 @@ a:hover {
 .page-about__title,
 .page-events__title,
 .page-news-index__title,
+.page-members-area__title,
 .page-gallery__title,
 .page-notification-history__title,
 .page-notification-prefs__title {
@@ -2305,6 +2307,7 @@ a:hover {
 .page-about__intro,
 .page-events__intro,
 .page-news-index__intro,
+.page-members-area__intro,
 .page-gallery__intro {
   max-width: 40rem;
   margin-inline: auto;
@@ -4058,16 +4061,18 @@ a:hover {
 }
 
 .page-notification-history__panel {
+  gap: 1rem;
+  padding: 1.25rem;
   background: var(--color-surface);
-  border: 3px solid var(--color-primary);
-  box-shadow: 5px 5px 0 var(--color-primary);
+  border: var(--zen-border);
+  box-shadow: 5px 5px 0 var(--color-border);
   border-radius: 0;
   transition: transform var(--zen-transition), box-shadow var(--zen-transition);
 }
 
 .page-notification-history__panel:hover {
   transform: translate(-3px, -3px);
-  box-shadow: 8px 8px 0 var(--color-primary);
+  box-shadow: 8px 8px 0 var(--color-border);
 }
 
 /* Color cycling on notification panels */
@@ -4094,9 +4099,11 @@ a:hover {
 }
 
 .page-notification-history__channel-badge {
+  width: 2.5rem;
+  height: 2.5rem;
   background: var(--color-primary);
   border-radius: 0;
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--color-border);
 }
 
 .page-notification-history__channel-badge svg {
@@ -4127,9 +4134,16 @@ a:hover {
 }
 
 .page-notification-history__item-title {
+  font-size: 1.125rem;
   font-weight: 800;
+  line-height: 1.3;
   text-transform: uppercase;
   letter-spacing: -0.02em;
+  margin-bottom: 0.25rem;
+}
+
+.page-notification-history__body {
+  margin-bottom: 0.75rem;
 }
 
 .page-notification-history__link {
@@ -4138,7 +4152,7 @@ a:hover {
   letter-spacing: 0.05em;
   font-size: 0.8rem;
   color: var(--color-primary-ink);
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--color-border);
   padding: 0.25rem 0.75rem;
   text-decoration: none;
   display: inline-block;
@@ -4164,9 +4178,10 @@ a:hover {
 }
 
 .page-notification-history__empty {
+  gap: 1rem;
   background: var(--color-surface);
-  border: 3px solid var(--color-primary);
-  box-shadow: 5px 5px 0 var(--color-primary);
+  border: var(--zen-border);
+  box-shadow: 5px 5px 0 var(--color-border);
   padding: 4rem 2rem;
 }
 

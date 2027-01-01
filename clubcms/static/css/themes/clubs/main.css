@@ -2433,6 +2433,7 @@ a:hover {
 }
 
 .page-news-index__header,
+.page-members-area__header,
 .page-gallery__header,
 .page-events__header,
 .page-notification-history__header,
@@ -2442,6 +2443,7 @@ a:hover {
 }
 
 .page-news-index__title,
+.page-members-area__title,
 .page-gallery__title,
 .page-events__title,
 .page-about__title,
@@ -2453,6 +2455,7 @@ a:hover {
 }
 
 .page-news-index__intro,
+.page-members-area__intro,
 .page-gallery__intro,
 .page-events__intro {
   max-width: 42rem;

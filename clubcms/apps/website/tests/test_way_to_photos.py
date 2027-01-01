@@ -10,7 +10,7 @@ from django.utils import timezone
 from wagtail.models import Collection, GroupCollectionPermission, Page
 
 from apps.core.models import ContributionsPage
-from apps.factories import ClubUserFactory, ProductFactory
+from apps.factories import ClubUserFactory, PhotoUploadFactory, ProductFactory
 from apps.website.models import GalleryPage, MembershipPlansPage
 
 pytestmark = pytest.mark.django_db
@@ -74,6 +74,17 @@ def test_a_member_finds_the_way_in_the_gallery_and_near_the_contributions(
         assert leads_to(part, gallery.url + "my-uploads/")
         assert not part.select(".refusal")
     assert main(client, gallery, "upload/").select("form")
+
+
+def test_the_own_photos_have_one_button_to_send_more(client, gallery, active_member):
+    client.force_login(active_member)
+
+    for name in ("Upload your first photo", "Upload More Photos"):
+        part = main(client, gallery, "my-uploads/")
+        [button] = part.select(f'a[href="{gallery.url}upload/"]')
+        assert button.get_text(strip=True) == name
+        assert "btn--primary" in button["class"]
+        PhotoUploadFactory(uploaded_by=active_member)
 
 
 def test_who_cannot_send_photos_reads_why_in_the_gallery(

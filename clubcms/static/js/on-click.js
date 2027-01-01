@@ -104,7 +104,11 @@
       // Leaflet gives its name only to a pin that is an image.
       if (point.icon) marker.getElement().setAttribute('aria-label', point.title);
       if (!point.title) return;
-      marker.bindPopup(popup(point));
+      // Clear of the zoom buttons, in a small map too: as in aid-map.js
+      marker.bindPopup(popup(point), {
+        autoPanPaddingTopLeft: [54, 8],
+        maxWidth: Math.min(300, map.getSize().x - 110),
+      });
       if (point.directions) marker.openPopup();
     });
     if (data.line && places.length > 1) {

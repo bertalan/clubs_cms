@@ -2049,6 +2049,19 @@ input[type="file"] {
 /* Also on hover: the one of the theme is for the colour of the page */
 .translation-notice a:any-link { color: inherit; }
 
+/* The photos have arrived: above the form to send more */
+.page-upload__success {
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 2rem;
+}
+.page-upload__success :is(h2, a:any-link) { color: inherit; }
+.page-upload__success a { text-decoration: underline; }
+
+/* No photos sent yet */
+.page-my-uploads__empty { text-align: center; }
+.page-my-uploads__empty .btn,
+.page-my-uploads__header .btn { margin-top: 1rem; }
+
 /* Why someone cannot send something, and what to do (includes/refusal.html) */
 .refusal {
   padding: 1.25rem 1.5rem;
@@ -2545,7 +2558,8 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 .page-notification-prefs,
 .page-upload,
 .page-my-uploads,
-.page-moderation {
+.page-moderation,
+.page-members-area {
   padding: 4rem 0;
 }
 
@@ -2571,7 +2585,8 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 .page-notification-prefs__header,
 .page-upload__header,
 .page-my-uploads__header,
-.page-moderation__header {
+.page-moderation__header,
+.page-members-area__header {
   text-align: center;
   margin-bottom: 3rem;
 }
@@ -2598,7 +2613,8 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 .page-notification-prefs__title,
 .page-upload__title,
 .page-my-uploads__title,
-.page-moderation__title {
+.page-moderation__title,
+.page-members-area__title {
   margin-bottom: 0.5rem;
   overflow-wrap: anywhere; /* also in a header that is a grid */
 }
@@ -2616,10 +2632,21 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 .page-partner__intro,
 .page-membership-plans__intro,
 .page-federation__intro,
-.page-mutual-aid__intro {
+.page-mutual-aid__intro,
+.page-members-area__intro {
   max-width: 700px;
   margin: 1rem auto 2.5rem;
   color: var(--color-text-muted);
+}
+
+/* The two buttons belong to the text above */
+.page-members-area__header { margin-bottom: 2rem; }
+.page-members-area__intro { margin-bottom: 0; }
+.page-members-area__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
 }
 
 /* Shared shell used by page headers across templates.
@@ -4325,7 +4352,9 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 
 /* Without a cover photo it comes first, and has the space of the other pages */
 .page-event-detail__header:first-child,
-.page-news-detail__header:first-child {
+.page-news-detail__header:first-child,
+.page-place-detail__header:first-child,
+.page-route-detail__header:first-child {
   padding-top: 4rem;
 }
 
@@ -5023,6 +5052,36 @@ html:not(.dark-mode) .page-home__spotlight-cta {
   flex: 1 0 100%;
   margin-top: 0;
 }
+
+/* A group of choices: a box with its name on the edge and a line for each choice */
+.form-choices {
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+}
+
+.form-choices legend {
+  font-size: 0.875rem; /* as the names of the fields */
+  font-weight: 600;
+  padding-inline: 0.5rem;
+  margin-left: -0.5rem;
+}
+
+.form-choices .form-check > div {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
+  gap: 0 1rem;
+}
+
+.form-choices .form-check label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.375rem;
+}
+
+.form-choices .form-check input[type="checkbox"] { margin-top: 0; }
 
 /* --- Form errors --- */
 .form-errors {
@@ -8652,7 +8711,7 @@ main .page-payment .container {
 
 /* --- Places Index --- */
 .page-places {
-  padding: 3rem 0 4rem;
+  padding: 4rem 0;
 }
 
 .page-places__header {
