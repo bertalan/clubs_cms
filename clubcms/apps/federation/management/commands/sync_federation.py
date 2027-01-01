@@ -13,6 +13,7 @@ Usage:
 from django.core.management.base import BaseCommand, CommandError
 from django.template.defaultfilters import pluralize
 
+from apps.federation.interest import clubs_to_tell
 from apps.federation.models import FederatedClub
 from apps.federation.sync.tasks import (
     cleanup_past_events,

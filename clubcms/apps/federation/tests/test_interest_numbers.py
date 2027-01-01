@@ -3,7 +3,7 @@
 import json
 from datetime import date, timedelta
 from importlib import import_module
-from io import BytesIO
+from io import BytesIO, StringIO
 from itertools import count
 from urllib.error import HTTPError, URLError
 
@@ -11,6 +11,7 @@ import pytest
 from bs4 import BeautifulSoup
 from django.apps import apps
 from django.contrib.auth.models import Permission
+from django.core.management import call_command
 from django.utils import timezone
 
 from apps.factories import (
@@ -275,6 +276,15 @@ def test_each_partner_has_a_job_of_its_own(theirs, sent, night, next_hour):
     assert next_hour() == 1
     assert {event for event, _counts in sent} == {"77", "88"}
     assert next_hour() == 0
+
+
+def test_the_command_sends_what_waits_at_once(theirs, sent):
+    choose(theirs, going=3)
+    interest.count_interests()
+
+    call_command("sync_federation", "--interests", stdout=StringIO())
+
+    assert sent == [("77", {"going": 3})]
 
 
 def test_a_slow_partner_gets_the_rest_in_the_next_hour(

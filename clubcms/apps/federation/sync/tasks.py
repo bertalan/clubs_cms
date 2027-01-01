@@ -17,11 +17,11 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Exists, OuterRef
 from django.utils import timezone as dj_tz
 from django_q.tasks import async_task
 
 from apps.federation.api.security import build_signed_request
+from apps.federation.interest import clubs_to_tell, events_to_tell
 from apps.federation.models import ExternalEvent, FederatedClub
 from apps.federation.utils import sanitize_html, web_address
 from apps.mutual_aid.areas import MIN_MEMBERS, is_town
@@ -287,19 +287,6 @@ def sync_interest_counts():
         async_task(f"{__name__}.send_interest_counts", club.pk)
 
 
-def clubs_to_tell():
-    if not is_on(FEDERATION):
-        return FederatedClub.objects.none()
-    events = _events_to_tell().filter(source_club=OuterRef("pk"))
-    return FederatedClub.objects.filter(Exists(events), is_active=True, is_approved=True)
-
-
-def _events_to_tell():
-    return ExternalEvent.objects.filter(
-        numbers_to_send__isnull=False, start_date__gte=dj_tz.now()
-    ).order_by("start_date", "pk")
-
-
 def send_interest_counts(club_pk):
     """What does not fit in this hour, or does not arrive, goes in the next one as it is."""
     club = clubs_to_tell().filter(pk=club_pk).first()
@@ -307,7 +294,7 @@ def send_interest_counts(club_pk):
         return
     our_code = getattr(settings, "FEDERATION_OUR_CLUB_CODE", "")
     start = monotonic()
-    for event in _events_to_tell().filter(source_club=club)[:INTERESTS_PER_HOUR]:
+    for event in events_to_tell().filter(source_club=club)[:INTERESTS_PER_HOUR]:
         if monotonic() - start > SECONDS_FOR_A_PARTNER:
             break
         answer = _post_interest_to_partner(
