@@ -198,7 +198,8 @@ online payment that had already started.
 - The site writes down what the provider really took, in `paid_amount`. If it is less than the
   price, for example because staff changed it while the page of the provider was open, the
   registration is not paid: staff find the payment in the same list, and accept it as it is or
-  refund it. Until then the person cannot pay again.
+  refund it. Until then the person cannot pay again. After the refund the person gets a
+  message that says so, and can pay again.
 - When somebody cancels their own registration that is already paid, or closes the account,
   staff find it in the same list and decide about the refund.
 - For PayPal the status of the capture counts, not the one of the order. Completed is paid.
@@ -218,8 +219,15 @@ online payment that had already started.
   deadline a registration becomes overdue only when Stripe says that nobody has paid, or when
   Stripe has given no answer for a day.
 - The site closes the Stripe page that is still open when the registration is cancelled or paid
-  in another way, and when the person opens another card or PayPal payment. If somebody has
-  just paid there, the payment is written down.
+  in another way, also when staff set it to paid by hand, and when the person opens another
+  card or PayPal payment. If somebody has just paid there, the payment is written down. If
+  Stripe keeps the page open, for example during a payment, the site tries once more after five
+  minutes.
+- What staff mark as paid by hand is never the payment of an open order. If the provider then
+  takes money too, staff find a second payment in the list. Only after "It has arrived" the site
+  completes the payment with the ID that the provider sends later.
+- If the registration is paid or cancelled while the provider opens its page, the person is not
+  sent there and sees the registration instead.
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
   registration, or press the button in the list of the payments to check.
 
