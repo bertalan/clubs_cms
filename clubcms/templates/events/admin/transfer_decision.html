@@ -37,9 +37,9 @@
     {% csrf_token %}
     <button type="submit" name="decision" value="received" class="button">{% if registration.chose_transfer %}{% trans "Transfer received" %}{% else %}{% trans "Payment received" %}{% endif %}</button>
     {% if registration.is_overdue %}
-    <button type="submit" name="decision" value="cancel" class="button no">{% trans "Cancel the registration" %}</button>
+    <button type="submit" name="decision" value="cancel" class="button no" style="margin-inline-start: 0;">{% trans "Cancel the registration" %}</button>
     {% endif %}
-    <a href="{{ index_url }}" class="button button-secondary">{% trans "Decide later" %}</a>
+    <a href="{{ index_url }}" class="button button-secondary" style="margin-inline-start: 0;">{% trans "Decide later" %}</a>
 </form>
 {% else %}
 <p>{% trans "There is nothing to decide about this registration." %}</p>

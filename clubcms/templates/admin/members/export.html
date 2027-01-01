@@ -3,7 +3,7 @@
 
 {% block main_content %}
 {% if total %}
-<p>
+<p style="margin-top: 1.5rem;">
     {% blocktrans trimmed count total=total %}
     The file holds {{ total }} person.
     {% plural %}
@@ -19,10 +19,10 @@
 <form method="post" style="display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem;">
     {% csrf_token %}
     <button type="submit" class="button">{% trans "Download the file" %}</button>
-    <a href="{{ list_url }}" class="button button-secondary">{% trans "Back to the list" %}</a>
+    <a href="{{ list_url }}" class="button button-secondary" style="margin-inline-start: 0;">{% trans "Back to the list" %}</a>
 </form>
 {% else %}
-<p>{% trans "The list is empty with these filters, so there is nothing to export." %}</p>
+<p style="margin-top: 1.5rem;">{% trans "The list is empty with these filters, so there is nothing to export." %}</p>
 <p><a href="{{ list_url }}" class="button button-secondary">{% trans "Back to the list" %}</a></p>
 {% endif %}
 {% endblock %}

@@ -51,6 +51,9 @@ class PartnerInterestView(WagtailAdminTemplateMixin, TemplateView):
     page_title = gettext_lazy("Interest of the partner clubs")
     header_icon = "globe"
 
+    def get_breadcrumbs_items(self):
+        return [*self.breadcrumbs_items, {"url": "", "label": self.page_title}]
+
     def get_context_data(self, **kwargs):
         if not is_on(FEDERATION, self.request):
             raise Http404

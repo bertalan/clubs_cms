@@ -1,11 +1,9 @@
 {% extends "wagtailadmin/generic/base.html" %}
 {% load i18n %}
 
-{% block titletag %}{% trans "Maintenance" %}{% endblock %}
-
-{% block content %}
+{% block main_content %}
 <style>
-    .maintenance-wrap { max-width: 960px; padding: 0 1.5rem; }
+    .maintenance-wrap { max-width: 960px; }
     .maintenance-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
@@ -54,10 +52,7 @@
 </style>
 
 <div class="maintenance-wrap">
-    <header style="margin-bottom: 2rem;">
-        <h1 style="font-size: 1.5rem; font-weight: 700; margin: 0 0 0.25rem;">{% trans "Maintenance" %}</h1>
-        <p style="color: var(--w-color-text-context, #666); margin: 0;">{% trans "Manage cache, sessions, and background task logs." %}</p>
-    </header>
+    <p style="color: var(--w-color-text-context, #666); margin: 1.5rem 0;">{% trans "Manage cache, sessions, and background task logs." %}</p>
 
     <div class="maintenance-grid">
 

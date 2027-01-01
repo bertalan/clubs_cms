@@ -10,6 +10,8 @@
 </div>
 
 {% if rows %}
+{# On a phone the admin cuts what is wider than the page: the table has to scroll by itself. #}
+<div style="overflow-x: auto;">
 <table class="listing">
     <thead>
         <tr>
@@ -34,6 +36,7 @@
         {% endfor %}
     </tbody>
 </table>
+</div>
 {% else %}
 <p>{% trans "No partner club has sent a number for your coming events." %}</p>
 {% endif %}
