@@ -63,12 +63,18 @@ class RegistrationForm(WagtailAdminModelForm):
             names = [name for group in SITE_FIELDS for name in group]
             self.initial["seen"] = json.dumps(_as_text(self.instance, names))
 
-    def clean_passenger_email(self):
-        email = self.cleaned_data["passenger_email"]
+    def _clean_address(self, name):
+        address = self.cleaned_data[name]
         # An old one may be wrong: it must not stop who changes something else.
-        if email and "passenger_email" in self.changed_data:
-            validate_email(email)
-        return email
+        if address and name in self.changed_data:
+            validate_email(address)
+        return address
+
+    def clean_email(self):
+        return self._clean_address("email")
+
+    def clean_passenger_email(self):
+        return self._clean_address("passenger_email")
 
     def keep_what_the_site_wrote(self, stored):
         """Put back the groups that changed since the page was opened. Returns if any did."""
