@@ -336,18 +336,84 @@ def test_staff_ask_again(client, registration, paypal, treasurer, answer, messag
     assert state(registration)[1] == ("paid" if answer == "COMPLETED" else "pending")
 
 
-def test_staff_close_what_they_checked_themselves(client, registration, paypal, treasurer):
+@pytest.fixture()
+def answer(client, registration, paypal, treasurer, django_capture_on_commit_callbacks):
+    """Staff looked on the site of PayPal and say what they found."""
     come_back(client, registration)
+    late = LatePayment.objects.get()
+
+    def post(decision):
+        client.force_login(treasurer)
+        url = reverse("events_late_payments")
+        with django_capture_on_commit_callbacks(execute=True):
+            client.post(url, {"payment": late.pk, "decision": decision})
+        return client.get(url).text
+
+    return post
+
+
+def test_staff_say_that_it_has_arrived(answer, registration):
+    assert "ORDER-1" not in answer("arrived")
+
+    assert state(registration)[:2] == ("registered", "paid")
+    assert not LatePayment.objects.exists()
+    assert mail_to(registration.user).get().notification_type == "payment_confirmed"
+
+
+def test_it_has_arrived_but_the_place_is_gone(answer, registration, treasurer):
+    EventRegistration.objects.filter(pk=registration.pk).update(status="cancelled")
+
+    # The same payment asks the next question: does the club give it back?
+    assert 'value="refunded"' in answer("arrived")
+
+    assert state(registration)[:2] == ("cancelled", "paid")
+    assert LatePayment.objects.get().reason == "no_place"
+    assert not mail_to(registration.user).exists()
+
+
+def test_staff_say_that_it_has_not_arrived(client, answer, registration, paypal):
+    answer("not_arrived")
+    answer("arrived")  # another tab, or a double click
+
+    assert state(registration)[:2] == ("registered", "pending")
+    assert LatePayment.objects.get().decision == "not_arrived"
+    notice = mail_to(registration.user).get()
+    assert notice.title == "Payment not received: Winter ride"
+
+    # The person chooses again, and the page of the earlier order takes no money.
+    client.force_login(registration.user)
+    assert 'value="paypal"' in client.get(notice.url).text
+    paypal.asked.clear()
+    paypal.capture = "COMPLETED"
+    come_back(client, registration)
+    assert paypal.asked == []
+
+
+def test_it_has_not_arrived_and_the_person_had_paid_in_another_way(answer, registration):
+    rows = EventRegistration.objects.filter(pk=registration.pk)
+    rows.update(payment_status="paid", payment_provider="bank_transfer")
+
+    answer("not_arrived")
+
+    assert state(registration)[1] == "paid"
+    assert not LatePayment.objects.waiting().exists()
+    assert not mail_to(registration.user).exists()
+
+
+@pytest.mark.parametrize("decision", ["kept", "refunded"])
+def test_a_doubt_is_not_a_refund(answer, registration, decision):
+    answer(decision)
+    assert LatePayment.objects.waiting().get().reason == "unverified"
+
+
+@pytest.mark.parametrize("decision", ["arrived", "not_arrived"])
+def test_only_a_doubt_has_these_answers(client, treasurer, decision):
+    late = LatePayment.objects.create(provider="stripe", session_id="cs_9", reason="no_place")
     client.force_login(treasurer)
 
-    client.post(
-        reverse("events_late_payments"),
-        {"payment": LatePayment.objects.get().pk, "decision": "kept"},
-    )
+    client.post(reverse("events_late_payments"), {"payment": late.pk, "decision": decision})
 
-    assert not LatePayment.objects.waiting().exists()
-    registration.refresh_from_db()
-    assert not registration.payment_in_doubt
+    assert LatePayment.objects.waiting().get() == late
 
 
 def test_only_a_payment_in_doubt_can_be_asked(client, registration, paypal, treasurer):

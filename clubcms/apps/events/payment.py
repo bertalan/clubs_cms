@@ -822,6 +822,45 @@ def ask_paypal_again(late):
     return outcome
 
 
+def answer_doubt(pk, *, arrived):
+    """
+    Staff looked for a payment in doubt on the site of PayPal and say what they found.
+
+    Returns False if the question is no longer open.
+    """
+    with transaction.atomic():
+        question = LatePayment.objects.waiting().filter(pk=pk, reason="unverified")
+        late = question.first()
+        if late is None:
+            return False
+        if arrived:
+            record_payment(
+                "paypal",
+                late.session_id,
+                "",
+                registration_pk=late.registration_id,
+                amount=late.amount,
+                event_title=late.event_title,
+            )
+            return True
+        # The registration first, like record_payment.
+        registration = (
+            EventRegistration.objects.select_for_update()
+            .filter(pk=late.registration_id, payment_session_id=late.session_id)
+            .first()
+        )
+        if not question.update(decision="not_arrived", decided_at=timezone.now()):
+            return False
+        chooses_again = registration is not None and registration.awaits_payment
+        if chooses_again:
+            # Nobody takes the money of this order any more, for example from an old page.
+            registration.payment_session_id = ""
+            registration.save(update_fields=["payment_session_id"])
+    if chooses_again:
+        _tell_payment_failed(registration)
+    return True
+
+
 def _tell_payment_failed(registration):
     """The person read that the payment was being processed."""
     try:

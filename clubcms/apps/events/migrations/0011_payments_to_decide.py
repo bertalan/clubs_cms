@@ -40,6 +40,20 @@ class Migration(migrations.Migration):
                 verbose_name="Reason",
             ),
         ),
+        migrations.AlterField(
+            model_name="latepayment",
+            name="decision",
+            field=models.CharField(
+                blank=True,
+                choices=[
+                    ("refunded", "Refunded"),
+                    ("kept", "No refund"),
+                    ("not_arrived", "It has not arrived"),
+                ],
+                max_length=20,
+                verbose_name="Decision",
+            ),
+        ),
         migrations.AddConstraint(
             model_name="latepayment",
             constraint=models.UniqueConstraint(

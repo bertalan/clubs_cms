@@ -194,7 +194,8 @@ online payment that had already started.
   is in doubt: a pending capture, no answer, an error.
 - If PayPal does not say whether the money moved, the site asks again every hour. Until then
   the payment is in the same list, and the person cannot pay a second time. The site takes the
-  money of an order only while the registration still waits for that order.
+  money of an order only while the registration still waits for that order. Staff can also look
+  on the site of PayPal and say in the list if the payment has arrived.
 - When a registration is cancelled, the site closes the Stripe page that is still open for it.
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
   registration, or press the button in the list of the payments to check.

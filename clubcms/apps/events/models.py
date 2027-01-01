@@ -440,6 +440,7 @@ class LatePayment(models.Model):
     DECISION_CHOICES = [
         ("refunded", _("Refunded")),
         ("kept", _("No refund")),
+        ("not_arrived", _("It has not arrived")),
     ]
 
     provider = models.CharField(

@@ -13,7 +13,7 @@ from wagtail.admin.auth import permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
 from apps.events.models import EventRegistration, LatePayment
-from apps.events.payment import ask_paypal_again
+from apps.events.payment import answer_doubt, ask_paypal_again
 from apps.events.staff import PERMISSION
 from apps.events.transfers import cancel_overdue_registration, mark_payment_received
 
@@ -70,7 +70,8 @@ class LatePaymentsView(WagtailAdminTemplateMixin, View):
     """
     The payments without a place, or that PayPal did not confirm.
 
-    Staff refund them at the provider and say it here, or ask PayPal again.
+    Staff refund them at the provider and say it here. About a payment in doubt they ask
+    PayPal again, or look on its site and say if it has arrived.
     """
 
     template_name = "events/admin/late_payments.html"
@@ -82,13 +83,23 @@ class LatePaymentsView(WagtailAdminTemplateMixin, View):
         for payment in payments:
             if payment.registration:
                 payment.person = person_of(payment.registration, request.user)
-        return self.render_to_response(self.get_context_data(payments=payments))
+        return self.render_to_response(
+            self.get_context_data(
+                payments=payments,
+                in_doubt=any(payment.reason == "unverified" for payment in payments),
+            )
+        )
 
     def post(self, request):
         pk = request.POST.get("payment", "")
         decision = request.POST.get("decision")
         if pk.isdigit() and decision == "ask":
             self.ask_again(request, pk)
+        elif pk.isdigit() and decision in ("arrived", "not_arrived"):
+            if answer_doubt(pk, arrived=decision == "arrived"):
+                messages.success(request, _("Your decision is saved."))
+            else:
+                messages.warning(request, _("Nothing changed: check the payment again."))
         elif pk.isdigit() and decide(pk, decision):
             messages.success(request, _("Your decision is saved."))
         else:
@@ -116,12 +127,12 @@ class LatePaymentsView(WagtailAdminTemplateMixin, View):
 
 
 def decide(pk, decision):
-    """Returns False if somebody else has already decided."""
-    if decision not in dict(LatePayment.DECISION_CHOICES):
+    """About money that has arrived. Returns False if somebody else has already decided."""
+    if decision not in ("refunded", "kept"):
         return False
     with transaction.atomic():
         payment = LatePayment.objects.waiting().select_for_update().filter(pk=pk).first()
-        if payment is None:
+        if payment is None or payment.reason == "unverified":
             return False
         payment.decision = decision
         payment.decided_at = timezone.now()

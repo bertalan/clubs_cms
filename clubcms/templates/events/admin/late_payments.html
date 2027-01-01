@@ -6,6 +6,9 @@
 <div class="help-block help-info">
     <svg class="icon icon-help icon" aria-hidden="true"><use href="#icon-help"></use></svg>
     <p>{% trans "These payments have no place at the event: no registration was waiting for them, or the person cancelled it after paying. Refund the money on the site of the provider, where you find it by its ID, and then write here that you did. To give the person a place instead, change the status of the registration." %}</p>
+    {% if in_doubt %}
+    <p>{% trans "PayPal has not said if some of these payments have arrived. Look for them on its site and write here what you found: the person gets a message." %}</p>
+    {% endif %}
 </div>
 
 <table class="listing">
@@ -33,9 +36,10 @@
                     <input type="hidden" name="payment" value="{{ payment.pk }}">
                     {% if payment.reason == "unverified" %}
                     <button type="submit" name="decision" value="ask" class="button button-small" aria-describedby="payment-{{ payment.pk }}">{% trans "Ask PayPal again" %}</button>
-                    <button type="submit" name="decision" value="kept" class="button button-small button-secondary" aria-describedby="payment-{{ payment.pk }}">{% trans "I have checked it on the site of PayPal" %}</button>
+                    <button type="submit" name="decision" value="arrived" class="button button-small button-secondary" aria-describedby="payment-{{ payment.pk }}">{% trans "It has arrived" %}</button>
+                    <button type="submit" name="decision" value="not_arrived" class="button button-small button-secondary" aria-describedby="payment-{{ payment.pk }}">{% trans "It has not arrived" %}</button>
                     {% else %}
-                    <button type="submit" name="decision" value="refunded"class="button button-small" aria-describedby="payment-{{ payment.pk }}">{% trans "I have refunded it" %}</button>
+                    <button type="submit" name="decision" value="refunded" class="button button-small" aria-describedby="payment-{{ payment.pk }}">{% trans "I have refunded it" %}</button>
                     <button type="submit" name="decision" value="kept" class="button button-small button-secondary" aria-describedby="payment-{{ payment.pk }}">{% trans "No refund needed" %}</button>
                     {% endif %}
                 </form>
