@@ -124,6 +124,7 @@
    2. Default Color Variables (fallback when ColorScheme not injected)
    -------------------------------------------------------------------------- */
 :root {
+  --hero-height: 75vh; /* as in theme.toml */
   /* ── 9 Core (override by ColorScheme if set) ── */
   --color-primary: #0F172A;
   --color-secondary: #F59E0B;
@@ -507,13 +508,11 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 75vh;
+  min-height: var(--hero-height);
   overflow: hidden;
   color: var(--color-text-inverse);
   background: var(--club-photo-veil, transparent); /* until the photo is there */
 }
-
-.block-hero-slider { min-height: 80vh; }
 
 .block-hero-slider__slide {
   transition: opacity 0.8s ease;
