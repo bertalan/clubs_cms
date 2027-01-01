@@ -6,6 +6,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from bs4 import BeautifulSoup
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -172,6 +173,18 @@ def test_what_is_not_a_json_object_is_refused(member, name, body):
     )
 
     assert answer.status_code == 400
+
+
+@pytest.mark.parametrize("name", ["enable", "disable"])
+def test_a_push_button_waits_in_a_hidden_box(client, member, preferences, name):
+    """The class of the button gives it a display, which beats its own hidden."""
+    client.force_login(member)
+    page = BeautifulSoup(client.get(preferences).content, "html.parser")
+
+    box = page.select_one(f"#push-{name}-btn").parent
+    assert box["id"] == f"push-{name}"
+    assert box.has_attr("hidden")
+    assert not box.has_attr("class")
 
 
 # ── A demo site: nothing leaves it ─────────────────────────────────────────
