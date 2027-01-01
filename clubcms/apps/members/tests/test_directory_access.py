@@ -11,8 +11,6 @@ from apps.members.models import MembersAreaPage
 
 pytestmark = pytest.mark.django_db
 
-TODAY = timezone.localdate()
-
 
 @pytest.fixture()
 def area():
@@ -31,7 +29,7 @@ def listed():
         show_real_name_to_members=True,
         public_profile=True,
         card_status="active",
-        membership_expiry=TODAY + timedelta(days=99),
+        membership_expiry=timezone.localdate() + timedelta(days=99),
     )
 
 
@@ -42,10 +40,10 @@ def directory(client, area, user, **params):
 
 OUTSIDERS = {
     "never a member": {"membership_expiry": None},
-    "expired": {"card_status": "active", "membership_expiry": TODAY - timedelta(days=1)},
+    "expired": {"card_status": "active", "membership_expiry": timezone.localdate() - timedelta(days=1)},
     "suspended": {
         "card_status": "suspended",
-        "membership_expiry": TODAY + timedelta(days=99),
+        "membership_expiry": timezone.localdate() + timedelta(days=99),
     },
 }
 
@@ -115,7 +113,7 @@ def test_who_is_not_an_active_member_is_not_listed(
 
     # The choice is kept: a renewal brings the member back.
     member.card_status = "active"
-    member.membership_expiry = TODAY
+    member.membership_expiry = timezone.localdate()
     member.save()
 
     assert "Old Rider" in directory(client, area, staff_user).text

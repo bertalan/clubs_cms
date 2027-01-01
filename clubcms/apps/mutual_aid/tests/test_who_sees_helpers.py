@@ -131,12 +131,10 @@ def test_the_page_of_a_helper_does_not_tell_whether_they_exist(client, aid_page,
     assert client.get(of_nobody).url == client.get(urls["helper_detail"]).url
 
 
-@pytest.mark.parametrize("fields", [
-    {"membership_expiry": timezone.localdate()},
-    {"membership_expiry": None, "is_staff": True},
-])  # fmt: skip
-def test_members_and_staff_still_find_the_helpers(client, aid_page, helper, fields):
-    client.force_login(ClubUserFactory(**fields))
+@pytest.mark.parametrize("staff", [False, True])
+def test_members_and_staff_still_find_the_helpers(client, aid_page, helper, staff):
+    last_day = None if staff else timezone.localdate()
+    client.force_login(ClubUserFactory(membership_expiry=last_day, is_staff=staff))
     urls = addresses(aid_page, helper)
 
     for name in ("map_view", "helper_detail", "contact_form", "helpers_api"):

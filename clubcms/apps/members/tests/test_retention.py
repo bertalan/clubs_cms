@@ -33,7 +33,7 @@ from apps.website.models import LastRun, PartnerPage, SiteSettings
 
 pytestmark = pytest.mark.django_db
 
-TODAY = timezone.localdate()
+today = timezone.localdate
 TITLE = "Accounts that the site will delete"
 
 
@@ -57,9 +57,9 @@ def former(expired=400, notice=0, **fields):
     """Left the club some days ago, and the notice ends in ``notice`` days."""
     return ClubUserFactory(
         **{
-            "membership_expiry": TODAY - timedelta(days=expired),
-            "delete_on": TODAY + timedelta(days=notice),
-            "delete_email_sent_on": TODAY + timedelta(days=notice - 30),
+            "membership_expiry": today() - timedelta(days=expired),
+            "delete_on": today() + timedelta(days=notice),
+            "delete_email_sent_on": today() + timedelta(days=notice - 30),
             **fields,
         }
     )
@@ -85,8 +85,8 @@ def never(seen=400, joined=800, notice=0, **fields):
         **{
             "date_joined": now - timedelta(days=joined),
             "last_login": None if seen is None else now - timedelta(days=seen),
-            "delete_on": TODAY + timedelta(days=notice),
-            "delete_email_sent_on": TODAY + timedelta(days=notice - 30),
+            "delete_on": today() + timedelta(days=notice),
+            "delete_email_sent_on": today() + timedelta(days=notice - 30),
             **fields,
         }
     )
@@ -120,14 +120,14 @@ def months():
 
 def test_the_job_first_says_the_day_and_deletes_only_then(monkeypatch):
     """Also who left many years ago stays for the days of the notice."""
-    member = ClubUserFactory(membership_expiry=TODAY - timedelta(days=2000))
+    member = ClubUserFactory(membership_expiry=today() - timedelta(days=2000))
 
     assert run() == {"planned": 1, "deleted": 0}
     member.refresh_from_db()
-    assert member.delete_on == TODAY + timedelta(days=30)
+    assert member.delete_on == today() + timedelta(days=30)
 
     for days, there in ((29, True), (30, False)):
-        day = TODAY + timedelta(days=days)
+        day = today() + timedelta(days=days)
         monkeypatch.setattr(retention.timezone, "localdate", local_date_on(day))
         run()
         assert is_there(member) is there
@@ -147,27 +147,27 @@ def test_the_months_count_from_the_end_of_the_membership(expiry, months, day):
 
 
 def test_the_day_appears_a_month_before():
-    soon = ClubUserFactory(membership_expiry=TODAY - timedelta(days=340))
-    later = ClubUserFactory(membership_expiry=TODAY - timedelta(days=300))
+    soon = ClubUserFactory(membership_expiry=today() - timedelta(days=340))
+    later = ClubUserFactory(membership_expiry=today() - timedelta(days=300))
 
     run()
 
     soon.refresh_from_db()
     later.refresh_from_db()
     assert soon.delete_on == max(
-        retention.add_months(soon.membership_expiry, 12), TODAY + timedelta(days=30)
+        retention.add_months(soon.membership_expiry, 12), today() + timedelta(days=30)
     )
     assert later.delete_on is None
 
 
 def test_the_club_chooses_the_months(months):
-    member = ClubUserFactory(membership_expiry=TODAY - timedelta(days=100))
+    member = ClubUserFactory(membership_expiry=today() - timedelta(days=100))
     planned = former()
 
     months(2)
     run()
     member.refresh_from_db()
-    assert member.delete_on == TODAY + timedelta(days=30)
+    assert member.delete_on == today() + timedelta(days=30)
 
     # More months: who was about to disappear stays.
     member = former()
@@ -193,7 +193,7 @@ def test_the_months_count_from_the_day_the_club_closes_the_card():
 
     long_ago.refresh_from_db()
     recently.refresh_from_db()
-    assert long_ago.delete_on == TODAY + timedelta(days=30)
+    assert long_ago.delete_on == today() + timedelta(days=30)
     assert recently.delete_on is None
     assert not is_there(due)
 
@@ -217,7 +217,7 @@ def test_who_never_became_a_member_goes_after_the_same_months(seen, joined, plan
     assert run() == {"planned": int(planned), "deleted": 0}
 
     account.refresh_from_db()
-    assert account.delete_on == (TODAY + timedelta(days=30) if planned else None)
+    assert account.delete_on == (today() + timedelta(days=30) if planned else None)
 
 
 def test_who_never_became_a_member_also_has_the_days_of_the_notice(monkeypatch):
@@ -225,7 +225,7 @@ def test_who_never_became_a_member_also_has_the_days_of_the_notice(monkeypatch):
     run()
 
     for days, there in ((29, True), (30, False)):
-        day = TODAY + timedelta(days=days)
+        day = today() + timedelta(days=days)
         monkeypatch.setattr(retention.timezone, "localdate", local_date_on(day))
         run()
         assert is_there(account) is there
@@ -255,7 +255,7 @@ def test_the_days_while_the_site_is_off_do_not_count(off, days, leaver):
     for _twice in range(2):
         assert run() == {"planned": 1, "deleted": 0}
         member.refresh_from_db()
-        assert member.delete_on == TODAY + timedelta(days=days)
+        assert member.delete_on == today() + timedelta(days=days)
 
 
 # ---------------------------------------------------------------------------
@@ -328,7 +328,7 @@ def test_a_notice_of_an_earlier_time_does_not_count():
     run()
 
     member.refresh_from_db()
-    assert member.delete_on == TODAY + timedelta(days=30)
+    assert member.delete_on == today() + timedelta(days=30)
 
 
 def editor(member):
@@ -634,7 +634,7 @@ def test_the_panel_says_who_and_when():
         for line in re.findall(r"<li>(.*?)</li>", notice, re.S)
     ]
     day = {
-        days: date_format(TODAY + timedelta(days=days), "DATE_FORMAT") for days in (5, 9, 20)
+        days: date_format(today() + timedelta(days=days), "DATE_FORMAT") for days in (5, 9, 20)
     }
     assert lines == [
         f"{day[5]}: Ada Rossi (no email sent)",
