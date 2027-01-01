@@ -10,7 +10,11 @@ from django.utils import timezone
 from django_q.tasks import async_task
 
 from apps.events.models import EventRegistration, LatePayment
-from apps.events.payment import ask_paypal_again, tell_staff_about_payment
+from apps.events.payment import (
+    ask_paypal_again,
+    check_stripe_session,
+    tell_staff_about_payment,
+)
 from apps.events.transfers import (
     flag_overdue_payment,
     give_missing_deadlines,
@@ -25,8 +29,8 @@ def expire_pending_bank_transfers():
     Flag the registrations that nobody paid in time, by bank transfer or in another way.
 
     Staff get one notice for each and decide: nothing is cancelled here. The job also tells
-    staff what nobody could be told before, and has PayPal asked again about the payments in
-    doubt. Runs every hour, see apps/core/schedules.py.
+    staff what nobody could be told before, and has the providers asked about the payments
+    that are open or in doubt. Runs every hour, see apps/core/schedules.py.
     """
     now = timezone.now()
     try:
@@ -34,10 +38,17 @@ def expire_pending_bank_transfers():
     except Exception:
         logger.exception("Failed to give the missing deadlines")
 
-    overdue = EventRegistration.objects.holding_seats().filter(
-        Q(payment_provider="bank_transfer") | Q(payment_amount__gt=0),
-        payment_status="pending",
-        payment_expires_at__lt=now,
+    yesterday = now - timedelta(days=1)
+    card_payments = EventRegistration.objects.with_stripe_page().ending_since(yesterday)
+    overdue = (
+        EventRegistration.objects.holding_seats()
+        .filter(
+            Q(payment_provider="bank_transfer") | Q(payment_amount__gt=0),
+            payment_status="pending",
+            payment_expires_at__lt=now,
+        )
+        # Perhaps they are paid: Stripe is asked first, but does not stop the time.
+        .exclude(pk__in=card_payments, payment_expires_at__gt=yesterday)
     )
     count = 0
     for pk in list(overdue.values_list("pk", flat=True)):
@@ -67,14 +78,29 @@ def expire_pending_bank_transfers():
     # A provider can be slow, and the worker stops a task after a minute: one task for each.
     for late in doubts:
         async_task("apps.events.tasks.ask_about_paypal_order", late.pk)
+    for registration in card_payments:
+        async_task("apps.events.tasks.ask_about_stripe_page", registration.pk)
     return count
 
 
+# One question of the hourly job each. They never fail, or the worker would repeat them.
+
+
 def ask_about_paypal_order(pk):
-    """One question of the hourly job. It never fails, or the worker would repeat it."""
     late = LatePayment.objects.waiting().filter(pk=pk, reason="unverified").first()
     if late:
         _try(ask_paypal_again, late, "Failed to ask PayPal about %s %s")
+
+
+def ask_about_stripe_page(pk):
+    registration = EventRegistration.objects.with_stripe_page().filter(pk=pk).first()
+    if registration:
+        _try(_ask_stripe, registration, "Failed to ask Stripe about %s %s")
+
+
+def _ask_stripe(registration):
+    if check_stripe_session(registration) == "unpaid" and flag_overdue_payment(registration.pk):
+        tell_staff_about_overdue(registration)
 
 
 def _try(action, item, failure):

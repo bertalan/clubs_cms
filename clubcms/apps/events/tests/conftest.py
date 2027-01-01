@@ -5,6 +5,7 @@ Shared fixtures for the payment tests (views and Stripe SDK).
 import json
 from datetime import timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx
@@ -187,3 +188,23 @@ def hourly_job(db):
         return count
 
     return run
+
+
+@pytest.fixture()
+def stripe_session():
+    """What Stripe says about the session, and the last request to open one."""
+    session = SimpleNamespace(
+        id="cs_1",
+        url="https://stripe.test/pay",
+        status="open",
+        payment_status="unpaid",
+        payment_intent="pi_1",
+        amount_total=5000,
+        metadata=None,
+    )
+    with (
+        patch("stripe.checkout.Session.create", return_value=session) as create,
+        patch("stripe.checkout.Session.retrieve", return_value=session) as retrieve,
+    ):
+        session.create, session.retrieve = create, retrieve
+        yield session

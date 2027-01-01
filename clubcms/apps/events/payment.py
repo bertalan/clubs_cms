@@ -459,6 +459,10 @@ def configure_stripe(secret_key):
         raise RuntimeError("stripe package is not installed")
     stripe.api_key = secret_key
     stripe.api_version = settings.STRIPE_API_VERSION
+    if stripe.default_http_client is None:
+        # Its own limits are 80 seconds and two more tries: the worker stops a task before.
+        stripe.default_http_client = stripe.RequestsClient(timeout=(5, 15))
+        stripe.max_network_retries = 1
 
 
 def create_stripe_checkout_session(registration, payment_settings, request):
@@ -557,21 +561,44 @@ def record_stripe_payment(session):
 
 
 def check_stripe_session(registration):
-    """Who comes back from Stripe can be faster than the webhook: ask if the money is there."""
-    if (
-        registration.payment_provider != "stripe"
-        or registration.payment_status == "paid"
-        or not registration.payment_session_id
-    ):
-        return
+    """
+    Ask Stripe if the money is there. Returns "paid", "unpaid" or "unknown".
+
+    Who comes back from Stripe can be faster than the webhook, and the hourly job asks about
+    who does not come back.
+    """
+    if registration.payment_status == "paid":
+        return "paid"
+    session_id = registration.stripe_page
+    if not session_id:
+        return "unpaid"
+    secret_key = site_payment_settings().stripe_secret_key
+    if not secret_key:
+        return "unknown"
     try:
-        configure_stripe(site_payment_settings().stripe_secret_key)
-        session = stripe.checkout.Session.retrieve(registration.payment_session_id)
+        configure_stripe(secret_key)
+        session = stripe.checkout.Session.retrieve(session_id)
         if session.payment_status == "paid":
             record_stripe_payment(session)
             registration.refresh_from_db()
-    except Exception:
-        logger.exception("Stripe payment verification failed for registration %s", registration.pk)
+            return "paid"
+        status = getattr(session, "status", None)
+    except Exception as error:
+        if getattr(error, "code", None) != "resource_missing":
+            logger.exception(
+                "Stripe payment verification failed for registration %s", registration.pk
+            )
+            return "unknown"
+        # Another account, or the club has left the test mode.
+        status = "expired"
+
+    if status == "expired":
+        # Nobody can pay there any more. The person can have opened another one now.
+        EventRegistration.objects.with_stripe_page().filter(
+            pk=registration.pk, payment_session_id=session_id
+        ).update(payment_session_id="")
+        registration.payment_session_id = ""
+    return "unpaid" if status in ("open", "expired") else "unknown"
 
 
 def close_stripe_checkout(session_id):
@@ -584,6 +611,13 @@ def close_stripe_checkout(session_id):
         stripe.checkout.Session.expire(session_id)
     except Exception as error:
         logger.info("Session %s was not closed: %s", session_id, type(error).__name__)
+        # Perhaps somebody has just paid there.
+        try:
+            session = stripe.checkout.Session.retrieve(session_id)
+            if session.payment_status == "paid":
+                record_stripe_payment(session)
+        except Exception:
+            logger.exception("Stripe does not say if session %s is paid", session_id)
 
 
 # ---------------------------------------------------------------------------

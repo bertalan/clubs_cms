@@ -12,6 +12,7 @@ from django.contrib.auth.models import Permission
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
+from django_q.models import OrmQ
 
 from apps.events.models import EventRegistration
 from apps.events.tasks import expire_pending_bank_transfers
@@ -250,6 +251,21 @@ def test_the_transfer_arrived(client, event, treasurer, payment_status):
     assert state(registration) == ("registered", "paid")
     assert state(waiting)[0] == "waitlist"
     assert expire_pending_bank_transfers() == 0
+
+
+@pytest.mark.parametrize(
+    "session, closed", [("cs_1", [("cs_1",)]), ("ORDER-1", []), ("", [])]
+)
+def test_the_open_page_of_stripe_is_closed(client, event, treasurer, session, closed):
+    """The person had opened it and then chose the transfer."""
+    registration = unpaid(event, payment_session_id=session)
+    client.force_login(treasurer)
+
+    client.post(decision_url(registration), {"decision": "received"})
+
+    assert state(registration) == ("registered", "paid")
+    close = "apps.events.payment.close_stripe_checkout"
+    assert [q.task["args"] for q in OrmQ.objects.all() if q.task["func"] == close] == closed
 
 
 def test_the_transfer_arrived_after_an_attempt_with_a_card(client, event, treasurer):

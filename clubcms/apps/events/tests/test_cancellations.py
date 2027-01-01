@@ -273,8 +273,9 @@ def test_the_job_closes_it_on_stripe(expire, payment_settings):
     expire.assert_called_once_with("cs_1")
 
 
+@patch("stripe.checkout.Session.retrieve", side_effect=RuntimeError("down"))
 @patch("stripe.checkout.Session.expire", side_effect=RuntimeError("already complete"))
-def test_a_payment_that_cannot_be_closed_stops_nothing(expire, payment_settings):
+def test_a_payment_that_cannot_be_closed_stops_nothing(expire, retrieve, payment_settings):
     close_stripe_checkout("cs_1")
 
 

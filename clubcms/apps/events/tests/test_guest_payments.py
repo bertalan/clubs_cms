@@ -1,8 +1,6 @@
 """A guest pays by card, with PayPal or by bank transfer, from the signed page of the registration."""
 
 from datetime import timedelta
-from types import SimpleNamespace
-from unittest.mock import patch
 
 import pytest
 from bs4 import BeautifulSoup
@@ -39,25 +37,6 @@ def registration(mailoutbox):
     )
     mailoutbox.clear()
     return registration
-
-
-@pytest.fixture()
-def stripe_session():
-    """What Stripe says about the session, and the last request to open one."""
-    session = SimpleNamespace(
-        id="cs_1",
-        url="https://stripe.test/pay",
-        payment_status="unpaid",
-        payment_intent="pi_1",
-        amount_total=5000,
-        metadata=None,
-    )
-    with (
-        patch("stripe.checkout.Session.create", return_value=session) as create,
-        patch("stripe.checkout.Session.retrieve", return_value=session),
-    ):
-        session.create = create
-        yield session
 
 
 def main_of(response):

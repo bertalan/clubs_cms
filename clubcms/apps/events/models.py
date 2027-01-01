@@ -108,6 +108,17 @@ class EventRegistrationQuerySet(EventQuerySet):
         """The same as ``EventRegistration.is_overdue``."""
         return self.holding_seats().filter(payment_status="expired")
 
+    def with_stripe_page(self):
+        """Those with a place and an ``EventRegistration.stripe_page``."""
+        return (
+            self.holding_seats()
+            .filter(
+                Q(payment_provider="stripe") | Q(payment_session_id__startswith="cs_"),
+                payment_status__in=("pending", "expired"),
+            )
+            .exclude(payment_session_id="")
+        )
+
     def ending_since(self, moment):
         """
         The registrations to the events that end at or after this moment.
@@ -385,6 +396,17 @@ class EventRegistration(models.Model):
         return (
             self.late_payments.waiting().filter(reason__in=["unverified", "too_little"]).first()
         )
+
+    @property
+    def stripe_page(self):
+        """
+        The session of the card payment that the person opened and has not finished, or "".
+
+        Also if the person then chose a transfer: the page of Stripe still takes money.
+        """
+        unpaid = self.payment_status in ("pending", "expired")
+        stripe = self.payment_provider == "stripe" or self.payment_session_id.startswith("cs_")
+        return self.payment_session_id if unpaid and stripe else ""
 
     @property
     def chose_transfer(self):

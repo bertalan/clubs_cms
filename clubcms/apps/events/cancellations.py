@@ -77,14 +77,8 @@ def after_change(before, after, *, tell=True):
 
 def close_open_checkout(registration):
     """The page of Stripe stays open for a day: nobody should pay there for nothing."""
-    if (
-        registration.payment_provider == "stripe"
-        and registration.payment_session_id
-        and registration.payment_status in ("pending", "expired")
-    ):
-        async_task(
-            "apps.events.payment.close_stripe_checkout", registration.payment_session_id
-        )
+    if registration.stripe_page:
+        async_task("apps.events.payment.close_stripe_checkout", registration.stripe_page)
 
 
 def _tell_the_person(registration):

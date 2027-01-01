@@ -173,7 +173,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Notifications waiting to be sent | every 5 minutes |
 | Pages with a publication or expiry date | every 5 minutes |
 | Newsletters with a date, and the rest of those being sent | every 5 minutes |
-| Notice to staff about the registrations that nobody paid in time and the payments to check, then a question to PayPal about each payment it did not confirm | every hour |
+| Notice to staff about the registrations that nobody paid in time and the payments to check, then a question to PayPal about each payment it did not confirm, and to Stripe about each card payment that is still open | every hour |
 | [Backup of the site](backups.md), if one is due, or the weekly check of an earlier one | every day at 02:00 |
 | Reminders of memberships that expire in 30 or 7 days | every day at 06:00 |
 | Daily digest of the notifications | every day at 07:00 |

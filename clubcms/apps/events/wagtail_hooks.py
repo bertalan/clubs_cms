@@ -15,7 +15,7 @@ from apps.events.conditions import are_missing
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.staff import PERMISSION
 from apps.events.views_admin import LatePaymentsView, TransferDecisionView
-from apps.website.models import SaleConditionsPage
+from apps.website.models import PaymentSettings, SaleConditionsPage
 
 
 @hooks.register("register_admin_viewset")
@@ -84,9 +84,25 @@ class MissingConditionsPanel(Component):
         return {"missing": True, "url": url}
 
 
+class MissingWebhookPanel(Component):
+    """People pay by card and Stripe cannot tell the site. For who can change the settings."""
+
+    template_name = "events/admin/missing_webhook.html"
+    order = 50
+
+    def get_context_data(self, parent_context):
+        if not parent_context["request"].user.has_perm("website.change_paymentsettings"):
+            return {}
+        for payment_settings in PaymentSettings.objects.all():
+            if payment_settings.stripe_enabled and not payment_settings.stripe_webhook_secret:
+                args = ["website", "paymentsettings", payment_settings.site_id]
+                return {"url": reverse("wagtailsettings:edit", args=args)}
+        return {}
+
+
 @hooks.register("construct_homepage_panels")
 def add_decisions(request, panels):
-    panels += [DecisionsPanel(), MissingConditionsPanel()]
+    panels += [DecisionsPanel(), MissingConditionsPanel(), MissingWebhookPanel()]
 
 
 @hooks.register("construct_page_action_menu")

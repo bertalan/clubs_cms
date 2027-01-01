@@ -1035,6 +1035,30 @@ class PaymentSettings(BaseSiteSetting):
             providers.append("bank_transfer")
         return providers
 
+    def clean(self):
+        """
+        Stripe needs the webhook secret: without it, it cannot tell the site who paid.
+
+        A site that already worked without it can go on: the home page of the admin asks
+        for the secret.
+        """
+        super().clean()
+        before = type(self).objects.filter(pk=self.pk).first()
+        errors = {}
+        for mode in ("test", "live"):
+            enabled, secret = f"stripe_{mode}_enabled", f"stripe_{mode}_webhook_secret"
+            if not getattr(self, enabled) or getattr(self, secret):
+                continue
+            goes_on = before and getattr(before, enabled) and not getattr(before, secret)
+            starts_now = self.payment_mode == mode and before and before.payment_mode != mode
+            if starts_now or not goes_on:
+                errors[secret] = _(
+                    "Stripe cannot be on without this secret: it could not tell the site "
+                    "about a person who pays and closes the page."
+                )
+        if errors:
+            raise ValidationError(errors)
+
     # -- Admin panels -------------------------------------------------------
 
     mode_panels = ObjectList(
