@@ -1,9 +1,12 @@
 """
 Payments that did not arrive in time: a bank transfer, or nobody finished paying.
 
-The site cancels nothing by itself: the hourly job marks the registration as
-expired and tells staff, who decide on a page of the admin. Until then the people
-keep their places, because the transfer may be on its way.
+Who chose a bank transfer keeps the place: it may be on its way. The hourly job marks the
+registration as expired and tells staff, who decide on a page of the admin.
+
+The others lose the place, if the site is certain: see apps/events/closing.py. The site asks the
+provider first, if the person had opened a payment, and closes the registration only when no money
+can arrive any more.
 """
 
 from datetime import timedelta
@@ -16,51 +19,118 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.events import ledger
 from apps.events.cancellations import cancel_registration
+from apps.events.closing import (
+    is_set_by_staff,
+    is_to_tell,
+    note_for_staff,
+    why_staff_decide,
+    without_a_word,
+)
 from apps.events.models import EventRegistration
 from apps.events.payment import (
     ask_about_other_payments,
     close_open_checkout,
+    end_open_payment,
     give_deadline,
     payment_settings_of,
     report_to_staff,
     tell_payment_arrived,
+    tell_to_pay,
 )
 from apps.events.staff import tell_staff
 
 
-def give_missing_deadlines():
-    """
-    Registrations to pay that have no deadline get one from now.
+# What the person reads, by the reason why staff decide. Who has paid something must not read that
+# nothing has arrived.
+STILL_TO_PAY = {
+    "": _("Your registration for {event} is not paid yet."),
+    "money": _(
+        "The club has received {amount} € of {price} € for your registration for {event}. To pay "
+        "the rest, write to the club: it will tell you how."
+    ),
+    "changed": _(
+        "The payment of your registration for {event} is not complete. If you have already paid, "
+        "write to the club before you pay again."
+    ),
+}
 
-    Those made before the site gave deadlines, or while it had no way to pay, and those
-    that staff add by hand.
+
+def who_has_to_hear():
     """
-    without = (
+    The registrations to pay whose person does not know until when.
+
+    Those without a deadline: staff have added them, or have set the payment back to pending, the
+    event has moved, or the site had no way to pay. And those whose message has not left.
+    """
+    to_pay = (
         EventRegistration.objects.holding_seats()
         .ending_since(timezone.now())
-        .filter(payment_status="pending", payment_amount__gt=0, payment_expires_at=None)
+        .filter(payment_status="pending", payment_amount__gt=0)
+        .select_related("event", "user", "told_with")
     )
-    settings_of = {}  # by event: each site has its own ways to pay
-    for found in list(without.select_related("event")):
-        if found.event_id not in settings_of:
-            settings_of[found.event_id] = payment_settings_of(found.event)
-        payment_settings = settings_of[found.event_id]
-        if not payment_settings.available_providers:
-            continue
-        with transaction.atomic():
-            registration = EventRegistration.objects.select_for_update().get(pk=found.pk)
-            if registration.event.original.start_date > timezone.now() and give_deadline(
-                registration, payment_settings
-            ):
-                registration.save(update_fields=["payment_expires_at"])
+    return [registration for registration in to_pay if is_to_tell(registration)]
 
 
-def flag_overdue_payment(pk):
-    """Mark an unpaid registration as expired. Returns if it did."""
+def tell_until_when(registration):
+    """
+    Give the days to pay, from now, and tell the person.
+
+    If the message does not leave, the next run tries again and the days start again. But the
+    deadline stays as it was, or it would never come.
+    """
+    before = registration.payment_expires_at
+    if not is_set_by_staff(registration):
+        registration.payment_expires_at = None
+        give_deadline(registration, payment_settings_of(registration.event))
+        if before:
+            registration.payment_expires_at = max(before, registration.payment_expires_at)
+    has_left = not without_a_word(registration) and tell_to_pay(
+        registration,
+        STILL_TO_PAY.get(why_staff_decide(registration), STILL_TO_PAY[""]),
+        title=_("Still to pay: {event}"),
+        amount=registration.real_amount,
+        at_once=True,
+    )
+    if has_left or not before:
+        # Only if nothing has changed while the message was leaving.
+        EventRegistration.objects.filter(
+            pk=registration.pk, payment_status="pending", payment_expires_at=before
+        ).update(
+            payment_expires_at=registration.payment_expires_at,
+            told_expires_at=registration.payment_expires_at if has_left else None,
+            told_with=registration.told_with if has_left else None,
+        )
+
+
+def close_if_nobody_paid(registration):
+    """
+    The time to pay is over: close the registration and free the place. Returns if it did.
+
+    If the person had opened a payment the provider is asked first. Without an answer the next
+    run tries again, and after a day staff decide. They decide at once if the site is not
+    certain, see apps/events/closing.py.
+    """
+    outcome = end_open_payment(registration)
+    if outcome == "unpaid" and cancel_registration(registration.pk, by_the_site=True):
+        return True
+    too_long = registration.payment_expires_at + timedelta(days=1) < timezone.now()
+    if outcome == "unpaid" or (outcome == "unknown" and too_long):
+        if flag_overdue_payment(registration.pk, instead_of_closing=True):
+            tell_staff_about_overdue(registration)
+    return False
+
+
+def flag_overdue_payment(pk, *, instead_of_closing=False):
+    """
+    Mark an unpaid registration as expired, so staff decide. Returns if it did.
+
+    One that the site closes only if the caller says so: see ``close_if_nobody_paid``.
+    """
     with transaction.atomic():
         registration = EventRegistration.objects.select_for_update().get(pk=pk)
         if (
             not (registration.awaits_transfer or registration.awaits_payment)
+            or (registration.closes_by_itself and not instead_of_closing)
             or registration.is_overdue
             or not registration.payment_expires_at
             or registration.payment_expires_at > timezone.now()
@@ -90,9 +160,9 @@ def tell_staff_about_overdue(registration):
     else:
         title = _("Overdue payment: {event}")
         body = _(
-            "Somebody registered for {event} and had to pay by {date}, but has paid "
-            "nothing on the site. The registration keeps its places until you decide: "
-            "mark the payment as received or cancel the registration."
+            "Somebody registered for {event} and had to pay by {date}. {why} The registration "
+            "keeps its places until you decide: mark the payment as received or cancel the "
+            "registration."
         )
     tell_staff(
         registration,
@@ -101,15 +171,19 @@ def tell_staff_about_overdue(registration):
             ref=registration.payment_reference or "-",
             event=event.title,
             date=date_format(timezone.localtime(registration.payment_expires_at)),
+            why=note_for_staff(registration),
         ),
         url=reverse("events_transfer_decision", args=[registration.pk]),
         since=registration.payment_expires_at,
     )
 
 
-def mark_payment_received(pk):
+def mark_payment_received(pk, *, rest=None):
     """
     Set the registration to paid. Returns False if nobody has to decide about it.
+
+    ``rest`` is for a transfer of what was missing: the club had a part of the price, for
+    example by card, and that counts too. False if something else is missing by now.
 
     Also if the person tried to pay by card after the deadline and did not finish. Who
     never chose a transfer has paid outside the site, for example in cash: then the book
@@ -119,12 +193,18 @@ def mark_payment_received(pk):
         registration = EventRegistration.objects.select_for_update().get(pk=pk)
         if not (registration.awaits_transfer or registration.is_overdue):
             return False
+        if rest is not None and rest != ledger.rest_of(registration):
+            return False
         close_open_checkout(registration)
         registration.payment_status = "paid"
         registration.payment_provider = "bank_transfer" if registration.chose_transfer else ""
         registration.paid_on = timezone.localdate()
         others = []
-        if registration.chose_transfer:
+        if rest is not None:
+            part = registration.late_payments.waiting().filter(reason="too_little")
+            part.update(decision="kept", decided_at=timezone.now())
+            ledger.paid_by_hand(registration)
+        elif registration.chose_transfer:
             # It has arrived, whatever the club had before: staff decide about that.
             others = ask_about_other_payments(registration)
             if others:

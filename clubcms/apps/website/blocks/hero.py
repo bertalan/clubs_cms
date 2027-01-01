@@ -100,12 +100,12 @@ class HeroSliderBlock(StructBlock):
     )
     height = ChoiceBlock(
         choices=[
-            ("auto", _("Auto")),
+            ("auto", _("Height of the theme")),
             ("50vh", _("Half screen")),
             ("75vh", _("Three-quarter screen")),
             ("100vh", _("Full screen")),
         ],
-        default="75vh",
+        default="auto",
         label=_("Height"),
     )
     show_arrows = BooleanBlock(
@@ -216,12 +216,12 @@ class HeroBannerBlock(StructBlock):
     )
     height = ChoiceBlock(
         choices=[
-            ("auto", _("Auto")),
+            ("auto", _("Height of the theme")),
             ("50vh", _("Half screen")),
             ("75vh", _("Three-quarter screen")),
             ("100vh", _("Full screen")),
         ],
-        default="75vh",
+        default="auto",
         label=_("Height"),
     )
     settings = BlockSettings(required=False, label=_("Advanced settings"))

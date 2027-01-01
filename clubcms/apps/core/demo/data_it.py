@@ -940,6 +940,58 @@ DATA = {
             },
         },
 
+        # ---- Conditions of sale ----
+        # An example: every club writes its own
+        {
+            "slug": "condizioni-di-vendita",
+            "page_type": "sale_conditions",
+            "parent_slug": "home",
+            "translation_key": TK["sale_conditions"],
+            "title": "Condizioni di vendita (esempio)",
+            "fields": {
+                "body": (
+                    "<p><b>Questo testo è un esempio per il sito demo e non ha alcun valore. "
+                    "Ogni club scrive le proprie condizioni con il suo consulente.</b></p>"
+                    "<p>Riguarda gli eventi a pagamento del Moto Club Aquile Rosse.</p>"
+                    "<h2>Come iscriversi</h2>"
+                    "<p>Apri la pagina dell\u2019evento, compila il modulo e accetta queste "
+                    "condizioni. Vedi il prezzo prima di confermare, e poi ti mandiamo "
+                    "un\u2019email con il riepilogo. Se i posti non bastano per tutto il gruppo, "
+                    "vai in lista d\u2019attesa e paghi solo se ottieni i posti.</p>"
+                    "<h2>Come pagare</h2>"
+                    "<p>Nella pagina della tua iscrizione trovi i modi per pagare (carta, PayPal "
+                    "o bonifico) e l\u2019ultimo giorno per farlo. Se fai un bonifico, copia "
+                    "nella causale il riferimento che trovi lì: così sappiamo che è il tuo.</p>"
+                    "<h2>Se non paghi in tempo</h2>"
+                    "<p>Dopo l\u2019ultimo giorno un\u2019iscrizione non pagata si annulla da sola "
+                    "e il posto torna libero. Ti avvisiamo per email e, se ci sono ancora posti, "
+                    "puoi iscriverti di nuovo. Se hai scelto il bonifico, prima di annullare "
+                    "controlliamo il conto del club, perché i soldi possono essere già "
+                    "partiti.</p>"
+                    "<p>Se i soldi arrivano quando l\u2019iscrizione è già annullata, ti ridiamo il "
+                    "posto, se ce n\u2019è uno. Altrimenti ti rimborsiamo.</p>"
+                    "<h2>Come annullare</h2>"
+                    "<p>Se hai un account, apri \u201cLe mie iscrizioni\u201d e annulla prima che "
+                    "l\u2019evento cominci. Se ti sei iscritto senza account, scrivici dalla "
+                    "pagina Contatti.</p>"
+                    "<h2>Se cambi idea</h2>"
+                    "<p>Se annulli almeno 7 giorni prima dell\u2019evento, ti restituiamo tutta la "
+                    "quota. Dopo, te la restituiamo solo se qualcun altro prende il tuo "
+                    "posto.</p>"
+                    "<p>(Per il club che copia questo testo: chiedi al tuo consulente che cosa "
+                    "devi a chi recede, soprattutto se vendi cose senza una data fissa.)</p>"
+                    "<h2>Rimborsi</h2>"
+                    "<p>Quando annulli, il rimborso non parte da solo. Una persona del club "
+                    "controlla il pagamento e ti rimanda i soldi con lo stesso mezzo che hai "
+                    "usato. Se annulliamo noi l\u2019evento, rimborsiamo tutti per intero.</p>"
+                    "<h2>Contatti</h2>"
+                    "<p>Moto Club Aquile Rosse, Via Borgo Palazzo 22, 24121 Bergamo. Vieni a "
+                    "trovarci quando la sede è aperta, oppure scrivici dalla pagina "
+                    "Contatti.</p>"
+                ),
+            },
+        },
+
         # ---- Transparency ----
         {
             "slug": "trasparenza",
@@ -1413,8 +1465,9 @@ DATA = {
         {"label": "News",         "link_page_slug": "news",         "link_url": "", "sort_order": 1},
         {"label": "Eventi",       "link_page_slug": "eventi",       "link_url": "", "sort_order": 2},
         {"label": "Privacy",      "link_page_slug": "privacy",      "link_url": "", "sort_order": 3},
-        {"label": "Trasparenza",  "link_page_slug": "trasparenza",  "link_url": "", "sort_order": 4},
-        {"label": "Crediti Fotografici", "link_page_slug": "crediti-fotografici", "link_url": "", "sort_order": 5},
+        {"label": "Condizioni di vendita", "link_page_slug": "condizioni-di-vendita", "link_url": "", "sort_order": 4},
+        {"label": "Trasparenza",  "link_page_slug": "trasparenza",  "link_url": "", "sort_order": 5},
+        {"label": "Crediti Fotografici", "link_page_slug": "crediti-fotografici", "link_url": "", "sort_order": 6},
     ],
 
     "footer_social_links": [
@@ -1433,6 +1486,7 @@ DATA = {
         "theme": "velocity",
         "phone": "+39 035 123 4567",
         "email": "info@example.com",
+        "messages_email": "messages@example.com",
         "address": "Via Borgo Palazzo 22\n24121 Bergamo (BG)\nItalia",
         "hours": "Mer/Ven 20:30-23:00, Sab 15:00-18:00",
         "facebook_url": "https://www.facebook.com/motoclubaquilerosse",

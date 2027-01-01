@@ -124,6 +124,7 @@
    2. Default Color Variables (fallback when ColorScheme not injected)
    -------------------------------------------------------------------------- */
 :root {
+  --hero-height: 100vh; /* as in theme.toml */
   /* ── 9 Core (override by ColorScheme if set) ── */
   --color-primary: #0F172A;
   --color-secondary: #F59E0B;
@@ -153,6 +154,10 @@
   --color-link-hover: var(--color-secondary-ink);
   --color-focus-ring: var(--color-accent-ink);
   --color-button-text: var(--color-on-secondary);
+  /* The line around a full button, where the fill is hard to tell from a light page */
+  --color-button-edge: var(--club-secondary-edge, #C7800C);
+  --color-secondary-edge: var(--color-button-edge);
+  --color-button-edge-hover: var(--club-accent-ink, var(--color-accent-hover));
 
   /* ── Derived: semantic ── */
   --color-danger: #DC2626;
@@ -275,6 +280,22 @@ a:hover {
   border-color: var(--color-button-edge-hover, var(--color-accent-hover));
   color: var(--color-on-accent);
   box-shadow: var(--velocity-glow-accent);
+}
+
+/* The button of a plan has the accent colour */
+.pricing-card {
+  --color-button-edge: var(--club-accent-edge, var(--color-accent));
+  --color-button-edge-hover: var(--club-primary-ink, var(--color-primary));
+}
+
+/* Two more full buttons with the same line, in the space that they already have */
+html:not(.dark-mode) .site-nav .site-nav__cta {
+  padding: calc(0.5rem - 2px) calc(1.25rem - 2px);
+  border: 2px solid var(--club-secondary-on-primary, var(--color-button-edge));
+}
+
+.event-card__cta:not(.event-card__cta--secondary) {
+  border: 2px solid var(--color-button-edge);
 }
 
 .btn-secondary {
@@ -507,13 +528,10 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 75vh;
   overflow: hidden;
   color: var(--color-text-inverse);
   background: var(--club-photo-veil, transparent); /* until the photo is there */
 }
-
-.block-hero-slider { min-height: 80vh; }
 
 .block-hero-slider__slide {
   transition: opacity 0.8s ease;
@@ -597,6 +615,37 @@ a:hover {
 
 .page-home__hero .block-hero-banner__overlay {
   align-items: center;
+}
+
+/* The banner is as high as the screen, and the header is above it. What the header pushes
+   out of the screen stays empty, with the arrow just above. */
+.page-home__hero {
+  --arrow-bottom: calc(var(--header-height, 6rem) + 1rem);
+}
+
+.page-home__hero-inner {
+  padding-top: 1.5rem;
+  padding-bottom: calc(var(--arrow-bottom) + 3rem);
+}
+
+.block-hero-banner__scroll-indicator {
+  position: absolute;
+  bottom: var(--arrow-bottom);
+  left: calc(50% - 1.125rem);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-photo-veil) 78%, transparent);
+}
+
+.block-hero-banner__scroll-indicator svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke: var(--color-text-inverse);
+  fill: none;
 }
 
 .page-home__hero-panel {
@@ -4409,6 +4458,7 @@ a:hover {
   font-weight: 700;
   font-size: 0.9375rem;
   background: var(--color-accent);
+  border-color: var(--club-accent-edge, transparent);
   color: var(--color-on-accent);
   border-radius: var(--velocity-radius-sm);
   transition: background var(--velocity-transition), transform var(--velocity-transition);
@@ -4416,6 +4466,7 @@ a:hover {
 
 .page-notification-prefs__submit:hover {
   background: var(--color-primary);
+  border-color: var(--club-primary-ink, transparent);
   transform: translateY(-1px);
   color: var(--color-on-primary);
 }

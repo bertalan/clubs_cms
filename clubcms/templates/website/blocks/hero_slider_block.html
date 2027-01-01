@@ -9,7 +9,7 @@
     {% if total > 1 %}
     <div class="block-hero-slider__controls" hidden>
         {% if self.autoplay %}
-        <button class="block-hero-slider__pause" type="button" aria-label="{% trans 'Pause the slides' %}" data-pause="{% trans 'Pause the slides' %}" data-play="{% trans 'Play the slides' %}">
+        <button lang="{{ LANGUAGE_CODE }}" class="block-hero-slider__pause" type="button" aria-label="{% trans 'Pause the slides' %}" data-pause="{% trans 'Pause the slides' %}" data-play="{% trans 'Play the slides' %}">
             <svg class="block-hero-slider__pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
             <svg class="block-hero-slider__play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>
         </button>
@@ -17,15 +17,15 @@
         {% if self.show_dots %}
         <div class="block-hero-slider__dots" role="group" aria-label="{% trans 'Slide navigation' %}">
             {% for slide in self.slides %}
-            <button class="block-hero-slider__dot{% if forloop.first %} active{% endif %}" type="button" aria-label="{% trans 'Go to slide' %} {{ forloop.counter }}"{% if forloop.first %} aria-current="true"{% endif %}></button>
+            <button lang="{{ LANGUAGE_CODE }}" class="block-hero-slider__dot{% if forloop.first %} active{% endif %}" type="button" aria-label="{% trans 'Go to slide' %} {{ forloop.counter }}"{% if forloop.first %} aria-current="true"{% endif %}></button>
             {% endfor %}
         </div>
         {% endif %}
     </div>
     {% if self.show_arrows %}
     <div class="block-hero-slider__arrows" hidden>
-        <button class="block-hero-slider__arrow" data-direction="prev" type="button" aria-label="{% trans 'Previous slide' %}">&lsaquo;</button>
-        <button class="block-hero-slider__arrow" data-direction="next" type="button" aria-label="{% trans 'Next slide' %}">&rsaquo;</button>
+        <button lang="{{ LANGUAGE_CODE }}" class="block-hero-slider__arrow" data-direction="prev" type="button" aria-label="{% trans 'Previous slide' %}">&lsaquo;</button>
+        <button lang="{{ LANGUAGE_CODE }}" class="block-hero-slider__arrow" data-direction="next" type="button" aria-label="{% trans 'Next slide' %}">&rsaquo;</button>
     </div>
     {% endif %}
     {% endif %}

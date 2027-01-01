@@ -13,12 +13,14 @@ from django.apps import apps
 from django.contrib.auth.models import Permission
 from django.core.management import call_command
 from django.utils import timezone
+from wagtail.models import PageViewRestriction
 
 from apps.factories import (
     ClubUserFactory,
     EventPageFactory,
     ExternalEventFactory,
     FederatedClubFactory,
+    translate,
 )
 from apps.federation import interest
 from apps.federation.api.views import FEDERATION_RATE_LIMIT
@@ -437,6 +439,19 @@ def test_only_numbers_are_kept(receive, event, counts):
     assert interest.numbers_received() == []
 
 
+def test_a_number_that_no_club_can_have_is_dropped(receive, staff, event):
+    """It would show on the public page. Not cut down to the limit: nobody counted that."""
+    limit = interest.MAX_FROM_A_CLUB
+    receive(event.pk, {"going": limit + 1, "interested": limit, "maybe": 10**30})
+
+    assert interest.people_interested(event) == limit
+    [row] = rows_of(staff("change_eventregistration").get(URL))
+    assert row[3:] == ["fewer than 3", str(limit), "fewer than 3"]
+
+    receive(event.pk, {"going": limit + 1})
+    assert interest.people_interested(event) is None
+
+
 @pytest.mark.parametrize("event_id", ["abc", {"a": 1}, [1], 999999])
 def test_an_event_that_is_not_ours(receive, event_id):
     assert receive(event_id, {"going": 5}).status_code == 404
@@ -461,3 +476,96 @@ def test_who_does_not_manage_events_or_clubs_does_not_read_them(staff, switch):
     switch(federation_enabled=False)
     assert client.get(URL, follow=True).status_code == 404
     assert URL not in client.get("/admin/").content.decode()
+
+
+# ---------------------------------------------------------------------------
+# What everybody reads on the page of the event
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def shown(client):
+    """What the page of an event says about the partner clubs, or None."""
+
+    def read(event):
+        response = client.get(event.url)
+        assert response.status_code == 200
+        # No browser or proxy may keep it for longer than the site does
+        assert "max-age" not in response.headers.get("Cache-Control", "")
+        label = BeautifulSoup(response.content, "html.parser").find(id="event-partners-label")
+        return label and label.find_next("div").get_text(" ", strip=True)
+
+    return read
+
+
+@pytest.fixture
+def other_partner():
+    return FederatedClubFactory(name="Pontedera")
+
+
+@pytest.mark.parametrize("who", ["visitor", "member", "staff"])
+def test_everybody_reads_one_total(client, receive, shown, event, other_partner, who):
+    receive(event.pk, {"going": 5, "interested": 4})
+    interest.keep_numbers(event, other_partner, {"maybe": 3})
+    if who != "visitor":
+        client.force_login(ClubUserFactory(is_staff=who == "staff"))
+
+    assert shown(event) == "At least 12 people are interested"
+    page = client.get(event.url).text
+    assert "Mandello" not in page and "Pontedera" not in page
+
+
+def test_fewer_than_three_people_are_not_there(receive, shown, event, other_partner):
+    """Not even as a label without a number, nor inside the total of the other clubs."""
+    receive(event.pk, {"going": 2, "interested": 2, "maybe": 1})
+    assert shown(event) is None
+
+    interest.keep_numbers(event, other_partner, {"going": 3, "maybe": 2})
+    assert shown(event) == "At least 3 people are interested"
+
+
+def test_the_page_has_the_last_numbers(receive, shown, event):
+    receive(event.pk, {"going": 5})
+    assert shown(event) == "At least 5 people are interested"
+
+    receive(event.pk, {"going": 7})
+    assert shown(event) == "At least 7 people are interested"
+
+    receive(event.pk, {"going": 2})
+    assert shown(event) is None
+
+
+def test_every_language_of_an_event_has_the_same_total(client, receive, shown, event):
+    """The partners know the event by its original page."""
+    copy = translate(event, "it")
+    receive(event.pk, {"going": 5})
+
+    # The Italian words come with the translation of the site
+    assert shown(event) == "At least 5 people are interested"
+    assert "5" in shown(copy)
+
+    # A number that a partner sent when it knew the event by the other page
+    receive(copy.pk, {"going": 4})
+    assert "5" in shown(copy) and "9" not in shown(copy)
+
+
+@pytest.mark.parametrize("state", ["left", "off", "started", "restricted"])
+def test_the_total_goes_with_what_the_panel_shows(receive, shown, switch, partner, event, state):
+    receive(event.pk, {"going": 5})
+    assert shown(event)
+
+    if state == "left":
+        type(partner).objects.update(is_active=False)
+    elif state == "off":
+        switch(federation_enabled=False)
+    elif state == "started":
+        type(event).objects.update(start_date=timezone.now() - timedelta(minutes=1))
+    else:
+        PageViewRestriction.objects.create(
+            page=event.get_parent(), restriction_type=PageViewRestriction.LOGIN
+        )
+        assert interest.numbers_received() == []
+        assert interest.people_interested(event) is None
+        return
+
+    assert shown(event) is None

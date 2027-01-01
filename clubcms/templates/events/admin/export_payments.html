@@ -16,10 +16,21 @@
     <p>{% trans "No payment arrived or went back in these days, so there is no file." %}</p>
 </div>
 {% endif %}
+{% if left_out %}
+<div class="help-block help-warning"{% if not_yet %} role="alert"{% endif %}>
+    {% icon name="warning" %}
+    <p>{% blocktrans trimmed count payments=left_out with first=days.first last=days.last %}
+    {{ payments }} payment from {{ first }} to {{ last }} was made with the test keys. No money has moved, so it is not in the file.
+    {% plural %}
+    {{ payments }} payments from {{ first }} to {{ last }} were made with the test keys. No money has moved, so they are not in the file.
+    {% endblocktrans %}</p>
+    {% if not_yet %}<p>{% trans "The file is not made yet: now you can download it." %}</p>{% endif %}
+</div>
+{% endif %}
 
 <p style="margin-top: 1.5rem;">{% trans "One file for the accountant of the club, with all the money that arrived in these days and all that the club gave back, which is below zero. If staff correct a payment, one row takes the wrong amount back and another one has the right one. So the amounts add up, also those of two files." %}</p>
 <p>{% trans "If a registration or the data of a person is deleted, the payment stays without the name. For older payments the site does not know the day: they are there by the day of the registration, with a note. A payment that PayPal has not confirmed is not there." %}</p>
-<p>{% trans "Columns" %}: {{ columns|join:", " }}.</p>
+<p>{% trans "Columns" %}: {{ columns|join:", " }}. {% trans "A member has the number of the membership card too. It stays when the name goes, so you can still find in the register of the members who paid." %}</p>
 <div class="help-block help-warning">
     {% icon name="warning" %}
     <p>{% trans "The file holds personal data. Keep it where only the people who need it can open it. The site writes down who makes a file, when, and for which days: Reports, Site history." %}</p>
@@ -27,6 +38,7 @@
 
 <form method="post" novalidate>
     {% csrf_token %}
+    <input type="hidden" name="left_out" value="{{ told }}">
     {% for field in form %}{% formattedfield field error_message_id=field.error_id %}{% endfor %}
     <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem;">
         <button type="submit" class="button">{% trans "Download the file" %}</button>

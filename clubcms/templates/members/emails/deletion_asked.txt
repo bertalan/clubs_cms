@@ -1,0 +1,16 @@
+{% load i18n %}{% autoescape off %}{% trans "Keep my account" as button %}{% blocktrans trimmed %}
+Hello {{ name }}, the club has your request to delete your account on {{ site_name }}.
+{% endblocktrans %}
+
+{% trans "Somebody from the club has to confirm it. Until then nothing is deleted, and you can use your account as before. After the deletion you get one last email." %}
+
+{% blocktrans trimmed %}
+If you change your mind, log in and choose "{{ button }}" in your profile:
+{% endblocktrans %} {{ profile_url }}
+
+{% blocktrans trimmed %}
+If you did not ask for this, somebody else has used your account. First choose "{{ button }}" in your profile, then change your password:
+{% endblocktrans %} {{ password_url }}
+
+{% if club_email %}{% trans "If you cannot log in, write to the club:" %} {{ club_email }}{% else %}{% trans "If you cannot log in, write to the club." %}{% endif %}
+{% endautoescape %}

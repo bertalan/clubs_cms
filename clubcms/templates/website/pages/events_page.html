@@ -1,5 +1,5 @@
-{% extends "base.html" %}
-{% load demo_tags wagtailcore_tags wagtailimages_tags i18n website_tags %}
+{% extends "base_public.html" %}
+{% load wagtailcore_tags wagtailimages_tags i18n website_tags language_tags %}
 
 {% block body_class %}page-events{% endblock %}
 
@@ -10,9 +10,9 @@
     <div class="container">
         {# Header #}
         <header class="page-events__header">
-            <h1 class="page-events__title">{{ page.title }}</h1>
+            <h1 class="page-events__title"{% text_lang page %}>{{ page.title }}</h1>
             {% if page.intro %}
-            <div class="page-events__intro">
+            <div class="page-events__intro"{% text_lang page %}>
                 {{ page.intro|richtext }}
             </div>
             {% endif %}
@@ -40,7 +40,7 @@
                 {% for cat in categories %}
                 <li class="page-events__filter-item">
                     <a href="{% pageurl page %}?show={{ show|default:'upcoming' }}&category={{ cat.slug }}" class="page-events__filter-link" {% if current_category == cat.slug %}data-active aria-current="page"{% endif %}>
-                        {{ cat.name|in_current_language }}
+                        {{ cat.name }}
                     </a>
                 </li>
                 {% endfor %}
@@ -52,6 +52,7 @@
         {% if event_pages %}
         <div class="page-events__grid">
             {% for event in event_pages %}
+            {% registration_state event as registration_state %}
             <article class="event-card" itemscope itemtype="https://schema.org/Event">
                 {% if event.cover_image %}
                     {% image event.cover_image fill-800x450 as card_img %}
@@ -61,7 +62,7 @@
                         </a>
                         {% if event.is_past %}
                         <span class="event-card__badge" data-variant="past">{% trans "Past" %}</span>
-                        {% elif event.is_registration_open %}
+                        {% elif registration_state == "open" %}
                         <span class="event-card__badge" data-variant="open">{% trans "Registration Open" %}</span>
                         {% endif %}
                     </div>
@@ -80,11 +81,11 @@
                     </div>
 
                     <h2 class="event-card__title" itemprop="name">
-                        <a href="{% pageurl event %}" itemprop="url">{{ event.title }}</a>
+                        <a href="{% pageurl event %}" itemprop="url"{% text_lang event %}>{{ event.title }}</a>
                     </h2>
 
                     {% if event.intro %}
-                    <p class="event-card__excerpt">{{ event.intro|truncatewords:25 }}</p>
+                    <p class="event-card__excerpt"{% text_lang event %}>{{ event.intro|truncatewords:25 }}</p>
                     {% endif %}
 
                     {# Footer: location left, CTA right #}
@@ -94,7 +95,7 @@
                             <span aria-hidden="true">📍</span> <span itemprop="name">{{ event.location_name }}</span>
                             {% endif %}
                         </span>
-                        {% if event.is_registration_open and not event.is_past %}
+                        {% if registration_state == "open" %}
                         <a href="{{ event.url }}register/" class="event-card__cta">
                             {% trans "Register" %}
                         </a>
@@ -120,7 +121,7 @@
 
         {# Body StreamField #}
         {% if page.body %}
-        <div class="page-events__body">
+        <div class="page-events__body"{% text_lang page %}>
             {% for block in page.body %}
                 {% include_block block %}
             {% endfor %}

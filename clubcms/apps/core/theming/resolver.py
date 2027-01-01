@@ -44,6 +44,8 @@ PAPER = (WHITE, "#F5EFE6")
 VEIL_MINIMUM = 9
 # The header of the theme clubs and the rows of its menus: the club cannot change them.
 BLACK_HEADER = ("#0A0A0A", "#1A1A1A", "#252525")
+# The cards of the plans in the theme zen, after the first: these too stay as they are.
+COLOURED_CARDS = ("#FFD700", "#00BFFF")
 # What a state writes, on a light and on a dark page. A club does not choose these, but
 # its page can be light in a theme that is dark, or grey enough to need another tone.
 STATE_INKS = {
@@ -132,6 +134,10 @@ class ActiveTheme:
         ``--club-secondary-on-black`` for a header that is always black, and
         ``--club-border-control`` for the borders of the fields.
 
+        ``--club-primary-edge`` and the like are for the border of a button that the colour
+        fills, which has to be easy to tell from the page, and ``--club-primary-on-cards``
+        for the same border on the coloured cards of the theme zen.
+
         A theme may be made for a dark page only, and the page of the club be light:
         ``--club-color-scheme`` says which one it is, ``--club-text`` and
         ``--club-text-muted`` are the texts of the club for where a theme has its own,
@@ -149,6 +155,10 @@ class ActiveTheme:
                 variables[f"--club-{field}"] = colour
                 variables[f"--club-on-{field}"] = text_on(colour)
                 variables[f"--club-{field}-ink"] = readable(colour, page + rows)
+                variables[f"--club-{field}-edge"] = readable(colour, page + rows, UI_MINIMUM)
+                variables[f"--club-{field}-on-cards"] = readable(
+                    colour, [*page, *COLOURED_CARDS], UI_MINIMUM
+                )
         if primary := self.scheme.get("primary"):
             variables["--club-primary-on-white"] = readable(primary, PAPER)
             variables["--club-photo-veil"] = readable(primary, [WHITE], VEIL_MINIMUM)

@@ -262,6 +262,10 @@ STATES_SAMPLE = """
   <div class="message message--info">You already have a request.</div>
   <div class="message message--warning">Your card is about to expire.</div>
   <div class="message message--error">The card was refused.</div>
+  <div class="translation-notice message message--info">
+    <p>This page is not available in English yet.</p>
+    <p><span class="hidden-email"><a href="/">Ask the staff to translate this page</a></span></p>
+  </div>
   <div class="alert alert-success">Saved.</div>
   <div class="alert alert-info">You already have a request.</div>
   <div class="alert alert-warning">Your card is about to expire.</div>
@@ -317,7 +321,8 @@ STATES_SAMPLE = """
   <div class="page-contact__field"><span class="page-contact__error">Write it.</span></div>
   <div class="alert alert-error form-errors-box"><p>Correct this:</p><ul><li><a href="#">Name</a></li></ul></div>
   <div class="page-newsletter__field"><span class="page-newsletter__error">Write it.</span></div>
-  <div class="newsletter-detail__body"><p>The text of an email.</p></div>
+  <div class="newsletter-detail__body"><p>The text of an email.
+    <span class="hidden-email"><a href="#">Show the email</a></span></p></div>
   <div class="auth-card"><p class="auth-subtitle">Write to <a href="#">us</a></p>
     <span class="badge badge--success">Verified</span> <span class="badge badge--warning">Unverified</span>
     <span class="badge badge--muted">Primary</span></div>
@@ -444,6 +449,58 @@ CLUB_SAMPLE = """
 </body></html>
 """.format(home_partners=6 * HOME_PARTNER, partners=4 * PARTNER)
 # The photo is written in the page. The text is over a dark layer, whatever the style.
+# The whole menu, with everything open, as in includes/navbar.html.
+MENU_SAMPLE = """
+<html><body><header><nav class="site-nav"><div class="container">
+  <a class="site-nav__logo" href="#"><span class="site-nav__logo-text">Club</span></a>
+  <button class="site-nav__toggle">Menu</button>
+  <div class="site-nav__links open">
+    <div class="site-nav__dropdown open">
+      <button class="site-nav__dropdown-toggle" aria-expanded="true">
+        About us<span class="site-nav__dropdown-arrow"></span>
+      </button>
+      <ul class="site-nav__dropdown-menu">
+        <li><a href="#">Board</a></li>
+        <li><a href="#" aria-current="page">Partners</a></li>
+      </ul>
+    </div>
+    <a href="#">News</a>
+    <a href="#" class="active" aria-current="page">Events</a>
+    <div class="site-nav__search open">
+      <button class="site-nav__search-toggle">Search</button>
+      <form class="site-nav__search-form">
+        <input type="search" class="site-nav__search-input">
+        <button class="site-nav__search-submit"><svg></svg></button>
+      </form>
+    </div>
+    <div class="site-nav__user">
+      <div class="site-nav__dropdown open">
+        <button class="site-nav__dropdown-toggle site-nav__user-toggle" aria-expanded="true">
+          <span class="site-nav__user-icon">&#9679;</span>
+          <span class="site-nav__user-name">Marta</span>
+          <span class="site-nav__dropdown-arrow"></span>
+        </button>
+        <ul class="site-nav__dropdown-menu site-nav__user-menu">
+          <li><a href="#">My profile</a></li>
+          <li><a href="#">Log out</a></li>
+        </ul>
+      </div>
+      <a href="#" class="site-nav__cta">Log in</a>
+    </div>
+    <nav class="site-nav__lang open">
+      <button class="site-nav__lang-toggle" aria-expanded="true">
+        EN<span class="site-nav__dropdown-arrow"></span>
+      </button>
+      <ul class="site-nav__lang-menu">
+        <li><a href="#" class="site-nav__lang-link active" aria-current="true">English</a></li>
+        <li><a href="#" class="site-nav__lang-link">Italiano</a></li>
+      </ul>
+    </nav>
+  </div>
+</div></nav></header></body></html>
+"""
+# The last width with the menu behind a button, and the first one without.
+MENU_WIDTHS = (1023, 1024)
 PHOTO_SAMPLE = """
 <html><body><main class="page-about"><div class="page-about__main">
   <section class="block-cta" data-style="{style}" style="background-image: url('photo.jpg');">
@@ -695,6 +752,46 @@ OUTLINED = """
   </article>
 </main></body></html>
 """
+# The main buttons, in the boxes that they have on the pages.
+MAIN_BUTTONS = """
+<html><body>
+<nav class="site-nav"><div class="site-nav__links"><div class="site-nav__user">
+  <a href="#" class="site-nav__cta">Log in</a>
+</div></div></nav>
+<main>
+  <a href="#" class="btn btn-primary">Send</a>
+  <div class="auth-card"><button class="btn btn--primary btn-block">Log in</button></div>
+  <aside class="page-event-detail__info-card"><a href="#" class="btn btn-primary">Register now</a></aside>
+  <article class="event-card"><a href="#" class="event-card__cta">Register</a></article>
+  <section class="page-membership-plans"><div class="pricing-grid">
+    <div class="pricing-card"><a href="#" class="btn btn-primary btn-block">Sign up</a></div>
+    <div class="pricing-card"><a href="#" class="btn btn-primary btn-block">Sign up</a></div>
+    <div class="pricing-card"><a href="#" class="btn btn-primary btn-block">Sign up</a></div>
+  </div></section>
+</main></body></html>
+"""
+# The smaller full buttons: the menu, the chosen filter of a list, an event, the emergency.
+SMALL_BUTTONS = """
+<html><body>
+<nav class="site-nav"><div class="site-nav__links"><div class="site-nav__user">
+  <a href="#" class="site-nav__cta">Log in</a>
+</div></div></nav>
+<main>
+  <nav class="page-events"><a href="#" class="page-events__filter-link" data-active>All</a></nav>
+  <nav class="page-news-index"><a href="#" class="page-news-index__filter-link" data-active>All</a></nav>
+  <nav class="page-partners"><a href="#" class="page-partners__filter-link" data-active>All</a></nav>
+  <article class="event-card"><a href="#" class="event-card__cta">Register</a></article>
+  <div class="helper-detail__emergency">
+    <a href="tel:112" class="helper-detail__call-btn helper-detail__call-btn--emergency">112</a>
+  </div>
+</main></body></html>
+"""
+FILTERS = ".page-events__filter-link, .page-news-index__filter-link, .page-partners__filter-link"
+# Clubs is made for a dark page and its red button has no other edge there, by choice of
+# the project: on a card it stays just under the minimum.
+WITHOUT_AN_EDGE = {"clubs": 2.98}
+# In these the button of the menu and the one of the list of events are main buttons too.
+LINKS_AS_MAIN_BUTTONS = ("velocity", "heritage")
 FIELDS = ("primary", "secondary", "accent")
 PAPER = {
     "surface": "#FFFFFF",
@@ -749,6 +846,26 @@ def faint_borders(page, selector):
     return "\n".join(found)
 
 
+def edge(page, button, around=None):
+    """Of the button or of its border, on what is around it: the easier to see of the two."""
+    border = colours(page.with_own_colour(button, "border", "border-color"))
+    return min(
+        max(
+            ratio(one, outside)
+            for one in [*page.backgrounds(button), *(over(line, outside) for line in border)]
+        )
+        for outside in around or page.backgrounds(button.parent)
+    )
+
+
+def hard_to_tell(page, selector):
+    return "\n".join(
+        f"{name_of(button)}: {ratio:.2f}"
+        for button in page.soup.select(selector)
+        if (ratio := edge(page, button)) < UI_MINIMUM
+    )
+
+
 def club(slug, mode, scheme):
     """
     What a page gets from the colour scheme of a club.
@@ -778,6 +895,59 @@ def test_the_focus_outline_is_visible_everywhere(slug, mode):
     assert faint_outlines(Page(slug, mode, CLUB_SAMPLE, "focus")) == ""
 
 
+def faint_in_the_menu(page):
+    """Its texts, the field of the search with what is written in it, arrows and icons."""
+    field = ".site-nav__search-input"
+    found = [unreadable(page), faint_borders(page, field)]
+    for selector, minimum in (
+        (field, TEXT_MINIMUM),
+        (".site-nav__dropdown-arrow, .site-nav__search-submit svg", UI_MINIMUM),
+    ):
+        for element in page.soup.select(selector):
+            ratio, colour, background = page.text_contrast(element)
+            if ratio < minimum:
+                found.append(f"{name_of(element)}: {colour} on {background}, {ratio:.2f}")
+    return "\n".join(filter(None, found))
+
+
+@every_theme
+@every_mode
+@every_state
+@pytest.mark.parametrize("width", MENU_WIDTHS)
+def test_every_part_of_the_menu_is_readable(slug, mode, state, width):
+    """
+    On a wide screen a submenu is a panel with its own ground. Behind the button of a
+    phone it is on the ground of the menu, that can be dark where the panel is light.
+    """
+    page = Page(slug, mode, MENU_SAMPLE, state, width=width)
+
+    assert faint_in_the_menu(page) == ""
+
+
+@every_theme
+@pytest.mark.parametrize("name", SAMPLE_SCHEMES)
+@every_state
+@pytest.mark.parametrize("width", MENU_WIDTHS)
+def test_every_part_of_the_menu_is_readable_with_the_colours_of_a_club(slug, name, state, width):
+    mode, own = SAMPLE_SCHEMES[name]
+    page = Page(slug, mode, MENU_SAMPLE, state, club=club(slug, mode, own), width=width)
+
+    assert faint_in_the_menu(page) == ""
+
+
+@every_theme
+@every_mode
+@pytest.mark.parametrize("width", MENU_WIDTHS)
+def test_the_focus_mark_of_an_entry_is_inside_its_row(slug, mode, width):
+    """A submenu with more entries than the screen can hold cuts what is out of it."""
+    page = Page(slug, mode, MENU_SAMPLE, "focus", width=width)
+
+    assert faint_outlines(page) == ""
+    for entry in page.soup.select("ul a"):
+        assert page.property(entry, "outline-offset") == "-3px"
+        assert page.property(entry, "outline-color") == "currentColor"
+
+
 @every_theme
 @every_mode
 @pytest.mark.parametrize("state", (None, "hover"), ids=str)
@@ -805,6 +975,108 @@ def test_the_border_of_an_outline_button_is_visible(slug, mode, state):
     page = Page(slug, mode, OUTLINED, state)
 
     assert faint_borders(page, ".btn, .page-my-events__btn") == ""
+
+
+@every_theme
+@every_state
+def test_a_main_button_is_easy_to_tell_from_a_light_page(slug, state):
+    page = Page(slug, "light", MAIN_BUTTONS, state)
+
+    lowest = min(edge(page, button) for button in page.soup.select("main a, main button"))
+    minimum = WITHOUT_AN_EDGE.get(slug, UI_MINIMUM)
+    assert round(lowest, 2) >= minimum, hard_to_tell(page, "main a, main button")
+    assert unreadable(page) == ""
+
+
+@pytest.mark.parametrize("slug", LINKS_AS_MAIN_BUTTONS)
+def test_the_buttons_of_the_menu_and_of_the_events_have_the_line_of_the_main_one(slug):
+    page = Page(slug, "light", MAIN_BUTTONS)
+
+    lines = {
+        page.with_own_colour(page.soup.select_one(button), "border", "border-color").split()[-1]
+        for button in ("main > .btn-primary", ".event-card__cta", ".site-nav__cta")
+    }
+    assert len(lines) == 1, lines
+
+
+def small_buttons(slug):
+    """Tricolore hides this link of the menu."""
+    return "a:not(.site-nav__cta)" if slug == "tricolore" else "a"
+
+
+@every_theme
+@every_mode
+@every_state
+def test_a_small_button_is_easy_to_tell_from_what_is_around_it(slug, mode, state):
+    page = Page(slug, mode, SMALL_BUTTONS, state)
+
+    minimum = WITHOUT_AN_EDGE.get(slug, UI_MINIMUM) if mode == "light" else UI_MINIMUM
+    lowest = min(edge(page, button) for button in page.soup.select(small_buttons(slug)))
+    assert round(lowest, 2) >= minimum, hard_to_tell(page, small_buttons(slug))
+
+
+@every_theme
+@pytest.mark.parametrize("name", SAMPLE_SCHEMES)
+@every_state
+def test_a_small_button_is_not_lost_with_the_colours_of_a_club(slug, name, state):
+    mode, own = SAMPLE_SCHEMES[name]
+    page = Page(slug, mode, SMALL_BUTTONS, state, club=club(slug, mode, own))
+
+    # The header of Clubs stays black, and its button has no line.
+    buttons = "main a" if slug == "clubs" else small_buttons(slug)
+    assert hard_to_tell(page, buttons) == ""
+
+
+@pytest.mark.parametrize("slug", LINKS_AS_MAIN_BUTTONS)
+def test_the_line_of_the_chosen_filter_is_as_thick_as_the_one_of_a_button(slug):
+    """1px is its border, 1px is inside it. With the focus there is the halo of the focus."""
+    page = Page(slug, "light", SMALL_BUTTONS)
+    line = page.property(page.soup.select_one(".event-card__cta"), "border").split()[-1]
+
+    for chosen in page.soup.select(FILTERS):
+        assert page.property(chosen, "border-color") == line
+        assert page.property(chosen, "box-shadow") == f"inset 0 0 0 1px {line}"
+
+    focused = Page(slug, "light", SMALL_BUTTONS, "focus")
+    for chosen in focused.soup.select(FILTERS):
+        assert "inset" not in focused.property(chosen, "box-shadow")
+
+
+@every_theme
+@every_mode
+def test_the_button_of_the_emergency_number_is_red(slug, mode):
+    page = Page(slug, mode, SMALL_BUTTONS)
+    [button] = page.soup.select(".helper-detail__call-btn")
+
+    [(red, green, blue, _)] = page.fills(button)
+    assert red > 3 * max(green, blue)
+
+
+@every_theme
+def test_the_edge_for_the_page_is_not_on_a_coloured_box(slug):
+    """The button of the call to action of the home page has the line that it always had."""
+    box = '<section class="page-home__spotlight-cta"><a href="#" class="btn btn-primary">Join</a></section>'
+    page = Page(slug, "light", f"<html><body>{box}</body></html>")
+
+    assert page.variable(page.soup.a, "--color-button-edge") is None
+    assert page.property(page.soup.a, "border", "border-color")
+
+
+@pytest.mark.parametrize("slug, known", WITHOUT_AN_EDGE.items())
+def test_a_theme_without_an_edge_is_still_under_the_minimum(slug, known):
+    """A theme that does better leaves the list."""
+    page = Page(slug, "light", MAIN_BUTTONS)
+
+    lowest = min(edge(page, button) for button in page.soup.select("main a, main button"))
+    assert f"{lowest:.2f}" == str(known)
+
+
+@pytest.mark.parametrize("slug", ("velocity", "heritage"))
+def test_a_button_that_is_easy_to_see_has_no_line_around(slug):
+    page = Page(slug, "light", MAIN_BUTTONS)
+
+    for button in page.soup.select(".pricing-card a"):
+        assert colours(page.property(button, "border", "border-color")) == page.fills(button)
 
 
 @every_theme
@@ -1143,6 +1415,10 @@ def test_the_stylesheet_has_the_colours_of_the_manifest(slug):
         outline = focus.property(link, "outline", "outline-color")
         if to_hex(colours(outline)[0]) != values["focus"].upper():
             wrong.append(f"{mode} focus {values['focus']}: {outline}")
+        buttons = Page(slug, mode, MAIN_BUTTONS)
+        line = buttons.property(buttons.soup.select_one("main > a"), "border", "border-color")
+        if to_hex(colours(line)[0]) != values["action-edge"].upper():
+            wrong.append(f"{mode} action-edge {values['action-edge']}: {line}")
     assert "\n".join(wrong) == ""
 
 

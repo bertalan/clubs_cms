@@ -101,7 +101,7 @@ def test_the_note_does_not_promise_a_time_that_is_not_known(client):
 @pytest.mark.parametrize(
     "contact, shown",
     [
-        ("demo@example.com", '<a href="mailto:demo@example.com">demo@example.com</a>'),
+        ("demo@example.com", "demo [at] example [dot] com"),
         ("https://example.com/me", '<a href="https://example.com/me"'),
         ("<b>Club</b>", "&lt;b&gt;Club&lt;/b&gt;"),
         ("", "has not given a contact yet"),

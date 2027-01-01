@@ -1,0 +1,8 @@
+{% load i18n wagtailadmin_tags %}
+{# The form of an account for who is not an administrator: no tab for the roles. #}
+<ul class="fields">
+    {% for field in form.visible_fields %}
+        <li>{% formattedfield field %}</li>
+    {% endfor %}
+</ul>
+<p>{% trans "Only an administrator can give a role to an account." %}</p>

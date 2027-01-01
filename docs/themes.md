@@ -16,7 +16,16 @@ colours of the browser bar and of the installed app.
 A full button must be easy to tell from the page around it, at least 3:1. Where its fill is
 not, the stylesheet of the theme gives its border another colour with
 `--color-button-edge`, and `--color-button-edge-hover` for the button under the pointer.
-The six themes do it in dark mode.
+The border is always there, so the button keeps its size. The six themes do it in dark mode,
+and all but `clubs` in light mode too. In `clubs` the red button on a card has 2.98:1. The
+same goes for the button of an event, the chosen filter of a list, the button in the menu and
+the one that calls 112.
+
+With the colours of a club the site computes the border: `--club-primary-edge`,
+`--club-secondary-edge` and `--club-accent-edge` are the colour of the club, darker or
+lighter only if it needs to be. The filters read it from `--color-secondary-edge`. In the
+manifest the same value is `action-edge`. It is the
+colour of the button unless the theme says otherwise.
 
 The other values wait for the common stylesheet, which is in the
 [planned work](BACKLOG.md). You can write and check a new theme now, but a site cannot
@@ -93,8 +102,12 @@ error if a theme does not pass. It checks:
 
 ### Contrast
 
-The minimum comes from WCAG 2.2, level AA: 4.5:1 for text and 3:1 for the focus outline.
-Below it the theme does not pass. Body text under 7:1 only gives a note.
+The minimum comes from WCAG 2.2, level AA: 4.5:1 for text, and 3:1 for the focus outline and
+for the edge of a main button on the page and on a card. Below the minimum the theme does
+not pass. Body text under 7:1 only gives a note.
+
+If `action` is too close to the page or to a card, give `action-edge` a darker or lighter
+version of the same colour.
 
 In the themes that use an old stylesheet, `migration.known_contrast` lists the pairs below
 the minimum when this check was added. A new pair below the minimum is an error. A listed
@@ -155,6 +168,41 @@ then the light version for everybody. Correct the rule, run `collectstatic` and 
 
 The membership card, the emails and the installed app are the same for every visitor. With
 "Automatic" they use the colours of the light version.
+
+## Links in the texts
+
+A link that staff write in a text has the class `text-link`, which
+[`richtext.html`](../clubcms/templates/wagtailcore/shared/richtext.html) gives to every rich
+text. `base.css` underlines it: some people do not see that its colour is different. A theme
+can change the colour and never takes the line away, also under the pointer. Menus, cards,
+buttons and lists of links do not have the class. `test_links_in_texts.py` checks the six
+themes on a page of every type.
+
+Show a rich text with the filter `richtext`, never with `safe`. Without it a link to a page of
+the site has no address.
+
+## The menu
+
+Up to 1023px the menu opens with a button. From 1024px it is a row. `base.css` has the
+layout of both, and a theme gives the colours:
+
+- `.site-nav__links` has the colour of the text on the bar. In the menu behind the button,
+  submenus and languages have no ground of their own, so they use this colour too.
+- On a wide screen a submenu is a panel. Its ground and its text are in
+  `.site-nav__dropdown-menu` and `.site-nav__lang-menu`.
+- The search opens in a panel with the ground of the page.
+- Arrows and the focus mark of an entry have the colour of the text next to them.
+
+In the row, a long name of the club goes on more lines and a long name of a person is cut,
+so the entries stay on one line. With too many entries the row goes on a second line. A
+submenu that is taller than the screen scrolls, and one near the edge opens to the left.
+
+One submenu is open at a time. Escape closes it and goes back to its button, and a second
+Escape closes the menu behind the button. The submenus are lists of links without
+`role="menu"`, because that role promises the arrow keys.
+
+`test_theme_contrast.py` measures every entry of both menus, with the colours of the theme
+and with the sample colours of a club.
 
 ## The stylesheet of a theme
 

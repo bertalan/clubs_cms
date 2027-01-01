@@ -18,9 +18,11 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.contrib.sitemaps.views import sitemap
 from wagtail.documents import urls as wagtaildocs_urls
 
+from apps.core.languages import UNTRANSLATED
 from apps.core.sitemaps import MultilingualSitemap
 from apps.core.views import HealthCheckView, PWAManifestView, PWAOfflineView, PWAServiceWorkerView, RobotsTxtView
 from apps.core.views_addresses import address_search
+from apps.core.views_languages import untranslated_page
 from apps.members.login_views import (
     AdminLoginView,
     DjangoAdminLoginView,
@@ -107,6 +109,12 @@ _i18n_urls += [
         page_password,
     ),
 ]
+
+# A page that is not translated, with the menu in this language: /de/it/ride/
+_languages = "|".join(code for code, _name in settings.LANGUAGES)
+_i18n_urls.append(
+    re_path(rf"^({_languages})/((?:[\w\-]+/)*)$", untranslated_page, name=UNTRANSLATED)
+)
 
 # Wagtail pages (must be last — catch-all)
 _i18n_urls.append(path("", include(wagtail_urls)))

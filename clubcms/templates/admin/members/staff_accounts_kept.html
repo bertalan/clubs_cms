@@ -1,0 +1,4 @@
+{% load i18n %}
+{# In the pages for many accounts: the ones that stay as they are, and why. #}
+{% trans "These accounts can open the admin, so only an administrator can change them:" as no_access_msg %}
+{% include "wagtailusers/bulk_actions/list_items_with_no_access.html" with items=staff_accounts no_access_msg=no_access_msg %}

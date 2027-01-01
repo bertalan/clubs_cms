@@ -1,4 +1,4 @@
-{% load i18n wagtailcore_tags wagtailimages_tags %}
+{% load i18n wagtailcore_tags wagtailimages_tags language_tags %}
 
 <article class="place-card" role="listitem">
     <a href="{% pageurl place %}" class="place-card__link">
@@ -19,7 +19,7 @@
             {% if not place.cover_image %}
                 <span class="place-card__category">{{ place.get_place_type_display }}</span>
             {% endif %}
-            <h3 class="place-card__title">{{ place.title }}</h3>
+            <h3 class="place-card__title"{% text_lang place %}>{{ place.title }}</h3>
             {% if place.city %}
                 <p class="place-card__city">
                     <i class="fa-solid fa-location-dot" aria-hidden="true"></i>

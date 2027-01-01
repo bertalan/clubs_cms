@@ -207,7 +207,18 @@ def test_with_the_club_colours_everything_stays_readable(name):
         if token in values:
             ratio = lowest_contrast(values[token], [values[b] for b in backgrounds])
             assert ratio >= 4.5, token
-    assert lowest_contrast(values["focus"], [values["bg"], values["surface"]]) >= 3
+    for token in ("focus", "action-edge"):
+        assert lowest_contrast(values[token], [values["bg"], values["surface"]]) >= 3, token
+
+
+def test_the_edge_of_a_button_is_its_fill_where_that_is_easy_to_see():
+    roles = {"brand": "primary", "action": "primary"}
+    own = raw(**{"action_edge": "#C7800C"})
+
+    assert tokens.resolve(raw())[0]["action-edge"] == tokens.resolve(raw())[0]["action"]
+    # A club with its own colour for the buttons does not keep the edge of the theme.
+    assert tokens.with_scheme(own, roles, LIGHT)["action-edge"] == LIGHT["primary"]
+    assert tokens.with_scheme(own, {}, {"surface": "#FFFFFF"})["action-edge"] == "#C7800C"
 
 
 # -- CSS ------------------------------------------------------------------------

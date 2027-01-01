@@ -594,7 +594,7 @@ Each fixture contains:
 - 4 News categories, 5 Event categories, 3 Partner categories
 - 3 Membership products (Standard / Supporter / Premium)
 - 3 Testimonials, 4 FAQs, 6 Aid skills
-- Full page hierarchy: Home, About, Board, News (6 articles), Events (6), Gallery, Contact, Privacy, Transparency, Press, Membership Plans, Federation, Partners (3), **Places (5 + 1 Route)**
+- Full page hierarchy: Home, About, Board, News (6 articles), Events (6), Gallery, Contact, Privacy, Conditions of sale (an example text), Transparency, Press, Membership Plans, Federation, Partners (3), **Places (5 + 1 Route)**
 - Navbar and Footer with menu items and social links
 - Complete Site Settings with ColorScheme
 - 5 demo members with mutual-aid profiles

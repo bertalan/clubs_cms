@@ -108,6 +108,7 @@
    2. Default Color Variables
    -------------------------------------------------------------------------- */
 :root {
+  --hero-height: 75vh; /* as in theme.toml */
   --color-primary: #1E3A5F;
   --color-secondary: #D4AF37;
   --color-accent: #8B1538;
@@ -126,6 +127,10 @@
   --color-primary-ink: var(--club-primary-ink, #1E3A5F);
   --color-secondary-ink: var(--club-secondary-ink, #8B6F09);
   --color-accent-ink: var(--club-accent-ink, #8B1538);
+  /* The line around a full button, where the fill is hard to tell from a light page */
+  --color-button-edge: var(--club-secondary-edge, #AF8D0C);
+  --color-secondary-edge: var(--color-button-edge);
+  --color-button-edge-hover: var(--color-secondary-ink);
   --color-link: var(--color-accent-ink);
   --color-link-hover: var(--color-secondary-ink);
 
@@ -228,6 +233,23 @@ a:hover {
   background: var(--club-secondary, #E5C44A);
   border-color: var(--color-button-edge-hover, #E5C44A);
   color: var(--color-on-secondary);
+}
+
+/* The button of a plan has the accent colour */
+.pricing-card {
+  --color-button-edge: var(--club-accent-edge, var(--color-accent));
+  --color-button-edge-hover: var(--club-primary-ink, var(--color-primary));
+}
+
+/* Two more full buttons with the same line, in the space that they already have */
+html:not(.dark-mode) .site-nav .site-nav__cta {
+  padding: calc(0.5rem - 2px) calc(1.25rem - 2px);
+  border: 2px solid var(--club-secondary-on-primary, var(--color-button-edge));
+}
+
+.event-card__cta:not(.event-card__cta--secondary) {
+  padding: calc(0.5rem - 2px) calc(1.5rem - 2px);
+  border: 2px solid var(--color-button-edge);
 }
 
 .btn-secondary {
@@ -442,7 +464,6 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 70vh;
   overflow: hidden;
   color: #fff;
 }
@@ -2461,7 +2482,7 @@ a:hover {
 }
 .site-nav__lang-menu .site-nav__lang-link:hover,
 .site-nav__lang-menu .site-nav__lang-link:focus-visible {
-  background: rgba(200, 169, 110, 0.12);
+  background: rgba(200, 169, 110, 0.08);
   color: var(--color-on-primary);
 }
 .site-nav__lang-menu .site-nav__lang-link.active {
@@ -4114,6 +4135,7 @@ a:hover {
   font-weight: 700;
   font-size: 0.9375rem;
   background: var(--color-primary);
+  border-color: var(--club-primary-edge, transparent);
   color: var(--color-on-primary);
   border-radius: var(--heritage-radius);
   transition: background var(--heritage-transition), box-shadow var(--heritage-transition);
@@ -4121,6 +4143,7 @@ a:hover {
 
 .page-notification-prefs__submit:hover {
   background: var(--color-secondary);
+  border-color: var(--color-secondary-ink);
   box-shadow: var(--heritage-shadow-lg);
   color: var(--color-on-secondary);
 }

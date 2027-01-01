@@ -1,5 +1,5 @@
-{% extends "base.html" %}
-{% load demo_tags i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% extends "base_public.html" %}
+{% load demo_tags i18n rich_text_tags wagtailcore_tags wagtailroutablepage_tags %}
 
 {% block title %}{{ newsletter.subject|in_current_language }}{% endblock %}
 
@@ -21,7 +21,7 @@
         </header>
 
         <article class="newsletter-detail__body">
-            {{ body_html }}
+            {{ body_html|mark_links|safe }}
         </article>
 
         <div class="newsletter-detail__back">

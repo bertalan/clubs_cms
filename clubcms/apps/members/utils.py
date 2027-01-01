@@ -60,8 +60,10 @@ def generate_card_number(year=None):
     The row of the sequence stays locked while the number is chosen, so
     parallel requests get different numbers. A number is never given twice,
     even if the member who had it is deleted. Numbers written by hand or by
-    the old generators are counted too.
+    the old generators are counted too, and so are those in the book of the
+    money, where the accountant finds the member by the number.
     """
+    from apps.events.models import MoneyMovement
     from apps.members.models import CardNumberSequence, ClubUser
 
     prefix = card_number_prefix()
@@ -74,9 +76,13 @@ def generate_card_number(year=None):
             prefix=prefix, year=year
         )
         # Up to 9 digits: a longer number written by hand is not a sequence.
-        used = ClubUser.objects.filter(
-            card_number__regex=rf"^{re.escape(stem)}[0-9]{{1,9}}$"
-        ).values_list("card_number", flat=True)
+        ours = rf"^{re.escape(stem)}[0-9]{{1,9}}$"
+        used = [
+            *ClubUser.objects.filter(card_number__regex=ours).values_list("card_number", flat=True),
+            *MoneyMovement.objects.filter(member_number__regex=ours).values_list(
+                "member_number", flat=True
+            ),
+        ]
         highest = max((int(number.removeprefix(stem)) for number in used), default=0)
         sequence.last_number = max(sequence.last_number, highest) + 1
         sequence.save(update_fields=["last_number"])

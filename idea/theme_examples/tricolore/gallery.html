@@ -45,6 +45,11 @@
       transition: all 0.3s; text-transform: uppercase; letter-spacing: 0.03em;
     }
     .btn-join:hover { background: var(--rosso); color: white; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(206,43,55,0.3); }
+    @media (max-width: 760px) {
+      nav .container, nav ul { flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+      .nav-links { width: 100%; justify-content: space-between; gap: 1rem; }
+      nav li a { display: inline-block; padding: 0.15rem 0; }
+    }
 
     /* === HEADER === */
     .header {
@@ -124,6 +129,12 @@
       z-index: 10; border: 2px solid white;
     }
 
+    /* An item without a photo: its text is always in sight, and it does not open */
+    .g-plain { background: linear-gradient(135deg, #004a99, #0066cc); cursor: default; }
+    .g-plain .gallery-overlay { background: none; opacity: 1; }
+    .g-plain .gallery-icon { font-size: 3rem; line-height: 1.2; }
+    .g-plain .gallery-overlay p { opacity: 1; margin-bottom: 0; }
+
     /* === LIGHTBOX === */
     .lightbox {
       display: none; position: fixed; inset: 0; z-index: 1000;
@@ -194,6 +205,7 @@
     .footer-ribbon .rosso { background: var(--rosso); }
     .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 2rem; margin-bottom: 2rem; }
     @media (max-width: 768px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 480px) { .footer-grid { grid-template-columns: 1fr; } }
     footer h4 { font-weight: 700; margin-bottom: 1rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
     .footer-brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 900; font-size: 1.3rem; margin-bottom: 1rem; }
     footer p { color: rgba(255,255,255,0.7); font-size: 0.9rem; }
@@ -335,8 +347,8 @@
         </div>
 
         <div class="gallery-item"
-             style="background-image: url('https://images.unsplash.com/photo-1525160354320-d8e92641c563?w=600');"
-             data-full="https://images.unsplash.com/photo-1525160354320-d8e92641c563?w=1200"
+             style="background-image: url('https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=600');"
+             data-full="https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1200"
              data-title="Langhe Vineyards"
              data-desc="Piemonte -- Wine country rides">
           <div class="gallery-overlay">
@@ -347,8 +359,8 @@
         </div>
 
         <div class="gallery-item g-wide"
-             style="background-image: url('https://images.unsplash.com/photo-1558618047-f4b511aae2de?w=600');"
-             data-full="https://images.unsplash.com/photo-1558618047-f4b511aae2de?w=1200"
+             style="background-image: url('https://images.unsplash.com/photo-1591378603223-e15b45a81640?w=600');"
+             data-full="https://images.unsplash.com/photo-1591378603223-e15b45a81640?w=1200"
              data-title="National Rally 2025"
              data-desc="500+ riders together">
           <span class="gallery-cockade"></span>
@@ -368,6 +380,14 @@
             <h4>Cinque Terre Coast</h4>
             <p>Liguria -- Coastal jewels</p>
             <span class="view-btn">View</span>
+          </div>
+        </div>
+
+        <div class="gallery-item g-plain" lang="it">
+          <div class="gallery-overlay">
+            <span class="gallery-icon" aria-hidden="true">🌋</span>
+            <h4>Etna</h4>
+            <p>Sicilia • Vulcano attivo</p>
           </div>
         </div>
 
@@ -455,7 +475,7 @@
 
   <script>
     (function() {
-      var items = document.querySelectorAll('.gallery-item');
+      var items = document.querySelectorAll('.gallery-item[data-full]');
       var lightbox = document.getElementById('lightbox');
       var lbImg = document.getElementById('lightbox-img');
       var lbTitle = document.getElementById('lightbox-title');

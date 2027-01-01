@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags website_tags %}
+{% load i18n wagtailcore_tags wagtailroutablepage_tags website_tags language_tags %}
 
 {% block body_class %}page-registrations{% endblock %}
 
@@ -33,7 +33,7 @@
                         {% for reg in registrations %}{% with event=reg.event.localized %}
                         <tr class="page-registrations__row" role="row">
                             <td class="page-registrations__cell page-registrations__cell--event" role="cell" data-label="{% trans "Event" %}">
-                                <a href="{{ event.url }}" class="page-registrations__event-link">{{ event.title }}</a>
+                                <a href="{{ event.url }}" class="page-registrations__event-link"{% text_lang event %}>{{ event.title }}</a>
                             </td>
                             <td class="page-registrations__cell page-registrations__cell--date" role="cell" data-label="{% trans "Date" %}">
                                 <span>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</span>
@@ -62,8 +62,8 @@
                                 <time datetime="{{ reg.registered_at|date:'Y-m-d' }}">{{ reg.registered_at }}</time>
                             </td>
                             <td class="page-registrations__cell page-registrations__cell--actions" role="cell" data-label="{% trans "Actions" %}">
-                                {# While a payment is in doubt the page asks not to pay again. #}
-                                {% if reg.awaits_payment and reg.payment_question %}
+                                {# While a payment is in doubt the page asks not to pay again. After the deadline it says what happens now. #}
+                                {% if reg.is_too_late_to_pay or reg.awaits_payment and reg.payment_question %}
                                 <a href="{% routablepageurl page 'payment_choice' reg.pk %}" class="btn btn--secondary btn--sm">{% trans "View details" %}<span class="sr-only">: {{ event.title }}</span></a>
                                 {% elif reg.awaits_payment %}
                                 <a href="{% routablepageurl page 'payment_choice' reg.pk %}" class="btn btn--primary btn--sm">{% trans "Pay" %}<span class="sr-only">: {{ event.title }}</span></a>
@@ -72,7 +72,7 @@
                                 <a href="{% routablepageurl page 'payment_success' reg.pk %}" class="btn btn--secondary btn--sm">{% trans "See the payment" %}<span class="sr-only">: {{ event.title }}</span></a>
                                 {% endif %}
                                 {% if reg.status == "cancelled" %}
-                                <span class="page-registrations__cancelled">{% trans "Cancelled" %}</span>
+                                <span class="page-registrations__cancelled">{% if reg.closed_by_site_at %}{% trans "Cancelled: not paid in time" %}{% else %}{% trans "Cancelled" context "event registration" %}{% endif %}</span>
                                 {% elif event.original.start_date >= now %}
                                 <form method="post" action="{% routablepageurl page 'cancel' reg.pk %}" class="page-registrations__cancel-form">
                                     {% csrf_token %}

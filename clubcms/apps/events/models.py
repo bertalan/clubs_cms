@@ -13,14 +13,15 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Case, F, Q, Sum, When
+from django.db.models import Case, Exists, F, OuterRef, Q, Sum, When
 from django.db.models.functions import Greatest
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
 from wagtail.admin.panels import FieldPanel
-from wagtail.models import Page
+from wagtail.models import Page, Site
 
 
 # ---------------------------------------------------------------------------
@@ -28,9 +29,9 @@ from wagtail.models import Page
 # ---------------------------------------------------------------------------
 
 REGISTRATION_STATUS_CHOICES = [
-    ("registered", _("Registered")),
-    ("confirmed", _("Confirmed")),
-    ("cancelled", _("Cancelled")),
+    ("registered", pgettext_lazy("event registration", "Registered")),
+    ("confirmed", pgettext_lazy("event registration", "Confirmed")),
+    ("cancelled", pgettext_lazy("event registration", "Cancelled")),
     ("waitlist", _("Waitlist")),
 ]
 
@@ -39,6 +40,10 @@ SEAT_STATUSES = ("registered", "confirmed")
 
 # A weekend, for the events whose page has no end date.
 DAYS_WITHOUT_AN_END = timedelta(days=3)
+
+# Who opened the page of a provider before the deadline can finish there. The site waits twice
+# as long before it closes the registration, so a payment that has just begun does not meet it.
+TIME_TO_FINISH = timedelta(minutes=30)
 
 PAYMENT_STATUS_CHOICES = [
     ("pending", _("Pending")),
@@ -108,6 +113,33 @@ class EventRegistrationQuerySet(EventQuerySet):
         """The same as ``EventRegistration.is_overdue``."""
         return self.holding_seats().filter(payment_status="expired")
 
+    def after_the_deadline(self):
+        """Nobody has paid in time. Who chose a transfer can have nothing more to pay."""
+        return self.holding_seats().filter(
+            Q(payment_provider="bank_transfer") | Q(payment_amount__gt=0),
+            payment_status="pending",
+            payment_expires_at__lte=timezone.now(),
+        )
+
+    def closed_by_the_site(self):
+        """Nobody paid in time. Not any more if staff opened the registration again."""
+        return self.filter(status="cancelled", closed_by_site_at__isnull=False)
+
+    def paid_as_a_test(self):
+        """Those whose payment was made with the test keys. Also if it was given back."""
+        payment = MoneyMovement.objects.filter(
+            registration=OuterRef("pk"),
+            provider=OuterRef("payment_provider"),
+            session_id=OuterRef("payment_session_id"),
+            is_test=True,
+        )
+        return self.filter(Exists(payment), payment_status__in=("paid", "refunded"))
+
+    def with_test_mark(self):
+        """For the lists: ``was_a_test`` is the same as ``is_test_payment``."""
+        tests = EventRegistration.objects.paid_as_a_test()
+        return self.annotate(was_a_test=Exists(tests.filter(pk=OuterRef("pk"))))
+
     def with_stripe_page(self):
         """Those with a place and an ``EventRegistration.stripe_page``."""
         return (
@@ -118,6 +150,17 @@ class EventRegistrationQuerySet(EventQuerySet):
             )
             .exclude(payment_session_id="")
         )
+
+    def with_money_of_paypal(self):
+        """Those to pay whose order is in the book: staff took them back to pending."""
+        order = MoneyMovement.objects.filter(
+            registration=OuterRef("pk"),
+            provider="paypal",
+            session_id=OuterRef("payment_session_id"),
+        )
+        return self.holding_seats().filter(
+            Exists(order), payment_provider="paypal", payment_status__in=("pending", "expired")
+        ).exclude(payment_session_id="")
 
     def ending_since(self, moment):
         """
@@ -254,6 +297,30 @@ class EventRegistration(models.Model):
         blank=True,
         verbose_name=_("Payment expires at"),
     )
+    # The deadline that the last message to the person said, and that message if it went
+    # through the queue: it counts only if it has left. See apps/events/closing.py.
+    told_expires_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=_("Payment deadline that the person was told"),
+    )
+    told_with = models.ForeignKey(
+        "notifications.NotificationQueue",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="+",
+        verbose_name=_("Message with the payment deadline"),
+    )
+    # Nobody paid in time and the site closed it. Empty again if staff change the status.
+    closed_by_site_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=_("Cancelled by the site on"),
+    )
     # Empty for a payment from before the site wrote it down.
     paid_on = models.DateField(
         null=True,
@@ -293,6 +360,14 @@ class EventRegistration(models.Model):
     )
 
     # ---- Guest registration fields (when user is null) ----
+    language = models.CharField(
+        max_length=10,
+        blank=True,
+        default="",
+        db_default="",
+        editable=False,
+        verbose_name=_("Language of the emails"),
+    )
     email = models.CharField(
         max_length=254,
         blank=True,
@@ -389,6 +464,17 @@ class EventRegistration(models.Model):
         return self.status in SEAT_STATUSES
 
     @property
+    def guest_language(self):
+        """
+        The language of the emails to a guest: the one of the page of the form.
+
+        The registrations without it, older or made by staff, have the one of the event.
+        """
+        if self.language in dict(settings.LANGUAGES):
+            return self.language
+        return self.event.locale.language_code
+
+    @property
     def awaits_payment(self):
         """Who waits for a place, or has cancelled, has nothing to pay."""
         return (
@@ -410,11 +496,34 @@ class EventRegistration(models.Model):
         return ledger.held_for(self)
 
     @property
+    def real_amount(self):
+        """The same without the payments made with the test keys: there no money has moved."""
+        from apps.events import ledger
+
+        return ledger.real_money_of(self) if self.pk else 0
+
+    @property
+    def paid_before_note(self):
+        """
+        For who had paid and has to pay now, for example another price: the message says the same.
+        """
+        from apps.events.transfers import STILL_TO_PAY
+
+        if not (self.awaits_payment and self.movements.exists()):
+            return ""
+        return STILL_TO_PAY["changed"].format(event=self.event.localized.title)
+
+    @property
     def own_amount(self):
         """Without the payments that staff already have to decide about."""
         from apps.events import ledger
 
         return ledger.own_money_of(self)
+
+    @property
+    def is_test_payment(self):
+        """It was paid with the test keys of the provider, so no money has moved."""
+        return EventRegistration.objects.paid_as_a_test().filter(pk=self.pk).exists()
 
     @property
     def payment_question(self):
@@ -463,6 +572,40 @@ class EventRegistration(models.Model):
         """
         return self.holds_seats and self.payment_status == "expired"
 
+    @property
+    def closes_by_itself(self):
+        """
+        Whether the site closes it if nobody pays in time: see apps/events/closing.py.
+
+        What is already "expired" waits for the staff.
+        """
+        from apps.events.closing import why_staff_decide
+
+        return (
+            self.awaits_payment
+            and self.payment_status == "pending"
+            and not why_staff_decide(self)
+        )
+
+    def _is_late(self, more_time=timedelta(0)):
+        deadline = self.payment_expires_at
+        return deadline is not None and deadline + more_time <= timezone.now()
+
+    @property
+    def is_too_late_to_pay(self):
+        """The site takes no payment any more. A bank transfer can still be on its way."""
+        return self.awaits_payment and (self.is_overdue or self._is_late())
+
+    @property
+    def is_too_late_to_finish(self):
+        """The same for a payment that the person had opened before the deadline."""
+        return self.awaits_payment and self._is_late(TIME_TO_FINISH)
+
+    @property
+    def is_time_over(self):
+        """Who had opened a payment has had the time to finish, and the site to write it down."""
+        return self._is_late(2 * TIME_TO_FINISH if self.payment_session_id else timedelta(0))
+
 
 class AcceptedConditions(models.Model):
     """
@@ -484,6 +627,41 @@ class AcceptedConditions(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.language}, {timezone.localdate(self.published_at)})"
+
+
+class CheckoutFailure(models.Model):
+    """
+    Somebody wanted to pay, and the page of the provider did not open or does not exist any more.
+
+    Perhaps nobody can pay, for example because of a wrong key. Then the site closes nothing: see
+    apps/events/closing.py.
+    """
+
+    # Empty if the person has then paid, or tried to, in another way.
+    registration = models.ForeignKey(
+        EventRegistration,
+        on_delete=models.CASCADE,
+        null=True,
+        related_name="checkout_failures",
+        verbose_name=_("Registration"),
+    )
+    site = models.ForeignKey(
+        "wagtailcore.Site", on_delete=models.CASCADE, related_name="+", verbose_name=_("Site")
+    )
+    provider = models.CharField(
+        max_length=20, choices=PAYMENT_PROVIDER_CHOICES, verbose_name=_("Payment provider")
+    )
+    failed_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Failed on"))
+    # Since then somebody has opened a payment there: it was only this person who could not.
+    is_solved = models.BooleanField(default=False, verbose_name=_("It works again"))
+
+    class Meta:
+        verbose_name = _("Payment that did not open")
+        verbose_name_plural = _("Payments that did not open")
+        ordering = ["failed_at", "pk"]
+
+    def __str__(self):
+        return f"{self.get_provider_display()} ({timezone.localdate(self.failed_at)})"
 
 
 class LatePaymentQuerySet(models.QuerySet):
@@ -568,6 +746,7 @@ class LatePayment(models.Model):
         verbose_name=_("Decision"),
     )
     decided_at = models.DateTimeField(null=True, verbose_name=_("Decided at"))
+    is_test = models.BooleanField(default=False, verbose_name=_("Made with the test keys"))
     # Whose account has the money. Empty for the payments from before this was written down.
     site = models.ForeignKey(
         "wagtailcore.Site",
@@ -648,10 +827,16 @@ class MoneyMovement(models.Model):
     transfer_reference = models.CharField(
         max_length=255, blank=True, verbose_name=_("Payment reference")
     )
+    # As the provider said, or the keys that asked it. Never the settings of a later day.
+    is_test = models.BooleanField(default=False, verbose_name=_("Made with the test keys"))
     event_title = models.CharField(max_length=255, blank=True, verbose_name=_("Event"))
     event_day = models.DateField(null=True, verbose_name=_("Day of the event"))
     # As staff read it in the list. Empty when nobody could find it any more by the person.
     person = models.CharField(max_length=255, blank=True, verbose_name=_("Name"))
+    # It stays when the name goes: the accountant finds the member in the register of the club.
+    member_number = models.CharField(
+        max_length=50, blank=True, verbose_name=_("Membership card number")
+    )
     registration = models.ForeignKey(
         EventRegistration,
         on_delete=models.SET_NULL,

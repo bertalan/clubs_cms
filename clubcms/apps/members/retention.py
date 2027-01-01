@@ -176,11 +176,16 @@ def _plans_url(member):
 
 def _data_url(member):
     """Where a person downloads their data, in the active language. Empty for who cannot log in."""
+    return area_url("my_data") if member.is_active else ""
+
+
+def area_url(route):
+    """A page of the members area in the active language. Empty without a members area."""
     area = MembersAreaPage.objects.live().first()
-    if not area or not member.is_active:
+    if not area:
         return ""
     area = area.localized
-    return area.full_url + area.reverse_subpage("my_data")
+    return area.full_url + area.reverse_subpage(route)
 
 
 def _give_back_the_days_off(limit):

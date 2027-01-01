@@ -124,11 +124,12 @@ def test_the_events_and_the_photos_are_there_with_their_page(entries):
     assert not {"Events", "Photos, articles and comments"} & set(entries())
 
 
-def test_the_contact_form_needs_its_page_and_the_address_of_the_club(entries, club):
+@pytest.mark.parametrize("address", ["email", "messages_email"])
+def test_the_contact_form_needs_its_page_and_an_address_of_the_club(entries, club, address):
     ContactPageFactory()
     assert "Contact form" not in entries()
 
-    change(club, email="club@example.org")
+    change(club, **{address: "club@example.org"})
 
     assert "Contact form" in entries()
 
@@ -162,6 +163,15 @@ def test_the_payments_name_the_services_that_are_on(entries, switched_on, words)
 
     what = entries()["Payments"].what
     assert words in what if words else "You pay on the page" not in what
+
+
+def test_the_payments_say_what_stays_of_a_member(entries, club):
+    change(payment_settings(), bank_transfer_enabled=True)
+
+    kept = entries()["Payments"].kept
+
+    assert "Your name goes when the account is deleted" in kept
+    assert "The number of your membership card stays with each payment." in kept
 
 
 def test_the_external_check_against_unwanted_messages_is_named(entries, club):
@@ -267,6 +277,7 @@ def test_the_page_says_that_the_function_is_off(client, club, page):
         ("Contact form", "MESSAGE_DAYS"),
         ("Checks of the card", "CHECK_DAYS"),
         ("Newsletter", "UNCONFIRMED_DAYS"),
+        ("Newsletter", "LEFT_MONTHS"),
         ("Notifications", "NOTIFICATION_DAYS"),
     ],
 )
@@ -344,7 +355,7 @@ def test_the_page_has_the_text_the_contact_and_the_list(client, club, page):
     for text in (
         "We organise rides.",
         "write to Moto Club Aquile:",
-        'href="mailto:club@example.org"',
+        'data-email="Y2x1YkBleGFtcGxlLm9yZw=="',  # club@example.org
         "Via Roma 1<br>Bologna",
         '<h2 id="privacy-collected">Which data this site collects</h2>',
         "<h3>Your account</h3>",

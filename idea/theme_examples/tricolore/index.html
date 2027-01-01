@@ -45,6 +45,11 @@
       transition: all 0.3s; text-transform: uppercase; letter-spacing: 0.03em;
     }
     .btn-join:hover { background: var(--rosso); color: white; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(206,43,55,0.3); }
+    @media (max-width: 760px) {
+      nav .container, nav ul { flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+      .nav-links { width: 100%; justify-content: space-between; gap: 1rem; }
+      nav li a { display: inline-block; padding: 0.15rem 0; }
+    }
 
     /* === HERO === */
     .hero {
@@ -130,6 +135,20 @@
     .event-meta { display: flex; gap: 1rem; font-size: 0.8rem; color: var(--gray); flex-wrap: wrap; }
     .event-meta span { display: flex; align-items: center; gap: 0.3rem; }
     .event-price { font-weight: 700; color: var(--verde); }
+
+    /* === ROUTES === */
+    .routes-grid {
+      --verde-testo: #007a3a; --oro-testo: #7d6212;
+    }
+    .routes-grid .event-image { display: flex; align-items: center; justify-content: center; font-size: 4rem; }
+    .routes-grid .event-card:nth-child(1) .event-image { background: linear-gradient(135deg, var(--verde), #00a650); }
+    .routes-grid .event-card:nth-child(2) .event-image { background: linear-gradient(135deg, var(--rosso), #e03040); }
+    .routes-grid .event-card:nth-child(3) .event-image { background: linear-gradient(135deg, var(--oro), #d4a82a); }
+    .routes-grid .event-card .event-tag { color: var(--verde-testo); }
+    .routes-grid .event-card:nth-child(2) .event-tag { color: var(--rosso); }
+    .routes-grid .event-card:nth-child(3) .event-tag { color: var(--oro-testo); }
+    .routes .btn-verde { background: #007a3a; }
+    .routes .btn-verde:hover { background: var(--rosso); }
 
     /* === GALLERY PREVIEW === */
     .gallery-preview { padding: 5rem 0; background: white; }
@@ -230,6 +249,7 @@
     .footer-ribbon .rosso { background: var(--rosso); }
     .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 2rem; margin-bottom: 2rem; }
     @media (max-width: 768px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 480px) { .footer-grid { grid-template-columns: 1fr; } }
     footer h4 { font-weight: 700; margin-bottom: 1rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
     .footer-brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 900; font-size: 1.3rem; margin-bottom: 1rem; }
     footer p { color: rgba(255,255,255,0.7); font-size: 0.9rem; }
@@ -376,6 +396,56 @@
     </div>
   </section>
 
+  <section class="events routes" style="padding-top: 0;">
+    <div class="container">
+      <div class="section-header">
+        <h2>Featured Routes</h2>
+        <p>The roads most loved by our members</p>
+      </div>
+      <div class="events-grid routes-grid">
+        <article class="event-card">
+          <div class="event-image"><span aria-hidden="true">🏔️</span></div>
+          <div class="event-content">
+            <span class="event-tag">Alps</span>
+            <h3>Stelvio Pass</h3>
+            <p>48 breathtaking hairpin turns through the Alps, an unforgettable experience.</p>
+            <div class="event-meta">
+              <span>South Tyrol</span>
+              <span>180 km</span>
+            </div>
+          </div>
+        </article>
+        <article class="event-card">
+          <div class="event-image"><span aria-hidden="true">🌊</span></div>
+          <div class="event-content">
+            <span class="event-tag">Coastal</span>
+            <h3>Amalfi Coast Road</h3>
+            <p>The most famous coastal road in the world, among lemon trees and sea views.</p>
+            <div class="event-meta">
+              <span>Campania</span>
+              <span>50 km</span>
+            </div>
+          </div>
+        </article>
+        <article class="event-card">
+          <div class="event-image"><span aria-hidden="true">🏛️</span></div>
+          <div class="event-content">
+            <span class="event-tag">Classic</span>
+            <h3>Via Francigena</h3>
+            <p>In the footsteps of pilgrims, through Tuscan hills and medieval villages.</p>
+            <div class="event-meta">
+              <span>Tuscany</span>
+              <span>320 km</span>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="section-cta">
+        <a href="events.html#routes" class="btn-verde">Explore Routes</a>
+      </div>
+    </div>
+  </section>
+
   <section class="gallery-preview">
     <div class="container">
       <div class="section-header">
@@ -392,7 +462,7 @@
         <div class="gallery-preview-item" style="background-image: url('https://images.unsplash.com/photo-1609630875171-b1321377ee65?w=600');">
           <div class="overlay">View Gallery</div>
         </div>
-        <div class="gallery-preview-item" style="background-image: url('https://images.unsplash.com/photo-1525160354320-d8e92641c563?w=600');">
+        <div class="gallery-preview-item" style="background-image: url('https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=600');">
           <div class="overlay">View Gallery</div>
         </div>
       </div>

@@ -33,6 +33,11 @@
       border: 2px solid var(--pop); transition: all 0.2s; margin-left: 1rem;
     }
     .btn-nav-cta:hover { background: var(--paper); color: var(--pop); }
+    @media (max-width: 760px) {
+      nav .container, nav .nav-links { flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+      nav li a { display: inline-block; padding: 0.25rem 0; }
+      .btn-nav-cta { padding: 0.25rem 1.2rem; margin-left: 0; }
+    }
 
     /* === HEADER === */
     .header { padding: 3rem 0; }
@@ -237,7 +242,7 @@
       <div class="contact-grid">
         <div class="form-panel">
           <h2>Send a Message</h2>
-          <form>
+          <form onsubmit="event.preventDefault();">
             <div class="form-row">
               <div class="form-group">
                 <label for="contact-firstname">First Name <span class="required">*</span></label>

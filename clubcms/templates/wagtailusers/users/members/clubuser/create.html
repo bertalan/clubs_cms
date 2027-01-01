@@ -1,0 +1,6 @@
+{% extends "wagtailusers/users/create.html" %}
+{# Settings, Users finds it by its name. #}
+
+{% block form_content %}
+{% if form.groups %}{{ block.super }}{% else %}{% include "admin/members/account_without_roles.html" %}{% endif %}
+{% endblock %}

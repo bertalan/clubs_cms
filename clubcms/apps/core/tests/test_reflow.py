@@ -12,7 +12,7 @@ import pytest
 from django.conf import settings
 
 from .css_page import CSS, PIECE, Page, _blocks, _read
-from .test_theme_contrast import every_theme
+from .test_theme_contrast import MENU_SAMPLE, every_theme
 
 PHONE = 320
 # The container of a page leaves 24 px on each side.
@@ -159,6 +159,88 @@ def test_the_open_menu_moves_inside_the_screen(slug):
     assert page.property(menu.a, "scroll-margin-top") == "calc(-1 * 0px)"
 
 
+@every_theme
+def test_every_row_of_the_open_menu_is_as_wide_as_the_others(slug):
+    page = Page(slug, "light", MENU_SAMPLE, width=PHONE)
+    one = page.soup.select_one
+
+    for name in (".site-nav__dropdown-toggle", ".site-nav__search-toggle", ".site-nav__lang-toggle",
+                 ".site-nav__user .site-nav__cta", ".site-nav__search-form"):
+        assert page.property(one(name), "width") == "100%", name
+    # Here the button is in a box, and not beside it.
+    assert page.property(one(".site-nav__user"), "display") == "block"
+    for menu in page.soup.select(".site-nav ul"):
+        assert page.property(menu, "position") == "static"
+        assert page.property(menu, "background") == "transparent"
+        for entry in menu.select("a"):
+            assert page.property(entry, "padding") == "0.6rem 1rem"
+            assert page.property(entry, "overflow-wrap") == "anywhere"
+    # The name is beside its picture, and the arrow at the end of the row.
+    for button in page.soup.select("[aria-expanded]"):
+        assert page.property(button, "justify-content") is None
+        assert page.property(one(".site-nav__dropdown-arrow"), "margin-inline-start") == "auto"
+
+
+@every_theme
+@pytest.mark.parametrize("width", (PHONE, 1280))
+def test_the_arrow_of_a_submenu_is_big_enough_to_see(slug, width):
+    """It was a sign of the font, about 3 px wide."""
+    page = Page(slug, "light", MENU_SAMPLE, width=width)
+
+    for arrow in page.soup.select(".site-nav__dropdown-arrow"):
+        assert page.property(arrow, "width") == page.property(arrow, "height") == "0.55em"
+        assert page.property(arrow, "border").startswith("solid")
+        assert page.property(arrow, "border-width") == "0 2px 2px 0"
+
+
+@every_theme
+def test_the_wide_menu_stays_on_its_line(slug):
+    """The name of a club gives room first, and the search opens below its button."""
+    page = Page(slug, "light", MENU_SAMPLE, width=1024)
+    one = page.soup.select_one
+
+    name = one(".site-nav__logo")
+    assert [page.property(name, key) for key in ("flex", "min-width", "max-width")] == [
+        "1 1 0", "12.5rem", "max-content",
+    ]
+    assert page.property(one(".site-nav__user-name"), "text-overflow") == "ellipsis"
+    assert page.property(one(".site-nav__search-form"), "position") == "absolute"
+    for menu in page.soup.select(".site-nav__dropdown-menu"):
+        assert page.property(menu, "position") == "absolute"
+        assert "var(--header-height" in page.style(menu)["max-height"]
+        assert page.property(menu, "overflow-y") == "auto"
+
+
+def test_a_menu_near_the_edge_opens_towards_the_other_side():
+    html = MENU_SAMPLE.replace("site-nav__dropdown open", "site-nav__dropdown open site-nav__dropdown--end", 1)
+    page = Page("zen", "light", html, width=1024)
+    menu = page.soup.select_one(".site-nav__dropdown-menu")
+
+    assert (page.property(menu, "left"), page.property(menu, "right")) == ("auto", "0")
+    assert "'site-nav__dropdown--end'" in NAVBAR.read_text()
+
+
+def test_the_menu_is_a_list_of_links_behind_buttons():
+    """Read in the source: the roles of a menu promise the arrow keys, and here Tab goes on."""
+    source = NAVBAR.read_text()
+
+    assert not re.search(r'role="(menu|menuitem|none)"|aria-haspopup', source)
+    template = source.partition("<script>")[0]
+    buttons = re.findall(r"<button[^>]*__(?:toggle|dropdown-toggle|lang-toggle|search-toggle)\b[^>]*>", template)
+    assert len(buttons) == 5
+    assert all('aria-expanded="false"' in button for button in buttons)
+
+
+def test_escape_closes_one_thing_at_a_time():
+    """Read in the source of the script: the test image has no JavaScript runtime."""
+    script = NAVBAR.read_text()
+
+    assert script.count("e.key !== 'Escape'") == script.count("'Escape'") == 1
+    handler = script.partition("e.key !== 'Escape'")[2].partition("});")[0]
+    assert "} else if (isOpen(navToggle)) {" in handler
+    assert handler.rstrip().endswith("if (button) button.focus();")
+
+
 def test_tab_goes_round_in_the_open_menu():
     """Read in the source of the script: the test image has no JavaScript runtime."""
     script = NAVBAR.read_text()
@@ -166,7 +248,7 @@ def test_tab_goes_round_in_the_open_menu():
 
     # From the button of the menu too, that is outside the menu.
     assert trap[0].rstrip().endswith(
-        "navToggle.parentElement.addEventListener('keydown', function(e) {\n            if ("
+        "navToggle.parentElement.addEventListener('keydown', function(e) {\n        if ("
     )
     # The links of a closed submenu cannot have the focus: the last one is not there.
     assert "getClientRects().length" in trap[2].partition("var first")[0]
@@ -180,8 +262,9 @@ def test_a_hero_has_the_height_that_was_chosen(slug, name, width):
         page = Page(slug, "light", HERO.format(name=name, height=chosen), width=width)
         return page.property(page.soup.section, "min-height")
 
-    for chosen in ("50vh", "75vh", "100vh"):
-        assert height(chosen) == chosen
+    # A full screen is the part that the bars of the browser do not cover.
+    for chosen, wanted in (("50vh", "50vh"), ("75vh", "75vh"), ("100vh", "100svh")):
+        assert height(chosen) == wanted
     # "Auto" is the height of the theme.
     of_the_theme = Page(slug, "light", f'<html><body><section class="block-hero-{name}">', width=width)
     assert height("auto") == of_the_theme.property(of_the_theme.soup.section, "min-height")

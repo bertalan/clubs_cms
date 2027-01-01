@@ -1,6 +1,6 @@
 <figure class="block-video-embed">
     <div class="block-video-embed__wrapper">
-        {{ self.video }}
+        {% if self.video %}{{ self.video }}{% endif %}
     </div>
     {% if self.caption %}
     <figcaption class="block-video-embed__caption">{{ self.caption }}</figcaption>

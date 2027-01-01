@@ -11,6 +11,7 @@ from html import unescape
 
 from django.utils.html import format_html, strip_tags
 from django.utils.safestring import mark_safe
+from wagtail.rich_text import expand_db_html
 
 from apps.core.email_links import complete_address, complete_links
 from apps.core.theming.email import ON_THE_SITE
@@ -77,9 +78,10 @@ def _render_heading(value, look):
 
 
 def _render_text(value, look):
-    # RichTextBlock value is already safe HTML from Wagtail, without styles of its own.
+    # The HTML of Wagtail is safe and has no styles. An email has no stylesheet either, so its
+    # links do not get the class that the template of the site gives them.
     # Without a colour here an email program paints the links in its blue.
-    html = re.sub(r"<a\b", f'<a style="color: {look.link};"', str(value))
+    html = re.sub(r"<a\b", f'<a style="color: {look.link};"', expand_db_html(value.source))
     return (
         f'<div style="font-family: {look.font}; font-size: 16px; line-height: 1.6; '
         f'color: {look.text}; margin: 0 0 16px 0;">{html}</div>'

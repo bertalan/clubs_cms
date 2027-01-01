@@ -1,5 +1,5 @@
-{% extends "base.html" %}
-{% load demo_tags wagtailcore_tags wagtailimages_tags i18n website_tags %}
+{% extends "base_public.html" %}
+{% load wagtailcore_tags wagtailimages_tags i18n website_tags language_tags %}
 
 {% block body_class %}page-partners{% endblock %}
 
@@ -10,9 +10,9 @@
     <div class="container">
         {# Header #}
         <header class="page-partners__header">
-            <h1 class="page-partners__title">{{ page.title }}</h1>
+            <h1 class="page-partners__title"{% text_lang page %}>{{ page.title }}</h1>
             {% if page.intro %}
-            <div class="page-partners__intro">
+            <div class="page-partners__intro"{% text_lang page %}>
                 {{ page.intro|richtext }}
             </div>
             {% endif %}
@@ -32,7 +32,7 @@
                 <li class="page-partners__filter-item">
                     <a href="{% pageurl page %}?category={{ cat.slug }}"
                        class="page-partners__filter-link" {% if current_category == cat.slug %}data-active aria-current="page"{% endif %}>
-                        {{ cat.name|in_current_language }}
+                        {{ cat.name }}
                     </a>
                 </li>
                 {% endfor %}
@@ -74,11 +74,11 @@
                 </div>
                 <div class="partner-card__content">
                     <h2 class="partner-card__title">
-                        <a href="{% pageurl partner %}">{{ partner.title }}</a>
+                        <a href="{% pageurl partner %}"{% text_lang partner %}>{{ partner.title }}</a>
                     </h2>
 
                     {% if partner.intro %}
-                    <p class="partner-card__excerpt">{{ partner.intro|truncatewords:20 }}</p>
+                    <p class="partner-card__excerpt"{% text_lang partner %}>{{ partner.intro|truncatewords:20 }}</p>
                     {% endif %}
 
                     {% if partner.contact_city %}
@@ -100,7 +100,7 @@
 
         {# Body StreamField #}
         {% if page.body %}
-        <div class="page-partners__body">
+        <div class="page-partners__body"{% text_lang page %}>
             {% for block in page.body %}
                 {% include_block block %}
             {% endfor %}

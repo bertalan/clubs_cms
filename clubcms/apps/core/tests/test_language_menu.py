@@ -1,4 +1,4 @@
-"""The language menu opens the same place in the other language, or the nearest parent."""
+"""The language menu opens the same place in the other language."""
 
 import pytest
 from bs4 import BeautifulSoup
@@ -178,26 +178,21 @@ def test_the_links_of_the_newsletter_emails_stay_out_of_the_head(client, switch,
     assert "personal-token" in menu(soup)["it"]
 
 
-def test_without_a_translation_it_opens_the_nearest_parent(client):
-    events = EventsPageFactory()
-    italian = translate(events, "it")
-    page = EventPageFactory(parent=events)
+def test_without_a_translation_it_opens_the_same_place_in_its_own_language(client):
+    """With the menu in Italian: see test_untranslated_pages.py."""
+    page = EventPageFactory()
 
     soup = soup_of(client, f"{page.url}register/?from=home")
 
-    assert menu(soup)["it"] == italian.url
-    link = soup.select_one("a[data-lang=it]")
-    assert not link.has_attr("aria-disabled")
+    assert menu(soup)["it"] == f"/it{page.url}register/?from=home"
     assert "it" not in head_links(soup)
 
 
 def test_a_draft_is_not_a_translation(client):
-    events = EventsPageFactory()
-    italian = translate(events, "it")
-    page = EventPageFactory(parent=events)
+    page = EventPageFactory()
     translate(page, "it").unpublish()
 
-    assert menu(soup_of(client, page.url))["it"] == italian.url
+    assert menu(soup_of(client, page.url))["it"] == f"/it{page.url}"
 
 
 def test_a_page_that_is_not_in_wagtail(client):

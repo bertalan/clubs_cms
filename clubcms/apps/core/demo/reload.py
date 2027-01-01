@@ -116,7 +116,8 @@ def _note(run, state, user=None, **data):
 
 
 def _last_note():
-    return ModelLogEntry.objects.filter(action=ACTION).order_by("-timestamp", "-pk").first()
+    """By number: the clock of a server can go back."""
+    return ModelLogEntry.objects.filter(action=ACTION).order_by("-pk").first()
 
 
 def _status(note, **data):
@@ -135,7 +136,7 @@ def _is_alive(note):
 
 def _last_done():
     notes = ModelLogEntry.objects.filter(action=ACTION, data__state=State.DONE.value)
-    return notes.order_by("-timestamp").first()
+    return notes.order_by("-pk").first()
 
 
 def last_complete():
@@ -336,7 +337,7 @@ def _delete_files(wiped_at):
 def _files_left_before(run_id):
     """Whether the previous reload has already told about its files."""
     notes = ModelLogEntry.objects.filter(action=ACTION, data__state=State.DONE.value)
-    last = notes.exclude(uuid=run_id).order_by("-timestamp", "-pk").first()
+    last = notes.exclude(uuid=run_id).order_by("-pk").first()
     return bool(last and last.data.get("files_left"))
 
 

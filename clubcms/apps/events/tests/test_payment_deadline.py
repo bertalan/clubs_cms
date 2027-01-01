@@ -14,8 +14,14 @@ from django.utils.formats import date_format
 
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.tasks import expire_pending_bank_transfers
+from apps.events.tests.test_unpaid_registrations_close import has_heard
 from apps.events.utils import announce_promotion, events_area_url, promote_from_waitlist
-from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
+from apps.factories import (
+    ClubUserFactory,
+    EventPageFactory,
+    EventRegistrationFactory,
+    accepted_conditions,
+)
 from apps.notifications.models import NotificationQueue
 
 pytestmark = pytest.mark.django_db
@@ -45,7 +51,7 @@ def event():
 def sign_up(client, event, **data):
     member = ClubUserFactory()
     client.force_login(member)
-    client.post(event.url + "register/", {"accept_terms": "on", "guests": 0, **data})
+    client.post(event.url + "register/", {**accepted_conditions(), "guests": 0, **data})
     return EventRegistration.objects.get(user=member)
 
 
@@ -118,10 +124,12 @@ def test_who_leaves_the_waiting_list_gets_one(event):
 @pytest.mark.parametrize("payment_status", ["pending", "expired"])
 def test_who_gets_a_place_again_has_new_days(event, treasurer, payment_status):
     """Staff moved the registration back to the waiting list after the first deadline."""
-    registration = unpaid(event, payment_status="pending")
+    registration = unpaid(event, payment_provider="bank_transfer")
     expire_pending_bank_transfers()
     NotificationQueue.objects.update(status="sent")
-    EventRegistration.objects.update(status="waitlist", payment_status=payment_status)
+    EventRegistration.objects.update(
+        status="waitlist", payment_status=payment_status, payment_provider=""
+    )
 
     promote_from_waitlist(event)
 
@@ -132,7 +140,9 @@ def test_who_gets_a_place_again_has_new_days(event, treasurer, payment_status):
     assert "You can now choose how to pay. Pay by " in notice.body
 
     # If nobody pays this time either, staff hear it again.
-    EventRegistration.objects.update(payment_expires_at=timezone.now())
+    EventRegistration.objects.update(
+        payment_expires_at=timezone.now(), payment_provider="bank_transfer"
+    )
     expire_pending_bank_transfers()
     expire_pending_bank_transfers()
     assert NotificationQueue.objects.filter(recipient=treasurer).count() == 2
@@ -158,7 +168,7 @@ def test_a_payment_that_arrives_together_with_the_place_stays(event):
     assert state(registration) == ("registered", "paid")
 
 
-def test_who_registers_on_the_last_day_and_does_not_pay(client, treasurer):
+def test_who_registers_on_the_last_day_and_does_not_pay(client, treasurer, hourly_job):
     """The deadline is the start of the event: until then nobody is late."""
     event = EventPageFactory(base_fee=50, start_date=timezone.now() + DAY / 2)
     registration = sign_up(client, event)
@@ -167,8 +177,8 @@ def test_who_registers_on_the_last_day_and_does_not_pay(client, treasurer):
     event.save()
     EventRegistration.objects.update(payment_expires_at=event.start_date)
 
-    expire_pending_bank_transfers()
-    expire_pending_bank_transfers()
+    hourly_job()
+    hourly_job()
 
     assert state(registration) == ("registered", "expired")
     notice = NotificationQueue.objects.get()
@@ -208,11 +218,13 @@ def test_choosing_the_transfer_again_gives_no_more_days(client, event):
     assert registration.payment_expires_at == soon
 
 
-def test_a_transfer_chosen_after_the_deadline_does_not_move_it(client, event):
-    registration = unpaid(event, payment_status="expired")
+def test_who_goes_back_to_a_late_transfer_has_no_new_days(client, event):
+    registration = unpaid(
+        event, payment_status="expired", payment_provider="stripe", payment_reference="EVT-1"
+    )
     client.force_login(registration.user)
 
-    response = client.post(
+    page = client.post(
         events_area_url("payment_choice", args=[registration.pk]), {"provider": "bank_transfer"}
     )
 
@@ -220,7 +232,7 @@ def test_a_transfer_chosen_after_the_deadline_does_not_move_it(client, event):
     registration.refresh_from_db()
     assert registration.payment_expires_at == before
     assert registration.is_overdue
-    assert registration.payment_reference in client.get(response.url).text
+    assert "If your bank transfer has already left, you have nothing to do" in page.text
 
 
 # ---------------------------------------------------------------------------
@@ -228,11 +240,11 @@ def test_a_transfer_chosen_after_the_deadline_does_not_move_it(client, event):
 # ---------------------------------------------------------------------------
 
 
-def test_older_registrations_get_a_deadline_from_now(event, shop):
+def test_older_registrations_get_a_deadline_from_now(event, shop, hourly_job):
     registration = unpaid(event, payment_expires_at=None)
     EventRegistration.objects.update(registered_at=timezone.now() - 90 * DAY)
 
-    assert expire_pending_bank_transfers() == 0
+    assert hourly_job() == 0
 
     registration.refresh_from_db()
     assert registration.payment_status == "pending"
@@ -249,42 +261,49 @@ def test_older_registrations_get_a_deadline_from_now(event, shop):
     ],
     ids=["waiting", "cancelled", "paid", "free"],
 )
-def test_who_has_nothing_to_pay_gets_no_deadline_later(event, fields):
+def test_who_has_nothing_to_pay_gets_no_deadline_later(event, hourly_job, fields):
+    if fields == {"status": "waitlist"}:  # Or the job would give the free place.
+        event.max_attendees = 0
+        event.save()
     registration = unpaid(event, payment_expires_at=None, **fields)
 
-    expire_pending_bank_transfers()
+    hourly_job()
 
     registration.refresh_from_db()
     assert registration.payment_expires_at is None
 
 
-def test_the_job_gives_no_deadline_if_people_pay_in_person(event, shop):
+def test_the_job_gives_no_deadline_if_people_pay_in_person(event, shop, hourly_job):
     shop.stripe_test_enabled = shop.paypal_test_enabled = shop.bank_transfer_enabled = False
     shop.save()
     registration = unpaid(event, payment_expires_at=None)
 
-    expire_pending_bank_transfers()
+    hourly_job()
 
     registration.refresh_from_db()
     assert registration.payment_expires_at is None
 
 
-def test_the_job_leaves_events_that_are_over_alone():
+def test_the_job_leaves_events_that_are_over_alone(hourly_job):
     event = EventPageFactory(start_date=timezone.now() - DAY, base_fee=50)
     registration = unpaid(event, payment_expires_at=None)
 
-    expire_pending_bank_transfers()
+    hourly_job()
 
     registration.refresh_from_db()
     assert registration.payment_expires_at is None
 
 
 @pytest.mark.parametrize("provider", ["", "stripe", "paypal"])
-def test_staff_hear_about_who_never_paid(event, treasurer, provider):
+def test_staff_hear_about_who_never_paid(treasurer, hourly_job, provider):
+    """The site was off at the deadline, and the event has started in the meantime."""
+    event = EventPageFactory(
+        title="Winter ride", base_fee=50, start_date=timezone.now() - DAY / 24
+    )
     registration = unpaid(event, payment_provider=provider)
 
-    assert expire_pending_bank_transfers() == 1
-    assert expire_pending_bank_transfers() == 0
+    hourly_job()
+    hourly_job()
 
     assert state(registration) == ("registered", "expired")
     notice = NotificationQueue.objects.get()
@@ -314,12 +333,13 @@ def test_a_payment_in_doubt_is_not_overdue(event, treasurer):
 
 def test_staff_find_it_and_mark_it_as_paid(client, event, treasurer):
     registration = unpaid(event, payment_status="expired", payment_provider="stripe")
+    has_heard(registration, registration.payment_expires_at)
     client.force_login(treasurer)
     url = reverse("events_transfer_decision", args=[registration.pk])
 
     assert url in client.get(reverse("eventregistrations:index"), {"overdue": "true"}).text
     page = client.get(url).text
-    assert "Nobody has paid for this registration" in page
+    assert "The person has paid nothing on the site." in page
     assert "Payment received" in page
     assert "transfer" not in page.split("help-info")[1].split("</form>")[0].lower()
     client.post(url, {"decision": "received"})

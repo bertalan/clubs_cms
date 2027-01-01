@@ -62,11 +62,15 @@ there.
 
 ### The language of a person
 
-Each member chooses "Language of the emails" in the profile (`ClubUser.email_language`), and
-staff can set it in the admin, in the tab Notifications. Without a choice it is the language of
-the Wagtail admin for who chose one there, and `MEMBER_EMAIL_LANGUAGE` for everybody else. The
-empty choice of the profile says which one that is. Every email, notification and newsletter to
-a person with an account asks `get_email_language()`.
+Who signs up gets the emails in the language of the page with the form: the sign-up stores it in
+`ClubUser.email_language`, also when it is the default language. Each member can change it in the
+profile, under "Language of the emails", and staff in the admin, in the tab Notifications.
+
+The field can be empty: for accounts made in the admin, for the ones older than this rule, and
+for who picks the empty choice. Then it is the language of the Wagtail admin for who chose one
+there, and `MEMBER_EMAIL_LANGUAGE` for everybody else. The empty choice of the profile says which
+one that is. Every email, notification and newsletter to a person with an account asks
+`get_email_language()`.
 
 Some emails answer a form of the site: the link for a new password, the links to confirm an
 address or to leave the newsletter. They follow the choice of the person too. Who has chosen
@@ -133,6 +137,13 @@ The form removes nobody by itself, because anybody can write the address of some
 site sends that address an email with the same link. The answer is the same for every address,
 and only an address that receives the newsletter gets the email. The limits are those of the
 form to subscribe, with a count of their own. The box in the account needs no email.
+
+Who left receives nothing, and the address stays for 12 months from that day (`LEFT_MONTHS` in
+`apps/website/models/newsletter.py`). Then the job of every night deletes it, also while the
+newsletter is off, together with the list of what was sent to it. The history of the admin keeps
+its entries without the address, and the log says only how many were deleted. If the day is not
+known, the 12 months start with the update. Who comes back and leaves again gets the full 12
+months.
 
 Editors write a newsletter in the admin with the
 [email blocks](../content-model.md#streamfield-blocks) and leave it as a draft, send it or

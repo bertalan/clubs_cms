@@ -33,6 +33,11 @@
       border: 2px solid var(--pop); transition: all 0.2s; margin-left: 1rem;
     }
     .btn-nav-cta:hover { background: var(--paper); color: var(--pop); }
+    @media (max-width: 760px) {
+      nav .container, nav .nav-links { flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+      nav li a { display: inline-block; padding: 0.25rem 0; }
+      .btn-nav-cta { padding: 0.25rem 1.2rem; margin-left: 0; }
+    }
 
     /* === HEADER === */
     .header { padding: 3rem 0; }
@@ -76,7 +81,7 @@
       box-shadow: 5px 5px 0 var(--ink);
       position: relative; overflow: hidden;
       display: flex; flex-direction: column; justify-content: flex-end;
-      transition: all 0.2s; cursor: pointer;
+      min-height: 220px; transition: all 0.2s; cursor: pointer;
     }
     .comic-panel:hover { transform: translate(-3px, -3px) rotate(-1deg); box-shadow: 8px 8px 0 var(--ink); z-index: 10; }
 
@@ -136,6 +141,15 @@
     /* Tall panel */
     .panel-tall { grid-row: span 2; }
     @media (max-width: 700px) { .panel-tall { grid-row: span 1; } }
+
+    /* Panels without a photo: a sign on a colour, and they do not open */
+    .comic-plain { margin-top: 1rem; }
+    .comic-plain .comic-panel { cursor: default; }
+    .comic-plain .panel-image { display: flex; align-items: center; justify-content: center; font-size: 4rem; }
+    .panel-yellow { background: var(--pop-yellow); }
+    .panel-pink { background: var(--pop); }
+    .panel-blue { background: var(--pop-blue); }
+    .panel-green { background: var(--pop-green); }
 
     /* === LIGHTBOX === */
     .lightbox {
@@ -318,10 +332,10 @@
         </div>
 
         <!-- Panel 7: Club Dinner -->
-        <div class="comic-panel" data-category="events" data-img="https://images.unsplash.com/photo-1525160354320-d8e92641c563?w=600" data-title="Annual Club Dinner">
+        <div class="comic-panel" data-category="events" data-img="https://images.unsplash.com/photo-1528605248644-14dd04022da1?w=600" data-title="Annual Club Dinner">
           <span class="speech-bubble">TOGETHER!</span>
           <span class="panel-tag">Events</span>
-          <div class="panel-image" style="background-image: url('https://images.unsplash.com/photo-1525160354320-d8e92641c563?w=600');"></div>
+          <div class="panel-image" style="background-image: url('https://images.unsplash.com/photo-1528605248644-14dd04022da1?w=600');"></div>
           <div class="panel-caption">
             <h4>Annual Club Dinner</h4>
             <p>Community gathering and celebration</p>
@@ -329,9 +343,9 @@
         </div>
 
         <!-- Panel 8: Workshop -->
-        <div class="comic-panel halftone" data-category="events" data-img="https://images.unsplash.com/photo-1558618047-f4b511aae2de?w=600" data-title="Maintenance Workshop">
+        <div class="comic-panel halftone" data-category="events" data-img="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600" data-title="Maintenance Workshop">
           <span class="panel-tag">Events</span>
-          <div class="panel-image" style="background-image: url('https://images.unsplash.com/photo-1558618047-f4b511aae2de?w=600');"></div>
+          <div class="panel-image" style="background-image: url('https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600');"></div>
           <div class="panel-caption">
             <h4>Maintenance Workshop</h4>
             <p>Learn to care for your ride</p>
@@ -346,6 +360,66 @@
           <div class="panel-caption">
             <h4>Awards Ceremony</h4>
             <p>Recognizing our best riders and contributors</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panels without photos -->
+      <div class="comic-page comic-plain">
+        <div class="comic-panel panel-large halftone" data-category="club-life">
+          <span class="speech-bubble">PEACE!</span>
+          <span class="panel-tag">Club Life</span>
+          <div class="panel-image" aria-hidden="true" style="background: linear-gradient(135deg, #e0e0e0, #f5f5f5);">○</div>
+          <div class="panel-caption">
+            <h4>Morning Meditation</h4>
+            <p>Weekly practice • Finding stillness</p>
+          </div>
+        </div>
+
+        <div class="comic-panel panel-tall panel-yellow" data-category="events">
+          <span class="panel-tag">Events</span>
+          <div class="panel-image" aria-hidden="true">◇</div>
+          <div class="panel-caption">
+            <h4>Discussion Circle</h4>
+            <p>Monthly gathering</p>
+          </div>
+        </div>
+
+        <div class="comic-panel speed-lines" data-category="events">
+          <span class="panel-tag">Events</span>
+          <div class="panel-image" aria-hidden="true" style="background: linear-gradient(180deg, #f0f0f0, #e0e0e0);">△</div>
+          <div class="panel-caption">
+            <h4>Silent Retreat</h4>
+            <p>Quarterly renewal</p>
+          </div>
+        </div>
+
+        <div class="comic-panel panel-pink" data-category="events">
+          <span class="speech-bubble" style="background: var(--pop-yellow);">NOW!</span>
+          <span class="panel-tag">Events</span>
+          <div class="panel-image" aria-hidden="true" style="color: var(--paper);">□</div>
+          <div class="panel-caption">
+            <h4>Walking Meditation</h4>
+            <p>Nature practice</p>
+          </div>
+        </div>
+
+        <div class="comic-panel panel-blue" data-category="events">
+          <span class="panel-tag">Events</span>
+          <div class="panel-image" aria-hidden="true">◎</div>
+          <div class="panel-caption">
+            <h4>Reading Group</h4>
+            <p>Shared learning</p>
+          </div>
+        </div>
+
+        <div class="comic-panel panel-large panel-green" data-category="club-life">
+          <span class="speech-bubble">TOGETHER!</span>
+          <span class="panel-tag">Club Life</span>
+          <div class="panel-image" aria-hidden="true">∞</div>
+          <div class="panel-caption">
+            <h4>Community</h4>
+            <p>Ongoing connection • Growing together</p>
           </div>
         </div>
       </div>
@@ -442,7 +516,7 @@
     function getVisiblePanels() {
       visiblePanels = [];
       panels.forEach(function(panel) {
-        if (panel.style.display !== 'none') {
+        if (panel.style.display !== 'none' && panel.hasAttribute('data-img')) {
           visiblePanels.push(panel);
         }
       });

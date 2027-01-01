@@ -15,7 +15,7 @@ from wagtail.models import Page
 
 from apps.events.models import EventRegistration, PricingTier
 from apps.events.utils import calculate_price, registration_totals
-from apps.factories import ClubUserFactory
+from apps.factories import ClubUserFactory, accepted_conditions
 from apps.website.models import EventDetailPage, Product
 
 pytestmark = pytest.mark.django_db
@@ -47,6 +47,7 @@ def frozen_now(monkeypatch):
 
 def make_event(tiers=(), early_bird=(0, None), **fields):
     """An event at 25.50: every discount leaves fractions of a cent."""
+    accepted_conditions()
     home = Page.objects.filter(depth=2).first()
     values = {
         "title": "Rally",
@@ -89,7 +90,7 @@ def shown_totals(html):
 
 def post_registration(client, event, has_passenger=False, guests=0, **extra):
     data = {
-        "accept_terms": "on",
+        **accepted_conditions(),
         "guests": guests,
         "first_name": "Maria",
         "last_name": "Rossi",

@@ -16,7 +16,7 @@ from django.utils import timezone
 from wagtail.models import Page, Site
 
 from apps.events.models import EventRegistration, LatePayment, MoneyMovement
-from apps.events.payment import record_payment
+from apps.events.payment import record_payment, settle_paypal_order
 from apps.events.retention import clean_past_registrations
 from apps.events.tests.test_ledger import (
     DECEMBER,
@@ -72,6 +72,83 @@ def test_only_a_refund_takes_back_the_money_of_a_provider(edit, event):
 
     assert stored(registration).payment_status == "paid"
     assert book() == [("received", 50)]
+
+
+@pytest.fixture()
+def order(edit, event, shop, paypal):
+    """An order of PayPal that is paid, and that staff set to pending."""
+    registration = to_pay(event, payment_provider="paypal", payment_session_id="ORDER-1")
+    paypal.capture = "COMPLETED"
+    assert settle_paypal_order(registration, shop) == "paid"
+    edit(registration, payment_status="pending")
+    paypal.asked.clear()
+    return registration
+
+
+def test_the_hourly_job_finds_the_money_of_paypal_again(order, paypal, hourly_job):
+    """As for Stripe. It only looks: the money has moved already."""
+    paypal.order = "COMPLETED"
+
+    hourly_job()
+    hourly_job()
+
+    assert stored(order).payment_status == "paid"
+    assert book() == [("received", 50)]
+    assert paypal.asked == ["order"]
+
+
+@pytest.mark.parametrize("answer", ["REFUNDED", "PARTIALLY_REFUNDED", 500, None])
+def test_what_paypal_has_given_back_is_not_paid(order, paypal, hourly_job, answer):
+    """Or PayPal does not say. Staff have no question: the book has the money already."""
+    paypal.order = answer
+
+    hourly_job()
+
+    assert stored(order).payment_status == "pending"
+    assert not LatePayment.objects.exists()
+    assert "order" in paypal.asked
+
+
+def test_a_test_order_does_not_come_back_when_the_club_is_live(order, shop, paypal, hourly_job):
+    """The other account of PayPal does not know it, and now the person pays for real."""
+    assert MoneyMovement.objects.get().is_test
+    shop.payment_mode, shop.paypal_live_enabled = "live", True
+    shop.save()
+    paypal.order = "COMPLETED"
+
+    hourly_job()
+
+    assert stored(order).payment_status == "pending"
+    assert paypal.asked == []
+
+
+def test_paypal_is_not_asked_about_what_waits_for_the_staff(event, shop, paypal, hourly_job):
+    """An order that nobody has paid yet, and one that was less than the price."""
+    to_pay(event, payment_provider="paypal", payment_session_id="ORDER-1")
+    little = to_pay(event, payment_provider="paypal", payment_session_id="ORDER-2")
+    paypal.capture, paypal.amount = "COMPLETED", "20.00"
+    settle_paypal_order(little, shop)
+    assert LatePayment.objects.get().reason == "too_little"
+    paypal.asked.clear()
+
+    hourly_job()
+
+    assert paypal.asked == []
+
+
+def test_the_part_that_was_too_little_is_enough_when_staff_add_the_rest(edit, event):
+    """The price goes up, and the hourly job finds the card payment again."""
+    registration = to_pay(event)
+    pay(registration)
+    edit(registration, payment_status="pending", payment_amount=80)
+    pay(registration)
+    assert LatePayment.objects.waiting().get().reason == "too_little"
+
+    edit(registration, payment_status="paid")
+
+    assert LatePayment.objects.get().decision == "kept"
+    assert book() == [("received", 50), ("received", 30)]
+    assert stored(registration).own_amount == 80
 
 
 def test_a_refund_that_did_not_happen(edit, event):

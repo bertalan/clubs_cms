@@ -373,6 +373,10 @@ class AidAvailabilityForm(SaveOwnFieldsMixin, forms.ModelForm):
 
     # ``accept_open_requests()`` writes them from the box ``aid_from_everybody``
     other_columns = ("aid_open_since", "aid_question_due")
+    TOWN_IS_MISSING = _(
+        "You offer help, so write your town in the City field: without it you are neither "
+        "in the list of the helpers nor on the map."
+    )
 
     aid_from_everybody = forms.BooleanField(
         required=False,
@@ -436,6 +440,13 @@ class AidAvailabilityForm(SaveOwnFieldsMixin, forms.ModelForm):
         self.fields["aid_notes"].label = _("Notes")
         self.initial["aid_from_everybody"] = bool(self.instance.aid_open_since)
         _apply_wcag_attrs(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        town = cleaned.get("aid_location_city") or self.has_error("aid_location_city")
+        if cleaned.get("aid_available") and not town:
+            self.add_error("aid_location_city", self.TOWN_IS_MISSING)
+        return cleaned
 
     def save(self, commit=True):
         self.instance.accept_open_requests(self.cleaned_data["aid_from_everybody"])

@@ -10,6 +10,9 @@ that it tells about. Who calls holds the lock on the registration.
 - The money that staff mark as paid by hand has no session. It is what was missing up to the
   price then. Staff can take it back, because they wrote it.
 - Giving money back is a row below zero, on its own day.
+- A payment made with the test keys of a provider is here too, with ``is_test``, and goes on as a
+  real one: staff refund it in the same way. But it is no money. It never fills the price when
+  staff say that somebody has paid, and as soon as there is real money it does not count.
 
 The money of a row never changes. If staff correct a payment, one row takes the old movement
 back and another one writes the right one. This is simpler than a change with a history: the
@@ -18,8 +21,9 @@ take back or write again is written today. Only a wrong day, provider or referen
 on the day where it was.
 
 Three things change in a row that is there: the ID of the payment, when the provider tells it
-later, the name of the person, which follows the registration, and the registration of money
-that nobody knew.
+later, the name of the person with the number of the card, which follow the registration, and the
+registration of money that nobody knew. The name goes with the data of the person, the number
+stays.
 """
 
 import logging
@@ -27,10 +31,11 @@ from datetime import datetime, time
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import OuterRef, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from apps.events.models import LatePayment, MoneyMovement
+from apps.events.models import EventRegistration, LatePayment, MoneyMovement
 from apps.events.utils import person_of, site_of
 
 logger = logging.getLogger(__name__)
@@ -47,9 +52,11 @@ FACTS = [
     "session_id",
     "payment_id",
     "transfer_reference",
+    "is_test",
     "event_title",
     "event_day",
     "person",
+    "member_number",
     "registration",
     "day_is_known",
     "is_about_a_refund",
@@ -88,8 +95,59 @@ def held(rows):
 
 
 def held_for(registration):
-    """What the club has received for a registration and not given back."""
-    return held(_rows_of(registration)) if registration.pk else Decimal(0)
+    """
+    What the club has received for a registration and not given back. Without real money, what
+    was paid with the test keys.
+    """
+    if not registration.pk:
+        return Decimal(0)
+    return real_money_of(registration) or held(_rows_of(registration))
+
+
+def real_money_of(registration):
+    return held(_rows_of(registration).filter(is_test=False))
+
+
+def events_with_money(pages):
+    """
+    The pages whose registrations would go with them, and for which the club has real money, if
+    these pages and those below them are deleted. A language that stays keeps the registrations
+    of the event: see ``leave_to_other_languages``. Runs in a transaction: a payment that arrives
+    now waits for its end.
+    """
+    from apps.website.models import EventDetailPage
+
+    leaving = set()
+    for page in pages:
+        below = EventDetailPage.objects.descendant_of(page, inclusive=True)
+        leaving.update(below.values_list("pk", flat=True))
+    staying = EventDetailPage.objects.exclude(pk__in=leaving).values("translation_key")
+    registrations = list(
+        EventRegistration.objects.filter(event__in=leaving)
+        .exclude(event__translation_key__in=staying)
+        .select_for_update(of=("self",))
+        .values_list("pk", flat=True)
+    )
+    with_money = (
+        MoneyMovement.objects.filter(registration__in=registrations, is_test=False)
+        .order_by()
+        .values("registration")
+        .annotate(total=Sum("amount"))
+        .filter(total__gt=0)
+        .values("registration")
+    )
+    return EventDetailPage.objects.filter(registrations__in=with_money).distinct()
+
+
+def rest_of(registration):
+    """What is missing up to the price if the club has a part of it, or None."""
+    part = real_money_of(registration)
+    return registration.payment_amount - part if 0 < part < registration.payment_amount else None
+
+
+def has_a_test(registration):
+    """Whether a payment with the test keys is there and nobody has given it back."""
+    return held(_rows_of(registration).filter(is_test=True)) > 0
 
 
 def own_money_of(registration):
@@ -115,6 +173,7 @@ def payments_there(registration):
                     "session_id": last.session_id,
                     "payment_id": last.payment_id or last.transfer_reference,
                     "amount": _sum(rows),
+                    "is_test": last.is_test,
                     "paid_on": _latest_day(rows, refund=False) if last.day_is_known else None,
                 }
             )
@@ -129,7 +188,7 @@ def name_what_is_left(registration):
     there = []
     for undecided in (False, True):
         payments = _payments_of(registration, undecided=undecided).values()
-        there = there or [rows for rows in payments if _sum(rows) > 0]
+        there = there or [rows for rows in payments if _sum(rows) > 0 and not rows[-1].is_test]
     if not there or registration.payment_status != "paid":
         return bool(there)
     last = there[-1][-1]
@@ -174,7 +233,15 @@ def _sum(rows):
 
 
 def provider_received(
-    provider, session_id, payment_id, amount, *, registration=None, event_title="", site=None
+    provider,
+    session_id,
+    payment_id,
+    amount,
+    *,
+    registration=None,
+    event_title="",
+    site=None,
+    is_test=False,
 ):
     """
     A provider has taken this money. Nothing new if the row is there already.
@@ -198,6 +265,7 @@ def provider_received(
                 else {"event_title": event_title, **_site(site)}
             )
             facts |= {"provider": provider, "payment_id": payment_id, "transfer_reference": ""}
+            facts["is_test"] = is_test
             # Two messages at the same moment, without a registration to wait for.
             _row, is_new = MoneyMovement.objects.get_or_create(
                 provider=provider,
@@ -211,7 +279,8 @@ def provider_received(
         if registration and last.registration_id is None:
             # Nobody knew whose money it was.
             facts = _facts_of(registration)
-            names = ["registration", "person", "event_title", "event_day", "site", "site_name"]
+            names = ["registration", "person", "member_number", "event_title", "event_day"]
+            names += ["site", "site_name"]
             rows.update(**{name: facts[name] for name in names})
             last.refresh_from_db()
         if payment_id and not last.payment_id:
@@ -294,14 +363,18 @@ def paid_by_hand(registration):
     """
     missing = Decimal(0)
     if registration.payment_provider != "free":
-        missing = max(registration.payment_amount - held_for(registration), missing)
-        if not missing and own_money_of(registration) <= 0:
-            # It is the one that staff had to decide about.
+        missing = max(registration.payment_amount - real_money_of(registration), missing)
+        if missing or own_money_of(registration) <= 0:
+            # It counts for the price, also if it is only a part of it: nothing to give back.
             others = registration.late_payments.waiting().filter(reason__in=OTHERS)
             others.update(decision="kept", decided_at=timezone.now())
     marked_as_received(registration, missing)
 
-    payments = {key: rows for key, rows in _payments_of(registration).items() if _sum(rows) > 0}
+    payments = {
+        key: rows
+        for key, rows in _payments_of(registration).items()
+        if _sum(rows) > 0 and not rows[-1].is_test
+    }
     online = _by_a_provider(registration, payments)
     if not online:
         if registration.paid_amount is not None:
@@ -332,9 +405,10 @@ def staff_changed(before, after):
     Returns what was written because staff say that the price is paid, or None.
     """
     was, now = before.payment_status, after.payment_status
-    person = person_of(after, Staff)[:255]
-    if person != person_of(before, Staff)[:255]:
-        _rows_of(before).update(person=person)
+    had = _who(before)
+    who = {name: value for name, value in _who(after).items() if value != had[name]}
+    if who:
+        _rows_of(before).update(**who)
 
     gets_a_price = (
         before.payment_provider == after.payment_provider == "free"
@@ -494,10 +568,15 @@ def _facts_of(registration):
         "transfer_reference": registration.payment_reference if by_transfer else "",
         "event_title": event.title[:255],
         "event_day": timezone.localdate(event.original.start_date),
-        "person": person_of(registration, Staff)[:255],
         "registration": registration,
+        **_who(registration),
         **_site(site_of(event)),
     }
+
+
+def _who(registration):
+    number = registration.user.card_number if registration.user else ""
+    return {"person": person_of(registration, Staff)[:255], "member_number": number or ""}
 
 
 def _site(site):
@@ -578,7 +657,14 @@ def _move(rows, **right):
 
 
 def forget(registrations):
-    """Nobody reads any more in the book who it was. The money stays."""
-    MoneyMovement.objects.filter(registration__in=registrations).exclude(person="").update(
-        person=""
+    """
+    Nobody reads any more in the book who it was. The money stays, with the number of the card.
+
+    Who got the number after the payment would have none there, so it is written now.
+    """
+    rows = MoneyMovement.objects.filter(registration__in=registrations)
+    users = EventRegistration.objects.filter(pk=OuterRef("registration"))
+    rows.filter(member_number="").update(
+        member_number=Coalesce(Subquery(users.values("user__card_number")), Value(""))
     )
+    rows.exclude(person="").update(person="")

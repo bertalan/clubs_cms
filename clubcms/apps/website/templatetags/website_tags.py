@@ -12,9 +12,8 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import get_language, gettext
 from wagtail.models import Locale, Page, Site
 
-from apps.core.demo.photos import in_current_language
 from apps.core.page_access import visible_pages
-from apps.website.functions import switched_off_pages
+from apps.website.functions import FEDERATION, is_on, switched_off_pages
 
 register = template.Library()
 
@@ -129,7 +128,7 @@ def category_name(context, category):
         )
         if request:
             request._category_names = names
-    return in_current_language(names[place].get(category.translation_key, category.name))
+    return names[place].get(category.translation_key, category.name)
 
 
 @register.simple_tag(takes_context=True)
@@ -218,6 +217,20 @@ def event_pricing(context, event):
 
     request = context.get("request")
     return calculate_price(event, user=getattr(request, "user", None))
+
+
+@register.simple_tag(takes_context=True)
+def interest_of_the_partners(context, event):
+    """How many people of the partner clubs are interested in the event, or None."""
+    from apps.federation.interest import people_interested
+
+    return people_interested(event) if is_on(FEDERATION, context.get("request")) else None
+
+
+@register.simple_tag(takes_context=True)
+def registration_state(context, event):
+    """"open", "closed" or "later": see ``EventDetailPage.registration_state``."""
+    return event.registration_state(context.get("request"))
 
 
 @register.simple_tag(takes_context=True)

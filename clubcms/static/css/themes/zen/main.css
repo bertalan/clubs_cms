@@ -8,6 +8,7 @@
    2. Default Color Variables
    -------------------------------------------------------------------------- */
 :root {
+  --hero-height: 70vh; /* as in theme.toml */
   --color-primary: #0a0a0a;
   --color-secondary: #FF3366;
   --color-accent: #FF3366;
@@ -33,6 +34,9 @@
   /* The main button, which is the other way round in dark mode */
   --color-action: var(--color-primary);
   --color-on-action: var(--color-on-primary);
+  /* The line around a full button, where the fill is hard to tell from a light page */
+  --color-button-edge: var(--club-primary-edge, var(--color-primary));
+  --color-button-edge-hover: var(--club-secondary-ink, var(--color-secondary));
 
   --footer-link: var(--color-text-muted);
 
@@ -236,7 +240,7 @@ a:hover {
   font-weight: 800;
   text-transform: uppercase;
   font-size: 0.8rem;
-  border: 3px solid var(--color-secondary);
+  border: 3px solid var(--color-secondary-on-primary);
   transition: all var(--zen-transition);
 }
 
@@ -396,7 +400,6 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 70vh;
   overflow: hidden;
 }
 
@@ -2481,7 +2484,7 @@ a:hover {
 .page-news-index__filter-link[data-active] {
   color: var(--color-primary-ink);
   background: var(--zen-pop-yellow);
-  border-color: var(--color-primary);
+  border-color: var(--club-primary-edge, var(--color-primary));
   box-shadow: 5px 5px 0 var(--color-primary);
 }
 
@@ -2517,6 +2520,12 @@ a:hover {
 .federation-club-card:nth-child(4n+4) { background: var(--color-secondary); color: var(--color-on-secondary); }
 .pricing-card:nth-child(2) { background: var(--zen-pop-yellow); }
 .pricing-card:nth-child(3) { background: var(--zen-pop-blue); }
+
+/* The button of a plan has the accent colour */
+.pricing-card {
+  --color-button-edge: var(--club-accent-on-cards, #BB0742);
+  --color-button-edge-hover: var(--club-primary-on-cards, var(--color-primary));
+}
 
 .partner-card[data-featured],
 .pricing-card--active,
@@ -2576,7 +2585,7 @@ a:hover {
 .federation-club-card__link,
 .event-card__cta,
 .page-news-detail__nav-link {
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--club-primary-edge, var(--color-primary));
   border-radius: 0;
   background: #fff;
   color: var(--color-primary-ink);
@@ -2589,7 +2598,7 @@ a:hover {
 .page-news-detail__nav-link:hover {
   background: var(--zen-pop-yellow);
   color: var(--color-primary-ink);
-  border-color: var(--color-primary);
+  border-color: var(--club-primary-edge, var(--color-primary));
   opacity: 1;
 }
 
@@ -2861,10 +2870,6 @@ a:hover {
 /* The focus mark on the main colour of a club has the colour of the text there */
 .site-nav :focus-visible {
   outline-color: var(--club-on-primary, var(--color-focus-ring));
-}
-.site-nav__dropdown-menu a:focus-visible,
-.site-nav__lang-menu a:focus-visible {
-  outline-color: var(--color-focus-ring);
 }
 /* Language switcher */
 .site-nav__lang-toggle {
@@ -4543,7 +4548,7 @@ a:hover {
 }
 .helper-detail__call-btn {
   border-radius: 0;
-  border: 3px solid var(--color-primary);
+  border: 3px solid var(--club-primary-edge, var(--color-primary));
   font-weight: 800;
   text-transform: uppercase;
   transition: all var(--zen-transition);
@@ -4747,6 +4752,11 @@ html:not(.dark-mode) .pricing-card:nth-child(3),
   background: var(--color-surface-alt);
   border-color: rgba(255, 255, 255, 0.2);
   color: var(--color-text-primary);
+}
+
+/* The card has the same colour as its button */
+.dark-mode .event-card__cta {
+  border-color: var(--color-button-edge);
 }
 
 .dark-mode .page-partner__social-link:hover,

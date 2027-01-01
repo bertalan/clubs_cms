@@ -12,22 +12,25 @@ from django.contrib.auth.models import Permission
 from django.forms.models import model_to_dict
 from django.urls import reverse
 from django.utils import timezone
-from wagtail.models import Site
+from django.utils.translation import gettext, override
+from wagtail.models import Locale, Site
 
 from apps.events.cancellations import cancel_registration
 from apps.events.guests import guest_url
-from apps.events.models import EventRegistration, LatePayment
-from apps.events.payment import decide, record_payment
+from apps.events.models import EventRegistration, LatePayment, MoneyMovement
+from apps.events.payment import decide, payment_details, record_payment
 from apps.events.signals import send_guest_email
 from apps.events.transfers import mark_payment_received
 from apps.events.utils import events_area_url
 from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
 from apps.notifications.models import NotificationQueue
 from apps.website.models import SiteSettings
+from apps.website.models.settings import club_name
 
 pytestmark = pytest.mark.django_db
 
 NOT_FOR_TAXES = "This is not a tax document."
+LEGAL_NAME = "Testville Motorcycle Club ASD"
 NEW_YEAR = date(2027, 1, 1)
 
 
@@ -149,6 +152,55 @@ def test_the_email_of_a_guest_says_the_same(event, mailoutbox, django_capture_on
             NOT_FOR_TAXES,
         ]:
             assert part in text
+
+
+@pytest.mark.parametrize("language", ["en", "it", "de", "fr", "es"])
+def test_it_has_the_legal_name_of_the_club_in_every_language(
+    site, event, language, client, mailoutbox, django_capture_on_commit_callbacks
+):
+    SiteSettings.objects.filter(site=site).update(legal_name=LEGAL_NAME)
+    if language != "en":
+        locale, _created = Locale.objects.get_or_create(language_code=language)
+        event = event.copy_for_translation(locale, copy_parents=True)
+        event.live = True
+        event.save()
+    registration = to_pay(event, user=None, email="guest@example.org")
+    mailoutbox.clear()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        pay(registration)
+
+    with override(language):
+        club, not_for_taxes = gettext("Club"), gettext(NOT_FOR_TAXES)
+    page = BeautifulSoup(client.get(guest_url(registration)).content, "html.parser")
+    assert page.html["lang"] == language
+    for text in (mailoutbox[0].body, page.get_text(" ")):
+        assert f"{club} {LEGAL_NAME}" in words(text)
+        assert not_for_taxes in words(text)
+
+
+def test_a_member_reads_the_legal_name_too(site, event, client, django_capture_on_commit_callbacks):
+    SiteSettings.objects.filter(site=site).update(legal_name=LEGAL_NAME)
+    registration = to_pay(event)
+    NotificationQueue.objects.all().delete()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        pay(registration)
+
+    assert f"Club: {LEGAL_NAME}\n" in NotificationQueue.objects.get().body
+    client.force_login(registration.user)
+    page = client.get(events_area_url("payment_success", args=[registration.pk]))
+    assert f"<dd>{LEGAL_NAME}</dd>" in page.text
+    # Everywhere else the club has the name that people know.
+    assert MoneyMovement.objects.get().site_name == club_name(site=site) == "Riders of Testville"
+
+
+def test_a_legal_name_of_spaces_is_none(site, event):
+    SiteSettings.objects.filter(site=site).update(legal_name=" ")
+    registration = to_pay(event)
+    pay(registration)
+
+    assert ("Club", "Riders of Testville") in payment_details(stored(registration))
 
 
 def test_the_other_emails_to_a_guest_say_nothing_of_it(event, mailoutbox):

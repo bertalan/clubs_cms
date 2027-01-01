@@ -1,36 +1,19 @@
 # Theme Demo Examples
 
-6 navigable themes with 5 pages each. No mandatory external dependencies.
+6 navigable themes with 5 pages each. They load Tailwind, Bootstrap, fonts and photos from other servers.
 
-## 🔗 View Themes Online (No Download Required)
+## View the themes online
 
-### Option 1: GitHub Pages (Recommended)
-
-If GitHub Pages is enabled, view the themes directly:
+GitHub shows only the source of an HTML file, so these links open the pages on GitHub Pages. They are all in one list [here](https://bertalan.github.io/clubs_cms/).
 
 | Theme | Home | About | Events | Gallery | Contact |
 |-------|------|-------|--------|---------|---------|
-| **Velocity** | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/velocity/) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/velocity/about.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/velocity/events.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/velocity/gallery.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/velocity/contact.html) |
-| **Heritage** | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/heritage/) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/heritage/about.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/heritage/events.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/heritage/gallery.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/heritage/contact.html) |
-| **Terra** | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/terra/) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/terra/about.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/terra/events.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/terra/gallery.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/terra/contact.html) |
-| **Zen** | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/zen/) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/zen/about.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/zen/events.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/zen/gallery.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/zen/contact.html) |
-| **Clubs** | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/clubs/) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/clubs/about.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/clubs/events.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/clubs/gallery.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/clubs/contact.html) |
-| **Tricolore** 🇮🇹 | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/tricolore/) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/tricolore/about.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/tricolore/events.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/tricolore/gallery.html) | [🔗](https://bertalan.github.io/clubs_cms/theme_examples/tricolore/contact.html) |
-
-> **To enable GitHub Pages:** Repository Settings → Pages → Source: `main` branch, folder: `/docs/rebuild`
-
-### Option 2: HTMLPreview (No Setup Required)
-
-Use [htmlpreview.github.io](https://htmlpreview.github.io/) to render any HTML file:
-
-| Theme | Preview Link |
-|-------|--------------|
-| **Velocity** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/clubs_cms/blob/main/theme_examples/velocity/index.html) |
-| **Heritage** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/clubs_cms/blob/main/theme_examples/heritage/index.html) |
-| **Terra** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/clubs_cms/blob/main/theme_examples/terra/index.html) |
-| **Zen** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/clubs_cms/blob/main/theme_examples/zen/index.html) |
-| **Clubs** | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/clubs_cms/blob/main/theme_examples/clubs/index.html) |
-| **Tricolore** 🇮🇹 | [▶️ Preview](https://htmlpreview.github.io/?https://github.com/bertalan/clubs_cms/blob/main/theme_examples/tricolore/index.html) |
+| **Velocity** | [Home](https://bertalan.github.io/clubs_cms/idea/theme_examples/velocity/index.html) | [About](https://bertalan.github.io/clubs_cms/idea/theme_examples/velocity/about.html) | [Events](https://bertalan.github.io/clubs_cms/idea/theme_examples/velocity/events.html) | [Gallery](https://bertalan.github.io/clubs_cms/idea/theme_examples/velocity/gallery.html) | [Contact](https://bertalan.github.io/clubs_cms/idea/theme_examples/velocity/contact.html) |
+| **Heritage** | [Home](https://bertalan.github.io/clubs_cms/idea/theme_examples/heritage/index.html) | [About](https://bertalan.github.io/clubs_cms/idea/theme_examples/heritage/about.html) | [Events](https://bertalan.github.io/clubs_cms/idea/theme_examples/heritage/events.html) | [Gallery](https://bertalan.github.io/clubs_cms/idea/theme_examples/heritage/gallery.html) | [Contact](https://bertalan.github.io/clubs_cms/idea/theme_examples/heritage/contact.html) |
+| **Terra** | [Home](https://bertalan.github.io/clubs_cms/idea/theme_examples/terra/index.html) | [About](https://bertalan.github.io/clubs_cms/idea/theme_examples/terra/about.html) | [Events](https://bertalan.github.io/clubs_cms/idea/theme_examples/terra/events.html) | [Gallery](https://bertalan.github.io/clubs_cms/idea/theme_examples/terra/gallery.html) | [Contact](https://bertalan.github.io/clubs_cms/idea/theme_examples/terra/contact.html) |
+| **Zen** | [Home](https://bertalan.github.io/clubs_cms/idea/theme_examples/zen/index.html) | [About](https://bertalan.github.io/clubs_cms/idea/theme_examples/zen/about.html) | [Events](https://bertalan.github.io/clubs_cms/idea/theme_examples/zen/events.html) | [Gallery](https://bertalan.github.io/clubs_cms/idea/theme_examples/zen/gallery.html) | [Contact](https://bertalan.github.io/clubs_cms/idea/theme_examples/zen/contact.html) |
+| **Clubs** | [Home](https://bertalan.github.io/clubs_cms/idea/theme_examples/clubs/index.html) | [About](https://bertalan.github.io/clubs_cms/idea/theme_examples/clubs/about.html) | [Events](https://bertalan.github.io/clubs_cms/idea/theme_examples/clubs/events.html) | [Gallery](https://bertalan.github.io/clubs_cms/idea/theme_examples/clubs/gallery.html) | [Contact](https://bertalan.github.io/clubs_cms/idea/theme_examples/clubs/contact.html) |
+| **Tricolore** 🇮🇹 | [Home](https://bertalan.github.io/clubs_cms/idea/theme_examples/tricolore/index.html) | [About](https://bertalan.github.io/clubs_cms/idea/theme_examples/tricolore/about.html) | [Events](https://bertalan.github.io/clubs_cms/idea/theme_examples/tricolore/events.html) | [Gallery](https://bertalan.github.io/clubs_cms/idea/theme_examples/tricolore/gallery.html) | [Contact](https://bertalan.github.io/clubs_cms/idea/theme_examples/tricolore/contact.html) |
 
 ---
 
@@ -59,19 +42,19 @@ theme_examples/
 ## Features per Theme
 
 ### Velocity
-- **Stack**: Tailwind CDN + Google Fonts (Inter, Open Sans)
+- **Stack**: Tailwind CDN + Google Fonts (Rajdhani, Inter)
 - **Brand**: "ClubHub"
-- **Palette**: Amber/Slate
-- **Style**: Rounded cards, blur navbar, pill buttons
+- **Palette**: Black (#0A0A0F) / Neon green (#39FF14)
+- **Style**: Rounded cards, blur navbar, neon glow on buttons
 
 ### Heritage
 - **Stack**: Bootstrap 5 + Google Fonts (Playfair Display, Lato)
 - **Brand**: "The Society"
-- **Palette**: Navy (#1a2744) / Gold (#D4A520)
+- **Palette**: Navy (#1E3A5F) / Gold (#D4A520)
 - **Style**: Gold borders, dark footer, elegant badges
 
 ### Terra
-- **Stack**: Pure CSS + Google Fonts (Montserrat)
+- **Stack**: Pure CSS + System fonts
 - **Brand**: "GreenOrg"
 - **Palette**: Forest (#2D5016) / Earth (#6B3410) / Accent (#E85D04 "sunset road")
 - **Style**: Diagonal hero clip-path, racing stripe cards, hover micro-animations
@@ -99,7 +82,7 @@ theme_examples/
 ## Local Testing
 
 ```bash
-cd examples/velocity
+cd idea/theme_examples/velocity
 python -m http.server 8000
 # Open http://localhost:8000
 ```
@@ -112,4 +95,4 @@ These HTML files are static prototypes. In Wagtail:
 - Cards → `CardBlock` with theme template
 - Footer → `FooterSettings` snippet
 
-See [35-THEMES-PROPOSAL.md](../35-THEMES-PROPOSAL.md) for implementation.
+See [docs/themes.md](../../docs/themes.md) for how the themes work.

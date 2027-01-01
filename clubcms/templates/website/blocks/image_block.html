@@ -1,6 +1,7 @@
 {% load demo_tags photo_tags wagtailimages_tags %}{% animation self.image as moving %}
 
 <figure class="block-image" data-align="{{ self.alignment|default:'full' }}">
+    {% if self.image %}
     {% if self.alignment == 'full' %}
         {% image self.image width-1200 as img %}
     {% elif self.alignment == 'left' or self.alignment == 'right' %}
@@ -9,6 +10,7 @@
         {% image self.image width-800 as img %}
     {% endif %}
     {% if moving %}<span class="animation">{% endif %}<img src="{{ img.url }}" alt="{% firstof self.caption self.image|photo_description %}" loading="lazy" width="{{ img.width }}" height="{{ img.height }}">{% if moving %}{% include "includes/animation_button.html" %}</span>{% endif %}
+    {% endif %}
     {% if self.caption %}
     <figcaption class="block-image__caption">{{ self.caption }}</figcaption>
     {% endif %}

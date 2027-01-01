@@ -1,5 +1,5 @@
-{% extends "base.html" %}
-{% load demo_tags wagtailcore_tags i18n %}
+{% extends "base_public.html" %}
+{% load demo_tags wagtailcore_tags i18n hidden_email_tags language_tags %}
 
 {% block body_class %}page-privacy{% endblock %}
 
@@ -10,7 +10,7 @@
     <div class="container">
         {# Header #}
         <header class="page-privacy__header">
-            <h1 class="page-privacy__title">{{ page.title }}</h1>
+            <h1 class="page-privacy__title"{% text_lang page %}>{{ page.title }}</h1>
             {% if page.last_updated %}
             <p class="page-privacy__updated">
                 {% trans "Last updated:" %} <time datetime="{{ page.last_updated|date:'c' }}">{{ page.last_updated|date:"DATE_FORMAT" }}</time>
@@ -20,7 +20,7 @@
 
         {# Body StreamField: the text of the club #}
         {% if page.body %}
-        <div class="page-privacy__body">
+        <div class="page-privacy__body"{% text_lang page %}>
             {% for block in page.body %}
                 {% include_block block %}
             {% endfor %}
@@ -33,7 +33,7 @@
                 <h2 id="privacy-contact">{% trans "Whom to ask" %}</h2>
                 <p>{% blocktrans with club=club.resolved_site_name %}For a question about your data, write to {{ club }}:{% endblocktrans %}</p>
                 <address>
-                    {% if club.email %}<a href="mailto:{{ club.email }}">{{ club.email }}</a>{% endif %}
+                    {% if club.email %}{% hidden_email club.email %}{% endif %}
                     {% if club.address %}<p>{{ club.address|in_current_language|linebreaksbr }}</p>{% endif %}
                 </address>
                 {% if my_data_url %}

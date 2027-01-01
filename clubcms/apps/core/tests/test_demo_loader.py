@@ -27,7 +27,13 @@ from apps.notifications.models import NotificationQueue
 from apps.notifications.services import create_notification
 from apps.notifications.tasks import process_notification_queue, send_daily_digest
 from apps.website import functions
-from apps.website.models import Footer, NewsPage, PaymentSettings, SiteSettings
+from apps.website.models import (
+    Footer,
+    NewsPage,
+    PaymentSettings,
+    SaleConditionsPage,
+    SiteSettings,
+)
 from apps.website.models.newsletter import SentNewsletter
 from apps.website.services_newsletter import send_newsletter, send_scheduled_newsletters
 
@@ -70,6 +76,50 @@ def test_the_privacy_page_cites_no_law_and_no_legal_form(data):
     )
 
 
+@pytest.mark.parametrize(
+    "data, example, note",
+    [(data_en.DATA, "example", "(For a club"), (data_it.DATA, "esempio", "(Per il club")],
+    ids=["en", "it"],
+)
+def test_the_conditions_of_sale_are_an_example_and_cite_no_law(data, example, note):
+    (page,) = [page for page in data["pages"] if page["page_type"] == "sale_conditions"]
+    body = BeautifulSoup(page["fields"]["body"], "html.parser")
+
+    assert example in page["title"]
+    assert example in body.p.text
+    assert not re.search(r"\b(GDPR|\d+/\d+|law|legal|legge|normativa|art)\b", body.text, re.IGNORECASE)
+    # What a club owes to who withdraws is not for the program to say
+    assert [p.text[-1] for p in body.find_all("p") if p.text.startswith(note)] == [")"]
+
+
+def test_a_visitor_of_the_demo_can_register_for_an_event_with_a_price(load_demo, client):
+    """Without conditions of sale nobody could, in the language of the page."""
+    addresses = {
+        "/en/events/orobie-tour/": "/en/conditions-of-sale/",
+        "/it/eventi/tour-orobie/": "/it/condizioni-di-vendita/",
+    }
+
+    def accepted():
+        found = {}
+        for event in addresses:
+            form = BeautifulSoup(client.get(f"{event}register/").content, "html.parser")
+            [link] = form.select('label[for="id_accept_terms"] a')
+            found[event] = link["href"]
+        return found
+
+    load_demo()
+    assert accepted() == addresses
+    for conditions in addresses.values():
+        assert "Moto Club Aquile Rosse" in client.get(conditions).text
+        footer = BeautifulSoup(client.get(conditions).content, "html.parser").select_one("footer")
+        assert footer.select(f'a[href="{conditions}"]')
+
+    for language in ("en", "it"):
+        call_command("load_demo", f"--lang={language}", "--apply")
+    assert accepted() == addresses
+    assert SaleConditionsPage.objects.count() == 2
+
+
 @pytest.mark.parametrize("data", [data_en.DATA, data_it.DATA], ids=["en", "it"])
 def test_the_club_of_the_demo_has_no_legal_form(data):
     assert not re.findall(
@@ -91,7 +141,8 @@ def test_the_contact_form_of_the_demo_writes_to_nobody(load_demo):
 
     recipients = {*SiteSettings.objects.values_list("email", flat=True)}
     recipients |= {*Footer.objects.values_list("email", flat=True)}
-    assert recipients == {"info@example.com"}
+    recipients |= {*SiteSettings.objects.values_list("messages_email", flat=True)}
+    assert recipients == {"info@example.com", "messages@example.com"}
 
 
 BUTTONS = {

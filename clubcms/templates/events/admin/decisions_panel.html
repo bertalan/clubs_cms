@@ -24,3 +24,16 @@
     {% endif %}
 </div>
 {% endif %}
+{% if closed %}
+<div class="help-block help-info">
+    {% icon name="help" %}
+    <p>
+        {% blocktrans trimmed count closed=closed %}
+        In the last 7 days the site has cancelled {{ closed }} registration that nobody had paid in time.
+        {% plural %}
+        In the last 7 days the site has cancelled {{ closed }} registrations that nobody had paid in time.
+        {% endblocktrans %}
+        <a href="{% url 'eventregistrations:index' %}?closed_by_site=true">{% trans "See the registrations" %}</a>
+    </p>
+</div>
+{% endif %}

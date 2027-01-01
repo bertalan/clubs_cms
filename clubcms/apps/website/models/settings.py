@@ -47,16 +47,19 @@ MAP_ROUTING_CHOICES = [
 ]
 
 
-def club_name(request=None, site=None):
+def club_name(request=None, site=None, legal=False):
     """
     The name that people read in the emails. The jobs of the worker have no request: then
     the default site decides, or the one that they name.
+
+    With ``legal`` the one that the club is registered with, if somebody has written it.
     """
     if request:
         site = Site.find_for_request(request)
     elif site is None:
         site = Site.objects.filter(is_default_site=True).first()
-    return (SiteSettings.for_site(site) if site else SiteSettings()).resolved_site_name
+    club = SiteSettings.for_site(site) if site else SiteSettings()
+    return (legal and club.legal_name.strip()) or club.resolved_site_name
 
 
 class SiteSettingsForm(WagtailAdminModelForm):
@@ -231,7 +234,8 @@ class SiteSettings(BaseSiteSetting):
     legal_name = models.CharField(
         max_length=255, blank=True, default="", verbose_name=_("Legal name"),
         help_text=_(
-            "The full name of the club as it is registered. Leave it empty to show nothing."
+            "The full name of the club as it is registered. It is also in the confirmation of a "
+            "payment. If you leave it empty, the confirmation has the name of the site."
         ),
     )
     # As the club writes it: the site does not know which countries have which numbers.
@@ -338,6 +342,16 @@ class SiteSettings(BaseSiteSetting):
     )
 
     # -- Forms tab ----------------------------------------------------------
+    # Only receives. The address that the site shows is "email": read "inbox" to write here.
+    messages_email = models.EmailField(
+        blank=True, default="", verbose_name=_("Email for messages from the site"),
+        help_text=_(
+            "Receives the messages of the contact form and the requests to translate a page. "
+            "The site never shows it, but people who ask for a translation see it in their "
+            "email program. While it is empty the messages go to the public address, “Email” "
+            "in the Contact tab. If that is empty too, the contact form is not shown."
+        ),
+    )
     captcha_provider = models.CharField(
         max_length=20,
         choices=CAPTCHA_PROVIDER_CHOICES,
@@ -466,6 +480,11 @@ class SiteSettings(BaseSiteSetting):
     @property
     def resolved_site_name(self):
         return self.site_name or getattr(django_settings, "WAGTAIL_SITE_NAME", "Club CMS")
+
+    @property
+    def inbox(self):
+        """Where the contact form and the requests for a translation arrive."""
+        return self.messages_email or self.email
 
     @property
     def resolved_pwa_name(self):
@@ -600,8 +619,10 @@ class SiteSettings(BaseSiteSetting):
                     FieldPanel(
                         "email",
                         help_text=_(
-                            "Receives the messages sent from the contact page. "
-                            "If empty, the contact form is not shown."
+                            "The public address of the club: the site shows it to everybody. "
+                            "The messages of the contact form go to “Email for messages from "
+                            "the site”, in the Forms tab. They come here only while that "
+                            "one is empty."
                         ),
                     ),
                     FieldPanel("certified_email"),
@@ -680,6 +701,10 @@ class SiteSettings(BaseSiteSetting):
 
     forms_panels = ObjectList(
         [
+            MultiFieldPanel(
+                [FieldPanel("messages_email")],
+                heading=_("Where the messages from the site arrive"),
+            ),
             MultiFieldPanel(
                 [
                     FieldPanel("captcha_provider"),
@@ -1077,6 +1102,15 @@ class PaymentSettings(BaseSiteSetting):
         if errors:
             raise ValidationError(errors)
 
+    def save(self, *args, **kwargs):
+        from apps.events.closing import can_pay_again, working_providers
+
+        stored = PaymentSettings.objects.filter(pk=self.pk).first()
+        before = stored and working_providers(stored)
+        super().save(*args, **kwargs)
+        if stored:  # Otherwise they are made now, because somebody asked for them.
+            can_pay_again(self, before)
+
     # -- Admin panels -------------------------------------------------------
 
     mode_panels = ObjectList(
@@ -1152,10 +1186,12 @@ class PaymentSettings(BaseSiteSetting):
                         "bank_transfer_expiry_days",
                         heading=_("Days to pay"),
                         help_text=_(
-                            "How many days people have to pay for an event, by bank "
-                            "transfer or in another way, but never later than the day "
-                            "before it. After that staff get a notice and decide: the "
-                            "site cancels nothing by itself."
+                            "How many days people have to pay for an event. Near the event "
+                            "they have less: until the day before it, but at least one day. "
+                            "After that the site cancels the registration by itself and the "
+                            "place is free again. Staff get a notice and decide if the person "
+                            "chose a bank transfer, or if it is not certain that the person "
+                            "knew the day and could pay."
                         ),
                     ),
                 ],

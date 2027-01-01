@@ -10,6 +10,7 @@ the person back.
 from django.core import signing
 from django.utils.translation import override
 
+from apps.core.languages import address_in
 from apps.events.models import EventRegistration
 from apps.events.payment import (
     open_checkout,
@@ -26,7 +27,7 @@ SIGNER = signing.Signer(salt="events.guest-registration")
 def guest_url(registration, full=False, page="guest_registration"):
     """The address of the page, "" if the event has none."""
     event = registration.event
-    base = event.full_url if full else event.url
+    base = address_in(registration.guest_language, event) if full else event.url
     args = [registration.pk, SIGNER.signature(registration.pk)]
     return base + event.reverse_subpage(page, args=args) if base else ""
 
@@ -66,9 +67,11 @@ def start_payment(provider, registration, payment_settings, request):
         return open_checkout(provider, registration, payment_settings, request)
 
     is_new = not registration.payment_reference
-    if not resume_bank_transfer(registration):
-        start_bank_transfer(registration, payment_settings)
+    if not resume_bank_transfer(registration) and not start_bank_transfer(
+        registration, payment_settings
+    ):
+        return ""
     if is_new:  # The email at the registration did not have the reference.
-        with override(registration.event.locale.language_code):
+        with override(registration.guest_language):
             send_guest_email(registration)
     return guest_url(registration)

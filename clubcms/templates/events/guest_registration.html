@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static wagtailcore_tags demo_tags %}
+{% load i18n static wagtailcore_tags demo_tags language_tags %}
 
 {% block title %}{% trans "Your registration" %} — {{ event.title }} | {{ block.super }}{% endblock %}
 {% block body_class %}page-payment{% endblock %}
@@ -17,8 +17,12 @@
             <h1 id="registration-title" class="page-payment__title">{% if registration.awaits_payment %}{% trans "Registration received" %}{% elif registration.holds_seats %}{% trans "Registration Confirmed" %}{% elif registration.status == "waitlist" %}{% trans "Waiting list" %}{% else %}{% trans "Registration cancelled" %}{% endif %}</h1>
         </header>
 
-        {% if registration.awaits_payment %}
+        {% if closed_note %}
+        <p class="page-payment__text">{{ closed_note }}</p>
+        {% elif registration.awaits_payment %}
+        {% if processing or not registration.is_too_late_to_pay %}
         <p class="page-payment__text">{% trans "Your place is booked. The club confirms it when the payment arrives." %}</p>
+        {% endif %}
         {% include "events/includes/still_to_pay.html" %}
         {% elif registration.holds_seats and registration.has_money %}
         <p class="page-payment__text">{% trans "Your payment has been received. You are registered for this event." %}</p>
@@ -45,7 +49,7 @@
         {% endif %}
 
         <div class="page-payment__summary">
-            <h2 class="page-payment__event-name">{{ event.title }}</h2>
+            <h2 class="page-payment__event-name"{% text_lang event %}>{{ event.title }}</h2>
             <dl class="page-payment__details">
                 <dt>{% trans "Date" %}</dt>
                 <dd>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</dd>
@@ -87,10 +91,8 @@
         {% elif registration.awaits_payment and available_providers or registration.awaits_payment and transfer_too_late %}
         <h2 class="page-payment__bank-heading">{% trans "Choose Payment Method" %}</h2>
         {% include "events/includes/choose_payment.html" %}
-        {% elif registration.awaits_payment %}
-        <div class="alert alert-info page-payment__alert">
-            <p>{% trans "To pay, write to the club: it will tell you how." %}{% if contact_page %} <a href="{% pageurl contact_page %}">{{ contact_page.title }}</a>{% endif %}</p>
-        </div>
+        {% elif registration.awaits_payment and not registration.is_too_late_to_pay %}
+        {% include "events/includes/ask_the_club.html" %}
         {% endif %}
 
         <footer class="page-payment__footer">

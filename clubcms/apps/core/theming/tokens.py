@@ -37,6 +37,7 @@ OPTIONAL_COLOURS = (
 )
 DEFAULT_COLOURS = {
     "on-action-hover": "{on-action}",
+    "action-edge": "{action}",
     "nav-bg": "{brand}",
     "nav-fg": "{on-brand}",
     "nav-fg-active": "{on-brand}",
@@ -104,8 +105,8 @@ TEXT_ON = {
     **dict.fromkeys(("footer-fg", "footer-muted", "footer-link"), ("footer-bg",)),
     **{f"{state}-fg": (f"{state}-bg",) for state in STATES},
 }
-# What a person must see without reading it.
-UI_ON = {"focus": PAGE_BACKGROUNDS}
+# What a person must see without reading it. A main button is on the page or on a card.
+UI_ON = {"focus": PAGE_BACKGROUNDS, "action-edge": ("bg", "surface")}
 
 REFERENCE = re.compile(r"\{([a-z0-9-]+)\}")
 
@@ -206,6 +207,8 @@ def with_scheme(raw: dict[str, str], roles: dict[str, str], scheme: dict[str, st
         raw["surface-muted"] = mix(before["bg"], before["text"], 0.06)
     if "action" in given and is_fixed("action-hover"):
         raw["action-hover"] = shade(before["action"])
+    if "action" in given:
+        raw["action-edge"] = "{action}"
     if "accent" in given and is_fixed("accent-text"):
         raw["accent-text"] = before["accent"]
 

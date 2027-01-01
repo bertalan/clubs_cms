@@ -62,7 +62,7 @@ class Truth:
         if self.is_free:
             self.is_free = not self.own_cards
             return
-        if not missing and not self.cash and not self.own_cards:
+        if missing or not self.cash and not self.own_cards:
             self.decided |= {key for key, is_other in self.asked.items() if is_other}
             self.asked = {key: False for key, is_other in self.asked.items() if not is_other}
         self.cash += missing
@@ -255,7 +255,7 @@ class Site:
 def clock(monkeypatch):
     clock = SimpleNamespace(now=datetime(2026, 1, 15, 12, tzinfo=UTC))
     monkeypatch.setattr("django.utils.timezone.now", lambda: clock.now)
-    for name in ("tell_payment_arrived", "report_to_staff", "_tell_to_pay_again"):
+    for name in ("tell_payment_arrived", "report_to_staff", "tell_to_pay"):
         for module in ("payment", "transfers", "cancellations"):
             place = f"apps.events.{module}.{name}"
             monkeypatch.setattr(place, lambda *args, **kwargs: None, raising=False)

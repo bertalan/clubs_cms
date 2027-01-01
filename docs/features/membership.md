@@ -105,7 +105,7 @@ What stays and what goes:
 
 | Data | What happens |
 |---|---|
-| Registrations with a price or a payment | They stay with the amounts and the payment IDs, without names, notes and contacts |
+| Registrations with a price or a payment | They stay with the amounts and the payment IDs, without names, notes and contacts. In [the book of the money](events.md#the-book-of-the-money) the card number stays too |
 | Approved membership requests | They stay with product and dates, without the person and the notes |
 | Other registrations and requests, comments and the replies to them, contributions, uploads, requests for help, notifications, devices | Deleted |
 | Portrait | Deleted, unless it is used elsewhere or staff put it in a collection |
@@ -121,6 +121,11 @@ The page "Your data", linked from the profile, has the button "Ask the club to d
 account". The site asks for the password first, and stores the request (`DeletionRequest`). Whoever
 can delete members gets a task by email, and the home page of the admin lists the requests. Until
 somebody confirms, nothing changes and the member can take the request back from the profile.
+
+The member gets an email at once, whatever the settings of the notifications say. It tells what
+happens next, how to keep the account, and what to do if somebody else made the request: take it
+back from the profile and change the password. It has no personal data apart from the visible
+name. If it cannot leave, the log says so without the address, and the request stays.
 
 The page where staff confirm says what happens to this member. Then the account goes in the same
 way as the one of a former member, see the table above, with these differences
@@ -146,6 +151,20 @@ Staff, superusers and whoever can enter the admin cannot ask, and a request does
 if the person gets such a role afterwards. The owner of a partner page can: the page stays, without
 an owner and without the address that staff wrote for them.
 
+## Accounts of the staff
+
+Members and staff are rows of the same table. An account is of the staff if it is a superuser,
+has the staff status, or has the permission to enter the admin, also through a group and also
+while the account is not active. Only a superuser changes one: data, email, password, state,
+roles and card. Who has the permission to change members still changes all the others, and
+everybody changes their own data under Account.
+
+Only a superuser gives a role. Under Settings, Users the others do not see the administrator box
+and the groups, and the site ignores them if they arrive.
+
+[`staff_accounts.py`](../../clubcms/apps/members/staff_accounts.py) decides. A new page that
+writes the account of somebody else has to ask `why_not`, and shows its answer.
+
 ## Staff delete an account
 
 Staff can also delete an account that did not ask, one from the list of members or some together
@@ -155,7 +174,7 @@ one of a request, for each account, and the answer repeats what is left open: a 
 is expected, with its reference, a payment that waits for a decision, a request for help. If one of
 several accounts has to stay, or an error stops it, the others go: the answer names who was deleted
 and who was not. Nobody writes to the person, unless they had asked for the deletion.
-Staff delete neither themselves nor, unless they are superusers, a superuser.
+Staff do not delete themselves, and only a superuser deletes an [account of the staff](#accounts-of-the-staff).
 
 ## A member downloads their data
 
@@ -205,6 +224,20 @@ The members ask for a link at `/en/account/password/reset/`, and who works in th
 not look for the account: the worker does (`apps/members/password_reset.py`). So neither the
 answer nor its time tells who has an account. An address without an account gets no email: a
 stranger could make the site write to anybody. Without a running worker no link leaves.
+
+There are two limits for an address, and they hold for both pages together:
+
+- Five requests a minute, whether there is an account or not. Then the page says that there were
+  too many. This is the limit `reset_password` of django-allauth.
+- Five emails in 24 hours (`EMAILS_A_DAY`). The page does not change its answer, and the worker
+  writes in the log the number of the account, without the address. The count is in the shared
+  cache.
+
+Somebody who knows an address can use up its five emails, but cannot keep the owner out. The
+emails go to the owner, and the link of each one works for three days. An email that did not
+leave does not count. A login, a new password or a new address end the links sent before, and
+start a new count. In the worst case the owner has deleted all the emails of the day, and waits
+for the next one until 24 hours after the first.
 
 ## The card
 

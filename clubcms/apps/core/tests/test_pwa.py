@@ -3,6 +3,7 @@ T16 + T17 — Test PWA manifest, service worker, offline, push subscription.
 """
 
 import json
+import re
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -137,10 +138,29 @@ class TestPWAServiceWorker(TestCase):
         self.assertEqual(content.count(".addAll("), 1)
         self.assertIn("cache.addAll([OFFLINE_URL])", content)
 
+    def test_sw_asks_again_for_a_file_without_a_hash_in_its_name(self):
+        """A stored copy of such a file hid every later version of it."""
+        content = self.client.get("/sw.js").content.decode()
+        always_the_same = re.search(r"/(\S+)/\.test\(request\.url\)", content)
+        self.assertIsNotNone(always_the_same)
+        for address, stored in (
+            ("http://localhost/static/js/on-click.js", False),
+            ("http://localhost/static/js/jquery-3.6.0.min.js", False),
+            ("https://club.example/static/js/on-click.d04a487a7f5b.js", True),
+            ("https://club.example/static/css/themes/zen/main.f4a472adbead.css", True),
+        ):
+            with self.subTest(address=address):
+                self.assertEqual(bool(re.search(always_the_same[1], address)), stored)
+        # The branch of the other files ends before the one that looks at the copies first.
+        ask_again = "fetch(request, { cache: 'no-cache' }).catch(() => caches.match(request))"
+        self.assertIn(ask_again, content)
+        self.assertLess(content.index(ask_again), content.index("if (cached) return cached;"))
+
     def test_sw_cache_name_drops_the_old_cache(self):
-        """The first version stored card images: its cache must be deleted."""
+        """The first versions stored card images, then files that never changed again."""
         content = self.client.get("/sw.js").content.decode()
         self.assertNotIn("clubcms-v1", content)
+        self.assertNotIn("static-v2", content)
         self.assertIn(
             "keys.filter(key => key !== CACHE_NAME) .map(key => caches.delete(key))",
             " ".join(content.split()),

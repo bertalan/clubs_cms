@@ -24,6 +24,7 @@ from wagtail.models import Page, Site
 
 from apps.events.models import EventFavorite, EventRegistration, PricingTier
 from apps.events.utils import events_area_url
+from apps.factories import SaleConditionsPageFactory, accepted_conditions
 from apps.members.models import ClubUser
 from apps.website.models.pages import EventDetailPage, EventsAreaPage, EventsPage, HomePage
 
@@ -128,6 +129,7 @@ class TestRegistrationFormRendering(EventE2EBase):
 
     def test_pricing_in_context(self):
         event = self._create_event(base_fee=Decimal("50.00"))
+        SaleConditionsPageFactory()
         self.client.login(username="member1", password="testpass123")
         resp = self.client.get(event.url + "register/")
         self.assertIn("pricing", resp.context)
@@ -161,7 +163,7 @@ class TestAuthenticatedRegistration(EventE2EBase):
         self.client.login(username="member1", password="testpass123")
         resp = self.client.post(
             event.url + "register/",
-            {"accept_terms": "on", "guests": 0},
+            {**accepted_conditions(), "guests": 0},
         )
         reg = EventRegistration.objects.get(event=event, user=self.member)
         self.assertRedirects(

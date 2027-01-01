@@ -5,19 +5,24 @@ Registers the EventRegistration ModelViewSet with the Wagtail admin
 and adds PricingTier as an InlinePanel on EventDetailPage.
 """
 
-from datetime import date
+from datetime import date, timedelta
 
+from django.shortcuts import redirect
 from django.urls import path, reverse
+from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 from wagtail import hooks
+from wagtail.admin import messages
 from wagtail.admin.ui.components import Component
+from wagtail.admin.utils import get_valid_next_url_from_request
 from wagtail.log_actions import LogFormatter
-from wagtail.models import Site
+from wagtail.models import Page, Site
 
-from apps.events import views_export
+from apps.events import ledger, views_export
 from apps.events.admin import event_registration_viewset
+from apps.events.closing import open_failures
 from apps.events.conditions import are_missing
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.staff import PERMISSION
@@ -91,12 +96,15 @@ class DecisionsPanel(Component):
         return {
             "transfers": EventRegistration.objects.overdue().count(),
             "payments": LatePayment.objects.waiting().count(),
+            "closed": EventRegistration.objects.closed_by_the_site()
+            .filter(closed_by_site_at__gt=timezone.now() - timedelta(days=7))
+            .count(),
         }
 
 
 class MissingConditionsPanel(Component):
     """
-    People register for events with a price and accept nothing: the club has to write it.
+    Nobody can register for the events with a price until the club has written them.
 
     For who can write the page, and for who manages the registrations.
     """
@@ -140,9 +148,81 @@ class MissingWebhookPanel(Component):
         return {}
 
 
+class BrokenPaymentsPanel(Component):
+    """
+    Nobody can pay with a provider, for example because of a wrong key.
+
+    For who manages the registrations, and for who can change the settings.
+    """
+
+    template_name = "events/admin/broken_payments.html"
+    order = 45
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        can_change = user.has_perm("website.change_paymentsettings")
+        if not (can_change or user.has_perm(PERMISSION)):
+            return {}
+        first = {}  # of each provider of each site
+        for payment_settings in PaymentSettings.objects.all():
+            for failure in open_failures(payment_settings).order_by("failed_at"):
+                first.setdefault((failure.site_id, failure.provider), failure)
+        return {
+            "failures": [
+                {
+                    "provider": failure.get_provider_display(),
+                    "since": date_format(timezone.localtime(failure.failed_at), "DATETIME_FORMAT"),
+                    "url": reverse(
+                        "wagtailsettings:edit",
+                        args=["website", "paymentsettings", failure.site_id],
+                    )
+                    if can_change
+                    else "",
+                }
+                for failure in first.values()
+            ]
+        }
+
+
+@hooks.register("before_delete_page")
+def keep_event_with_money(request, page):
+    return _keep_events_with_money(request, [page])
+
+
+@hooks.register("before_bulk_action")
+def keep_events_with_money(request, action_type, objects, action):
+    if action_type == "delete" and issubclass(action.model, Page):
+        return _keep_events_with_money(request, objects)
+
+
+def _keep_events_with_money(request, pages):
+    """The registrations go with the page: nobody could decide about the money or write a refund."""
+    events = [page.title for page in ledger.events_with_money(pages)]
+    if not events:
+        return None
+    message = ngettext(
+        "The event %(events)s cannot be deleted: the club has received money for its registrations. "
+        "If the event does not take place, cancel them and give the money back: when their payments "
+        "are set to refunded, you can delete the page. To take the page off the site, unpublish it.",
+        "These events cannot be deleted: %(events)s. The club has received money for their "
+        "registrations. If an event does not take place, cancel them and give the money back: when "
+        "their payments are set to refunded, you can delete the page. To take a page off the site, "
+        "unpublish it.",
+        len(events),
+    )
+    messages.error(request, message % {"events": ", ".join(events)})
+    back = get_valid_next_url_from_request(request)
+    return redirect(back or reverse("wagtailadmin_explore", args=[pages[0].get_parent().pk]))
+
+
 @hooks.register("construct_homepage_panels")
 def add_decisions(request, panels):
-    panels += [DecisionsPanel(), MissingConditionsPanel(), MissingWebhookPanel()]
+    panels += [
+        DecisionsPanel(),
+        MissingConditionsPanel(),
+        BrokenPaymentsPanel(),
+        MissingWebhookPanel(),
+    ]
 
 
 @hooks.register("construct_page_action_menu")

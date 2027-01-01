@@ -1,0 +1,12 @@
+{# The page is not in the language of the menu. Plain text at the top of the content: no role that reads it twice. #}
+{% load i18n hidden_email_tags %}
+{% if reading_in %}
+<div class="translation-notice message message--info">
+    {# Translators: each language writes its own name in place of "English". #}
+    <p>{% trans "This page is not available in English yet." %} {{ reading_in }}</p>
+    {% if inbox %}
+    {% trans "Ask the staff to translate this page" as ask %}
+    <p>{% hidden_email inbox label=ask subject=subject message=message %}</p>
+    {% endif %}
+</div>
+{% endif %}

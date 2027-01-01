@@ -5,6 +5,8 @@ from functools import wraps
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.http import Http404
 from django.shortcuts import redirect, render, resolve_url
 from django.utils import timezone
@@ -72,7 +74,13 @@ def enter(request):
 @_only_on_a_demo
 def privacy(request):
     """What the site records, for how long, and whom to ask. Only what the code does."""
-    context = {"contact": settings.DEMO_CONTACT, **automatic.countdown()}
+    contact = settings.DEMO_CONTACT
+    try:
+        validate_email(contact)
+        is_email = True
+    except ValidationError:  # an address of the web, or a name
+        is_email = False
+    context = {"contact": contact, "contact_is_email": is_email, **automatic.countdown()}
     return render(request, "core/demo_privacy.html", context)
 
 

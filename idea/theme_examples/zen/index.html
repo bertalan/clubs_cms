@@ -59,6 +59,11 @@
       border: 2px solid var(--pop); transition: all 0.2s; margin-left: 1rem;
     }
     .btn-nav-cta:hover { background: var(--paper); color: var(--pop); }
+    @media (max-width: 760px) {
+      nav .container, nav .nav-links { flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+      nav li a { display: inline-block; padding: 0.25rem 0; }
+      .btn-nav-cta { padding: 0.25rem 1.2rem; margin-left: 0; }
+    }
 
     /* === HERO COMIC PANEL === */
     .hero { padding: 4rem 0; }
@@ -176,6 +181,7 @@
     .partners { padding: 3rem 0; }
     .partners-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; align-items: center; }
     @media (max-width: 700px) { .partners-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 350px) { .partners-grid { grid-template-columns: repeat(2, 1fr); } }
     .partner-panel {
       background: var(--paper); border: 3px solid var(--ink);
       box-shadow: 4px 4px 0 var(--ink); padding: 1.5rem;
@@ -351,7 +357,7 @@
           <div class="caption">Open Road</div>
         </div>
         <div class="gallery-item">
-          <img src="https://images.unsplash.com/photo-1525160354320-d8e92641c563?w=600" alt="Club dinner gathering">
+          <img src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?w=600" alt="People eating together at a long table">
           <div class="caption">Club Dinner</div>
         </div>
         <div class="gallery-item">

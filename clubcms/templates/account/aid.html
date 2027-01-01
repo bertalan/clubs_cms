@@ -15,6 +15,9 @@
         <p class="page-mutual-aid__intro">{% trans "Set your availability for the mutual aid network. When enabled, other members in need can see you are available to help within your specified radius." %}</p>
     </header>
 
+    {% if not form.is_bound and request.user.aid_available and not request.user.aid_location_city %}
+    <p class="alert alert-warning">{{ form.TOWN_IS_MISSING }}</p>
+    {% endif %}
     {% include "includes/form_errors.html" %}
     {% include "includes/form_errors.html" with form=contacts no_focus=form.errors %}
 

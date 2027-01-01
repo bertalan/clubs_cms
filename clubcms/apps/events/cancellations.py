@@ -15,7 +15,15 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import override
 
 from apps.events.models import EventRegistration
-from apps.events.payment import close_open_checkout, report_to_staff, write_down_refund
+from apps.events.payment import (
+    close_open_checkout,
+    closed_note,
+    give_days_again,
+    report_to_staff,
+    tell_payment_arrived,
+    tell_to_pay,
+    write_down_refund,
+)
 from apps.events.signals import send_guest_email
 from apps.events.utils import announce_promotion, promote_from_waitlist
 from apps.notifications import services
@@ -23,7 +31,7 @@ from apps.notifications import services
 logger = logging.getLogger(__name__)
 
 
-def cancel_registration(pk, *, only_overdue=False, by_the_person=False):
+def cancel_registration(pk, *, only_overdue=False, by_the_person=False, by_the_site=False):
     """
     Returns False if there was nothing to cancel, for example it is already paid.
 
@@ -31,7 +39,7 @@ def cancel_registration(pk, *, only_overdue=False, by_the_person=False):
     """
     refunds = []
     with transaction.atomic():
-        change = mark_cancelled(pk, only_overdue=only_overdue)
+        change = mark_cancelled(pk, only_overdue=only_overdue, by_the_site=by_the_site)
         if change is None:
             return False
         if by_the_person:
@@ -43,10 +51,13 @@ def cancel_registration(pk, *, only_overdue=False, by_the_person=False):
     return True
 
 
-def mark_cancelled(pk, *, only_overdue=False):
+def mark_cancelled(pk, *, only_overdue=False, by_the_site=False):
     """
     Only the change in the database, for who has a larger transaction open: the caller gives
     the result to ``after_change`` when it has ended. None if there was nothing to cancel.
+
+    ``by_the_site`` is for a registration that nobody paid in time. Before, the caller looks
+    for the money: see ``apps.events.transfers.close_if_nobody_paid``.
     """
     with transaction.atomic():
         # Locked: a promotion at the same moment must not bring it back.
@@ -55,9 +66,18 @@ def mark_cancelled(pk, *, only_overdue=False):
             only_overdue and not registration.is_overdue
         ):
             return None
+        if by_the_site and (
+            not (registration.is_time_over and registration.closes_by_itself)
+            # Money can still arrive there.
+            or registration.stripe_page
+        ):
+            return None
         before = copy(registration)
         registration.status = "cancelled"
-        registration.save(update_fields=["status"])
+        registration.closed_by_site_at = timezone.now() if by_the_site else None
+        if by_the_site:
+            registration.payment_status = "expired"
+        registration.save(update_fields=["status", "payment_status", "closed_by_site_at"])
     return before, registration
 
 
@@ -70,14 +90,7 @@ def after_change(before, after, *, tell=True):
     # Nobody can take a place at an event that is over, and there is nothing to tell.
     if before.event.original.start_date <= timezone.now():
         return
-    if before.holds_seats and (
-        not after.holds_seats
-        or after.seats < before.seats
-        or after.event.translation_key != before.event.translation_key
-    ):
-        promote_from_waitlist(before.event)
-    if before.status == "waitlist" and after.holds_seats:
-        announce_promotion(after)
+    # First who has lost the place: nothing tries that message again.
     if cancelled and tell:
         try:
             _tell_the_person(after)
@@ -85,19 +98,52 @@ def after_change(before, after, *, tell=True):
             logger.exception(
                 "Failed to announce the cancellation of registration %s", after.pk
             )
+    if before.holds_seats and (
+        not after.holds_seats
+        or after.seats < before.seats
+        or after.event.translation_key != before.event.translation_key
+    ):
+        try:
+            promote_from_waitlist(before.event)
+        except Exception:
+            # The hourly job does it.
+            logger.exception("Failed to call who waits for event %s", before.event.pk)
+    if before.status == "waitlist" and after.holds_seats:
+        announce_promotion(after)
+    if before.status == "cancelled" and after.holds_seats:
+        _open_again(before, after)
+
+
+def _open_again(before, after):
+    """Staff gave the place back, for example because the money arrived after the closing."""
+    if before.payment_status == "paid" == after.payment_status:
+        tell_payment_arrived(after)
+    elif after.awaits_payment and not after.chose_transfer:
+        # Or the old deadline would close it again.
+        give_days_again(after)
+        tell_to_pay(
+            after,
+            _(
+                "The club has opened your registration for {event} again. You can choose how "
+                "to pay."
+            ),
+            title=_("Your place is back: {event}"),
+        )
 
 
 def _tell_the_person(registration):
     event = registration.event
     if not registration.user:
-        with override(event.locale.language_code):
+        with override(registration.guest_language):
             send_guest_email(registration)
         return
 
     if registration.payment_status == "expired":
         kind = "payment_expired"
         title = _("Payment expired: {event}")
-        if registration.chose_transfer:
+        if registration.closed_by_site_at:
+            body = None
+        elif registration.chose_transfer:
             body = _(
                 "Your bank transfer for {event} was not received in time. "
                 "Your registration has been cancelled."
@@ -117,7 +163,9 @@ def _tell_the_person(registration):
     services.create_notification(
         notification_type=kind,
         title=lambda: title.format(event=event.title),
-        body=lambda: body.format(event=event.title),
+        body=lambda: body.format(event=event.title) if body else closed_note(registration),
+        # Where to register again.
+        url=(event.url or "") if registration.closed_by_site_at else "",
         recipients=[registration.user],
         channels=["email"],
         content_object=registration,

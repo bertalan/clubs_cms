@@ -5,12 +5,24 @@ import pytest
 from apps.core.theming.colour import UI_MINIMUM
 from apps.core.theming.contract import SAMPLE_SCHEMES
 
-from .css_page import Page, colours, over, ratio
-from .test_theme_contrast import club, every_mode, every_state, every_theme, name_of, unreadable
+from .css_page import Page, ratio
+from .test_theme_contrast import (
+    LEGACY,
+    MAIN_BUTTONS,
+    WITHOUT_AN_EDGE,
+    club,
+    edge,
+    every_mode,
+    every_state,
+    every_theme,
+    hard_to_tell,
+    unreadable,
+)
 
 DARK_SCHEMES = {name: own for name, (mode, own) in SAMPLE_SCHEMES.items() if mode == "dark"}
 # The colours of the theme, and those of a club.
 every_dark_page = pytest.mark.parametrize("own", [None, *DARK_SCHEMES.values()], ids=["theme", *DARK_SCHEMES])
+LIGHT_SCHEMES = {name: own for name, (mode, own) in SAMPLE_SCHEMES.items() if mode == "light"}
 
 # The buttons with a full background, in the boxes that they have on the pages.
 FILLED = """
@@ -70,24 +82,10 @@ OTHERS = """
 """
 
 
-def edge(page, button, around=None):
-    """Of the button or of its border, on what is around it: the easier to see of the two."""
-    border = colours(page.with_own_colour(button, "border", "border-color"))
-    return min(
-        max(
-            ratio(one, outside)
-            for one in [*page.backgrounds(button), *(over(line, outside) for line in border)]
-        )
-        for outside in around or page.backgrounds(button.parent)
-    )
-
-
-def hard_to_tell(page, selector):
-    return "\n".join(
-        f"{name_of(button)}: {ratio:.2f}"
-        for button in page.soup.select(selector)
-        if (ratio := edge(page, button)) < UI_MINIMUM
-    )
+@pytest.mark.parametrize("slug", [slug for slug in LEGACY if slug not in WITHOUT_AN_EDGE])
+@every_state
+def test_a_full_button_is_not_lost_on_a_light_page(slug, state):
+    assert hard_to_tell(Page(slug, "light", FILLED, state), "a, button") == ""
 
 
 @every_theme
@@ -98,6 +96,19 @@ def test_a_full_button_is_not_lost_on_a_dark_page(slug, own, state):
 
     assert hard_to_tell(page, "a, button") == ""
     assert unreadable(page) == ""
+
+
+@every_theme
+@pytest.mark.parametrize("own", LIGHT_SCHEMES.values(), ids=LIGHT_SCHEMES)
+@every_state
+def test_a_full_button_is_not_lost_with_the_colours_of_a_club(slug, own, state):
+    variables = club(slug, "light", own)
+    main = Page(slug, "light", MAIN_BUTTONS, state, club=variables)
+    filled = Page(slug, "light", FILLED, state, club=variables)
+
+    assert hard_to_tell(main, "main a, main button") == ""
+    assert hard_to_tell(filled, "a, button") == ""
+    assert unreadable(main) == ""
 
 
 @every_theme

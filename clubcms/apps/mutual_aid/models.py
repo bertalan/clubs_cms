@@ -25,7 +25,7 @@ from django.views.decorators.cache import cache_control
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel
 from wagtail.contrib.routable_page.models import RoutablePageMixin, path, route
 from wagtail.fields import RichTextField, StreamField
-from wagtail.models import Page
+from wagtail.models import Locale, Page
 
 from apps.core.exceptions import AccessDenied
 from apps.core.phones import phone_link
@@ -453,7 +453,7 @@ class MutualAidPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, P
                 "keep_days": None if automatic.minutes() else KEEP_DAYS,
                 "is_active_member": self._is_active_member(request.user),
                 "partner_areas": self.partner_areas(request),
-                "privacy_page": PrivacyPage.for_visitor(request, self.locale),
+                "privacy_page": PrivacyPage.for_visitor(request, Locale.get_active()),
             },
         )
 

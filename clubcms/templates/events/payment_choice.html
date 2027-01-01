@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load i18n wagtailcore_tags wagtailroutablepage_tags language_tags %}
 
 {% block title %}{% trans "Choose Payment Method" %} — {{ event.title }} | {{ block.super }}{% endblock %}
 {% block body_class %}page-payment{% endblock %}
@@ -13,7 +13,7 @@
         </header>
 
         <div class="page-payment__summary">
-            <h2 class="page-payment__event-name">{{ event.title }}</h2>
+            <h2 class="page-payment__event-name"{% text_lang event %}>{{ event.title }}</h2>
             <dl class="page-payment__details">
                 <dt>{% trans "Date" %}</dt>
                 <dd>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</dd>
@@ -29,6 +29,12 @@
         {% include "events/includes/still_to_pay.html" %}
         {% if registration.payment_question %}
         {% include "events/includes/payment_in_doubt.html" %}
+        {% elif registration.is_too_late_to_pay %}
+        {% if registration.chose_transfer %}
+        <p class="page-payment__text"><a href="{% routablepageurl page 'bank_transfer_instructions' registration.pk %}">{% trans "See the details of the bank transfer" %}</a></p>
+        {% endif %}
+        {% elif registration.real_amount %}
+        {% include "events/includes/ask_the_club.html" %}
         {% else %}
         {% include "events/includes/choose_payment.html" %}
         {% endif %}

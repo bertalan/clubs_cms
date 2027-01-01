@@ -19,9 +19,10 @@ from django.db.models import Q
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import get_language, gettext_lazy, override
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy, override
 
+from apps.core.email_links import complete_address
 from apps.events.cancellations import after_change, mark_cancelled
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.payment import refunds_to_decide, report_to_staff, write_down_refund
@@ -29,8 +30,8 @@ from apps.events.retention import PASSENGER_FIELDS, forget_people
 from apps.events.staff import tell_staff
 from apps.members.email_addresses import confirmed_addresses, sent_from
 from apps.members.models import ClubUser, DeletionRequest
-from apps.members.retention import erase, site_settings
-from apps.members.two_step import has_staff_access
+from apps.members.retention import area_url, erase, site_settings
+from apps.members.staff_accounts import is_staff_account, why_not
 from apps.mutual_aid.models import AidRequest
 from apps.notifications.services import get_email_language
 from apps.website.models import ContactMessage, PartnerPage
@@ -49,13 +50,15 @@ class NotDeleted(Exception):
 
 def is_for_staff(member):
     """Whoever works in the admin, or owns the site, is not deleted this way."""
-    return member.is_superuser or has_staff_access(member)
+    return is_staff_account(member)
 
 
 def ask(member):
     """Store the request of a member. Nothing new if there is one already."""
-    request, _is_new = DeletionRequest.objects.get_or_create(user=member)
+    request, is_new = DeletionRequest.objects.get_or_create(user=member)
     tell_about(request)
+    if is_new:
+        _tell_the_member(member)
     return request
 
 
@@ -87,6 +90,23 @@ def tell_about(request):
             request.pk,
             type(error).__name__,
         )
+
+
+def _tell_the_member(member):
+    """
+    At once, and whatever the member chose for the notifications: it is about the account.
+    Who reads it may not be who asked, so it says how to stop the deletion.
+    """
+    # The request is stored: an email that cannot be written must not show an error page.
+    with mail_errors_logged("The email about a request for deletion"):
+        message = _email_to(
+            member,
+            gettext_lazy("Your request to delete your account on %(site)s"),
+            "members/emails/deletion_asked.txt",
+            page_language=get_language(),
+        )
+        if message:
+            message.send()
 
 
 def tell_about_waiting():
@@ -197,6 +217,8 @@ def confirm(pk, by):
             raise NotDeleted(
                 _("There is nothing to delete: the member took the request back, or a colleague has already confirmed it.")
             )
+        if reason := why_not(by, member):
+            raise NotDeleted(reason)
         if is_for_staff(member):
             raise NotDeleted(
                 _("This account can open the admin. First take its role away, then confirm.")
@@ -220,6 +242,8 @@ def delete(pk, by):
         member = ClubUser.objects.select_for_update().filter(pk=pk).first()
         if member is None:
             return []
+        if reason := why_not(by, member):
+            raise NotDeleted(reason)
         left_open = _left_open(member)
         has_asked = DeletionRequest.objects.filter(user=member).exists()
         goodbye = _goodbye(member) if has_asked else None
@@ -280,19 +304,31 @@ def _forget_the_address(member):
 
 def _goodbye(member):
     """The last email, written while the account is there. None without an address."""
+    return _email_to(
+        member,
+        gettext_lazy("Your account on %(site)s was deleted"),
+        "members/emails/deletion_done.txt",
+    )
+
+
+def _email_to(member, subject, template, page_language=""):
+    """An email about the account itself, in the language of the member."""
     if not member.email:
         return None
     club = site_settings()
-    with override(get_email_language(member)):
+    with override(get_email_language(member, page_language)):
         context = {
             "username": member.username,
+            "name": member.get_visible_name(),
             "site_name": club.resolved_site_name,
             "club_email": club.email,
             "day": timezone.localdate(),
+            "profile_url": area_url("profile") + "#data",
+            "password_url": complete_address(reverse("account_change_password")),
         }
         return EmailMessage(
-            subject=_("Your account on %(site)s was deleted") % {"site": club.resolved_site_name},
-            body=render_to_string("members/emails/deletion_done.txt", context),
+            subject=str(subject) % {"site": club.resolved_site_name},
+            body=render_to_string(template, context),
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[member.email],
             reply_to=[club.email] if club.email else None,

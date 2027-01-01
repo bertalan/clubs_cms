@@ -18,6 +18,7 @@ from django.views import View
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 
+from apps.core.hidden_addresses import spell
 from apps.core.templatetags.theme_tags import browser_bar, page_is_dark, theme_head
 from apps.core.theming.resolver import for_settings
 
@@ -75,7 +76,7 @@ class PWAManifestView(View):
         manifest = {
             "name": resolved_pwa_name,
             "short_name": resolved_pwa_short_name,
-            "description": getattr(site_settings, "pwa_description", "") or "",
+            "description": spell(getattr(site_settings, "pwa_description", "") or ""),
             "id": "/",
             "start_url": "/",
             "scope": "/",
@@ -129,7 +130,7 @@ class PWAServiceWorkerView(View):
         sw_js = """
 // ClubCMS Service Worker
 // Change the name to delete what earlier versions stored on members' devices.
-const CACHE_NAME = 'static-v2';
+const CACHE_NAME = 'static-v3';
 const OFFLINE_URL = '/offline/';
 // The stylesheets and the fonts of that page. The version is the look of the site: when it
 // changes the browser installs this file again, and with it the offline page.
@@ -172,6 +173,14 @@ self.addEventListener('fetch', event => {
     // Static assets: cache-first. Nothing else may be stored: pages, /media/
     // and the member area hold personal data.
     if (request.url.startsWith(STATIC_BASE) && request.url.match(/\\.(css|js|woff2?|ttf|eot|png|jpg|jpeg|gif|svg|webp|ico)$/)) {
+        // Only a name with the hash of the content, as on a live site, is always the same
+        // file. Any other file is asked for again, or its next version would never arrive.
+        if (!/\\.[0-9a-f]{12}\\.\\w+$/.test(request.url)) {
+            event.respondWith(
+                fetch(request, { cache: 'no-cache' }).catch(() => caches.match(request))
+            );
+            return;
+        }
         event.respondWith(
             caches.match(request).then(cached => {
                 if (cached) return cached;

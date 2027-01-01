@@ -12,6 +12,7 @@
    2. Default Color Variables
    -------------------------------------------------------------------------- */
 :root {
+  --hero-height: 100vh; /* as in theme.toml */
   --color-primary: #0A0A0A;
   --color-secondary: #C41E3A;
   --color-accent: #E02547;
@@ -49,6 +50,10 @@
   --color-accent-ink: var(--club-accent-ink, #FF6F7F);
   --color-secondary-on-primary: var(--club-secondary-on-primary, #E84656);
   --color-secondary-on-black: var(--club-secondary-on-black, var(--color-secondary-ink));
+  /* The line around a full button. In light mode it has another colour only for a club
+     with its own, by choice: the red of the theme stays as it is. */
+  --color-button-edge: var(--club-secondary-edge, var(--color-secondary));
+  --color-button-edge-hover: var(--club-accent-ink, var(--color-accent));
   --color-link: var(--color-secondary-ink);
   --color-link-hover: var(--color-accent-ink);
 
@@ -153,6 +158,12 @@ a:hover {
   background: var(--color-accent);
   border-color: var(--color-button-edge-hover, var(--color-accent));
   color: var(--color-on-accent);
+}
+
+/* The button of the list of events has the same line, in the space that it already has */
+.event-card__cta:not(.event-card__cta--secondary) {
+  padding: calc(0.5rem - 2px) calc(1.5rem - 2px);
+  border: 2px solid var(--color-button-edge);
 }
 
 .btn-secondary {
@@ -455,7 +466,6 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
   overflow: hidden;
   color: #fff;
 }
@@ -687,11 +697,8 @@ a:hover {
 
 /* Hero — Mobile overrides */
 @media (max-width: 767px) {
-  .block-hero-slider,
-  .block-hero-banner,
-  .block-hero-video {
-    min-height: 85vh;
-  }
+  /* A full screen would hide that the page goes on */
+  :root { --hero-height: 85vh; }
 
   .block-hero-slider__content,
   .block-hero-banner__content,
@@ -2537,7 +2544,7 @@ a:hover {
 .page-events__filter-link:hover,
 .page-events__filter-link[data-active] {
   color: var(--color-on-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-edge);
   background: var(--color-secondary);
 }
 
@@ -3689,10 +3696,6 @@ a:hover {
 /* --------------------------------------------------------------------------
    Partner Detail Page — Clubs Theme (mirrors event detail)
    -------------------------------------------------------------------------- */
-.page-partner {
-  padding: 0 0 4rem;
-}
-
 .page-partner__cover {
   margin-bottom: 2rem;
   text-align: center;
@@ -3928,7 +3931,7 @@ a:hover {
 .page-partners__filter-link:hover,
 .page-partners__filter-link[data-active] {
   background: var(--color-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-secondary-edge);
   color: var(--color-on-secondary);
 }
 
@@ -3954,6 +3957,7 @@ a:hover {
 
 .site-nav__search-submit {
   background: var(--color-secondary);
+  color: var(--color-on-secondary);
 }
 
 .site-nav__search-submit:hover {
@@ -5737,7 +5741,7 @@ a:hover {
 }
 .helper-detail__call-btn--emergency {
   background: var(--color-secondary, #C41E3A);
-  border-color: var(--color-secondary, #C41E3A);
+  border-color: var(--color-secondary-edge);
   color: var(--color-on-secondary);
 }
 .helper-detail__call-btn--emergency:hover {
