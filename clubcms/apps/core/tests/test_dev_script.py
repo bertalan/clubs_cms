@@ -31,9 +31,11 @@ COPIED = [
     "vulnerability-exceptions.txt",
 ]
 
-# One call per line, the arguments between brackets.
+# One call per line, the arguments between brackets. Each line is written in one go,
+# or two programs that start together mix theirs.
 RECORD = """#!/bin/bash
-{ printf '%s' "${0##*/}"; printf ' [%s]' "$@"; echo; } >> "$CALLS"
+printf -v line ' [%s]' "$@"
+echo "${0##*/}$line" >> "$CALLS"
 """
 
 FAKES = {
