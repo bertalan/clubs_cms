@@ -5,23 +5,49 @@ The menu and the links for search engines both read it here, so they agree.
 """
 
 from django.db.models import Case, When
+from django.db.models.functions import Coalesce
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import override
 from wagtail.models import Locale, Page
 
 
+def _of_the_text(field):
+    """*field* of the page that has the text: an alias shows another one, maybe an alias too."""
+    return Coalesce(f"alias_of__alias_of__{field}", f"alias_of__{field}", field)
+
+
 def one_version_each(pages):
     """
-    The keys of *pages* with one version of each thing, for a list in the language in use.
+    One version of each thing in *pages*, for a list in the language in use.
 
     Where that language is missing it is the version in the main language of the site or,
-    without one, the oldest.
+    without one, the oldest. An alias and its page are the same thing. ``written_in`` is the
+    locale of the text, which for an alias can differ from the one of its place.
     """
-    choice = Case(
-        When(locale=Locale.get_active(), then=0), When(locale=Locale.get_default(), then=1), default=2
+
+    def ours_first(field):
+        return Case(
+            When(**{field: Locale.get_active().pk}, then=0),
+            When(**{field: Locale.get_default().pk}, then=1),
+            default=2,
+        )
+
+    chosen = (
+        pages.annotate(
+            thing=_of_the_text("translation_key"), written_in=_of_the_text("locale_id")
+        )
+        .order_by(
+            "thing",
+            ours_first("written_in"),
+            ours_first("locale_id"),
+            "pk",
+        )
+        .distinct("thing")
+        .values_list("pk", "thing")
     )
-    chosen = pages.order_by("translation_key", choice, "pk").distinct("translation_key")
-    return list(chosen.values_list("pk", flat=True))
+    # A list of keys: the text search accepts only filters on indexed fields.
+    found = pages.model.objects.filter(pk__in=[pk for pk, thing in chosen])
+    return found.annotate(written_in=_of_the_text("locale_id"))
 
 
 def _place(request, page):

@@ -151,7 +151,8 @@
                     </span>
                 {% else %}
                     <span class="search-result__type search-result__type--page">
-                        <span aria-hidden="true">📄</span> {% trans "Page" %}
+                        <span aria-hidden="true">📄</span>
+                        {% if item.type_name == "NewsPage" %}{% trans "News article" %}{% elif item.type_name == "PlacePage" %}{% trans "Place" %}{% else %}{% trans "Page" %}{% endif %}
                     </span>
                 {% endif %}
                 {% if item.other_language %}

@@ -3,16 +3,17 @@
 import pytest
 from bs4 import BeautifulSoup
 from django.utils.translation import override
-from wagtail.models import Locale
+from wagtail.models import Locale, PageViewRestriction
 
 from apps.core.models import SearchPage
 from apps.factories import (
     EventPageFactory,
     ExternalEventFactory,
     FederatedClubFactory,
-    PageFactory,
+    PageFactory, PrivacyPageFactory,
     translate,
 )
+from apps.places.models import PlacePage
 from apps.website.models import NewsIndexPage, NewsPage
 
 pytestmark = pytest.mark.django_db
@@ -31,6 +32,11 @@ class SearchPageFactory(PageFactory):
 class NewsPageFactory(PageFactory):
     class Meta:
         model = NewsPage
+
+
+class PlacePageFactory(PageFactory):
+    class Meta:
+        model = PlacePage
 
 
 @pytest.fixture
@@ -115,6 +121,65 @@ def test_what_exists_only_in_another_language_follows_with_its_language(search):
     assert other.h2["lang"] == "en"
 
 
+def labels(soup):
+    """The labels on each result: its kind and, if it is not the one of the page, its language."""
+    return [
+        [label.get_text(" ", strip=True) for label in result.select(".search-result__type")]
+        for result in soup.select(".search-result")
+    ]
+
+
+def test_another_language_comes_after_every_kind_of_result(search, pages, switch):
+    switch(federation_enabled=True)
+    for number in range(20):
+        event(f"Motoraduno {number} in English")
+    event("Motoraduno", "Motoraduno in italiano")
+    ExternalEventFactory(
+        source_club=FederatedClubFactory(), event_name="Motoraduno of friends", is_approved=True
+    )
+    for number in range(10):
+        PrivacyPageFactory(title=f"Motoraduno pagina {number}", parent=pages["it"].get_parent())
+
+    found = search("it", "Motoraduno") + search("it", "Motoraduno", page=2)
+
+    assert found[:2] == ["Motoraduno in italiano", "Motoraduno of friends"]
+    assert all("pagina" in title for title in found[2:12])
+    assert len(found) == 32 and all("in English" in title for title in found[12:])
+
+
+def test_an_alias_is_not_a_second_thing(search):
+    page = event("Motoraduno", "Motoraduno in italiano")
+    alias = page.create_alias(update_slug="the-same")
+    # The alias in the Italian pages still has the English text
+    alias.copy_for_translation(Locale.objects.get(language_code="it"), alias=True)
+
+    [result] = search("en", "Motoraduno", soup=True).select(".search-result__title a")
+    assert result["href"] == page.url
+    assert search("it", "Motoraduno") == ["Motoraduno in italiano"]
+
+
+def test_an_alias_of_a_page_that_the_visitor_cannot_open_is_there(search):
+    page = event("Motoraduno")
+    page.create_alias(update_slug="open")
+    PageViewRestriction.objects.create(page=page, restriction_type=PageViewRestriction.LOGIN)
+
+    assert search("en", "Motoraduno") == ["Motoraduno"]
+
+
+def test_the_english_text_among_the_italian_pages_says_so(search, pages):
+    """Wagtail Localize puts an alias there until somebody translates the page."""
+    page = event("A ride not yet translated")
+    alias = page.copy_for_translation(Locale.objects.get(language_code="it"), alias=True)
+    event("B ride", "Z ride in italiano")
+
+    soup = search("it", "rid", soup=True)
+
+    links = [link["href"] for link in soup.select(".search-result__title a")]
+    assert links[1] == alias.url
+    assert labels(soup) == [["📅 Evento"], ["📅 Evento", "English"]]
+    assert labels(search("en", "not yet translated", soup=True)) == [["📅 Event"]]
+
+
 def test_without_the_language_it_shows_the_main_one(search, pages):
     german_home = translate(pages["en"].get_parent(), "de")
     german = EventPageFactory(title="Motoraduno auf Deutsch", parent=german_home)
@@ -137,6 +202,36 @@ def test_near_a_position(search):
     event("Far", "Lontano", location_coordinates="41.90,12.49")
 
     assert search("it", near=MILAN, type="events") == ["Vicino"]
+
+
+def test_near_a_position_there_are_only_things_that_have_one(search, pages):
+    """By distance, also before what is in the language of the page."""
+    home = pages["en"].get_parent()
+    event("Ride at 11 km", "Giro a 11 km", location_coordinates="45.56,9.19")
+    PlacePageFactory(title="Garage at 6 km", parent=home, latitude="45.51", longitude="9.19")
+    PlacePageFactory(title="Garage in Rome", parent=home, latitude="41.90", longitude="12.49")
+    PlacePageFactory(title="Garage without a position", parent=home)
+    PrivacyPageFactory(title="A page", parent=home)
+    NewsPageFactory(title="A report", parent=home)
+
+    assert search("it", near=MILAN) == ["Garage at 6 km", "Giro a 11 km"]
+    assert search("it", near=MILAN, type="pages") == ["Garage at 6 km"]
+    assert search("it", near=MILAN, type="events") == ["Giro a 11 km"]
+    assert search("it", near=MILAN, type="news") == []
+    assert search("it", "Garage", near=MILAN) == ["Garage at 6 km"]
+    assert labels(search("it", "Garage", near=MILAN, soup=True)) == [["📄 Luogo", "English"]]
+
+
+def test_each_result_says_what_it_is(search, pages):
+    home = pages["en"].get_parent()
+    event("Motoraduno 1")
+    NewsPageFactory(title="Motoraduno 2", parent=home)
+    PrivacyPageFactory(title="Motoraduno 3", parent=home)
+    PlacePageFactory(title="Motoraduno 4", parent=home)
+
+    kinds = {label for [label] in labels(search("en", "Motoraduno", soup=True))}
+
+    assert kinds == {"📅 Event", "📄 News article", "📄 Page", "📄 Place"}
 
 
 def test_partner_events_have_no_language(search, switch):
