@@ -439,6 +439,19 @@ def test_only_numbers_are_kept(receive, event, counts):
     assert interest.numbers_received() == []
 
 
+def test_a_number_that_no_club_can_have_is_dropped(receive, staff, event):
+    """It would show on the public page. Not cut down to the limit: nobody counted that."""
+    limit = interest.MAX_FROM_A_CLUB
+    receive(event.pk, {"going": limit + 1, "interested": limit, "maybe": 10**30})
+
+    assert interest.people_interested(event) == limit
+    [row] = rows_of(staff("change_eventregistration").get(URL))
+    assert row[3:] == ["fewer than 3", str(limit), "fewer than 3"]
+
+    receive(event.pk, {"going": limit + 1})
+    assert interest.people_interested(event) is None
+
+
 @pytest.mark.parametrize("event_id", ["abc", {"a": 1}, [1], 999999])
 def test_an_event_that_is_not_ours(receive, event_id):
     assert receive(event_id, {"going": 5}).status_code == 404

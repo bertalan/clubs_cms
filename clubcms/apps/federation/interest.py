@@ -10,6 +10,7 @@ then "4 going" means that one of the three has changed their mind. So the number
 a day, at night, whatever the members choose in the meantime.
 """
 
+import logging
 from collections import defaultdict
 
 from django.core.cache import cache
@@ -21,7 +22,12 @@ from apps.federation.models import ExternalEvent, ExternalEventInterest, Federat
 from apps.mutual_aid.areas import MIN_MEMBERS
 from apps.website.functions import FEDERATION, is_on
 
+logger = logging.getLogger(__name__)
+
 LEVELS = ("going", "interested", "maybe")
+
+# More members than a club sends to one event. A larger number is a mistake, or made up.
+MAX_FROM_A_CLUB = 1000
 
 # A partner sends its numbers again every day. More than one day can fail.
 KEEP_SECONDS = 60 * 60 * 24 * 3
@@ -86,8 +92,15 @@ def _key(event_pk, club_pk):
 
 
 def keep_numbers(event, club, counts):
-    """What a partner sent for one of our events replaces what it sent before."""
-    cache.set(_key(event.pk, club.pk), numbers_to_share(counts), KEEP_SECONDS)
+    """
+    What a partner sent for one of our events replaces what it sent before. Everybody reads
+    the total, so a number above ``MAX_FROM_A_CLUB`` is not kept.
+    """
+    numbers = numbers_to_share(counts)
+    kept = {level: number for level, number in numbers.items() if number <= MAX_FROM_A_CLUB}
+    if kept != numbers:
+        logger.warning("Too many people from %s for event %s", club.short_code, event.pk)
+    cache.set(_key(event.pk, club.pk), kept, KEEP_SECONDS)
 
 
 def _coming_events():

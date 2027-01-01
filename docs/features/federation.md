@@ -96,6 +96,7 @@ message, unless the partner has earlier numbers to forget.
 
 The public page of an event shows one total to everybody: how many people of the partner clubs are
 going, interested or may go. It says "at least", because a club does not send a number below 3.
-So the smallest total is 3, and below that the page says nothing. It names no club. The total is
+So the smallest total is 3, and below that the page says nothing. A number above 1000, which no
+club has for one event, is not kept. The page names no club. The total is
 read at each visit, so it is as fresh as the last message of each partner: normally of the last
 night.
