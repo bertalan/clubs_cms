@@ -100,7 +100,7 @@ def test_who_comes_back_from_paypal_has_paid_and_sees_it(client, user, started):
 
     with patch(
         "apps.events.payment.capture_paypal_order",
-        return_value={"status": "COMPLETED", "id": "CAP_1"},
+        return_value={"status": "COMPLETED", "id": "CAP_1", "amount": 50},
     ):
         client.get(reverse("events:paypal_return", args=[registration.pk]))
 

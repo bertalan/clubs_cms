@@ -29,17 +29,20 @@ def who_decides(permission=PERMISSION):
     return [person for person in people if person.has_perm("wagtailadmin.access_admin")]
 
 
-def tell_staff(item, title, body, url, permission=PERMISSION):
+def tell_staff(item, title, body, url, *, permission=PERMISSION, since=None):
     """
     Queue one notice about *item* for each person who can decide.
 
-    Nothing new if one was sent or is about to leave. Returns whether somebody knows.
+    Nothing new if one was sent, after *since*, or is about to leave. Returns whether
+    somebody knows.
     """
     notices = NotificationQueue.objects.filter(
         notification_type=STAFF_TASK,
         content_type=ContentType.objects.get_for_model(item),
         object_id=str(item.pk),
     )
+    if since:
+        notices = notices.filter(created_at__gte=since)
     if notices.exclude(status__in=["failed", "skipped"]).exists():
         return True
 

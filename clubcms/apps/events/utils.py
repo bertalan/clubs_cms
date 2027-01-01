@@ -512,18 +512,42 @@ def promote_from_waitlist(event_page):
                 promoted.append(registration)
 
     for registration in promoted:
-        try:
-            _announce_promotion(registration)
-        except Exception:
-            logger.exception(
-                "Failed to announce the promotion of registration %s", registration.pk
-            )
+        announce_promotion(registration)
     return promoted
 
 
+def announce_promotion(registration):
+    """Tell who was waiting about the place, and until when to pay if there is a price."""
+    try:
+        _start_the_payment(registration)
+        _announce_promotion(registration)
+    except Exception:
+        logger.exception(
+            "Failed to announce the promotion of registration %s", registration.pk
+        )
+
+
+def _start_the_payment(registration):
+    from apps.events.models import EventRegistration
+    from apps.events.payment import give_deadline, site_payment_settings
+
+    if not registration.awaits_payment:
+        return
+    # Who had a place before, and lost it, has all the days again. Staff can have given more.
+    before = registration.payment_expires_at
+    registration.payment_expires_at = None
+    if give_deadline(registration, site_payment_settings()) and before:
+        registration.payment_expires_at = max(before, registration.payment_expires_at)
+    # Not with save(): a payment that arrives now must stay.
+    EventRegistration.objects.filter(
+        pk=registration.pk, payment_status__in=["pending", "expired"]
+    ).update(payment_status="pending", payment_expires_at=registration.payment_expires_at)
+    registration.refresh_from_db(fields=["payment_status", "payment_expires_at"])
+
+
 def _announce_promotion(registration):
-    """Tell the person about the place, and how to pay if there is something to pay."""
     from apps.events.guests import offer_transfer
+    from apps.events.payment import deadline_note
     from apps.events.signals import send_guest_email
     from apps.notifications.services import create_notification, get_email_language
 
@@ -553,7 +577,7 @@ def _announce_promotion(registration):
     create_notification(
         notification_type="waitlist_promoted",
         title=lambda: _("Spot available: {event}").format(event=event.title),
-        body=lambda: text.format(event=event.title),
+        body=lambda: f"{text.format(event=event.title)} {deadline_note(registration)}".strip(),
         url=url,
         recipients=[registration.user],
         channels=["email", "push"],

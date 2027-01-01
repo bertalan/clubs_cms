@@ -1,10 +1,12 @@
 """
-Bank transfers that did not arrive in time.
+Payments that did not arrive in time: a bank transfer, or nobody finished paying.
 
 The site cancels nothing by itself: the hourly job marks the registration as
 expired and tells staff, who decide on a page of the admin. Until then the people
 keep their places, because the transfer may be on its way.
 """
+
+from datetime import timedelta
 
 from django.db import transaction
 from django.urls import reverse
@@ -14,18 +16,45 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.events.cancellations import cancel_registration, close_open_checkout
 from apps.events.models import EventRegistration
-from apps.events.payment import tell_payment_arrived
+from apps.events.payment import give_deadline, site_payment_settings, tell_payment_arrived
 from apps.events.staff import tell_staff
 
 
-def flag_overdue_transfer(pk):
+def give_missing_deadlines():
+    """
+    Registrations to pay that have no deadline get one from now.
+
+    Those made before the site gave deadlines, or while it had no way to pay, and those
+    that staff add by hand.
+    """
+    payment_settings = site_payment_settings()
+    if not payment_settings.available_providers:
+        return
+    without = (
+        EventRegistration.objects.holding_seats()
+        .ending_since(timezone.now())
+        .filter(payment_status="pending", payment_amount__gt=0, payment_expires_at=None)
+    )
+    for pk in list(without.values_list("pk", flat=True)):
+        with transaction.atomic():
+            registration = EventRegistration.objects.select_for_update().get(pk=pk)
+            if registration.event.original.start_date > timezone.now() and give_deadline(
+                registration, payment_settings
+            ):
+                registration.save(update_fields=["payment_expires_at"])
+
+
+def flag_overdue_payment(pk):
     """Mark an unpaid registration as expired. Returns if it did."""
     with transaction.atomic():
         registration = EventRegistration.objects.select_for_update().get(pk=pk)
         if (
-            not registration.awaits_transfer
+            not (registration.awaits_transfer or registration.awaits_payment)
             or registration.is_overdue
+            or not registration.payment_expires_at
             or registration.payment_expires_at > timezone.now()
+            # Staff already have this one among the payments to check.
+            or registration.payment_question
         ):
             return False
         registration.payment_status = "expired"
@@ -33,33 +62,46 @@ def flag_overdue_transfer(pk):
     return True
 
 
-def tell_staff_about_transfer(registration):
-    """One notice for each registration, also if this runs every hour."""
+def tell_staff_about_overdue(registration):
+    """One notice for each registration and deadline, also if this runs every hour."""
     event = registration.event
-    # A run after a long stop also finds events that are over.
-    if event.original.start_date <= timezone.now():
+    # A run after a long stop also finds events that are over. But who registers on the last
+    # day has time until the event starts.
+    if event.original.start_date <= timezone.now() - timedelta(days=2):
         return
-    tell_staff(
-        registration,
-        title=lambda: _("Overdue bank transfer: {event}").format(event=event.title),
-        body=lambda: _(
+    if registration.chose_transfer:
+        title = _("Overdue bank transfer: {event}")
+        body = _(
             "The bank transfer with reference {ref} for {event} did not arrive by "
             "{date}. The registration keeps its places until you decide: mark the "
             "transfer as received or cancel the registration."
-        ).format(
+        )
+    else:
+        title = _("Overdue payment: {event}")
+        body = _(
+            "Somebody registered for {event} and had to pay by {date}, but has paid "
+            "nothing on the site. The registration keeps its places until you decide: "
+            "mark the payment as received or cancel the registration."
+        )
+    tell_staff(
+        registration,
+        title=lambda: title.format(event=event.title),
+        body=lambda: body.format(
             ref=registration.payment_reference or "-",
             event=event.title,
             date=date_format(timezone.localtime(registration.payment_expires_at)),
         ),
         url=reverse("events_transfer_decision", args=[registration.pk]),
+        since=registration.payment_expires_at,
     )
 
 
-def mark_transfer_received(pk):
+def mark_payment_received(pk):
     """
-    Set the registration to paid. Returns False if it waits for no transfer.
+    Set the registration to paid. Returns False if nobody has to decide about it.
 
-    Also if the person tried to pay by card after the deadline and did not finish.
+    Also if the person tried to pay by card after the deadline and did not finish. Who
+    never chose a transfer has paid outside the site, for example in cash.
     """
     with transaction.atomic():
         registration = EventRegistration.objects.select_for_update().get(pk=pk)
@@ -67,7 +109,7 @@ def mark_transfer_received(pk):
             return False
         close_open_checkout(registration)
         registration.payment_status = "paid"
-        registration.payment_provider = "bank_transfer"
+        registration.payment_provider = "bank_transfer" if registration.chose_transfer else ""
         registration.save(update_fields=["payment_status", "payment_provider"])
     tell_payment_arrived(registration)
     return True

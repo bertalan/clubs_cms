@@ -130,7 +130,8 @@ SHOWN = (
             "event status registered_at first_name last_name email notes guests guest_names "
             "has_passenger passenger_is_member passenger_first_name passenger_last_name "
             "passenger_email passenger_phone passenger_emergency_contact payment_status "
-            "payment_provider payment_amount payment_reference payment_id payment_expires_at"
+            "payment_provider payment_amount paid_amount payment_reference payment_id "
+            "payment_expires_at conditions conditions_accepted_at"
         ),
         left_out="payment_session_id passenger_member",
     ),
@@ -146,8 +147,8 @@ SHOWN = (
         left_out=(
             "user registered_at first_name last_name email notes guests guest_names "
             "has_passenger passenger_is_member passenger_emergency_contact payment_status "
-            "payment_provider payment_amount payment_reference payment_id payment_session_id "
-            "payment_expires_at"
+            "payment_provider payment_amount paid_amount payment_reference payment_id "
+            "payment_session_id payment_expires_at conditions conditions_accepted_at"
         ),
     ),
     Kind(

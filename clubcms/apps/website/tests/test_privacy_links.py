@@ -32,7 +32,7 @@ WITHOUT = {
     "events/my_events.html": "takes an event out of the list",
     "events/my_events_archive.html": "takes an event out of the list",
     "events/my_registrations.html": "cancels a registration",
-    "events/payment_choice.html": "chooses how to pay, after the form of the registration",
+    "events/includes/choose_payment.html": "how to pay, after the form of the registration",
     "federation/includes/interest_buttons.html": "interest in an event; the comments below have it",
     "mutual_aid/includes/open_requests.html": "who can ask for help: yes or no",
     "website/newsletter_confirm.html": "confirms the address of the form that has the link",

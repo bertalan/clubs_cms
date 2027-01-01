@@ -30,6 +30,7 @@ from apps.website.models.pages import (
     EventDetailPage,
     EventsAreaPage,
     PrivacyPage,
+    SaleConditionsPage,
 )
 from apps.website.models.snippets import (
     ColorScheme,
@@ -215,6 +216,15 @@ class PrivacyPageFactory(PageFactory):
         model = PrivacyPage
 
     title = "Privacy"
+
+
+class SaleConditionsPageFactory(PageFactory):
+    class Meta:
+        model = SaleConditionsPage
+
+    title = "Conditions of sale"
+    body = "<p>Who cancels two weeks before gets the money back.</p>"
+    last_published_at = factory.LazyFunction(timezone.now)
 
 
 class EventsAreaPageFactory(PageFactory):

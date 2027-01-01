@@ -89,6 +89,7 @@
     <form method="post" novalidate class="register-form">
         {% csrf_token %}
         <input type="hidden" name="price_shown" value="{{ price_key }}">
+        {% if conditions_key %}<input type="hidden" name="conditions_shown" value="{{ conditions_key }}">{% endif %}
 
         {# Anti-spam hidden fields (honeypot + timestamp) for guest forms #}
         {% if not user.is_authenticated %}
@@ -140,25 +141,23 @@
             </div>
         </fieldset>
 
-        {# === Terms === #}
+        {# === Conditions of sale: only with a price, and if the club has written them === #}
+        {% if form.conditions %}
         <fieldset class="register-fieldset">
-            <legend class="register-fieldset__legend">{% trans "Terms" %}</legend>
-            {% for field in form %}
-                {% if field.name == "accept_terms" %}
-                {% include "includes/_form_field.html" with field=field %}
-                {% endif %}
-            {% endfor %}
+            <legend class="register-fieldset__legend">{% trans "Conditions of sale" %}</legend>
+            {% include "includes/_form_field.html" with field=form.accept_terms %}
         </fieldset>
+        {% endif %}
 
         {# GAP-16: Pre-submit summary #}
-        <div id="register-review" class="register-summary-review" aria-live="polite">
+        <div id="register-review" class="register-summary-review visible">
             <h3>{% trans "Registration Summary" %}</h3>
             <dl>
                 <dt>{% trans "Event" %}</dt>
                 <dd>{{ event.title }}</dd>
                 <dt>{% trans "Date" %}</dt>
                 <dd>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</dd>
-                {% if pricing.final_price > 0 %}
+                {% if pricing.final_price > 0 or pricing.passenger_price > 0 %}
                 <dt>{% trans "Price per person" %}</dt>
                 <dd>&euro; <span id="review-per-person">{{ pricing.final_price|floatformat:2 }}</span></dd>
                 <dt id="review-guests-label" hidden>{% trans "Guests" %}</dt>
@@ -172,7 +171,12 @@
         </div>
 
         {% privacy_link %}
+        {# Without JavaScript the button names the payment as soon as something has a price. #}
+        {% if pricing.final_price > 0 or pricing.passenger_price > 0 %}
+        <button type="submit" class="btn btn-primary btn--block"><span id="submit-to-pay">{% trans "Register with obligation to pay" %}</span><span id="submit-free" hidden>{% trans "Register" %}</span></button>
+        {% else %}
         <button type="submit" class="btn btn-primary btn--block">{% trans "Register" %}</button>
+        {% endif %}
     </form>
 </div>
 </section>
@@ -197,17 +201,6 @@
         togglePassenger();
     }
 
-    /* ── GAP-16: Show pre-submit summary when accept_terms is checked ── */
-    var acceptTerms = document.getElementById('id_accept_terms');
-    var reviewBlock = document.getElementById('register-review');
-    if (acceptTerms && reviewBlock) {
-        function toggleReview() {
-            reviewBlock.classList.toggle('visible', acceptTerms.checked);
-        }
-        acceptTerms.addEventListener('change', toggleReview);
-        toggleReview();
-    }
-
     /* ── Dynamic price update ── */
     /* Every amount comes from the server: choose a row, never calculate. */
     var totals = JSON.parse(document.getElementById('pricing-totals').textContent);
@@ -218,6 +211,8 @@
     var reviewGuestsCount = document.getElementById('review-guests-count');
     var reviewPassengerLabel = document.getElementById('review-passenger-label');
     var reviewPassengerPrice = document.getElementById('review-passenger-price');
+    var submitToPay = document.getElementById('submit-to-pay');
+    var submitFree = document.getElementById('submit-free');
 
     /* Pricing card elements */
     var pricingTotalRow = document.getElementById('pricing-total-row');
@@ -255,6 +250,12 @@
         if (reviewPassengerLabel && reviewPassengerPrice) {
             reviewPassengerLabel.hidden = !withPassenger;
             reviewPassengerPrice.hidden = !withPassenger;
+        }
+
+        /* The button says that there is something to pay, for the people chosen now. */
+        if (submitToPay && submitFree) {
+            submitFree.hidden = /[1-9]/.test(total) || total === '-';
+            submitToPay.hidden = !submitFree.hidden;
         }
     }
 

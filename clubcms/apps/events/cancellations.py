@@ -1,8 +1,9 @@
 """
-What follows when a registration ends or gets smaller, whoever does it and wherever.
+What follows when a registration ends, gets smaller or gets a place, whoever does it.
 
-The person hears about a cancellation of the staff, the free places go to the waiting
-list and a card payment that is still open is closed.
+The person hears about what the staff decide, the free places go to the waiting list and
+a card payment that is still open is closed. If the person cancels and had paid, staff
+decide about the money.
 """
 
 import logging
@@ -15,19 +16,30 @@ from django.utils.translation import override
 from django_q.tasks import async_task
 
 from apps.events.models import EventRegistration
+from apps.events.payment import report_to_staff, write_down_refund
 from apps.events.signals import send_guest_email
-from apps.events.utils import promote_from_waitlist
+from apps.events.utils import announce_promotion, promote_from_waitlist
 from apps.notifications import services
 
 logger = logging.getLogger(__name__)
 
 
-def cancel_registration(pk, *, only_overdue=False, tell=True):
-    """Returns False if there was nothing to cancel, for example it is already paid."""
-    change = mark_cancelled(pk, only_overdue=only_overdue)
-    if change is None:
-        return False
-    after_change(*change, tell=tell)
+def cancel_registration(pk, *, only_overdue=False, by_the_person=False):
+    """
+    Returns False if there was nothing to cancel, for example it is already paid.
+
+    Who cancels their own registration needs no message. If it was paid, staff get one.
+    """
+    refund = None
+    with transaction.atomic():
+        change = mark_cancelled(pk, only_overdue=only_overdue)
+        if change is None:
+            return False
+        if by_the_person:
+            refund = write_down_refund(change[1])
+
+    after_change(*change, tell=not by_the_person)
+    report_to_staff(refund)
     return True
 
 
@@ -64,6 +76,8 @@ def after_change(before, after, *, tell=True):
         or after.event.translation_key != before.event.translation_key
     ):
         promote_from_waitlist(before.event)
+    if before.status == "waitlist" and after.holds_seats:
+        announce_promotion(after)
     if cancelled and tell:
         try:
             _tell_the_person(after)
@@ -75,14 +89,8 @@ def after_change(before, after, *, tell=True):
 
 def close_open_checkout(registration):
     """The page of Stripe stays open for a day: nobody should pay there for nothing."""
-    if (
-        registration.payment_provider == "stripe"
-        and registration.payment_session_id
-        and registration.payment_status in ("pending", "expired")
-    ):
-        async_task(
-            "apps.events.payment.close_stripe_checkout", registration.payment_session_id
-        )
+    if registration.stripe_page:
+        async_task("apps.events.payment.close_stripe_checkout", registration.stripe_page)
 
 
 def _tell_the_person(registration):
@@ -95,10 +103,16 @@ def _tell_the_person(registration):
     if registration.payment_status == "expired":
         kind = "payment_expired"
         title = _("Payment expired: {event}")
-        body = _(
-            "Your bank transfer for {event} was not received in time. "
-            "Your registration has been cancelled."
-        )
+        if registration.chose_transfer:
+            body = _(
+                "Your bank transfer for {event} was not received in time. "
+                "Your registration has been cancelled."
+            )
+        else:
+            body = _(
+                "Your payment for {event} was not received in time. "
+                "Your registration has been cancelled."
+            )
     else:
         kind = "registration_cancelled"
         title = _("Registration cancelled: {event}")

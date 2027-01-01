@@ -258,13 +258,13 @@ def test_the_message_has_the_language_of_the_person(
 
 def test_the_amount_is_the_money_that_arrived(paid, event):
     """Staff can change the amount while the page of Stripe is open."""
-    registration = unpaid(event, payment_amount=60)
+    registration = unpaid(event, payment_amount=40)
 
     paid(with_stripe, registration, cents=5000)
 
     body = notices(registration).get().body
     assert "50.00 €" in body
-    assert "60" not in body
+    assert "40" not in body
 
 
 @WAYS

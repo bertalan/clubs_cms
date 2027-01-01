@@ -310,6 +310,35 @@ def test_the_other_ways_to_pay_stay(client, member, payment_settings):
     assert "Or write to the club." in text_of(page)
 
 
+@pytest.mark.parametrize("provider", ["stripe", "paypal"])
+@pytest.mark.parametrize("starts_in", [timedelta(days=30), timedelta(days=-2)])
+def test_nobody_opens_a_payment_for_an_event_that_is_offline_or_over(
+    client, member, payment_settings, stripe_session, paypal, starts_in, provider
+):
+    EventsAreaPageFactory()
+    registration = to_pay(member, starts_in)
+    if starts_in > timedelta(0):
+        registration.event.unpublish()
+
+    address, page = choice(client, registration)
+    response = client.post(address, {"provider": provider})
+
+    assert ways(page) == ways(soup(response).main) == []
+    assert "write to the club" in text_of(page)
+    stripe_session.create.assert_not_called()
+    assert paypal.orders == []
+
+
+def test_a_transfer_that_has_started_goes_on_after_the_event(client, member, payment_settings):
+    """The person still finds the account and the reference."""
+    EventsAreaPageFactory()
+    registration = to_pay(member, timedelta(days=-2), payment_reference="EVT-1-1-R")
+
+    _address, page = choice(client, registration)
+
+    assert ways(page) == ["bank_transfer"]
+
+
 def test_the_server_refuses_a_late_transfer(client, member, only_transfers):
     """The page was open since the day before."""
     EventsAreaPageFactory()

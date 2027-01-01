@@ -5,19 +5,19 @@
     {% if transfers %}
     <p>
         {% blocktrans trimmed count transfers=transfers %}
-        {{ transfers }} overdue bank transfer waits for your decision.
+        {{ transfers }} registration was not paid in time and waits for your decision.
         {% plural %}
-        {{ transfers }} overdue bank transfers wait for your decision.
+        {{ transfers }} registrations were not paid in time and wait for your decision.
         {% endblocktrans %}
-        <a href="{% url 'eventregistrations:index' %}?overdue=true">{% trans "Check the bank transfers" %}</a>
+        <a href="{% url 'eventregistrations:index' %}?overdue=true">{% trans "Check the registrations" %}</a>
     </p>
     {% endif %}
     {% if payments %}
     <p>
         {% blocktrans trimmed count payments=payments %}
-        {{ payments }} payment has arrived without a registration to pay.
+        {{ payments }} payment waits for your decision, for example about a refund.
         {% plural %}
-        {{ payments }} payments have arrived without a registration to pay.
+        {{ payments }} payments wait for your decision, for example about a refund.
         {% endblocktrans %}
         <a href="{% url 'events_late_payments' %}">{% trans "Check the payments" %}</a>
     </p>

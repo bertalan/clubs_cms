@@ -18,9 +18,10 @@ Users choose in the members area:
 - how often: immediately, daily or weekly
 
 Some messages never wait for the digest and do not count for the limit of five emails a day:
-the tasks of the staff, a member who asks for help on the road, and the answers to the person's
-own registration and payment. The answer about a [photo](contributions.md#messages-about-photos)
-can wait for the digest, but does not count for the limit and is never dropped by it.
+the tasks of the staff, a member who asks for help on the road, and the messages about the
+person's own registration and payment, including a place that becomes free. The answer about a
+[photo](contributions.md#messages-about-photos) can wait for the digest, but does not count for
+the limit and is never dropped by it.
 
 A digest leaves at most once. Its notifications become Sent just before the email leaves,
 so if the worker stops at that moment the email can be lost, but it is not repeated. The

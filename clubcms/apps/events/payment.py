@@ -6,7 +6,6 @@ Stripe Checkout Session management, and PayPal Orders API
 integration via httpx.
 """
 
-import hashlib
 import logging
 from datetime import timedelta
 from decimal import Decimal
@@ -47,14 +46,19 @@ def record_payment(
     """
     Write down a payment that a provider has taken. The only way in for all of them.
 
-    The registration that waits for it becomes paid. A payment never changes who has a
-    place: if there is no place for it, staff find it in a list and get a notice. The
-    same payment can be reported more than once.
+    The registration that waits for it becomes paid, unless the money is less than the
+    price. A payment never changes who has a place: if there is no place for it, or it is
+    not enough, staff find it in a list and get a notice. The same payment can be reported
+    more than once.
     """
     with transaction.atomic():
         registration = (
             EventRegistration.objects.select_for_update().filter(pk=registration_pk).first()
         )
+        # The answer is here, so the question is over.
+        LatePayment.objects.filter(
+            provider=provider, session_id=session_id, reason="unverified"
+        ).delete()
         if registration is None:
             reason = "unknown"
         elif registration.payment_status in ("paid", "refunded"):
@@ -65,25 +69,16 @@ def record_payment(
             if known:
                 return
             reason = "paid"
+        elif amount is not None and amount < registration.payment_amount:
+            reason = "too_little"
         else:
-            registration.payment_status = "paid"
-            registration.payment_provider = provider
-            registration.payment_session_id = session_id
-            registration.payment_id = payment_id
-            registration.save(
-                update_fields=[
-                    "payment_status",
-                    "payment_provider",
-                    "payment_session_id",
-                    "payment_id",
-                ]
-            )
+            _mark_as_paid(registration, provider, session_id, payment_id, amount)
             if not registration.holds_seats:
                 reason = "no_place"
             elif not is_online(registration.event):
                 reason = "offline"
             else:
-                transaction.on_commit(lambda: tell_payment_arrived(registration, amount))
+                transaction.on_commit(lambda: tell_payment_arrived(registration))
                 return
 
         late, created = LatePayment.objects.get_or_create(
@@ -99,14 +94,72 @@ def record_payment(
         )
     if created:
         logger.warning("Payment %s needs a decision of the staff: %s", late, reason)
-        try:
-            tell_staff_about_payment(late)
-        except Exception:
-            # The payment is safe, and the hourly job tells staff.
-            logger.exception("Failed to tell staff about payment %s", late)
+        report_to_staff(late)
 
 
-def tell_payment_arrived(registration, amount=None):
+def _mark_as_paid(registration, provider, session_id, payment_id, amount):
+    values = {
+        "payment_status": "paid",
+        "payment_provider": provider,
+        "payment_session_id": session_id,
+        "payment_id": payment_id,
+        "paid_amount": amount,
+    }
+    for name, value in values.items():
+        setattr(registration, name, value)
+    registration.save(update_fields=list(values))
+
+
+def decide(pk, decision):
+    """
+    Staff say what becomes of money that has arrived.
+
+    "kept": the club keeps it, and if it was less than the price that is enough. Returns
+    False if somebody else has already decided.
+    """
+    if decision not in ("refunded", "kept"):
+        return False
+    accepted = None
+    with transaction.atomic():
+        waiting = LatePayment.objects.waiting().filter(pk=pk).exclude(reason="unverified")
+        payment = waiting.first()
+        if payment is None:
+            return False
+        # The registration first, like record_payment.
+        registration = (
+            EventRegistration.objects.select_for_update()
+            .filter(pk=payment.registration_id)
+            .first()
+        )
+        if not waiting.update(decision=decision, decided_at=timezone.now()):
+            return False
+        if registration is None:
+            return True
+        if payment.reason == "too_little":
+            # After a refund the registration is still to pay.
+            if decision == "kept" and registration.payment_status in ("pending", "expired"):
+                _mark_as_paid(
+                    registration,
+                    payment.provider,
+                    payment.session_id,
+                    payment.payment_id,
+                    payment.amount,
+                )
+                accepted = registration
+        elif decision == "refunded" and (
+            payment.reason == "cancelled"
+            # Not if the registration was paid with another payment.
+            or (registration.payment_session_id, registration.payment_id)
+            == (payment.session_id, payment.payment_id)
+        ):
+            registration.payment_status = "refunded"
+            registration.save(update_fields=["payment_status"])
+    if accepted:
+        tell_payment_arrived(accepted)
+    return True
+
+
+def tell_payment_arrived(registration):
     """
     Tell the person that the money is here and the place is sure.
 
@@ -115,7 +168,7 @@ def tell_payment_arrived(registration, amount=None):
     """
     try:
         event = registration.event
-        amount = amount or registration.payment_amount
+        amount = registration.received_amount
         if (
             registration.payment_provider == "free"
             or amount <= 0
@@ -159,19 +212,88 @@ def tell_payment_arrived(registration, amount=None):
         logger.exception("Failed to announce the payment of registration %s", registration.pk)
 
 
+def _payment_of(registration):
+    payment_id = registration.payment_id
+    if registration.payment_provider == "bank_transfer":
+        payment_id = payment_id or registration.payment_reference
+    return {
+        "provider": registration.payment_provider,
+        "session_id": registration.payment_session_id,
+        "payment_id": payment_id,
+    }
+
+
+def is_to_decide(registration):
+    """Whether staff already have the money of this registration to decide about."""
+    return registration.late_payments.waiting().filter(**_payment_of(registration)).exists()
+
+
+def write_down_refund(registration, *, deleted=False):
+    """
+    The person gave up a registration that is paid: staff decide about the money.
+
+    Returns the payment to tell staff about after the commit, or None if nothing was paid
+    or staff already have this payment to decide about.
+    """
+    if not registration.has_money or (
+        # After the deletion nothing says any more whose a payment was: see signals.py.
+        registration.waits_for_a_decision if deleted else is_to_decide(registration)
+    ):
+        return None
+    return LatePayment.objects.create(
+        **_payment_of(registration),
+        amount=registration.received_amount,
+        registration=None if deleted else registration,
+        event_title=registration.event.title[:255],
+        reason="cancelled",
+    )
+
+
+def report_to_staff(late):
+    """Tell staff about a payment that is already written down, or do nothing with None."""
+    try:
+        if late:
+            tell_staff_about_payment(late)
+    except Exception:
+        # The payment is safe, and the hourly job tells staff.
+        logger.exception("Failed to tell staff about payment %s", late)
+
+
 def tell_staff_about_payment(late):
     from apps.events.staff import tell_staff
 
+    if late.reason == "cancelled":
+        text = _(
+            "The person paid {amount} € and then cancelled the registration. The places are "
+            "free again. Decide if the club gives the money back."
+        )
+    elif late.reason == "unverified":
+        text = _(
+            "PayPal does not say if the payment with ID {id} has arrived. The site asks again "
+            "every hour. You can also look for it on the site of PayPal."
+        )
+    elif late.reason == "too_little":
+        text = _(
+            "{amount} € have arrived through {provider} with ID {id}, but the price is "
+            "{price} €. The registration is not paid: accept the payment as it is, or "
+            "give the money back."
+        )
+    else:
+        text = _(
+            "A payment has arrived through {provider} with ID {id}. {reason} No place "
+            "was given for it: refund it, or decide what to do with it."
+        )
     return tell_staff(
         late,
         title=lambda: _("Payment to check: {event}").format(event=late.event_title or "-"),
-        body=lambda: _(
-            "A payment has arrived through {provider} with ID {id}. {reason} No place "
-            "was given for it: refund it, or decide what to do with it."
-        ).format(
+        body=lambda: text.format(
             provider=late.get_provider_display(),
             id=late.payment_id or late.session_id,
             reason=late.get_reason_display(),
+            amount=number_format(late.amount or 0, decimal_pos=2),
+            price=number_format(
+                late.registration.payment_amount if late.registration else 0, decimal_pos=2
+            ),
         ),
         url=reverse("events_late_payments"),
     )
@@ -184,21 +306,112 @@ def is_online(event):
 
 
 # ---------------------------------------------------------------------------
+# Until when a place waits for its payment
+# ---------------------------------------------------------------------------
+
+
+def site_payment_settings():
+    """The settings for the jobs and for who pays from any page: those of the main site."""
+    from wagtail.models import Site
+
+    from apps.website.models.settings import PaymentSettings
+
+    return PaymentSettings.for_site(Site.objects.get(is_default_site=True))
+
+
+def payment_deadline(event, payment_settings):
+    """The days set by the club. Near the event, in time for a transfer, or its start."""
+    start = event.original.start_date
+    last = start if is_late_for_transfer(event) else last_moment_for_transfer(event)
+    days = payment_settings.bank_transfer_expiry_days or 5
+    return min(timezone.now() + timedelta(days=days), last)
+
+
+def give_deadline(registration, payment_settings):
+    """
+    Who has a place and still has to pay gets a deadline. Returns if it is a new one.
+
+    Without a way to pay on the site, people pay the club in person: no deadline.
+    """
+    if (
+        registration.payment_expires_at
+        or not registration.awaits_payment
+        or not payment_settings.available_providers
+    ):
+        return False
+    registration.payment_expires_at = payment_deadline(registration.event, payment_settings)
+    return True
+
+
+def ways_to_pay(registration, payment_settings):
+    """What the person can choose now, and whether a transfer would arrive too late."""
+    providers = payment_settings.available_providers
+    transfer_too_late = (
+        "bank_transfer" in providers
+        and not registration.payment_reference
+        and is_late_for_transfer(registration.event)
+    )
+    if transfer_too_late:
+        providers.remove("bank_transfer")
+    event = registration.event
+    if event.original.is_past or not is_online(event):
+        # The club would have to give the money back. A transfer can be on its way.
+        started = ["bank_transfer"] if registration.payment_reference else []
+        providers = [provider for provider in providers if provider in started]
+    return providers, transfer_too_late
+
+
+def open_checkout(provider, registration, payment_settings, request):
+    """The address where the person pays by card or with PayPal, "" if it does not work."""
+    try:
+        if provider == "stripe":
+            return create_stripe_checkout_session(registration, payment_settings, request)
+        _order_id, address = create_paypal_order(registration, payment_settings, request)
+        return address
+    except Exception:
+        logger.exception("%s opened no payment for registration %s", provider, registration.pk)
+        return ""
+
+
+def _way_back(registration, request):
+    """Where the provider sends the person after the payment, and who gives up."""
+    from apps.events.guests import guest_url
+
+    if registration.user_id:
+        pages = [
+            events_area_url(page, args=[registration.pk])
+            for page in ("payment_success", "payment_cancel")
+        ]
+    else:
+        pages = [guest_url(registration), guest_url(registration) + "?unpaid=1"]
+    return [request.build_absolute_uri(page) for page in pages]
+
+
+def deadline_note(registration):
+    """A sentence for the messages, "" without a deadline. In the active language."""
+    if not (registration.awaits_payment and registration.payment_expires_at):
+        return ""
+    return _("Pay by {date}: after that day the club can cancel the registration.").format(
+        date=date_format(timezone.localtime(registration.payment_expires_at))
+    )
+
+
+# ---------------------------------------------------------------------------
 # Bank transfer
 # ---------------------------------------------------------------------------
 
 
 def generate_payment_reference(registration):
     """
-    Generate a unique payment reference for bank transfers.
+    The reference that the person writes in the bank transfer, for example EVT-42-1375-S.
 
-    Format: EVT-{event_pk:05d}-{hash:4}
-    Example: EVT-00042-A7B3
+    The numbers of the event and of the registration: nobody else can have the same. The
+    letter at the end tells if a digit is wrong or two are swapped. References of before look
+    like EVT-00042-A7B3: they stay valid and nobody gets a new one.
     """
-    hash_part = hashlib.sha256(
-        str(registration.pk).encode()
-    ).hexdigest()[:4].upper()
-    return f"EVT-{registration.event_id:05d}-{hash_part}"
+    numbers = int(f"{registration.event_id}{registration.pk}")
+    letter = "TRWAGMYFPDXBNJZSQVHLCKE"[numbers % 23]
+    return f"EVT-{registration.event_id}-{registration.pk}-{letter}"
 
 
 def last_moment_for_transfer(event):
@@ -211,21 +424,38 @@ def is_late_for_transfer(event):
     return last_moment_for_transfer(event) < timezone.now()
 
 
+def resume_bank_transfer(registration):
+    """
+    Go back to a transfer that is late. Returns False if there is none.
+
+    Its deadline does not move: staff decide.
+    """
+    if not registration.payment_reference or not (
+        registration.is_overdue or is_late_for_transfer(registration.event)
+    ):
+        return False
+    registration.payment_provider = "bank_transfer"
+    registration.save(update_fields=["payment_provider"])
+    return True
+
+
 def start_bank_transfer(registration, payment_settings):
     """
     The registration waits for a transfer: write down its reference and its deadline.
 
+    Both stay the same if the person had already chosen a transfer. Also a deadline that has
+    passed stays: staff know about it and decide.
     Returns False, and writes nothing, if it is too late for a transfer.
     """
-    event = registration.event
-    if is_late_for_transfer(event):
+    if is_late_for_transfer(registration.event):
         return False
-    expires_at = timezone.now() + timedelta(days=payment_settings.bank_transfer_expiry_days or 5)
-    expires_at = min(expires_at, last_moment_for_transfer(event))
 
     registration.payment_provider = "bank_transfer"
-    registration.payment_reference = generate_payment_reference(registration)
-    registration.payment_expires_at = expires_at
+    first_time = not registration.payment_reference
+    if first_time:
+        registration.payment_reference = generate_payment_reference(registration)
+    if not registration.is_overdue and (first_time or not registration.payment_expires_at):
+        registration.payment_expires_at = payment_deadline(registration.event, payment_settings)
     registration.save(
         update_fields=["payment_provider", "payment_reference", "payment_expires_at"]
     )
@@ -243,6 +473,10 @@ def configure_stripe(secret_key):
         raise RuntimeError("stripe package is not installed")
     stripe.api_key = secret_key
     stripe.api_version = settings.STRIPE_API_VERSION
+    if stripe.default_http_client is None:
+        # Its own limits are 80 seconds and two more tries: the worker stops a task before.
+        stripe.default_http_client = stripe.RequestsClient(timeout=(5, 15))
+        stripe.max_network_retries = 1
 
 
 def create_stripe_checkout_session(registration, payment_settings, request):
@@ -266,12 +500,8 @@ def create_stripe_checkout_session(registration, payment_settings, request):
 
     configure_stripe(payment_settings.stripe_secret_key)
 
-    success_url = request.build_absolute_uri(
-        events_area_url("payment_success", args=[registration.pk])
-    ) + "?session_id={CHECKOUT_SESSION_ID}"
-    cancel_url = request.build_absolute_uri(
-        events_area_url("payment_cancel", args=[registration.pk])
-    )
+    success_url, cancel_url = _way_back(registration, request)
+    success_url += "?session_id={CHECKOUT_SESSION_ID}"
 
     session = stripe.checkout.Session.create(
         allowed_payment_method_types=["card"],
@@ -344,13 +574,50 @@ def record_stripe_payment(session):
     )
 
 
+def check_stripe_session(registration):
+    """
+    Ask Stripe if the money is there. Returns "paid", "unpaid" or "unknown".
+
+    Who comes back from Stripe can be faster than the webhook, and the hourly job asks about
+    who does not come back.
+    """
+    if registration.payment_status == "paid":
+        return "paid"
+    session_id = registration.stripe_page
+    if not session_id:
+        return "unpaid"
+    secret_key = site_payment_settings().stripe_secret_key
+    if not secret_key:
+        return "unknown"
+    try:
+        configure_stripe(secret_key)
+        session = stripe.checkout.Session.retrieve(session_id)
+        if session.payment_status == "paid":
+            record_stripe_payment(session)
+            registration.refresh_from_db()
+            return "paid"
+        status = getattr(session, "status", None)
+    except Exception as error:
+        if getattr(error, "code", None) != "resource_missing":
+            logger.exception(
+                "Stripe payment verification failed for registration %s", registration.pk
+            )
+            return "unknown"
+        # Another account, or the club has left the test mode.
+        status = "expired"
+
+    if status == "expired":
+        # Nobody can pay there any more. The person can have opened another one now.
+        EventRegistration.objects.with_stripe_page().filter(
+            pk=registration.pk, payment_session_id=session_id
+        ).update(payment_session_id="")
+        registration.payment_session_id = ""
+    return "unpaid" if status in ("open", "expired") else "unknown"
+
+
 def close_stripe_checkout(session_id):
     """Job: nobody can pay in this session any more. It may have ended by itself."""
-    from wagtail.models import Site
-
-    from apps.website.models.settings import PaymentSettings
-
-    payment_settings = PaymentSettings.for_site(Site.objects.get(is_default_site=True))
+    payment_settings = site_payment_settings()
     if not payment_settings.stripe_secret_key:
         return
     try:
@@ -358,11 +625,21 @@ def close_stripe_checkout(session_id):
         stripe.checkout.Session.expire(session_id)
     except Exception as error:
         logger.info("Session %s was not closed: %s", session_id, type(error).__name__)
+        # Perhaps somebody has just paid there.
+        try:
+            session = stripe.checkout.Session.retrieve(session_id)
+            if session.payment_status == "paid":
+                record_stripe_payment(session)
+        except Exception:
+            logger.exception("Stripe does not say if session %s is paid", session_id)
 
 
 # ---------------------------------------------------------------------------
 # PayPal Orders API (via httpx)
 # ---------------------------------------------------------------------------
+
+# A capture needs up to three requests, and the worker stops a task after a minute.
+PAYPAL_TIMEOUT = httpx.Timeout(12, connect=5)
 
 
 def get_paypal_access_token(payment_settings):
@@ -378,7 +655,7 @@ def get_paypal_access_token(payment_settings):
     Raises:
         httpx.HTTPStatusError: On PayPal API failure.
     """
-    with httpx.Client(timeout=30) as client:
+    with httpx.Client(timeout=PAYPAL_TIMEOUT) as client:
         response = client.post(
             f"{payment_settings.paypal_base_url}/v1/oauth2/token",
             auth=(payment_settings.paypal_client_id, payment_settings.paypal_secret),
@@ -407,12 +684,14 @@ def create_paypal_order(registration, payment_settings, request):
     """
     access_token = get_paypal_access_token(payment_settings)
 
-    return_url = request.build_absolute_uri(
-        reverse("events:paypal_return", args=[registration.pk])
-    )
-    cancel_url = request.build_absolute_uri(
-        events_area_url("payment_cancel", args=[registration.pk])
-    )
+    from apps.events.guests import guest_url
+
+    if registration.user_id:
+        return_url = reverse("events:paypal_return", args=[registration.pk])
+    else:
+        return_url = guest_url(registration, page="guest_paypal_return")
+    return_url = request.build_absolute_uri(return_url)
+    cancel_url = _way_back(registration, request)[1]
 
     order_body = {
         "intent": "CAPTURE",
@@ -437,7 +716,7 @@ def create_paypal_order(registration, payment_settings, request):
         },
     }
 
-    with httpx.Client(timeout=30) as client:
+    with httpx.Client(timeout=PAYPAL_TIMEOUT) as client:
         response = client.post(
             f"{payment_settings.paypal_base_url}/v2/checkout/orders",
             headers={
@@ -470,51 +749,259 @@ def create_paypal_order(registration, payment_settings, request):
     return order_id, approval_url
 
 
-def capture_paypal_order(order_id, payment_settings):
+def capture_paypal_order(order_id, payment_settings, *, only_look=False):
     """
     Capture a previously approved PayPal order.
 
-    If the answer does not say what happened, or the order was already captured, the
-    order itself does: the money may have moved.
+    The status of the order is not enough: it is COMPLETED also if the capture is still
+    pending, was refused or was given back. If the answer does not say what happened to the
+    capture, the order does: the money may have moved.
 
     Args:
         order_id: PayPal order ID string.
         payment_settings: PaymentSettings instance.
+        only_look: Ask for the order and move no money.
 
     Returns:
-        dict: With 'status' and 'id' keys.
+        dict: 'status' of the capture in the words of PayPal, "REFUSED" if PayPal refused
+        it, "" if nobody knows; 'id' and 'amount' of the capture.
 
     Raises:
         httpx.HTTPStatusError: On PayPal API failure.
     """
     access_token = get_paypal_access_token(payment_settings)
+    order_url = f"{payment_settings.paypal_base_url}/v2/checkout/orders/{order_id}"
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Content-Type": "application/json",
+    }
+    captures = []
+    refused = False
 
-    with httpx.Client(timeout=30) as client:
-        order_url = f"{payment_settings.paypal_base_url}/v2/checkout/orders/{order_id}"
-        headers = {
-            "Authorization": f"Bearer {access_token}",
-            "Content-Type": "application/json",
-        }
-        try:
-            response = client.post(f"{order_url}/capture", headers=headers, content=b"")
-            response.raise_for_status()
-        except (httpx.TransportError, httpx.HTTPStatusError) as error:
-            logger.warning(
-                "PayPal did not confirm the capture of order %s: %s",
-                order_id,
-                type(error).__name__,
-            )
+    with httpx.Client(timeout=PAYPAL_TIMEOUT) as client:
+        if not only_look:
+            try:
+                response = client.post(
+                    f"{order_url}/capture",
+                    headers={
+                        **headers,
+                        # Always the same for an order: PayPal takes the money once.
+                        "PayPal-Request-Id": f"capture-{order_id}",
+                        "Prefer": "return=representation",
+                    },
+                    content=b"",
+                )
+                # PayPal refuses also what it has already taken.
+                refused = (
+                    response.status_code == 422
+                    and "ORDER_ALREADY_CAPTURED" not in response.text
+                )
+                response.raise_for_status()
+                captures = _captures_of(response.json())
+            except (httpx.TransportError, httpx.HTTPStatusError) as error:
+                logger.warning(
+                    "PayPal did not confirm the capture of order %s: %s",
+                    order_id,
+                    type(error).__name__,
+                )
+        if not captures:
             response = client.get(order_url, headers=headers)
             response.raise_for_status()
-        data = response.json()
+            order = response.json()
+            captures = _captures_of(order)
+            refused = refused and order.get("status") != "COMPLETED"
 
-    capture_id = ""
-    try:
-        capture_id = data["purchase_units"][0]["payments"]["captures"][0]["id"]
-    except (KeyError, IndexError):
-        logger.warning("Could not extract capture ID from PayPal response: %s", data)
+    if not captures:
+        # Not the whole answer: it has the name and the address of the payer.
+        logger.warning("PayPal has no capture for order %s", order_id)
+        return {"status": "REFUSED" if refused else "", "id": "", "amount": None}
 
+    # Of more attempts, the one that took the money or still can.
+    capture = next(
+        (c for status in ("COMPLETED", "PENDING") for c in captures if c["status"] == status),
+        captures[-1],
+    )
     return {
-        "status": data.get("status", ""),
-        "id": capture_id,
+        "status": capture["status"],
+        "id": capture["id"],
+        "amount": Decimal(capture["amount"]["value"]),
     }
+
+
+def _captures_of(order):
+    units = order.get("purchase_units") or [{}]
+    return units[0].get("payments", {}).get("captures", [])
+
+
+def _write_down_capture(capture, order_id, *, registration_pk, event_title):
+    """Returns "paid", "unpaid", or "unknown" if it is not clear what happened."""
+    if capture["status"] == "COMPLETED":
+        record_payment(
+            "paypal",
+            order_id,
+            capture["id"],
+            registration_pk=registration_pk,
+            amount=capture["amount"],
+            event_title=event_title,
+        )
+        return "paid"
+    if capture["status"] in ("REFUSED", "DECLINED", "FAILED", "REFUNDED"):
+        LatePayment.objects.waiting().filter(
+            provider="paypal", session_id=order_id, reason="unverified"
+        ).delete()
+        return "unpaid"
+    return "unknown"
+
+
+def settle_paypal_order(registration, payment_settings):
+    """
+    Take the money of the order that the person has just approved.
+
+    Returns "paid", "unpaid", or "unknown" if PayPal does not say what happened. The money
+    may have moved, so staff find the order with the payments to check, and the hourly job
+    asks again.
+    """
+    if registration.payment_status == "paid":
+        return "paid"
+    if (
+        registration.payment_provider != "paypal"
+        or not registration.payment_session_id
+        or not registration.holds_seats
+        or not is_online(registration.event)
+    ):
+        # The money moves only with the capture: nothing to give back.
+        return "unpaid"
+
+    order_id = registration.payment_session_id
+    try:
+        outcome = _write_down_capture(
+            capture_paypal_order(order_id, payment_settings),
+            order_id,
+            registration_pk=registration.pk,
+            event_title=registration.event.title,
+        )
+    except Exception:
+        logger.exception("PayPal capture failed for registration %s", registration.pk)
+        outcome = "unknown"
+
+    if outcome == "unknown":
+        LatePayment.objects.get_or_create(
+            provider="paypal",
+            session_id=order_id,
+            defaults={
+                "amount": registration.payment_amount,
+                # It can have been deleted while PayPal was busy.
+                "registration": EventRegistration.objects.filter(pk=registration.pk).first(),
+                "event_title": registration.event.title[:255],
+                "reason": "unverified",
+            },
+        )
+    return outcome
+
+
+def ask_paypal_again(late):
+    """
+    Look again for a payment in doubt. Returns "paid", "unpaid" or "unknown".
+
+    The site takes the money only if the registration still waits for this order: the
+    person has approved it. Otherwise it only looks if the money has already moved.
+    """
+    registration = late.registration
+    still_waits = (
+        registration is not None
+        and registration.awaits_payment
+        and registration.payment_provider == "paypal"
+        and registration.payment_session_id == late.session_id
+        and is_online(registration.event)
+    )
+    try:
+        capture = capture_paypal_order(
+            late.session_id, site_payment_settings(), only_look=not still_waits
+        )
+        outcome = _write_down_capture(
+            capture,
+            late.session_id,
+            registration_pk=late.registration_id,
+            event_title=late.event_title,
+        )
+    except Exception as error:
+        logger.warning(
+            "PayPal does not say what happened to order %s: %s",
+            late.session_id,
+            type(error).__name__,
+        )
+        return "unknown"
+
+    # Who got the money back knows it from PayPal.
+    if outcome == "unpaid" and still_waits and capture["status"] != "REFUNDED":
+        _tell_payment_failed(registration)
+    return outcome
+
+
+def answer_doubt(pk, *, arrived):
+    """
+    Staff looked for a payment in doubt on the site of PayPal and say what they found.
+
+    Returns False if the question is no longer open.
+    """
+    with transaction.atomic():
+        question = LatePayment.objects.waiting().filter(pk=pk, reason="unverified")
+        late = question.first()
+        if late is None:
+            return False
+        if arrived:
+            record_payment(
+                "paypal",
+                late.session_id,
+                "",
+                registration_pk=late.registration_id,
+                amount=late.amount,
+                event_title=late.event_title,
+            )
+            return True
+        # The registration first, like record_payment.
+        registration = (
+            EventRegistration.objects.select_for_update()
+            .filter(pk=late.registration_id, payment_session_id=late.session_id)
+            .first()
+        )
+        if not question.update(decision="not_arrived", decided_at=timezone.now()):
+            return False
+        chooses_again = registration is not None and registration.awaits_payment
+        if chooses_again:
+            # Nobody takes the money of this order any more, for example from an old page.
+            registration.payment_session_id = ""
+            registration.save(update_fields=["payment_session_id"])
+    if chooses_again:
+        _tell_payment_failed(registration)
+    return True
+
+
+def _tell_payment_failed(registration):
+    """The person read that the payment was being processed."""
+    try:
+        event = registration.event
+
+        def body():
+            return _(
+                "PayPal did not take your payment for {event}, so you have paid nothing. "
+                "You can choose again how to pay."
+            ).format(event=event.title)
+
+        if not registration.user:
+            with override(event.locale.language_code):
+                send_guest_email(registration, payment_failed=body())
+            return
+        with override(services.get_email_language(registration.user)):
+            url = events_area_url("payment_choice", args=[registration.pk], default=event.url)
+        services.create_notification(
+            notification_type="payment_instructions",
+            title=lambda: _("Payment not received: {event}").format(event=event.title),
+            body=body,
+            url=url,
+            recipients=[registration.user],
+            channels=["email"],
+            content_object=registration,
+        )
+    except Exception:
+        logger.exception("Failed to tell who made registration %s", registration.pk)

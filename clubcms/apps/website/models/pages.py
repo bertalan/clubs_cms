@@ -7,6 +7,7 @@ Template convention: website/pages/{model_name_snake_case}.html
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -17,6 +18,7 @@ from django.template.response import TemplateResponse
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.text import slugify
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 from modelcluster.contrib.taggit import ClusterTaggableManager
@@ -1003,7 +1005,14 @@ class EventDetailPage(RoutablePageMixin, Page):
                         "is left, registration shows as closed."
                     ),
                 ),
-                FieldPanel("allow_guests"),
+                FieldPanel(
+                    "allow_guests",
+                    help_text=_(
+                        "Off: only people who sign in can register, and they can still "
+                        "bring others. On: everybody can. Who has already registered "
+                        "keeps the place."
+                    ),
+                ),
             ],
             heading=_("Registration settings"),
         ),
@@ -1212,20 +1221,23 @@ class EventDetailPage(RoutablePageMixin, Page):
         GET:  display the registration form with pricing info.
         POST: validate and create the EventRegistration record.
         """
-        from django.db import transaction
-        from django.shortcuts import redirect
-        from django.urls import reverse
-
+        from apps.events.conditions import conditions_for
         from apps.events.forms import EventRegistrationForm, GuestRegistrationForm
-        from apps.events.models import EventRegistration
+        from apps.events.utils import calculate_price
 
         user = request.user if request.user.is_authenticated else None
+        if not user and not self.original.allow_guests:
+            messages.info(
+                request, _("Only people with an account can register for this event. Please sign in.")
+            )
+            return redirect_to_login(request.path)
         form_class = EventRegistrationForm if user else GuestRegistrationForm
-        privacy_page = PrivacyPage.for_visitor(request, self.locale)
+        conditions = conditions_for(request, self, calculate_price(self, user=user))
         options = {
             "event_page": self,
             "user": user,
-            "privacy_url": privacy_page.get_url(request) if privacy_page else "",
+            "conditions": conditions,
+            "conditions_url": conditions.get_url(request) if conditions else "",
         }
 
         if request.method == "POST":
@@ -1310,14 +1322,17 @@ class EventDetailPage(RoutablePageMixin, Page):
         from django.shortcuts import redirect
         from django.utils import timezone as tz
 
+        from apps.events.conditions import accepted_version, digest_of
         from apps.events.guests import guest_url, offer_transfer
         from apps.events.models import EventRegistration
+        from apps.events.payment import give_deadline
         from apps.events.utils import (
             calculate_price,
             lock_event,
             price_key,
             registration_total,
         )
+        from apps.website.models.settings import PaymentSettings
 
         # Validate registration is open
         if not self.is_registration_open:
@@ -1358,6 +1373,9 @@ class EventDetailPage(RoutablePageMixin, Page):
                 ),
             )
             return self._render_register_form(request, form, user)
+        if form.conditions and request.POST.get("conditions_shown") != digest_of(form.conditions):
+            form.ask_for_the_terms_again()
+            return self._render_register_form(request, form, user)
         payment_amount = registration_total(
             pricing,
             guests=form.cleaned_data.get("guests") or 0,
@@ -1371,6 +1389,10 @@ class EventDetailPage(RoutablePageMixin, Page):
 
         if user:
             registration.user = user
+
+        if form.conditions:
+            registration.conditions = accepted_version(form.conditions)
+            registration.conditions_accepted_at = tz.now()
 
         if payment_amount <= 0:
             registration.payment_status = "paid"
@@ -1402,6 +1424,7 @@ class EventDetailPage(RoutablePageMixin, Page):
                 registration.status = "waitlist"
             else:
                 registration.status = "registered"
+            give_deadline(registration, PaymentSettings.for_request(request))
             registration.save()
             offer_transfer(registration)  # the email of the commit says how to pay
 
@@ -1450,22 +1473,54 @@ class EventDetailPage(RoutablePageMixin, Page):
 
     @route(r"^registration/(\d+)/([\w-]+)/$", name="guest_registration")
     def guest_registration_view(self, request, pk, signature):
-        """What a guest, who has no account, needs to know about the registration."""
+        """Where a guest, who has no account, sees the registration and pays for it."""
         from django.utils.cache import add_never_cache_headers
 
-        from apps.events.guests import registration_of
+        from apps.events.guests import registration_of, start_payment
+        from apps.events.payment import check_stripe_session, ways_to_pay
         from apps.website.models.settings import PaymentSettings
 
         registration = registration_of(pk, signature, self)
         if registration is None:
             raise Http404
+        payment_settings = PaymentSettings.for_request(request)
+        address = self.url + self.reverse_subpage("guest_registration", args=[pk, signature])
+        error = ""
+
+        if request.method == "POST":
+            if not registration.awaits_payment or registration.payment_question:
+                return redirect(address)
+            next_address = start_payment(
+                request.POST.get("provider", ""), registration, payment_settings, request
+            )
+            if next_address:
+                return redirect(next_address)
+            error = _("Payment service temporarily unavailable. Please try again.")
+        elif "session_id" in request.GET:
+            check_stripe_session(registration)
+            if not registration.awaits_payment:
+                return redirect(address)
+        elif "unpaid" in request.GET:
+            error = _("Your payment was not completed. You can choose again how to pay.")
+
+        providers, transfer_too_late = ways_to_pay(registration, payment_settings)
+        if registration.awaits_transfer:
+            providers = [provider for provider in providers if provider != "bank_transfer"]
         response = self.render(
             request,
             template="events/guest_registration.html",
             context_overrides={
                 "registration": registration,
                 "event": self,
-                "payment_settings": PaymentSettings.for_request(request),
+                "payment_settings": payment_settings,
+                "available_providers": providers,
+                "transfer_too_late": transfer_too_late,
+                "error": error,
+                # Stripe has sent the person back, but does not confirm the payment yet.
+                "processing": "session_id" in request.GET,
+                "no_place": registration.has_money
+                and not registration.holds_seats
+                and registration.late_payments.waiting().exists(),
                 "contact_page": ContactPage.for_visitor(request, self.locale),
                 "page": self,
             },
@@ -1473,8 +1528,24 @@ class EventDetailPage(RoutablePageMixin, Page):
         add_never_cache_headers(response)
         return response
 
+    @route(r"^registration/(\d+)/([\w-]+)/paypal/$", name="guest_paypal_return")
+    def guest_paypal_return_view(self, request, pk, signature):
+        """PayPal sends the guest back here: take the money of the order just approved."""
+        from apps.events.guests import registration_of
+        from apps.events.payment import settle_paypal_order
+        from apps.website.models.settings import PaymentSettings
+
+        registration = registration_of(pk, signature, self)
+        if registration is None:
+            raise Http404
+        outcome = settle_paypal_order(registration, PaymentSettings.for_request(request))
+        address = self.url + self.reverse_subpage("guest_registration", args=[pk, signature])
+        # Without an answer the page says that the payment is being processed.
+        return redirect(address + ("?unpaid=1" if outcome == "unpaid" else ""))
+
     def _render_register_form(self, request, form, user):
         """Render the register form with its prices."""
+        from apps.events.conditions import digest_of
         from apps.events.utils import calculate_price, price_key, registration_totals
 
         pricing = calculate_price(self, user=user)
@@ -1486,10 +1557,26 @@ class EventDetailPage(RoutablePageMixin, Page):
                 "event": self,
                 "pricing": pricing,
                 "price_key": price_key(pricing),
+                "conditions_key": digest_of(form.conditions) if form.conditions else "",
                 "totals": registration_totals(pricing),
                 "page": self,
             },
         )
+
+    # The last one of the class: above it, ``route`` is the decorator.
+    def route(self, request, path_components):
+        """
+        A guest has only the address of the registration, below one language of the event.
+
+        If that language is offline, another one answers at the same address.
+        """
+        if not self.live and path_components[:1] == ["registration"]:
+            from apps.events.utils import one_per_event
+
+            online = EventDetailPage.objects.live().filter(translation_key=self.translation_key)
+            for page in one_per_event(online, get_language()):
+                return page.route(request, path_components)
+        return super().route(request, path_components)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1701,8 +1788,18 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from apps.events.models import EventRegistration
 
         registration = get_object_or_404(EventRegistration, pk=pk, user=request.user)
-        if registration.event.original.start_date >= timezone.now():
-            cancel_registration(registration.pk, tell=False)
+        if registration.event.original.start_date >= timezone.now() and cancel_registration(
+            registration.pk, by_the_person=True
+        ):
+            registration.refresh_from_db()
+            if registration.has_money:
+                messages.info(
+                    request,
+                    _(
+                        "Your registration is cancelled. You had already paid: the club "
+                        "knows it and decides about the refund."
+                    ),
+                )
 
         return redirect(self.url + self.reverse_subpage("my_registrations"))
 
@@ -1719,6 +1816,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from django.shortcuts import get_object_or_404, redirect
 
         from apps.events.models import EventRegistration
+        from apps.events.payment import open_checkout, ways_to_pay
         from apps.website.models.settings import PaymentSettings
 
         registration = get_object_or_404(
@@ -1728,32 +1826,24 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             return redirect(self.url + self.reverse_subpage("my_registrations"))
 
         payment_settings = PaymentSettings.for_request(request)
+        error = None
 
-        if request.method == "POST":
+        if request.method == "POST" and not registration.payment_question:
             provider = request.POST.get("provider", "")
+            if provider in ways_to_pay(registration, payment_settings)[0]:
+                if provider == "bank_transfer":
+                    return self._setup_bank_transfer(request, registration, payment_settings)
+                address = open_checkout(provider, registration, payment_settings, request)
+                if address:
+                    return redirect(address)
+                error = _("Payment service temporarily unavailable. Please try again.")
 
-            if provider == "bank_transfer" and payment_settings.bank_transfer_enabled:
-                return self._setup_bank_transfer(request, registration, payment_settings)
-
-            if provider == "stripe" and payment_settings.stripe_enabled:
-                return self._setup_stripe(request, registration, payment_settings)
-
-            if provider == "paypal" and payment_settings.paypal_enabled:
-                return self._setup_paypal(request, registration, payment_settings)
-
-        return self._render_payment_choice(request, registration, payment_settings)
+        return self._render_payment_choice(request, registration, payment_settings, error)
 
     def _render_payment_choice(self, request, registration, payment_settings, error=None):
-        from apps.events.payment import is_late_for_transfer
+        from apps.events.payment import ways_to_pay
 
-        providers = payment_settings.available_providers
-        transfer_too_late = (
-            "bank_transfer" in providers
-            and not registration.payment_expires_at
-            and is_late_for_transfer(registration.event)
-        )
-        if transfer_too_late:
-            providers.remove("bank_transfer")
+        providers, transfer_too_late = ways_to_pay(registration, payment_settings)
         ctx = {
             "registration": registration,
             "event": registration.event.localized,
@@ -1774,14 +1864,9 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     def _setup_bank_transfer(self, request, registration, payment_settings):
         from django.shortcuts import redirect
 
-        from apps.events.payment import is_late_for_transfer, start_bank_transfer
+        from apps.events.payment import resume_bank_transfer, start_bank_transfer
 
-        if registration.payment_expires_at and (
-            registration.is_overdue or is_late_for_transfer(registration.event)
-        ):
-            # The deadline has passed: staff decide, a new choice does not move it.
-            registration.payment_provider = "bank_transfer"
-            registration.save(update_fields=["payment_provider"])
+        if resume_bank_transfer(registration):
             return redirect(
                 self.url
                 + self.reverse_subpage(
@@ -1824,52 +1909,6 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         return redirect(
             self.url + self.reverse_subpage("bank_transfer_instructions", args=[str(registration.pk)])
         )
-
-    def _setup_stripe(self, request, registration, payment_settings):
-        import logging
-
-        from django.shortcuts import redirect
-
-        logger = logging.getLogger(__name__)
-        try:
-            from apps.events.payment import create_stripe_checkout_session
-
-            session_url = create_stripe_checkout_session(
-                registration, payment_settings, request
-            )
-            return redirect(session_url)
-        except Exception:
-            logger.exception(
-                "Stripe session creation failed for registration %s",
-                registration.pk,
-            )
-            return self._render_payment_choice(
-                request, registration, payment_settings,
-                error=_("Payment service temporarily unavailable. Please try again."),
-            )
-
-    def _setup_paypal(self, request, registration, payment_settings):
-        import logging
-
-        from django.shortcuts import redirect
-
-        logger = logging.getLogger(__name__)
-        try:
-            from apps.events.payment import create_paypal_order
-
-            order_id, approval_url = create_paypal_order(
-                registration, payment_settings, request
-            )
-            return redirect(approval_url)
-        except Exception:
-            logger.exception(
-                "PayPal order creation failed for registration %s",
-                registration.pk,
-            )
-            return self._render_payment_choice(
-                request, registration, payment_settings,
-                error=_("Payment service temporarily unavailable. Please try again."),
-            )
 
     # ------------------------------------------------------------------
     # Bank Transfer Instructions
@@ -1915,49 +1954,15 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         if redir:
             return redir
 
-        import logging
-
         from django.shortcuts import get_object_or_404
 
         from apps.events.models import EventRegistration
+        from apps.events.payment import check_stripe_session
 
-        logger = logging.getLogger(__name__)
         registration = get_object_or_404(
             EventRegistration, pk=pk, user=request.user,
         )
-
-        # Verify Stripe payment if webhook hasn't arrived yet
-        if (
-            registration.payment_provider == "stripe"
-            and registration.payment_status != "paid"
-            and registration.payment_session_id
-        ):
-            try:
-                import stripe as stripe_lib
-
-                from apps.website.models.settings import PaymentSettings
-                from wagtail.models import Site
-
-                site = Site.objects.get(is_default_site=True)
-                payment_settings = PaymentSettings.for_site(site)
-                from apps.events.payment import (
-                    configure_stripe,
-                    record_stripe_payment,
-                )
-
-                configure_stripe(payment_settings.stripe_secret_key)
-
-                session = stripe_lib.checkout.Session.retrieve(
-                    registration.payment_session_id
-                )
-                if session.payment_status == "paid":
-                    record_stripe_payment(session)
-                    registration.refresh_from_db()
-            except Exception:
-                logger.exception(
-                    "Stripe payment verification failed for registration %s",
-                    registration.pk,
-                )
+        check_stripe_session(registration)
 
         return self.render(
             request,
@@ -2703,6 +2708,47 @@ class PrivacyPage(OnePerLanguageMixin, Page):
         context["collected"] = collected_data(request)
         context["my_data_url"] = area.url + area.reverse_subpage("my_data") if area else ""
         return context
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 10b. SaleConditionsPage
+# ═══════════════════════════════════════════════════════════════════════════
+
+class SaleConditionsPage(OnePerLanguageMixin, Page):
+    """
+    What somebody accepts before registering for an event with a price.
+
+    The club writes it. Each registration keeps the text that its person accepted: see
+    apps/events/conditions.py. Without this page the form asks to accept nothing.
+    """
+
+    body = RichTextField(
+        features=["h2", "h3", "bold", "italic", "ol", "ul", "link", "document-link"],
+        verbose_name=_("Body"),
+        help_text=_(
+            "For example what the price includes, how to cancel and when the club gives the "
+            "money back. Who registers for an event with a price must accept this text, and "
+            "the registration keeps the version that was accepted."
+        ),
+    )
+
+    # --- Wagtail config ---
+    subpage_types = []
+    template = "website/pages/sale_conditions_page.html"
+
+    content_panels = Page.content_panels + [
+        FieldPanel("body"),
+    ]
+
+    promote_panels = Page.promote_panels
+
+    search_fields = Page.search_fields + [
+        index.SearchField("body"),
+    ]
+
+    class Meta:
+        verbose_name = _("Conditions of sale page")
+        verbose_name_plural = _("Conditions of sale pages")
 
 
 # ═══════════════════════════════════════════════════════════════════════════

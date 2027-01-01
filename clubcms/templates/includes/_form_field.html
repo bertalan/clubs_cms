@@ -8,7 +8,8 @@
         {{ field }}
         <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="form-required" aria-hidden="true">*</span>{% endif %}</label>
         {% if field.help_text %}
-        <button type="button" class="field-help-btn" aria-label="{% trans 'Help' %}: {{ field.label }}" data-help="{{ field.auto_id }}_helptext">?</button>
+        {# The label can hold a link #}
+        <button type="button" class="field-help-btn" aria-label="{% trans 'Help' %}: {{ field.label|striptags }}" data-help="{{ field.auto_id }}_helptext">?</button>
         {% endif %}
     {% else %}
         <div class="form-label-row">

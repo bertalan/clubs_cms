@@ -12,6 +12,7 @@ from django.contrib.auth.models import Permission
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
+from django_q.models import OrmQ
 
 from apps.events.models import EventRegistration
 from apps.events.tasks import expire_pending_bank_transfers
@@ -105,12 +106,11 @@ def test_the_site_cancels_nothing_and_tells_staff_once(event, treasurer):
     "fields",
     [
         {"payment_expires_at": timezone.now() + 100 * HOUR},
-        {"payment_provider": "stripe"},
         {"payment_status": "paid"},
         {"status": "cancelled"},
         {"status": "waitlist"},
     ],
-    ids=["in time", "card", "paid", "cancelled", "waiting"],
+    ids=["in time", "paid", "cancelled", "waiting"],
 )
 def test_other_registrations_are_left_alone(event, treasurer, fields):
     registration = unpaid(event, **fields)
@@ -120,6 +120,16 @@ def test_other_registrations_are_left_alone(event, treasurer, fields):
 
     assert state(registration) == before
     assert not NotificationQueue.objects.exists()
+
+
+def test_a_card_payment_that_was_only_opened_does_not_stop_the_time(event, treasurer):
+    registration = unpaid(event, payment_provider="stripe")
+
+    assert expire_pending_bank_transfers() == 1
+
+    assert state(registration) == ("registered", "expired")
+    # The transfer that the person chose before can still be on its way.
+    assert notices(treasurer).get().title == "Overdue bank transfer: Winter ride"
 
 
 def test_a_notice_that_fails_is_tried_again(event, treasurer):
@@ -241,6 +251,21 @@ def test_the_transfer_arrived(client, event, treasurer, payment_status):
     assert state(registration) == ("registered", "paid")
     assert state(waiting)[0] == "waitlist"
     assert expire_pending_bank_transfers() == 0
+
+
+@pytest.mark.parametrize(
+    "session, closed", [("cs_1", [("cs_1",)]), ("ORDER-1", []), ("", [])]
+)
+def test_the_open_page_of_stripe_is_closed(client, event, treasurer, session, closed):
+    """The person had opened it and then chose the transfer."""
+    registration = unpaid(event, payment_session_id=session)
+    client.force_login(treasurer)
+
+    client.post(decision_url(registration), {"decision": "received"})
+
+    assert state(registration) == ("registered", "paid")
+    close = "apps.events.payment.close_stripe_checkout"
+    assert [q.task["args"] for q in OrmQ.objects.all() if q.task["func"] == close] == closed
 
 
 def test_the_transfer_arrived_after_an_attempt_with_a_card(client, event, treasurer):

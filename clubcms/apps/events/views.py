@@ -189,10 +189,15 @@ class StripeWebhookView(View):
         except (ValueError, stripe_lib.SignatureVerificationError):
             return HttpResponse(status=400)
 
-        if event["type"] == "checkout.session.completed":
+        session = event["data"]["object"]
+        if (
+            event["type"] == "checkout.session.completed"
+            # Some ways to pay send the money days after the end of the session.
+            and getattr(session, "payment_status", "") != "unpaid"
+        ):
             from apps.events.payment import record_stripe_payment
 
-            record_stripe_payment(event["data"]["object"])
+            record_stripe_payment(session)
 
         return HttpResponse(status=200)
 
@@ -206,8 +211,7 @@ class PayPalReturnView(LoginRequiredMixin, View):
     """
     Handle PayPal return after user approves the order.
 
-    Captures the PayPal order and redirects to EventsAreaPage
-    on success, or payment cancel on failure.
+    Captures the PayPal order and opens the page that says how it went.
     """
 
     def get(self, request, pk):
@@ -215,48 +219,11 @@ class PayPalReturnView(LoginRequiredMixin, View):
             EventRegistration, pk=pk, user=request.user,
         )
 
-        from apps.events.payment import (
-            capture_paypal_order,
-            is_online,
-            record_payment,
-        )
+        from apps.events.payment import settle_paypal_order
         from apps.events.utils import events_area_url
-
-        if registration.payment_status == "paid":
-            return redirect(events_area_url("payment_success", args=[pk]))
-
-        if (
-            registration.payment_provider != "paypal"
-            or not registration.payment_session_id
-            or not registration.holds_seats
-            or not is_online(registration.event)
-        ):
-            # The money moves only with the capture: nothing to give back.
-            return redirect(events_area_url("payment_cancel", args=[pk]))
-
         from apps.website.models.settings import PaymentSettings
 
-        payment_settings = PaymentSettings.for_request(request)
-
-        try:
-            capture_result = capture_paypal_order(
-                registration.payment_session_id, payment_settings
-            )
-            if capture_result["status"] == "COMPLETED":
-                record_payment(
-                    "paypal",
-                    registration.payment_session_id,
-                    capture_result["id"],
-                    registration_pk=registration.pk,
-                    amount=registration.payment_amount,
-                    event_title=registration.event.title,
-                )
-                return redirect(
-                    events_area_url("payment_success", args=[pk])
-                )
-        except Exception:
-            logger.exception(
-                "PayPal capture failed for registration %s", pk
-            )
-
-        return redirect(events_area_url("payment_cancel", args=[pk]))
+        outcome = settle_paypal_order(registration, PaymentSettings.for_request(request))
+        # Without an answer the payment is being processed: nobody should pay again.
+        page = "payment_cancel" if outcome == "unpaid" else "payment_success"
+        return redirect(events_area_url(page, args=[pk]))

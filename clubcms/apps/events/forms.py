@@ -7,7 +7,7 @@ GuestRegistrationForm for non-logged-in visitors.
 
 from django import forms
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.utils.html import strip_tags
+from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _, gettext
 
@@ -28,8 +28,9 @@ class EventRegistrationForm(forms.ModelForm):
     """
     Form for authenticated users to register for an event.
 
-    Includes optional passenger/companion fields and a required
-    accept_terms checkbox (not persisted to the model).
+    Includes optional passenger/companion fields and, if the event has a price
+    and the club has written its conditions of sale, the box to accept them.
+    The view stores which text was accepted: see apps/events/conditions.py.
 
     The passenger is always typed by hand. The link to a member
     (passenger_member) is set only in the admin: a list or a search here
@@ -39,7 +40,8 @@ class EventRegistrationForm(forms.ModelForm):
     accept_terms = forms.BooleanField(
         required=True,
         label="",  # set dynamically in __init__
-        help_text=_("You must accept the terms to register."),
+        help_text=_("Read them before you register: the text opens in a new tab."),
+        error_messages={"required": _("Accept the conditions of sale to register.")},
     )
 
     class Meta:
@@ -116,14 +118,19 @@ class EventRegistrationForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.event_page = kwargs.pop("event_page", None)
         self.user = kwargs.pop("user", None)
-        privacy_url = kwargs.pop("privacy_url", "")
+        self.conditions = kwargs.pop("conditions", None)
+        conditions_url = kwargs.pop("conditions_url", "")
         super().__init__(*args, **kwargs)
 
-        # Without a page to open the same words have no link
-        terms = gettext("I accept the <a href='%(url)s' target='_blank' rel='noopener'>terms and conditions</a>")
-        self.fields["accept_terms"].label = (
-            mark_safe(terms % {"url": privacy_url}) if privacy_url else strip_tags(terms)
-        )
+        if conditions_url:
+            terms = gettext(
+                "I accept the <a href='%(url)s' target='_blank' rel='noopener'>"
+                "conditions of sale</a>"
+            )
+            self.fields["accept_terms"].label = mark_safe(terms % {"url": escape(conditions_url)})
+        else:
+            # Nothing to read, so nothing to accept.
+            del self.fields["accept_terms"]
 
         # The browser limits are not enough: -1 guests would make the total 0
         self.fields["guests"].validators += [
@@ -145,6 +152,18 @@ class EventRegistrationForm(forms.ModelForm):
 
         # --- WCAG 2.2 enhancements (GAP-11..16) ---
         _apply_wcag_attrs(self)
+
+    def ask_for_the_terms_again(self):
+        """The text has changed: the tick was for another one."""
+        self.add_error(
+            "accept_terms",
+            _(
+                "The conditions of sale have changed since you opened this page. "
+                "Read them and confirm again."
+            ),
+        )
+        self.data = self.data.copy()
+        self.data.pop("accept_terms", None)
 
     def clean(self):
         cleaned_data = super().clean()

@@ -812,7 +812,7 @@ class PaymentSettings(BaseSiteSetting):
     stripe_test_enabled = models.BooleanField(
         default=False, verbose_name=_("Stripe enabled (test)"),
         help_text=_(
-            "If on, members can pay event fees by card through Stripe. "
+            "If on, people can pay event fees by card through Stripe. "
             "Ask the club's own adviser before switching it on."
         ),
     )
@@ -838,7 +838,7 @@ class PaymentSettings(BaseSiteSetting):
             "In test mode, open Developers > Webhooks and add the endpoint "
             "https://your-domain/en/events/payment/webhook/stripe/ with the "
             "event checkout.session.completed, then copy its signing secret "
-            "(whsec_...). It confirms payments even when the member does not "
+            "(whsec_...). It confirms payments even when the person does not "
             "come back to the site after paying."
         ),
     )
@@ -847,7 +847,7 @@ class PaymentSettings(BaseSiteSetting):
     paypal_test_enabled = models.BooleanField(
         default=False, verbose_name=_("PayPal enabled (test)"),
         help_text=_(
-            "If on, members can pay event fees with PayPal. "
+            "If on, people can pay event fees with PayPal. "
             "Ask the club's own adviser before switching it on."
         ),
     )
@@ -871,7 +871,7 @@ class PaymentSettings(BaseSiteSetting):
     stripe_live_enabled = models.BooleanField(
         default=False, verbose_name=_("Stripe enabled (live)"),
         help_text=_(
-            "If on, members can pay event fees by card through Stripe. "
+            "If on, people can pay event fees by card through Stripe. "
             "Ask the club's own adviser before switching it on."
         ),
     )
@@ -897,7 +897,7 @@ class PaymentSettings(BaseSiteSetting):
             "With test mode off, open Developers > Webhooks and add the endpoint "
             "https://your-domain/en/events/payment/webhook/stripe/ with the "
             "event checkout.session.completed, then copy its signing secret "
-            "(whsec_...). It confirms payments even when the member does not "
+            "(whsec_...). It confirms payments even when the person does not "
             "come back to the site after paying."
         ),
     )
@@ -906,7 +906,7 @@ class PaymentSettings(BaseSiteSetting):
     paypal_live_enabled = models.BooleanField(
         default=False, verbose_name=_("PayPal enabled (live)"),
         help_text=_(
-            "If on, members can pay event fees with PayPal. "
+            "If on, people can pay event fees with PayPal. "
             "Ask the club's own adviser before switching it on."
         ),
     )
@@ -930,7 +930,7 @@ class PaymentSettings(BaseSiteSetting):
     bank_transfer_enabled = models.BooleanField(
         default=False, verbose_name=_("Bank transfer enabled"),
         help_text=_(
-            "If on, members can pay event fees by bank transfer. They get the "
+            "If on, people can pay event fees by bank transfer. They get the "
             "account details on screen and by email."
         ),
     )
@@ -1035,6 +1035,30 @@ class PaymentSettings(BaseSiteSetting):
             providers.append("bank_transfer")
         return providers
 
+    def clean(self):
+        """
+        Stripe needs the webhook secret: without it, it cannot tell the site who paid.
+
+        A site that already worked without it can go on: the home page of the admin asks
+        for the secret.
+        """
+        super().clean()
+        before = type(self).objects.filter(pk=self.pk).first()
+        errors = {}
+        for mode in ("test", "live"):
+            enabled, secret = f"stripe_{mode}_enabled", f"stripe_{mode}_webhook_secret"
+            if not getattr(self, enabled) or getattr(self, secret):
+                continue
+            goes_on = before and getattr(before, enabled) and not getattr(before, secret)
+            starts_now = self.payment_mode == mode and before and before.payment_mode != mode
+            if starts_now or not goes_on:
+                errors[secret] = _(
+                    "Stripe cannot be on without this secret: it could not tell the site "
+                    "about a person who pays and closes the page."
+                )
+        if errors:
+            raise ValidationError(errors)
+
     # -- Admin panels -------------------------------------------------------
 
     mode_panels = ObjectList(
@@ -1108,10 +1132,12 @@ class PaymentSettings(BaseSiteSetting):
                     # Here and not on the field: the text changes without a migration.
                     FieldPanel(
                         "bank_transfer_expiry_days",
+                        heading=_("Days to pay"),
                         help_text=_(
-                            "Days the member has to pay, but never later than the day "
-                            "before the event. After that staff get a notice and "
-                            "decide: the site cancels nothing by itself."
+                            "How many days people have to pay for an event, by bank "
+                            "transfer or in another way, but never later than the day "
+                            "before it. After that staff get a notice and decide: the "
+                            "site cancels nothing by itself."
                         ),
                     ),
                 ],

@@ -12,7 +12,7 @@ from html import unescape
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
-from django.db.models.signals import post_delete, post_save
+from django.db.models.signals import post_delete, post_save, pre_delete
 from django.dispatch import receiver
 from django.template.loader import render_to_string
 from django.utils import timezone
@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 @receiver(post_save, sender=EventRegistration)
 def on_registration_created(sender, instance, created, **kwargs):
     """Tell the person about a new registration: confirmed, to pay or on the waiting list."""
+    from apps.events.payment import deadline_note
     from apps.notifications.services import (
         create_notification,
         notifications_are_paused,
@@ -62,10 +63,13 @@ def on_registration_created(sender, instance, created, **kwargs):
     create_notification(
         notification_type="event_registered",
         title=lambda: _title(instance),
-        body=lambda: body.format(
-            event=instance.event.title,
-            date=date_format(localtime(instance.event.original.start_date), "DATETIME_FORMAT"),
-        ),
+        body=lambda: "{} {}".format(
+            body.format(
+                event=instance.event.title,
+                date=date_format(localtime(instance.event.original.start_date), "DATETIME_FORMAT"),
+            ),
+            deadline_note(instance),
+        ).strip(),
         url=instance.event.url,
         recipients=[user],
         channels=["email"],
@@ -74,27 +78,38 @@ def on_registration_created(sender, instance, created, **kwargs):
     )
 
 
+@receiver(pre_delete, sender=EventRegistration)
+def before_registration_is_deleted(sender, instance, **kwargs):
+    """The payments to check lose their registration: remember if this one has any."""
+    from apps.events.payment import is_to_decide
+
+    instance.waits_for_a_decision = is_to_decide(instance)
+
+
 @receiver(post_delete, sender=EventRegistration)
 def on_registration_deleted(sender, instance, **kwargs):
     """
     The places go to the waiting list, for example those of a deleted account.
 
-    Staff who delete a registration cancel it first, and the person hears about it.
+    If it was paid, staff decide about the money. Staff who delete a registration cancel
+    it first, and the person hears about it.
     """
     from apps.notifications.services import notifications_are_paused
 
     if instance.holds_seats and not notifications_are_paused():
-        transaction.on_commit(lambda: _give_places_of_deleted(instance.event_id))
+        transaction.on_commit(lambda: _after_deletion(instance))
 
 
-def _give_places_of_deleted(event_id):
+def _after_deletion(registration):
+    from apps.events.payment import report_to_staff, write_down_refund
     from apps.events.utils import promote_from_waitlist
     from apps.website.models.pages import EventDetailPage
 
     # Without the event, it was the event that was deleted.
-    event = EventDetailPage.objects.filter(pk=event_id).first()
+    event = EventDetailPage.objects.filter(pk=registration.event_id).first()
     if event and event.original.start_date > timezone.now():
         promote_from_waitlist(event)
+        report_to_staff(write_down_refund(registration, deleted=True))
 
 
 def _title(registration):
@@ -112,13 +127,15 @@ def _title(registration):
     return title.format(event=registration.event.title)
 
 
-def send_guest_email(registration, paid_amount=None):
+def send_guest_email(registration, paid_amount=None, payment_failed=""):
     """
     Tell a guest, who has no account, what the status of the registration means.
 
-    With ``paid_amount`` the news is the payment that has just arrived.
+    With ``paid_amount`` the news is the payment that has just arrived, with
+    ``payment_failed``, a sentence, the one that did not.
     """
     from apps.events.guests import guest_url
+    from apps.events.payment import deadline_note
 
     if not registration.email:
         return
@@ -131,12 +148,17 @@ def send_guest_email(registration, paid_amount=None):
                 "event": registration.event,
                 "registration_url": guest_url(registration, full=True),
                 "paid_amount": paid_amount,
+                "payment_failed": payment_failed,
+                # The text about a bank transfer has its own.
+                "deadline_note": "" if registration.awaits_transfer else deadline_note(registration),
             },
         )
         text_body = unescape(strip_tags(html))
         subject = _title(registration)
         if paid_amount:
             subject = _("Payment received: {event}").format(event=registration.event.title)
+        elif payment_failed:
+            subject = _("Payment not received: {event}").format(event=registration.event.title)
 
         msg = EmailMultiAlternatives(
             subject=subject,

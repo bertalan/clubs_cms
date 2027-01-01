@@ -1,0 +1,11 @@
+{% load i18n wagtailadmin_tags %}
+{% if url %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% trans "The webhook secret of Stripe is missing" %}</strong></p>
+    <p>
+        {% trans "People can pay by card, but Stripe cannot tell the site at once. If a person pays and closes the page, the registration becomes paid only when the site asks Stripe, every hour." %}
+        <a href="{{ url }}">{% trans "Add the secret in the payment settings" %}</a>
+    </p>
+</div>
+{% endif %}

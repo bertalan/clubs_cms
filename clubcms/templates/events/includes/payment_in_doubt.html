@@ -1,0 +1,11 @@
+{# PayPal did not say if the payment arrived, or it was too little: nobody must pay again. #}
+{% load i18n demo_tags %}
+{% with question=registration.payment_question %}
+<div class="alert alert-info page-payment__alert" role="status">
+    {% if question.reason == "too_little" %}
+    <p>{% blocktrans with amount=question.amount|floatformat:2 %}We have received {{ amount }} €, less than the amount to pay, so the club has to look at it and will contact you. Please do not pay again.{% endblocktrans %} {% email_note %}</p>
+    {% else %}
+    <p>{% trans "PayPal has not told us yet if your payment has arrived, so please do not pay again. We ask again every hour and we will write to you." %} {% email_note %}</p>
+    {% endif %}
+</div>
+{% endwith %}
