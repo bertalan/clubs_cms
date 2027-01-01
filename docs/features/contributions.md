@@ -20,9 +20,13 @@ The home page of the admin shows the staff how many photos, membership requests 
 wait for a decision. Each person sees only what they can decide: the photos need the staff status,
 the requests the permission to change them, the contributions the permission to publish in that
 part of the site. Each line has a link to the list. A cover image counts with its page, not with
-the photos. In the list of the contributions there are the drafts of people who cannot enter the
-admin, also if they have the staff status; a draft that was published once, or has a date to go
-online, is not there, and a translation is not a second contribution.
+the photos.
+
+In the list of the contributions there are the drafts sent from the site, also those of an
+administrator: the history of the page has the line "Sent from the site". A draft written in the
+admin is not there. A page sent before that line existed is there if its author cannot enter the
+admin. A draft that was published once, or has a date to go online, is not there, and a translation
+is not a second contribution.
 
 Staff find the drafts in the Wagtail admin, edit them and publish them. To publish a story also
 marks it as approved, with the name of who did it. To refuse one, they choose "Rejected" in its

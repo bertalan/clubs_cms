@@ -23,6 +23,7 @@ from django.utils.translation import gettext_lazy as _
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel
 from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
+from wagtail.log_actions import log
 from wagtail.models import Locale, Page
 
 from apps.core.backups.models import BackupRun, BackupSettings  # noqa: F401
@@ -661,6 +662,9 @@ SUBMITTABLE_PAGE_TYPES = {
 # Content types used to identify user-submitted pages in the listing
 _SUBMITTABLE_CT_MODELS = ["newspage", "eventdetailpage", "contributionpage"]
 
+# The line in the history of a page that tells a contribution from a draft of the staff.
+SENT_FROM_SITE = "core.sent_from_site"
+
 
 class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     """
@@ -878,6 +882,7 @@ class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         with transaction.atomic():
             parent.add_child(instance=instance)
             instance.save_revision()
+            log(instance, SENT_FROM_SITE, user=request.user)
             if data.get("cover_image"):
                 from apps.website.models.uploads import PhotoUpload
 
