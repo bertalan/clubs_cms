@@ -989,17 +989,18 @@ def test_the_dots_of_the_slider_are_visible_on_any_photo(slug, scheme):
 
 @every_theme
 @every_mode
-def test_the_focus_in_a_hero_is_visible_on_any_photo(slug, mode):
+def test_the_focus_on_a_photo_is_visible_whatever_the_photo_is(slug, mode):
     """
     The line of the focus has a dark one on each side, whatever the photo is.
 
     The dark one is a shadow, which starts at the edge of the button and goes past the
     line of the focus.
     """
-    page = Page(slug, mode, SLIDER_SAMPLE.replace("</main>", f"{HERO_BUTTONS}</main>"), "focus")
+    sample = SLIDER_SAMPLE.replace("</main>", f"{HERO_BUTTONS}{ANIMATIONS}</main>")
+    page = Page(slug, mode, sample, "focus")
     buttons = page.soup.select("a, button")
 
-    assert len(buttons) == 16
+    assert len(buttons) == 18
     for button in buttons:
         [line] = colours(page.property(button, "outline-color"))
         shadow = page.property(button, "box-shadow")
