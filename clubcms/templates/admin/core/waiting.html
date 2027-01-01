@@ -1,0 +1,36 @@
+{% load i18n wagtailadmin_tags %}
+{% if photos or requests or contributions %}
+<div class="help-block help-info">
+    {% icon name="help" %}
+    {% if photos %}
+    <p>
+        {% blocktrans trimmed count photos=photos %}
+        {{ photos }} photo waits for your decision.
+        {% plural %}
+        {{ photos }} photos wait for your decision.
+        {% endblocktrans %}
+        <a href="{{ photos_url }}">{% trans "Check the photos" %}</a>
+    </p>
+    {% endif %}
+    {% if requests %}
+    <p>
+        {% blocktrans trimmed count requests=requests %}
+        {{ requests }} membership request waits for your decision.
+        {% plural %}
+        {{ requests }} membership requests wait for your decision.
+        {% endblocktrans %}
+        <a href="{% url 'membership_requests:index' %}?status=pending">{% trans "Check the membership requests" %}</a>
+    </p>
+    {% endif %}
+    {% if contributions %}
+    <p>
+        {% blocktrans trimmed count contributions=contributions %}
+        {{ contributions }} contribution of the members waits for your decision.
+        {% plural %}
+        {{ contributions }} contributions of the members wait for your decision.
+        {% endblocktrans %}
+        <a href="{% url 'waiting_contributions' %}">{% trans "Check the contributions" %}</a>
+    </p>
+    {% endif %}
+</div>
+{% endif %}

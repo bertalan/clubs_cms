@@ -119,6 +119,48 @@ def add_library_vulnerabilities(request, panels):
 # ── Themes ─────────────────────────────────────────────────────────────────
 
 
+class WaitingPanel(Component):
+    """What the members have sent and waits for an answer, for those who can give it."""
+
+    template_name = "admin/core/waiting.html"
+    order = 31  # after the payments, see apps.events
+
+    def get_context_data(self, parent_context):
+        from apps.core.views_contributions import waiting_contributions
+        from apps.members.models import MembershipRequest
+        from apps.website.models import GalleryPage, PhotoUpload
+
+        user = parent_context["request"].user
+        context = {"contributions": waiting_contributions(user).count()}
+        if user.has_perm("members.change_membershiprequest"):
+            context["requests"] = MembershipRequest.objects.filter(status="pending").count()
+        gallery = GalleryPage.objects.live().first() if user.is_staff else None
+        if gallery:
+            gallery = gallery.localized
+            context["photos"] = PhotoUpload.objects.pending().count()
+            context["photos_url"] = gallery.url + gallery.reverse_subpage("moderation_queue")
+        return context
+
+
+@hooks.register("construct_homepage_panels")
+def add_waiting(request, panels):
+    panels.append(WaitingPanel())
+
+
+@hooks.register("register_admin_urls")
+def register_contributions_urls():
+    from apps.core.views_contributions import WaitingContributionsView as view
+
+    return [
+        path("contributions/", view.as_view(), name="waiting_contributions"),
+        path(
+            "contributions/results/",
+            view.as_view(results_only=True),
+            name="waiting_contributions_results",
+        ),
+    ]
+
+
 @hooks.register("register_admin_urls")
 def register_themes_urls():
     from apps.core import views_themes as views

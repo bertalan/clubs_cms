@@ -11,6 +11,13 @@ member can send:
 - a story, which becomes a `ContributionPage`
 - a news article or an event, as a draft in its own section
 
+The home page of the admin shows the staff how many photos, membership requests and contributions
+wait for a decision. Each person sees only what they can decide: the photos need the staff status,
+the requests the permission to change them, the contributions the permission to publish in that
+part of the site. Each line has a link to the list. In the list of the contributions there are the
+drafts of people who cannot enter the admin; a draft that was published once, or has a date to go
+online, is not there.
+
 Staff find the drafts in the Wagtail admin, edit them and publish them. Publishing a news
 article can also [send a newsletter](notifications.md#news-pages).
 
