@@ -9062,14 +9062,6 @@ main .page-payment .container {
   color: var(--color-text-muted);
   margin-top: 0.25rem;
 }
-.page-verification__errors {
-  padding: 1rem;
-  margin-bottom: 1.5rem;
-}
-.page-verification__errors ul {
-  margin: 0;
-  padding-left: 1.25rem;
-}
 .page-verification__actions {
   margin-top: 1.5rem;
 }
