@@ -279,7 +279,11 @@ def language_menu(context):
     codes = list(
         Locale.objects.order_by("language_code").values_list("language_code", flat=True)
     ) or list(names)
-    addresses = menu_addresses(request, context.get("self"), codes)
+    if context.get("error_status") == 404:
+        # The address leads nowhere, and the page must not say which part of it is known.
+        addresses = {code: f"/{code}/" for code in codes}
+    else:
+        addresses = menu_addresses(request, context.get("self"), codes)
     return [(code, names.get(code, code), addresses[code]) for code in codes]
 
 

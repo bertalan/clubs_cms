@@ -171,8 +171,11 @@ def test_a_page_that_is_not_in_wagtail(client):
     assert links == {"en": f"{here}?next=/en/", "it": f"{there}?next=/en/"}
 
 
-def test_a_page_that_does_not_exist_opens_the_home_page(client):
-    response = client.get("/en/nothing-here/")
+@pytest.mark.parametrize("address", ["nothing-here/", "ride-x/registration/1/wrong/"])
+def test_a_place_that_does_not_exist_opens_the_home_page(client, address):
+    translate(EventPageFactory(slug="ride-x"), "it")
+
+    response = client.get(f"/en/{address}")
 
     assert response.status_code == 404
-    assert menu(BeautifulSoup(response.content, "html.parser"))["it"] == "/it/"
+    assert menu(BeautifulSoup(response.content, "html.parser")) == {"en": "/en/", "it": "/it/"}

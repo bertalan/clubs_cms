@@ -68,7 +68,7 @@ def too_many_requests(request):
 def _answer(request, status, title, *texts):
     if _reads_json(request):
         return JsonResponse({"error": " ".join(texts)}, status=status)
-    context = {"error_title": title, "error_texts": texts}
+    context = {"error_title": title, "error_texts": texts, "error_status": status}
     return render(request, "error.html", context, status=status)
 
 
