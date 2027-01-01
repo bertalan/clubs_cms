@@ -3,7 +3,7 @@
 <div class="comments-section">
     <h3>{% trans "Club Discussion" %}</h3>
     <p class="comments-section__notice">
-        {% trans "Comments are visible only to our club members. They are not shared with the partner club." %}
+        {% trans "Only the active members and the staff of our club can read the comments. They are not shared with the partner club." %}
     </p>
 
     {# Existing comments #}
@@ -36,7 +36,7 @@
                 </div>
             {% endfor %}
         </div>
-    {% else %}
+    {% elif is_in_the_club %}
         <p class="comments-section__empty">
             {% trans "No comments yet. Be the first to start a discussion!" %}
         </p>

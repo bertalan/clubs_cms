@@ -422,6 +422,11 @@ def _is_active_member(user):
     return getattr(user, "is_active_member", False)
 
 
+def _is_in_the_club(user):
+    """Who can read the numbers and the comments: the active members and the staff."""
+    return _is_active_member(user) or user.is_staff
+
+
 def _build_event_json_ld(event):
     """Build a schema.org/Event dict for JSON-LD structured data."""
     from django.template.defaultfilters import truncatewords
@@ -677,12 +682,15 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
             .select_related("user")
             .order_by("created_at")
         )
-
-        interest_counts = {
-            "interested": event.interests.filter(interest_level="interested").count(),
-            "maybe": event.interests.filter(interest_level="maybe").count(),
-            "going": event.interests.filter(interest_level="going").count(),
-        }
+        interest_counts = None
+        # Anybody can open an account: who is not a member reads only their own comments.
+        if _is_in_the_club(user):
+            interest_counts = {
+                level: event.interests.filter(interest_level=level).count()
+                for level in ("interested", "maybe", "going")
+            }
+        else:
+            comments = comments.filter(user=user)
 
         json_ld = mark_safe(dump_json_ld(_build_event_json_ld(event)))
 
@@ -695,6 +703,7 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
                 "comments": comments,
                 "interest_counts": interest_counts,
                 "is_active_member": _is_active_member(user),
+                "is_in_the_club": _is_in_the_club(user),
                 "json_ld": json_ld,
             },
         )
@@ -783,9 +792,13 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
             from django.contrib.auth import get_user_model
 
             User = get_user_model()
-            recipients = User.objects.filter(pk__in=other_commenters)
+            recipients = [
+                person
+                for person in User.objects.filter(pk__in=other_commenters)
+                if _is_in_the_club(person)
+            ]
 
-            if recipients.exists():
+            if recipients:
                 display_name = request.user.get_visible_name()
                 create_notification(
                     notification_type="partner_event_comment",

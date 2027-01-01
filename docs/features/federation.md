@@ -68,6 +68,7 @@ this command.
 | Read the page that explains the federation | yes | yes | yes | yes |
 | Find partner events in the site search, with date, place and description | yes | yes | yes | yes |
 | Open a partner event or the list of them | no | yes | yes | yes |
+| Read how many of our members are interested, and the comments | no | only their own comments | yes | yes |
 | Declare interest and write comments | no | no | yes | only if active member |
 | Delete a comment | no | their own | their own | their own, or any in the admin |
 | Approve clubs and events, synchronise | no | no | no | in the admin, with permission |
