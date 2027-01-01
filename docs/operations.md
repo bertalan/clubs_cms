@@ -514,6 +514,8 @@ bash scripts/ci.sh tests 3/8                           # the third of eight grou
 bash scripts/dev.sh test apps/events/ -q --tb=short    # one app
 ```
 
+Without arguments the tests run in groups at the same time, as many as half the processors and at most eight. Each group can take up to 2 GB of memory: `CI_JOBS=2 bash scripts/ci.sh` uses two groups, `CI_JOBS=1` none. Stopping the script also stops its tests.
+
 GitHub Actions runs the checks and the eight groups at the same time, on nine machines. The job `checks` passes only if all of them pass: it is the one to require in the rules of the branch.
 
 A new test file falls into a group by itself, because [`suite_groups.py`](../clubcms/apps/suite_groups.py) divides what pytest finds. To change the number of groups, change the list in [`ci.yml`](../.github/workflows/ci.yml). If one file takes minutes, add it to `SLOW` in `suite_groups.py`: its tests then go to different groups.

@@ -3,11 +3,12 @@
 # Actions. They run in the development container `web`, and the tests in a container
 # of their own, with Docker or with Apple `container`: scripts/dev.sh chooses the engine.
 #
-#   bash clubcms/scripts/ci.sh              everything
+#   bash clubcms/scripts/ci.sh              everything, the tests in groups at the same time
 #   bash clubcms/scripts/ci.sh checks       everything but the tests
 #   bash clubcms/scripts/ci.sh tests 3/8    the third of eight groups of tests
 #
-# GitHub runs the parts at the same time, on different machines.
+# GitHub runs the parts at the same time, on different machines. Here the number of
+# groups is half the processors, at most eight: CI_JOBS changes it.
 # If the site is not running, the script starts it and stops it at the end.
 set -euo pipefail
 
@@ -15,6 +16,16 @@ usage() {
     echo "Usage: $(basename "$0") [checks | tests <number>/<total>]" >&2
     exit 1
 }
+
+JOBS="${CI_JOBS:-$(($(getconf _NPROCESSORS_ONLN) / 2))}"
+if [[ -n "${CI_JOBS:-}" && ! "$CI_JOBS" =~ ^[1-9][0-9]*$ ]]; then
+    echo "CI_JOBS is the number of groups of tests, for example 4" >&2
+    exit 1
+fi
+if [[ -z "${CI_JOBS:-}" ]]; then
+    ((JOBS >= 1)) || JOBS=1
+    ((JOBS <= 8)) || JOBS=8
+fi
 
 GROUP=()
 case "$#:${1:-}" in
@@ -42,7 +53,15 @@ RUFF_IGNORE="F401,F841,F541"
 exec </dev/null
 
 STARTED_HERE=0
+RUNNING=()
+LOGS=
 cleanup() {
+    # A background command ignores Ctrl+C, and its container would go on alone.
+    if [[ ${#RUNNING[@]} -gt 0 ]]; then
+        kill "${RUNNING[@]}" 2>/dev/null || true
+        wait "${RUNNING[@]}" 2>/dev/null || true
+    fi
+    [[ -z "$LOGS" ]] || rm -r "$LOGS"
     if [[ "$STARTED_HERE" == "1" ]]; then
         "${DEV[@]}" stop >/dev/null 2>&1 || true
     fi
@@ -116,8 +135,37 @@ fi
 
 if [[ "$PART" != checks ]]; then
 
-step 8 "Test${GROUP:+ ($2)}"
-"${DEV[@]}" test apps/ -q -p no:cacheprovider --tb=short ${GROUP[@]+"${GROUP[@]}"}
+TESTS=("${DEV[@]}" test apps/ -q -p no:cacheprovider --tb=short)
+
+# Each group has a container and a database of its own. What it prints appears when
+# it ends, so that the groups do not mix.
+run_groups() {
+    local number failed=0
+    LOGS="$(mktemp -d)"
+    for ((number = 1; number <= JOBS; number++)); do
+        "${TESTS[@]}" "--group=$number/$JOBS" >"$LOGS/$number" 2>&1 &
+        RUNNING+=($!)
+    done
+    for ((number = 1; number <= JOBS; number++)); do
+        if wait "${RUNNING[number - 1]}"; then
+            echo "Group $number/$JOBS: $(tail -n 1 "$LOGS/$number")"
+        else
+            failed=1
+            cat "$LOGS/$number"
+            echo "Group $number/$JOBS FAILED"
+        fi
+    done
+    RUNNING=()
+    return "$failed"
+}
+
+if [[ "$PART" == tests || "$JOBS" == 1 ]]; then
+    step 8 "Test${GROUP:+ ($2)}"
+    "${TESTS[@]}" ${GROUP[@]+"${GROUP[@]}"}
+else
+    step 8 "Test ($JOBS groups at the same time)"
+    run_groups
+fi
 
 fi
 
