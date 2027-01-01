@@ -296,7 +296,7 @@ class PrivacySettingsForm(SaveOwnFieldsMixin, forms.ModelForm):
 # 4. Notification Preferences Form
 # ---------------------------------------------------------------------------
 
-class NotificationPreferencesForm(forms.ModelForm):
+class NotificationPreferencesForm(SaveOwnFieldsMixin, forms.ModelForm):
     """Form for email/push notification toggles and digest frequency."""
 
     class Meta:

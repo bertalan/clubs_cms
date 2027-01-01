@@ -127,9 +127,11 @@ def renew_card_view(request, user_id):
 
 @require_POST
 @permission_required("members.change_clubuser")
+@transaction.atomic
 def suspend_card_view(request, user_id):
     """Admin action to suspend a membership card temporarily."""
-    user = get_object_or_404(ClubUser, pk=user_id)
+    # The lock waits for a colleague who is closing the card now
+    user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
     reason = request.POST.get("reason", "")
     
     if not user.card_number:
@@ -153,9 +155,10 @@ def suspend_card_view(request, user_id):
 
 @require_POST
 @permission_required("members.change_clubuser")
+@transaction.atomic
 def reactivate_card_view(request, user_id):
     """Admin action to reactivate a suspended membership card."""
-    user = get_object_or_404(ClubUser, pk=user_id)
+    user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
     
     if not user.card_number:
         messages.warning(request, _("This user does not have a card."))
@@ -178,9 +181,10 @@ def reactivate_card_view(request, user_id):
 
 @require_POST
 @permission_required("members.change_clubuser")
+@transaction.atomic
 def terminate_card_view(request, user_id):
     """Admin action to terminate a membership card permanently."""
-    user = get_object_or_404(ClubUser, pk=user_id)
+    user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
     reason = request.POST.get("reason", "")
     
     if not user.card_number:

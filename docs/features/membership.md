@@ -56,6 +56,10 @@ card number or the expiry date is no longer the one on the page: a double click 
 period. A suspended or terminated card makes the member inactive, whatever the expiry date
 says.
 
+Several people can change the same member at once. The page of a member in the admin saves only
+what that person changed on it, so a page that stayed open does not undo a renewal or a choice
+that the member made in the meantime. The buttons of the card lock the row first.
+
 ## When somebody leaves the club
 
 The site deletes the account and the data of who is no longer a member after 12 months. The
@@ -237,6 +241,8 @@ rule is `ClubUser.can_see_directory`.
   read the products directly.
 - Any new page about members uses `get_visible_name()` and respects the three choices.
 - A new personal field stays out of the QR code, the directory and the public profile.
+- A form of one person uses `SaveOwnFieldsMixin`, which writes only the columns of the form. A
+  view that reads a row, decides and writes takes it with `select_for_update()`.
 - The PDF of the card is in `apps/members/card/`. Write every text with `fit()`, which
   measures it, and draw inside `tag()` or `decoration()`. The tests fail when two texts
   overlap, a text is smaller than 6 points or a drawing has no tag.

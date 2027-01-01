@@ -9,6 +9,7 @@ import allauth.mfa.admin  # noqa: F401  (registers Authenticator, removed below)
 from allauth.mfa.models import Authenticator
 from django import forms
 from django.contrib import admin
+from django.core.validators import EMPTY_VALUES
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.forms import WagtailAdminModelForm
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel, TabbedInterface, ObjectList
@@ -22,6 +23,42 @@ from apps.members.panels import (
     RequestActionsPanel,
     TwoStepPanel,
 )
+
+
+class MemberForm(SaveOwnFieldsMixin, WagtailAdminModelForm):
+    """
+    Writes only what this person changed on the page. Almost every field also belongs to
+    somebody else: the member changes the profile and the privacy choices, an approval adds
+    a product, and a page of the admin can stay open for hours.
+    """
+
+    #: The fields as the page showed them, by name. Wagtail adds it to the page.
+    shown = forms.JSONField(widget=forms.HiddenInput, required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["shown"] = {
+            name: self._as_text(name, self.initial.get(name)) for name in self._own_fields()
+        }
+
+    def _own_fields(self):
+        return [name for name in self.fields if name != "shown"]
+
+    def _as_text(self, name, value):
+        value = self.fields[name].prepare_value(value)
+        if isinstance(value, list):
+            value = sorted(str(item) for item in value)
+        # A browser sends the line breaks of a text in another way.
+        return "" if value in EMPTY_VALUES else str(value).replace("\r\n", "\n")
+
+    def clean(self):
+        cleaned = super().clean()
+        shown = cleaned.get("shown") or {}
+        if self.instance.pk:
+            for name in self._own_fields():
+                if name in cleaned and self._as_text(name, cleaned[name]) == shown.get(name):
+                    del cleaned[name]
+        return cleaned
 
 
 class ClubUserViewSet(ModelViewSet):
@@ -144,7 +181,8 @@ class ClubUserViewSet(ModelViewSet):
             ObjectList(privacy_panels, heading=_("Privacy")),
             ObjectList(notification_panels, heading=_("Notifications")),
             ObjectList(aid_panels, heading=_("Mutual Aid")),
-        ]
+        ],
+        base_form_class=MemberForm,
     )
 
 
