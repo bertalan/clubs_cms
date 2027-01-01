@@ -39,9 +39,8 @@ With "Allow guest registration" off, in the original page of the event, a visito
 sign in. Users still register and can bring other people, and who has already registered without
 an account keeps the page.
 
-The site did not read this box before. The update switches it on for every published event, so
-none closes by itself. Where staff had switched it off, the event shows a change to publish, and
-the box counts from the next time it is published.
+The site did not read this box before. Since the update it counts at once: an event where staff
+had switched it off is closed to visitors without publishing the page again.
 
 ## Places
 
