@@ -11,7 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override
-from wagtail.models import Locale, Page, Site
+from wagtail.models import Locale, Page, ReferenceIndex, Site
 from wagtail_localize.models import Translation
 from wagtail_localize.segments.extract import extract_segments
 
@@ -457,6 +457,93 @@ def test_on_a_demo_the_categories_keep_the_names_of_the_data(client, rides, sett
     soup = read(client, index.get_translations().get().url)
 
     assert other in soup.main.get_text() and english not in soup.main.get_text()
+
+
+# ---------------------------------------------------------------------------
+# Deleting one version
+# ---------------------------------------------------------------------------
+
+TAKES_ITS_PLACE = "its version in another language takes its place"
+NO_MENU = "The site uses it now"
+
+
+def confirm_and_delete(admin, *rows):
+    """What staff do: one row from its own page, more from the list. Returns what they read."""
+    options = rows[0]._meta
+    if len(rows) == 1:
+        address = reverse(rows[0].snippet_viewset.get_url_name("delete"), args=[rows[0].pk])
+    else:
+        address = reverse(
+            "wagtail_bulk_action", args=[options.app_label, options.model_name, "delete"]
+        ) + "?" + "&".join(f"id={row.pk}" for row in rows)
+    page = admin.get(address)
+    assert page.status_code == 200
+    assert admin.post(address).status_code == 302
+    return page.content.decode()
+
+
+@pytest.fixture
+def used(rides, italian):
+    """A category in three languages, with a page for the first one and one for the second."""
+    index, category = rides
+    copy = translated(category, italian, "Giri")
+    german = translated(category, Locale.objects.get_or_create(language_code="de")[0], "Touren")
+    first = index.get_children().get(title="To the lake").specific
+    second = first.get_translation(italian)
+    second.category = copy
+    second.save_revision().publish()
+    return (category, copy, german), (first, second)
+
+
+def of(page):
+    """The category of the page for the visitors, and the one that the panel opens."""
+    page.refresh_from_db()
+    return page.category, page.get_latest_revision_as_object().category
+
+
+@pytest.mark.parametrize("deleted, stays", [([0], 1), ([1], 0), ([0, 1], 2), ([1, 2], 0)])
+def test_the_pages_of_a_deleted_category_take_another_version(admin, used, deleted, stays):
+    versions, pages = used
+
+    text = confirm_and_delete(admin, *(versions[number] for number in deleted))
+
+    assert TAKES_ITS_PLACE in text
+    for number, page in enumerate(pages):
+        expected = versions[stays] if number in deleted else versions[number]
+        assert of(page) == (expected, expected)
+        found = ReferenceIndex.get_references_to(expected).filter(object_id=str(page.pk))
+        assert found.exists()
+
+
+def test_with_all_its_versions_a_category_goes_away(admin, used):
+    versions, pages = used
+
+    text = confirm_and_delete(admin, *versions)
+
+    assert TAKES_ITS_PLACE not in text
+    assert [of(page) for page in pages] == [(None, None), (None, None)]
+
+
+@pytest.mark.parametrize("number, field", [(0, "navbar"), (1, "footer")])
+def test_the_site_takes_another_version_of_a_deleted_menu(admin, menu, italian, number, field):
+    original = menu[number]
+    copy = original.copy_for_translation(italian)
+    copy.save()
+
+    assert TAKES_ITS_PLACE in confirm_and_delete(admin, original)
+    assert getattr(SiteSettings.objects.get(), field) == copy
+
+    assert NO_MENU in confirm_and_delete(admin, copy)
+    assert getattr(SiteSettings.objects.get(), field) is None
+
+
+def test_a_menu_that_no_site_uses_goes_away_without_a_word(admin, menu, italian):
+    spare = NavbarFactory()
+    spare.copy_for_translation(italian).save()
+
+    text = confirm_and_delete(admin, spare)
+
+    assert TAKES_ITS_PLACE not in text and NO_MENU not in text
 
 
 # ---------------------------------------------------------------------------

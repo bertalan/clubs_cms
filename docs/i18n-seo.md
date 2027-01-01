@@ -120,7 +120,10 @@ which an update also gives to the menus and categories that a site already has.
 The field "Parent item" of a menu offers the items of all the menus, in all languages. If you choose
 one of a translation, the site puts the item below the same one of its own menu.
 
-To delete a category, delete its translations too. One that is left stays in the filters.
+When you delete one version of a category, of a menu or of a footer, what uses it takes another
+version: the pages keep their category and the site keeps its menu. The page that asks to confirm
+says so. To remove a category, delete all its versions: one that is left stays in the filters.
+Without another version the site has no menu until you choose one, and the same page warns you.
 
 ### Privacy of the translations
 

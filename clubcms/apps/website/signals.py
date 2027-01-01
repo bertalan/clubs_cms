@@ -14,7 +14,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models.signals import post_delete
+from django.db.models.signals import post_delete, pre_delete
 from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.html import escape, strip_tags
@@ -22,8 +22,13 @@ from django.utils.translation import gettext as _, override
 
 from apps.core.email_links import complete_address
 from apps.website.functions import NEWSLETTER, is_on
+from apps.website.versions import VERSIONED, use_another_version
 
 logger = logging.getLogger(__name__)
+
+
+for label in VERSIONED:
+    pre_delete.connect(use_another_version, sender=label)
 
 
 @receiver(post_delete, sender="website.PhotoUpload")
