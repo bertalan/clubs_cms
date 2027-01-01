@@ -11,7 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override
-from wagtail.models import Locale, Page, Site
+from wagtail.models import Locale, Page, ReferenceIndex, Site
 from wagtail_localize.models import Translation
 from wagtail_localize.segments.extract import extract_segments
 
@@ -40,6 +40,7 @@ from apps.website.models import (
     PartnerCategory,
     PartnerIndexPage,
     PartnerPage,
+    Product,
     SiteSettings,
 )
 
@@ -398,32 +399,54 @@ def test_the_translation_of_an_article_keeps_its_category(home):
 
 
 @pytest.mark.parametrize("model", [NewsCategory, EventCategory, PartnerCategory])
-def test_the_panel_refuses_a_slug_used_in_the_same_language(admin, model, italian):
-    model.objects.create(name="Rides", slug="rides")
+def test_the_panel_refuses_the_slug_of_another_category(admin, model, italian):
+    """In any language: the address of a filter names one category."""
+    category = model.objects.create(name="Rides", slug="rides")
     address = reverse(model.snippet_viewset.get_url_name("add"))
     data = {"name": "Others", "slug": "rides", "color": "#000000", "order": "0", "description": ""}
 
-    response = admin.post(address, data)
+    for language in ("", "?locale=en", "?locale=it"):
+        response = admin.post(f"{address}{language}", data)
+        assert response.status_code == 200
+        assert "slug" in response.context["form"].errors
 
-    assert response.status_code == 200
-    assert "slug" in response.context["form"].errors
-    assert admin.post(f"{address}?locale=it", data).status_code == 302
-    assert set(model.objects.values_list("locale__language_code", flat=True)) == {"en", "it"}
+    assert model.objects.get() == category
+    translated(category, italian, "Giri").full_clean()
 
 
-def test_the_list_in_the_panel_opens_in_the_language_of_the_home_page(admin, home, italian):
-    """A club that writes in Italian would find it empty in English."""
+@pytest.mark.parametrize(
+    "model", [Navbar, Footer, NewsCategory, EventCategory, PartnerCategory, Product]
+)
+def test_what_staff_add_is_in_the_language_of_the_home_page(admin, home, italian, model):
+    """From the list, and from the chooser that has nothing to choose, as in the site settings."""
     Site.objects.filter(is_default_site=True).update(root_page=home.get_translation(italian))
-    for model in (Navbar, Footer, NewsCategory, EventCategory, PartnerCategory):
-        row = model(name="Scritto in italiano", locale=italian)
-        if model not in (Navbar, Footer):
-            row.slug = "scritto"
-        row.save()
-        address = reverse(model.snippet_viewset.get_url_name("list"))
+    viewset = model.snippet_viewset
+    add = reverse(viewset.get_url_name("add"))
+    chooser = reverse(viewset.chooser_viewset.get_url_name("choose_results"))
 
-        assert "Scritto in italiano" in admin.get(address).content.decode()
-        english = admin.get(f"{address}?locale=en")
-        assert "Scritto in italiano" not in english.content.decode()
+    for address in (reverse(viewset.get_url_name("list")), chooser):
+        soup = BeautifulSoup(admin.get(address).content, "html.parser")
+        [link, *_others] = soup.select(f'a[href^="{add}"]')
+        assert admin.get(link["href"]).context["locale"] == italian
+
+    # The staff can still choose another one.
+    assert admin.get(f"{add}?locale=en").context["locale"].language_code == "en"
+
+
+def test_a_copy_made_in_the_panel_is_another_category_in_the_same_language(admin, italian):
+    """The home page is in English here, the category is not."""
+    category = NewsCategory.objects.create(name="Giri", slug="giri", locale=italian)
+    copy = reverse(NewsCategory.snippet_viewset.get_url_name("copy"), args=[category.pk])
+    soup = BeautifulSoup(admin.get(copy).content, "html.parser")
+    add = reverse(NewsCategory.snippet_viewset.get_url_name("add"))
+    [form] = soup.select(f'form[action^="{add}"]')
+    data = {"name": "Raduni", "slug": "raduni", "color": "#000000", "description": ""}
+
+    assert admin.post(form["action"], data).status_code == 302
+
+    other = NewsCategory.objects.exclude(pk=category.pk).get()
+    assert (other.name, other.locale) == ("Raduni", italian)
+    assert other.translation_key != category.translation_key
 
 
 def test_the_feed_has_the_category_in_the_language_of_the_article(client, home, italian):
@@ -441,6 +464,61 @@ def test_the_feed_has_the_category_in_the_language_of_the_article(client, home, 
     assert feed.count("<category>Giri</category>") == 1
 
 
+@pytest.mark.parametrize("kind, feed", [("news", "feed-news-rss"), ("events", "feed-events-rss")])
+def test_a_feed_reads_the_names_of_the_categories_once(client, home, italian, kind, feed):
+    list_model, page_model, category_model = LISTS[kind]
+    index = home.add_child(instance=list_model(title="List", slug="list"))
+    copy = translated(category_model.objects.create(name="Rides", slug="rides"), italian, "Giri")
+
+    def names_and_queries(*titles):
+        fields = {"start_date": soon()} if kind == "events" else {}
+        for title in titles:
+            index.add_child(instance=page_model(title=title, category=copy, **fields))
+        with CaptureQueriesContext(connection) as captured:
+            text = client.get(reverse(feed)).content.decode()
+        table = category_model._meta.db_table
+        return (
+            text.count("<category>Rides</category>"),
+            sum(table in query["sql"] for query in captured),
+        )
+
+    _one, queries_for_one = names_and_queries("Lake")
+    assert names_and_queries("Hill", "Sea", "Bar") == (4, queries_for_one)
+
+
+def found(page, words):
+    return set(type(page).objects.search(words))
+
+
+def test_the_search_finds_a_page_by_the_category_that_it_shows(rides, italian):
+    index, category = rides
+    page = index.get_children().get(title="To the lake").specific
+    other = page.get_translation(italian)
+
+    copy = translated(category, italian, "Giri")
+
+    assert found(page, "Giri") == {other}
+    assert found(page, "Rides") == {page, other}
+    page.category = copy
+    page.save()
+    assert found(page, "Giri") == {other}
+    assert found(page, "Rides") == {page, other}
+
+
+def test_the_search_knows_the_new_name_of_a_category(rides, italian):
+    index, category = rides
+    page = index.get_children().get(title="To the lake").specific
+    other = page.get_translation(italian)
+    copy = translated(category, italian, "Giri")
+
+    copy.name = "Gite"
+    copy.save()
+    assert found(page, "Gite") == {other} and not found(page, "Giri")
+
+    copy.delete()
+    assert not found(page, "Gite") and found(page, "Rides") == {page, other}
+
+
 def test_on_a_demo_the_categories_keep_the_names_of_the_data(client, rides, settings):
     index, category = rides
     settings.DEMO_SITE = True
@@ -455,6 +533,93 @@ def test_on_a_demo_the_categories_keep_the_names_of_the_data(client, rides, sett
     soup = read(client, index.get_translations().get().url)
 
     assert other in soup.main.get_text() and english not in soup.main.get_text()
+
+
+# ---------------------------------------------------------------------------
+# Deleting one version
+# ---------------------------------------------------------------------------
+
+TAKES_ITS_PLACE = "its version in another language takes its place"
+NO_MENU = "The site uses it now"
+
+
+def confirm_and_delete(admin, *rows):
+    """What staff do: one row from its own page, more from the list. Returns what they read."""
+    options = rows[0]._meta
+    if len(rows) == 1:
+        address = reverse(rows[0].snippet_viewset.get_url_name("delete"), args=[rows[0].pk])
+    else:
+        address = reverse(
+            "wagtail_bulk_action", args=[options.app_label, options.model_name, "delete"]
+        ) + "?" + "&".join(f"id={row.pk}" for row in rows)
+    page = admin.get(address)
+    assert page.status_code == 200
+    assert admin.post(address).status_code == 302
+    return page.content.decode()
+
+
+@pytest.fixture
+def used(rides, italian):
+    """A category in three languages, with a page for the first one and one for the second."""
+    index, category = rides
+    copy = translated(category, italian, "Giri")
+    german = translated(category, Locale.objects.get_or_create(language_code="de")[0], "Touren")
+    first = index.get_children().get(title="To the lake").specific
+    second = first.get_translation(italian)
+    second.category = copy
+    second.save_revision().publish()
+    return (category, copy, german), (first, second)
+
+
+def of(page):
+    """The category of the page for the visitors, and the one that the panel opens."""
+    page.refresh_from_db()
+    return page.category, page.get_latest_revision_as_object().category
+
+
+@pytest.mark.parametrize("deleted, stays", [([0], 1), ([1], 0), ([0, 1], 2), ([1, 2], 0)])
+def test_the_pages_of_a_deleted_category_take_another_version(admin, used, deleted, stays):
+    versions, pages = used
+
+    text = confirm_and_delete(admin, *(versions[number] for number in deleted))
+
+    assert TAKES_ITS_PLACE in text
+    for number, page in enumerate(pages):
+        expected = versions[stays] if number in deleted else versions[number]
+        assert of(page) == (expected, expected)
+        found = ReferenceIndex.get_references_to(expected).filter(object_id=str(page.pk))
+        assert found.exists()
+
+
+def test_with_all_its_versions_a_category_goes_away(admin, used):
+    versions, pages = used
+
+    text = confirm_and_delete(admin, *versions)
+
+    assert TAKES_ITS_PLACE not in text
+    assert [of(page) for page in pages] == [(None, None), (None, None)]
+
+
+@pytest.mark.parametrize("number, field", [(0, "navbar"), (1, "footer")])
+def test_the_site_takes_another_version_of_a_deleted_menu(admin, menu, italian, number, field):
+    original = menu[number]
+    copy = original.copy_for_translation(italian)
+    copy.save()
+
+    assert TAKES_ITS_PLACE in confirm_and_delete(admin, original)
+    assert getattr(SiteSettings.objects.get(), field) == copy
+
+    assert NO_MENU in confirm_and_delete(admin, copy)
+    assert getattr(SiteSettings.objects.get(), field) is None
+
+
+def test_a_menu_that_no_site_uses_goes_away_without_a_word(admin, menu, italian):
+    spare = NavbarFactory()
+    spare.copy_for_translation(italian).save()
+
+    text = confirm_and_delete(admin, spare)
+
+    assert TAKES_ITS_PLACE not in text and NO_MENU not in text
 
 
 # ---------------------------------------------------------------------------
@@ -480,6 +645,39 @@ def test_backwards_the_pages_keep_their_category(rides, italian):
     assert page.category == category
     slugs = list(type(category).objects.values_list("slug", flat=True))
     assert sorted(slugs) == ["meetings", "rides"]
+
+
+def test_backwards_two_categories_with_one_slug_get_two(rides, italian):
+    """The panel refuses them, but code can make them, and a slug is then unique again."""
+    index, category = rides
+    model = type(category)
+    other = model.objects.create(name="Altro", slug="rides", locale=italian)
+    model.objects.create(name="Taken", slug="rides-2")
+    page = index.get_translation(italian).get_children().get(title="To the lake").specific
+    type(page).objects.filter(pk=page.pk).update(category=other)
+
+    import_module(MIGRATION).keep_the_originals(apps, Editor)
+
+    page.refresh_from_db()
+    assert page.category == other
+    slugs = dict(model.objects.values_list("name", "slug"))
+    assert slugs == {
+        "Rides": "rides", "Meetings": "meetings", "Taken": "rides-2", "Altro": "rides-3",
+    }  # fmt: skip
+
+
+def test_backwards_a_draft_keeps_its_category(rides, italian):
+    """The panel opens the last revision of a page, not its row."""
+    index, category = rides
+    copy = translated(category, italian, "Giri")
+    page = index.get_translation(italian).get_children().get(title="To the lake").specific
+    page.category = copy
+    page.save_revision()
+
+    import_module(MIGRATION).keep_the_originals(apps, Editor)
+
+    page.refresh_from_db()
+    assert page.get_latest_revision_as_object().category == category
 
 
 def test_what_a_site_has_is_in_the_language_of_its_home_page(home, italian):

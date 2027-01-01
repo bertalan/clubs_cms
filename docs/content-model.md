@@ -182,7 +182,8 @@ The project uses the default rules of wagtail-localize.
   it shows the title of the page. The site settings name one menu and one footer: each page shows
   them in its language or, without that translation, as they are.
 - `NewsCategory`, `EventCategory` and `PartnerCategory`: name and description. The slug is shared,
-  so `?category=rally` is the same filter in every language. A category and its translations are
+  so `?category=rally` is the same filter in every language, and no other category can have it in
+  any of them. A category and its translations are
   one category: it appears once in the filters, with its first name where the translation is
   missing. A page can point to any of them, and the translation of a page keeps the category of
   the original. Use `objects.in_page_language()` for a list, `objects.with_slug()` for a filter

@@ -114,13 +114,17 @@ They are snippets, and their translation works like the one of a page:
 Choose the original in Settings > Site settings > Navigation. The site finds the translation.
 What is not translated stays in the language of the original: nothing disappears.
 
-The list of these snippets shows one language at a time. It opens in the language of the home page,
-which an update also gives to the menus and categories that a site already has.
+The list of these snippets shows every language, and a filter leaves only one. "Add" makes a new one
+in the language of the home page, for the membership plans too. An update gives the same language to
+the menus and categories that a site already has.
 
 The field "Parent item" of a menu offers the items of all the menus, in all languages. If you choose
 one of a translation, the site puts the item below the same one of its own menu.
 
-To delete a category, delete its translations too. One that is left stays in the filters.
+When you delete one version of a category, of a menu or of a footer, what uses it takes another
+version: the pages keep their category and the site keeps its menu. The page that asks to confirm
+says so. To remove a category, delete all its versions: one that is left stays in the filters.
+Without another version the site has no menu until you choose one, and the same page warns you.
 
 ### Privacy of the translations
 
@@ -182,6 +186,9 @@ language is not hidden: it comes after all the rest, in the main language of the
 name of the language on it. An alias and its page count as one. An alias that Wagtail Localize
 put in a language, with the text of another, has the name of that other language on it. Partner
 events carry no language, so they are in every search.
+
+The name of its category finds a news article, an event or a partner too: the name in the
+language of the page and the one written first. A new name or a new translation counts at once.
 
 A search near a position shows only what has one: events, partner events and places. The nearest
 comes first, whatever its language, and the name of the language stays on it. To choose another

@@ -49,7 +49,7 @@ from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
 from apps.website.functions import NEWSLETTER
 from apps.website.links import LINK_HELP, LinkField
-from apps.website.models.categories import SAME_CATEGORY
+from apps.website.models.categories import PageWithCategory
 from apps.website.panels import FunctionPanel, OriginalEventPanel, PendingCoverPanel
 
 
@@ -498,7 +498,7 @@ class NewsIndexPage(OnePerLanguageMixin, Page):
 # 5. NewsPage
 # ═══════════════════════════════════════════════════════════════════════════
 
-class NewsPage(Page):
+class NewsPage(PageWithCategory, Page):
     """
     Individual news article / blog post.
     """
@@ -611,12 +611,10 @@ class NewsPage(Page):
     search_fields = Page.search_fields + [
         index.SearchField("intro"),
         index.SearchField("body"),
-        index.RelatedFields("category", [index.SearchField("name")]),
+        index.SearchField("category_names"),
         # Not the full name: a public search would tell who is behind a display name
         index.RelatedFields("author", [index.SearchField("get_visible_name")]),
     ]
-
-    override_translatable_fields = SAME_CATEGORY
 
     class Meta:
         verbose_name = _("News page")
@@ -742,7 +740,7 @@ class EventsPage(OnePerLanguageMixin, Page):
 # 7. EventDetailPage
 # ═══════════════════════════════════════════════════════════════════════════
 
-class EventDetailPage(RoutablePageMixin, Page):
+class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
     """
     Individual event with details, location, registration, and pricing.
 
@@ -1074,13 +1072,11 @@ class EventDetailPage(RoutablePageMixin, Page):
         index.SearchField("location_name"),
         index.SearchField("location_address"),
         index.SearchField("meeting_point"),
-        index.RelatedFields("category", [index.SearchField("name")]),
+        index.SearchField("category_names"),
         index.FilterField("latitude"),
         index.FilterField("longitude"),
         index.FilterField("start_date"),
     ]
-
-    override_translatable_fields = SAME_CATEGORY
 
     class Meta:
         verbose_name = _("Event detail page")

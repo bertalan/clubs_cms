@@ -31,10 +31,13 @@ from apps.website.admin_newsletter import (
 from apps.website.functions import NEWSLETTER, FunctionMenuMixin, is_on
 from apps.website.models import (
     ColorScheme,
+    Footer,
+    Navbar,
     NewsletterSubscription,
     PrivacyPage,
     SiteSettings,
 )
+from apps.website.versions import VERSIONED, is_used, version_that_stays
 
 
 @hooks.register("register_admin_urls")
@@ -307,6 +310,28 @@ def warn_about_the_colours_of_the_site(request, instance):
     if isinstance(instance, SiteSettings):
         _warn_about_the_version(request, instance)
         _warn_about_colours(request, instance)
+
+
+@hooks.register("before_delete_snippet")
+def say_what_takes_its_place(request, instances):
+    """On the page that asks to confirm: see versions.py."""
+    if request.method != "GET":
+        return
+    used = [row for row in instances if row._meta.label in VERSIONED and is_used(row)]
+    leaving = [row.pk for row in instances]
+    replaced = [row for row in used if version_that_stays(row, leaving)]
+    if replaced:
+        messages.info(
+            request, _("Where it is used, its version in another language takes its place.")
+        )
+    if any(isinstance(row, (Navbar, Footer)) for row in used if row not in replaced):
+        messages.warning(
+            request,
+            _(
+                "The site uses it now. Until you choose another one in the site settings, "
+                "the pages have none."
+            ),
+        )
 
 
 @hooks.register("after_create_snippet")

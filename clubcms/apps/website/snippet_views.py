@@ -1,15 +1,16 @@
-"""The lists of the snippets that have a version in each language."""
+"""The views of the snippets that have a version in each language."""
 
 from wagtail.models import Site
-from wagtail.snippets.views.snippets import IndexView, SnippetViewSet
+from wagtail.snippets.views.snippets import CreateView, IndexView, SnippetViewSet
 
 
-class HomeLanguageIndexView(IndexView):
+class HomeLanguageMixin:
     """
-    Opens in the language of the home page.
+    "Add" makes the snippet in the language of the home page.
 
-    By default it is LANGUAGE_CODE, English for every club: one that writes in Italian would
-    find an empty list.
+    Wagtail takes LANGUAGE_CODE, which is English for every club: the menu that a club writes
+    in Italian would be an English one. The list passes its own language to "Add"; the chooser
+    of the site settings passes none.
     """
 
     def get_locale(self):
@@ -19,5 +20,14 @@ class HomeLanguageIndexView(IndexView):
         return super().get_locale()
 
 
+class HomeLanguageIndexView(HomeLanguageMixin, IndexView):
+    pass
+
+
+class HomeLanguageCreateView(HomeLanguageMixin, CreateView):
+    pass
+
+
 class TranslatedSnippetViewSet(SnippetViewSet):
     index_view_class = HomeLanguageIndexView
+    add_view_class = HomeLanguageCreateView
