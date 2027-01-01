@@ -49,6 +49,7 @@ from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
 from apps.website.functions import NEWSLETTER
 from apps.website.links import LINK_HELP, LinkField
+from apps.website.models.categories import SAME_CATEGORY
 from apps.website.panels import FunctionPanel, OriginalEventPanel, PendingCoverPanel
 
 
@@ -456,6 +457,8 @@ class NewsIndexPage(OnePerLanguageMixin, Page):
     # --- Context / pagination ---
 
     def get_context(self, request, *args, **kwargs):
+        from apps.website.models.snippets import NewsCategory
+
         context = super().get_context(request, *args, **kwargs)
 
         all_news = (
@@ -469,7 +472,7 @@ class NewsIndexPage(OnePerLanguageMixin, Page):
         tag = request.GET.get("tag")
 
         if category_slug:
-            all_news = all_news.filter(category__slug=category_slug)
+            all_news = all_news.filter(category__in=NewsCategory.objects.with_slug(category_slug))
         if tag:
             all_news = all_news.filter(tags__slug=tag)
 
@@ -484,10 +487,9 @@ class NewsIndexPage(OnePerLanguageMixin, Page):
             news_pages = paginator.page(paginator.num_pages)
 
         # Provide categories for the filter bar
-        from apps.website.models.snippets import NewsCategory
         context["news_pages"] = news_pages
         context["paginator"] = paginator
-        context["categories"] = NewsCategory.objects.all()
+        context["categories"] = NewsCategory.objects.in_page_language()
         context["current_category"] = category_slug
         return context
 
@@ -614,6 +616,8 @@ class NewsPage(Page):
         index.RelatedFields("author", [index.SearchField("get_visible_name")]),
     ]
 
+    override_translatable_fields = SAME_CATEGORY
+
     class Meta:
         verbose_name = _("News page")
         verbose_name_plural = _("News pages")
@@ -676,6 +680,8 @@ class EventsPage(OnePerLanguageMixin, Page):
     # --- Context / pagination ---
 
     def get_context(self, request, *args, **kwargs):
+        from apps.website.models.snippets import EventCategory
+
         context = super().get_context(request, *args, **kwargs)
         now = timezone.now()
 
@@ -697,7 +703,9 @@ class EventsPage(OnePerLanguageMixin, Page):
         tag = request.GET.get("tag")
 
         if category_slug:
-            events_qs = events_qs.filter(category__slug=category_slug)
+            events_qs = events_qs.filter(
+                category__in=EventCategory.objects.with_slug(category_slug)
+            )
         if tag:
             events_qs = events_qs.filter(tags__slug=tag)
 
@@ -719,8 +727,7 @@ class EventsPage(OnePerLanguageMixin, Page):
             events = paginator.page(paginator.num_pages)
 
         # Categories for filter UI
-        from apps.website.models.snippets import EventCategory
-        categories = EventCategory.objects.all()
+        categories = EventCategory.objects.in_page_language()
 
         context["event_pages"] = events
         context["paginator"] = paginator
@@ -1072,6 +1079,8 @@ class EventDetailPage(RoutablePageMixin, Page):
         index.FilterField("longitude"),
         index.FilterField("start_date"),
     ]
+
+    override_translatable_fields = SAME_CATEGORY
 
     class Meta:
         verbose_name = _("Event detail page")

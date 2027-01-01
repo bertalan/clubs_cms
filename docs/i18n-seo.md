@@ -101,6 +101,27 @@ with the language and those that stay the same.
 
 A page that has no translation in a language has no address in that language.
 
+### Menu, footer and categories
+
+They are snippets, and their translation works like the one of a page:
+
+1. Open Snippets > Navbars, Footers, News categories, Event categories or Partner categories.
+2. In the options of a row choose "Translate", and pick the languages.
+3. Open the translation, translate each segment, then publish it.
+4. After a change to the original, choose "Sync translated snippets" on it. Until then the other
+   languages keep the items they had.
+
+Choose the original in Settings > Site settings > Navigation. The site finds the translation.
+What is not translated stays in the language of the original: nothing disappears.
+
+The list of these snippets shows one language at a time. It opens in the language of the home page,
+which an update also gives to the menus and categories that a site already has.
+
+The field "Parent item" of a menu offers the items of all the menus, in all languages. If you choose
+one of a translation, the site puts the item below the same one of its own menu.
+
+To delete a category, delete its translations too. One that is left stays in the filters.
+
 ### Privacy of the translations
 
 Wagtail stores the privacy of a page on one page and applies it to the pages below. Our

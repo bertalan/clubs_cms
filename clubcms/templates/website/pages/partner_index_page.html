@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags wagtailcore_tags wagtailimages_tags i18n %}
+{% load demo_tags wagtailcore_tags wagtailimages_tags i18n website_tags %}
 
 {% block body_class %}page-partners{% endblock %}
 
@@ -69,7 +69,7 @@
                     <span class="partner-card__starburst" aria-label="{% trans 'Featured' %}">★</span>
                     {% endif %}
                     {% if partner.category %}
-                    <span class="partner-card__ribbon">{{ partner.category.name|in_current_language }}</span>
+                    <span class="partner-card__ribbon">{% category_name partner.category %}</span>
                     {% endif %}
                 </div>
                 <div class="partner-card__content">

@@ -174,8 +174,17 @@ The project uses the default rules of wagtail-localize.
 
 - Pages: text, rich text, StreamField text and the slug have one version per language.
   Numbers, dates, images, links and categories stay the same in all languages.
-- `Product` is the only translatable snippet. Name, slug and description are translated.
-  Price, rights and validity are shared.
+- `Product`: name, slug and description are translated. Price, rights and validity are shared.
+- `Navbar` and `Footer`: the labels of the items without a page, and the description, the
+  copyright text and the address of the footer. An item with a page needs no translation, because
+  it shows the title of the page. The site settings name one menu and one footer: each page shows
+  them in its language or, without that translation, as they are.
+- `NewsCategory`, `EventCategory` and `PartnerCategory`: name and description. The slug is shared,
+  so `?category=rally` is the same filter in every language. A category and its translations are
+  one category: it appears once in the filters, with its first name where the translation is
+  missing. A page can point to any of them, and the translation of a page keeps the category of
+  the original. Use `objects.in_page_language()` for a list, `objects.with_slug()` for a filter
+  and the tag `{% category_name page.category %}` for a name.
 - All the other snippets and the settings are shared by all languages.
 
 The full procedure is in [languages and SEO](i18n-seo.md).

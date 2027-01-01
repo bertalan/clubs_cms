@@ -1,6 +1,6 @@
 {% load i18n wagtailcore_tags wagtailimages_tags wagtailsettings_tags seo_tags website_tags %}
 
-{% with navbar=settings.website.SiteSettings.navbar %}
+{% with navbar=settings.website.SiteSettings.navbar.localized %}
 <nav class="site-nav" aria-label="{% trans 'Main navigation' %}">
     <div class="container">
         {# Logo / Brand #}

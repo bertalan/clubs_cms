@@ -12,6 +12,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import get_language, gettext
 from wagtail.models import Locale, Page, Site
 
+from apps.core.demo.photos import in_current_language
 from apps.core.page_access import visible_pages
 from apps.website.functions import switched_off_pages
 
@@ -108,6 +109,27 @@ def open_page(context, page):
     if page and page.specific_class in switched_off_pages(context.get("request")):
         return None
     return page
+
+
+@register.simple_tag(takes_context=True)
+def category_name(context, category):
+    """
+    The name of the category of a page, in the language of the site.
+
+    It reads all the names together, once for each page shown and not for each card.
+    """
+    if not category:
+        return ""
+    model, request = type(category), context.get("request")
+    names = getattr(request, "_category_names", {})
+    place = (model, get_language())
+    if place not in names:
+        names[place] = dict(
+            model.objects.in_page_language().values_list("translation_key", "name")
+        )
+        if request:
+            request._category_names = names
+    return in_current_language(names[place].get(category.translation_key, category.name))
 
 
 @register.simple_tag(takes_context=True)
