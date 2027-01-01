@@ -108,6 +108,37 @@ def real_money_of(registration):
     return held(_rows_of(registration).filter(is_test=False))
 
 
+def events_with_money(pages):
+    """
+    The pages whose registrations would go with them, and for which the club has real money, if
+    these pages and those below them are deleted. A language that stays keeps the registrations
+    of the event: see ``leave_to_other_languages``. Runs in a transaction: a payment that arrives
+    now waits for its end.
+    """
+    from apps.website.models import EventDetailPage
+
+    leaving = set()
+    for page in pages:
+        below = EventDetailPage.objects.descendant_of(page, inclusive=True)
+        leaving.update(below.values_list("pk", flat=True))
+    staying = EventDetailPage.objects.exclude(pk__in=leaving).values("translation_key")
+    registrations = list(
+        EventRegistration.objects.filter(event__in=leaving)
+        .exclude(event__translation_key__in=staying)
+        .select_for_update(of=("self",))
+        .values_list("pk", flat=True)
+    )
+    with_money = (
+        MoneyMovement.objects.filter(registration__in=registrations, is_test=False)
+        .order_by()
+        .values("registration")
+        .annotate(total=Sum("amount"))
+        .filter(total__gt=0)
+        .values("registration")
+    )
+    return EventDetailPage.objects.filter(registrations__in=with_money).distinct()
+
+
 def rest_of(registration):
     """What is missing up to the price if the club has a part of it, or None."""
     part = real_money_of(registration)

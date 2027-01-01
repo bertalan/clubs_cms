@@ -361,6 +361,10 @@ writes these rows, in the same transaction as the change that they tell about.
 - Staff cannot delete a registration for which the club has money: nobody could decide about it or
   write down a refund any more. They can cancel it. After the refund, or if the payment had the
   test keys, they can delete it.
+- The same goes for the page of an event, which takes its registrations with it: alone, in a list
+  of pages or below a page that staff delete. The admin keeps them all and names the events.
+  Staff can unpublish the page. They can delete one of its languages: the registrations go to
+  another one.
 - The rows stay when the registration, the member, the event or the site is deleted. The name
   follows the registration: if staff give it to somebody else, the rows have the new name. It goes
   away with the registration, with the account of the member, and for a guest 12 months after the
