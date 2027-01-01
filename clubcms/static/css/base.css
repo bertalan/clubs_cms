@@ -1216,11 +1216,13 @@ input[type="file"] {
 
 .rich-text a {
   color: var(--color-accent-ink);
-  text-decoration: underline;
 }
 
-.rich-text a:hover {
-  text-decoration: none;
+/* A link inside a text of the staff, with or without the wrapper: the template
+   wagtailcore/shared/richtext.html gives the class. Who cannot tell the colours
+   apart finds it by the line, so no theme takes it away, not even on hover. */
+.text-link {
+  text-decoration: underline;
 }
 
 .rich-text blockquote {

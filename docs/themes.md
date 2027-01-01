@@ -166,6 +166,18 @@ then the light version for everybody. Correct the rule, run `collectstatic` and 
 The membership card, the emails and the installed app are the same for every visitor. With
 "Automatic" they use the colours of the light version.
 
+## Links in the texts
+
+A link that staff write in a text has the class `text-link`, which
+[`richtext.html`](../clubcms/templates/wagtailcore/shared/richtext.html) gives to every rich
+text. `base.css` underlines it: some people do not see that its colour is different. A theme
+can change the colour and never takes the line away, also under the pointer. Menus, cards,
+buttons and lists of links do not have the class. `test_links_in_texts.py` checks the six
+themes on a page of every type.
+
+Show a rich text with the filter `richtext`, never with `safe`. Without it a link to a page of
+the site has no address.
+
 ## The stylesheet of a theme
 
 Try the tokens, the variants and the tones first. For decoration that they cannot express, a

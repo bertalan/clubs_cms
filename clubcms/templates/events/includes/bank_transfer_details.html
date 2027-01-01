@@ -1,5 +1,5 @@
 {# How to make the bank transfer of `registration`, from `payment_settings`. The page needs js/copy-button.js. #}
-{% load i18n demo_tags website_tags %}
+{% load i18n demo_tags wagtailcore_tags website_tags %}
 {% is_demo_site as is_demo_site %}
 <div class="page-payment__bank-details">
     <h3 class="page-payment__bank-heading">{% trans "Transfer Details" %}</h3>
@@ -43,7 +43,7 @@
 
     {% if payment_settings.bank_transfer_instructions %}
     <div class="page-payment__extra-instructions">
-        {{ payment_settings.bank_transfer_instructions|safe }}
+        {{ payment_settings.bank_transfer_instructions|richtext }}
     </div>
     {% endif %}
 

@@ -14,7 +14,7 @@
         <header class="page-mutual-aid__header">
             <h1 class="page-mutual-aid__title">{% trans "Mutual Aid" %}</h1>
             {% if aid_page and aid_page.intro %}
-                <div class="page-mutual-aid__intro"{% text_lang aid_page %}>{{ aid_page.intro|safe }}</div>
+                <div class="page-mutual-aid__intro"{% text_lang aid_page %}>{{ aid_page.intro|richtext }}</div>
             {% endif %}
         </header>
 

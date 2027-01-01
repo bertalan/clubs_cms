@@ -47,7 +47,10 @@ NEEDED = {
     ContributionPage: {"contribution_type": "story"},
     EventDetailPage: {"start_date": timezone.now() + timedelta(days=9)},
 }
-RICH = '<p>Write to <a href="mailto:ADDRESS">the treasurer</a>, or to ADDRESS.</p>'
+RICH = (
+    '<p>Write to <a href="mailto:ADDRESS">the treasurer</a>, or to ADDRESS. '
+    'See <a href="https://club.example/rides/">the rides</a>.</p>'
+)
 # Made by Wagtail, or a place of the site, or a name that only the code reads.
 NOT_A_TEXT = {"slug", "url_path", "path", "translation_key", "live_revision", "draft_title"}
 
@@ -187,7 +190,7 @@ def test_a_letter_has_its_addresses_in_the_email_and_not_on_its_page(client, clu
     html = email.alternatives[0][0]
     assert email.subject == f"Write to {address}"
     assert email.body.count(address) >= 4 and html.count(f'"mailto:{address}"') == 2
-    assert "data-email" not in html
+    assert "data-email" not in html and "class=" not in html.partition("<body")[2]
     # A button of the letter has its look on the page too.
     (sent,) = [link for link in BeautifulSoup(html, "html.parser")("a") if link.text == "Write to us"]
     (on_page,) = [link for link in shown("a") if link.text == "Write to us"]
