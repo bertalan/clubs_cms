@@ -102,9 +102,9 @@ def write_in_both_logs(rows, by):
 
 
 def titles():
-    """Every row of every log."""
+    """Every row of every log, except the note of the deletion itself, about the site."""
     return sorted([
-        *ModelLogEntry.objects.values_list("label", flat=True),
+        *ModelLogEntry.objects.exclude(action="members.delete").values_list("label", flat=True),
         *PageLogEntry.objects.values_list("label", flat=True),
         *LogEntry.objects.values_list("object_repr", flat=True),
     ])

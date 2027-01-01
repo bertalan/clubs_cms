@@ -13,35 +13,7 @@
 <ul>
     <li>{% trans "The account, the card and the data are deleted, and nobody can bring them back." %}</li>
     <li>{% trans "The payments stay for the accounts of the club, without the name. Published articles and published photos stay too." %}</li>
-    {% if person.is_active_member and person.membership_expiry %}
-    <li>{% blocktrans with day=person.membership_expiry|date:"DATE_FORMAT" %}The membership is valid until {{ day }}. It ends with the account.{% endblocktrans %}</li>
-    {% endif %}
-    {% if pending_requests %}<li>{% trans "A membership request that waits for your answer is deleted." %}</li>{% endif %}
-    {% for registration in coming %}
-    <li>{% blocktrans with title=registration.event.title day=registration.event.start_date|date:"DATE_FORMAT" %}The registration for {{ title }} on {{ day }} is cancelled, and the places go to the waiting list.{% endblocktrans %}</li>
-    {% if registration.awaits_transfer %}
-    <li>{% blocktrans with title=registration.event.title %}The site waits for a bank transfer for {{ title }}. If the money arrives after the deletion, nobody knows whose it was: ask the member first.{% endblocktrans %}</li>
-    {% endif %}
-    {% endfor %}
-    {% if late_payments %}
-    <li>{% trans "A payment of this member arrived late and waits for your decision. Decide first: after the deletion nobody knows whose money it was." %} <a href="{% url 'events_late_payments' %}">{% trans "Payments to check" %}</a></li>
-    {% endif %}
-    {% if passenger_in %}
-    <li>{% blocktrans trimmed count total=passenger_in %}
-        The member is the passenger in {{ total }} registration of somebody else, for an event to come. It stays, without the name of the passenger: tell who made it.
-    {% plural %}
-        The member is the passenger in {{ total }} registrations of somebody else, for events to come. They stay, without the name of the passenger: tell who made them.
-    {% endblocktrans %}</li>
-    {% endif %}
-    {% if help_sent %}
-    <li>{% trans "An open request for help of this member is deleted. If helpers are on their way, tell them." %}</li>
-    {% endif %}
-    {% if help_received %}
-    <li>{% trans "Somebody asked this member for help and the request is still open. It is deleted: tell who asked." %}</li>
-    {% endif %}
-    {% for page in partner_pages %}
-    <li>{% blocktrans with title=page.title %}The partner page {{ title }} stays, and nobody manages it any more.{% endblocktrans %}</li>
-    {% endfor %}
+    {% include "admin/members/consequences.html" %}
     <li>{% trans "The member gets an email." %} {% email_note %}</li>
 </ul>
 

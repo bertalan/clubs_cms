@@ -1,9 +1,10 @@
 """Admin pages about people: reset the two-step verification, delete accounts."""
 
+import logging
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
-from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
@@ -15,7 +16,8 @@ from wagtail.users.views.bulk_actions import DeleteBulkAction
 from apps.core.mail import with_email_note
 from apps.members import deletion, two_step
 from apps.members.models import ClubUser, DeletionRequest
-from apps.website.models import PartnerPage
+
+logger = logging.getLogger(__name__)
 
 
 class ResetTwoStepView(WagtailAdminTemplateMixin, TemplateView):
@@ -58,27 +60,47 @@ def delete_accounts(request, members, next_url):
     For the pages of Wagtail that delete accounts, after their check of the permissions.
     Each account on its own: one that has to stay does not keep the others.
     """
-    deleted = 0
+    deleted = []
     for member in members:
         name = member.get_visible_name(viewer=request.user)
+        left_open = []
         try:
-            deletion.delete(member.pk, by=request.user)
+            left_open = deletion.delete(member.pk, by=request.user)
         except deletion.NotDeleted as reason:
             messages.error(request, f"{name}: {reason}")
-        else:
-            deleted += 1
+            continue
+        except Exception as error:
+            # Not the text of the error: it can hold personal data.
+            logger.error(
+                "An error while the account %s was deleted: %s", member.pk, type(error).__name__
+            )
+            # It can also come after the deletion, for example from the folder of the files.
+            if ClubUser.objects.filter(pk=member.pk).exists():
+                messages.error(
+                    request,
+                    _("%(name)s: the account was not deleted, because of an error.")
+                    % {"name": name},
+                )
+                continue
+        deleted.append(name)
+        if left_open:
+            messages.warning(request, f"{name}: {' '.join(left_open)}")
     if deleted:
         messages.success(
             request,
             ngettext(
-                "%(count)d account was deleted.", "%(count)d accounts were deleted.", deleted
+                "%(count)d account was deleted: %(names)s.",
+                "%(count)d accounts were deleted: %(names)s.",
+                len(deleted),
             )
-            % {"count": deleted},
+            % {"count": len(deleted), "names": ", ".join(sorted(deleted))},
         )
     return redirect(next_url)
 
 
 class DeleteAccountsBulkAction(DeleteBulkAction):
+    template_name = "admin/members/confirm_bulk_delete.html"
+
     def prepare_action(self, objects, objects_without_access):
         # Here and not in execute_action, which has one transaction around all of them.
         return delete_accounts(self.request, objects, self.next_url)
@@ -112,27 +134,13 @@ class DeletionView(WagtailAdminTemplateMixin, TemplateView):
     def get_context_data(self, **kwargs):
         person = self.request_to_delete.user
         viewer = self.request.user
-        coming = deletion.coming_registrations(person)
-        help_sent, help_received = deletion.help_requests(person)
-        is_open = {"status__in": deletion.OPEN_HELP}
         return {
             **super().get_context_data(**kwargs),
+            **deletion.consequences(person),
             "deletion_request": self.request_to_delete,
-            "person": person,
             "name": person.get_visible_name(viewer=viewer),
             "can_edit": viewer.has_perm("members.change_clubuser"),
             "for_staff": deletion.is_for_staff(person),
-            "coming": coming,
-            "to_refund": deletion.paid(coming),
-            "late_payments": deletion.late_payments(person).exists(),
-            "passenger_in": deletion.as_passenger(person)
-            .ending_since(timezone.now())
-            .exclude(status="cancelled")
-            .count(),
-            "help_sent": help_sent.filter(**is_open).exists(),
-            "help_received": help_received.filter(**is_open).exists(),
-            "pending_requests": person.membership_requests.filter(status="pending").exists(),
-            "partner_pages": PartnerPage.objects.filter(partner_owner=person),
         }
 
     def post(self, request, *args, user_id, **kwargs):

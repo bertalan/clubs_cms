@@ -89,6 +89,7 @@ class ClubUserViewSet(ModelViewSet):
     index_view_class = MemberIndexView
     # With the hook in wagtail_hooks.py and the rules about who can delete whom.
     delete_view_class = DeleteView
+    delete_template_name = "wagtailusers/users/members/clubuser/confirm_delete.html"
     edit_template_name = "admin/members/clubuser_edit.html"
     icon = "user"
     menu_label = _("Members")

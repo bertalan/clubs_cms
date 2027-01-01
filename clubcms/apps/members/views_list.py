@@ -25,8 +25,8 @@ from wagtail.admin.auth import permission_required
 from wagtail.admin.views import generic
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.admin.widgets import Button
-from wagtail.log_actions import log
 
+from apps.core.history import log_about_the_site
 from apps.members.models import ClubUser
 
 PERMISSION = "members.export_clubuser"
@@ -125,7 +125,7 @@ class MemberExportView(WagtailAdminTemplateMixin, TemplateView):
         )
         patch_cache_control(response, private=True, no_store=True)
         # Last, so that the log has only the files that were made.
-        log(request.user, ACTION, user=request.user, data={"members": len(members)})
+        log_about_the_site(ACTION, user=request.user, data={"members": len(members)})
         return response
 
 

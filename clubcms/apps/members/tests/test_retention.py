@@ -555,7 +555,11 @@ def test_what_the_member_wrote_elsewhere_goes_too(past_event):
     assert friend.user and friend.has_passenger
     assert (friend.passenger_member, friend.passenger_phone) == (None, "")
     assert not AidRequest.objects.exists()
-    assert [entry.label for entry in ModelLogEntry.objects.all()] == [""]
+    edits = ModelLogEntry.objects.filter(action="wagtail.edit")
+    assert [entry.label for entry in edits] == [""]
+    # Nobody did it: the job of the night.
+    note = ModelLogEntry.objects.get(action="members.delete")
+    assert (note.user_id, note.data) == (None, {"account": member.pk})
 
 
 def test_the_portrait_goes_unless_the_site_uses_it():

@@ -1,0 +1,12 @@
+{% extends "wagtailadmin/generic/confirm_delete.html" %}
+{% load deletion_tags i18n %}
+{# Settings, Users finds it by its name. The list of the members asks for it in admin.py. #}
+
+{% block confirmation_message %}
+{{ block.super }}
+{% what_goes_with view.object as consequences %}
+{% if consequences %}
+<h2>{% trans "If you confirm" %}</h2>
+{{ consequences }}
+{% endif %}
+{% endblock %}

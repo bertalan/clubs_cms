@@ -32,7 +32,7 @@ from apps.members.retention import erase, site_settings
 from apps.members.two_step import has_staff_access
 from apps.mutual_aid.models import AidRequest
 from apps.notifications.services import get_email_language
-from apps.website.models import ContactMessage
+from apps.website.models import ContactMessage, PartnerPage
 from apps.website.models.newsletter import NewsletterSubscription
 from apps.website.services_contact import mail_errors_logged
 
@@ -119,6 +119,10 @@ def paid(registrations):
     return registrations.filter(payment_status="paid", payment_amount__gt=0)
 
 
+def why_not_yet():
+    return _("The member has paid for an event that is not over. First decide about the refund and cancel that registration.")
+
+
 def late_payments(member):
     """Money that arrived when no registration waited for it, until staff decide about it."""
     registrations = EventRegistration.objects.filter(_of(member, "user", "email"))
@@ -134,6 +138,47 @@ def help_requests(member):
     """The requests for help that the member sent, and those that wait for the member."""
     sent = AidRequest.objects.filter(_of(member, "requester_user", "requester_email"))
     return sent, AidRequest.objects.filter(helper=member)
+
+
+def consequences(member):
+    """What the staff must know before they delete this account: see consequences.html."""
+    coming = coming_registrations(member)
+    help_sent, help_received = help_requests(member)
+    is_open = {"status__in": OPEN_HELP}
+    return {
+        "person": member,
+        "coming": coming,
+        "to_refund": paid(coming),
+        "late_payments": late_payments(member).exists(),
+        "passenger_in": as_passenger(member)
+        .ending_since(timezone.now())
+        .exclude(status="cancelled")
+        .count(),
+        "help_sent": help_sent.filter(**is_open).exists(),
+        "help_received": help_received.filter(**is_open).exists(),
+        "pending_requests": member.membership_requests.filter(status="pending").exists(),
+        "partner_pages": PartnerPage.objects.filter(partner_owner=member),
+    }
+
+
+def _left_open(member):
+    """The same for after the deletion: what somebody still has to do, without the person."""
+    now = consequences(member)
+    texts = [
+        _("A bank transfer with the reference %(reference)s was expected for %(title)s.")
+        % {"reference": registration.payment_reference or "-", "title": registration.event.title}
+        for registration in now["coming"]
+        if registration.awaits_transfer
+    ]
+    if now["late_payments"]:
+        texts.append(_("A payment still waits for your decision, in Payments to check."))
+    if now["help_sent"]:
+        texts.append(_("An open request for help of this person was deleted."))
+    if now["help_received"]:
+        texts.append(
+            _("Somebody was waiting for the help of this person, and that request was deleted.")
+        )
+    return texts
 
 
 def confirm(pk, by):
@@ -156,7 +201,7 @@ def confirm(pk, by):
                 _("This account can open the admin. First take its role away, then confirm.")
             )
         goodbye = _goodbye(member)
-        cancelled = _delete(member)
+        cancelled = _delete(member, by)
     logger.info("Account %s deleted at the request of the member, confirmed by %s", pk, by.pk)
     _give_the_places(cancelled)
     return _send(goodbye)
@@ -167,30 +212,31 @@ def delete(pk, by):
     Delete an account that staff chose in the admin, also one of the staff. Raises NotDeleted,
     and then nothing has changed.
 
-    Nobody writes to the person, unless they had asked for it.
+    Nobody writes to the person, unless they had asked for it. Returns what is left open, as
+    sentences for the staff.
     """
     with transaction.atomic():
         member = ClubUser.objects.select_for_update().filter(pk=pk).first()
         if member is None:
-            return
+            return []
+        left_open = _left_open(member)
         has_asked = DeletionRequest.objects.filter(user=member).exists()
         goodbye = _goodbye(member) if has_asked else None
-        cancelled = _delete(member)
+        cancelled = _delete(member, by)
     logger.info("Account %s deleted in the admin by %s", pk, by.pk)
     _give_the_places(cancelled)
     _send(goodbye)
+    return left_open
 
 
-def _delete(member):
+def _delete(member, by):
     """Returns the cancelled registrations, for ``_give_the_places`` after the commit."""
     coming = coming_registrations(member)
     if paid(coming).exists():
-        raise NotDeleted(
-            _("The member has paid for an event that is not over. First decide about the refund and cancel that registration.")
-        )
+        raise NotDeleted(why_not_yet())
     cancelled = [mark_cancelled(registration.pk) for registration in coming]
     _forget_the_address(member)
-    erase(member)
+    erase(member, by)
     return list(filter(None, cancelled))
 
 
