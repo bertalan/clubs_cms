@@ -2063,6 +2063,7 @@ p.ways-out {
 }
 .send-photos { margin-bottom: 2rem; }
 .send-photos .refusal { margin-bottom: 0; }
+.interest-section .refusal { margin-top: 0.75rem; }
 .page-contributions__photos { margin-top: 3rem; }
 .page-contributions__photos .refusal { margin-top: 1rem; }
 .page-gallery__albums + .refusal,
@@ -3395,11 +3396,6 @@ html:not(.dark-mode) .page-home__spotlight-cta {
   border-color: var(--color-danger-fill);
   background: var(--color-danger-fill);
   color: #fff;
-}
-
-.interest-section__notice {
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
 }
 
 /* --- Comments section --- */

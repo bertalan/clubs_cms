@@ -77,6 +77,10 @@ this command.
 In the search, a visitor who has not logged in reads that opening the event needs an
 account. Without a federation page on the site, the result leads to the partner's page.
 
+Who cannot answer or comment reads why on the page of the event: the card is missing, expired,
+suspended or no longer valid, with a link to what to do. `members_only()` in
+`apps/members/access.py` decides and explains, also for who sends the form all the same.
+
 A registration for a partner event takes place on the partner's site.
 
 ## The interest of the partners
