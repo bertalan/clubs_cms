@@ -151,6 +151,20 @@ Staff, superusers and whoever can enter the admin cannot ask, and a request does
 if the person gets such a role afterwards. The owner of a partner page can: the page stays, without
 an owner and without the address that staff wrote for them.
 
+## Accounts of the staff
+
+Members and staff are rows of the same table. An account is of the staff if it is a superuser,
+has the staff status, or has the permission to enter the admin, also through a group and also
+while the account is not active. Only a superuser changes one: data, email, password, state,
+roles and card. Who has the permission to change members still changes all the others, and
+everybody changes their own data under Account.
+
+Only a superuser gives a role. Under Settings, Users the others do not see the administrator box
+and the groups, and the site ignores them if they arrive.
+
+[`staff_accounts.py`](../../clubcms/apps/members/staff_accounts.py) decides. A new page that
+writes the account of somebody else has to ask `why_not`, and shows its answer.
+
 ## Staff delete an account
 
 Staff can also delete an account that did not ask, one from the list of members or some together
@@ -160,7 +174,7 @@ one of a request, for each account, and the answer repeats what is left open: a 
 is expected, with its reference, a payment that waits for a decision, a request for help. If one of
 several accounts has to stay, or an error stops it, the others go: the answer names who was deleted
 and who was not. Nobody writes to the person, unless they had asked for the deletion.
-Staff delete neither themselves nor, unless they are superusers, a superuser.
+Staff do not delete themselves, and only a superuser deletes an [account of the staff](#accounts-of-the-staff).
 
 ## A member downloads their data
 

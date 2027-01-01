@@ -11,3 +11,8 @@
 {% endif %}
 {% endfor %}
 {% endblock %}
+
+{% block items_with_no_access %}
+{{ block.super }}
+{% include "admin/members/staff_accounts_kept.html" %}
+{% endblock %}

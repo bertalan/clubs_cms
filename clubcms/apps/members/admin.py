@@ -14,8 +14,8 @@ from django.urls import path
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.forms import WagtailAdminModelForm
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel, TabbedInterface, ObjectList
+from wagtail.admin.views.generic import EditView
 from wagtail.admin.viewsets.model import ModelViewSet
-from wagtail.users.views.users import DeleteView
 
 from apps.core.forms_helpers import SaveOwnFieldsMixin
 from apps.members.models import ClubUser, MembershipRequest
@@ -26,6 +26,11 @@ from apps.members.panels import (
     TwoStepPanel,
 )
 from apps.members.views_list import MemberExportView, MemberIndexView
+from apps.members.views_users import (
+    CopyAccountView,
+    DeleteAccountView,
+    KeepStaffAccountsMixin,
+)
 
 
 class MemberForm(SaveOwnFieldsMixin, WagtailAdminModelForm):
@@ -77,6 +82,10 @@ class MemberForm(SaveOwnFieldsMixin, WagtailAdminModelForm):
         super()._save_m2m()
 
 
+class MemberEditView(KeepStaffAccountsMixin, EditView):
+    pass
+
+
 class ClubUserViewSet(ModelViewSet):
     """
     Wagtail ModelViewSet for managing ClubUser instances.
@@ -87,8 +96,10 @@ class ClubUserViewSet(ModelViewSet):
 
     model = ClubUser
     index_view_class = MemberIndexView
+    edit_view_class = MemberEditView
+    copy_view_class = CopyAccountView
     # With the hook in wagtail_hooks.py and the rules about who can delete whom.
-    delete_view_class = DeleteView
+    delete_view_class = DeleteAccountView
     delete_template_name = "wagtailusers/users/members/clubuser/confirm_delete.html"
     edit_template_name = "admin/members/clubuser_edit.html"
     icon = "user"

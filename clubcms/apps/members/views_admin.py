@@ -16,6 +16,7 @@ from wagtail.users.views.bulk_actions import DeleteBulkAction
 from apps.core.mail import with_email_note
 from apps.members import deletion, two_step
 from apps.members.models import ClubUser, DeletionRequest
+from apps.members.views_users import KeepStaffAccountsInBulkMixin
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +99,7 @@ def delete_accounts(request, members, next_url):
     return redirect(next_url)
 
 
-class DeleteAccountsBulkAction(DeleteBulkAction):
+class DeleteAccountsBulkAction(KeepStaffAccountsInBulkMixin, DeleteBulkAction):
     template_name = "admin/members/confirm_bulk_delete.html"
 
     def prepare_action(self, objects, objects_without_access):

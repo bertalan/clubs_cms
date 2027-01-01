@@ -26,12 +26,14 @@ from wagtail.permissions import policy_registry
 from apps.members import deletion, retention, two_step, views_list
 from apps.members.admin import clubuser_viewset, membership_request_viewset
 from apps.members.models import ClubUser, DeletionRequest, MembershipRequest
+from apps.members.staff_accounts import refuse, why_not
 from apps.members.views_admin import (
     DeleteAccountsBulkAction,
     DeletionView,
     ResetTwoStepView,
     delete_accounts,
 )
+from apps.members.views_users import AssignRoleAction, SetActiveStateAction
 
 
 @hooks.register("register_admin_viewset")
@@ -78,6 +80,8 @@ def issue_card_view(request, user_id):
     """Admin action to issue a membership card."""
     # The lock of ClubUser.ask_for(): no request arrives in the meantime
     user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
+    if answer := refuse(request, user):
+        return answer
     force_new = request.POST.get("force_new") == "1"
 
     if reason := _why_no_period(request, user):
@@ -104,6 +108,8 @@ def issue_card_view(request, user_id):
 def renew_card_view(request, user_id):
     """Admin action to renew a membership card."""
     user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
+    if answer := refuse(request, user):
+        return answer
 
     if user.card_status == "terminated":
         # A later expiry date alone would not make the member valid.
@@ -140,6 +146,8 @@ def suspend_card_view(request, user_id):
     """Admin action to suspend a membership card temporarily."""
     # The lock waits for a colleague who is closing the card now
     user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
+    if answer := refuse(request, user):
+        return answer
     reason = request.POST.get("reason", "")
     
     if not user.card_number:
@@ -167,6 +175,8 @@ def suspend_card_view(request, user_id):
 def reactivate_card_view(request, user_id):
     """Admin action to reactivate a suspended membership card."""
     user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
+    if answer := refuse(request, user):
+        return answer
     
     if not user.card_number:
         messages.warning(request, _("This user does not have a card."))
@@ -193,6 +203,8 @@ def reactivate_card_view(request, user_id):
 def terminate_card_view(request, user_id):
     """Admin action to terminate a membership card permanently."""
     user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
+    if answer := refuse(request, user):
+        return answer
     reason = request.POST.get("reason", "")
     
     if not user.card_number:
@@ -218,7 +230,9 @@ def approve_request_view(request, request_id):
     """Admin action to approve a membership request."""
     membership_request = get_object_or_404(MembershipRequest, pk=request_id)
     
-    if membership_request.approve(admin_user=request.user):
+    if reason := why_not(request.user, membership_request.user):
+        messages.error(request, reason)
+    elif membership_request.approve(admin_user=request.user):
         messages.success(
             request,
             _("Request approved. Card: %(card)s") % {"card": membership_request.user.card_number}
@@ -349,8 +363,9 @@ def delete_account(request, user):
         return delete_accounts(request, [user], next_url)
 
 
-# After the action of Wagtail with the same name, so it takes its place.
-hooks.register("register_bulk_action", DeleteAccountsBulkAction, order=1)
+# After the actions of Wagtail with the same names, so they take their place.
+for action in (DeleteAccountsBulkAction, SetActiveStateAction, AssignRoleAction):
+    hooks.register("register_bulk_action", action, order=1)
 
 
 class DeletionRequestsPanel(Component):
