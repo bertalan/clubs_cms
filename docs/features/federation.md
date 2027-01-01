@@ -88,8 +88,10 @@ night: a member who changes their choice changes nothing before then. The reason
 forgotten after three days.
 
 Each event is one request. A partner gets at most 40 in an hour, the next events first, and the
-others follow in the next hours. If it does not answer, or refuses because the requests are too
-many, the same numbers go again an hour later. An event with only small numbers gets no
+others follow in the next hours. Each partner has a job of its own, so one that does not answer
+takes no time from the others. If it does not answer, or refuses because the requests are too
+many, the same numbers go again an hour later. An error about one event does not stop the next
+ones. An event with only small numbers gets no
 message, unless the partner has earlier numbers to forget.
 
 Not complete: the page of an event does not show these numbers.
