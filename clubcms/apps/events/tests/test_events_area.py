@@ -11,8 +11,8 @@ from django.template import Context, Template
 from django.utils import timezone, translation
 from wagtail.models import Page
 
-from apps.events.models import EventRegistration
-from apps.events.payment import start_bank_transfer
+from apps.events.models import EventRegistration, LatePayment
+from apps.events.payment import payment_of, start_bank_transfer
 from apps.events.tasks import expire_pending_bank_transfers
 from apps.events.utils import events_area_url, promote_from_waitlist
 from apps.factories import (
@@ -414,6 +414,85 @@ def test_every_value_of_the_list_has_its_name(client, member):
     assert table["role"] == "table"
     assert {row["role"] for row in table.select("tr")} == {"row"}
     assert {cell["role"] for cell in table.select("td")} == {"cell"}
+
+
+# ---------------------------------------------------------------------------
+# What is to pay, and what happens to the money
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "fields, shown",
+    [
+        ({"status": "registered"}, "Pending 50.00 €"),
+        ({"status": "registered", "payment_status": "expired"}, "Expired 50.00 €"),
+        ({"status": "waitlist"}, "50.00 € only if a place becomes free"),
+        ({"status": "cancelled"}, "Nothing to pay"),
+        ({"status": "cancelled", "payment_status": "expired"}, "Nothing to pay"),
+        ({"status": "waitlist", "payment_status": "paid"}, "Paid 50.00 €"),
+        ({"status": "cancelled", "payment_status": "refunded"}, "Refunded 50.00 €"),
+    ],
+)
+def test_the_list_asks_for_money_only_who_has_to_pay(client, member, fields, shown):
+    """Who waits for a place read "Pending 50.00 €", with nothing to pay."""
+    EventsAreaPageFactory()
+    EventRegistrationFactory(user=member, payment_amount=50, **fields)
+
+    page = soup(client.get(events_area_url("my_registrations")))
+
+    assert text_of(page.select_one(".page-registrations__cell--payment")) == shown
+
+
+PAID = "You have already paid. The club decides if it gives the money back."
+LEFT = "If your bank transfer has already left, write to the club about the money."
+DOUBT = "A payment of yours is still to be checked. The club decides about that money."
+
+
+@pytest.mark.parametrize(
+    "fields, doubt, said",
+    [
+        ({"payment_amount": 0, "payment_status": "paid"}, None, None),
+        ({"payment_provider": "stripe"}, None, None),
+        ({"payment_status": "paid"}, None, PAID),
+        ({"payment_status": "paid", "status": "waitlist"}, None, PAID),
+        ({"payment_status": "refunded"}, None, None),
+        ({"payment_provider": "bank_transfer"}, None, LEFT),
+        ({"payment_provider": "stripe", "payment_reference": "EVT-1"}, None, LEFT),
+        ({"payment_reference": "EVT-1", "payment_status": "expired"}, None, LEFT),
+        ({"payment_provider": "paypal"}, "unverified", DOUBT),
+        ({"payment_provider": "paypal"}, "too_little", DOUBT),
+    ],
+)
+def test_the_question_says_what_happens_to_the_money(client, member, fields, doubt, said):
+    EventsAreaPageFactory()
+    values = {"payment_amount": 50, **fields}
+    registration = EventRegistrationFactory(user=member, **values)
+    if doubt:
+        LatePayment.objects.create(
+            **payment_of(registration), amount=50, registration=registration, reason=doubt
+        )
+
+    page = soup(client.get(events_area_url("my_registrations")))
+
+    question = page.select_one(".page-registrations__cancel-form button")["onclick"]
+    assert "Are you sure you want to cancel this registration?" in question
+    for sentence in (PAID, LEFT, DOUBT):
+        assert (sentence in question) == (sentence == said)
+
+
+@pytest.mark.parametrize("starts_in, offered", [(1, True), (-1, False)])
+def test_nobody_cancels_when_the_event_has_started(client, member, starts_in, offered):
+    """The button did nothing: the site refuses, and did not say so."""
+    EventsAreaPageFactory()
+    event = EventPageFactory(
+        start_date=timezone.now() + timedelta(hours=starts_in),
+        end_date=timezone.now() + timedelta(days=2),
+    )
+    EventRegistrationFactory(user=member, event=event)
+
+    page = soup(client.get(events_area_url("my_registrations")))
+
+    assert bool(page.select_one(".page-registrations__cancel-form")) == offered
 
 
 # ---------------------------------------------------------------------------

@@ -56,7 +56,11 @@
                 <dd>{{ registration.seats }}</dd>
                 {% if registration.payment_amount %}
                 <dt>{% trans "Amount" %}</dt>
+                {% if registration.status == "waitlist" and not registration.has_money %}
+                <dd>{% blocktrans with amount=registration.payment_amount %}{{ amount }} € only if a place becomes free{% endblocktrans %}</dd>
+                {% else %}
                 <dd><strong class="page-payment__amount">{{ registration.payment_amount }}&nbsp;&euro;</strong></dd>
+                {% endif %}
                 {% endif %}
                 {% if registration.awaits_payment and registration.payment_expires_at and not registration.awaits_transfer %}
                 <dt>{% trans "Deadline" %}</dt>

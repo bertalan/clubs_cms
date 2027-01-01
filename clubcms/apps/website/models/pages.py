@@ -1695,6 +1695,8 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                 "page_obj": page_obj,
                 "is_paginated": page_obj.has_other_pages(),
                 "page": self,
+                # Nobody cancels a registration when the event has started: see cancel_view.
+                "now": timezone.now(),
             },
         )
 
