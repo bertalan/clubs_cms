@@ -38,6 +38,18 @@ An animated PNG, WebP, GIF or AVIF keeps all its pictures, their times and the l
 photo keeps its quality and its size: the site removes the metadata from the file without
 writing the pictures again.
 
+### Messages about photos
+
+When a member sends photos, the staff with an email address get one message, whatever the number
+of photos. It says how many wait and has no names. If more photos arrive before it leaves, a new
+message takes its place.
+
+The author gets one message with the decisions of the staff: the photos that are approved, and
+those that are not, with the reason if the staff wrote one. It leaves half an hour after the
+first decision, or with the digest that the author chose. Its unsubscribe link stops only
+these messages. Nobody gets a message about their own photos or decisions. The code is in
+`apps/website/services_photo_notices.py`.
+
 ### Animations in the pages
 
 An animation moves in the image block, inside a text, in the window that opens from a gallery,

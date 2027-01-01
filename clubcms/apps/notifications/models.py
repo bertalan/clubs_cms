@@ -50,7 +50,7 @@ NOTIFICATION_TYPE_CHOICES = [
     ("event_reminder", _("Event reminder")),
     ("weekend_favorites", _("Weekend favorites")),
     ("registration_opens", _("Registration opens")),
-    ("photo_approved", _("Photo approved")),
+    ("photo_approved", _("Decisions about your photos")),
     ("photo_position", _("Place of your photos")),
     ("membership_expiring", _("Membership expiring")),
     # Partner / federation
@@ -97,7 +97,6 @@ NOTIFICATION_PREFERENCE_MAP = {
     "event_reminder": "event_reminders",
     "weekend_favorites": "event_updates",
     "registration_opens": "event_updates",
-    "photo_approved": "news_updates",
     "membership_expiring": "membership_alerts",
     "partner_news": "partner_updates",
     "partner_events": "partner_events",
