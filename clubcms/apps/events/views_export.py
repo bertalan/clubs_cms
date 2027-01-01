@@ -1,5 +1,6 @@
 """
-The files that staff download from the list of the registrations: the payments of a period.
+The files that staff download from the list of the registrations: the people of an event, for
+the day, and the payments of a period, for the accountant.
 
 They hold the personal data of many people. Each needs a permission of its own besides the one
 to see the list, and the site writes down who made it and when.
@@ -9,7 +10,8 @@ from django import forms
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.text import capfirst
+from django.utils.functional import cached_property
+from django.utils.text import capfirst, slugify
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.generic import TemplateView
@@ -17,11 +19,14 @@ from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.log_actions import log
 
 from apps.core.backups.forms import LinkedField
+from apps.core.http import with_filters
 from apps.core.spreadsheets import download
 from apps.events import accounts
 from apps.events.models import EventRegistration
 from apps.events.views_admin import person_of
 
+PEOPLE_PERMISSION = "events.export_eventregistration"
+PEOPLE_ACTION = "events.export_people"
 PAYMENTS_PERMISSION = "events.export_payments"
 PAYMENTS_ACTION = "events.export_payments"
 
@@ -61,6 +66,97 @@ class RegistrationsFileView(WagtailAdminTemplateMixin, TemplateView):
 
     def name_of(self, registration):
         return person_of(registration, self.request.user)
+
+
+class PeopleExportView(RegistrationsFileView):
+    """
+    Who comes to an event, for the day. The address has the filters of the list.
+
+    Nothing that the admin does not show already to who sees the list, and no contacts.
+    """
+
+    template_name = "events/admin/export_people.html"
+    page_title = gettext_lazy("Export the people of an event")
+    permission = PEOPLE_PERMISSION
+
+    @property
+    def list_url(self):
+        return with_filters("eventregistrations:index", self.request)
+
+    @cached_property
+    def event(self):
+        """The one chosen in the filters of the list, or None."""
+        from apps.website.models import EventDetailPage
+
+        filters = self.list.filters
+        chosen = filters.form.cleaned_data.get("event") if filters.is_valid() else None
+        return EventDetailPage.objects.filter(pk=chosen).first() if chosen else None
+
+    def get_context_data(self, **kwargs):
+        registrations = self.list.get_queryset()
+        return {
+            **super().get_context_data(**kwargs),
+            "event": self.event,
+            "total": registrations.count() if self.event else 0,
+            "columns": people_headings(),
+        }
+
+    def post(self, request, *args, **kwargs):
+        if not self.event:
+            return self.get(request, *args, **kwargs)
+        registrations = list(
+            self.list.get_queryset().select_related("user", "passenger_member")
+        )
+        day = timezone.localdate(self.event.start_date)
+        response = download(
+            f"{slugify(self.event.title) or 'event'}-{day}",
+            _("Registrations"),
+            people_headings(),
+            [self._row(registration) for registration in registrations],
+        )
+        log(
+            self.event,
+            PEOPLE_ACTION,
+            user=request.user,
+            data={"registrations": len(registrations)},
+        )
+        return response
+
+    def _row(self, registration):
+        return [
+            self.name_of(registration),
+            str(registration.get_status_display()),
+            registration.seats,
+            registration.guest_names,
+            self._passenger(registration),
+            str(registration.get_payment_status_display()),
+            registration.payment_amount,
+            registration.notes,
+        ]
+
+    def _passenger(self, registration):
+        if not registration.has_passenger:
+            return ""
+        if registration.passenger_member:
+            return registration.passenger_member.get_visible_name(viewer=self.request.user)
+        first, last = registration.passenger_first_name, registration.passenger_last_name
+        return f"{first} {last}".strip() or _("Yes")
+
+
+def people_headings():
+    def name_of(field):
+        return capfirst(str(EventRegistration._meta.get_field(field).verbose_name))
+
+    return [
+        _("Name"),
+        name_of("status"),
+        _("People"),
+        name_of("guest_names"),
+        _("Passenger"),
+        name_of("payment_status"),
+        name_of("payment_amount"),
+        name_of("notes"),
+    ]
 
 
 class PeriodForm(forms.Form):

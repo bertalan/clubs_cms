@@ -48,6 +48,18 @@ def register_transfer_decision_url():
 
 @hooks.register("register_log_actions")
 def register_export_log(actions):
+    @actions.register_action(views_export.PEOPLE_ACTION)
+    class PeopleExportFormatter(LogFormatter):
+        label = _("Export the people of an event")
+
+        def format_message(self, log_entry):
+            total = log_entry.data["registrations"]
+            return ngettext(
+                "Exported the people of the event: %(total)s registration",
+                "Exported the people of the event: %(total)s registrations",
+                total,
+            ) % {"total": total}
+
     @actions.register_action(views_export.PAYMENTS_ACTION)
     class PaymentsExportFormatter(LogFormatter):
         label = _("Export the payments")

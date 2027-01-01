@@ -6,7 +6,6 @@ site writes down who made it, when, and with how many members.
 """
 
 from django.shortcuts import redirect
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
@@ -20,6 +19,7 @@ from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.admin.widgets import Button
 from wagtail.log_actions import log
 
+from apps.core.http import with_filters
 from apps.core.spreadsheets import download
 from apps.members.models import ClubUser
 
@@ -51,20 +51,12 @@ def headings():
     return [str(capfirst(ClubUser._meta.get_field(name).verbose_name)) for name in COLUMNS]
 
 
-def _with_filters(name, request):
-    """An address with the filters, the search and the order of the list."""
-    chosen = request.GET.copy()
-    for other in ("p", "_w_filter_fragment"):  # the page, and a detail of Wagtail
-        chosen.pop(other, None)
-    return f"{reverse(name)}?{chosen.urlencode()}"
-
-
 class MemberIndexView(generic.IndexView):
     @cached_property
     def header_more_buttons(self):
         buttons = super().header_more_buttons
         if self.request.user.has_perm(PERMISSION):
-            url = _with_filters("clubusers:export", self.request)
+            url = with_filters("clubusers:export", self.request)
             buttons = [
                 *buttons,
                 Button(_("Export the list"), url=url, icon_name="download", priority=90),
@@ -91,7 +83,7 @@ class MemberExportView(WagtailAdminTemplateMixin, TemplateView):
 
     @property
     def list_url(self):
-        return _with_filters("clubusers:index", self.request)
+        return with_filters("clubusers:index", self.request)
 
     def get_breadcrumbs_items(self):
         return [

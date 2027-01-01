@@ -12,7 +12,9 @@ from django import forms
 from django.db import transaction
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.functional import cached_property
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 from wagtail.admin import messages
@@ -23,12 +25,19 @@ from wagtail.admin.ui.tables import Column
 from wagtail.admin.views import generic
 from wagtail.admin.viewsets.model import ModelViewSet
 from wagtail.admin.widgets import BooleanRadioSelect, Button
+from wagtail.models import Page
 
+from apps.core.http import with_filters
 from apps.events.cancellations import after_change, cancel_registration
 from apps.events.models import EventRegistration
 from apps.events.payment import close_open_checkout, tell_payment_arrived
-from apps.events.utils import seats_over_the_limit
-from apps.events.views_export import PAYMENTS_PERMISSION, PaymentsExportView
+from apps.events.utils import one_per_event, seats_over_the_limit
+from apps.events.views_export import (
+    PAYMENTS_PERMISSION,
+    PEOPLE_PERMISSION,
+    PaymentsExportView,
+    PeopleExportView,
+)
 
 
 # What the site itself changes, for example when a payment arrives. Each group stays whole:
@@ -108,7 +117,21 @@ class RegistrationForm(WagtailAdminModelForm):
         return super().save(commit)
 
 
+def events_to_choose():
+    """The events that somebody registered for, latest first, and each only once."""
+    from apps.website.models import EventDetailPage
+
+    pages = EventDetailPage.objects.filter(pk__in=EventRegistration.objects.values("event"))
+    return [
+        (page.pk, f"{page.title}, {date_format(timezone.localtime(page.start_date))}")
+        for page in one_per_event(pages.order_by("-start_date"), get_language())
+    ]
+
+
 class EventRegistrationFilterSet(WagtailFilterSet):
+    event = django_filters.ChoiceFilter(
+        label=_("Event"), choices=events_to_choose, method="filter_event"
+    )
     overdue = django_filters.BooleanFilter(
         label=_("Overdue payment"),
         method="filter_overdue",
@@ -118,6 +141,11 @@ class EventRegistrationFilterSet(WagtailFilterSet):
     class Meta:
         model = EventRegistration
         fields = ["status", "payment_status", "payment_provider"]
+
+    def filter_event(self, queryset, name, value):
+        """Who registered from the page in another language is there too."""
+        chosen = Page.objects.filter(pk=value).values("translation_key")
+        return queryset.filter(event__translation_key__in=chosen)
 
     def filter_overdue(self, queryset, name, value):
         overdue = EventRegistration.objects.overdue()
@@ -152,6 +180,13 @@ class RegistrationIndexView(generic.IndexView):
     @cached_property
     def header_more_buttons(self):
         buttons = list(super().header_more_buttons)
+        if self.request.user.has_perm(PEOPLE_PERMISSION):
+            url = with_filters("eventregistrations:people", self.request)
+            buttons.append(
+                Button(
+                    _("Export the people of an event"), url=url, icon_name="download", priority=90
+                )
+            )
         if self.request.user.has_perm(PAYMENTS_PERMISSION):
             url = reverse("eventregistrations:payments")
             buttons.append(
@@ -324,8 +359,13 @@ class EventRegistrationViewSet(ModelViewSet):
     )
 
     def get_urlpatterns(self):
+        people = self.construct_view(PeopleExportView, index_view=self.index_view)
         payments = self.construct_view(PaymentsExportView, index_view=self.index_view)
-        return [*super().get_urlpatterns(), path("payments/", payments, name="payments")]
+        return [
+            *super().get_urlpatterns(),
+            path("people/", people, name="people"),
+            path("payments/", payments, name="payments"),
+        ]
 
 
 event_registration_viewset = EventRegistrationViewSet("eventregistrations")

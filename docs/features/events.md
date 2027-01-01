@@ -251,6 +251,18 @@ online payment that had already started.
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
   registration, or press the button in the list of the payments to check.
 
+## The people of an event in a file
+
+The list of the registrations can be filtered by event: each event is there once, with the
+registrations from all its languages. "Export the people of an event" then makes a spreadsheet
+with the registrations of the list: name, status, number of people, names of the guests,
+passenger, payment and notes. It has no email, phone or emergency contact: those stay in the
+registration.
+
+It needs the permission "Can export the people registered for an event" besides the one to see
+the list. Nobody has it at the start except the superusers. Reports > Site history says who made
+a file, when, and with how many registrations.
+
 ## The payments in a file for the accountant
 
 The list of the registrations has "Export the payments", for who has the permission "Can export
