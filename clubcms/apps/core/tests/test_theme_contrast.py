@@ -664,6 +664,19 @@ HERO_BUTTONS = "".join(
   </div></section>"""
     for hero in ("slider", "banner", "video", "countdown")
 )
+ANIMATIONS = """
+  <div class="block-gallery"><div class="photo-grid"><figure class="photo-grid__item">
+    <div class="photo-grid__frame">
+      <img class="photo-grid__image" src="photo.jpg">
+      <button class="block-hero-slider__pause animation__button"></button>
+    </div>
+    <figcaption class="photo-grid__caption">A wheel</figcaption>
+  </figure></div></div>
+  <figure class="block-image">
+    <span class="animation"><img src="photo.jpg">
+      <button class="block-hero-slider__pause animation__button"></button></span>
+    <figcaption class="block-image__caption">A wheel</figcaption>
+  </figure>"""
 LINKS = """
 <html><body><main>
   <p><a href="#">Read more</a></p>
@@ -1013,6 +1026,22 @@ def test_the_pause_button_is_visible_on_any_photo(slug):
         disc = over(page.fills(pause)[0], (*parse(photo)[:3], 1))
         for light in (border, icon):
             assert ratio(light, disc) >= UI_MINIMUM
+
+
+@every_theme
+def test_the_animation_button_does_not_cover_the_caption(slug):
+    """Some themes write the caption on the lower part of the photo."""
+    page = Page(slug, "light", SLIDER_SAMPLE.replace("</main>", f"{ANIMATIONS}</main>"))
+    in_a_grid, in_the_page = page.soup.select(".animation__button")
+
+    assert page.property(in_a_grid, "bottom") == "auto"
+    assert page.property(in_a_grid, "top") == page.property(in_a_grid, "left") == "0.5rem"
+    caption = page.soup.select_one(".photo-grid__caption")
+    if page.property(caption, "position") == "absolute":
+        assert page.property(caption, "inset").startswith("auto "), "it starts from the bottom"
+    assert page.property(in_the_page, "bottom") == "0.75rem"
+    below = page.soup.select_one(".block-image__caption")
+    assert page.property(below, "position") is None
 
 
 @every_theme

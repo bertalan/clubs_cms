@@ -547,6 +547,13 @@ section.block-cta .block-cta__text p {
   display: none;
 }
 
+/* In a grid some themes write the caption on the lower part of the photo */
+.photo-grid .animation__button {
+  top: 0.5rem;
+  bottom: auto;
+  left: 0.5rem;
+}
+
 /* In an image block the frame has the place that a theme gives to the picture */
 .block-image[data-align] .animation img {
   display: block;
