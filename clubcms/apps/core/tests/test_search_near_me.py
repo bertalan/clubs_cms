@@ -50,15 +50,23 @@ def soup_of(response):
     return BeautifulSoup(response.content, "html.parser")
 
 
+def sent_by(form, soup):
+    """What the browser sends with a form, also from the fields that are elsewhere in the page."""
+    others = soup.select(f"[name][form={form['id']}]") if form.get("id") else []
+    inside = [field for field in form.select("[name]") if not field.get("form")]
+    return {
+        field["name"]: field.select_one("[selected]")["value"]
+        if field.name == "select"
+        else field.get("value", "")
+        for field in [*inside, *others]
+        if field.get("type") != "radio" or field.has_attr("checked")
+    }
+
+
 def fields_of(soup):
     """What the browser sends with the form of the position."""
     [form] = soup.select("#geo-form")
-    fields = [*form.select("input[name]"), *soup.select("input[form=geo-form]")]
-    return {
-        field["name"]: field.get("value", "")
-        for field in fields
-        if field.get("type") != "radio" or field.has_attr("checked")
-    }
+    return sent_by(form, soup)
 
 
 def test_the_position_has_a_form_of_its_own(browser, page):
@@ -136,6 +144,49 @@ def test_a_distance_waits_for_the_button(browser, page, events):
     assert "radius" not in script
     # What is written in the box of the text goes along
     assert "geoForm.addEventListener('submit'" in script
+
+
+def test_the_results_per_page_wait_for_the_button(browser, page, events):
+    """The arrow keys change a closed list too: none of its numbers may open a page."""
+    soup = soup_of(browser.get(page.url, {"q": "Ride", "type": "events", "page": "2"}))
+
+    [button] = soup.select(".search-results__per-page button[type=submit]")
+    assert button.get_text(strip=True) == "Search"
+    form = button.find_parent("form")
+    assert form["method"] == "get"
+    sent = sent_by(form, soup)
+    # From the first page again: with another number the second one starts elsewhere
+    assert sent == {"q": "Ride", "type": "events", "per_page": "25"}
+    more = browser.get(form["action"], sent | {"per_page": "50"})
+    assert (more.context["page_obj"].number, len(more.context["results"])) == (1, 31)
+
+    script = (css_page.CSS.parent / "js" / "geo-search.js").read_text()
+    assert "'change'" not in script
+
+
+def test_the_results_per_page_keep_the_position(browser, page, events):
+    first = browser.post(page.url, fields_of(soup_of(browser.get(page.url))) | HERE)
+    soup = soup_of(first)
+
+    [button] = soup.select(".search-results__per-page button[type=submit]")
+    assert button["form"] == "geo-form"
+    # Only one field has this name, or the number of before would go along too
+    assert len(soup.select("[name=per_page]")) == 1
+    sent = fields_of(soup)
+    assert sent["per_page"] == "25"
+    more = browser.post(page.url, sent | {"per_page": "50"})
+    assert more.context["geo_active"]
+    assert (more.context["page_obj"].number, len(more.context["results"])) == (1, 30)
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+@pytest.mark.parametrize("theme", THEMES)
+def test_the_button_of_the_results_per_page_can_be_read(browser, page, theme, mode):
+    header = soup_of(browser.get(page.url, {"q": "x"})).select_one(".search-results__header")
+    styled = css_page.Page(theme, mode, f"<html><body>{header}</body></html>")
+
+    [button] = styled.soup.select("button")
+    assert styled.text_contrast(button)[0] >= 4.5
 
 
 def test_only_one_distance_looks_chosen(browser, page, events):

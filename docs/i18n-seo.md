@@ -165,7 +165,8 @@ events carry no language, so they are in every search.
 A search near a position shows only what has one: events, partner events and places. The nearest
 comes first, whatever its language, and the name of the language stays on it. To choose another
 distance sends nothing: the button next to the distances does, so who moves with the arrow keys
-can pass over the ones in between.
+can pass over the ones in between. The number of results per page has a button for the same
+reason, and it starts again from the first page.
 
 ## What the pages tell search engines
 
