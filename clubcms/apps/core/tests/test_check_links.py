@@ -124,7 +124,7 @@ def test_other_markdown_files_are_not_checked():
     files = {
         "README.md": "# T\n",
         "clubcms/MANUAL.md": "[bad](missing.md)\n",
-        "theme_examples/README.md": "[bad](missing.md)\n",
+        "idea/theme_examples/README.md": "[bad](missing.md)\n",
     }
     (line,) = problems(files)
     assert line.startswith("clubcms/MANUAL.md:1:")

@@ -1,19 +1,19 @@
 # Theme Demo Examples
 
-6 navigable themes with 5 pages each. No mandatory external dependencies.
+6 navigable themes with 5 pages each. They load Tailwind, Bootstrap, fonts and photos from other servers.
 
 ## View the themes online
 
-GitHub shows only the source of an HTML file, so these links open the pages through [raw.githack.com](https://raw.githack.com/). The first time, it asks for a click on **Open the page**.
+GitHub shows only the source of an HTML file, so these links open the pages on GitHub Pages. They are all in one list [here](https://bertalan.github.io/clubs_cms/).
 
 | Theme | Home | About | Events | Gallery | Contact |
 |-------|------|-------|--------|---------|---------|
-| **Velocity** | [Home](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/velocity/index.html) | [About](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/velocity/about.html) | [Events](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/velocity/events.html) | [Gallery](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/velocity/gallery.html) | [Contact](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/velocity/contact.html) |
-| **Heritage** | [Home](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/heritage/index.html) | [About](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/heritage/about.html) | [Events](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/heritage/events.html) | [Gallery](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/heritage/gallery.html) | [Contact](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/heritage/contact.html) |
-| **Terra** | [Home](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/terra/index.html) | [About](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/terra/about.html) | [Events](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/terra/events.html) | [Gallery](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/terra/gallery.html) | [Contact](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/terra/contact.html) |
-| **Zen** | [Home](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/zen/index.html) | [About](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/zen/about.html) | [Events](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/zen/events.html) | [Gallery](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/zen/gallery.html) | [Contact](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/zen/contact.html) |
-| **Clubs** | [Home](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/clubs/index.html) | [About](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/clubs/about.html) | [Events](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/clubs/events.html) | [Gallery](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/clubs/gallery.html) | [Contact](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/clubs/contact.html) |
-| **Tricolore** 🇮🇹 | [Home](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/tricolore/index.html) | [About](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/tricolore/about.html) | [Events](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/tricolore/events.html) | [Gallery](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/tricolore/gallery.html) | [Contact](https://raw.githack.com/bertalan/clubs_cms/main/idea/theme_examples/tricolore/contact.html) |
+| **Velocity** | [Home](https://bertalan.github.io/clubs_cms/idea/theme_examples/velocity/index.html) | [About](https://bertalan.github.io/clubs_cms/idea/theme_examples/velocity/about.html) | [Events](https://bertalan.github.io/clubs_cms/idea/theme_examples/velocity/events.html) | [Gallery](https://bertalan.github.io/clubs_cms/idea/theme_examples/velocity/gallery.html) | [Contact](https://bertalan.github.io/clubs_cms/idea/theme_examples/velocity/contact.html) |
+| **Heritage** | [Home](https://bertalan.github.io/clubs_cms/idea/theme_examples/heritage/index.html) | [About](https://bertalan.github.io/clubs_cms/idea/theme_examples/heritage/about.html) | [Events](https://bertalan.github.io/clubs_cms/idea/theme_examples/heritage/events.html) | [Gallery](https://bertalan.github.io/clubs_cms/idea/theme_examples/heritage/gallery.html) | [Contact](https://bertalan.github.io/clubs_cms/idea/theme_examples/heritage/contact.html) |
+| **Terra** | [Home](https://bertalan.github.io/clubs_cms/idea/theme_examples/terra/index.html) | [About](https://bertalan.github.io/clubs_cms/idea/theme_examples/terra/about.html) | [Events](https://bertalan.github.io/clubs_cms/idea/theme_examples/terra/events.html) | [Gallery](https://bertalan.github.io/clubs_cms/idea/theme_examples/terra/gallery.html) | [Contact](https://bertalan.github.io/clubs_cms/idea/theme_examples/terra/contact.html) |
+| **Zen** | [Home](https://bertalan.github.io/clubs_cms/idea/theme_examples/zen/index.html) | [About](https://bertalan.github.io/clubs_cms/idea/theme_examples/zen/about.html) | [Events](https://bertalan.github.io/clubs_cms/idea/theme_examples/zen/events.html) | [Gallery](https://bertalan.github.io/clubs_cms/idea/theme_examples/zen/gallery.html) | [Contact](https://bertalan.github.io/clubs_cms/idea/theme_examples/zen/contact.html) |
+| **Clubs** | [Home](https://bertalan.github.io/clubs_cms/idea/theme_examples/clubs/index.html) | [About](https://bertalan.github.io/clubs_cms/idea/theme_examples/clubs/about.html) | [Events](https://bertalan.github.io/clubs_cms/idea/theme_examples/clubs/events.html) | [Gallery](https://bertalan.github.io/clubs_cms/idea/theme_examples/clubs/gallery.html) | [Contact](https://bertalan.github.io/clubs_cms/idea/theme_examples/clubs/contact.html) |
+| **Tricolore** 🇮🇹 | [Home](https://bertalan.github.io/clubs_cms/idea/theme_examples/tricolore/index.html) | [About](https://bertalan.github.io/clubs_cms/idea/theme_examples/tricolore/about.html) | [Events](https://bertalan.github.io/clubs_cms/idea/theme_examples/tricolore/events.html) | [Gallery](https://bertalan.github.io/clubs_cms/idea/theme_examples/tricolore/gallery.html) | [Contact](https://bertalan.github.io/clubs_cms/idea/theme_examples/tricolore/contact.html) |
 
 ---
 
@@ -42,19 +42,19 @@ theme_examples/
 ## Features per Theme
 
 ### Velocity
-- **Stack**: Tailwind CDN + Google Fonts (Inter, Open Sans)
+- **Stack**: Tailwind CDN + Google Fonts (Rajdhani, Inter)
 - **Brand**: "ClubHub"
-- **Palette**: Amber/Slate
-- **Style**: Rounded cards, blur navbar, pill buttons
+- **Palette**: Black (#0A0A0F) / Neon green (#39FF14)
+- **Style**: Rounded cards, blur navbar, neon glow on buttons
 
 ### Heritage
 - **Stack**: Bootstrap 5 + Google Fonts (Playfair Display, Lato)
 - **Brand**: "The Society"
-- **Palette**: Navy (#1a2744) / Gold (#D4A520)
+- **Palette**: Navy (#1E3A5F) / Gold (#D4A520)
 - **Style**: Gold borders, dark footer, elegant badges
 
 ### Terra
-- **Stack**: Pure CSS + Google Fonts (Montserrat)
+- **Stack**: Pure CSS + System fonts
 - **Brand**: "GreenOrg"
 - **Palette**: Forest (#2D5016) / Earth (#6B3410) / Accent (#E85D04 "sunset road")
 - **Style**: Diagonal hero clip-path, racing stripe cards, hover micro-animations
