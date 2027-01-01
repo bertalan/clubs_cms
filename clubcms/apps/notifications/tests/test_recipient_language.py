@@ -201,7 +201,7 @@ def test_comment_on_a_partner_event(home, client, active_member, add_translation
     add_translations("it", {"New comment on {event}": "Nuovo commento su {event}"})
     page = home.add_child(instance=FederationInfoPage(title="F", slug="federation-l"))
     event = ExternalEventFactory(event_name="Rally")
-    earlier = reader("it")
+    earlier = reader("it", membership_expiry=timezone.localdate() + timedelta(days=9))
     ExternalEventComment.objects.create(
         user=earlier, external_event=event, content="First"
     )
