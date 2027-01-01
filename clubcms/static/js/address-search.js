@@ -56,7 +56,12 @@ window.addressSearch = (function () {
     var limit = new AbortController();
     setTimeout(function () { limit.abort(); }, 15000);
     return fetch(source.url, { method: 'POST', body: body, signal: limit.signal })
-      .then(function (response) { return response.json(); });
+      .then(function (response) {
+        // An expired form answers with a page. The search itself always answers in JSON.
+        var isPage = !/json/.test(response.headers.get('Content-Type'));
+        if (response.status === 403 && isPage) return { places: [], message: source.msgExpired };
+        return response.json();
+      });
   }
 
   /** Calls `onPlace` with the place at a position, or with nothing: it may have no name. */

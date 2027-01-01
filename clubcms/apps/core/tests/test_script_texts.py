@@ -99,6 +99,7 @@ def pages_with_the_search(all_functions_on, client, admin_client):
 SEARCH_TEXTS = {
     "Searching…": "Cerco…",
     "The address search does not answer now. Try again in a minute.": "Non risponde",
+    "The page was open too long. Reload it, then search again.": "Ricarica la pagina",
     "This browser cannot detect your location": "Posizione non disponibile",
     "Detecting location…": "Ricerca della posizione…",
     "Location access denied": "Accesso negato",
