@@ -8,7 +8,8 @@ off, the API answers 404 and no synchronisation runs.
 ## What clubs exchange
 
 - Events that are live and public.
-- For each event, how many people are interested, going or maybe going.
+- For each event, how many people are interested, going or maybe going. A number below 3 is
+  never sent: the partner reads "fewer than 3".
 - The areas where the members of a club can help on the road, and how many they are when they
   are 3 or more. Below 3 the partner reads only that some member is available. The request for
   help is made on the site of their club: see [mutual aid](mutual-aid.md).
@@ -44,6 +45,8 @@ The areas of roadside help are read in the same synchronisation. If a partner do
 a good answer, its areas leave the site until the next one. A partner with an older version
 refuses the request, and nothing else happens.
 
+Each partner can send 60 requests in an hour of the clock. After that the API answers 429.
+
 The worker synchronises every hour with the partners whose key and secret are filled in. By hand:
 
 ```bash
@@ -68,10 +71,17 @@ this command.
 | Declare interest and write comments | no | no | yes | only if active member |
 | Delete a comment | no | their own | their own | their own, or any in the admin |
 | Approve clubs and events, synchronise | no | no | no | in the admin, with permission |
+| Read how many members of the partners are interested in our events | no | no | no | with the permission to change registrations or partner clubs |
 
 In the search, a visitor who has not logged in reads that opening the event needs an
 account. Without a federation page on the site, the result leads to the partner's page.
 
 A registration for a partner event takes place on the partner's site.
 
-Not complete: the interest totals that partners send are stored and not shown on the pages.
+## The interest of the partners
+
+Reports > Interest of the partner clubs lists the coming events with the numbers that each
+partner has sent. The numbers are at most two days old: a partner sends them every hour, and
+stops when nobody is interested any more.
+
+Not complete: the page of an event does not show these numbers.

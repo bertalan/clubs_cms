@@ -231,6 +231,7 @@ def upcoming_events(context, count=3, first=None):
 def homepage_partners(context, count=6):
     """Return up to `count` active partners marked for homepage display."""
     from apps.website.models import PartnerPage
+    from apps.website.models.partners import without_expired
     from wagtail.models import Locale
 
     try:
@@ -238,7 +239,7 @@ def homepage_partners(context, count=6):
     except (LookupError, Locale.DoesNotExist):
         locale = None
 
-    base_qs = visible_pages(PartnerPage.objects.all(), context.get("request"))
+    base_qs = without_expired(visible_pages(PartnerPage.objects.all(), context.get("request")))
     if locale:
         base_qs = base_qs.filter(locale=locale)
 

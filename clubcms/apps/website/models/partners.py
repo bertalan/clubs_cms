@@ -27,6 +27,13 @@ from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks import BODY_BLOCKS
 
 
+def without_expired(partners):
+    """The last day of a partnership counts."""
+    return partners.filter(
+        models.Q(partnership_end=None) | models.Q(partnership_end__gte=timezone.localdate())
+    )
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 # PartnerIndexPage
 # ═══════════════════════════════════════════════════════════════════════════
@@ -75,7 +82,7 @@ class PartnerIndexPage(OnePerLanguageMixin, Page):
         context = super().get_context(request, *args, **kwargs)
 
         partners = (
-            visible_pages(PartnerPage.objects.all(), request)
+            without_expired(visible_pages(PartnerPage.objects.all(), request))
             .descendant_of(self)
             .order_by("display_order", "title")
         )
@@ -279,7 +286,8 @@ class PartnerPage(Page):
         blank=True,
         verbose_name=_("Partnership end"),
         help_text=_(
-            "Shown on the partner page. Leave empty for an ongoing partnership."
+            "Shown on the partner page. After this day the partner leaves the list and "
+            "the home page; its page still opens. Leave empty for an ongoing partnership."
         ),
     )
 
@@ -396,4 +404,4 @@ class PartnerPage(Page):
         """Return True if the partnership is currently active."""
         if self.partnership_end is None:
             return True
-        return self.partnership_end >= timezone.now().date()
+        return self.partnership_end >= timezone.localdate()

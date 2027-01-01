@@ -93,7 +93,7 @@
                             {% endif %}
                         </div>
                         <div class="federation-club-card__actions">
-                            <a href="{% routablepageurl page 'events_list' %}?club={{ club.short_code }}"
+                            <a href="{% routablepageurl page 'events_list' %}?club={{ club.short_code|urlencode:'' }}"
                                class="federation-club-card__link">
                                 {% trans "View events" %} &rarr;
                             </a>

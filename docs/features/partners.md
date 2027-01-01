@@ -9,6 +9,9 @@ Each partner page has the dates of the partnership and a partner owner, `partner
 who is a user of the site. Staff choose the owner in the admin. The Wagtail page owner is
 someone else: usually the person who created the page.
 
+A partner with an end date leaves the list and the home page the day after it. Its page
+still opens, and the site search still finds it: to remove both, unpublish the page.
+
 ## Checking a membership
 
 A partner can check a card at the counter, at `/<language>/partners/verify-member/`.
