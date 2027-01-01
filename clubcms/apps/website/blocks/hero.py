@@ -18,7 +18,6 @@ from wagtail.blocks import (
     RichTextBlock,
     StructBlock,
     TextBlock,
-    URLBlock,
 )
 from wagtail.images.blocks import ImageChooserBlock
 
@@ -298,12 +297,13 @@ class HeroVideoBlock(StructBlock):
     and accessibility.
     """
 
-    video_url = URLBlock(
+    video_url = LinkBlock(
         required=True,
         label=_("Video file link"),
         help_text=_(
-            "Direct link to an MP4 file, for example "
-            "https://example.com/ride.mp4. YouTube and Vimeo links do not work here."
+            "Address of an MP4 file. The address of a file in Documents starts with "
+            "/media/documents/, for example /media/documents/ride.mp4. The address of one on "
+            "another site starts with https://. YouTube and Vimeo links do not work here."
         ),
     )
     fallback_image = ImageChooserBlock(

@@ -210,8 +210,8 @@ class HomePage(Page):
             ],
             heading=_("Call-to-action buttons"),
             help_text=_(
-                "A button appears only when its text is filled in. It opens the chosen "
-                "page or, if no page is chosen, the external URL."
+                "A button appears only when it has both a text and a link. The link is the "
+                "chosen page or, if no page is chosen, the external URL."
             ),
         ),
         FieldPanel("body"),

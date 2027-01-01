@@ -39,6 +39,8 @@ BLOCKS = [
     (hero.HeroBannerBlock, "cta_url"),
     (hero.HeroBannerBlock, "secondary_cta_url"),
     (hero.HeroVideoBlock, "cta_url"),
+    (hero.HeroVideoBlock, "video_url"),
+    (NewsletterButtonBlock, "url"),
 ]
 GOOD = [
     "https://example.com",
@@ -135,7 +137,8 @@ def test_the_blocks_beside_a_page(block, name):
 
     assert isinstance(child, LinkBlock)
     assert child.clean("/events/") == "/events/"
-    assert child.clean("") == ""
+    if not child.required:
+        assert child.clean("") == ""
     assert child.field.widget.input_type == "text"
     with override("en"):
         assert "starts with /" in str(child.field.help_text)
@@ -150,14 +153,20 @@ def test_outside_addresses_stay_as_they_were():
     ]
     blocks = [
         content.PartnerBlock().child_blocks["url"],
-        hero.HeroVideoBlock().child_blocks["video_url"],
-        # An email has no site of its own, so its button needs the whole address
-        NewsletterButtonBlock().child_blocks["url"],
     ]
     for check in [field.formfield().clean for field in fields] + [block.clean for block in blocks]:
         check("https://example.com/")
         with pytest.raises(ValidationError):
             check("/events/")
+
+
+def test_the_button_of_an_email_needs_a_page():
+    address = NewsletterButtonBlock().child_blocks["url"]
+
+    assert address.clean("/events/#list") == "/events/#list"
+    with override("en"), pytest.raises(ValidationError) as refused:
+        address.clean("#contacts")
+    assert "/events/" in refused.value.messages[0]
 
 
 # ── Where the link leads ───────────────────────────────────────────────────

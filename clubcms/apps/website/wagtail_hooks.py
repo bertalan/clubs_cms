@@ -29,6 +29,7 @@ from apps.website.admin_newsletter import (
     SentNewsletterViewSet,
 )
 from apps.website.functions import NEWSLETTER, FunctionMenuMixin, is_on
+from apps.website.links import buttons_without_link
 from apps.website.models import (
     ColorScheme,
     Footer,
@@ -346,3 +347,18 @@ def warn_about_the_colours_of_a_scheme(request, instance):
         if not using:
             site_settings.color_scheme = instance
         _warn_about_colours(request, site_settings)
+
+
+@hooks.register("after_create_page")
+@hooks.register("after_edit_page")
+def say_which_buttons_have_no_link(request, page):
+    # The automatic save shows no message: it would wait for another page
+    if request.accepts("text/html") and (texts := buttons_without_link(page)):
+        messages.warning(
+            request,
+            _(
+                "Visitors do not see these buttons, because they have no link: %(texts)s. Choose "
+                "a page or write an address for each one, or empty its text."
+            )
+            % {"texts": ", ".join(texts)},
+        )

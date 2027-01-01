@@ -150,7 +150,7 @@ class CTABlock(StructBlock):
     )
     button_text = CharBlock(
         max_length=120,
-        required=True,
+        required=False,
         label=_("Button text"),
         help_text=_(
             "The button appears only when you "
@@ -889,6 +889,7 @@ class PricingPlanBlock(StructBlock):
     )
     cta_text = CharBlock(
         max_length=120,
+        required=False,
         default=_("Choose plan"),
         label=_("Button text"),
         help_text=_(
