@@ -464,6 +464,28 @@ def test_the_feed_has_the_category_in_the_language_of_the_article(client, home, 
     assert feed.count("<category>Giri</category>") == 1
 
 
+@pytest.mark.parametrize("kind, feed", [("news", "feed-news-rss"), ("events", "feed-events-rss")])
+def test_a_feed_reads_the_names_of_the_categories_once(client, home, italian, kind, feed):
+    list_model, page_model, category_model = LISTS[kind]
+    index = home.add_child(instance=list_model(title="List", slug="list"))
+    copy = translated(category_model.objects.create(name="Rides", slug="rides"), italian, "Giri")
+
+    def names_and_queries(*titles):
+        fields = {"start_date": soon()} if kind == "events" else {}
+        for title in titles:
+            index.add_child(instance=page_model(title=title, category=copy, **fields))
+        with CaptureQueriesContext(connection) as captured:
+            text = client.get(reverse(feed)).content.decode()
+        table = category_model._meta.db_table
+        return (
+            text.count("<category>Rides</category>"),
+            sum(table in query["sql"] for query in captured),
+        )
+
+    _one, queries_for_one = names_and_queries("Lake")
+    assert names_and_queries("Hill", "Sea", "Bar") == (4, queries_for_one)
+
+
 def test_on_a_demo_the_categories_keep_the_names_of_the_data(client, rides, settings):
     index, category = rides
     settings.DEMO_SITE = True
