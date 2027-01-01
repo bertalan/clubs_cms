@@ -412,7 +412,7 @@ class TestCapturePayPalOrder:
             "purchase_units": [
                 {
                     "payments": {
-                        "captures": [{"id": "CAP_123", "status": "COMPLETED"}]
+                        "captures": [{"id": "CAP_123", "status": "COMPLETED", "amount": {"value": "50"}}]
                     }
                 }
             ],
@@ -434,7 +434,7 @@ class TestCapturePayPalOrder:
     @patch("apps.events.payment.get_paypal_access_token", return_value="TOKEN")
     @patch("apps.events.payment.httpx.Client")
     def test_handles_missing_capture_id(self, mock_client_cls, mock_token):
-        """Missing captures array returns empty id without raising."""
+        """An order without its capture says nothing about the money."""
         from apps.events.payment import capture_paypal_order
 
         mock_response = MagicMock()
@@ -445,7 +445,7 @@ class TestCapturePayPalOrder:
         mock_response.raise_for_status = MagicMock()
 
         mock_client = MagicMock()
-        mock_client.post.return_value = mock_response
+        mock_client.post.return_value = mock_client.get.return_value = mock_response
         mock_client.__enter__ = MagicMock(return_value=mock_client)
         mock_client.__exit__ = MagicMock(return_value=False)
         mock_client_cls.return_value = mock_client
@@ -453,5 +453,5 @@ class TestCapturePayPalOrder:
         ps = create_mock_payment_settings()
         result = capture_paypal_order("ORDER_NO_CAP", ps)
 
-        assert result["status"] == "COMPLETED"
+        assert result["status"] == ""
         assert result["id"] == ""

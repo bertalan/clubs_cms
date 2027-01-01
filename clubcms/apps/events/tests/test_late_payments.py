@@ -274,7 +274,7 @@ def test_a_registration_that_ends_during_the_capture(capture, client, event, tre
     def meanwhile(order_id, payment_settings):
         rows = EventRegistration.objects.filter(pk=registration.pk)
         rows.delete() if change == "delete" else rows.update(status="cancelled")
-        return {"status": "COMPLETED", "id": "CAP-1"}
+        return {"status": "COMPLETED", "id": "CAP-1", "amount": Decimal(50)}
 
     capture.side_effect = meanwhile
 
@@ -306,7 +306,7 @@ def test_a_capture_without_a_clear_answer_asks_for_the_order(token, monkeypatch,
     def answer(request):
         if request.method == "GET":
             assert request.url.path == "/v2/checkout/orders/ORDER-1"
-            captures = [{"id": "CAP-1"}]
+            captures = [{"id": "CAP-1", "status": "COMPLETED", "amount": {"value": "50.00"}}]
             order = {
                 "status": "COMPLETED",
                 "purchase_units": [{"payments": {"captures": captures}}],
@@ -322,7 +322,11 @@ def test_a_capture_without_a_clear_answer_asks_for_the_order(token, monkeypatch,
         lambda **kwargs: client_class(transport=httpx.MockTransport(answer)),
     )
 
-    assert capture_paypal_order("ORDER-1", shop) == {"status": "COMPLETED", "id": "CAP-1"}
+    assert capture_paypal_order("ORDER-1", shop) == {
+        "status": "COMPLETED",
+        "id": "CAP-1",
+        "amount": Decimal(50),
+    }
 
 
 # ---------------------------------------------------------------------------

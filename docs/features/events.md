@@ -189,6 +189,9 @@ online payment that had already started.
   the same payment more than once.
 - When somebody cancels their own registration that is already paid, or closes the account,
   staff find it in the same list and decide about the refund.
+- For PayPal the status of the capture counts, not the one of the order. Completed is paid.
+  Declined, failed or refunded, or a capture that PayPal refuses, is not paid. Everything else
+  is in doubt: a pending capture, no answer, an error.
 - If PayPal does not say whether the money moved, the site asks again every hour. Until then
   the payment is in the same list, and the person cannot pay a second time. The site takes the
   money of an order only while the registration still waits for that order.

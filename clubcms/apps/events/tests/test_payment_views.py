@@ -349,7 +349,7 @@ class TestPayPalReturnView:
             update_fields=["payment_provider", "payment_session_id"]
         )
 
-        mock_capture.return_value = {"status": "COMPLETED", "id": "CAP_456"}
+        mock_capture.return_value = {"status": "COMPLETED", "id": "CAP_456", "amount": 50}
 
         url = reverse("events:paypal_return", args=[registration.pk])
         response = auth_client.get(url)
@@ -373,7 +373,7 @@ class TestPayPalReturnView:
             update_fields=["payment_provider", "payment_session_id"]
         )
 
-        mock_capture.return_value = {"status": "PAYER_ACTION_REQUIRED", "id": ""}
+        mock_capture.return_value = {"status": "REFUSED", "id": "", "amount": None}
 
         url = reverse("events:paypal_return", args=[registration.pk])
         response = auth_client.get(url)

@@ -637,8 +637,9 @@ def capture_paypal_order(order_id, payment_settings, *, only_look=False):
     """
     Capture a previously approved PayPal order.
 
-    If the answer does not say what happened, or the order was already captured, the
-    order itself does: the money may have moved.
+    The status of the order is not enough: it is COMPLETED also if the capture is still
+    pending, was refused or was given back. If the answer does not say what happened to the
+    capture, the order does: the money may have moved.
 
     Args:
         order_id: PayPal order ID string.
@@ -646,51 +647,94 @@ def capture_paypal_order(order_id, payment_settings, *, only_look=False):
         only_look: Ask for the order and move no money.
 
     Returns:
-        dict: With 'status' and 'id' keys.
+        dict: 'status' of the capture in the words of PayPal, "REFUSED" if PayPal refused
+        it, "" if nobody knows; 'id' and 'amount' of the capture.
 
     Raises:
         httpx.HTTPStatusError: On PayPal API failure.
     """
     access_token = get_paypal_access_token(payment_settings)
+    order_url = f"{payment_settings.paypal_base_url}/v2/checkout/orders/{order_id}"
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Content-Type": "application/json",
+    }
+    captures = []
+    refused = False
 
     with httpx.Client(timeout=30) as client:
-        order_url = f"{payment_settings.paypal_base_url}/v2/checkout/orders/{order_id}"
-        headers = {
-            "Authorization": f"Bearer {access_token}",
-            "Content-Type": "application/json",
-        }
-        response = None
         if not only_look:
             try:
-                response = client.post(f"{order_url}/capture", headers=headers, content=b"")
+                response = client.post(
+                    f"{order_url}/capture",
+                    headers={
+                        **headers,
+                        # Always the same for an order: PayPal takes the money once.
+                        "PayPal-Request-Id": f"capture-{order_id}",
+                        "Prefer": "return=representation",
+                    },
+                    content=b"",
+                )
+                # PayPal refuses also what it has already taken.
+                refused = (
+                    response.status_code == 422
+                    and "ORDER_ALREADY_CAPTURED" not in response.text
+                )
                 response.raise_for_status()
+                captures = _captures_of(response.json())
             except (httpx.TransportError, httpx.HTTPStatusError) as error:
                 logger.warning(
                     "PayPal did not confirm the capture of order %s: %s",
                     order_id,
                     type(error).__name__,
                 )
-                response = None
-        if response is None:
+        if not captures:
             response = client.get(order_url, headers=headers)
             response.raise_for_status()
-        data = response.json()
+            order = response.json()
+            captures = _captures_of(order)
+            refused = refused and order.get("status") != "COMPLETED"
 
-    capture_id = ""
-    try:
-        capture_id = data["purchase_units"][0]["payments"]["captures"][0]["id"]
-    except (KeyError, IndexError):
+    if not captures:
         # Not the whole answer: it has the name and the address of the payer.
-        logger.warning(
-            "No capture ID in the answer of PayPal about order %s, status %s",
-            order_id,
-            data.get("status"),
-        )
+        logger.warning("PayPal has no capture for order %s", order_id)
+        return {"status": "REFUSED" if refused else "", "id": "", "amount": None}
 
+    # Of more attempts, the one that took the money or still can.
+    capture = next(
+        (c for status in ("COMPLETED", "PENDING") for c in captures if c["status"] == status),
+        captures[-1],
+    )
     return {
-        "status": data.get("status", ""),
-        "id": capture_id,
+        "status": capture["status"],
+        "id": capture["id"],
+        "amount": Decimal(capture["amount"]["value"]),
     }
+
+
+def _captures_of(order):
+    units = order.get("purchase_units") or [{}]
+    return units[0].get("payments", {}).get("captures", [])
+
+
+def _write_down_capture(capture, order_id, *, registration_pk, event_title):
+    """Returns "paid", "unpaid", or "unknown" if it is not clear what happened."""
+    if capture["status"] == "COMPLETED":
+        record_payment(
+            "paypal",
+            order_id,
+            capture["id"],
+            registration_pk=registration_pk,
+            amount=capture["amount"],
+            event_title=event_title,
+        )
+        return "paid"
+    if capture["status"] in ("REFUSED", "DECLINED", "FAILED", "REFUNDED"):
+        LatePayment.objects.waiting().filter(
+            provider="paypal", session_id=order_id, reason="unverified"
+        ).delete()
+        return "unpaid"
+    return "unknown"
 
 
 def settle_paypal_order(registration, payment_settings):
@@ -714,37 +758,29 @@ def settle_paypal_order(registration, payment_settings):
 
     order_id = registration.payment_session_id
     try:
-        order = capture_paypal_order(order_id, payment_settings)
-        if order["status"] != "COMPLETED":
-            # Maybe the page is open again, after a time without an answer.
-            LatePayment.objects.filter(
-                provider="paypal", session_id=order_id, reason="unverified"
-            ).delete()
-            return "unpaid"
-        record_payment(
-            "paypal",
+        outcome = _write_down_capture(
+            capture_paypal_order(order_id, payment_settings),
             order_id,
-            order["id"],
             registration_pk=registration.pk,
-            amount=registration.payment_amount,
             event_title=registration.event.title,
         )
-        return "paid"
     except Exception:
         logger.exception("PayPal capture failed for registration %s", registration.pk)
+        outcome = "unknown"
 
-    LatePayment.objects.get_or_create(
-        provider="paypal",
-        session_id=order_id,
-        defaults={
-            "amount": registration.payment_amount,
-            # It can have been deleted while PayPal was busy.
-            "registration": EventRegistration.objects.filter(pk=registration.pk).first(),
-            "event_title": registration.event.title[:255],
-            "reason": "unverified",
-        },
-    )
-    return "unknown"
+    if outcome == "unknown":
+        LatePayment.objects.get_or_create(
+            provider="paypal",
+            session_id=order_id,
+            defaults={
+                "amount": registration.payment_amount,
+                # It can have been deleted while PayPal was busy.
+                "registration": EventRegistration.objects.filter(pk=registration.pk).first(),
+                "event_title": registration.event.title[:255],
+                "reason": "unverified",
+            },
+        )
+    return outcome
 
 
 def ask_paypal_again(late):
@@ -763,8 +799,14 @@ def ask_paypal_again(late):
         and is_online(registration.event)
     )
     try:
-        order = capture_paypal_order(
+        capture = capture_paypal_order(
             late.session_id, site_payment_settings(), only_look=not still_waits
+        )
+        outcome = _write_down_capture(
+            capture,
+            late.session_id,
+            registration_pk=late.registration_id,
+            event_title=late.event_title,
         )
     except Exception as error:
         logger.warning(
@@ -774,20 +816,10 @@ def ask_paypal_again(late):
         )
         return "unknown"
 
-    if order["status"] == "COMPLETED":
-        record_payment(
-            "paypal",
-            late.session_id,
-            order["id"],
-            registration_pk=late.registration_id,
-            amount=late.amount,
-            event_title=late.event_title,
-        )
-        return "paid"
-    LatePayment.objects.filter(pk=late.pk, reason="unverified").delete()
-    if still_waits:
+    # Who got the money back knows it from PayPal.
+    if outcome == "unpaid" and still_waits and capture["status"] != "REFUNDED":
         _tell_payment_failed(registration)
-    return "unpaid"
+    return outcome
 
 
 def _tell_payment_failed(registration):

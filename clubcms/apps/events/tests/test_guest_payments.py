@@ -272,7 +272,7 @@ def test_a_guest_pays_with_paypal(registration, paypal, approved):
 
 
 def test_paypal_says_no(registration, paypal, approved):
-    paypal.order = "APPROVED"
+    paypal.capture, paypal.order = 422, "APPROVED"
 
     assert Client().get(approved).url == guest_url(registration) + "?unpaid=1"
     assert not paid(registration)
@@ -289,8 +289,7 @@ def test_paypal_does_not_answer(registration, paypal, approved, stripe_session, 
 
     # Later PayPal says that nothing was paid: the guest hears it and can choose again.
     mailoutbox.clear()
-    paypal.order = "APPROVED"
-    paypal.capture = "DECLINED"
+    paypal.capture, paypal.order = 422, "APPROVED"
     expire_pending_bank_transfers()
     [email] = mailoutbox
     assert (email.to, email.subject) == ([EMAIL], "Payment not received: Winter ride")

@@ -108,12 +108,23 @@ def payment_settings(db):
 
 
 class PayPal:
-    """Answers like PayPal, and remembers what the site asked."""
+    """
+    Answers like PayPal, and remembers what the site asked.
+
+    ``capture`` and ``order`` say what PayPal answers to who takes the money and to who
+    looks at the order: the status of the capture, the status of an order without one, the
+    number of an HTTP error, or None for no answer at all.
+    """
+
+    ORDERS = ("CREATED", "APPROVED", "PAYER_ACTION_REQUIRED")
 
     def __init__(self):
         self.asked = []
         self.orders = []
+        self.request_ids = set()
         self.capture = self.order = None
+        self.issue = "INSTRUMENT_DECLINED"
+        self.amount = "50.00"
 
     def __call__(self, request):
         if request.url.path == "/v1/oauth2/token":
@@ -123,16 +134,27 @@ class PayPal:
             link = {"rel": "payer-action", "href": "https://paypal.test/approve"}
             return httpx.Response(200, json={"id": "ORDER-1", "links": [link]})
         self.asked.append("capture" if request.method == "POST" else "order")
-        status = self.capture if request.method == "POST" else self.order
+        status = self.order
+        if request.method == "POST":
+            self.request_ids.add(request.headers.get("PayPal-Request-Id"))
+            status = self.capture
         if status is None:
             raise httpx.ReadTimeout("slow")
-        captures = [{"id": "CAP-1"}] if status == "COMPLETED" else []
+        if isinstance(status, int):
+            return httpx.Response(status, json={"details": [{"issue": self.issue}]})
+        capture = {
+            "id": "CAP-1",
+            "status": status,
+            "amount": {"currency_code": "EUR", "value": self.amount},
+        }
         return httpx.Response(
             200,
             json={
-                "status": status,
+                "status": status if status in self.ORDERS else "COMPLETED",
                 "payer": {"email_address": "payer@example.org"},
-                "purchase_units": [{"payments": {"captures": captures}}],
+                "purchase_units": [
+                    {"payments": {"captures": [] if status in self.ORDERS else [capture]}}
+                ],
             },
         )
 
