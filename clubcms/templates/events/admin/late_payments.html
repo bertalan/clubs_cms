@@ -12,30 +12,29 @@
 </div>
 
 {# On a phone the admin cuts what is wider than the page: the table has to scroll by itself. #}
+{# Two columns, and the long IDs go to a new line: the buttons must be in sight on a tablet too. #}
 <div style="overflow-x: auto;">
 <table class="listing">
     <thead>
         <tr>
             <th scope="col">{% trans "Payment" %}</th>
-            <th scope="col">{% trans "Event" %}</th>
-            <th scope="col">{% trans "Registered by" %}</th>
-            <th scope="col">{% trans "Amount" %}</th>
-            <th scope="col">{% trans "Why it is here" %}</th>
             <th scope="col">{% trans "Decision" %}</th>
         </tr>
     </thead>
     <tbody>
         {% for payment in payments %}
         <tr>
-            <td id="payment-{{ payment.pk }}">{% if payment.provider %}{{ payment.get_provider_display }}{% else %}{% trans "Paid outside the site" %}{% endif %}, {{ payment.received_at }}<br><code>{{ payment.payment_id|default:payment.session_id }}</code>{% if payment.is_test %}<br><strong>{% trans "Test payment" %}</strong>: {% trans "No money has moved." %}{% endif %}</td>
-            <td>{{ payment.event_title|default:"-" }}</td>
-            <td>{% if payment.registration %}<a href="{% url 'eventregistrations:edit' payment.registration.pk %}">{{ payment.person }}</a>{% else %}-{% endif %}</td>
-            <td>{% if payment.amount is not None %}{{ payment.amount }} &euro;{% else %}-{% endif %}</td>
-            <td>{% if payment.is_pending %}{% trans "PayPal calls this payment pending: the money can still arrive. If you answer that it has not arrived, the person can pay again, and the site goes on asking PayPal about this payment." %}{% else %}{{ payment.get_reason_display }}{% endif %}{% if payment.reason == "too_little" and payment.registration %} {% blocktrans with price=payment.registration.payment_amount %}Price: {{ price }} €.{% endblocktrans %}{% endif %}
+            <td id="payment-{{ payment.pk }}" style="width: 40%;">
+                {% if payment.event_title %}<strong>{{ payment.event_title }}</strong><br>{% endif %}
+                {% if payment.registration %}<a href="{% url 'eventregistrations:edit' payment.registration.pk %}">{{ payment.person }}</a><br>{% endif %}
+                {% if payment.amount is not None %}{{ payment.amount }} &euro;<br>{% endif %}
+                {% if payment.provider %}{{ payment.get_provider_display }}{% else %}{% trans "Paid outside the site" %}{% endif %}, {{ payment.received_at }}<br><code style="white-space: normal; overflow-wrap: anywhere;">{{ payment.payment_id|default:payment.session_id }}</code>{% if payment.is_test %}<br><strong>{% trans "Test payment" %}</strong>: {% trans "No money has moved." %}{% endif %}
+            </td>
+            <td>
+                <p>{% if payment.is_pending %}{% trans "PayPal calls this payment pending: the money can still arrive. If you answer that it has not arrived, the person can pay again, and the site goes on asking PayPal about this payment." %}{% else %}{{ payment.get_reason_display }}{% endif %}{% if payment.reason == "too_little" and payment.registration %} {% blocktrans with price=payment.registration.payment_amount %}Price: {{ price }} €.{% endblocktrans %}{% endif %}
                 {% if payment.registration.closed_by_site_at %}<br>{% trans "The site had closed the registration, because nobody had paid in time." %}{% endif %}
                 {% if payment.reason != "unverified" %}<br>{% trans "If you refund it, first send the money back the way it arrived. Then write here that you did." %}{% endif %}
-                {% if payment.can_get_a_place %}<br>{% trans "To give the person a place instead, change the status of the registration." %}{% endif %}</td>
-            <td>
+                {% if payment.can_get_a_place %}<br>{% trans "To give the person a place instead, change the status of the registration." %}{% endif %}</p>
                 <form method="post" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
                     {% csrf_token %}
                     <input type="hidden" name="payment" value="{{ payment.pk }}">
