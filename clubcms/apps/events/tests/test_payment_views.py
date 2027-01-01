@@ -11,7 +11,9 @@ from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 import pytest
+from bs4 import BeautifulSoup
 from django.contrib.auth import get_user_model
+from django.template.loader import render_to_string
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -46,6 +48,22 @@ def auth_client(user):
     client = Client()
     client.login(username="paytest", password="testpass123456")
     return client
+
+
+def test_the_name_of_a_way_to_pay_is_above_its_description():
+    """As two columns they were too narrow on a phone: in German the text left the box."""
+    ways = ["stripe", "paypal", "bank_transfer"]
+    html = render_to_string("events/includes/choose_payment.html", {"available_providers": ways})
+    buttons = BeautifulSoup(html, "html.parser").select("button")
+
+    assert [button["value"] for button in buttons] == ways
+    for button in buttons:
+        icon, text = button.find_all(recursive=False)
+        assert icon.name == "svg"
+        assert [part["class"] for part in text.find_all(recursive=False)] == [
+            ["page-payment__provider-name"],
+            ["page-payment__provider-desc"],
+        ]
 
 
 # ---------------------------------------------------------------------------

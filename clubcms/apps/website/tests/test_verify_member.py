@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 
 import pytest
+from bs4 import BeautifulSoup
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -69,6 +70,19 @@ def verify(client, url, owner, partner):
         )
 
     return post
+
+
+def test_the_fields_have_the_look_of_the_other_forms(client, url, owner, partner):
+    """Without our class a field is as narrow as the browser likes: the hint was cut."""
+    client.force_login(owner)
+    form = BeautifulSoup(client.get(url).content, "html.parser").select_one("main form")
+
+    looks = {field["name"]: field.get("class") for field in form.select("input[type=text], select")}
+    assert looks == {
+        "card_number": ["form-input"],
+        "verification_type": ["form-select"],
+        "verification_value": ["form-input"],
+    }
 
 
 def result_html(response):

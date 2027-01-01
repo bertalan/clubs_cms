@@ -29,13 +29,13 @@
                 <span>{{ event.location_name }}{% if event.location_address %}, {{ event.location_address }}{% endif %}</span>
             </div>
             {% endif %}
+            {% if event.original.max_attendees %}
+            <p>
+                {% blocktrans with places=event.spots_remaining %}Places left: {{ places }}.{% endblocktrans %}
+                {% trans "You, each guest and your passenger take one place each. A group larger than the places left goes on the waiting list and pays nothing for now." %}
+            </p>
+            {% endif %}
         </div>
-        {% if event.original.max_attendees %}
-        <p>
-            {% blocktrans with places=event.spots_remaining %}Places left: {{ places }}.{% endblocktrans %}
-            {% trans "You, each guest and your passenger take one place each. A group larger than the places left goes on the waiting list and pays nothing for now." %}
-        </p>
-        {% endif %}
     </div>
 
     {# ── Pricing card ── #}
@@ -68,19 +68,26 @@
                 <strong>{% trans "Price per person" %}</strong>
                 <strong>{{ pricing.final_price }}&nbsp;&euro;</strong>
             </div>
+            {# "hidden" is on a box without a class: the class gives a row its display and would show it. #}
             {% if pricing.passenger_price %}
-            <div class="register-pricing__row" id="pricing-passenger-row" hidden>
-                <span>{% trans "Passenger supplement" %}</span>
-                <span>{{ pricing.passenger_price }}&nbsp;&euro;</span>
+            <div id="pricing-passenger-row" hidden>
+                <div class="register-pricing__row">
+                    <span>{% trans "Passenger supplement" %}</span>
+                    <span>{{ pricing.passenger_price }}&nbsp;&euro;</span>
+                </div>
             </div>
             {% endif %}
-            <div class="register-pricing__row" id="pricing-guests-row" hidden>
-                <span>{% trans "Guests" %}: <span id="pricing-guests-count">0</span></span>
-                <span id="pricing-guests-amount">0&nbsp;&euro;</span>
+            <div id="pricing-guests-row" hidden>
+                <div class="register-pricing__row">
+                    <span>{% trans "Guests" %}: <span id="pricing-guests-count">0</span></span>
+                    <span id="pricing-guests-amount">0&nbsp;&euro;</span>
+                </div>
             </div>
-            <div class="register-pricing__row register-pricing__row--total" id="pricing-total-row" hidden>
-                <strong>{% trans "Total" %}</strong>
-                <strong><span id="pricing-total">{{ pricing.final_price }}</span>&nbsp;&euro;</strong>
+            <div id="pricing-total-row" hidden>
+                <div class="register-pricing__row register-pricing__row--total">
+                    <strong>{% trans "Total" %}</strong>
+                    <strong><span id="pricing-total">{{ pricing.final_price }}</span>&nbsp;&euro;</strong>
+                </div>
             </div>
         </div>
     </div>
@@ -159,13 +166,13 @@
                 <dd>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</dd>
                 {% if pricing.final_price > 0 or pricing.passenger_price > 0 %}
                 <dt>{% trans "Price per person" %}</dt>
-                <dd>&euro; <span id="review-per-person">{{ pricing.final_price|floatformat:2 }}</span></dd>
+                <dd><span id="review-per-person">{{ pricing.final_price|floatformat:2 }}</span>&nbsp;&euro;</dd>
                 <dt id="review-guests-label" hidden>{% trans "Guests" %}</dt>
                 <dd id="review-guests-count" hidden></dd>
                 <dt id="review-passenger-label" hidden>{% trans "Passenger" %}</dt>
-                <dd id="review-passenger-price" hidden>&euro; {{ pricing.passenger_price|floatformat:2 }}</dd>
+                <dd id="review-passenger-price" hidden>{{ pricing.passenger_price|floatformat:2 }}&nbsp;&euro;</dd>
                 <dt><strong>{% trans "Total" %}</strong></dt>
-                <dd><strong>&euro; <span id="review-total">{{ pricing.final_price|floatformat:2 }}</span></strong></dd>
+                <dd><strong><span id="review-total">{{ pricing.final_price|floatformat:2 }}</span>&nbsp;&euro;</strong></dd>
                 {% endif %}
             </dl>
         </div>
@@ -236,7 +243,7 @@
         if (pricingGuestsRow) {
             pricingGuestsRow.hidden = guests <= 0;
             if (pricingGuestsCount) pricingGuestsCount.textContent = guests;
-            if (pricingGuestsAmount) pricingGuestsAmount.textContent = row.guests + ' €';
+            if (pricingGuestsAmount) pricingGuestsAmount.textContent = row.guests + '\u00a0€';
         }
         if (pricingPassengerRow) pricingPassengerRow.hidden = !withPassenger;
 
@@ -245,7 +252,7 @@
         if (reviewGuestsLabel && reviewGuestsCount && reviewPerPerson) {
             reviewGuestsLabel.hidden = guests <= 0;
             reviewGuestsCount.hidden = guests <= 0;
-            reviewGuestsCount.textContent = guests + ' × €' + reviewPerPerson.textContent;
+            reviewGuestsCount.textContent = guests + ' × ' + reviewPerPerson.textContent + '\u00a0€';
         }
         if (reviewPassengerLabel && reviewPassengerPrice) {
             reviewPassengerLabel.hidden = !withPassenger;

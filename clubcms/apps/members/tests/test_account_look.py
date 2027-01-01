@@ -229,5 +229,12 @@ def test_the_rules_for_the_password_belong_to_the_field(client):
     assert button["data-help"] == help_text["id"]
 
 
+def test_the_two_texts_after_a_reset_are_two_paragraphs(client):
+    """The card takes the space away from its paragraphs: they looked like one text."""
+    card = card_of(client.get(reverse("account_reset_password_done")))
+
+    assert len(card.select(".flow > p")) == 2
+
+
 def test_a_sign_up_without_mistakes_has_no_box(client):
     assert not card_of(client.get(reverse("account_signup"))).select("[role=alert]")

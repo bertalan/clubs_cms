@@ -7,6 +7,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from bs4 import BeautifulSoup
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.utils.translation import override
@@ -338,6 +339,29 @@ def test_script_of_the_form_does_not_calculate(client):
 
     assert not re.search(r"toFixed|parseFloat|Number\(", html)
     assert not re.search(r"[*]\s*[\w(]|\+=|-=", re.sub(r"/[*].*?[*]/", "", script, flags=re.S))
+
+
+def test_a_row_that_waits_for_a_guest_or_a_passenger_is_really_hidden(client):
+    """A class that gives the row its display shows it again: "Guests: 0" stood in the price."""
+    page = BeautifulSoup(client.get(make_event().url + "register/").content, "html.parser")
+    rows = page.select(".register-pricing__rows > [hidden]")
+
+    assert [row["id"] for row in rows] == [
+        "pricing-passenger-row", "pricing-guests-row", "pricing-total-row"
+    ]
+    assert not any(row.has_attr("class") for row in rows)
+    assert all(row.select_one(".register-pricing__row") for row in rows)
+
+
+def test_the_form_writes_every_amount_in_one_way(client):
+    """The price said "25,50 €" and the summary of the same page "€ 25,50"."""
+    html = client.get(make_event().url + "register/").content.decode()
+    page = BeautifulSoup(html, "html.parser")
+
+    assert "25.50\xa0€" in page.select_one(".register-pricing").get_text()
+    assert "25.50\xa0€" in page.select_one("#register-review").get_text()
+    assert not re.search(r"€\s*\d", page.select_one("section.page-register").get_text())
+    assert "× €" not in html
 
 
 def test_price_that_changed_after_the_page_was_opened_is_shown_first(client):

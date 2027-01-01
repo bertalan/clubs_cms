@@ -6,7 +6,9 @@ import re
 
 from django import forms
 from django.conf import settings
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
+from wagtail.models import Locale
 
 from apps.core.antispam import AntispamMixin
 from apps.core.demo import uploads
@@ -48,6 +50,7 @@ class VerificationForm(forms.Form):
         max_length=50,
         label=_("Card number"),
         widget=forms.TextInput(attrs={
+            "class": "form-input",
             "placeholder": _("Enter member card number"),
             "autocomplete": "off",
         }),
@@ -56,11 +59,13 @@ class VerificationForm(forms.Form):
         choices=VERIFICATION_TYPE_CHOICES,
         label=_("Verification type"),
         help_text=_("Select which piece of information to verify against."),
+        widget=forms.Select(attrs={"class": "form-select"}),
     )
     verification_value = forms.CharField(
         max_length=100,
         label=_("Verification value"),
         widget=forms.TextInput(attrs={
+            "class": "form-input",
             "placeholder": _("Enter the value to verify"),
             "autocomplete": "off",
         }),
@@ -169,8 +174,12 @@ class PhotoUploadForm(forms.Form):
         })
         if request is not None:
             hold_for(self, request.user)
-            self.fields["event"].queryset = visible_pages(
-                EventDetailPage.objects.order_by("-start_date"), request
+            events = visible_pages(EventDetailPage.objects.order_by("-start_date"), request)
+            # Each event once: in the language of the page, or in the one it has
+            language = Locale.get_active()
+            here = events.filter(locale=language).order_by().values("translation_key")
+            self.fields["event"].queryset = events.filter(
+                Q(locale=language) | ~Q(translation_key__in=here)
             )
 
     def clean_photos(self):

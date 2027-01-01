@@ -1,0 +1,2 @@
+{# Until when `registration` can be paid. A day in the past alone does not say that it is over. #}
+{{ registration.payment_expires_at }}{% if registration.is_overdue %} <span class="badge badge--{{ registration.payment_status }}">{{ registration.get_payment_status_display }}</span>{% endif %}

@@ -111,6 +111,8 @@ class TestMyUploadsView(TestCase):
         url = self.gallery.url + self.gallery.reverse_subpage("my_uploads")
         resp = self.client.get(url)
         self.assertEqual(resp.status_code, 200)
+        # Without the container of the site the text touches the edges of the window.
+        self.assertContains(resp, 'class="page-my-uploads__container container"')
 
 
 @pytest.mark.django_db

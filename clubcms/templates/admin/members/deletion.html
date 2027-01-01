@@ -2,7 +2,7 @@
 {% load demo_tags i18n %}
 
 {% block main_content %}
-<p>
+<p style="margin-top: 1.5rem;">
     {% blocktrans trimmed with day=deletion_request.asked_at|date:"DATE_FORMAT" username=person.username %}
     On {{ day }} the member {{ name }}, username {{ username }}, asked for the deletion of the account. The site asked for the password first.
     {% endblocktrans %}
@@ -39,7 +39,7 @@
     {% if not for_staff and not to_refund %}
     <button type="submit" class="button no">{% trans "Delete the account" %}</button>
     {% endif %}
-    <a href="{% url 'wagtailadmin_home' %}" class="button button-secondary">{% trans "Decide later" %}</a>
+    <a href="{% url 'wagtailadmin_home' %}" class="button button-secondary" style="margin-inline-start: 0;">{% trans "Decide later" %}</a>
 </form>
-<p>{% trans "If you want to talk about it first, write to the member. The member can take the request back until you confirm." %}</p>
+<p style="margin-top: 1.5rem;">{% trans "If you want to talk about it first, write to the member. The member can take the request back until you confirm." %}</p>
 {% endblock %}

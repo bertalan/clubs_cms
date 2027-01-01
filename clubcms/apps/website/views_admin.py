@@ -8,8 +8,9 @@ Requires superuser access.
 import logging
 
 from django.contrib import messages
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
@@ -30,6 +31,10 @@ class MaintenanceView(WagtailAdminTemplateMixin, View):
 
     template_name = "website/admin/maintenance.html"
     page_title = gettext_lazy("Maintenance")
+    header_icon = "cog"
+
+    def get_breadcrumbs_items(self):
+        return [*self.breadcrumbs_items, {"url": "", "label": self.page_title}]
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_superuser:
@@ -46,7 +51,7 @@ class MaintenanceView(WagtailAdminTemplateMixin, View):
         context = self.get_context_data()
         context.update(
             {
-                "cache_backend": cache.__class__.__name__,
+                "cache_backend": type(caches["default"]).__name__,
                 "sessions_total": Session.objects.count(),
                 "sessions_expired": Session.objects.filter(
                     expire_date__lt=timezone.now()
@@ -138,6 +143,11 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
 
     template_name = "website/admin/send_newsletter.html"
     page_title = gettext_lazy("Send Newsletter")
+    header_icon = "doc-full"
+
+    def get_breadcrumbs_items(self):
+        index = {"url": reverse("sentnewsletter:index"), "label": _("Campaigns")}
+        return [*self.breadcrumbs_items, index, {"url": "", "label": self.page_title}]
 
     def dispatch(self, request, *args, **kwargs):
         if not is_on(NEWSLETTER, request):
@@ -228,6 +238,11 @@ class PreviewNewsletterView(WagtailAdminTemplateMixin, View):
 
     template_name = "website/admin/preview_newsletter.html"
     page_title = gettext_lazy("Preview Newsletter")
+    header_icon = "doc-full"
+
+    def get_breadcrumbs_items(self):
+        index = {"url": reverse("sentnewsletter:index"), "label": _("Campaigns")}
+        return [*self.breadcrumbs_items, index, {"url": "", "label": self.page_title}]
 
     def get(self, request, pk):
         from apps.website.models.newsletter import SentNewsletter

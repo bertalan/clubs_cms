@@ -55,7 +55,10 @@
                                 <time datetime="{{ reg.registered_at|date:'Y-m-d' }}">{{ reg.registered_at }}</time>
                             </td>
                             <td class="page-registrations__cell page-registrations__cell--actions" role="cell" data-label="{% trans "Actions" %}">
-                                {% if reg.awaits_payment %}
+                                {# While a payment is in doubt the page asks not to pay again. #}
+                                {% if reg.awaits_payment and reg.payment_question %}
+                                <a href="{% routablepageurl page 'payment_choice' reg.pk %}" class="btn btn--secondary btn--sm">{% trans "View details" %}<span class="sr-only">: {{ event.title }}</span></a>
+                                {% elif reg.awaits_payment %}
                                 <a href="{% routablepageurl page 'payment_choice' reg.pk %}" class="btn btn--primary btn--sm">{% trans "Pay" %}<span class="sr-only">: {{ event.title }}</span></a>
                                 {% endif %}
                                 {% if reg.holds_seats and reg.has_money %}
