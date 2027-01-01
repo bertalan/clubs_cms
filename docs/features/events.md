@@ -201,7 +201,8 @@ online payment that had already started.
   is sent if the registration is free or has no place, or if the event is offline or has started.
 - That message is the confirmation of the payment: amount, day, way of paying, reference, name of
   the club, and the sentence "This is not a tax document." The name is the legal one of the site
-  settings, or the name of the site if the club has not written it. The page of the registration says the
+  settings, or the name of the site if the club has not written it. Who pays with the test keys
+  reads there that it was a test and that no money has moved. The page of the registration says the
   same: for a member behind "See the payment" in My Registrations, for a guest at the address in
   the email. Both use `payment_details()`.
 - The site writes down the day of the payment (`paid_on`) and of the refund (`refunded_on`). Staff
@@ -245,6 +246,10 @@ online payment that had already started.
 - In the list of the registrations the closed ones say "Closed by the site: not paid in time",
   and there is a filter for them. The page of the payments to check and, for a week, the home page
   of the admin say how many they are (`closed_by_site_at`).
+- A payment made with the test keys of Stripe or PayPal goes through the same steps as a real one.
+  The list of the registrations says "Paid (test)", with a filter for these, and so do the page of
+  the registration, the file with the people of an event and the payments to check. A bank transfer
+  is always real money, also in test mode.
 - The question before cancelling says what happens to the money: paid, in doubt, or a transfer
   that may be on its way. When the event has started the button is not there. Who waits for a
   place reads the price "only if a place becomes free".
@@ -354,8 +359,14 @@ writes these rows, in the same transaction as the change that they tell about.
   gives a number that it made to somebody else. Staff can write by hand any number that nobody has
   now, also the one of a deleted member.
 - A place that staff give for free is not in the book, also if the registration has a price.
-- A payment made with the test keys is a row like the others. Before you delete a registration made
-  for a test, set its payment to refunded and save.
+- A payment made with the test keys has its rows too, with a mark (`is_test`), and the payments to
+  check have the same mark. It comes from the provider: Stripe says it with the payment, and for
+  PayPal it is the address that took the money. The setting of the day does not count, so the
+  refund of a test is a test also after the club has gone live, and the site asks PayPal about an
+  order in doubt with the keys that it was made with. Older rows have the mark if Stripe wrote it
+  in the ID of the session. The older tests of PayPal look like real payments: nobody can know it.
+- Test money is no money. When staff set a payment to paid, the site writes down the whole price
+  also if the person had paid it with the test keys, and the page says so.
 - The rows for the payments from before this book come from the registrations and from the
   payments to check. Where nobody had written the day, it is the one of the registration, and the
   row says that the day is not sure.
@@ -380,6 +391,9 @@ for each movement of the book in those days:
   movement, somebody has corrected a payment or written an earlier day. For the payments from
   before the book it is the day when the site got this version.
 - A payment that PayPal has not confirmed is not there.
+- What was paid with the test keys is not there. The page says how many payments it leaves out in
+  the chosen days. If somebody chooses other days and has not read the number for them, the page
+  says it first, and the file comes with the next click.
 
 The refunds are the ones that staff wrote in the site: see above. Reports > Site history says who
 made a file, when, and for which days. The code is in

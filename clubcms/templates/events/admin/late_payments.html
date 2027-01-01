@@ -27,7 +27,7 @@
     <tbody>
         {% for payment in payments %}
         <tr>
-            <td id="payment-{{ payment.pk }}">{% if payment.provider %}{{ payment.get_provider_display }}{% else %}{% trans "Paid outside the site" %}{% endif %}, {{ payment.received_at }}<br><code>{{ payment.payment_id|default:payment.session_id }}</code></td>
+            <td id="payment-{{ payment.pk }}">{% if payment.provider %}{{ payment.get_provider_display }}{% else %}{% trans "Paid outside the site" %}{% endif %}, {{ payment.received_at }}<br><code>{{ payment.payment_id|default:payment.session_id }}</code>{% if payment.is_test %}<br><strong>{% trans "Test payment" %}</strong>: {% trans "No money has moved." %}{% endif %}</td>
             <td>{{ payment.event_title|default:"-" }}</td>
             <td>{% if payment.registration %}<a href="{% url 'eventregistrations:edit' payment.registration.pk %}">{{ payment.person }}</a>{% else %}-{% endif %}</td>
             <td>{% if payment.amount is not None %}{{ payment.amount }} &euro;{% else %}-{% endif %}</td>

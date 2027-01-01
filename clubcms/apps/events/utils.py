@@ -72,6 +72,12 @@ def person_of(registration, viewer):
     return guest or registration.email
 
 
+def payment_state(registration, is_test):
+    """The state of the payment as staff read it. Two words, if no money has moved."""
+    state = registration.get_payment_status_display()
+    return _("{state} (test)").format(state=state) if is_test else str(state)
+
+
 def _is_page_of(page, site):
     address = page.get_url_parts()
     return bool(address) and address[0] == site.pk

@@ -10,6 +10,11 @@ that it tells about. Who calls holds the lock on the registration.
 - The money that staff mark as paid by hand has no session. It is what was missing up to the
   price then. Staff can take it back, because they wrote it.
 - Giving money back is a row below zero, on its own day.
+- A payment with the test keys of a provider has its rows too, with a mark. They never count as
+  money: not in the file for the accountant, and not for what is missing up to the price.
+- A payment made with the test keys of a provider is here too, with ``is_test``, and goes on as a
+  real one: staff refund it in the same way. But it is no money. It never fills the price when
+  staff say that somebody has paid, and as soon as there is real money it does not count.
 
 The money of a row never changes. If staff correct a payment, one row takes the old movement
 back and another one writes the right one. This is simpler than a change with a history: the
@@ -49,6 +54,7 @@ FACTS = [
     "session_id",
     "payment_id",
     "transfer_reference",
+    "is_test",
     "event_title",
     "event_day",
     "person",
@@ -91,8 +97,22 @@ def held(rows):
 
 
 def held_for(registration):
-    """What the club has received for a registration and not given back."""
-    return held(_rows_of(registration)) if registration.pk else Decimal(0)
+    """
+    What the club has received for a registration and not given back. Without real money, what
+    was paid with the test keys.
+    """
+    if not registration.pk:
+        return Decimal(0)
+    return real_money_of(registration) or held(_rows_of(registration))
+
+
+def real_money_of(registration):
+    return held(_rows_of(registration).filter(is_test=False))
+
+
+def has_a_test(registration):
+    """Whether a payment with the test keys is there and nobody has given it back."""
+    return held(_rows_of(registration).filter(is_test=True)) > 0
 
 
 def own_money_of(registration):
@@ -118,6 +138,7 @@ def payments_there(registration):
                     "session_id": last.session_id,
                     "payment_id": last.payment_id or last.transfer_reference,
                     "amount": _sum(rows),
+                    "is_test": last.is_test,
                     "paid_on": _latest_day(rows, refund=False) if last.day_is_known else None,
                 }
             )
@@ -132,7 +153,7 @@ def name_what_is_left(registration):
     there = []
     for undecided in (False, True):
         payments = _payments_of(registration, undecided=undecided).values()
-        there = there or [rows for rows in payments if _sum(rows) > 0]
+        there = there or [rows for rows in payments if _sum(rows) > 0 and not rows[-1].is_test]
     if not there or registration.payment_status != "paid":
         return bool(there)
     last = there[-1][-1]
@@ -177,7 +198,15 @@ def _sum(rows):
 
 
 def provider_received(
-    provider, session_id, payment_id, amount, *, registration=None, event_title="", site=None
+    provider,
+    session_id,
+    payment_id,
+    amount,
+    *,
+    registration=None,
+    event_title="",
+    site=None,
+    is_test=False,
 ):
     """
     A provider has taken this money. Nothing new if the row is there already.
@@ -201,6 +230,7 @@ def provider_received(
                 else {"event_title": event_title, **_site(site)}
             )
             facts |= {"provider": provider, "payment_id": payment_id, "transfer_reference": ""}
+            facts["is_test"] = is_test
             # Two messages at the same moment, without a registration to wait for.
             _row, is_new = MoneyMovement.objects.get_or_create(
                 provider=provider,
@@ -298,14 +328,18 @@ def paid_by_hand(registration):
     """
     missing = Decimal(0)
     if registration.payment_provider != "free":
-        missing = max(registration.payment_amount - held_for(registration), missing)
+        missing = max(registration.payment_amount - real_money_of(registration), missing)
         if not missing and own_money_of(registration) <= 0:
             # It is the one that staff had to decide about.
             others = registration.late_payments.waiting().filter(reason__in=OTHERS)
             others.update(decision="kept", decided_at=timezone.now())
     marked_as_received(registration, missing)
 
-    payments = {key: rows for key, rows in _payments_of(registration).items() if _sum(rows) > 0}
+    payments = {
+        key: rows
+        for key, rows in _payments_of(registration).items()
+        if _sum(rows) > 0 and not rows[-1].is_test
+    }
     online = _by_a_provider(registration, payments)
     if not online:
         if registration.paid_amount is not None:

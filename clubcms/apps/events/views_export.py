@@ -24,7 +24,7 @@ from apps.core.http import with_filters
 from apps.core.spreadsheets import download
 from apps.events import accounts
 from apps.events.models import EventRegistration
-from apps.events.utils import person_of
+from apps.events.utils import payment_state, person_of
 
 PEOPLE_PERMISSION = "events.export_eventregistration"
 PEOPLE_ACTION = "events.export_people"
@@ -130,7 +130,7 @@ class PeopleExportView(RegistrationsFileView):
             registration.seats,
             registration.guest_names,
             self._passenger(registration),
-            str(registration.get_payment_status_display()),
+            payment_state(registration, registration.was_a_test),
             registration.payment_amount,
             registration.notes,
         ]
@@ -183,19 +183,33 @@ class PeriodForm(forms.Form):
 
 
 class PaymentsExportView(RegistrationsFileView):
+    """
+    The payments with the test keys are not in the file, and the page says how many they are in
+    the chosen days. Who has not read it for these days reads it before the file comes.
+    """
+
     template_name = "events/admin/export_payments.html"
     page_title = gettext_lazy("Export the payments")
     permission = PAYMENTS_PERMISSION
 
     def get_context_data(self, **kwargs):
         today = timezone.localdate()
-        kwargs.setdefault(
-            "form", PeriodForm(initial={"first": today.replace(month=1, day=1), "last": today})
-        )
+        days = {"first": today.replace(month=1, day=1), "last": today}
+        form = kwargs.setdefault("form", PeriodForm(initial=days))
+        if form.is_bound:
+            days = form.cleaned_data if form.is_valid() else None
+        left_out = accounts.tests_between(**days) if days else 0
         return {
             **super().get_context_data(**kwargs),
             "columns": [str(name) for name in accounts.COLUMNS],
+            "days": days,
+            "left_out": left_out,
+            "told": self._told(days, left_out) if left_out else "",
         }
+
+    def _told(self, days, left_out):
+        """What the page has said, for the next click: these days and this number."""
+        return f"{days['first']}/{days['last']}/{left_out}"
 
     def post(self, request, *args, **kwargs):
         form = PeriodForm(request.POST)
@@ -207,6 +221,9 @@ class PaymentsExportView(RegistrationsFileView):
             return self.render_to_response(
                 self.get_context_data(form=form, nothing=form.is_valid())
             )
+        left_out = accounts.tests_between(**days)
+        if left_out and request.POST.get("left_out") != self._told(days, left_out):
+            return self.render_to_response(self.get_context_data(form=form, not_yet=True))
         response = download(
             f"payments-{days['first']}-{days['last']}",
             _("Payments"),

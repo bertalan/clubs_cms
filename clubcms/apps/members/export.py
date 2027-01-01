@@ -157,7 +157,8 @@ SHOWN = (
         "events.LatePayment",
         link="registration__user",
         fields=(
-            "event_title provider amount payment_id reason received_at paid_on decision decided_at"
+            "event_title provider amount payment_id reason received_at paid_on decision "
+            "decided_at is_test"
         ),
         left_out="registration session_id site",
     ),
@@ -166,7 +167,7 @@ SHOWN = (
         link="registration__user",
         fields=(
             "kind amount moved_at day_is_known is_about_a_refund event_title event_day provider "
-            "payment_id transfer_reference site_name person member_number written_at"
+            "payment_id transfer_reference is_test site_name person member_number written_at"
         ),
         left_out="registration session_id site",
     ),

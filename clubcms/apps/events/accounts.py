@@ -1,7 +1,7 @@
 """
 The payments of a period, for the accountant of the club: one row for each movement of money.
 
-It reads only the book, see ledger.py. What the club gave back is below zero, in the month when
+It reads only the book, see ledger.py, and leaves out what was paid with the test keys. What the club gave back is below zero, in the month when
 it did, so the amounts of a file add up, and so do two files for two periods.
 """
 
@@ -33,7 +33,17 @@ COLUMNS = (
 
 def movements_between(first, last):
     """The money that arrived or went back in these days, oldest first."""
-    return list(MoneyMovement.objects.filter(moved_at__date__range=(first, last)))
+    return list(_rows_between(first, last).filter(is_test=False))
+
+
+def tests_between(first, last):
+    """How many payments with the test keys would be in the file, if they were real."""
+    tests = _rows_between(first, last).filter(is_test=True)
+    return tests.order_by().values("provider", "session_id").distinct().count()
+
+
+def _rows_between(first, last):
+    return MoneyMovement.objects.filter(moved_at__date__range=(first, last))
 
 
 def rows_for_the_file(movements):
