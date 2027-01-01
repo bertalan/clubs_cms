@@ -6,12 +6,15 @@ import pytest
 from bs4 import BeautifulSoup
 from django.conf import settings
 from django.urls import reverse
+from wagtail.blocks import StructBlockValidationError
 from wagtail.models import Site
 
 from apps.factories import EventPageFactory
 from apps.members.tests.test_lost_updates import _what_a_browser_sends
 from apps.places.models import PlaceIndexPage, PlacePage
-from apps.website.models import EventDetailPage, SiteSettings
+from apps.website.blocks.media import MapBlock
+from apps.website.blocks.route import WaypointBlock
+from apps.website.models import EventDetailPage, PartnerIndexPage, PartnerPage, SiteSettings
 
 pytestmark = pytest.mark.django_db
 
@@ -172,6 +175,54 @@ def test_a_site_can_have_no_centre_and_an_old_one_stays(centre):
     assert centre(tagline="Hello").status_code == 302
 
     assert SiteSettings.objects.get(map_default_center="Bergamo").tagline == "Hello"
+
+
+# ---------------------------------------------------------------------------
+# A partner, and the maps in the text of a page
+# ---------------------------------------------------------------------------
+
+
+def test_a_partner_refuses_coordinates_that_cannot_exist(admin_client, db):
+    home = Site.objects.get(is_default_site=True).root_page
+    index = home.add_child(instance=PartnerIndexPage(title="Partners", slug="partners"))
+    partner = index.add_child(instance=PartnerPage(title="Garage", slug="garage"))
+
+    wrong = errors_of(save(admin_client, partner, latitude="95", longitude="9.25"))
+    alone = errors_of(save(admin_client, partner, latitude="45.5", longitude=""))
+    right = save(admin_client, partner, latitude="45.5", longitude="9.25")
+
+    assert "from -90 to 90" in wrong["latitude"]
+    assert "Write both coordinates, or none" in alone["longitude"]
+    assert right.status_code == 302, errors_of(right)
+
+
+def refused(block, **value):
+    with pytest.raises(StructBlockValidationError) as error:
+        block.clean(block.to_python(value))
+    return {name: each.messages[0] for name, each in error.value.block_errors.items()}
+
+
+@pytest.mark.parametrize("wrong", CANNOT_EXIST)
+def test_a_map_and_a_stop_refuse_coordinates_that_cannot_exist(wrong):
+    stop = {"name": "Pass", "coordinates": wrong}
+
+    assert EXPECTED in refused(MapBlock(), coordinates=wrong)["coordinates"]
+    assert EXPECTED in refused(WaypointBlock(), **stop)["coordinates"]
+
+
+def test_the_other_mistakes_of_the_block_are_there_too():
+    mistakes = refused(WaypointBlock(), name="", coordinates="Bergamo")
+
+    assert set(mistakes) == {"name", "coordinates"}
+    assert "required" in refused(MapBlock(), coordinates="")["coordinates"]
+
+
+def test_a_map_keeps_the_others():
+    block = MapBlock()
+
+    cleaned = block.clean(block.to_python({"coordinates": "45.4642, 9.1900"}))
+
+    assert cleaned["coordinates"] == "45.4642, 9.1900"
 
 
 # ---------------------------------------------------------------------------

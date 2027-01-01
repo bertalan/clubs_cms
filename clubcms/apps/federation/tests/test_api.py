@@ -152,6 +152,21 @@ class TestEventsAPI(FederationAPIBase):
         }
         self.assertEqual(set(event.keys()), expected_keys)
 
+    def test_position_of_an_event(self):
+        event = EventDetailPage.objects.live().first()
+        for written, sent in {
+            "45.5, 9.25": (45.5, 9.25),
+            "95,9.25": (None, None),
+            "45.5,190": (None, None),
+            "45.5": (None, None),
+            "nan,nan": (None, None),
+            "": (None, None),
+        }.items():
+            EventDetailPage.objects.update(location_coordinates=written)
+            resp = self.client.get(EVENTS_URL, **self._sign_headers())
+            [found] = [each for each in resp.json()["events"] if each["id"] == str(event.pk)]
+            self.assertEqual((found["location_lat"], found["location_lon"]), sent, written)
+
     def test_from_date_filter(self):
         # Create a past event that should be excluded
         past_event = EventDetailPage(

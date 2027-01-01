@@ -95,6 +95,28 @@ def test_sync_keeps_the_decisions_of_the_staff(sync, auto_import):
     assert (saved.is_approved, saved.is_hidden) == (not auto_import, True)
 
 
+@pytest.mark.parametrize(
+    "lat, lon",
+    [(95, 9.5), (45.5, 190), (45.5, None), (None, 9.5), ("north", "east"), (float("nan"), 9.5),
+     (float("inf"), 9.5), ([45.5], {"lon": 9.5}), (True, 9.5), ("", "")],
+)  # fmt: skip
+def test_a_position_that_cannot_exist_is_no_position(sync, lat, lon):
+    """The event arrives all the same, and those after it."""
+    club = FederatedClubFactory(outbound_key="pk_x", outbound_secret="sk_x")
+    start = (timezone.now() + timedelta(days=3)).isoformat()
+    event = {"event_name": "Ride", "start_date": start}
+
+    sync(club, [
+        event | {"id": "1", "location_lat": lat, "location_lon": lon},
+        event | {"id": "2", "location_lat": "45.5", "location_lon": 9.5},
+    ])
+
+    positions = ExternalEvent.objects.order_by("external_id").values_list(
+        "location_lat", "location_lon"
+    )
+    assert list(positions) == [(None, None), (45.5, 9.5)]
+
+
 # What a partner can write freely, or point at another site.
 CONTENT = {
     "event_name": "Buy now",

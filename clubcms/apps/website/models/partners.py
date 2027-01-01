@@ -23,6 +23,7 @@ from wagtail.models import Page
 from wagtail.search import index
 
 from apps.core.page_access import visible_pages
+from apps.core.positions import TwoCoordinatesForm
 from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks import BODY_BLOCKS
 from apps.website.models.categories import PageWithCategory
@@ -300,6 +301,8 @@ class PartnerPage(PageWithCategory, Page):
     template = "website/pages/partner_page.html"
 
     # --- Panels ---
+    base_form_class = TwoCoordinatesForm
+
     content_panels = Page.content_panels + [
         FieldPanel("logo"),
         FieldPanel("cover_image"),

@@ -3,12 +3,14 @@ The coordinates that staff write in the panel. Without a position that exists th
 and nobody would see why: the form says it instead.
 
 The forms check only what somebody changes: an old mistake must not stop who changes something
-else. So it is a rule of the forms, and not of the models, which also save by themselves.
+else. So it is a rule of the forms, and not of the models, which also save by themselves. A block
+in the text of a page does not know what was there before, so it always checks.
 """
 
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.forms import WagtailAdminPageForm
+from wagtail.blocks import StructBlock, StructBlockValidationError
 
 from apps.mutual_aid.geo import parse_coordinates
 
@@ -37,6 +39,23 @@ class LocationForm(WagtailAdminPageForm):
 
     def clean_location_coordinates(self):
         return clean_position(self, "location_coordinates")
+
+
+class PositionBlock(StructBlock):
+    """For a block with ``coordinates``."""
+
+    def clean(self, value):
+        cleaned, errors = None, {}
+        try:
+            cleaned = super().clean(value)
+        except StructBlockValidationError as error:
+            errors = error.block_errors
+        text = (value.get("coordinates") or "").strip()
+        if text and not parse_coordinates(text):
+            errors = {"coordinates": ValidationError(NOT_A_POSITION), **errors}
+        if errors:
+            raise StructBlockValidationError(errors)
+        return cleaned
 
 
 class TwoCoordinatesForm(WagtailAdminPageForm):

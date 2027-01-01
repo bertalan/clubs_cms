@@ -21,6 +21,8 @@ from wagtail.documents.blocks import DocumentChooserBlock
 from wagtail.embeds.blocks import EmbedBlock
 from wagtail.images.blocks import ImageChooserBlock
 
+from apps.core.positions import PositionBlock
+
 from .common import BlockSettings
 
 
@@ -239,7 +241,7 @@ class DocumentListBlock(StructBlock):
 # ---------------------------------------------------------------------------
 
 
-class MapBlock(StructBlock):
+class MapBlock(PositionBlock):
     """
     Interactive map block with address and coordinates.
     Uses OpenStreetMap / Leaflet by default for GDPR compliance.

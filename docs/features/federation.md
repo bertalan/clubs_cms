@@ -41,6 +41,10 @@ exception. When automatic import is off and the partner changes the name, descri
 venue, address, image or link, the event leaves the site and waits for a new approval.
 A new date or a cancellation appears at once.
 
+The position of an event goes out and comes in only if it can exist, with both numbers. Any other
+one counts as no position: the event is exchanged all the same, and the search near a place does
+not find it.
+
 The areas of roadside help are read in the same synchronisation. If a partner does not give
 a good answer, its areas leave the site until the next one. A partner with an older version
 refuses the request, and nothing else happens.

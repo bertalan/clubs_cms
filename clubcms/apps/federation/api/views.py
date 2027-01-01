@@ -22,6 +22,7 @@ from django.views.decorators.csrf import csrf_exempt
 from apps.federation.api.security import claim_nonce, verify_request
 from apps.federation.interest import keep_numbers
 from apps.federation.models import FederatedClub
+from apps.mutual_aid.geo import parse_coordinates
 from apps.website.functions import FEDERATION, MUTUAL_AID, is_on
 
 logger = logging.getLogger(__name__)
@@ -168,17 +169,8 @@ class FederationEventsAPIView(View):
         events_data = []
         # One id for each event: the interest of the partner is counted on it.
         for event in one_per_event(events_qs):
-            # Parse coordinates if available
-            lat = None
-            lon = None
-            if event.location_coordinates:
-                parts = event.location_coordinates.split(",")
-                if len(parts) == 2:
-                    try:
-                        lat = float(parts[0].strip())
-                        lon = float(parts[1].strip())
-                    except (ValueError, IndexError):
-                        pass
+            # Without a position that exists, the event has none for the partner.
+            lat, lon = parse_coordinates(event.location_coordinates) or (None, None)
 
             # Build image URL
             image_url = ""
