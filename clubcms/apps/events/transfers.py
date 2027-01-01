@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
+from apps.events import ledger
 from apps.events.cancellations import cancel_registration
 from apps.events.models import EventRegistration
 from apps.events.payment import (
@@ -119,7 +120,17 @@ def mark_payment_received(pk):
         registration.payment_status = "paid"
         registration.payment_provider = "bank_transfer" if registration.chose_transfer else ""
         registration.paid_on = timezone.localdate()
-        registration.save(update_fields=["payment_status", "payment_provider", "paid_on"])
+        ledger.start_a_new_payment(registration)
+        registration.save(
+            update_fields=[
+                "payment_status",
+                "payment_provider",
+                "payment_id",
+                "paid_amount",
+                "paid_on",
+            ]
+        )
+        ledger.marked_as_received(registration)
     tell_payment_arrived(registration)
     return True
 

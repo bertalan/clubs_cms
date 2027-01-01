@@ -24,7 +24,7 @@ from apps.core.http import with_filters
 from apps.core.spreadsheets import download
 from apps.events import accounts
 from apps.events.models import EventRegistration
-from apps.events.views_admin import person_of
+from apps.events.utils import person_of
 
 PEOPLE_PERMISSION = "events.export_eventregistration"
 PEOPLE_ACTION = "events.export_people"
@@ -199,11 +199,11 @@ class PaymentsExportView(RegistrationsFileView):
 
     def post(self, request, *args, **kwargs):
         form = PeriodForm(request.POST)
-        rows = []
+        movements = []
         if form.is_valid():
             days = form.cleaned_data
-            rows = accounts.payments_between(days["first"], days["last"], self.name_of)
-        if not rows:
+            movements = accounts.movements_between(days["first"], days["last"])
+        if not movements:
             return self.render_to_response(
                 self.get_context_data(form=form, nothing=form.is_valid())
             )
@@ -211,14 +211,14 @@ class PaymentsExportView(RegistrationsFileView):
             f"payments-{days['first']}-{days['last']}",
             _("Payments"),
             [str(name) for name in accounts.COLUMNS],
-            rows,
+            accounts.rows_for_the_file(movements),
         )
         # Last, so that the log has only the files that were made.
         log_about_the_site(
             PAYMENTS_ACTION,
             user=request.user,
             data={
-                "payments": len(rows),
+                "payments": len(movements),
                 "first": days["first"].isoformat(),
                 "last": days["last"].isoformat(),
             },

@@ -14,13 +14,7 @@ from apps.events.models import EventRegistration, LatePayment
 from apps.events.payment import answer_doubt, ask_paypal_again, decide
 from apps.events.staff import PERMISSION
 from apps.events.transfers import cancel_overdue_registration, mark_payment_received
-
-
-def person_of(registration, viewer):
-    if registration.user:
-        return registration.user.get_visible_name(viewer=viewer)
-    guest = f"{registration.first_name} {registration.last_name}".strip()
-    return guest or registration.email
+from apps.events.utils import person_of
 
 
 @method_decorator(permission_required(PERMISSION), name="dispatch")

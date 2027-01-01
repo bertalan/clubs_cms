@@ -183,9 +183,13 @@ def _payments(payments):
             "account is deleted or, without an account, %(months)s months after the event."
         )
         % {"months": PEOPLE_MONTHS},
-        tables=("events.LatePayment",),
+        tables=("events.LatePayment", "events.MoneyMovement"),
         is_on=bool(services) or payments.bank_transfer_enabled,
-        rows_in=("events.LatePayment", registrations.exclude(payment_provider="")),
+        rows_in=(
+            "events.LatePayment",
+            "events.MoneyMovement",
+            registrations.exclude(payment_provider=""),
+        ),
     )
 
 

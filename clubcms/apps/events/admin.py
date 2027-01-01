@@ -13,7 +13,7 @@ from django.core.validators import validate_email
 from django.db import transaction
 from django.urls import path, reverse
 from django.utils import timezone
-from django.utils.formats import date_format
+from django.utils.formats import date_format, number_format
 from django.utils.functional import cached_property
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
@@ -29,6 +29,7 @@ from wagtail.admin.widgets import BooleanRadioSelect, Button
 from wagtail.models import Page
 
 from apps.core.http import with_filters
+from apps.events import ledger
 from apps.events.cancellations import after_change, cancel_registration
 from apps.events.models import EventRegistration
 from apps.events.payment import close_open_checkout, tell_payment_arrived
@@ -126,9 +127,15 @@ class RegistrationForm(WagtailAdminModelForm):
             setattr(registration, name, timezone.localdate())
 
     def save(self, commit=True):
-        if self.instance._state.adding:
-            self.write_down_the_day(was="")
-        return super().save(commit)
+        if not self.instance._state.adding:
+            return super().save(commit)
+        self.write_down_the_day(was="")
+        ledger.staff_changed(None, self.instance)
+        with transaction.atomic():
+            registration = super().save(commit)
+            if commit and registration.payment_status == "paid":
+                ledger.marked_as_received(registration)
+        return registration
 
 
 def events_to_choose():
@@ -227,6 +234,7 @@ class RegistrationEditView(generic.EditView):
             old_page = form.keep_what_the_site_wrote(before)
             form.forget_the_open_order(before)
             form.write_down_the_day(before.payment_status)
+            ledger.staff_changed(before, self.object)
             response = super().form_valid(form)
             if before.stripe_page != self.object.stripe_page:
                 close_open_checkout(before)
@@ -243,9 +251,24 @@ class RegistrationEditView(generic.EditView):
         after_change(before, after)
         if before.payment_status != "paid" == after.payment_status:
             tell_payment_arrived(after)
+        elif after.payment_status == "paid" and after.payment_amount > before.payment_amount:
+            self._warn_about_the_price(after)
         if after.holds_seats and not (before.holds_seats and before.seats >= after.seats):
             self._warn_if_too_many(after.event)
         return response
+
+    def _warn_about_the_price(self, registration):
+        """A higher price is no money that has arrived."""
+        received = number_format(registration.received_amount, decimal_pos=2)
+        messages.warning(
+            self.request,
+            _(
+                "The price changed, but not the money: the site has %(amount)s € written down "
+                "as received. If the person paid the new price, set the payment to pending, "
+                "save, and then set it to paid."
+            )
+            % {"amount": received},
+        )
 
     def _warn_if_too_many(self, event):
         over = seats_over_the_limit(event)

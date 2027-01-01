@@ -80,10 +80,17 @@ def on_registration_created(sender, instance, created, **kwargs):
 
 @receiver(pre_delete, sender=EventRegistration)
 def before_registration_is_deleted(sender, instance, **kwargs):
-    """The payments to check lose their registration: remember if this one has any."""
+    """
+    The payments lose their registration: remember if this one has any to check, and what the
+    club has of it. Without the registration nobody could find the name in the book of the
+    money, for example to delete the data of the person, so the name goes now.
+    """
+    from apps.events import ledger
     from apps.events.payment import is_to_decide
 
     instance.waits_for_a_decision = is_to_decide(instance)
+    instance.received_before_deletion = ledger.held_for(instance)
+    ledger.forget([instance.pk])
 
 
 @receiver(post_delete, sender=EventRegistration)

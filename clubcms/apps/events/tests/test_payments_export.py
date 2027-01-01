@@ -9,16 +9,17 @@ from bs4 import BeautifulSoup
 from django.contrib.auth.models import Group, Permission
 from django.urls import reverse
 from openpyxl import load_workbook
-from wagtail.models import ModelLogEntry
+from wagtail.models import ModelLogEntry, Page, Site
 
 from apps.events.accounts import COLUMNS
 from apps.events.cancellations import cancel_registration
-from apps.events.models import EventRegistration, LatePayment
+from apps.events.models import LatePayment, MoneyMovement
 from apps.events.payment import decide, record_payment
 from apps.events.transfers import mark_payment_received
 from apps.events.views_export import PAYMENTS_ACTION
 from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
 from apps.members.models import ClubUser
+from apps.website.models import SiteSettings
 
 pytestmark = pytest.mark.django_db
 
@@ -97,7 +98,13 @@ def pay(registration, number=1, amount=50, provider="stripe"):
         registration_pk=registration and registration.pk,
         amount=amount,
         event_title="Winter ride",
+        site=Site.objects.get(is_default_site=True),
     )
+
+
+def movements(rows):
+    """Without the total at the end."""
+    return rows[:-1]
 
 
 def values(row):
@@ -202,12 +209,12 @@ def test_the_days_are_those_of_here(file, event, clock):
     pay(to_pay(event), 2)
     pay(None, 3)
 
-    assert [row["Payment reference"].value for row in file(DECEMBER)] == ["pay_1"]
-    assert {row["Payment reference"].value for row in file(JANUARY)} == {"pay_2", "pay_3"}
+    assert [row["Payment ID"].value for row in movements(file(DECEMBER))] == ["pay_1"]
+    assert {row["Payment ID"].value for row in movements(file(JANUARY))} == {"pay_2", "pay_3"}
 
 
 # ---------------------------------------------------------------------------
-# What is in the file
+# What is in the file. What is in the book: test_ledger.py
 # ---------------------------------------------------------------------------
 
 
@@ -215,23 +222,25 @@ def test_a_payment_as_the_accountant_reads_it(file, event):
     member = ClubUserFactory(first_name="Ada", last_name="Rossi", display_name="")
     pay(to_pay(event, user=member), amount=Decimal("52.50"))
 
-    [row] = file()
+    row, total = file()
 
     assert values(row) == {
-        "Paid on": TENTH,
+        "Day": TENTH,
+        "Site": MoneyMovement.objects.get().site_name,
         "Event": "Winter ride",
+        "Day of the event": date(2027, 2, 1),
         "Name": "Ada Rossi",
-        "Amount expected": 50,
-        "Amount received": 52.5,
+        "Movement": "Received",
+        "Amount": 52.5,
         "Payment provider": "Stripe",
-        "Payment reference": "pay_1",
-        "Payment status": "Paid",
-        "Amount refunded": None,
-        "Refunded on": None,
-        "Registered at": TENTH,
+        "Payment ID": "pay_1",
+        "Payment reference": None,
+        "Written down on": TENTH,
         "Notes": None,
     }
-    assert row["Amount received"].number_format == "0.00"
+    assert row["Site"].value
+    assert (total["Movement"].value, total["Amount"].value) == ("Total", 52.5)
+    assert {cell.number_format for cell in (row["Amount"], total["Amount"])} == {"0.00"}
 
 
 def test_a_transfer_and_cash_are_there_too(file, event):
@@ -240,29 +249,29 @@ def test_a_transfer_and_cash_are_there_too(file, event):
     for registration in (transfer, cash):
         assert mark_payment_received(registration.pk)
 
-    found = {(r["Payment provider"].value, r["Payment reference"].value) for r in file()}
+    found = {
+        (row["Payment provider"].value, row["Payment reference"].value)
+        for row in movements(file())
+    }
 
     assert found == {("Bank Transfer", "EVT-1-1-T"), ("Paid outside the site", None)}
 
 
-def test_a_refund_is_in_the_file_of_both_periods(file, event, clock):
+def test_a_refund_is_below_zero_in_its_own_month(file, event, clock):
     registration = to_pay(event)
     pay(registration)
+    december = [values(row) for row in file()]
     clock(2027, 1, 9, 12)
     cancel_registration(registration.pk, by_the_person=True)
-
-    [row] = file()
-    assert values(row)["Notes"] == "Cancelled"
-    assert values(row)["Amount refunded"] is None
     assert file(JANUARY) == []
 
     assert decide(LatePayment.objects.get().pk, "refunded")
 
-    for period in (DECEMBER, JANUARY):
-        [row] = file(period)
-        row = values(row)
-        assert (row["Paid on"], row["Refunded on"]) == (TENTH, date(2027, 1, 9))
-        assert (row["Payment status"], row["Amount refunded"]) == ("Refunded", 50)
+    assert [values(row) for row in file()] == december
+    row, total = (values(row) for row in file(JANUARY))
+    assert (row["Day"], row["Movement"]) == (date(2027, 1, 9), "Refunded")
+    assert (row["Amount"], total["Amount"]) == (-50, -50)
+    assert file({"first": "2026-12-01", "last": "2027-01-31"})[-1]["Amount"].value == 0
 
 
 def test_money_without_a_registration_of_its_own(file, event):
@@ -273,70 +282,36 @@ def test_money_without_a_registration_of_its_own(file, event):
     pay(little, 3, amount=20)
     pay(None, 4)
 
-    rows = {row["Payment reference"].value: values(row) for row in file()}
+    *rows, total = file()
 
-    assert set(rows) == {"pay_1", "pay_2", "pay_3", "pay_4"}
-    assert rows["pay_2"]["Amount expected"] is None
-    assert rows["pay_2"]["Notes"] == "The registration was already paid."
-    assert (rows["pay_3"]["Amount expected"], rows["pay_3"]["Amount received"]) == (50, 20)
+    rows = {row["Payment ID"].value: values(row) for row in rows}
+    assert {pk: row["Amount"] for pk, row in rows.items()} == {
+        "pay_1": 50,
+        "pay_2": 50,
+        "pay_3": 20,
+        "pay_4": 50,
+    }
     assert (rows["pay_4"]["Event"], rows["pay_4"]["Name"]) == ("Winter ride", None)
+    assert total["Amount"].value == 170
 
 
-def test_a_payment_accepted_by_staff_is_there_once(file, event):
-    registration = to_pay(event)
-    pay(registration, amount=20)
-    assert decide(LatePayment.objects.get().pk, "kept")
+def test_two_sites_have_a_total_each(file, event):
+    root = Page.objects.get(depth=1)
+    home = root.add_child(instance=Page(title="Second club", slug="second-club"))
+    second = Site.objects.create(hostname="second.example", port=80, root_page=home)
+    SiteSettings.objects.update_or_create(site=second, defaults={"site_name": "Second"})
+    pay(to_pay(event), 1)
+    pay(to_pay(EventPageFactory(title="Other ride", parent=home)), 2, amount=70)
 
-    [row] = file()
+    *rows, one, two, both = (values(row) for row in file())
 
-    assert values(row)["Amount received"] == 20
-
-
-@pytest.mark.parametrize("decision", ["", "refunded", "kept"])
-def test_money_for_a_cancelled_registration_is_there_once(file, event, decision):
-    registration = to_pay(event, status="cancelled")
-    pay(registration)
-    late = LatePayment.objects.get()
-    if decision:
-        assert decide(late.pk, decision)
-
-    assert len(file()) == 1
-
-
-def test_cash_and_then_the_provider_are_two_rows(file, event):
-    """The registration still has the session of the provider."""
-    registration = to_pay(event, payment_provider="stripe", payment_session_id="session_1")
-    EventRegistration.objects.update(payment_status="paid", paid_on=TENTH)
-    pay(registration, 1)
-
-    assert LatePayment.objects.get().reason == "paid"
-    assert len(file()) == 2
-
-
-def test_who_paid_again_after_a_refund_has_two_rows(file, event):
-    registration = to_pay(event, payment_status="paid", paid_on=TENTH)
-    cancel_registration(registration.pk, by_the_person=True)
-    assert decide(LatePayment.objects.get().pk, "refunded")
-    EventRegistration.objects.update(status="registered", payment_status="paid")
-
-    assert sorted(values(row)["Payment status"] for row in file()) == ["Paid", "Refunded"]
-
-
-def test_the_payment_stays_when_the_person_or_the_registration_goes(
-    file, event, django_capture_on_commit_callbacks
-):
-    forgotten, deleted = to_pay(event), to_pay(event)
-    pay(forgotten, 1)
-    pay(deleted, 2)
-    EventRegistration.objects.filter(pk=forgotten.pk).update(user=None)
-    with django_capture_on_commit_callbacks(execute=True):
-        EventRegistration.objects.get(pk=deleted.pk).delete()
-
-    rows = {row["Payment reference"].value: values(row) for row in file()}
-
-    assert set(rows) == {"pay_1", "pay_2"}
-    assert [row["Name"] for row in rows.values()] == [None, None]
-    assert [row["Paid on"] for row in rows.values()] == [TENTH, TENTH]
+    first = rows[0]["Site"]
+    assert {row["Event"]: row["Site"] for row in rows} == {
+        "Winter ride": first,
+        "Other ride": "Second",
+    }
+    assert {row["Site"]: row["Amount"] for row in (one, two)} == {first: 50, "Second": 70}
+    assert (both["Site"], both["Movement"], both["Amount"]) == (None, "Total", 120)
 
 
 def test_money_in_doubt_is_not_there(file, event):
@@ -352,21 +327,20 @@ def test_money_in_doubt_is_not_there(file, event):
     assert file() == []
 
 
-def test_a_payment_without_a_day_is_there_by_the_day_of_the_registration(file, event):
-    """From before the site wrote it down: the accountant sees that the day is missing."""
-    to_pay(event, payment_status="paid", payment_provider="stripe", payment_id="pay_old")
+def test_the_accountant_reads_that_an_old_day_is_not_sure(file, event):
+    pay(to_pay(event))
+    MoneyMovement.objects.update(day_is_known=False)
 
-    [row] = file()
+    [row] = movements(file())
 
-    assert values(row)["Paid on"] is None
-    assert values(row)["Registered at"] == TENTH
+    assert values(row)["Notes"] == "Older payment: the day is not sure."
 
 
 @pytest.mark.parametrize("name", ['=HYPERLINK("http://evil.test")', "+1", "-1", "@SUM(A1)"])
 def test_what_people_wrote_is_never_a_formula(file, event, name):
     pay(to_pay(event, user=None, email="guest@example.org", first_name=name))
 
-    [row] = file()
+    [row] = movements(file())
 
     assert (row["Name"].data_type, row["Name"].value) == ("s", name)
     assert row["Name"].number_format == "@"

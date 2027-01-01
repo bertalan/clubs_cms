@@ -58,6 +58,7 @@ PAID = {
         "payment_provider": "stripe",
         "payment_session_id": "cs_1",
         "payment_id": "pi_1",
+        "paid_amount": 50,
     },
     "transfer": {
         "payment_status": "paid",
@@ -211,6 +212,7 @@ def test_a_deleted_event_asks_nothing(event, treasurer, django_capture_on_commit
     assert not LatePayment.objects.exists()
 
 
+@pytest.mark.by_hand
 @pytest.mark.parametrize("session", ["", "cs_1"])
 def test_the_migration_can_go_back(event, session):
     for _person in range(2):

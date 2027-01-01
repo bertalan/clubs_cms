@@ -1,126 +1,68 @@
 """
-The payments of a period, for the accountant of the club: one row for each payment.
+The payments of a period, for the accountant of the club: one row for each movement of money.
 
-Most are in the registration that they paid, also if that is cancelled now or nobody knows any
-more whose it was. The others are in ``LatePayment``: a second payment, one that was less than
-the price, the one of a registration that no longer exists. A payment in doubt is in neither.
+It reads only the book, see ledger.py. What the club gave back is below zero, in the month when
+it did, so the amounts of a file add up, and so do two files for two periods.
 """
 
-from django.db.models import Q
+from collections import defaultdict
+from decimal import Decimal
+
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from apps.events.models import PAYMENT_STATUS_CHOICES, EventRegistration, LatePayment
-from apps.events.payment import payment_of
+from apps.events.models import MoneyMovement
 
 COLUMNS = (
-    gettext_lazy("Paid on"),
+    gettext_lazy("Day"),
+    gettext_lazy("Site"),
     gettext_lazy("Event"),
+    gettext_lazy("Day of the event"),
     gettext_lazy("Name"),
-    gettext_lazy("Amount expected"),
-    gettext_lazy("Amount received"),
+    gettext_lazy("Movement"),
+    gettext_lazy("Amount"),
     gettext_lazy("Payment provider"),
+    gettext_lazy("Payment ID"),
     gettext_lazy("Payment reference"),
-    gettext_lazy("Payment status"),
-    gettext_lazy("Amount refunded"),
-    gettext_lazy("Refunded on"),
-    gettext_lazy("Registered at"),
+    gettext_lazy("Written down on"),
     gettext_lazy("Notes"),
 )
 
 
-def payments_between(first, last, name_of):
-    """
-    The rows of the payments that arrived or went back in these days, oldest first.
-
-    A payment from before the site wrote down the day is there by the day of the registration,
-    with no day of its own. ``name_of`` says who made a registration.
-    """
-    days = (first, last)
-    registrations = (
-        EventRegistration.objects.filter(
-            Q(paid_on__range=days)
-            | Q(paid_on=None, registered_at__date__range=days)
-            | Q(payment_status="refunded", refunded_on__range=days),
-            Q(paid_amount__gt=0) | Q(paid_amount=None, payment_amount__gt=0),
-            payment_status__in=["paid", "refunded"],
-        )
-        .exclude(payment_provider="free")
-        .select_related("event", "user")
-    )
-    others = (
-        LatePayment.objects.filter(
-            Q(paid_on__range=days)
-            | Q(paid_on=None, received_at__date__range=days)
-            | Q(decision="refunded", decided_at__date__range=days)
-        )
-        .exclude(reason="unverified")
-        .select_related("registration__event", "registration__user")
-    )
-    rows = [_row_of_registration(registration, name_of) for registration in registrations]
-    rows += [_row_of_other(late, name_of) for late in others if not _is_in_registration(late)]
-    return sorted(rows, key=lambda row: row[0] or row[10] or first)
+def movements_between(first, last):
+    """The money that arrived or went back in these days, oldest first."""
+    return list(MoneyMovement.objects.filter(moved_at__date__range=(first, last)))
 
 
-def _is_in_registration(late):
-    """Whether the registration has this same payment, so it is in the file already."""
-    registration = late.registration
-    if (
-        registration is None
-        or registration.payment_status not in ("paid", "refunded")
-        or late.reason == "paid"
-        # The money went back, and then the person paid again.
-        or (late.decision == "refunded" and registration.payment_status == "paid")
-    ):
-        return False
-    there = payment_of(registration)
-    return (
-        (there["provider"], there["session_id"]) == (late.provider, late.session_id)
-        and (bool(late.session_id) or there["payment_id"] == late.payment_id)
-    )
+def rows_for_the_file(movements):
+    """A row for each movement and then the total, for each site too if there are more."""
+    totals = defaultdict(Decimal)
+    for movement in movements:
+        totals[movement.site_name] += movement.amount
+    rows = [_row(movement) for movement in movements]
+    if len(totals) > 1:
+        rows += [_total(amount, name) for name, amount in sorted(totals.items())]
+    return [*rows, _total(sum(totals.values()))]
 
 
-def _row_of_registration(registration, name_of):
-    refunded = registration.payment_status == "refunded"
+def _row(movement):
+    provider = movement.provider
     return [
-        registration.paid_on,
-        registration.event.title,
-        name_of(registration),
-        registration.payment_amount,
-        registration.received_amount,
-        _provider(registration.payment_provider, registration.get_payment_provider_display()),
-        payment_of(registration)["payment_id"],
-        str(registration.get_payment_status_display()),
-        registration.received_amount if refunded else None,
-        registration.refunded_on if refunded else None,
-        timezone.localdate(registration.registered_at),
-        "" if registration.holds_seats else str(registration.get_status_display()),
+        timezone.localdate(movement.moved_at),
+        movement.site_name,
+        movement.event_title,
+        movement.event_day,
+        movement.person,
+        str(movement.get_kind_display()),
+        movement.amount,
+        str(movement.get_provider_display()) if provider else _("Paid outside the site"),
+        movement.payment_id,
+        movement.transfer_reference,
+        timezone.localdate(movement.written_at),
+        "" if movement.day_is_known else _("Older payment: the day is not sure."),
     ]
 
 
-def _row_of_other(late, name_of):
-    registration = late.registration
-    refunded = late.decision == "refunded"
-    day = late.paid_on
-    if day is None and late.reason != "cancelled":
-        day = timezone.localdate(late.received_at)
-    return [
-        day,
-        late.event_title,
-        name_of(registration) if registration else "",
-        # The price was already paid with another payment.
-        registration.payment_amount if registration and late.reason != "paid" else None,
-        late.amount,
-        _provider(late.provider, late.get_provider_display()),
-        late.payment_id or late.session_id,
-        str(dict(PAYMENT_STATUS_CHOICES)["refunded" if refunded else "paid"]),
-        late.amount if refunded else None,
-        timezone.localdate(late.decided_at) if refunded else None,
-        timezone.localdate(registration.registered_at) if registration else None,
-        str(late.get_reason_display()),
-    ]
-
-
-def _provider(provider, name):
-    return str(name) if provider else _("Paid outside the site")
+def _total(amount, site_name=""):
+    return ["", site_name, "", None, "", _("Total"), amount, "", "", "", None, ""]

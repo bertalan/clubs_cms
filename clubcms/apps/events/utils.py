@@ -64,6 +64,14 @@ def events_area_url(route_name, args=None, default="/", site=None):
     return default
 
 
+def person_of(registration, viewer):
+    """Who made the registration, as this viewer can read it."""
+    if registration.user:
+        return registration.user.get_visible_name(viewer=viewer)
+    guest = f"{registration.first_name} {registration.last_name}".strip()
+    return guest or registration.email
+
+
 def _is_page_of(page, site):
     address = page.get_url_parts()
     return bool(address) and address[0] == site.pk

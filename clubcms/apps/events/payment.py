@@ -29,6 +29,7 @@ from django.utils.translation import override
 from django_q.tasks import async_task, schedule
 from wagtail.models import Site
 
+from apps.events import ledger
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.signals import send_guest_email
 from apps.events.utils import events_area_url, site_of
@@ -77,11 +78,22 @@ def record_payment(
             LatePayment.objects.filter(
                 provider=provider, session_id=session_id, payment_id=""
             ).update(**details)
+        is_over = registration and registration.payment_status in ledger.PAID
+        if is_over and payment_id and registration.payment_id == payment_id:
+            return
+        # Whatever becomes of it, the club has the money from now on.
+        ledger.provider_received(
+            provider,
+            session_id,
+            payment_id,
+            amount,
+            registration=registration,
+            event_title=event_title[:255],
+            site=site,
+        )
         if registration is None:
             reason = "unknown"
-        elif registration.payment_status in ("paid", "refunded"):
-            if payment_id and registration.payment_id == payment_id:
-                return
+        elif is_over:
             # Who writes down the money of an order writes the amount too: a provider, or
             # staff who saw it there. What they mark as paid by hand is other money.
             same_payment = (
@@ -179,10 +191,13 @@ def decide(pk, decision):
         )
         if not waiting.update(decision=decision, decided_at=timezone.now()):
             return False
+        if decision == "refunded":
+            ledger.given_back(payment)
         if registration is None:
             return True
         if payment.reason == "too_little":
-            # Nothing to do if it was paid with another payment.
+            # Nothing to do if it was paid with another payment. The book has this one since
+            # it arrived.
             to_pay = registration.payment_status in ("pending", "expired")
             if to_pay and decision == "kept":
                 _mark_as_paid(
@@ -249,12 +264,14 @@ def payment_details(registration):
     """
     if not registration.has_money:
         return []
+    # Who paid by card can have asked for a transfer before.
+    by_transfer = registration.payment_provider == "bank_transfer"
     amount = number_format(registration.received_amount, decimal_pos=2)
     details = [
         (_("Amount paid"), f"{amount} €"),
         (_("Paid on"), registration.paid_on and date_format(registration.paid_on)),
         (_("Way of paying"), WAYS_TO_PAY.get(registration.payment_provider)),
-        (_("Payment reference"), registration.payment_reference),
+        (_("Payment reference"), by_transfer and registration.payment_reference),
         (_("Club"), club_name(site=site_of(registration.event))),
     ]
     return [(str(name), str(value)) for name, value in details if value]

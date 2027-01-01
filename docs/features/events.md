@@ -201,7 +201,7 @@ online payment that had already started.
   the email. Both use `payment_details()`.
 - The site writes down the day of the payment (`paid_on`) and of the refund (`refunded_on`). Staff
   can correct them in the tab Payment, for example with the day of the bank. Payments from before
-  this have no day: nobody knows it, so it stays empty until somebody writes it.
+  this have no day there: nobody knows it, so it stays empty until somebody writes it.
 - Every registration to pay has a deadline, from when it gets a place: the days set in the
   payment settings, but never later than the day before the event. Within a day of the event
   the deadline is its start. Who chooses a bank transfer gets a new one, the first time only.
@@ -274,6 +274,34 @@ It needs the permission "Can export the people registered for an event" besides 
 the list. Nobody has it at the start except the superusers. Reports > Site history says who made
 a file, when, and with how many registrations.
 
+## The book of the money
+
+The site writes down each movement of money for an event as a `MoneyMovement`: what the club
+received, and what it gave back as an amount below zero. A row has the day, the site, the amount,
+the provider with its ID, the reference of the transfer, the title and the day of the event, and
+the name as staff see it in the list. Only [`ledger.py`](../../clubcms/apps/events/ledger.py)
+writes these rows, in the same transaction as the change that they tell about.
+
+- The money that a provider reports is there from when it arrives, also if staff still have to
+  decide about it. The same message twice is one row. What staff mark as paid by hand is there
+  with the price of that moment.
+- The price is not the money. If it changes after the payment, the confirmation and the page of
+  the registration go on saying what the club received, and the form tells staff so.
+- A row never changes its amount or its day. When staff correct a payment, one row takes the old
+  movement back and another writes the right one. Both say "Correction" and the day when they were
+  written. A payment that never arrived is taken back on the day of the correction, so the month
+  that the accountant already has stays true. A wrong day, provider or reference is corrected on
+  the day where it was.
+- The rows stay when the registration, the member, the event or the site is deleted. The name
+  goes away with the registration, with the account of the member, and a year after the event for
+  a guest. The amounts stay.
+- A place that staff give for free is not in the book, also if the registration has a price.
+- A payment made with the test keys is a row like the others. Before you delete a registration made
+  for a test, set its payment to pending and save: a correction then takes the amount back.
+- The rows for the payments from before this book come from the registrations and from the
+  payments to check. Where nobody had written the day, it is the one of the registration, and the
+  row says that the day is not sure.
+
 ## The payments in a file for the accountant
 
 The list of the registrations has "Export the payments", for who has the permission "Can export
@@ -281,18 +309,18 @@ the payments for the accountant" besides the one to see the list. Nobody has it 
 except the superusers: give it to a group in the settings of the admin, under Groups.
 
 The person chooses the first and the last day. The file is a spreadsheet (`.xlsx`) with one row
-for each payment:
+for each movement of the book in those days:
 
-- The payments that arrived in those days, and the ones that the club gave back in those days. A
-  payment of December refunded in January is in the file of both months, with both days.
-- Also the ones of cancelled registrations, the second payment of somebody who paid twice, one
-  that was less than the price, and one whose registration no longer exists. If the person has
-  left, the payment is there without the name.
-- A payment from before the site wrote down the day has no day. It is there by the day of the
-  registration.
+- What arrived is above zero and what the club gave back is below zero, each on its own day. A
+  payment of December refunded in January is in the file of December with the one and in the file
+  of January with the other, so the totals of two files add up.
+- The last row is the total. If there are payments of more than one site, each site has its own
+  total before it.
+- Also the payments of cancelled registrations are there, the second payment of somebody who paid
+  twice, one that was less than the price, and one whose registration no longer exists.
+- "Written down on" is the day when the site got to know it. If it is later than the day of the
+  movement, somebody has corrected a payment or written an earlier day.
 - A payment that PayPal has not confirmed is not there.
-- The payments go with the event if somebody deletes its page in every language. Cancel an event
-  by unpublishing it.
 
 The refunds are the ones that staff wrote in the site: see above. Reports > Site history says who
 made a file, when, and for which days. The code is in

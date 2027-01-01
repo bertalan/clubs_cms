@@ -366,6 +366,9 @@ class EventRegistration(models.Model):
 
     objects = EventRegistrationQuerySet.as_manager()
 
+    #: The movements of money lose their registration with it: see signals.py.
+    received_before_deletion = None
+
     class Meta:
         verbose_name = _("Event Registration")
         verbose_name_plural = _("Event Registrations")
@@ -404,8 +407,12 @@ class EventRegistration(models.Model):
 
     @property
     def received_amount(self):
-        """For money that staff received outside the site, the price."""
-        return self.payment_amount if self.paid_amount is None else self.paid_amount
+        """What the club has of this payment, not the price: that can change afterwards."""
+        from apps.events import ledger
+
+        if self.received_before_deletion is not None:
+            return self.received_before_deletion
+        return ledger.held_for(self)
 
     @property
     def payment_question(self):
@@ -590,6 +597,80 @@ class LatePayment(models.Model):
     def is_pending(self):
         """PayPal calls it pending. Only then a payment in doubt has the ID of a payment."""
         return self.reason == "unverified" and bool(self.payment_id)
+
+
+class MoneyMovement(models.Model):
+    """
+    Money that the club received for an event or gave back: one row each time.
+
+    The accounts of the club read only these rows. A row repeats what it needs of the event
+    and of the person, so the past stays as it was when they change or go. Only
+    ``apps/events/ledger.py`` writes here. It never changes the money of a row: what was wrong
+    gets a new row that puts it right.
+    """
+
+    KIND_CHOICES = [
+        ("received", _("Received")),
+        ("refunded", _("Refunded")),
+        ("correction", _("Correction")),
+    ]
+
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, verbose_name=_("Movement"))
+    # Above zero if the club has more money after it, so a sum is what the club has.
+    amount = models.DecimalField(max_digits=8, decimal_places=2, verbose_name=_("Amount"))
+    moved_at = models.DateTimeField(db_index=True, verbose_name=_("Day"))
+    # Payments from before the site wrote down the day have the one of the registration.
+    day_is_known = models.BooleanField(default=True, verbose_name=_("The day is sure"))
+    written_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Written down on"))
+    site = models.ForeignKey(
+        "wagtailcore.Site",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="+",
+        verbose_name=_("Site"),
+    )
+    site_name = models.CharField(max_length=255, blank=True, verbose_name=_("Site"))
+    provider = models.CharField(
+        max_length=20,
+        choices=PAYMENT_PROVIDER_CHOICES,
+        blank=True,
+        verbose_name=_("Payment provider"),
+    )
+    # Only for the money that the provider itself reported: it has one payment in a session.
+    session_id = models.CharField(
+        max_length=255, blank=True, verbose_name=_("Payment session ID")
+    )
+    payment_id = models.CharField(max_length=255, blank=True, verbose_name=_("Payment ID"))
+    transfer_reference = models.CharField(
+        max_length=255, blank=True, verbose_name=_("Payment reference")
+    )
+    event_title = models.CharField(max_length=255, blank=True, verbose_name=_("Event"))
+    event_day = models.DateField(null=True, verbose_name=_("Day of the event"))
+    # As staff read it in the list. Empty when nobody could find it any more by the person.
+    person = models.CharField(max_length=255, blank=True, verbose_name=_("Name"))
+    registration = models.ForeignKey(
+        EventRegistration,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="movements",
+        verbose_name=_("Registration"),
+    )
+
+    class Meta:
+        verbose_name = _("Movement of money")
+        verbose_name_plural = _("Movements of money")
+        ordering = ["moved_at", "pk"]
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "session_id"],
+                condition=Q(kind="received") & ~Q(session_id=""),
+                name="each_payment_arrives_once",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.kind} {self.amount} {self.payment_id or self.transfer_reference}".strip()
 
 
 # ---------------------------------------------------------------------------
