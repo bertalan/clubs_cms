@@ -209,8 +209,12 @@ online payment that had already started.
   Without any way to pay on the site there is no deadline, because people pay in person.
 - A payment that does not arrive in time cancels nothing. Staff get one notice and decide.
   The people keep their places until then, because a transfer may be on its way, and their
-  pages say next to the date that the deadline is over. The code
+  pages say that the deadline is over and that they can still pay on the site. They do not say
+  so while a payment is in doubt, or if no way to pay is left. The code
   is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
+- The question before cancelling says what happens to the money: paid, in doubt, or a transfer
+  that may be on its way. When the event has started the button is not there. Who waits for a
+  place reads the price "only if a place becomes free".
 - A payment never gives or gives back a place. If it arrives for a registration that is
   cancelled, deleted, already paid or for an event that is offline, the site writes it down
   as a `LatePayment`, and staff get a notice and decide. Every payment goes through
