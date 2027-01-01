@@ -76,7 +76,7 @@ def expire_pending_bank_transfers():
             _try(tell, item, "Failed to tell staff about %s %s")
 
     # A provider can be slow, and the worker stops a task after a minute: one task for each.
-    for late in doubts:
+    for late in LatePayment.objects.to_ask():
         async_task("apps.events.tasks.ask_about_paypal_order", late.pk)
     for registration in card_payments:
         async_task("apps.events.tasks.ask_about_stripe_page", registration.pk)
@@ -87,14 +87,15 @@ def expire_pending_bank_transfers():
 
 
 def ask_about_paypal_order(pk):
-    late = LatePayment.objects.waiting().filter(pk=pk, reason="unverified").first()
+    late = LatePayment.objects.to_ask().filter(pk=pk).first()
     if late:
         _try(ask_paypal_again, late, "Failed to ask PayPal about %s %s")
 
 
 def ask_about_stripe_page(pk):
     registration = EventRegistration.objects.with_stripe_page().filter(pk=pk).first()
-    if registration:
+    # If the person paid too little there, staff already have it.
+    if registration and not registration.payment_question:
         _try(_ask_stripe, registration, "Failed to ask Stripe about %s %s")
 
 

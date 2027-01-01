@@ -22,6 +22,13 @@ def _mock_events_area_url():
         yield
 
 
+@pytest.fixture(autouse=True)
+def remembered():
+    """What the registration gets is in the database: see test_payment_races.py."""
+    with patch("apps.events.payment._remember_checkout", return_value=True) as remember:
+        yield remember
+
+
 # ---------------------------------------------------------------------------
 # Mock object factories
 # ---------------------------------------------------------------------------
@@ -149,7 +156,7 @@ class TestCreateStripeCheckoutSession:
         assert call_kwargs["line_items"][0]["price_data"]["currency"] == "eur"
 
     @patch("apps.events.payment.stripe")
-    def test_stores_session_id_on_registration(self, mock_stripe):
+    def test_stores_session_id_on_registration(self, mock_stripe, remembered):
         """Session ID is saved to registration.payment_session_id."""
         from apps.events.payment import create_stripe_checkout_session
 
@@ -164,9 +171,7 @@ class TestCreateStripeCheckoutSession:
 
         create_stripe_checkout_session(reg, ps, request)
 
-        assert reg.payment_session_id == "cs_test_456"
-        assert reg.payment_provider == "stripe"
-        reg.save.assert_called_once()
+        remembered.assert_called_once_with(reg, "stripe", "cs_test_456")
 
     @patch("apps.events.payment.stripe")
     def test_sets_stripe_api_key(self, mock_stripe):
@@ -290,7 +295,7 @@ class TestCreatePayPalOrder:
     @patch("apps.events.payment.get_paypal_access_token", return_value="TOKEN")
     @patch("apps.events.payment.httpx.Client")
     def test_creates_order_and_returns_approval_url(
-        self, mock_client_cls, mock_token
+        self, mock_client_cls, mock_token, remembered
     ):
         """PayPal order is created and approval URL is returned."""
         from apps.events.payment import create_paypal_order
@@ -322,8 +327,7 @@ class TestCreatePayPalOrder:
 
         assert order_id == "ORDER_123"
         assert "paypal.com" in approval_url
-        assert reg.payment_session_id == "ORDER_123"
-        assert reg.payment_provider == "paypal"
+        remembered.assert_called_once_with(reg, "paypal", "ORDER_123")
 
     @patch("apps.events.payment.get_paypal_access_token", return_value="TOKEN")
     @patch("apps.events.payment.httpx.Client")

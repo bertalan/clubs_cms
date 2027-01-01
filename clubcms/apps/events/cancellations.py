@@ -13,10 +13,9 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import override
-from django_q.tasks import async_task
 
 from apps.events.models import EventRegistration
-from apps.events.payment import report_to_staff, write_down_refund
+from apps.events.payment import close_open_checkout, report_to_staff, write_down_refund
 from apps.events.signals import send_guest_email
 from apps.events.utils import announce_promotion, promote_from_waitlist
 from apps.notifications import services
@@ -85,12 +84,6 @@ def after_change(before, after, *, tell=True):
             logger.exception(
                 "Failed to announce the cancellation of registration %s", after.pk
             )
-
-
-def close_open_checkout(registration):
-    """The page of Stripe stays open for a day: nobody should pay there for nothing."""
-    if registration.stripe_page:
-        async_task("apps.events.payment.close_stripe_checkout", registration.stripe_page)
 
 
 def _tell_the_person(registration):

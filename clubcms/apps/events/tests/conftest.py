@@ -129,6 +129,7 @@ class PayPal:
         self.capture = self.order = None
         self.issue = "INSTRUMENT_DECLINED"
         self.amount = "50.00"
+        self.meanwhile = None  # called once, while the site waits for the answer
 
     def __call__(self, request):
         if request.url.path == "/v1/oauth2/token":
@@ -138,6 +139,9 @@ class PayPal:
             link = {"rel": "payer-action", "href": "https://paypal.test/approve"}
             return httpx.Response(200, json={"id": "ORDER-1", "links": [link]})
         self.asked.append("capture" if request.method == "POST" else "order")
+        if self.meanwhile:
+            meanwhile, self.meanwhile = self.meanwhile, None
+            meanwhile()
         status = self.order
         if request.method == "POST":
             self.request_ids.add(request.headers.get("PayPal-Request-Id"))
@@ -174,20 +178,30 @@ def paypal(monkeypatch):
     return paypal
 
 
+def _work(module):
+    for queued in OrmQ.objects.order_by("pk"):
+        task = queued.task
+        if task["func"].startswith(module):
+            queued.delete()
+            import_string(task["func"])(*task["args"])
+
+
 @pytest.fixture()
 def hourly_job(db):
     """Runs the job and then, like the worker, the questions it left in the queue."""
 
     def run():
         count = expire_pending_bank_transfers()
-        for queued in OrmQ.objects.order_by("pk"):
-            task = queued.task
-            if task["func"].startswith("apps.events.tasks."):
-                queued.delete()
-                import_string(task["func"])(*task["args"])
+        _work("apps.events.tasks.")
         return count
 
     return run
+
+
+@pytest.fixture()
+def worker(db):
+    """Does what the payments left in the queue: the pages of Stripe to close."""
+    return lambda: _work("apps.events.payment.")
 
 
 @pytest.fixture()

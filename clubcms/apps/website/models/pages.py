@@ -1495,6 +1495,8 @@ class EventDetailPage(RoutablePageMixin, Page):
             )
             if next_address:
                 return redirect(next_address)
+            if not registration.awaits_payment or registration.payment_question:
+                return redirect(address)
             error = _("Payment service temporarily unavailable. Please try again.")
         elif "session_id" in request.GET:
             check_stripe_session(registration)
@@ -1836,6 +1838,8 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                 address = open_checkout(provider, registration, payment_settings, request)
                 if address:
                     return redirect(address)
+                if not registration.awaits_payment or registration.payment_question:
+                    return redirect(request.path)
                 error = _("Payment service temporarily unavailable. Please try again.")
 
         return self._render_payment_choice(request, registration, payment_settings, error)

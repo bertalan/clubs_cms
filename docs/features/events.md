@@ -211,7 +211,8 @@ online payment that had already started.
 - The site writes down what the provider really took, in `paid_amount`. If it is less than the
   price, for example because staff changed it while the page of the provider was open, the
   registration is not paid: staff find the payment in the same list, and accept it as it is or
-  refund it. Until then the person cannot pay again.
+  refund it. Until then the person cannot pay again. After the refund the person gets a
+  message that says so, and can pay again.
 - When somebody cancels their own registration that is already paid, or closes the account,
   staff find it in the same list and decide about the refund.
 - For PayPal the status of the capture counts, not the one of the order. Completed is paid.
@@ -220,15 +221,26 @@ online payment that had already started.
 - If PayPal does not say whether the money moved, the site asks again every hour. Until then
   the payment is in the same list, and the person cannot pay a second time. The site takes the
   money of an order only while the registration still waits for that order. Staff can also look
-  on the site of PayPal and say in the list if the payment has arrived.
+  on the site of PayPal and say in the list if the payment has arrived. The list says when PayPal
+  calls the payment pending. After "It has not arrived" the person can pay again, and the site
+  goes on looking at the order: as long as PayPal calls it pending, otherwise for a week. It
+  takes no more money there.
 - Stripe cannot be switched on without its webhook secret, because Stripe could not tell the
   site about a person who pays and closes the page. A site that already had it on without the
   secret goes on, and the home page of the admin asks for it.
 - Every hour the site also asks Stripe about the card payments that are still open. After the
   deadline a registration becomes overdue only when Stripe says that nobody has paid, or when
   Stripe has given no answer for a day.
-- When a registration is cancelled, or staff mark its bank transfer as received, the site closes
-  the Stripe page that is still open for it.
+- The site closes the Stripe page that is still open when the registration is cancelled or paid
+  in another way, also when staff set it to paid by hand, and when the person opens another
+  card or PayPal payment. If somebody has just paid there, the payment is written down. If
+  Stripe keeps the page open, for example during a payment, the site tries once more after five
+  minutes.
+- What staff mark as paid by hand is never the payment of an open order. If the provider then
+  takes money too, staff find a second payment in the list. Only after "It has arrived" the site
+  completes the payment with the ID that the provider sends later.
+- If the registration is paid or cancelled while the provider opens its page, the person is not
+  sent there and sees the registration instead.
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
   registration, or press the button in the list of the payments to check.
 
