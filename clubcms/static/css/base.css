@@ -378,6 +378,7 @@ table {
 }
 
 .block-cta[data-style="gradient"] .block-cta__title,
+.block-cta[data-style="gradient"] .block-cta__text,
 section.block-cta .block-cta__text p {
   color: inherit;
 }
@@ -655,10 +656,46 @@ section.block-cta .block-cta__text p {
   }
 }
 
+/* A call to action on a dark or a light band, in every theme and mode: two tones of the
+   main colour of the site. "Image" is dark until it has its photo. */
+section.block-cta {
+  --call-dark: color-mix(in srgb, var(--color-photo-veil), black 50%);
+  --call-light: color-mix(in srgb, var(--color-photo-veil) 8%, white);
+}
+
+section.block-cta[data-style="dark"],
+section.block-cta[data-style="image"] {
+  --color-focus-ring: #fff;
+  background-color: var(--call-dark);
+  border-block: 1px solid rgba(255, 255, 255, 0.3); /* on a page that is dark too */
+  color: #fff;
+}
+
+section.block-cta[data-style="light"] {
+  --color-focus-ring: var(--call-dark);
+  background-color: var(--call-light);
+  color: var(--call-dark);
+}
+
+section.block-cta[data-style="dark"] .block-cta__title,
+section.block-cta[data-style="dark"] .block-cta__text,
+section.block-cta[data-style="image"] .block-cta__title,
+section.block-cta[data-style="image"] .block-cta__text,
+section.block-cta[data-style="light"] .block-cta__title,
+section.block-cta[data-style="light"] .block-cta__text {
+  color: inherit;
+}
+
+/* Some themes fade the text: on a colour it would be hard to read */
+section.block-cta:not([data-style="default"]) .block-cta__text {
+  opacity: 1;
+}
+
 /* A call to action with a photo, in any style: the photo fills it, with a dark layer
    that keeps white text readable even on a white sky */
 section.block-cta[style*="background-image"] {
   --color-focus-ring: #fff;
+  border: 0;
   background-position: center;
   background-size: cover;
   box-shadow: inset 0 0 0 100vmax rgba(0, 0, 0, 0.6);
@@ -670,17 +707,22 @@ section.block-cta[style*="background-image"] .block-cta__text {
 }
 
 /* Its button is seen on every background: the line around it has the colour of its text,
-   for when the fill is close to what is behind it. On a photo it is white. */
+   for when the fill is close to what is behind it. On a photo and on a dark band it is
+   white. */
 section.block-cta .btn-primary,
 section.block-cta .btn-primary:hover {
   border-color: currentColor;
 }
 
+section.block-cta[data-style="dark"] .btn-primary,
+section.block-cta[data-style="image"] .btn-primary,
 section.block-cta[style*="background-image"] .btn-primary {
   background: #fff;
   color: var(--color-primary-on-white);
 }
 
+section.block-cta[data-style="dark"] .btn-primary:hover,
+section.block-cta[data-style="image"] .btn-primary:hover,
 section.block-cta[style*="background-image"] .btn-primary:hover {
   background: transparent;
   color: #fff;

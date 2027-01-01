@@ -68,6 +68,12 @@ lists of blocks that the pages use.
 | `NEWS_BLOCKS` | body, `news_gallery` | `NewsPage` |
 | `EVENT_BLOCKS` | body, `route`, `event_gallery`, `event_map` | `EventDetailPage` |
 
+What an editor chooses in a block is in a `data-` attribute of its template, and `base.css`
+gives it the same meaning in every theme:
+
+- `cta`, background: "Dark" and "Light" are two tones of the main colour of the site.
+  "Image" is dark until it has a photo. On a photo, every background gets a dark layer.
+
 `MutualAidPage` accepts only `emergency_contact`. Newsletters use `NEWSLETTER_BLOCKS` from
 [`blocks/email.py`](../clubcms/apps/website/blocks/email.py), which render to HTML that
 email programs understand.
