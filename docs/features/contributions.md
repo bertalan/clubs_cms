@@ -5,19 +5,28 @@ published by itself.
 
 ## Stories, news and events
 
-The "Contributions" page requires sign-in and shows the user's own submissions. An active
-member can send:
+The "Contributions" page shows the user's own submissions. An active member can send:
 
 - a story, which becomes a `ContributionPage`
 - a news article or an event, as a draft in its own section
+
+Everybody else reads there why they cannot, with a link to what they can do: log in, become a
+member, renew, or contact the club if the card is suspended. Who can add the same page in the
+admin has a link to do it, also without a membership. The form refuses with the same words:
+`why_no_contributions()` in `apps/members/access.py` decides and explains, from
+`ClubUser.membership_problem`, which is also the rule of `is_active_member`.
 
 The home page of the admin shows the staff how many photos, membership requests and contributions
 wait for a decision. Each person sees only what they can decide: the photos need the staff status,
 the requests the permission to change them, the contributions the permission to publish in that
 part of the site. Each line has a link to the list. A cover image counts with its page, not with
-the photos. In the list of the contributions there are the drafts of people who cannot enter the
-admin, also if they have the staff status; a draft that was published once, or has a date to go
-online, is not there, and a translation is not a second contribution.
+the photos.
+
+In the list of the contributions there are the drafts sent from the site, also those of an
+administrator: the history of the page has the line "Sent from the site". A draft written in the
+admin is not there. A page sent before that line existed is there if its author cannot enter the
+admin. A draft that was published once, or has a date to go online, is not there, and a translation
+is not a second contribution.
 
 Staff find the drafts in the Wagtail admin, edit them and publish them. To publish a story also
 marks it as approved, with the name of who did it. To refuse one, they choose "Rejected" in its
@@ -37,6 +46,10 @@ reject this one in the photo moderation queue, the member's image is deleted.
 | Send photos | no | yes, if their products allow it | same as a member |
 | See the state of their own photos | yes | yes | yes |
 | Approve or reject | no | no | yes |
+
+The gallery page and the "Contributions" page have the links to send photos and to see one's own. Who
+cannot send them reads why in the gallery, with what to do about it: `why_no_photos()` in
+`apps/members/access.py`, the same function that closes the form.
 
 Members send JPEG, PNG, WebP, AVIF or GIF files of 10 MB at most, up to 20 files and 20 MB at a
 time. A demo site has [limits of its own](../operations.md#limits-for-visitors). A JPEG can have up to 52

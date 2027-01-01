@@ -1,13 +1,13 @@
 """The drafts that members have sent, for the staff who can publish them."""
 
 from django.contrib.auth import get_user_model
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.views.reports.base import PageReportView
-from wagtail.models import Page
+from wagtail.models import Page, PageLogEntry
 from wagtail.permissions import page_permission_policy
 
-from apps.core.models import _SUBMITTABLE_CT_MODELS
+from apps.core.models import _SUBMITTABLE_CT_MODELS, SENT_FROM_SITE
 
 
 def waiting_contributions(user):
@@ -15,7 +15,8 @@ def waiting_contributions(user):
     The pages sent by the members that ``user`` can publish, and nobody has decided about.
 
     News and events of the members are drafts like those of the staff, in the same
-    sections. What tells them apart is the owner, who cannot enter the admin.
+    sections. What tells them apart is the history of the page, which says who sent it from
+    the site. The pages sent before it did have only the owner, who cannot enter the admin.
 
     A translation has the owner of the original, but it is not a contribution: the staff
     decide about the original, the first page that was made.
@@ -26,6 +27,7 @@ def waiting_contributions(user):
         is_active=None,
         backend="django.contrib.auth.backends.ModelBackend",
     )
+    sent = PageLogEntry.objects.filter(page=OuterRef("pk"), action=SENT_FROM_SITE)
     original = Page.objects.filter(
         translation_key=OuterRef("translation_key"), pk__lt=OuterRef("pk")
     )
@@ -38,7 +40,7 @@ def waiting_contributions(user):
             owner__isnull=False,
             alias_of=None,
         )
-        .exclude(owner__in=staff.values("pk"))
+        .filter(Exists(sent) | ~Q(owner__in=staff.values("pk")))
         .exclude(Exists(original))
         .exclude(contributionpage__moderation_status="rejected")
         .annotate_approved_schedule()

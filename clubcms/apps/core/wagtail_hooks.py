@@ -164,6 +164,13 @@ def register_contributions_urls():
     ]
 
 
+@hooks.register("register_log_actions")
+def register_contributions_log(actions):
+    from apps.core.models import SENT_FROM_SITE
+
+    actions.register_action(SENT_FROM_SITE, _("Sent from the site"), _("Sent from the site"))
+
+
 @hooks.register("register_admin_urls")
 def register_themes_urls():
     from apps.core import views_themes as views

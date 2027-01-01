@@ -1,0 +1,11 @@
+{# The links to the photos, for who is signed in. ``refusal``: why this person cannot send them. ``said``: the page already gives a reason. #}
+{% load i18n wagtailroutablepage_tags %}
+<div class="send-photos">
+    {% if refusal and not said %}{% include "includes/refusal.html" %}{% endif %}
+    <p class="ways-out">
+        {% if not refusal %}
+        <a href="{% routablepageurl gallery 'upload_photo' %}" class="btn btn--primary">{% trans "Upload Photos" %}</a>
+        {% endif %}
+        <a href="{% routablepageurl gallery 'my_uploads' %}" class="btn btn--outline">{% trans "My Uploads" %}</a>
+    </p>
+</div>

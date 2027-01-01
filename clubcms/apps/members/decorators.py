@@ -1,8 +1,7 @@
 """
 Access-control decorators for the members app.
 
-Provides two decorators:
-- active_member_required: requires an authenticated, active member.
+Provides one decorator:
 - member_with_product: requires the member to own a specific product.
 """
 
@@ -10,33 +9,6 @@ import functools
 
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
-from django.utils.translation import gettext as _
-
-from apps.core.exceptions import AccessDenied
-
-
-def active_member_required(view_func):
-    """
-    Decorator that ensures the user is authenticated and is an active member.
-
-    If the user is not authenticated, redirects to the login page.
-    If the user is authenticated but not an active member, returns 403.
-    """
-
-    @functools.wraps(view_func)
-    def _wrapped(request, *args, **kwargs):
-        if not request.user.is_authenticated:
-            from django.conf import settings
-
-            login_url = getattr(settings, "LOGIN_URL", "/accounts/login/")
-            return redirect(f"{login_url}?next={request.path}")
-
-        if not getattr(request.user, "is_active_member", False):
-            raise AccessDenied(_("Active membership is required."))
-
-        return view_func(request, *args, **kwargs)
-
-    return _wrapped
 
 
 def member_with_product(product_slug):

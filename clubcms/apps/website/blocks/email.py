@@ -6,6 +6,7 @@ for email clients. Intentionally limited to elements that work reliably
 across all major email clients (Gmail, Outlook, Apple Mail, etc.).
 """
 
+from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from wagtail.blocks import (
@@ -15,9 +16,22 @@ from wagtail.blocks import (
     StaticBlock,
     StructBlock,
     TextBlock,
-    URLBlock,
 )
 from wagtail.images.blocks import ImageChooserBlock
+
+from apps.website.links import LinkBlock
+
+
+def validate_not_an_anchor(value):
+    if value.startswith("#"):
+        raise ValidationError(
+            _(
+                "An email is not a page of the site, so an address that starts with # leads "
+                "nowhere. Write /events/ for a page of this site or https://example.com for "
+                "another site."
+            ),
+            code="invalid",
+        )
 
 
 class NewsletterImageBlock(StructBlock):
@@ -53,12 +67,13 @@ class NewsletterButtonBlock(StructBlock):
     """Call-to-action button, rendered as a linked table cell for email."""
 
     text = CharBlock(max_length=100, label=_("Button text"))
-    url = URLBlock(
+    url = LinkBlock(
         label=_("Link"),
         help_text=_(
-            "Full address starting with https://, "
-            "for example https://example.com/events/."
+            "The address of a page of this site starts with /, for example /events/. The "
+            "address of another site starts with https://."
         ),
+        validators=[validate_not_an_anchor],
     )
     style = ChoiceBlock(
         choices=[

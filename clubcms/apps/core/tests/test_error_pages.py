@@ -185,6 +185,11 @@ def member_without_uploads(active_member):
 
 
 MEMBERS = "Active membership is required."
+SENDERS = (
+    "Only members with an active membership can send contributions. "
+    "Your account has no membership."
+)
+PHOTOS = SENDERS.replace("contributions", "photos")
 UPLOADERS = "Your membership does not include gallery upload privileges."
 STAFF = "Staff only."
 PARTNERS = "Only partner owners and staff can verify members."
@@ -194,12 +199,12 @@ PARTNERS = "Only partner owners and staff can verify members."
 @pytest.mark.parametrize(
     "who, reason, route",
     [
-        ("inactive_user", MEMBERS, (GalleryPage, "upload_photo")),
+        ("inactive_user", PHOTOS, (GalleryPage, "upload_photo")),
         ("member_without_uploads", UPLOADERS, (GalleryPage, "upload_photo")),
         ("active_member", STAFF, (GalleryPage, "moderation_queue")),
         ("active_member", STAFF, (GalleryPage, "approve_photo", 1)),
         ("active_member", STAFF, (GalleryPage, "reject_photo", 1)),
-        ("inactive_user", MEMBERS, (ContributionsPage, "submit_contribution")),
+        ("inactive_user", SENDERS, (ContributionsPage, "submit_contribution")),
         ("inactive_user", MEMBERS, (MutualAidPage, "contact_form", 1)),
         ("inactive_user", MEMBERS, (FederationInfoPage, "set_interest")),
         ("inactive_user", MEMBERS, (FederationInfoPage, "add_comment")),

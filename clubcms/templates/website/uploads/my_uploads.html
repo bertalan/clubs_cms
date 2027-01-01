@@ -13,10 +13,16 @@
             <p class="page-my-uploads__description">
                 {% trans "View the status of your photo uploads." %}
             </p>
+            {% if not refusal %}
             <a href="{% routablepageurl page 'upload_photo' %}" class="page-my-uploads__upload-link">
                 {% trans "Upload More Photos" %}
             </a>
+            {% endif %}
         </header>
+
+        {% if refusal %}
+        {% include "includes/refusal.html" %}
+        {% endif %}
 
         {% if uploads %}
         <div class="page-my-uploads__grid grid grid--auto-fit">
@@ -112,7 +118,9 @@
         {% else %}
         <div class="page-my-uploads__empty">
             <p>{% trans "You haven't uploaded any photos yet." %}</p>
+            {% if not refusal %}
             <a href="{% routablepageurl page 'upload_photo' %}">{% trans "Upload your first photo" %}</a>
+            {% endif %}
         </div>
         {% endif %}
     </div>

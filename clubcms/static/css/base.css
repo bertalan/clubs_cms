@@ -1122,6 +1122,11 @@ input[type="file"] {
   min-width: 44px;
 }
 
+/* Where the room is short the sign keeps its width. */
+.btn__icon {
+  flex: none;
+}
+
 .btn:focus-visible {
   outline: 3px solid var(--color-focus-ring, var(--color-accent, #0066FF));
   outline-offset: 2px;
@@ -2041,6 +2046,25 @@ input[type="file"] {
 }
 /* Also on hover: the one of the theme is for the colour of the page */
 .translation-notice a:any-link { color: inherit; }
+
+/* Why someone cannot send something, and what to do (includes/refusal.html) */
+.refusal {
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 2rem;
+}
+.refusal p:not(.ways-out) { margin: 0; }
+p.ways-out {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+.send-photos { margin-bottom: 2rem; }
+.send-photos .refusal { margin-bottom: 0; }
+.page-contributions__photos { margin-top: 3rem; }
+.page-contributions__photos .refusal { margin-top: 1rem; }
+.page-gallery__albums + .refusal,
+.page-gallery__empty + .refusal { margin-top: 2rem; }
 
 /* An email address shown after an action (includes/hidden_email.html) */
 .hidden-email { overflow-wrap: anywhere; }
@@ -6603,6 +6627,11 @@ main form :is(input, select, textarea) {
   margin-bottom: 3rem;
 }
 
+/* A long introduction takes its room from itself, not from the button. */
+.page-contributions__header > .btn {
+  flex: none;
+}
+
 .page-contributions__header--centered {
   justify-content: center;
   text-align: center;
@@ -8229,6 +8258,10 @@ main .page-payment .container {
   margin-bottom: 0.75rem;
   font-size: 0.9375rem;
 }
+/* Nobody to draw: the sentence has no map under it */
+.aid-map__note + .aid-grid__heading {
+  margin-top: 1.5rem;
+}
 .aid-map {
   height: 400px;
   border-radius: var(--radius-sm, 4px);
@@ -8532,6 +8565,25 @@ main .page-payment .container {
   min-width: 180px;
   font-size: 0.8125rem;
   line-height: 1.4;
+}
+/* One or more helpers, and what a circle means. Leaflet gives a paragraph a wide margin. */
+.leaflet-container .aid-popup__count,
+.leaflet-container .aid-popup__area {
+  margin: 0 0 0.5rem;
+}
+.aid-popup__area {
+  font-style: italic;
+}
+.aid-popup__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aid-popup__helper + .aid-popup__helper,
+.aid-popup__list + .aid-popup__area {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border, rgba(0,0,0,0.15));
 }
 .aid-popup__name {
   display: block;

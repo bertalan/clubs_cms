@@ -80,6 +80,8 @@ def pages_with_the_search(all_functions_on, client, admin_client):
     aid = home.add_child(instance=MutualAidPage(title="Help", slug="help-x"))
     member = ClubUserFactory(
         membership_expiry=timezone.localdate(),
+        aid_available=True,  # without helpers there is no map
+        aid_location_city="Bergamo",
         aid_coordinates="45.6951,9.6861",
     )
     client.force_login(member)
@@ -143,6 +145,9 @@ MAP_TEXTS = {
     "Details": "Dettagli",
     "Request Help": "Chiedi aiuto",
     "Your position": "La tua posizione",
+    "Approximate area, not the exact place.": "Zona indicativa",
+    "Coverage radius": "Raggio",
+    "Available Helpers": "Volontari",
     "The map could not read the helpers. Use the list below.": "La mappa non ha i volontari",
 }
 

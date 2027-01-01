@@ -9,4 +9,10 @@ class AccessDenied(PermissionDenied):
 
     The page of the 403 shows it. The text of any other ``PermissionDenied`` stays hidden:
     the libraries write theirs for the developers.
+
+    With a ``refusal`` of apps/members/access.py the page also has its links.
     """
+
+    def __init__(self, text, refusal=None):
+        super().__init__(text)
+        self.refusal = refusal

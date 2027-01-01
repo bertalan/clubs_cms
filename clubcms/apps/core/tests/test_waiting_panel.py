@@ -245,3 +245,86 @@ def test_a_translation_is_not_another_contribution(client, home, news):
 
     page.get_latest_revision().publish()
     assert not waiting_contributions(boss), "the staff have decided"
+
+
+# ── Sent from the site by who can enter the admin ─────────────────────────
+
+FORMS = {
+    "story": {"contribution_type": "story", "title": "A ride", "body": "Text"},
+    "news": {"title": "A ride", "intro": "Short", "body": "Text"},
+    "event": {
+        "title": "A ride",
+        "intro": "Short",
+        "body": "Text",
+        "start_date": "2030-06-15T10:00",
+    },
+}
+
+
+@pytest.fixture()
+def hub(home, news):
+    home.add_child(instance=EventsPage(title="Events", slug="events"))
+    return home.add_child(instance=ContributionsPage(title="Contributions", slug="hub"))
+
+
+@pytest.fixture()
+def boss():
+    """An administrator with a membership."""
+    return ClubUserFactory(
+        is_staff=True,
+        is_superuser=True,
+        membership_expiry=timezone.localdate() + timedelta(days=9),
+    )
+
+
+def send(client, hub, user, kind="story"):
+    client.force_login(user)
+    answer = client.post(f"{hub.url}submit/{kind}/", FORMS[kind])
+    assert answer.status_code == 302, answer.context["form"].errors
+    return Page.objects.get(title="A ride")
+
+
+@pytest.mark.parametrize("kind", FORMS)
+def test_what_an_administrator_sends_from_the_site_waits_too(client, hub, boss, kind):
+    page = send(client, hub, boss, kind)
+
+    listed = client.get(reverse("waiting_contributions")).context["pages"]
+
+    assert [waiting.pk for waiting in listed] == [page.pk]
+    assert "1 contribution of the members waits for your decision." in panel(client, boss)
+    page.get_latest_revision().publish()
+    assert not waiting_contributions(boss)
+
+
+def test_what_is_written_in_the_admin_does_not_wait(client, hub, boss):
+    client.force_login(boss)
+    add = reverse("wagtailadmin_pages:add", args=["core", "contributionpage", hub.pk])
+    body = {"body-count": "0", "title": "A ride", "slug": "a-ride", "contribution_type": "story"}
+    client.post(add, {**body, "comments-TOTAL_FORMS": 0, "comments-INITIAL_FORMS": 0})
+    written = Page.objects.get(title="A ride")
+    assert (written.owner, written.live) == (boss, False)
+
+    assert not waiting_contributions(boss)
+
+
+def test_a_copy_made_in_the_admin_does_not_wait(client, hub, boss):
+    page = send(client, hub, boss)
+    page.specific.copy(update_attrs={"slug": "a-copy", "owner": boss}, user=boss)
+
+    assert [waiting.pk for waiting in waiting_contributions(boss)] == [page.pk]
+
+
+def test_who_enters_the_admin_later_has_still_sent_it(client, hub, boss, active_member):
+    page = send(client, hub, active_member)
+    active_member.is_superuser = True
+    active_member.save()
+
+    assert [waiting.pk for waiting in waiting_contributions(boss)] == [page.pk]
+
+
+def test_the_history_of_the_page_says_where_it_comes_from(client, hub, boss):
+    page = send(client, hub, boss)
+
+    history = client.get(reverse("wagtailadmin_pages:history", args=[page.pk]))
+
+    assert "Sent from the site" in history.text

@@ -1,0 +1,6 @@
+{# Why someone cannot send something, and what to do. ``refusal`` comes from apps/members/access.py. #}
+{% load access_tags %}
+<div class="message message--info refusal">
+    <p>{{ refusal.text }}</p>
+    {% ways_out refusal %}
+</div>
