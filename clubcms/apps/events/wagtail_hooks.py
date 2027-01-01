@@ -5,9 +5,10 @@ Registers the EventRegistration ModelViewSet with the Wagtail admin
 and adds PricingTier as an InlinePanel on EventDetailPage.
 """
 
-from datetime import date
+from datetime import date, timedelta
 
 from django.urls import path, reverse
+from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
@@ -91,12 +92,15 @@ class DecisionsPanel(Component):
         return {
             "transfers": EventRegistration.objects.overdue().count(),
             "payments": LatePayment.objects.waiting().count(),
+            "closed": EventRegistration.objects.closed_by_the_site()
+            .filter(closed_by_site_at__gt=timezone.now() - timedelta(days=7))
+            .count(),
         }
 
 
 class MissingConditionsPanel(Component):
     """
-    People register for events with a price and accept nothing: the club has to write it.
+    Nobody can register for the events with a price until the club has written them.
 
     For who can write the page, and for who manages the registrations.
     """

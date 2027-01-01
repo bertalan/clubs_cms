@@ -15,7 +15,12 @@ from django.utils.formats import date_format
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.tasks import expire_pending_bank_transfers
 from apps.events.utils import announce_promotion, events_area_url, promote_from_waitlist
-from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
+from apps.factories import (
+    ClubUserFactory,
+    EventPageFactory,
+    EventRegistrationFactory,
+    accepted_conditions,
+)
 from apps.notifications.models import NotificationQueue
 
 pytestmark = pytest.mark.django_db
@@ -45,7 +50,7 @@ def event():
 def sign_up(client, event, **data):
     member = ClubUserFactory()
     client.force_login(member)
-    client.post(event.url + "register/", {"accept_terms": "on", "guests": 0, **data})
+    client.post(event.url + "register/", {**accepted_conditions(), "guests": 0, **data})
     return EventRegistration.objects.get(user=member)
 
 
@@ -118,10 +123,12 @@ def test_who_leaves_the_waiting_list_gets_one(event):
 @pytest.mark.parametrize("payment_status", ["pending", "expired"])
 def test_who_gets_a_place_again_has_new_days(event, treasurer, payment_status):
     """Staff moved the registration back to the waiting list after the first deadline."""
-    registration = unpaid(event, payment_status="pending")
+    registration = unpaid(event, payment_provider="bank_transfer")
     expire_pending_bank_transfers()
     NotificationQueue.objects.update(status="sent")
-    EventRegistration.objects.update(status="waitlist", payment_status=payment_status)
+    EventRegistration.objects.update(
+        status="waitlist", payment_status=payment_status, payment_provider=""
+    )
 
     promote_from_waitlist(event)
 
@@ -132,7 +139,9 @@ def test_who_gets_a_place_again_has_new_days(event, treasurer, payment_status):
     assert "You can now choose how to pay. Pay by " in notice.body
 
     # If nobody pays this time either, staff hear it again.
-    EventRegistration.objects.update(payment_expires_at=timezone.now())
+    EventRegistration.objects.update(
+        payment_expires_at=timezone.now(), payment_provider="bank_transfer"
+    )
     expire_pending_bank_transfers()
     expire_pending_bank_transfers()
     assert NotificationQueue.objects.filter(recipient=treasurer).count() == 2
@@ -208,8 +217,10 @@ def test_choosing_the_transfer_again_gives_no_more_days(client, event):
     assert registration.payment_expires_at == soon
 
 
-def test_a_transfer_chosen_after_the_deadline_does_not_move_it(client, event):
-    registration = unpaid(event, payment_status="expired")
+def test_who_goes_back_to_a_late_transfer_has_no_new_days(client, event):
+    registration = unpaid(
+        event, payment_status="expired", payment_provider="stripe", payment_reference="EVT-1"
+    )
     client.force_login(registration.user)
 
     response = client.post(
@@ -280,7 +291,11 @@ def test_the_job_leaves_events_that_are_over_alone():
 
 
 @pytest.mark.parametrize("provider", ["", "stripe", "paypal"])
-def test_staff_hear_about_who_never_paid(event, treasurer, provider):
+def test_staff_hear_about_who_never_paid(treasurer, provider):
+    """The site was off at the deadline, and the event has started in the meantime."""
+    event = EventPageFactory(
+        title="Winter ride", base_fee=50, start_date=timezone.now() - DAY / 24
+    )
     registration = unpaid(event, payment_provider=provider)
 
     assert expire_pending_bank_transfers() == 1

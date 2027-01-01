@@ -37,6 +37,9 @@
   --color-primary-ink: var(--club-primary-ink, #2D3B2D);
   --color-secondary-ink: var(--club-secondary-ink, #3C6E4C);
   --color-accent-ink: var(--club-accent-ink, #AB4201);
+  /* The line around a full button, where the fill is hard to tell from a light page */
+  --color-button-edge: var(--club-secondary-edge, var(--color-secondary));
+  --color-button-edge-hover: var(--club-primary-ink, var(--color-action-hover));
   --color-link: var(--color-secondary-ink);
   --color-link-hover: var(--color-primary-ink);
 
@@ -123,6 +126,12 @@ a:hover {
   background: var(--color-action-hover);
   border-color: var(--color-button-edge-hover, var(--color-action-hover));
   color: var(--color-on-primary);
+}
+
+/* The button of a plan has the accent colour */
+.pricing-card {
+  --color-button-edge: var(--club-accent-edge, #987900);
+  --color-button-edge-hover: var(--club-primary-ink, var(--color-primary));
 }
 
 .btn-secondary {
@@ -3910,6 +3919,7 @@ a:hover {
   font-weight: 700;
   font-size: 0.9375rem;
   background: var(--color-accent);
+  border-color: var(--club-accent-edge, #987900);
   color: var(--color-on-accent);
   border-radius: var(--terra-radius-sm);
   transition: background var(--terra-transition);
@@ -3917,6 +3927,7 @@ a:hover {
 
 .page-notification-prefs__submit:hover {
   background: var(--color-primary);
+  border-color: var(--club-primary-ink, transparent);
   color: var(--color-on-primary);
 }
 

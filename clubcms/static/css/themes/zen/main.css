@@ -34,6 +34,9 @@
   /* The main button, which is the other way round in dark mode */
   --color-action: var(--color-primary);
   --color-on-action: var(--color-on-primary);
+  /* The line around a full button, where the fill is hard to tell from a light page */
+  --color-button-edge: var(--club-primary-edge, var(--color-primary));
+  --color-button-edge-hover: var(--club-secondary-ink, var(--color-secondary));
 
   --footer-link: var(--color-text-muted);
 
@@ -2518,6 +2521,12 @@ a:hover {
 .federation-club-card:nth-child(4n+4) { background: var(--color-secondary); color: var(--color-on-secondary); }
 .pricing-card:nth-child(2) { background: var(--zen-pop-yellow); }
 .pricing-card:nth-child(3) { background: var(--zen-pop-blue); }
+
+/* The button of a plan has the accent colour */
+.pricing-card {
+  --color-button-edge: var(--club-accent-on-cards, #BB0742);
+  --color-button-edge-hover: var(--club-primary-on-cards, var(--color-primary));
+}
 
 .partner-card[data-featured],
 .pricing-card--active,

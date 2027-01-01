@@ -17,8 +17,12 @@
             <h1 id="registration-title" class="page-payment__title">{% if registration.awaits_payment %}{% trans "Registration received" %}{% elif registration.holds_seats %}{% trans "Registration Confirmed" %}{% elif registration.status == "waitlist" %}{% trans "Waiting list" %}{% else %}{% trans "Registration cancelled" %}{% endif %}</h1>
         </header>
 
-        {% if registration.awaits_payment %}
+        {% if closed_note %}
+        <p class="page-payment__text">{{ closed_note }}</p>
+        {% elif registration.awaits_payment %}
+        {% if processing or not registration.is_too_late_to_pay %}
         <p class="page-payment__text">{% trans "Your place is booked. The club confirms it when the payment arrives." %}</p>
+        {% endif %}
         {% include "events/includes/still_to_pay.html" %}
         {% elif registration.holds_seats and registration.has_money %}
         <p class="page-payment__text">{% trans "Your payment has been received. You are registered for this event." %}</p>
@@ -87,7 +91,7 @@
         {% elif registration.awaits_payment and available_providers or registration.awaits_payment and transfer_too_late %}
         <h2 class="page-payment__bank-heading">{% trans "Choose Payment Method" %}</h2>
         {% include "events/includes/choose_payment.html" %}
-        {% elif registration.awaits_payment %}
+        {% elif registration.awaits_payment and not registration.is_too_late_to_pay %}
         <div class="alert alert-info page-payment__alert">
             <p>{% trans "To pay, write to the club: it will tell you how." %}{% if contact_page %} <a href="{% pageurl contact_page %}">{{ contact_page.title }}</a>{% endif %}</p>
         </div>

@@ -29,6 +29,7 @@ from apps.factories import (
     EventRegistrationFactory,
     ExternalEventFactory,
     NewsletterFactory,
+    SaleConditionsPageFactory,
     translate,
 )
 from apps.federation.models import ExternalEventComment, FederationInfoPage
@@ -287,6 +288,7 @@ def test_news(add, read, language):
 
 @pytest.mark.django_db
 def test_events(add, read, language):
+    SaleConditionsPageFactory()  # or nobody can register for an event with a price
     index = add(EventsPage)
     parent = EventsPage.objects.get(locale__language_code="en")
     short = add(

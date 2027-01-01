@@ -318,7 +318,7 @@ def get_event_schema(page, request, site_settings=None):
             "priceCurrency": "EUR",
             "availability": (
                 "https://schema.org/InStock"
-                if getattr(page, "is_registration_open", False)
+                if page.registration_state(request) == "open"
                 else "https://schema.org/SoldOut"
             ),
             "url": request.build_absolute_uri(page.url),

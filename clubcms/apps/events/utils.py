@@ -544,7 +544,7 @@ def promote_from_waitlist(event_page):
 def announce_promotion(registration):
     """Tell who was waiting about the place, and until when to pay if there is a price."""
     try:
-        _start_the_payment(registration)
+        start_the_days(registration)
         _announce_promotion(registration)
     except Exception:
         logger.exception(
@@ -552,7 +552,8 @@ def announce_promotion(registration):
         )
 
 
-def _start_the_payment(registration):
+def start_the_days(registration):
+    """Who has just got a place has all the days to pay from now."""
     from apps.events.models import EventRegistration
     from apps.events.payment import give_deadline, payment_settings_of
 

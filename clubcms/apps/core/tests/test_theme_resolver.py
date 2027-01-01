@@ -182,6 +182,7 @@ def test_the_club_colours_bring_a_readable_text(site_settings, slug, scheme):
         assert css[f"--club-{field}"] == colours[field]
         assert contrast(css[f"--club-on-{field}"], colours[field]) >= TEXT_MINIMUM
         assert lowest_contrast(css[f"--club-{field}-ink"], pages) >= TEXT_MINIMUM
+        assert lowest_contrast(css[f"--club-{field}-edge"], pages) >= UI_MINIMUM
     # In the header and the footer, and on the header that is always black.
     for name in ("secondary-on-primary", "accent-on-primary"):
         assert contrast(css[f"--club-{name}"], colours["primary"]) >= TEXT_MINIMUM

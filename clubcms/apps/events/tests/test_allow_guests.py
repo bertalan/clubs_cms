@@ -5,7 +5,6 @@ from importlib import import_module
 
 import pytest
 from bs4 import BeautifulSoup
-from django.apps import apps
 from django.urls import reverse
 
 from apps.events.guests import guest_url
@@ -85,56 +84,18 @@ def test_who_is_already_registered_keeps_the_page(client):
 # ---------------------------------------------------------------------------
 
 
-def migrate():
-    migration = import_module("apps.website.migrations.0071_guest_registrations")
-    migration.keep_the_events_open_to_guests(apps, None)
+def test_the_update_leaves_the_choice_of_the_editor_as_it_is():
+    """The box counts at once: nothing in the migration opens an event to guests again."""
+    migration = import_module("apps.website.migrations.0071_guest_registrations").Migration
+    assert {type(operation).__name__ for operation in migration.operations} == {"AlterField"}
 
 
-def revised(**fields):
-    event = EventPageFactory(**fields)
+def test_the_box_counts_also_without_a_new_publication(client):
+    event = EventPageFactory()
     event.save_revision().publish()
-    event.refresh_from_db()
-    assert not event.has_unpublished_changes
-    return event
+    type(event).objects.filter(pk=event.pk).update(allow_guests=False)
 
+    response = client.get(event.url + "register/")
 
-def test_no_published_event_closes_by_itself(client):
-    event = revised(allow_guests=False)
-    made_by_code = EventPageFactory(allow_guests=False)
-
-    migrate()
-
-    for page in (event, made_by_code):
-        page.refresh_from_db()
-        assert page.allow_guests
-        assert client.get(page.url + "register/").status_code == 200
-    # The choice of the editor waits for the next publication, and the panel shows it.
-    assert event.has_unpublished_changes
-    assert not made_by_code.has_unpublished_changes
-    event.get_latest_revision().publish()
-    event.refresh_from_db()
-    assert not event.allow_guests
-
-
-def test_the_other_events_do_not_change():
-    open_event, draft = revised(), EventPageFactory(allow_guests=False, live=False)
-
-    migrate()
-
-    for page, allowed in ((open_event, True), (draft, False)):
-        page.refresh_from_db()
-        assert page.allow_guests is allowed
-        assert not page.has_unpublished_changes
-
-
-def test_the_box_of_the_original_counts_also_when_only_a_translation_is_online(client):
-    original = revised(allow_guests=False)
-    italian = translate(original, "it")
-    original.unpublish()
-
-    migrate()
-
-    assert client.get(italian.url + "register/").status_code == 200
-    original.refresh_from_db()
-    assert original.allow_guests
-    assert original.has_unpublished_changes
+    assert response.status_code == 302
+    assert "login" in response.url

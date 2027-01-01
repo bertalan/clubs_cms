@@ -255,7 +255,7 @@ class Site:
 def clock(monkeypatch):
     clock = SimpleNamespace(now=datetime(2026, 1, 15, 12, tzinfo=UTC))
     monkeypatch.setattr("django.utils.timezone.now", lambda: clock.now)
-    for name in ("tell_payment_arrived", "report_to_staff", "_tell_to_pay_again"):
+    for name in ("tell_payment_arrived", "report_to_staff", "tell_to_pay"):
         for module in ("payment", "transfers", "cancellations"):
             place = f"apps.events.{module}.{name}"
             monkeypatch.setattr(place, lambda *args, **kwargs: None, raising=False)

@@ -32,6 +32,7 @@
             <td>{% if payment.registration %}<a href="{% url 'eventregistrations:edit' payment.registration.pk %}">{{ payment.person }}</a>{% else %}-{% endif %}</td>
             <td>{% if payment.amount is not None %}{{ payment.amount }} &euro;{% else %}-{% endif %}</td>
             <td>{% if payment.is_pending %}{% trans "PayPal calls this payment pending: the money can still arrive. If you answer that it has not arrived, the person can pay again, and the site goes on asking PayPal about this payment." %}{% else %}{{ payment.get_reason_display }}{% endif %}{% if payment.reason == "too_little" and payment.registration %} {% blocktrans with price=payment.registration.payment_amount %}Price: {{ price }} €.{% endblocktrans %}{% endif %}
+                {% if payment.registration.closed_by_site_at %}<br>{% trans "The site had closed the registration, because nobody had paid in time." %}{% endif %}
                 {% if payment.reason != "unverified" %}<br>{% trans "If you refund it, first send the money back the way it arrived. Then write here that you did." %}{% endif %}
                 {% if payment.can_get_a_place %}<br>{% trans "To give the person a place instead, change the status of the registration." %}{% endif %}</td>
             <td>
@@ -56,5 +57,17 @@
 {% else %}
 <p>{% trans "No payment waits for a decision." %}</p>
 <a href="{% url 'eventregistrations:index' %}" class="button button-secondary">{% trans "Registrations" %}</a>
+{% endif %}
+
+{% if closed %}
+<h2 style="margin-top: 2rem;">{% trans "Closed by the site" %}</h2>
+<p>
+    {% blocktrans trimmed count closed=closed %}
+    Nobody paid in time for {{ closed }} registration, so the site has closed it.
+    {% plural %}
+    Nobody paid in time for {{ closed }} registrations, so the site has closed them.
+    {% endblocktrans %}
+    <a href="{% url 'eventregistrations:index' %}?closed_by_site=true">{% trans "See the registrations" %}</a>
+</p>
 {% endif %}
 {% endblock %}

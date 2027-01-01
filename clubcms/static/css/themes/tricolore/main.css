@@ -102,6 +102,9 @@
   /* The main button is green, not the red of the second colour */
   --color-action: var(--color-primary);
   --color-on-action: var(--color-on-primary);
+  /* The line around a full button, where the fill is hard to tell from a light page */
+  --color-button-edge: var(--club-primary-edge, var(--color-primary));
+  --color-button-edge-hover: var(--color-accent-ink);
 
   --footer-bg: var(--color-text-primary);
 
@@ -215,6 +218,12 @@ a:hover {
 .btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* The button of a plan has the accent colour */
+.pricing-card {
+  --color-button-edge: var(--club-accent-edge, #AA870D);
+  --color-button-edge-hover: var(--club-primary-ink, var(--color-primary));
 }
 
 /* On the green of a hero and on the red of a call to action. Elsewhere it is green:
@@ -4433,6 +4442,7 @@ a:hover {
   font-weight: 700;
   font-size: 0.9375rem;
   background: var(--tricolore-verde);
+  border-color: var(--club-primary-edge, transparent);
   color: var(--tricolore-on-verde);
   border-radius: var(--tricolore-radius-sm);
   transition: background var(--tricolore-transition), box-shadow var(--tricolore-transition);
@@ -4440,6 +4450,7 @@ a:hover {
 
 .page-notification-prefs__submit:hover {
   background: var(--tricolore-verde-dark);
+  border-color: var(--club-primary-ink, transparent);
   box-shadow: var(--tricolore-shadow-lg);
   color: var(--tricolore-on-verde);
 }

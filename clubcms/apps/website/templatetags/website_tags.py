@@ -228,6 +228,12 @@ def interest_of_the_partners(context, event):
 
 
 @register.simple_tag(takes_context=True)
+def registration_state(context, event):
+    """"open", "closed" or "later": see ``EventDetailPage.registration_state``."""
+    return event.registration_state(context.get("request"))
+
+
+@register.simple_tag(takes_context=True)
 def upcoming_events(context, count=3, first=None):
     """
     Return up to `count` upcoming (future) events, ordered by start_date.

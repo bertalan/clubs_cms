@@ -54,6 +54,7 @@ Write a colour as `#RRGGBB`. A value can point to another token of the same mode
 | Name | Default |
 |---|---|
 | `on-action-hover` | `{on-action}` |
+| `action-edge` | `{action}` |
 | `nav-bg` | `{brand}` |
 | `nav-fg` | `{on-brand}` |
 | `nav-fg-active` | `{on-brand}` |
