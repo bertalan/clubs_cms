@@ -121,6 +121,7 @@ SHOWN = (
         fields="product status notes admin_notes created_at updated_at processed_at",
         left_out="processed_by",
     ),
+    Kind("members.DeletionRequest", link="user", fields="asked_at"),
     Kind(
         "events.EventRegistration",
         link="user",

@@ -109,6 +109,11 @@
             <h2 id="data-heading">{% trans "Your data" %}</h2>
             <p>{% trans "You can take with you everything that the site holds about you. Before that the site asks for your password." %}</p>
             <a href="{% routablepageurl page 'my_data' %}" class="btn btn--secondary">{% trans "Download my data" %}</a>
+            {% if deletion_request %}
+            {% include "account/includes/deletion_state.html" %}
+            {% else %}
+            <p><a href="{% routablepageurl page 'my_data' %}#deletion">{% trans "Delete my account" %}</a></p>
+            {% endif %}
         </section>
     </div>
 </section>

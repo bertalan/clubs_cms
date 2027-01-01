@@ -20,10 +20,10 @@ from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.log_actions import LogFormatter
 from wagtail.permissions import policy_registry
 
-from apps.members import two_step
+from apps.members import deletion, two_step
 from apps.members.admin import clubuser_viewset, membership_request_viewset
-from apps.members.models import ClubUser, MembershipRequest
-from apps.members.views_admin import ResetTwoStepView
+from apps.members.models import ClubUser, DeletionRequest, MembershipRequest
+from apps.members.views_admin import DeletionView, ResetTwoStepView
 
 
 @hooks.register("register_admin_viewset")
@@ -289,6 +289,11 @@ def register_card_action_urls():
             ResetTwoStepView.as_view(),
             name="members_reset_two_step"
         ),
+        path(
+            "members/deletion/<int:user_id>/",
+            DeletionView.as_view(),
+            name="members_deletion",
+        ),
     ]
 
 
@@ -316,6 +321,38 @@ class TwoStepSoonPanel(Component):
 @hooks.register("construct_homepage_panels")
 def add_two_step_soon(request, panels):
     panels.append(TwoStepSoonPanel())
+
+
+# ---------------------------------------------------------------------------
+# Members who ask for the deletion of their account
+# ---------------------------------------------------------------------------
+
+
+class DeletionRequestsPanel(Component):
+    """For who can confirm: the email about it can get lost."""
+
+    template_name = "admin/members/deletion_requests.html"
+    order = 50
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        if not user.has_perm(deletion.PERMISSION):
+            return {}
+        return {
+            "deletion_requests": [
+                {
+                    "pk": request.user_id,
+                    "name": request.user.get_visible_name(viewer=user),
+                    "day": request.asked_at,
+                }
+                for request in DeletionRequest.objects.select_related("user")
+            ]
+        }
+
+
+@hooks.register("construct_homepage_panels")
+def add_deletion_requests(request, panels):
+    panels.append(DeletionRequestsPanel())
 
 
 # ---------------------------------------------------------------------------

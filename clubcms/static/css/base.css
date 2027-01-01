@@ -8989,6 +8989,10 @@ main .page-payment .container {
 .page-account-profile__data {
   margin-top: 3rem;
 }
+.my-data__list {
+  padding-left: 1.5em;
+  list-style: disc;
+}
 /* .btn sets its own display */
 .page-account-profile__calendar [hidden] {
   display: none;

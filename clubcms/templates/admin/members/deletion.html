@@ -1,0 +1,67 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load demo_tags i18n %}
+
+{% block main_content %}
+<p>
+    {% blocktrans trimmed with day=deletion_request.asked_at|date:"DATE_FORMAT" username=person.username %}
+    On {{ day }} the member {{ name }}, username {{ username }}, asked for the deletion of the account. The site asked for the password first.
+    {% endblocktrans %}
+    {% if can_edit %}<a href="{% url 'clubusers:edit' person.pk %}">{% trans "Open the member" %}</a>{% endif %}
+</p>
+
+<h2>{% trans "If you confirm" %}</h2>
+<ul>
+    <li>{% trans "The account, the card and the data are deleted, and nobody can bring them back." %}</li>
+    <li>{% trans "The payments stay for the accounts of the club, without the name. Published articles and published photos stay too." %}</li>
+    {% if person.is_active_member and person.membership_expiry %}
+    <li>{% blocktrans with day=person.membership_expiry|date:"DATE_FORMAT" %}The membership is valid until {{ day }}. It ends with the account.{% endblocktrans %}</li>
+    {% endif %}
+    {% if pending_requests %}<li>{% trans "A membership request that waits for your answer is deleted." %}</li>{% endif %}
+    {% for registration in coming %}
+    <li>{% blocktrans with title=registration.event.title day=registration.event.start_date|date:"DATE_FORMAT" %}The registration for {{ title }} on {{ day }} is cancelled, and the places go to the waiting list.{% endblocktrans %}</li>
+    {% endfor %}
+    {% if passenger_in %}
+    <li>{% blocktrans trimmed count total=passenger_in %}
+        The member is the passenger in {{ total }} registration of somebody else, for an event to come. It stays, without the name of the passenger: tell who made it.
+    {% plural %}
+        The member is the passenger in {{ total }} registrations of somebody else, for events to come. They stay, without the name of the passenger: tell who made them.
+    {% endblocktrans %}</li>
+    {% endif %}
+    {% if help_sent %}
+    <li>{% trans "An open request for help of this member is deleted. If helpers are on their way, tell them." %}</li>
+    {% endif %}
+    {% if help_received %}
+    <li>{% trans "Somebody asked this member for help and the request is still open. It is deleted: tell who asked." %}</li>
+    {% endif %}
+    {% for page in partner_pages %}
+    <li>{% blocktrans with title=page.title %}The partner page {{ title }} stays, and nobody manages it any more.{% endblocktrans %}</li>
+    {% endfor %}
+    <li>{% trans "The member gets an email." %} {% email_note %}</li>
+</ul>
+
+{% if for_staff %}
+<div class="help-block help-warning">
+    <svg class="icon icon-warning icon" aria-hidden="true"><use href="#icon-warning"></use></svg>
+    <p>{% trans "This account can open the admin. First take its role away, then confirm." %}</p>
+</div>
+{% elif to_refund %}
+<div class="help-block help-warning">
+    <svg class="icon icon-warning icon" aria-hidden="true"><use href="#icon-warning"></use></svg>
+    <p>{% trans "You cannot confirm yet: the member has paid for an event that is not over. After the deletion nobody knows whose money it was. Decide about the refund, cancel the registration, then come back." %}</p>
+    <ul>
+        {% for registration in to_refund %}
+        <li><a href="{% url 'eventregistrations:edit' registration.pk %}">{{ registration.event.title }}</a>: {{ registration.payment_amount }} &euro;</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<form method="post" style="display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem;">
+    {% csrf_token %}
+    {% if not for_staff and not to_refund %}
+    <button type="submit" class="button no">{% trans "Delete the account" %}</button>
+    {% endif %}
+    <a href="{% url 'wagtailadmin_home' %}" class="button button-secondary">{% trans "Decide later" %}</a>
+</form>
+<p>{% trans "If you want to talk about it first, write to the member. The member can take the request back until you confirm." %}</p>
+{% endblock %}

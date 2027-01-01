@@ -1,0 +1,433 @@
+"""A member asks for the deletion of the account, and nothing goes before staff confirm."""
+
+from datetime import timedelta
+
+import pytest
+from allauth.account.models import EmailAddress
+from django.contrib.auth.models import Group, Permission
+from django.test import Client
+from django.urls import reverse
+from django.utils import timezone
+from wagtail.models import Page, Site
+
+from apps.core.schedules import JOBS
+from apps.events.models import EventRegistration
+from apps.factories import (
+    AidRequestFactory,
+    ClubUserFactory,
+    ContactMessageFactory,
+    EventPageFactory,
+    EventRegistrationFactory,
+    NewsletterSubscriptionFactory,
+    ProductFactory,
+)
+from apps.members import deletion
+from apps.members.models import ClubUser, DeletionRequest, MembersAreaPage, MembershipRequest
+from apps.mutual_aid.models import AidRequest
+from apps.notifications.models import NotificationQueue
+from apps.website.models import ContactMessage, NewsletterSubscription, SiteSettings
+
+pytestmark = pytest.mark.django_db
+
+PASSWORD = "a-long-Password-81"
+ASK = "data/deletion/"
+WITHDRAW = "data/deletion/withdraw/"
+
+
+@pytest.fixture(autouse=True)
+def english(settings):
+    settings.MEMBER_EMAIL_LANGUAGE = "en"
+    site_settings = SiteSettings.for_site(Site.objects.get(is_default_site=True))
+    site_settings.email = "club@example.org"
+    site_settings.save()
+
+
+@pytest.fixture
+def area():
+    return Page.objects.get(depth=2).add_child(
+        instance=MembersAreaPage(title="Members", slug="members")
+    )
+
+
+@pytest.fixture
+def ada():
+    user = ClubUserFactory(username="ada", email="ada@example.org", first_name="Ada", last_name="Rossi")
+    user.set_password(PASSWORD)
+    user.save()
+    EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
+    return user
+
+
+@pytest.fixture
+def boss():
+    return ClubUserFactory(username="boss", email="boss@example.org", is_staff=True, is_superuser=True)
+
+
+@pytest.fixture
+def signed_in(client, ada, area):
+    """After the password, which counts for five minutes."""
+    client.force_login(ada)
+    client.post(client.get(area.url + "data/").url, {"password": PASSWORD})
+    return client
+
+
+@pytest.fixture
+def panel(boss, settings):
+    settings.STAFF_TWO_STEP = "optional"
+    browser = Client()
+    browser.force_login(boss)
+    return browser
+
+
+def event_in(days, **fields):
+    return EventPageFactory(start_date=timezone.now() + timedelta(days=days), **fields)
+
+
+def confirm(panel, member):
+    return panel.post(reverse("members_deletion", args=[member.pk]), follow=True)
+
+
+def is_there(member):
+    return ClubUser.objects.filter(pk=member.pk).exists()
+
+
+# ── The member ─────────────────────────────────────────────────────────────
+
+
+def test_a_member_asks_and_sees_the_state(signed_in, ada, area, boss):
+    assert "Ask the club to delete my account" in signed_in.get(area.url + "data/").text
+
+    answer = signed_in.post(area.url + ASK, follow=True)
+
+    assert answer.redirect_chain[0][0] == area.url + "data/#deletion"
+    for page in (answer, signed_in.get(area.url + "profile/")):
+        assert "you asked the club to delete your account" in page.text
+        assert f'action="{area.url}{WITHDRAW}"' in page.text
+        assert "Ask the club to delete my account" not in page.text
+    assert is_there(ada)
+    [notice] = NotificationQueue.objects.filter(recipient=boss)
+    assert notice.url == reverse("members_deletion", args=[ada.pk])
+    assert "Ada" not in notice.title + notice.body and "ada" not in notice.body
+
+
+def test_asking_twice_is_one_request_and_one_email(signed_in, area, boss):
+    signed_in.post(area.url + ASK)
+    signed_in.post(area.url + ASK)
+
+    assert DeletionRequest.objects.count() == 1
+    assert NotificationQueue.objects.count() == 1
+
+
+def test_the_member_takes_the_request_back(signed_in, ada, area, panel):
+    signed_in.post(area.url + ASK)
+
+    answer = signed_in.post(area.url + WITHDRAW, follow=True)
+
+    assert answer.redirect_chain[0][0] == area.url + "profile/#data"
+    assert "You keep your account" in answer.text
+    assert not DeletionRequest.objects.exists()
+    assert "took the request back" in confirm(panel, ada).text
+    assert is_there(ada)
+
+
+def test_to_ask_again_writes_to_the_staff_again_up_to_a_limit(signed_in, area, boss):
+    for _attempt in range(3):
+        signed_in.post(area.url + ASK)
+        signed_in.post(area.url + WITHDRAW)
+    assert NotificationQueue.objects.filter(recipient=boss).count() == 3
+
+    refused = signed_in.post(area.url + ASK, follow=True)
+
+    assert "You asked several times today" in refused.text
+    assert not DeletionRequest.objects.exists()
+
+
+def test_the_site_asks_for_the_password_first(client, ada, area):
+    client.force_login(ada)
+
+    asked = client.post(area.url + ASK)
+
+    assert asked.url.startswith(reverse("account_reauthenticate"))
+    assert not DeletionRequest.objects.exists()
+    client.post(asked.url, {"password": "wrong"})
+    assert not DeletionRequest.objects.exists()
+
+
+def test_a_link_asks_for_nothing_and_takes_nothing_back(signed_in, area):
+    signed_in.get(area.url + ASK)
+    assert not DeletionRequest.objects.exists()
+
+    signed_in.post(area.url + ASK)
+    signed_in.get(area.url + WITHDRAW)
+    assert DeletionRequest.objects.exists()
+
+
+def test_nobody_takes_back_the_request_of_somebody_else(signed_in, ada, area):
+    signed_in.post(area.url + ASK)
+    other = Client()
+    other.force_login(ClubUserFactory())
+
+    other.post(area.url + WITHDRAW)
+
+    assert DeletionRequest.objects.filter(user=ada).exists()
+
+
+def test_a_shared_demo_account_cannot_ask(client, area, settings):
+    settings.DEMO_SITE = True
+    client.force_login(ClubUserFactory(username="demo_marco"))
+
+    client.post(area.url + ASK)
+
+    assert not DeletionRequest.objects.exists()
+
+
+@pytest.mark.parametrize("role", ["staff", "superuser", "group"])
+def test_who_works_in_the_admin_cannot_ask(signed_in, ada, area, role):
+    give_role(ada, role)
+
+    page = signed_in.get(area.url + "data/")
+    signed_in.post(area.url + ASK)
+
+    assert "Your account opens the admin" in page.text
+    assert "Ask the club to delete my account" not in page.text
+    assert not DeletionRequest.objects.exists()
+
+
+def give_role(member, role):
+    if role == "group":
+        group = Group.objects.create(name="Editors of the site")
+        group.permissions.add(Permission.objects.get(codename="access_admin"))
+        member.groups.add(group)
+    else:
+        setattr(member, f"is_{role}", True)
+        member.save()
+
+
+# ── The staff ──────────────────────────────────────────────────────────────
+
+
+def test_the_staff_see_who_asked_and_confirm(ada, panel, boss, mailoutbox):
+    deletion.ask(ada)
+    page = reverse("members_deletion", args=[ada.pk])
+    assert f'href="{page}"' in panel.get(reverse("wagtailadmin_home")).text
+    shown = panel.get(page)
+    assert "username ada" in shown.text and "Delete the account" in shown.text
+    assert is_there(ada)
+
+    answer = confirm(panel, ada)
+
+    assert "The account was deleted. The person gets an email." in answer.text
+    assert f'href="{page}"' not in answer.text
+    assert not is_there(ada) and not DeletionRequest.objects.exists()
+    [message] = mailoutbox
+    assert message.to == ["ada@example.org"]
+    assert message.reply_to == ["club@example.org"]
+    assert "was deleted" in message.subject
+    assert "ada" in message.body and "without your name" in message.body
+
+
+def test_a_double_click_says_that_it_is_done(ada, panel, mailoutbox):
+    deletion.ask(ada)
+    confirm(panel, ada)
+
+    assert "There is nothing to delete" in confirm(panel, ada).text
+    assert len(mailoutbox) == 1
+
+
+def test_who_did_not_ask_is_not_deleted(ada, panel):
+    assert "There is nothing to delete" in confirm(panel, ada).text
+    assert is_there(ada)
+
+
+@pytest.mark.parametrize("role", ["staff", "superuser", "group"])
+def test_a_role_given_after_the_request_stops_the_deletion(ada, panel, role):
+    deletion.ask(ada)
+    give_role(ada, role)
+
+    shown = panel.get(reverse("members_deletion", args=[ada.pk]))
+    answer = confirm(panel, ada)
+
+    assert "Delete the account</button>" not in shown.text
+    assert "First take its role away" in answer.text
+    assert is_there(ada)
+
+
+def test_only_who_can_delete_a_member_sees_and_confirms(ada, settings):
+    settings.STAFF_TWO_STEP = "optional"
+    deletion.ask(ada)
+    helper = ClubUserFactory(is_staff=True)
+    helper.user_permissions.add(
+        Permission.objects.get(codename="access_admin"),
+        Permission.objects.get(codename="change_clubuser"),
+    )
+    browser = Client()
+    browser.force_login(helper)
+    page = reverse("members_deletion", args=[ada.pk])
+
+    assert page not in browser.get(reverse("wagtailadmin_home")).text
+    assert browser.get(page).status_code in (302, 403)
+    browser.post(page)
+
+    assert is_there(ada)
+
+
+def test_an_email_that_does_not_leave_does_not_stop_the_deletion(ada, panel, monkeypatch):
+    deletion.ask(ada)
+
+    def broken(self, messages):
+        raise OSError("no mail server for ada@example.org")
+
+    monkeypatch.setattr("django.core.mail.backends.locmem.EmailBackend.send_messages", broken)
+
+    assert "the email to the person did not leave" in confirm(panel, ada).text
+    assert not is_there(ada)
+
+
+def test_an_error_halfway_deletes_nothing(ada, panel, monkeypatch, mailoutbox):
+    registration = EventRegistrationFactory(event=event_in(5), user=ada, status="registered")
+    deletion.ask(ada)
+
+    def broken(member):
+        raise RuntimeError
+
+    monkeypatch.setattr(deletion, "erase", broken)
+    with pytest.raises(RuntimeError):
+        confirm(panel, ada)
+
+    registration.refresh_from_db()
+    assert is_there(ada) and registration.status == "registered" and not mailoutbox
+
+
+def test_nobody_to_tell_today_means_another_try(ada, monkeypatch):
+    request = deletion.ask(ada)
+    assert not NotificationQueue.objects.exists()
+    boss = ClubUserFactory(is_superuser=True, email="boss@example.org")
+
+    job = JOBS["deletion-requests"]
+    assert job.func == "apps.members.deletion.tell_about_waiting" and job.minutes == 60
+    deletion.tell_about_waiting()
+    deletion.tell_about_waiting()
+
+    [notice] = NotificationQueue.objects.all()
+    assert notice.recipient == boss and notice.object_id == str(request.pk)
+
+
+# ── What goes and what stays ───────────────────────────────────────────────
+
+
+def test_the_places_at_the_events_to_come_go_to_the_waiting_list(ada, panel):
+    event = event_in(5, title="Lake tour", max_attendees=1)
+    mine = EventRegistrationFactory(event=event, user=ada, status="registered")
+    waiting = EventRegistrationFactory(event=event, user=ClubUserFactory(), status="waitlist")
+    deletion.ask(ada)
+    assert "The registration for Lake tour" in panel.get(reverse("members_deletion", args=[ada.pk])).text
+
+    confirm(panel, ada)
+
+    waiting.refresh_from_db()
+    assert waiting.status in ("registered", "confirmed")
+    assert not EventRegistration.objects.filter(pk=mine.pk).exists()
+
+
+def test_a_price_not_paid_yet_frees_the_place_and_stays_for_the_accounts(ada, panel):
+    event = event_in(5, max_attendees=1)
+    mine = EventRegistrationFactory(
+        event=event, user=ada, status="registered", payment_amount=20, payment_status="pending"
+    )
+    waiting = EventRegistrationFactory(event=event, user=ClubUserFactory(), status="waitlist")
+    deletion.ask(ada)
+
+    confirm(panel, ada)
+
+    mine.refresh_from_db()
+    waiting.refresh_from_db()
+    assert (mine.user, mine.status, mine.payment_amount) == (None, "cancelled", 20)
+    assert waiting.holds_seats
+
+
+def test_money_for_an_event_to_come_stops_the_deletion(ada, panel):
+    """Without the account nobody knows whom to give it back."""
+    mine = EventRegistrationFactory(
+        event=event_in(5, title="Lake tour"), user=ada, status="confirmed", payment_amount=20, payment_status="paid"
+    )
+    deletion.ask(ada)
+
+    shown = panel.get(reverse("members_deletion", args=[ada.pk])).text
+    assert reverse("eventregistrations:edit", args=[mine.pk]) in shown
+    assert "Delete the account</button>" not in shown
+    assert "First decide about the refund" in confirm(panel, ada).text
+    assert is_there(ada)
+
+    EventRegistration.objects.filter(pk=mine.pk).update(status="cancelled")
+    confirm(panel, ada)
+
+    mine.refresh_from_db()
+    assert not is_there(ada)
+    assert (mine.user, mine.payment_amount, mine.payment_status) == (None, 20, "paid")
+
+
+def test_money_for_an_event_that_is_over_stays_without_the_name(ada, panel):
+    mine = EventRegistrationFactory(
+        event=event_in(-20), user=ada, status="confirmed", payment_amount=20, payment_status="paid", notes="No garlic"
+    )
+    deletion.ask(ada)
+
+    confirm(panel, ada)
+
+    mine.refresh_from_db()
+    assert (mine.user, mine.notes, mine.payment_amount, mine.status) == (None, "", 20, "confirmed")
+
+
+def test_the_staff_read_about_other_people_who_wait(ada, panel):
+    other = ClubUserFactory()
+    of_other = EventRegistrationFactory(event=event_in(5), user=other, has_passenger=True, passenger_member=ada)
+    sent = AidRequestFactory(requester_user=ada, helper=other, status="open")
+    received = AidRequestFactory(requester_user=other, helper=ada, status="accepted")
+    MembershipRequest.objects.create(user=ada, product=ProductFactory())
+    deletion.ask(ada)
+
+    shown = panel.get(reverse("members_deletion", args=[ada.pk])).text
+    for text in ("is the passenger in 1 registration", "If helpers are on their way", "tell who asked", "waits for your answer"):
+        assert text in shown
+    confirm(panel, ada)
+
+    of_other.refresh_from_db()
+    assert of_other.user == other and of_other.has_passenger and of_other.passenger_member is None
+    assert not AidRequest.objects.filter(pk__in=[sent.pk, received.pk]).exists()
+    assert not MembershipRequest.objects.exists()
+
+
+def rows_with_the_address(address):
+    NewsletterSubscriptionFactory(email=address)
+    ContactMessageFactory(email=address)
+    AidRequestFactory(requester_user=None, requester_email=address)
+    EventRegistrationFactory(event=event_in(-20), user=None, email=address, first_name="Ada")
+
+
+def count_rows():
+    return [
+        model.objects.count()
+        for model in (NewsletterSubscription, ContactMessage, AidRequest, EventRegistration)
+    ]
+
+
+def test_what_has_only_the_address_goes_too(ada, panel):
+    rows_with_the_address("ADA@example.org")
+    rows_with_the_address("other@example.org")
+    deletion.ask(ada)
+
+    confirm(panel, ada)
+
+    assert count_rows() == [1, 1, 1, 1]
+    assert not ContactMessage.objects.filter(email__iexact=ada.email).exists()
+
+
+def test_an_address_never_confirmed_can_be_of_somebody_else(ada, panel):
+    EmailAddress.objects.filter(user=ada).update(verified=False)
+    rows_with_the_address(ada.email)
+    deletion.ask(ada)
+
+    confirm(panel, ada)
+
+    assert not is_there(ada)
+    assert count_rows() == [1, 1, 1, 1]

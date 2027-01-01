@@ -1,0 +1,206 @@
+"""
+A member asks from the site for the deletion of their account, and staff confirm it.
+
+The account goes as after the months of a former member, see retention.py, and with it what
+the site finds by the confirmed email address: here the person wants nothing to stay.
+
+Whoever can delete a member in the admin can confirm. Until then the member can take the
+request back, and nothing changes.
+"""
+
+import logging
+
+from django.conf import settings
+from django.core.mail import EmailMessage
+from django.db import transaction
+from django.db.models import Q
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy, override
+
+from apps.events.cancellations import cancel_registration
+from apps.events.models import EventRegistration
+from apps.events.retention import forget_people
+from apps.events.staff import tell_staff
+from apps.members.models import ClubUser, DeletionRequest
+from apps.members.retention import erase, site_settings
+from apps.members.two_step import has_staff_access
+from apps.mutual_aid.models import AidRequest
+from apps.notifications.services import get_email_language
+from apps.website.models import ContactMessage
+from apps.website.models.newsletter import NewsletterSubscription
+from apps.website.services_contact import mail_errors_logged
+from apps.website.services_subscription import has_verified_address
+
+logger = logging.getLogger(__name__)
+
+PERMISSION = "members.delete_clubuser"
+OPEN_HELP = ("open", "accepted", "in_progress")
+
+
+class NotDeleted(Exception):
+    """Nothing was deleted. The text says why, to the staff."""
+
+
+def is_for_staff(member):
+    """Whoever works in the admin, or owns the site, is not deleted this way."""
+    return member.is_superuser or has_staff_access(member)
+
+
+def ask(member):
+    """Store the request of a member. Nothing new if there is one already."""
+    request, _is_new = DeletionRequest.objects.get_or_create(user=member)
+    tell_about(request)
+    return request
+
+
+def withdraw(member):
+    """Returns False if there was nothing to take back."""
+    return bool(DeletionRequest.objects.filter(user=member).delete()[0])
+
+
+def tell_about(request):
+    """
+    One notice for each request, to whoever can confirm it. Without the name: an email
+    stays in many places.
+    """
+    try:
+        tell_staff(
+            request,
+            title=gettext_lazy("A member asks for the deletion of their account"),
+            body=gettext_lazy(
+                "Open the page to see who it is and what happens to their registrations. "
+                "Nothing is deleted until you confirm."
+            ),
+            url=reverse("members_deletion", args=[request.user_id]),
+            permission=PERMISSION,
+        )
+    except Exception as error:
+        # The request is stored, and the job of every hour tries again.
+        logger.error(
+            "The staff were not told about the deletion request %s: %s",
+            request.pk,
+            type(error).__name__,
+        )
+
+
+def tell_about_waiting():
+    """Runs every hour, see apps/core/schedules.py: for what nobody could be told before."""
+    for request in DeletionRequest.objects.all():
+        tell_about(request)
+
+
+def confirmed_address(member):
+    """Rows with only an address are of the member if the address certainly is."""
+    return member.email if has_verified_address(member) else ""
+
+
+def _sent_by(member, link, email):
+    """The rows of the account, and those without an account but with its address."""
+    own = Q(**{link: member})
+    if address := confirmed_address(member):
+        own |= Q(**{link: None, f"{email}__iexact": address})
+    return own
+
+
+def coming_registrations(member):
+    """The registrations of the member to the events that are not over."""
+    return (
+        EventRegistration.objects.ending_since(timezone.now())
+        .filter(_sent_by(member, "user", "email"))
+        .exclude(status="cancelled")
+        .select_related("event")
+        .order_by("event__start_date", "pk")
+    )
+
+
+def paid(registrations):
+    """
+    Those that stop the deletion. Afterwards nobody knows any more whose money it was, so
+    first staff decide about the refund and cancel the registration.
+    """
+    return registrations.filter(payment_status="paid", payment_amount__gt=0)
+
+
+def help_requests(member):
+    """The requests for help that the member sent, and those that wait for the member."""
+    sent = AidRequest.objects.filter(_sent_by(member, "requester_user", "requester_email"))
+    return sent, AidRequest.objects.filter(helper=member)
+
+
+def confirm(pk, by):
+    """
+    Delete the account that asked for it. Raises NotDeleted, and then nothing has changed.
+
+    Returns whether the person got the last email.
+    """
+    with transaction.atomic():
+        # Locked: in the same moment the member can take the request back.
+        request = DeletionRequest.objects.select_for_update().filter(user_id=pk).first()
+        if request is None:
+            raise NotDeleted(
+                _("There is nothing to delete: the member took the request back, or a colleague has already confirmed it.")
+            )
+        member = ClubUser.objects.select_for_update().get(pk=pk)
+        if is_for_staff(member):
+            raise NotDeleted(
+                _("This account can open the admin. First take its role away, then confirm.")
+            )
+        coming = coming_registrations(member)
+        if paid(coming).exists():
+            raise NotDeleted(
+                _("The member has paid for an event that is not over. First decide about the refund and cancel that registration.")
+            )
+        goodbye = _goodbye(member)
+        # One at a time, so that the places go to the waiting list. The person knows.
+        for registration in list(coming):
+            cancel_registration(registration.pk, tell=False)
+        _forget_the_address(member)
+        erase(member)
+    logger.info("Account %s deleted at the request of the member, confirmed by %s", pk, by.pk)
+    return _send(goodbye)
+
+
+def _forget_the_address(member):
+    """What has no link to the account. Before the deletion, which takes the address away."""
+    address = confirmed_address(member)
+    if not address:
+        return
+    forget_people(EventRegistration.objects.filter(user=None, email__iexact=address))
+    sent, _received = help_requests(member)
+    sent.delete()
+    NewsletterSubscription.objects.filter(email__iexact=address).delete()
+    ContactMessage.objects.filter(email__iexact=address).delete()
+
+
+def _goodbye(member):
+    """The last email, written while the account is there. None without an address."""
+    if not member.email:
+        return None
+    club = site_settings()
+    with override(get_email_language(member)):
+        context = {
+            "username": member.username,
+            "site_name": club.resolved_site_name,
+            "club_email": club.email,
+            "day": timezone.localdate(),
+        }
+        return EmailMessage(
+            subject=_("Your account on %(site)s was deleted") % {"site": club.resolved_site_name},
+            body=render_to_string("members/emails/deletion_done.txt", context),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[member.email],
+            reply_to=[club.email] if club.email else None,
+            headers={"Auto-Submitted": "auto-generated"},
+        )
+
+
+def _send(message):
+    """After the deletion, so an email never says what did not happen."""
+    is_sent = False
+    if message:
+        with mail_errors_logged("The email about a deletion that the member asked for"):
+            is_sent = bool(message.send())
+    return is_sent

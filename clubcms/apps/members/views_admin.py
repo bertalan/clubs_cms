@@ -1,15 +1,20 @@
-"""Admin page to reset the two-step verification of another person."""
+"""Admin pages about one person: reset the two-step verification, delete who asked for it."""
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
+from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.generic import TemplateView
+from wagtail.admin.auth import permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
-from apps.members import two_step
-from apps.members.models import ClubUser
+from apps.events.models import EventRegistration
+from apps.members import deletion, two_step
+from apps.members.models import ClubUser, DeletionRequest
+from apps.website.models import PartnerPage
 
 
 class ResetTwoStepView(WagtailAdminTemplateMixin, TemplateView):
@@ -45,3 +50,69 @@ class ResetTwoStepView(WagtailAdminTemplateMixin, TemplateView):
                 _("Two-step verification of %(name)s was reset, but the email could not be sent: tell the person yourself.") % name,
             )
         return redirect("clubusers:edit", self.person.pk)
+
+
+@method_decorator(permission_required(deletion.PERMISSION), name="dispatch")
+class DeletionView(WagtailAdminTemplateMixin, TemplateView):
+    """What happens if the staff confirm a request of a member, and the button to do it."""
+
+    template_name = "admin/members/deletion.html"
+    page_title = gettext_lazy("Delete an account")
+    header_icon = "bin"
+
+    def get(self, request, *args, **kwargs):
+        self.request_to_delete = (
+            DeletionRequest.objects.select_related("user")
+            .filter(user_id=kwargs["user_id"])
+            .first()
+        )
+        if self.request_to_delete is None:
+            messages.info(
+                request,
+                _("There is nothing to delete: the member took the request back, or a colleague has already confirmed it."),
+            )
+            return redirect("wagtailadmin_home")
+        return super().get(request, *args, **kwargs)
+
+    def get_breadcrumbs_items(self):
+        return [*self.breadcrumbs_items, {"url": "", "label": self.page_title}]
+
+    def get_context_data(self, **kwargs):
+        person = self.request_to_delete.user
+        viewer = self.request.user
+        coming = deletion.coming_registrations(person)
+        help_sent, help_received = deletion.help_requests(person)
+        is_open = {"status__in": deletion.OPEN_HELP}
+        return {
+            **super().get_context_data(**kwargs),
+            "deletion_request": self.request_to_delete,
+            "person": person,
+            "name": person.get_visible_name(viewer=viewer),
+            "can_edit": viewer.has_perm("members.change_clubuser"),
+            "for_staff": deletion.is_for_staff(person),
+            "coming": coming,
+            "to_refund": deletion.paid(coming),
+            "passenger_in": EventRegistration.objects.ending_since(timezone.now())
+            .filter(passenger_member=person)
+            .exclude(status="cancelled")
+            .count(),
+            "help_sent": help_sent.filter(**is_open).exists(),
+            "help_received": help_received.filter(**is_open).exists(),
+            "pending_requests": person.membership_requests.filter(status="pending").exists(),
+            "partner_pages": PartnerPage.objects.filter(partner_owner=person),
+        }
+
+    def post(self, request, *args, user_id, **kwargs):
+        try:
+            was_told = deletion.confirm(user_id, by=request.user)
+        except deletion.NotDeleted as reason:
+            messages.error(request, str(reason))
+            return redirect("members_deletion", user_id)
+        if was_told:
+            messages.success(request, _("The account was deleted. The person gets an email."))
+        else:
+            messages.warning(
+                request,
+                _("The account was deleted, but the email to the person did not leave. The site does not have the address any more."),
+            )
+        return redirect("wagtailadmin_home")

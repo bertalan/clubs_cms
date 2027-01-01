@@ -53,7 +53,7 @@ def delete_former_members():
     today = timezone.localdate()
     notice = today + timedelta(days=NOTICE_DAYS)
     _give_back_the_days_off(notice)
-    club = _site_settings()
+    club = site_settings()
     months = club.former_member_months
     planned = {}
     for member in _without_a_role():
@@ -120,7 +120,7 @@ def _write_to(members, club_email, today, deadline):
 
 
 def _notice_for(member, club_email):
-    site_name = _site_settings().resolved_site_name
+    site_name = site_settings().resolved_site_name
     with override(get_email_language(member)):
         subject = _("Your account on %(site)s will be deleted on %(day)s") % {
             "site": site_name,
@@ -188,7 +188,7 @@ def _give_back_the_days_off(limit):
         ClubUser.objects.bulk_update(announced, ["delete_on"])
 
 
-def _site_settings():
+def site_settings():
     site = Site.objects.filter(is_default_site=True).first()
     return SiteSettings.for_site(site) if site else SiteSettings()
 
@@ -269,7 +269,7 @@ def _delete(planned, today):
                 or has_staff_access(member)
             ):
                 return False
-            _erase(member)
+            erase(member)
     except Exception as error:
         # Not the text of the error: it can hold personal data.
         logger.error(
@@ -281,7 +281,7 @@ def _delete(planned, today):
     return True
 
 
-def _erase(member):
+def erase(member):
     """Delete the account. The database deletes what belongs to it, except what is here."""
     _forget_in_the_logs(member)
     forget_people(EventRegistration.objects.filter(user=member))

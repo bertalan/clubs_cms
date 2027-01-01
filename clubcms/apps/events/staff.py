@@ -1,8 +1,8 @@
 """
-Decisions about registrations that wait for the staff.
+Decisions that wait for the staff: about registrations, and about accounts to delete.
 
-A notice counts only if somebody gets it. As long as nobody does, the hourly job in
-``apps.events.tasks`` tries again.
+A notice counts only if somebody gets it. As long as nobody does, an hourly job tries again:
+``apps.events.tasks`` and ``apps.members.deletion``.
 """
 
 import logging
@@ -18,18 +18,18 @@ logger = logging.getLogger(__name__)
 PERMISSION = "events.change_eventregistration"
 
 
-def who_decides():
+def who_decides(permission=PERMISSION):
     """Who can open the pages of the decisions, and has an address to write to."""
     people = (
         get_user_model()
-        .objects.with_perm(PERMISSION, backend="django.contrib.auth.backends.ModelBackend")
+        .objects.with_perm(permission, backend="django.contrib.auth.backends.ModelBackend")
         .exclude(email="")
         .select_related("wagtail_userprofile")
     )
     return [person for person in people if person.has_perm("wagtailadmin.access_admin")]
 
 
-def tell_staff(item, title, body, url):
+def tell_staff(item, title, body, url, permission=PERMISSION):
     """
     Queue one notice about *item* for each person who can decide.
 
@@ -48,15 +48,16 @@ def tell_staff(item, title, body, url):
         title=title,
         body=body,
         url=url,
-        recipients=who_decides(),
+        recipients=who_decides(permission),
         channels=["email"],
         content_object=item,
     ):
         return True
     logger.error(
         "Nobody can be told that %s %s waits for a decision: no active user with an "
-        "email address can change the registrations. The site tries again in an hour.",
+        "email address has the permission %s. The site tries again in an hour.",
         item._meta.label,
         item.pk,
+        permission,
     )
     return False

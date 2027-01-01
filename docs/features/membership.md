@@ -110,6 +110,32 @@ What stays and what goes:
 | History in the two admins | The entries about the account are deleted. The ones about its comments, requests and the like stay without their title, which names the person |
 | Backups | A copy made before keeps the data until it is deleted |
 
+## A member asks for the deletion
+
+The page "Your data", linked from the profile, has the button "Ask the club to delete my
+account". The site asks for the password first, and stores the request (`DeletionRequest`). Whoever
+can delete members gets a task by email, and the home page of the admin lists the requests. Until
+somebody confirms, nothing changes and the member can take the request back from the profile.
+
+The page where staff confirm says what happens to this member. Then the account goes in the same
+way as the one of a former member, see the table above, with these differences
+(`apps/members/deletion.py`):
+
+- The registrations for the events to come are cancelled first, so the places go to the waiting
+  list. Nobody gets the message about a cancelled registration: the member knows.
+- If the member has paid for an event that is not over, the site does not delete: afterwards nobody
+  would know whose money it was. Staff decide about the refund, cancel the registration and come
+  back.
+- The open requests for help, sent and received, are deleted. The page says so, because only staff
+  can tell the people who wait.
+- The newsletter subscription goes too, and so do the contact messages, the registrations and the
+  requests for help sent without logging in, if the member has confirmed the email address.
+- The member gets one last email. If it does not leave, the page says so.
+
+Staff, superusers and whoever can enter the admin cannot ask, and a request does not count any more
+if the person gets such a role afterwards. The owner of a partner page can: the page stays, without
+an owner.
+
 ## A member downloads their data
 
 The profile has the button "Download my data". The site asks for the password again, and gives a
