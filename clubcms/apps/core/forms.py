@@ -8,10 +8,12 @@ Provides forms for submitting different page types from the frontend:
 """
 
 from django import forms
+from django.core.validators import MaxLengthValidator
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms_helpers import _apply_wcag_attrs
 from apps.core.held_photos import PhotoField, hold_for
+from apps.core.member_text import HTML, MAX_LENGTH, clean_member_html
 from apps.core.models import ContributionPage
 
 
@@ -56,10 +58,40 @@ class _CoverImageMixin:
 
 
 # ---------------------------------------------------------------------------
+# Formatted text
+# ---------------------------------------------------------------------------
+
+class _FormattedBodyForm(forms.Form):
+    """
+    The field ``body`` is HTML if ``body_format`` says so, otherwise it is plain text.
+
+    The HTML is cleaned before the form reads it. So a text without words is missing, and the
+    page that shows an error shows the clean text again.
+    """
+
+    body_format = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def __init__(self, data=None, *args, **kwargs):
+        self.sent_html = ""
+        if data is not None and "body_format" in data:
+            data = data.copy()
+            if data["body_format"] == HTML:
+                self.sent_html = data.get("body", "")
+                data["body"] = clean_member_html(self.sent_html[:MAX_LENGTH])
+            else:
+                data["body_format"] = ""
+        super().__init__(data, *args, **kwargs)
+
+    def clean_body(self):
+        MaxLengthValidator(MAX_LENGTH)(self.sent_html)
+        return self.cleaned_data["body"]
+
+
+# ---------------------------------------------------------------------------
 # ContributionForm  (generic story / proposal / announcement)
 # ---------------------------------------------------------------------------
 
-class ContributionForm(_PendingLimitMixin, forms.Form):
+class ContributionForm(_PendingLimitMixin, _FormattedBodyForm):
     """Form for submitting a member contribution (story/proposal/announcement)."""
 
     contribution_type = forms.ChoiceField(
@@ -90,7 +122,7 @@ class ContributionForm(_PendingLimitMixin, forms.Form):
 # NewsSubmissionForm  →  NewsPage
 # ---------------------------------------------------------------------------
 
-class NewsSubmissionForm(_CoverImageMixin, _PendingLimitMixin, forms.Form):
+class NewsSubmissionForm(_CoverImageMixin, _PendingLimitMixin, _FormattedBodyForm):
     """Frontend form that creates a real NewsPage under NewsIndexPage."""
 
     title = forms.CharField(
@@ -135,7 +167,7 @@ class NewsSubmissionForm(_CoverImageMixin, _PendingLimitMixin, forms.Form):
 # EventSubmissionForm  →  EventDetailPage
 # ---------------------------------------------------------------------------
 
-class EventSubmissionForm(_CoverImageMixin, _PendingLimitMixin, forms.Form):
+class EventSubmissionForm(_CoverImageMixin, _PendingLimitMixin, _FormattedBodyForm):
     """Frontend form that creates a real EventDetailPage under EventsPage."""
 
     title = forms.CharField(

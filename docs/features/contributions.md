@@ -16,6 +16,14 @@ admin has a link to do it, also without a membership. The form refuses with the 
 `why_no_contributions()` in `apps/members/access.py` decides and explains, from
 `ClubUser.membership_problem`, which is also the rule of `is_active_member`.
 
+The text of the three forms is plain, unless the field `body_format` has the value `html`. Then
+`clean_member_html()` in `apps/core/member_text.py` writes it again with `p`, `br`, `h3`, `b`, `i`,
+`ul`, `ol`, `li`, and `a` with an `http` or `https` address. Other headings, paragraphs and lists
+become one of these, and the rest loses its tags or is left out. So the site stores nothing else,
+whatever a browser sends. A formatted text has at most 200,000 characters, tags included. The editor
+of the admin opens this text and saves it again without a loss: `test_member_text.py` checks it with
+the version of Wagtail in use.
+
 The home page of the admin shows the staff how many photos, membership requests and contributions
 wait for a decision. Each person sees only what they can decide: the photos need the staff status,
 the requests the permission to change them, the contributions the permission to publish in that
