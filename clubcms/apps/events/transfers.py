@@ -98,7 +98,7 @@ def tell_until_when(registration):
         ).update(
             payment_expires_at=registration.payment_expires_at,
             told_expires_at=registration.payment_expires_at if has_left else None,
-            told_with=None,
+            told_with=registration.told_with if has_left else None,
         )
 
 

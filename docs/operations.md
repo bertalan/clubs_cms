@@ -77,6 +77,8 @@ docker compose -f docker-compose.prod.yml run --rm web python manage.py collects
 docker compose -f docker-compose.prod.yml up -d --wait
 ```
 
+Do not undo the migrations of the events back to `0015`, or to any number between it and `0020`. That deletes what only the newer version writes down: which PayPal payments were tests, the language of the guests, which registrations the site has cancelled, and the card numbers of deleted members in the book of the money. A later `migrate` does not bring them back. If the earlier version does not work with the new database, restore the copy made before the update, as described in [Backup and restore](#backup-and-restore). What people did on the site after that copy is then missing.
+
 Without Docker the order is the same: back up, pull, `pip install -r requirements.lock`, `migrate`, `createcachetable`, `collectstatic --noinput`, `configure_sites`, `compilemessages`, `check`, then restart gunicorn and the worker together. Changes to the web server file and to the systemd units need a manual copy, a syntax test and a reload.
 
 What the commands are for:
@@ -205,7 +207,7 @@ A registration to pay has a deadline, set with Days to pay in the payment settin
 
 Not everybody gets a message. The one with the deadline goes to guests with an email address and to members who want the emails about events. If it does not leave, for example because the mail server is down, the job tries again every hour, and the days to pay start when it leaves. The site never cancels the registration of who cannot be reached: at the deadline staff get a notice with the reason. The message that the site has cancelled a registration leaves once. If the mail server refuses it, nothing sends it again: for a member it has the status Failed among the notifications, for a guest the error is in the log. The page of the registration says it anyway.
 
-If the page of Stripe or PayPal does not open, for example because of a wrong key, the home page of the admin says since when, and the site cancels nothing until a payment opens again. A [demo site](#demo-site) sends no emails, so it cancels nothing either.
+If the page of Stripe or PayPal does not open, for example because of a wrong key, the home page of the admin says since when, and the site cancels nothing until a payment opens again or you switch that way to pay off. Who had no other way to pay gets all the days again as soon as there is one. A [demo site](#demo-site) sends no emails, so it cancels nothing either.
 
 The site never cancels the registration of who chose a bank transfer. The payment status becomes Expired, the people keep their places and staff get a notice, as for every registration that they have to decide about. It goes once to everyone who can enter the admin, can change registrations and has an email address. It is part of the work, so it leaves at once and does not depend on the notification settings of the person. If it reaches nobody, the job tries again every hour and writes it in the log. The home page of the admin shows how many decisions wait. It opens a page with two choices: Transfer received (Payment received, if the person never chose a transfer), or Cancel the registration. The second one writes to the person, if the site can, and gives the places to the waiting list. The overdue registrations are in the admin, under Registrations, with the filter Overdue payment. A cancellation in the form of the registration, or its deletion, does the same.
 

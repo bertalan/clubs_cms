@@ -30,7 +30,13 @@ from django_q.tasks import async_task, schedule
 from wagtail.models import Site
 
 from apps.events import ledger
-from apps.events.closing import closes_if_unpaid, remember_told, why_staff_decide
+from apps.events.closing import (
+    can_pay_again,
+    closes_if_unpaid,
+    remember_told,
+    why_staff_decide,
+    working_providers,
+)
 from apps.events.models import CheckoutFailure, EventRegistration, LatePayment
 from apps.events.signals import send_guest_email
 from apps.events.utils import events_area_url, site_of, start_the_days
@@ -509,9 +515,14 @@ def payment_deadline(event, payment_settings):
 def can_pay_until(event, deadline):
     """Whether the site has a way to pay until then. It is too late for a transfer before."""
     providers = payment_settings_of(event).available_providers
-    if deadline > last_moment_for_transfer(event):
-        providers = [provider for provider in providers if provider != "bank_transfer"]
-    return bool(providers) and is_online(event)
+    return in_time(providers, event, deadline) and is_online(event)
+
+
+def in_time(providers, event, deadline):
+    return any(
+        provider != "bank_transfer" or deadline <= last_moment_for_transfer(event)
+        for provider in providers
+    )
 
 
 def give_deadline(registration, payment_settings):
@@ -573,13 +584,17 @@ def open_checkout(provider, registration, payment_settings, request):
         logger.exception("%s opened no payment for registration %s", provider, registration.pk)
         _could_not_pay(registration, provider, payment_settings.site)
         return ""
-    _could_pay(registration, provider, payment_settings.site)
+    _could_pay(registration, provider, payment_settings)
     return address
 
 
 def _could_not_pay(registration, provider, site, *, only_this_one=False):
     """The site does not close who could not pay: see apps/events/closing.py."""
     failures = CheckoutFailure.objects
+    # It worked again in between: this is another time.
+    registration.checkout_failures.filter(provider=provider, is_solved=True).update(
+        failed_at=timezone.now()
+    )
     write = failures.get_or_create if only_this_one else failures.update_or_create
     write(
         registration=registration,
@@ -588,12 +603,18 @@ def _could_not_pay(registration, provider, site, *, only_this_one=False):
     )
 
 
-def _could_pay(registration, provider, site):
+def _could_pay(registration, provider, payment_settings):
     # Another provider can still not work, for the others too.
     registration.checkout_failures.update(registration=None)
-    here = CheckoutFailure.objects.filter(site=site, provider=provider)
+    here = CheckoutFailure.objects.filter(site=payment_settings.site, provider=provider)
+    an_hour_ago = timezone.now() - timedelta(hours=1)
+    # Who had to try twice is no reason to write to everybody.
+    was_broken = here.filter(is_solved=False, failed_at__lt=an_hour_ago).exists()
+    before = working_providers(payment_settings)
     here.update(is_solved=True)
     CheckoutFailure.objects.filter(registration=None, is_solved=True).delete()
+    if was_broken:
+        can_pay_again(payment_settings, before)
 
 
 def _remember_checkout(registration, provider, session_id):
@@ -1571,6 +1592,7 @@ def tell_to_pay(
             content_object=registration,
         )
         if at_once:
+            registration.told_with = notices[0] if notices else None
             return bool(notices) and send_now(notices[0])
         remember_told(registration, notices)
     except Exception:

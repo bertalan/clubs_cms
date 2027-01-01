@@ -136,6 +136,21 @@ def test_paypal_is_not_asked_about_what_waits_for_the_staff(event, shop, paypal,
     assert paypal.asked == []
 
 
+def test_the_part_that_was_too_little_is_enough_when_staff_add_the_rest(edit, event):
+    """The price goes up, and the hourly job finds the card payment again."""
+    registration = to_pay(event)
+    pay(registration)
+    edit(registration, payment_status="pending", payment_amount=80)
+    pay(registration)
+    assert LatePayment.objects.waiting().get().reason == "too_little"
+
+    edit(registration, payment_status="paid")
+
+    assert LatePayment.objects.get().decision == "kept"
+    assert book() == [("received", 50), ("received", 30)]
+    assert stored(registration).own_amount == 80
+
+
 def test_a_refund_that_did_not_happen(edit, event):
     registration = to_pay(event)
     pay(registration)

@@ -15,6 +15,7 @@ from django.utils import timezone
 from apps.events import cancellations, ledger
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.payment import record_payment, start_bank_transfer
+from apps.events.tests.test_unpaid_registrations_close import has_heard
 from apps.events.transfers import close_if_nobody_paid
 from apps.factories import EventPageFactory, EventRegistrationFactory
 from apps.notifications.models import NotificationQueue
@@ -37,6 +38,7 @@ def people(in_threads, monkeypatch):
             for _n in range(2)
         ]
         NotificationQueue.objects.all().delete()
+        has_heard(unpaid, late)
         return event, [unpaid, *waiting]
 
     def delete():

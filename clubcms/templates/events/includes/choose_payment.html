@@ -9,6 +9,12 @@
 </div>
 {% endif %}
 
+{% with note=registration.paid_before_note %}{% if note %}
+<div class="alert alert-info page-payment__alert">
+    <p>{{ note }}{% if contact_page %} <a href="{% pageurl contact_page %}">{{ contact_page.title }}</a>{% endif %}</p>
+</div>
+{% endif %}{% endwith %}
+
 {% if transfer_too_late %}
 <div class="alert alert-info page-payment__alert">
     <p>{% trans "It is too late for a bank transfer: it would not arrive before the event." %}</p>

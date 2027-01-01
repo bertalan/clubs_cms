@@ -14,6 +14,7 @@ from django.utils.formats import date_format
 
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.tasks import expire_pending_bank_transfers
+from apps.events.tests.test_unpaid_registrations_close import has_heard
 from apps.events.utils import announce_promotion, events_area_url, promote_from_waitlist
 from apps.factories import (
     ClubUserFactory,
@@ -332,6 +333,7 @@ def test_a_payment_in_doubt_is_not_overdue(event, treasurer):
 
 def test_staff_find_it_and_mark_it_as_paid(client, event, treasurer):
     registration = unpaid(event, payment_status="expired", payment_provider="stripe")
+    has_heard(registration, registration.payment_expires_at)
     client.force_login(treasurer)
     url = reverse("events_transfer_decision", args=[registration.pk])
 

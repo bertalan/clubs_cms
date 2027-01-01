@@ -1102,6 +1102,15 @@ class PaymentSettings(BaseSiteSetting):
         if errors:
             raise ValidationError(errors)
 
+    def save(self, *args, **kwargs):
+        from apps.events.closing import can_pay_again, working_providers
+
+        stored = PaymentSettings.objects.filter(pk=self.pk).first()
+        before = stored and working_providers(stored)
+        super().save(*args, **kwargs)
+        if stored:  # Otherwise they are made now, because somebody asked for them.
+            can_pay_again(self, before)
+
     # -- Admin panels -------------------------------------------------------
 
     mode_panels = ObjectList(
