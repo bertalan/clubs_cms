@@ -1,9 +1,11 @@
 """
-The pages of Wagtail about accounts, with the rules of staff_accounts.py: the list under
-Settings, Users, its bulk actions, and the parts that the list of the members shares.
+The pages of Wagtail about accounts and groups, with the rules of staff_accounts.py: the lists
+under Settings, Users and Groups, the bulk actions, and the parts that the list of the members
+shares.
 """
 
 from wagtail.admin.views.generic import CopyView
+from wagtail.users.views import groups as wagtail_groups
 from wagtail.users.views import users as wagtail_users
 from wagtail.users.views.bulk_actions import AssignRoleBulkAction, SetActiveStateBulkAction
 
@@ -66,6 +68,39 @@ class UserViewSet(wagtail_users.UserViewSet):
     edit_view_class = EditUserView
     copy_view_class = CopyAccountView
     delete_view_class = DeleteAccountView
+
+
+class KeepGroupsMixin:
+    """For a page that makes, changes or deletes a group. Wagtail checks the permission before."""
+
+    def run_before_hook(self):
+        return staff_accounts.refuse_group(self.request) or super().run_before_hook()
+
+
+class GroupIndexView(wagtail_groups.IndexView):
+    def get_add_url(self):
+        # Without the address there is no button.
+        if staff_accounts.may_change_groups(self.request.user):
+            return super().get_add_url()
+
+
+class CreateGroupView(KeepGroupsMixin, wagtail_groups.CreateView):
+    pass
+
+
+class EditGroupView(KeepGroupsMixin, wagtail_groups.EditView):
+    pass
+
+
+class DeleteGroupView(KeepGroupsMixin, wagtail_groups.DeleteView):
+    pass
+
+
+class GroupViewSet(wagtail_groups.GroupViewSet):
+    index_view_class = GroupIndexView
+    add_view_class = CreateGroupView
+    edit_view_class = EditGroupView
+    delete_view_class = DeleteGroupView
 
 
 class KeepStaffAccountsInBulkMixin:

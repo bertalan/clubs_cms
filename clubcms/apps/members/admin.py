@@ -9,6 +9,8 @@ import allauth.mfa.admin  # noqa: F401  (registers Authenticator, removed below)
 from allauth.mfa.models import Authenticator
 from django import forms
 from django.contrib import admin
+from django.contrib.auth.admin import GroupAdmin
+from django.contrib.auth.models import Group
 from django.core.validators import EMPTY_VALUES
 from django.urls import path
 from django.utils.translation import gettext_lazy as _
@@ -25,6 +27,7 @@ from apps.members.panels import (
     RequestActionsPanel,
     TwoStepPanel,
 )
+from apps.members.staff_accounts import may_change_groups
 from apps.members.views_list import MemberExportView, MemberIndexView
 from apps.members.views_users import (
     CopyAccountView,
@@ -310,3 +313,18 @@ membership_request_viewset = MembershipRequestViewSet("membership_requests")
 # allauth lists there the secrets of the accounts. A reset has its own page, which tells
 # the person: see ResetTwoStepView.
 admin.site.unregister(Authenticator)
+admin.site.unregister(Group)
+
+
+@admin.register(Group)
+class KeptGroupAdmin(GroupAdmin):
+    """The same rule as in the pages of Wagtail. Whoever has the permission still reads them."""
+
+    def has_add_permission(self, request):
+        return may_change_groups(request.user) and super().has_add_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        return may_change_groups(request.user) and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return may_change_groups(request.user) and super().has_delete_permission(request, obj)

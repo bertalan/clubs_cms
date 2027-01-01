@@ -162,8 +162,13 @@ everybody changes their own data under Account.
 Only a superuser gives a role. Under Settings, Users the others do not see the administrator box
 and the groups, and the site ignores them if they arrive.
 
+Only a superuser makes, changes or deletes a group, because all its people get what the group may
+do. Whoever has the permission about groups still reads the list under Settings, Groups, and a
+page that they cannot use says who can.
+
 [`staff_accounts.py`](../../clubcms/apps/members/staff_accounts.py) decides. A new page that
-writes the account of somebody else has to ask `why_not`, and shows its answer.
+writes the account of somebody else has to ask `why_not`, and shows its answer. One that writes a
+group has to ask `refuse_group`.
 
 ## Staff delete an account
 
