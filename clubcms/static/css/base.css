@@ -1122,6 +1122,11 @@ input[type="file"] {
   min-width: 44px;
 }
 
+/* Where the room is short the sign keeps its width. */
+.btn__icon {
+  flex: none;
+}
+
 .btn:focus-visible {
   outline: 3px solid var(--color-focus-ring, var(--color-accent, #0066FF));
   outline-offset: 2px;
@@ -6620,6 +6625,11 @@ main form :is(input, select, textarea) {
   align-items: flex-start;
   gap: 1rem;
   margin-bottom: 3rem;
+}
+
+/* A long introduction takes its room from itself, not from the button. */
+.page-contributions__header > .btn {
+  flex: none;
 }
 
 .page-contributions__header--centered {
