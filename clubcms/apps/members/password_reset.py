@@ -94,7 +94,7 @@ def _count_of(user, email):
         user.pk,
         same_address(email),
         user.password,
-        str(user.last_login),
+        user.last_login and user.last_login.isoformat(),
         *sorted({user.email, *addresses}),
     ]
     return "password-emails:" + salted_hmac(__name__, repr(state), algorithm="sha256").hexdigest()

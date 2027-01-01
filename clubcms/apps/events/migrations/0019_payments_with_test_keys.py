@@ -18,7 +18,7 @@ def mark(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("events", "0017_member_number_in_the_book"),
+        ("events", "0018_member_number_in_the_book"),
     ]
 
     operations = [

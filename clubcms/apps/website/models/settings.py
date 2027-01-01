@@ -341,6 +341,16 @@ class SiteSettings(BaseSiteSetting):
     )
 
     # -- Forms tab ----------------------------------------------------------
+    # Only receives. The address that the site shows is "email": read "inbox" to write here.
+    messages_email = models.EmailField(
+        blank=True, default="", verbose_name=_("Email for messages from the site"),
+        help_text=_(
+            "Receives the messages of the contact form and the requests to translate a page. "
+            "The site never shows it, but people who ask for a translation see it in their "
+            "email program. While it is empty the messages go to the public address, “Email” "
+            "in the Contact tab. If that is empty too, the contact form is not shown."
+        ),
+    )
     captcha_provider = models.CharField(
         max_length=20,
         choices=CAPTCHA_PROVIDER_CHOICES,
@@ -469,6 +479,11 @@ class SiteSettings(BaseSiteSetting):
     @property
     def resolved_site_name(self):
         return self.site_name or getattr(django_settings, "WAGTAIL_SITE_NAME", "Club CMS")
+
+    @property
+    def inbox(self):
+        """Where the contact form and the requests for a translation arrive."""
+        return self.messages_email or self.email
 
     @property
     def resolved_pwa_name(self):
@@ -603,8 +618,10 @@ class SiteSettings(BaseSiteSetting):
                     FieldPanel(
                         "email",
                         help_text=_(
-                            "Receives the messages sent from the contact page. "
-                            "If empty, the contact form is not shown."
+                            "The public address of the club: the site shows it to everybody. "
+                            "The messages of the contact form go to “Email for messages from "
+                            "the site”, in the Forms tab. They come here only while that "
+                            "one is empty."
                         ),
                     ),
                     FieldPanel("certified_email"),
@@ -686,6 +703,10 @@ class SiteSettings(BaseSiteSetting):
 
     forms_panels = ObjectList(
         [
+            MultiFieldPanel(
+                [FieldPanel("messages_email")],
+                heading=_("Where the messages from the site arrive"),
+            ),
             MultiFieldPanel(
                 [
                     FieldPanel("captcha_provider"),

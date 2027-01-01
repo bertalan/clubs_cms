@@ -23,7 +23,7 @@
         </div>
 
         {% if self.difficulty_label %}
-        <span class="block-route__difficulty" data-level="{{ self.difficulty }}"><span class="sr-only">{% trans "Difficulty" %}:</span> {{ self.difficulty_label }}</span>
+        <span class="block-route__difficulty" data-level="{{ self.difficulty }}"><span class="sr-only" lang="{{ LANGUAGE_CODE }}">{% trans "Difficulty" %}:</span> {{ self.difficulty_label }}</span>
         {% endif %}
     </header>
 

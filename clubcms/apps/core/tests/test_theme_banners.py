@@ -129,16 +129,22 @@ def test_each_layer_over_the_photo_of_a_banner_is_different(slug):
 
 @every_theme
 @pytest.mark.parametrize("width", [360, 1280])
-def test_a_new_banner_is_as_high_as_the_theme_wants(slug, width):
-    page = Page(slug, "light", f"<html><body>{section_of()}</body></html>", width=width)
+def test_a_theme_has_one_height_and_its_manifest_says_it(slug, width):
+    html = (
+        f"<html><body>{section_of()}"
+        '<section class="block-hero-slider" data-height="auto"></section>'
+        '<section class="block-hero-video"></section>'
+        '<section class="block-hero-banner page-home__hero"></section></body></html>'
+    )
+    page = Page(slug, "light", html, width=width)
 
-    height = page.property(page.soup.section, "min-height")
+    heights = {page.property(section, "min-height") for section in page.soup("section")}
 
     # The stylesheet of Clubs has its own for a phone.
     on_a_phone = {"clubs": "85vh"} if width == 360 else {}
     theme = load(settings.BASE_DIR / "themes" / slug)
     wanted = theme.tokens[theme.modes[0]]["hero-height"]
-    assert height == on_a_phone.get(slug, wanted)
+    assert heights == {on_a_phone.get(slug, wanted)}
 
 
 @pytest.mark.parametrize("block", [HeroBannerBlock(), HeroSliderBlock()], ids=["banner", "slider"])

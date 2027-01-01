@@ -60,12 +60,12 @@ def mail_errors_logged(what):
 def get_recipient(request):
     """Address of the club that receives the messages. If missing, staff must know."""
     site_settings = SiteSettings.for_request(request)
-    if not site_settings.email:
+    if not site_settings.inbox:
         logger.error(
-            "The contact form is off: site %s has no email in Site Settings, Contact.",
+            "The contact form is off: site %s has no email in Site Settings, Forms or Contact.",
             site_settings.site_id,
         )
-    return site_settings.email
+    return site_settings.inbox
 
 
 def send_contact_message(request, page, data):

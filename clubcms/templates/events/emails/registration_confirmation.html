@@ -19,7 +19,7 @@
             <p style="margin: 0 0 16px 0;">{% blocktrans with event_title=event.title %}There are not enough places left for <strong>{{ event_title }}</strong>: you are on the waiting list. We will write to you if a place becomes free.{% endblocktrans %}</p>
             {% elif closed_note %}
             <p style="margin: 0 0 16px 0;">{{ closed_note }}<br>
-                <a href="{{ event.full_url }}" style="color: {{ look.link }}; word-break: break-all;">{{ event.full_url }}</a></p>
+                <a href="{{ event_url }}" style="color: {{ look.link }}; word-break: break-all;">{{ event_url }}</a></p>
             {% elif registration.payment_status == "expired" and registration.chose_transfer %}
             <p style="margin: 0 0 16px 0;">{% blocktrans with event_title=event.title %}Your bank transfer for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
             {% elif registration.payment_status == "expired" %}

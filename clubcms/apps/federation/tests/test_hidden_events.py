@@ -76,3 +76,17 @@ def test_every_route_accepts_an_event_that_is_shown(act):
     assert ExternalEventInterest.objects.get().interest_level == "going"
     comment.refresh_from_db()
     assert comment.is_deleted
+
+
+def test_the_addresses_in_the_text_of_a_partner_are_not_in_clear(act):
+    event = ExternalEventFactory(
+        event_name="Rally, rally@partner.example",
+        description='<p>Ask <a href="mailto:ada@partner.example">Ada</a> or bo@partner.example</p>',
+        is_approved=True,
+    )
+
+    html = act("event_detail", event).content.decode()
+
+    assert "Rally, rally [at] partner [dot] example" in html
+    assert "@partner.example" not in html
+    assert html.count("data-email=") >= 2

@@ -1,4 +1,4 @@
-{% load wagtailcore_tags i18n %}
+{% load wagtailcore_tags i18n language_tags %}
 
 <nav class="breadcrumbs" aria-label="{% trans 'Breadcrumb' %}">
   <div class="container">
@@ -10,27 +10,29 @@
             <meta itemprop="position" content="1">
         </li>
         {% for ancestor in page.get_ancestors|slice:"2:" %}
+        {% with parent=ancestor.localized %}
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <span class="breadcrumbs__separator" aria-hidden="true">/</span>
-            <a href="{% pageurl ancestor.localized %}" class="breadcrumbs__link" itemprop="item">
-                <span itemprop="name">{{ ancestor.localized.title }}</span>
+            <a href="{% pageurl parent %}" class="breadcrumbs__link" itemprop="item">
+                <span itemprop="name"{% text_lang parent %}>{{ parent.title }}</span>
             </a>
             <meta itemprop="position" content="{{ forloop.counter|add:1 }}">
         </li>
+        {% endwith %}
         {% endfor %}
         {# subpage: the name of an address inside the page, which then is a link too #}
         {% if subpage %}
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <span class="breadcrumbs__separator" aria-hidden="true">/</span>
             <a href="{% pageurl page.localized %}" class="breadcrumbs__link" itemprop="item">
-                <span itemprop="name">{{ page.localized.title }}</span>
+                <span itemprop="name"{% text_lang page.localized %}>{{ page.localized.title }}</span>
             </a>
             <meta itemprop="position" content="{{ page.get_ancestors.count }}">
         </li>
         {% endif %}
         <li class="breadcrumbs__item breadcrumbs__item--current" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" aria-current="page">
             <span class="breadcrumbs__separator" aria-hidden="true">/</span>
-            <span class="breadcrumbs__current" itemprop="name">{% firstof subpage page.localized.title %}</span>
+            <span class="breadcrumbs__current" itemprop="name"{% if not subpage %}{% text_lang page.localized %}{% endif %}>{% firstof subpage page.localized.title %}</span>
             <meta itemprop="position" content="{% if subpage %}{{ page.get_ancestors.count|add:1 }}{% else %}{{ page.get_ancestors.count }}{% endif %}">
         </li>
     </ol>

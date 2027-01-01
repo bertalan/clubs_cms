@@ -214,7 +214,7 @@ def test_an_order_from_before_is_asked_with_the_keys_of_now(event, paypal):
 
 def test_the_migration_finds_the_tests_of_stripe(event):
     """Stripe writes it in the ID of the session. PayPal does not, so those count as real."""
-    migration = import_module("apps.events.migrations.0018_payments_with_test_keys")
+    migration = import_module("apps.events.migrations.0019_payments_with_test_keys")
     for provider, session_id in [
         ("stripe", "cs_test_1"), ("stripe", "cs_live_1"), ("paypal", "cs_test_1"), ("stripe", "x"),
     ]:

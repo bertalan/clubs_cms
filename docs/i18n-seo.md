@@ -99,7 +99,8 @@ The user needs the "submit translation" permission.
 [What is translated](content-model.md#what-is-translated) lists the fields that change
 with the language and those that stay the same.
 
-A page that has no translation in a language has no address in that language.
+A page that has no translation in a language still opens in that language, with its own text:
+see [Pages that are not translated](#pages-that-are-not-translated).
 
 ### Menu, footer and categories
 
@@ -164,9 +165,41 @@ already sent stop working.
 ### The language menu
 
 The menu opens the same place in the other language: also a sub-route such as `register/`,
-with the filters and the page number of the address. Where the page is not published in that
-language, it opens the nearest parent that is, and in the end the home page. On an "Access
-denied" page it opens the page without the sub-route, which may be one that only takes forms.
+with the filters and the page number of the address. On an "Access denied" page it opens the
+page without the sub-route, which may be one that only takes forms.
+
+### Pages that are not translated
+
+Where a page is not published in the language that a visitor picks, the menu opens the page
+all the same. `/de/it/raduno/` is the Italian page `/it/raduno/` with the menu, the buttons,
+the forms and the footer in German. The view is in
+[`core/views_languages.py`](../clubcms/apps/core/views_languages.py).
+
+- Nothing is written in the database. Wagtail serves the page, so a draft, a private page or a
+  section that is off stays closed as at its own address.
+- The sub-routes work too, such as `register/` and `ics/`. The links of the page to itself keep
+  the menu in the same language, so a visitor fills in the whole registration in German. The
+  links to other pages go to their own addresses.
+- When the German page is published, the address leads to it.
+- Search engines find only the original: the answer has `X-Robots-Tag: noindex`, the canonical
+  address is the one of the original, and the sitemap does not list it.
+- A page directly below the home page cannot have the code of a language as its slug.
+
+A notice at the top of the content says in which language the text is. It is also on an alias
+that Wagtail Localize put in a language with the text of another. Its link, "Ask the staff to
+translate this page", opens the email program of the visitor with a message ready. The site
+sends and stores nothing. The message goes to "Email for messages from the site", in the Forms
+tab of the site settings, or to the public address of the club while that field is empty.
+Without both, the notice has no link.
+
+The element with the text of a page has the `lang` of the text, for the screen readers. In a
+template write `{% text_lang page %}` inside the tag that holds the title, the introduction or
+the body. Where a block has words of the interface, give them `lang="{{ LANGUAGE_CODE }}"`.
+
+A new language needs its sentence in `READING_IN`, in
+[`core/languages.py`](../clubcms/apps/core/languages.py).
+
+### Links for search engines
 
 The `hreflang` links, the canonical address and `og:url` come from the same code,
 [`core/languages.py`](../clubcms/apps/core/languages.py), and name the same place, with two

@@ -329,7 +329,7 @@ def tell_payment_arrived(registration):
         ):
             return
         if not registration.user:
-            with override(event.locale.language_code):
+            with override(registration.guest_language):
                 send_guest_email(registration, paid_amount=amount)
             return
 
@@ -1501,7 +1501,7 @@ def tell_to_pay(registration, text=None, title=_("Payment not received: {event}"
             ).format(event=event.title, amount=number_format(amount, decimal_pos=2))
 
         if not registration.user:
-            with override(event.locale.language_code):
+            with override(registration.guest_language):
                 # The email has the deadline by itself.
                 send_guest_email(registration, news=(title.format(event=event.title), news()))
             return

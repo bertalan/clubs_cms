@@ -164,6 +164,13 @@ def test_the_pages_of_the_member(look, area, member, address, slug):
     assert look(area.url + address, slug, "form") == []
 
 
+@every_theme
+def test_the_line_of_the_footer_is_far_from_the_last_link(client, slug):
+    page = Page(slug, "light", client.get(ContactPageFactory().url).text)
+
+    assert edges(page, page.soup.select_one(".site-footer__bottom"), "margin")["top"] != "0"
+
+
 @pytest.fixture
 def helpers(client, home, active_member):
     """The page that lists them, open to an active member who is one of them."""

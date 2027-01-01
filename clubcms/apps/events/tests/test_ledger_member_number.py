@@ -158,6 +158,6 @@ def test_the_migration_fills_the_rows_that_are_there(ada):
     gone.delete()
     MoneyMovement.objects.update(member_number="")
 
-    import_module("apps.events.migrations.0017_member_number_in_the_book").fill(apps, None)
+    import_module("apps.events.migrations.0018_member_number_in_the_book").fill(apps, None)
 
     assert [number for _person, number in who()] == ["RC-2026-0042", "", "", ""]

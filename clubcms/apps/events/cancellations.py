@@ -130,7 +130,7 @@ def _open_again(before, after):
 def _tell_the_person(registration):
     event = registration.event
     if not registration.user:
-        with override(event.locale.language_code):
+        with override(registration.guest_language):
             send_guest_email(registration)
         return
 

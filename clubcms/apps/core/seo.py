@@ -17,9 +17,15 @@ import json
 from datetime import date, datetime
 
 from django.utils.safestring import mark_safe
+from wagtail.rich_text import get_text_for_indexing
 
 from apps.core.demo.photos import in_current_language
-from apps.core.languages import public_address
+from apps.core.languages import own_address, public_address
+
+
+def _plain(intro):
+    """An introduction can be rich text, and a description has no HTML."""
+    return get_text_for_indexing(intro) if intro else ""
 
 
 def dump_json_ld(data):
@@ -156,14 +162,10 @@ def get_organization_schema(site_settings, request):
     if description:
         schema["description"] = description
 
-    # Contact info
+    # Contact info. Not the email address: the pages hide it from programs.
     phone = getattr(site_settings, "phone", "")
     if phone:
         schema["telephone"] = phone
-
-    email = getattr(site_settings, "email", "")
-    if email:
-        schema["email"] = email
 
     address = getattr(site_settings, "address", "")
     if address:
@@ -200,7 +202,7 @@ def get_article_schema(page, request, site_settings=None):
     schema = {
         "@type": "Article",
         "headline": page.title,
-        "url": request.build_absolute_uri(page.url),
+        "url": request.build_absolute_uri(own_address(page)),
     }
 
     # Image
@@ -263,7 +265,7 @@ def get_event_schema(page, request, site_settings=None):
     schema = {
         "@type": "Event",
         "name": page.title,
-        "url": request.build_absolute_uri(page.url),
+        "url": request.build_absolute_uri(own_address(page)),
     }
 
     # Image
@@ -321,7 +323,7 @@ def get_event_schema(page, request, site_settings=None):
                 if page.registration_state(request) == "open"
                 else "https://schema.org/SoldOut"
             ),
-            "url": request.build_absolute_uri(page.url),
+            "url": request.build_absolute_uri(own_address(page)),
         }
     else:
         schema["isAccessibleForFree"] = True
@@ -355,10 +357,10 @@ def get_contact_page_schema(page, request, site_settings=None):
     schema = {
         "@type": "ContactPage",
         "name": page.title,
-        "url": request.build_absolute_uri(page.url),
+        "url": request.build_absolute_uri(own_address(page)),
     }
 
-    intro = getattr(page, "intro", "") or getattr(page, "search_description", "")
+    intro = _plain(getattr(page, "intro", "")) or getattr(page, "search_description", "")
     if intro:
         schema["description"] = intro
 
@@ -366,9 +368,6 @@ def get_contact_page_schema(page, request, site_settings=None):
         phone = getattr(site_settings, "phone", "")
         if phone:
             schema["telephone"] = phone
-        email = getattr(site_settings, "email", "")
-        if email:
-            schema["email"] = email
 
     return schema
 
@@ -390,7 +389,7 @@ def get_item_list_schema(page, items, request):
     schema = {
         "@type": "ItemList",
         "name": page.title,
-        "url": request.build_absolute_uri(page.url),
+        "url": request.build_absolute_uri(own_address(page)),
         "numberOfItems": total,
     }
 
@@ -465,10 +464,7 @@ def get_og_tags(page, request, site_settings=None):
     }
 
     # Description
-    desc = (
-        getattr(page, "search_description", "")
-        or getattr(page, "intro", "")
-    )
+    desc = getattr(page, "search_description", "") or _plain(getattr(page, "intro", ""))
     if not desc and site_settings:
         desc = in_current_language(getattr(site_settings, "description", ""))
     if desc:
@@ -509,10 +505,7 @@ def get_twitter_tags(page, request, site_settings=None):
     }
 
     # Description
-    desc = (
-        getattr(page, "search_description", "")
-        or getattr(page, "intro", "")
-    )
+    desc = getattr(page, "search_description", "") or _plain(getattr(page, "intro", ""))
     if not desc and site_settings:
         desc = in_current_language(getattr(site_settings, "description", ""))
     if desc:

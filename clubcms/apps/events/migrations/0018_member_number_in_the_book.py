@@ -23,7 +23,7 @@ def fill(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("events", "0016_closed_by_the_site"),
+        ("events", "0017_language_of_a_guest"),
         ("members", "0026_export_permission"),
     ]
 
