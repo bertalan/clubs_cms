@@ -22,7 +22,8 @@
         {{ notification.title }}
     </h3>
     <p style="font-size: 14px; color: #555555; margin-bottom: 8px;">
-        {{ notification.body|truncatewords:40 }}
+        {# Cut only if the link below opens the rest #}
+        {% if notification.url %}{{ notification.body|truncatewords:40 }}{% else %}{{ notification.body|linebreaksbr }}{% endif %}
     </p>
     {% if notification.url %}
     <a href="{% if notification.url|slice:":4" != "http" %}{{ base_url }}{% endif %}{{ notification.url|localize_internal_url }}"

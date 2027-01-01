@@ -23,6 +23,9 @@ person's own registration and payment, including a place that becomes free. The 
 [photo](contributions.md#messages-about-photos) can wait for the digest, but does not count for
 the limit and is never dropped by it.
 
+A digest shows the first 40 words of each notification and a link to the rest. A notification
+without a link is shown whole.
+
 A digest leaves at most once. Its notifications become Sent just before the email leaves,
 so if the worker stops at that moment the email can be lost, but it is not repeated. The
 history on the site still shows them.
