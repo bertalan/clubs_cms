@@ -47,16 +47,19 @@ MAP_ROUTING_CHOICES = [
 ]
 
 
-def club_name(request=None, site=None):
+def club_name(request=None, site=None, legal=False):
     """
     The name that people read in the emails. The jobs of the worker have no request: then
     the default site decides, or the one that they name.
+
+    With ``legal`` the one that the club is registered with, if somebody has written it.
     """
     if request:
         site = Site.find_for_request(request)
     elif site is None:
         site = Site.objects.filter(is_default_site=True).first()
-    return (SiteSettings.for_site(site) if site else SiteSettings()).resolved_site_name
+    club = SiteSettings.for_site(site) if site else SiteSettings()
+    return (legal and club.legal_name.strip()) or club.resolved_site_name
 
 
 class SiteSettingsForm(WagtailAdminModelForm):
@@ -618,7 +621,10 @@ class SiteSettings(BaseSiteSetting):
             MultiFieldPanel(
                 [FieldPanel("legal_name"), FieldPanel("tax_number")],
                 heading=_("Legal details"),
-                help_text=_("Shown at the bottom of every page, if you write them here."),
+                help_text=_(
+                    "Shown at the bottom of every page, if you write them here. The legal name is "
+                    "also in the confirmation of a payment."
+                ),
             ),
         ],
         heading=_("Contact"),

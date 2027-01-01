@@ -298,7 +298,7 @@ def payment_details(registration):
         (_("Paid on"), registration.paid_on and date_format(registration.paid_on)),
         (_("Way of paying"), WAYS_TO_PAY.get(registration.payment_provider)),
         (_("Payment reference"), by_transfer and registration.payment_reference),
-        (_("Club"), club_name(site=site_of(registration.event))),
+        (_("Club"), club_name(site=site_of(registration.event), legal=True)),
     ]
     return [(str(name), str(value)) for name, value in details if value]
 

@@ -200,7 +200,8 @@ online payment that had already started.
   about the registration, unless the member has switched off the emails about events. Nothing
   is sent if the registration is free or has no place, or if the event is offline or has started.
 - That message is the confirmation of the payment: amount, day, way of paying, reference, name of
-  the club, and the sentence "This is not a tax document." The page of the registration says the
+  the club, and the sentence "This is not a tax document." The name is the legal one of the site
+  settings, or the name of the site if the club has not written it. The page of the registration says the
   same: for a member behind "See the payment" in My Registrations, for a guest at the address in
   the email. Both use `payment_details()`.
 - The site writes down the day of the payment (`paid_on`) and of the refund (`refunded_on`). Staff

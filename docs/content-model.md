@@ -145,7 +145,8 @@ Settings belong to one Wagtail site. Both models are in
 `SiteSettings` has the tabs General, Theme, Branding, Contact, Social, Navigation, PWA,
 Forms, Map, SEO, Analytics and GitHub. In Contact the club can also write its legal name and
 its tax number, as it wants them shown: what is filled in stands at the bottom of every page.
-The site checks neither.
+The legal name is also in the [confirmation of a payment](features/events.md#payments). The site
+checks neither.
 
 `PaymentSettings` holds the payment mode (test or live), Stripe, PayPal and the bank
 transfer details. It is a separate model so that its permission can go to different
