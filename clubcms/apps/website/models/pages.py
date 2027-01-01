@@ -2324,7 +2324,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from django.shortcuts import redirect, render
 
         from apps.members import two_step
-        from apps.website.models.uploads import PhotoUpload
+        from apps.website.models.uploads import PhotoUpload, is_photo_moderator
 
         if not request.user.is_authenticated:
             from django.conf import settings as django_settings
@@ -2332,7 +2332,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             login_url = getattr(django_settings, "LOGIN_URL", "/accounts/login/")
             return redirect(f"{login_url}?next={request.path}")
 
-        if not request.user.is_staff:
+        if not is_photo_moderator(request.user):
             raise AccessDenied(_("Staff only."))
         missing = two_step.redirect_to_missing_step(request, then=request.get_full_path())
         if missing:
@@ -2372,10 +2372,10 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from django.shortcuts import get_object_or_404
 
         from apps.members import two_step
-        from apps.website.models.uploads import PhotoUpload
+        from apps.website.models.uploads import PhotoUpload, is_photo_moderator
         from apps.website.services_photo_notices import correct_staff_notices, tell_author
 
-        if not request.user.is_authenticated or not request.user.is_staff:
+        if not is_photo_moderator(request.user):
             raise AccessDenied(_("Staff only."))
 
         if request.method != "POST":
@@ -2441,10 +2441,10 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from django.shortcuts import get_object_or_404
 
         from apps.members import two_step
-        from apps.website.models.uploads import PhotoUpload
+        from apps.website.models.uploads import PhotoUpload, is_photo_moderator
         from apps.website.services_photo_notices import correct_staff_notices, tell_author
 
-        if not request.user.is_authenticated or not request.user.is_staff:
+        if not is_photo_moderator(request.user):
             raise AccessDenied(_("Staff only."))
 
         if request.method != "POST":

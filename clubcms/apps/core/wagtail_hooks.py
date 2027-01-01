@@ -129,12 +129,13 @@ class WaitingPanel(Component):
         from apps.core.views_contributions import waiting_contributions
         from apps.members.models import MembershipRequest
         from apps.website.models import GalleryPage, PhotoUpload
+        from apps.website.models.uploads import is_photo_moderator
 
         user = parent_context["request"].user
         context = {"contributions": waiting_contributions(user).count()}
         if user.has_perm("members.change_membershiprequest"):
             context["requests"] = MembershipRequest.objects.filter(status="pending").count()
-        for gallery in GalleryPage.objects.live() if user.is_staff else ():
+        for gallery in GalleryPage.objects.live() if is_photo_moderator(user) else ():
             gallery = gallery.localized
             if gallery.url:  # a page outside of every site has none
                 # A cover waits with its page, which is one of the contributions
