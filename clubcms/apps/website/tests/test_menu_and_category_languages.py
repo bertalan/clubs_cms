@@ -461,7 +461,7 @@ def test_on_a_demo_the_categories_keep_the_names_of_the_data(client, rides, sett
 # The migration
 # ---------------------------------------------------------------------------
 
-MIGRATION = "apps.website.migrations.0074_menu_and_categories_in_every_language"
+MIGRATION = "apps.website.migrations.0075_menu_and_categories_in_every_language"
 
 
 class Editor:

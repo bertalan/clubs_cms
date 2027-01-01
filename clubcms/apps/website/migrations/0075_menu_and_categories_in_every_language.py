@@ -71,7 +71,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("wagtailcore", "0094_alter_page_locale"),
-        ("website", "0073_newsletter_button_names"),
+        ("website", "0074_legal_details"),
     ]
 
     operations = [
