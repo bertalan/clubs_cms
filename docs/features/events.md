@@ -207,15 +207,19 @@ online payment that had already started.
 - If PayPal does not say whether the money moved, the site asks again every hour. Until then
   the payment is in the same list, and the person cannot pay a second time. The site takes the
   money of an order only while the registration still waits for that order. Staff can also look
-  on the site of PayPal and say in the list if the payment has arrived.
+  on the site of PayPal and say in the list if the payment has arrived. The list says when PayPal
+  calls the payment pending. After "It has not arrived" the person can pay again, and the site
+  goes on looking at the order: as long as PayPal calls it pending, otherwise for a week. It
+  takes no more money there.
 - Stripe cannot be switched on without its webhook secret, because Stripe could not tell the
   site about a person who pays and closes the page. A site that already had it on without the
   secret goes on, and the home page of the admin asks for it.
 - Every hour the site also asks Stripe about the card payments that are still open. After the
   deadline a registration becomes overdue only when Stripe says that nobody has paid, or when
   Stripe has given no answer for a day.
-- When a registration is cancelled, or staff mark its bank transfer as received, the site closes
-  the Stripe page that is still open for it.
+- The site closes the Stripe page that is still open when the registration is cancelled or paid
+  in another way, and when the person opens another card or PayPal payment. If somebody has
+  just paid there, the payment is written down.
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
   registration, or press the button in the list of the payments to check.
 

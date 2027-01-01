@@ -29,7 +29,7 @@
             <td>{{ payment.event_title|default:"-" }}</td>
             <td>{% if payment.registration %}<a href="{% url 'eventregistrations:edit' payment.registration.pk %}">{{ payment.person }}</a>{% else %}-{% endif %}</td>
             <td>{% if payment.amount is not None %}{{ payment.amount }} &euro;{% else %}-{% endif %}</td>
-            <td>{{ payment.get_reason_display }}{% if payment.reason == "too_little" and payment.registration %} {% blocktrans with price=payment.registration.payment_amount %}Price: {{ price }} €.{% endblocktrans %}{% endif %}</td>
+            <td>{% if payment.is_pending %}{% trans "PayPal calls this payment pending: the money can still arrive. If you answer that it has not arrived, the person can pay again, and the site goes on asking PayPal about this payment." %}{% else %}{{ payment.get_reason_display }}{% endif %}{% if payment.reason == "too_little" and payment.registration %} {% blocktrans with price=payment.registration.payment_amount %}Price: {{ price }} €.{% endblocktrans %}{% endif %}</td>
             <td>
                 <form method="post" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
                     {% csrf_token %}

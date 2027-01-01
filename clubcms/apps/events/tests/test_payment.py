@@ -43,6 +43,7 @@ def create_mock_registration(
     mock.payment_session_id = payment_session_id
     mock.payment_provider = payment_provider
     mock.payment_status = payment_status
+    mock.stripe_page = ""
     mock.event = SimpleNamespace(
         pk=event_id, title="Summer Ride 2025", url="/events/summer-ride/"
     )

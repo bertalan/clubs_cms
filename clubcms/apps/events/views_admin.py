@@ -93,20 +93,29 @@ class LatePaymentsView(WagtailAdminTemplateMixin, View):
         decision = request.POST.get("decision")
         if pk.isdigit() and decision == "ask":
             self.ask_again(request, pk)
-        elif pk.isdigit() and decision in ("arrived", "not_arrived"):
-            if answer_doubt(pk, arrived=decision == "arrived"):
-                messages.success(request, _("Your decision is saved."))
-            else:
-                messages.warning(request, _("Nothing changed: check the payment again."))
-        elif pk.isdigit() and decide(pk, decision):
+        elif pk.isdigit() and self.save(pk, decision):
             messages.success(request, _("Your decision is saved."))
         else:
-            messages.warning(request, _("Nothing changed: check the payment again."))
+            self.too_late(request)
         return redirect("events_late_payments")
+
+    def save(self, pk, decision):
+        if decision in ("arrived", "not_arrived"):
+            return answer_doubt(pk, arrived=decision == "arrived")
+        return decide(pk, decision)
+
+    def too_late(self, request):
+        messages.warning(
+            request,
+            _(
+                "Nothing changed: somebody else has already decided about this payment, or "
+                "PayPal has answered."
+            ),
+        )
 
     def ask_again(self, request, pk):
         late = LatePayment.objects.waiting().filter(pk=pk, reason="unverified").first()
-        outcome = ask_paypal_again(late) if late else "unknown"
+        outcome = ask_paypal_again(late) if late else "closed"
         if outcome == "paid":
             messages.success(request, _("PayPal confirms it: the payment has arrived."))
         elif outcome == "unpaid":
@@ -114,6 +123,8 @@ class LatePaymentsView(WagtailAdminTemplateMixin, View):
                 request,
                 _("PayPal took no money for this order. The person can choose again how to pay."),
             )
+        elif outcome == "closed":
+            self.too_late(request)
         else:
             messages.warning(
                 request,
