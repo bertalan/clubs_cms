@@ -11,6 +11,8 @@ from wagtail.models import GroupPagePermission, Page, Site
 
 from apps.core.backups.models import BackupSettings
 from apps.core.models import ContributionsPage
+from apps.core.tests.css_page import Page as StyledPage
+from apps.core.tests.test_theme_contrast import every_theme
 from apps.events.models import LatePayment
 from apps.factories import (
     AidRequestFactory,
@@ -318,6 +320,18 @@ def test_the_texts_name_no_law(client, club, page):
 
 
 # ── The page ───────────────────────────────────────────────────────────────
+
+
+@every_theme
+def test_a_link_in_the_list_does_not_look_like_the_text(slug, client, club, page):
+    change(club, email="club@example.org")
+    styled = StyledPage(slug, "light", client.get(page.url).text)
+
+    links = styled.soup.select(".page-privacy__facts a")
+
+    assert links
+    for link in links:
+        assert "underline" in (styled.property(link, "text-decoration") or "")
 
 
 def test_the_page_has_the_text_the_contact_and_the_list(client, club, page):

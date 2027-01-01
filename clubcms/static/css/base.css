@@ -9227,6 +9227,9 @@ main .page-payment .container {
 .page-privacy__facts address {
   font-style: normal;
 }
+.page-privacy__facts a {
+  text-decoration: underline;
+}
 .my-data__list {
   padding-left: 1.5em;
   list-style: disc;
