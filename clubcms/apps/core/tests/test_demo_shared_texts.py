@@ -9,13 +9,16 @@ from html import unescape
 from io import StringIO
 
 import pytest
+from bs4 import BeautifulSoup
 from django.core.management import call_command
 from django.utils import translation
 from django.utils.html import escape
 from wagtail.models import Page
+from wagtail.rich_text import RichText
 
 from apps.core.demo import data_en, data_it
 from apps.core.demo.photos import in_current_language
+from apps.website.models import SentNewsletter
 
 pytestmark = pytest.mark.django_db
 
@@ -86,6 +89,27 @@ def test_a_newsletter_has_the_title_and_the_text_of_the_article(demo, client):
 
     assert article["title"] in page
     assert article["fields"]["intro"] in page
+    [button] = [link for link in BeautifulSoup(page, "html.parser").select("main a[style]")]
+    assert button["href"].endswith("/it/news/avviamento-motori/")
+    with translation.override("it"):
+        assert button.get_text(strip=True) == translation.gettext("Read the full article")
+        assert button.get_text(strip=True) != "Read the full article"
+
+
+def test_a_newsletter_of_the_club_stays_as_it_was_sent(demo, client):
+    """Its words are in one language, so its button opens the article in that language."""
+    letter = SentNewsletter.objects.filter(subject__startswith="Season Opener").get()
+    letter.subject = "What we wrote"
+    letter.body = [
+        ("text", RichText("<p>What we wrote</p>")),
+        ("button", {"text": "Read", "url": "http://localhost/en/news/x/", "style": "primary"}),
+    ]
+    letter.save()
+
+    page = BeautifulSoup(client.get(f"/it/newsletter/{letter.pk}/").content, "html.parser")
+
+    [button] = page.select("main a[style]")
+    assert (button.get_text(strip=True), button["href"]) == ("Read", "http://localhost/en/news/x/")
 
 
 def test_the_names_of_the_categories_change_only_on_a_demo_site(settings):
