@@ -23,6 +23,7 @@ MARKUP = re.compile(
 )
 MAILTO = re.compile(r"""\shref=(["'])\s*mailto:([^"'?]+)(\?[^"']*)?\1""", re.IGNORECASE)
 CLASSES = re.compile(r"""\sclass=(["'])(.*?)\1""", re.DOTALL)
+STYLE = re.compile(r"""\sstyle=(["'])(.*?)\1""", re.DOTALL)
 END_OF_LINK = re.compile(r"</a\s*>", re.IGNORECASE)
 # Read by people or by search engines. The value of a field is of who writes there.
 TEXTS = re.compile(
@@ -46,9 +47,9 @@ def hide(html, link):
     """
     *html* without addresses in clear.
 
-    ``link(address, words="", classes="")`` makes the HTML of a link. The address can have a
-    subject after it, as in "ada@club.example?subject=Hello". Without *words* the link has the
-    ones of the site.
+    ``link(address, words="", classes="", style="")`` makes the HTML of a link. The address can
+    have a subject after it, as in "ada@club.example?subject=Hello". Without *words* the link has
+    the ones of the site. The *style* is for the links of a letter, which bring their own look.
     """
     if not ADDRESS.search(html) and "mailto:" not in html:
         return html
@@ -70,12 +71,13 @@ def hide(html, link):
             words = html[place : end.start() if end else place].strip()
             place = end.end() if end else place
             address = unquote(unescape(mail[2])).strip() + unescape(mail[3] or "")
-            classes = CLASSES.search(source)
+            classes, style = CLASSES.search(source), STYLE.search(source)
             parts.append(
                 link(
                     address,
                     words="" if ADDRESS.search(words) else words,
                     classes=classes[2] if classes else "",
+                    style=unescape(style[2]) if style else "",
                 )
             )
             continue

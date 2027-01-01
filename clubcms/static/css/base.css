@@ -1216,11 +1216,13 @@ input[type="file"] {
 
 .rich-text a {
   color: var(--color-accent-ink);
-  text-decoration: underline;
 }
 
-.rich-text a:hover {
-  text-decoration: none;
+/* A link inside a text of the staff, with or without the wrapper: the template
+   wagtailcore/shared/richtext.html gives the class. Who cannot tell the colours
+   apart finds it by the line, so no theme takes it away, not even on hover. */
+.text-link {
+  text-decoration: underline;
 }
 
 .rich-text blockquote {
@@ -3702,6 +3704,9 @@ html:not(.dark-mode) .page-home__spotlight-cta {
   overflow-wrap: anywhere;
 }
 
+/* The links of the theme are for its own background, and can be white */
+.newsletter-detail__body .hidden-email > a { color: inherit; }
+
 .newsletter-detail__back {
   margin-top: 2rem;
   text-align: center;
@@ -4139,6 +4144,12 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 .page-event-detail__header,
 .page-news-detail__header {
   margin-bottom: 2rem;
+}
+
+/* Without a cover photo it comes first, and has the space of the other pages */
+.page-event-detail__header:first-child,
+.page-news-detail__header:first-child {
+  padding-top: 4rem;
 }
 
 .page-event-detail__category,

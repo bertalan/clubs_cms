@@ -1,5 +1,5 @@
 {% extends "base_public.html" %}
-{% load i18n l10n wagtailroutablepage_tags on_click_tags %}
+{% load i18n l10n wagtailroutablepage_tags on_click_tags rich_text_tags %}
 
 {% block title %}{{ event.event_name }} | {% trans "Partner Events" %}{% endblock %}
 
@@ -64,7 +64,7 @@
     {# Description #}
     {% if event.description %}
         <div class="event-detail__body">
-            {{ event.description|safe }}
+            {{ event.description|mark_links|safe }}
         </div>
     {% endif %}
 

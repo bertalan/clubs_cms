@@ -8,10 +8,17 @@ from wagtail.models import Page as WagtailPage
 
 from apps.core.tests.css_page import Page
 from apps.core.tests.test_theme_contrast import every_theme
-from apps.factories import ClubUserFactory, ContactPageFactory, FederatedClubFactory
+from apps.factories import (
+    ClubUserFactory,
+    ContactPageFactory,
+    EventPageFactory,
+    FederatedClubFactory,
+    ImageFactory,
+)
 from apps.members.models import MembersAreaPage
 from apps.mutual_aid.models import AidPrivacySettings, MutualAidPage
 from apps.mutual_aid.tests.test_areas import LECCO, add_helpers
+from apps.website.models import NewsPage, PartnerPage
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
@@ -199,6 +206,38 @@ def test_the_title_of_the_helpers_is_far_from_the_path(client, helpers, slug):
     [content] = page.soup.main.select(".page-mutual-aid")
 
     assert edges(page, content, "padding")["top"] == "4rem"
+
+
+def space_above(page, content):
+    """What the page and its header put over the first line, without the cover photo."""
+    header = content.select_one("header")
+    return [edges(page, one, "padding")["top"] for one in (content, header)]
+
+
+@every_theme
+def test_without_a_photo_the_title_is_far_from_the_path(client, home, slug):
+    """An event, a news and a partner start like the other pages."""
+    event = EventPageFactory()
+    news = home.add_child(instance=NewsPage(title="News", slug="a-news"))
+    partner = home.add_child(instance=PartnerPage(title="Partner", slug="a-partner"))
+
+    for address, name in (
+        (event.url, ".page-event-detail"),
+        (news.url, ".page-news-detail"),
+        (partner.url, ".page-partner"),
+    ):
+        page = Page(slug, "light", client.get(address).content.decode())
+        [content] = page.soup.main.select(name)
+        assert sorted(space_above(page, content)) == ["0", "4rem"], name
+
+
+@every_theme
+def test_a_cover_photo_stays_under_the_path(client, slug):
+    event = EventPageFactory(cover_image=ImageFactory())
+    page = Page(slug, "light", client.get(event.url).content.decode())
+
+    assert page.soup.main.select_one(".page-event-detail__cover")
+    assert space_above(page, page.soup.main.select_one(".page-event-detail")) == ["0", "0"]
 
 
 @every_theme

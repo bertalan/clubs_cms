@@ -26,6 +26,8 @@ from apps.factories import (
     ContactPageFactory,
     FooterFactory,
     ImageFactory,
+    NewsletterFactory,
+    NewsletterSubscriptionFactory,
     PrivacyPageFactory,
 )
 from apps.website.models import (
@@ -35,6 +37,7 @@ from apps.website.models import (
     SaleConditionsPage,
     SiteSettings,
 )
+from apps.website.services_newsletter import send_newsletter
 
 pytestmark = pytest.mark.django_db
 
@@ -44,7 +47,10 @@ NEEDED = {
     ContributionPage: {"contribution_type": "story"},
     EventDetailPage: {"start_date": timezone.now() + timedelta(days=9)},
 }
-RICH = '<p>Write to <a href="mailto:ADDRESS">the treasurer</a>, or to ADDRESS.</p>'
+RICH = (
+    '<p>Write to <a href="mailto:ADDRESS">the treasurer</a>, or to ADDRESS. '
+    'See <a href="https://club.example/rides/">the rides</a>.</p>'
+)
 # Made by Wagtail, or a place of the site, or a name that only the code reads.
 NOT_A_TEXT = {"slug", "url_path", "path", "translation_key", "live_revision", "draft_title"}
 
@@ -153,6 +159,42 @@ def test_no_public_page_has_an_address_in_clear(client, club, settings):
     }
     assert {"NewsPage-intro", "AboutPage-rich_text", "AboutPage-quote", "PlacePage-description"} < names
     assert len(opened) > 20
+
+
+def test_a_letter_has_its_addresses_in_the_email_and_not_on_its_page(client, club, mailoutbox):
+    every_type_of_page()
+    NewsletterSubscriptionFactory()
+    address = f"ada@{DOMAIN}"
+    button = {"text": "Write to us", "url": f"mailto:{address}", "style": "primary"}
+    letter = NewsletterFactory(
+        subject=f"Write to {address}", is_public=True,
+        body=[
+            ("heading", f"Ask {address}"),
+            ("text", RichText(RICH.replace("ADDRESS", address))),
+            ("button", button),
+            ("quote", {"text": f"Ask {address}", "attribution": address}),
+        ],
+    )
+
+    send_newsletter(letter.pk)
+    pages = [client.get(f"/en/newsletterpage/{path}") for path in ("", f"{letter.pk}/")]
+
+    for page in pages:
+        assert page.status_code == 200
+        assert not re.search(rf".{{0,70}}(?:{DOMAIN}|mailto:)", page.content.decode())
+    assert "ada [at] hidden [dot] example" in pages[0].content.decode()
+    shown = BeautifulSoup(pages[1].content, "html.parser").select_one(".newsletter-detail__body")
+    assert set(emails_of(shown)) == {address}
+    # The email is the letter of the club: whoever reads it is subscribed.
+    (email,) = mailoutbox
+    html = email.alternatives[0][0]
+    assert email.subject == f"Write to {address}"
+    assert email.body.count(address) >= 4 and html.count(f'"mailto:{address}"') == 2
+    assert "data-email" not in html and "class=" not in html.partition("<body")[2]
+    # A button of the letter has its look on the page too.
+    (sent,) = [link for link in BeautifulSoup(html, "html.parser")("a") if link.text == "Write to us"]
+    (on_page,) = [link for link in shown("a") if link.text == "Write to us"]
+    assert "inline-block" in sent["style"] and "inline-block" in on_page["style"]
 
 
 def test_what_staff_saved_does_not_change(client, club):
