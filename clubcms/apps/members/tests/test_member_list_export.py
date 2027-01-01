@@ -12,6 +12,7 @@ from openpyxl import load_workbook
 from wagtail.models import ModelLogEntry
 
 from apps.factories import ClubUserFactory, ImageFactory, ProductFactory
+from apps.members import deletion
 from apps.members.models import ClubUser
 from apps.members.views_list import ACTION, COLUMNS
 
@@ -181,6 +182,17 @@ def test_the_site_writes_down_who_did_it_and_how_many_people(secretary, admin_cl
     assert entry.data == {"members": 2}
     report = page_of(admin_client.get("/admin/reports/site-history/")).get_text(" ", strip=True)
     assert "Exported the list of members: 2 people" in report
+
+
+def test_the_note_stays_when_the_account_of_who_did_it_is_deleted(secretary, admin_user):
+    secretary.post(URL)
+    [exporter] = ModelLogEntry.objects.filter(action=ACTION).values_list("user_id", flat=True)
+
+    deletion.delete(exporter, by=admin_user)
+
+    entry = ModelLogEntry.objects.get(action=ACTION)
+    assert entry.user_id == exporter
+    assert entry.data["members"] > 0
 
 
 def test_a_longer_list_needs_no_more_queries(secretary, django_assert_max_num_queries):

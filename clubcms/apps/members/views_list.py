@@ -17,8 +17,8 @@ from wagtail.admin.auth import permission_required
 from wagtail.admin.views import generic
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.admin.widgets import Button
-from wagtail.log_actions import log
 
+from apps.core.history import log_about_the_site
 from apps.core.http import with_filters
 from apps.core.spreadsheets import download
 from apps.members.models import ClubUser
@@ -108,7 +108,7 @@ class MemberExportView(WagtailAdminTemplateMixin, TemplateView):
         name = f"members-{timezone.localdate():%Y-%m-%d}"
         response = download(name, _("Members"), headings(), rows)
         # Last, so that the log has only the files that were made.
-        log(request.user, ACTION, user=request.user, data={"members": len(members)})
+        log_about_the_site(ACTION, user=request.user, data={"members": len(members)})
         return response
 
 

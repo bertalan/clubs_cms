@@ -111,7 +111,8 @@ What stays and what goes:
 | Portrait | Deleted, unless it is used elsewhere or staff put it in a collection |
 | Published articles and approved photos | They stay on the site, without the author |
 | Newsletter subscription | It stays: it is a choice of its own, and each email has a link to unsubscribe |
-| History in the two admins | The entries about the account are deleted. The ones about its comments, requests and the like stay without their title, which names the person |
+| History in the two admins | The entries about the account are deleted. The ones about its comments, requests and the like stay without their title, which names the person. A new entry says who deleted the account and when, with its number and no name. It has no author if the site did it at night |
+| What the person did as staff | The entries of Reports, Site history stay, also the one of an export of the members |
 | Backups | A copy made before keeps the data until it is deleted |
 
 ## A member asks for the deletion
@@ -148,8 +149,11 @@ an owner and without the address that staff wrote for them.
 
 Staff can also delete an account that did not ask, one from the list of members or some together
 under Settings, Users. The same data goes and the same data stays, and a paid registration for an
-event to come stops it too. If one of several accounts has to stay, the others go and the page
-says which one stayed and why. Nobody writes to the person, unless they had asked for the deletion.
+event to come stops it too. The page that asks for the confirmation says the same things as the
+one of a request, for each account, and the answer repeats what is left open: a bank transfer that
+is expected, with its reference, a payment that waits for a decision, a request for help. If one of
+several accounts has to stay, or an error stops it, the others go: the answer names who was deleted
+and who was not. Nobody writes to the person, unless they had asked for the deletion.
 Staff delete neither themselves nor, unless they are superusers, a superuser.
 
 ## A member downloads their data

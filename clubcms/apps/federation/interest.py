@@ -58,7 +58,8 @@ def count_interests():
             .annotate(number=Count("pk"))
         ):
             people[event][level] = number
-        for event in ExternalEvent.objects.filter(start_date__gte=timezone.now()):
+        coming = ExternalEvent.objects.filter(start_date__gte=timezone.now())
+        for event in coming.select_for_update():
             numbers = numbers_to_share(people[event.pk])
             to_send = numbers if numbers or event.partner_has_numbers else None
             if to_send != event.numbers_to_send:

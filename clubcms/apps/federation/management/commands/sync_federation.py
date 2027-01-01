@@ -16,11 +16,12 @@ from django.template.defaultfilters import pluralize
 from apps.federation.models import FederatedClub
 from apps.federation.sync.tasks import (
     cleanup_past_events,
+    clubs_to_tell,
     past_events,
+    send_interest_counts,
     sync_aid_areas,
     sync_all_clubs,
     sync_club_events,
-    sync_interest_counts,
 )
 from apps.website.functions import FEDERATION, is_on
 
@@ -99,7 +100,8 @@ class Command(BaseCommand):
             if dry_run:
                 self.stdout.write("[DRY RUN] Would sync interest counts to partners")
             else:
-                sync_interest_counts()
+                for club in clubs_to_tell():
+                    send_interest_counts(club.pk)
                 self.stdout.write(
                     self.style.SUCCESS("Interest counts synced to partners")
                 )

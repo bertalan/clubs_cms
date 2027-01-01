@@ -2,12 +2,14 @@
 
 import json
 from datetime import date, timedelta
+from importlib import import_module
 from io import BytesIO
 from itertools import count
 from urllib.error import HTTPError, URLError
 
 import pytest
 from bs4 import BeautifulSoup
+from django.apps import apps
 from django.contrib.auth.models import Permission
 from django.utils import timezone
 
@@ -118,7 +120,18 @@ def sent(monkeypatch):
 
 
 @pytest.fixture
-def night(monkeypatch):
+def next_hour(run_jobs):
+    """The next hour comes. Returns how many jobs the worker did."""
+
+    def come():
+        sync_interest_counts()
+        return run_jobs()
+
+    return come
+
+
+@pytest.fixture
+def night(monkeypatch, next_hour):
     """The next night comes: the numbers of the day, then the first messages."""
     days = count(1)
 
@@ -126,7 +139,7 @@ def night(monkeypatch):
         today = date(2027, 5, next(days))
         monkeypatch.setattr(interest.timezone, "localdate", lambda: today)
         interest.count_interests()
-        sync_interest_counts()
+        next_hour()
 
     return come
 
@@ -151,15 +164,15 @@ def test_the_first_people_send_no_message(theirs, sent, night):
     assert sent == []
 
 
-def test_a_choice_changes_nothing_until_the_next_night(theirs, sent, night):
+def test_a_choice_changes_nothing_until_the_next_night(theirs, sent, night, next_hour):
     choose(theirs, going=3, interested=3)
     night()
     assert sent.flush() == [("77", {"going": 3, "interested": 3})]
 
     choose(theirs, going=1)
-    sync_interest_counts()
+    next_hour()
     interest.count_interests()  # the job runs again, for example after a stop of the worker
-    sync_interest_counts()
+    next_hour()
     assert sent == []
 
     night()
@@ -191,19 +204,19 @@ def test_numbers_that_never_arrived_need_no_empty_message(theirs, sent, night):
     assert sent == []
 
 
-def test_what_did_not_arrive_goes_the_next_hour_as_it_was(theirs, sent, night):
+def test_what_did_not_arrive_goes_the_next_hour_as_it_was(theirs, sent, night, next_hour):
     choose(theirs, going=3)
     sent.answers = [refused(429)]
     night()
     choose(theirs, going=1)
 
-    sync_interest_counts()
-    sync_interest_counts()
+    next_hour()
+    next_hour()
 
     assert sent == [("77", {"going": 3})]
 
 
-def test_a_partner_that_accepts_no_more_gets_no_other_request(partner, sent, night):
+def test_a_partner_that_accepts_no_more_gets_no_other_request(partner, sent, night, next_hour):
     for name in "ab":
         choose(ExternalEventFactory(source_club=partner, external_id=name), going=3)
     sent.answers = [refused(429)]
@@ -211,11 +224,11 @@ def test_a_partner_that_accepts_no_more_gets_no_other_request(partner, sent, nig
     night()
     assert sent == []
 
-    sync_interest_counts()
+    next_hour()
     assert {event for event, _counts in sent} == set("ab")
 
 
-def test_an_event_that_the_partner_took_away_does_not_stop_the_others(partner, sent, night):
+def test_an_event_that_the_partner_took_away_does_not_stop_the_others(partner, sent, night, next_hour):
     for day in (1, 2):
         event = ExternalEventFactory(
             source_club=partner,
@@ -226,12 +239,107 @@ def test_an_event_that_the_partner_took_away_does_not_stop_the_others(partner, s
     sent.answers = [refused(404)]
 
     night()
-    sync_interest_counts()
+    next_hour()
 
     assert sent == [("2", {"maybe": 3})]
 
 
-def test_many_events_take_more_than_one_hour(partner, sent, night, monkeypatch):
+def test_an_error_about_one_event_does_not_stop_the_later_ones(partner, sent, night, next_hour):
+    for day in (1, 2, 3):
+        event = ExternalEventFactory(
+            source_club=partner,
+            external_id=str(day),
+            start_date=timezone.now() + timedelta(days=day),
+        )
+        choose(event, maybe=3)
+    sent.answers = [refused(500)]
+
+    night()
+    assert [event for event, _counts in sent.flush()] == ["2", "3"]
+
+    next_hour()
+    assert [event for event, _counts in sent] == ["1"]
+
+
+def test_each_partner_has_a_job_of_its_own(theirs, sent, night, next_hour):
+    """The worker stops a job after 60 seconds, and two that do not answer take all of them."""
+    other = FederatedClubFactory(outbound_key="k", outbound_secret="s")
+    choose(theirs, going=3)
+    choose(ExternalEventFactory(source_club=other, external_id="88"), going=3)
+    FederatedClubFactory(outbound_key="k", outbound_secret="s")  # nothing to send
+    sent.answers = [URLError("no answer")]
+
+    night()
+    assert len(sent) == 1
+
+    assert next_hour() == 1
+    assert {event for event, _counts in sent} == {"77", "88"}
+    assert next_hour() == 0
+
+
+def test_a_slow_partner_gets_the_rest_in_the_next_hour(
+    partner, sent, night, next_hour, monkeypatch
+):
+    seconds = count(0, tasks.SECONDS_FOR_A_PARTNER / 2)
+    monkeypatch.setattr(tasks, "monotonic", lambda: next(seconds))
+    for name in "abcd":
+        choose(ExternalEventFactory(source_club=partner, external_id=name), going=3)
+
+    night()
+    first = len(sent)
+    next_hour()
+
+    assert 0 < first < 4
+    assert len(sent) > first
+
+
+def test_the_last_request_ends_before_the_worker_stops_the_job(settings):
+    longest = tasks.SECONDS_FOR_A_PARTNER + 2 * tasks.INTEREST_TIMEOUT
+    assert longest < settings.Q_CLUSTER["timeout"]
+
+
+@pytest.mark.parametrize("new, later", [({"going": 2}, {}), ({"going": 4}, {"going": 4})])
+def test_the_count_can_run_while_a_message_leaves(
+    theirs, sent, night, next_hour, monkeypatch, new, later
+):
+    choose(theirs, going=3)
+    post = tasks._post_interest_to_partner
+
+    def count_meanwhile(*args):
+        monkeypatch.setattr(tasks, "_post_interest_to_partner", post)
+        theirs.interests.all().delete()
+        choose(theirs, **new)
+        monkeypatch.setattr(interest.timezone, "localdate", lambda: date(2027, 6, 1))
+        interest.count_interests()
+        return post(*args)
+
+    monkeypatch.setattr(tasks, "_post_interest_to_partner", count_meanwhile)
+    night()
+    assert sent.flush() == [("77", {"going": 3})]
+
+    next_hour()
+    assert sent == [("77", later)]
+    theirs.refresh_from_db()
+    assert theirs.partner_has_numbers == bool(later)
+
+
+def test_the_numbers_of_the_earlier_version_are_withdrawn(theirs, sent, night):
+    """It sent the small ones too. The partner must forget them."""
+    past = ExternalEventFactory(start_date=timezone.now() - timedelta(days=1))
+    for event in (theirs, past):
+        choose(event, going=1)
+    empty = ExternalEventFactory()
+
+    migration = import_module("apps.federation.migrations.0015_interest_once_a_day")
+    migration.partners_have_the_numbers(apps, None)
+
+    had = type(theirs).objects.filter(partner_has_numbers=True)
+    assert list(had) == [theirs] and empty not in had
+    night()
+    assert sent == [("77", {})]
+
+
+def test_many_events_take_more_than_one_hour(partner, sent, night, next_hour, monkeypatch):
     monkeypatch.setattr(tasks, "INTERESTS_PER_HOUR", 2)
     for name in "abcde":
         choose(ExternalEventFactory(source_club=partner, external_id=name), going=3)
@@ -239,7 +347,7 @@ def test_many_events_take_more_than_one_hour(partner, sent, night, monkeypatch):
     night()
     numbers = [len(sent)]
     for _ in range(3):
-        sync_interest_counts()
+        next_hour()
         numbers.append(len(sent))
 
     assert numbers == [2, 4, 5, 5]

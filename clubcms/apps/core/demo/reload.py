@@ -35,12 +35,12 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django_q.models import OrmQ
 from django_q.tasks import async_task
-from wagtail.log_actions import log
-from wagtail.models import ModelLogEntry, Page, Site
+from wagtail.models import ModelLogEntry, Page
 
 from apps.core.administrators import email_administrators
 from apps.core.demo import automatic, wipe
 from apps.core.demo.loader import DemoLoader
+from apps.core.history import log_about_the_site
 from apps.core.locks import RELOAD_RUN, RELOAD_START, if_free, is_locked, one_at_a_time
 from apps.members.models import ClubUser
 
@@ -111,10 +111,8 @@ class Status:
 
 
 def _note(run, state, user=None, **data):
-    # Deleting the home page deletes the site too, but the notes stay.
-    site = Site.objects.order_by("-is_default_site").first() or Site(pk=0, hostname="-")
     data = {"state": state.value, "address": automatic.address(), **data}
-    log(site, ACTION, user=user, uuid=run, data=data)
+    log_about_the_site(ACTION, user=user, uuid=run, data=data)
 
 
 def _last_note():

@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.formats import date_format
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
@@ -22,7 +23,7 @@ from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.log_actions import LogFormatter
 from wagtail.permissions import policy_registry
 
-from apps.members import deletion, two_step, views_list
+from apps.members import deletion, retention, two_step, views_list
 from apps.members.admin import clubuser_viewset, membership_request_viewset
 from apps.members.models import ClubUser, DeletionRequest, MembershipRequest
 from apps.members.views_admin import (
@@ -424,6 +425,16 @@ def register_member_log(actions):
 
         def format_message(self, log_entry):
             return _("Two-step verification reset")
+
+    @actions.register_action(retention.DELETE_ACTION)
+    class DeleteFormatter(LogFormatter):
+        label = _("Delete an account")
+
+        def format_message(self, log_entry):
+            # As text: a language would write the number 1200 with a separator.
+            return gettext("Deleted the account %(number)s") % {
+                "number": str(log_entry.data["account"])
+            }
 
     @actions.register_action(views_list.ACTION)
     class ExportFormatter(LogFormatter):

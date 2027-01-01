@@ -19,6 +19,7 @@ from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.log_actions import log
 
 from apps.core.backups.forms import LinkedField
+from apps.core.history import log_about_the_site
 from apps.core.http import with_filters
 from apps.core.spreadsheets import download
 from apps.events import accounts
@@ -213,8 +214,7 @@ class PaymentsExportView(RegistrationsFileView):
             rows,
         )
         # Last, so that the log has only the files that were made.
-        log(
-            request.user,
+        log_about_the_site(
             PAYMENTS_ACTION,
             user=request.user,
             data={

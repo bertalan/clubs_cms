@@ -10,7 +10,7 @@ from wagtail.log_actions import log
 from wagtail.models import ModelLogEntry
 
 from apps.core.models import Comment
-from apps.events.models import EventRegistration
+from apps.events.models import EventRegistration, LatePayment
 from apps.factories import AidRequestFactory, ClubUserFactory, EventRegistrationFactory
 from apps.members import deletion
 from apps.members.models import ClubUser
@@ -31,16 +31,18 @@ english, ada, boss, panel = on_request.english, on_request.ada, on_request.boss,
 WAYS = ["members", "users", "bulk"]
 
 
-def delete(browser, way, *members):
+def page_of(way, *members):
     if way == "bulk":
         page = reverse("wagtail_bulk_action", args=["members", "clubuser", "delete"])
         page += "?" + "&".join(f"id={member.pk}" for member in members)
-        page += "&next=" + reverse("wagtailusers_users:index")
-    else:
-        [member] = members
-        pages = {"members": "clubusers:delete", "users": "wagtailusers_users:delete"}
-        page = reverse(pages[way], args=[member.pk])
-    return browser.post(page, follow=True)
+        return page + "&next=" + reverse("wagtailusers_users:index")
+    [member] = members
+    pages = {"members": "clubusers:delete", "users": "wagtailusers_users:delete"}
+    return reverse(pages[way], args=[member.pk])
+
+
+def delete(browser, way, *members):
+    return browser.post(page_of(way, *members), follow=True)
 
 
 @pytest.mark.parametrize("way", WAYS)
@@ -64,7 +66,7 @@ def test_every_page_deletes_what_a_request_deletes(ada, boss, panel, way, mailou
 
     answer = delete(panel, way, ada)
 
-    assert "1 account was deleted." in answer.text
+    assert "1 account was deleted: Ada" in answer.text
     assert not is_there(ada)
     paid.refresh_from_db()
     driver.refresh_from_db()
@@ -105,17 +107,111 @@ def test_money_for_an_event_to_come_stops_every_page(ada, panel, way):
     assert is_there(ada)
 
 
+def named(name):
+    return ClubUserFactory(first_name="", last_name="", display_name=name)
+
+
 def test_one_who_cannot_go_does_not_keep_the_others(ada, boss, panel):
     EventRegistrationFactory(
         event=event_in(5), user=ada, status="confirmed", payment_amount=20, payment_status="paid"
     )
-    others = [ClubUserFactory(), ClubUserFactory()]
+    others = [named(name) for name in ("Bea", "Carlo")]
 
     answer = delete(panel, "bulk", ada, *others)
 
-    assert "2 accounts were deleted." in answer.text
+    assert "2 accounts were deleted: Bea, Carlo." in answer.text
     assert f"{ada.get_visible_name(viewer=boss)}: The member has paid" in answer.text
     assert [is_there(member) for member in (ada, *others)] == [True, False, False]
+
+
+def test_an_error_does_not_hide_what_happened_to_the_others(panel, monkeypatch, caplog):
+    members = [named(name) for name in ("Bea", "Carlo", "Dino")]
+    erase = deletion.erase
+
+    def fail_for_carlo(member, by):
+        erase(member, by)
+        if member.display_name == "Carlo":
+            raise OSError("carlo@example.org")
+
+    monkeypatch.setattr(deletion, "erase", fail_for_carlo)
+
+    answer = delete(panel, "bulk", *members)
+
+    assert "2 accounts were deleted: Bea, Dino." in answer.text
+    assert "Carlo: the account was not deleted, because of an error." in answer.text
+    assert [is_there(member) for member in members] == [False, True, False]
+    assert "OSError" in caplog.text and "carlo@example.org" not in caplog.text
+
+
+@pytest.mark.parametrize("way", WAYS)
+def test_the_question_and_the_answer_say_what_stays_open(ada, panel, way):
+    transfer = EventRegistrationFactory(
+        event=event_in(5, title="Alps"),
+        user=ada,
+        status="registered",
+        payment_amount=20,
+        payment_provider="bank_transfer",
+        payment_status="pending",
+        payment_reference="ALPS-77",
+    )
+    past = EventRegistrationFactory(event=event_in(-5), user=ada, status="cancelled")
+    LatePayment.objects.create(amount=20, registration=past, provider="stripe", session_id="s-1")
+    AidRequestFactory(requester_user=ada, status="open")
+    AidRequestFactory(helper=ada, status="accepted")
+
+    question = panel.get(page_of(way, ada)).text
+    answer = delete(panel, way, ada).text
+
+    assert "The site waits for a bank transfer for Alps" in question
+    assert "arrived late and waits for your decision" in question
+    assert "An open request for help of this member is deleted" in question
+    assert "Somebody asked this member for help" in question
+    assert "A bank transfer with the reference ALPS-77 was expected for Alps." in answer
+    assert "A payment still waits for your decision" in answer
+    assert "An open request for help of this person was deleted." in answer
+    assert "Somebody was waiting for the help of this person" in answer
+    transfer.refresh_from_db()
+    assert transfer.payment_reference == "ALPS-77"
+
+
+@pytest.mark.parametrize("way", WAYS)
+def test_the_question_says_who_cannot_be_deleted_yet(ada, panel, way):
+    EventRegistrationFactory(
+        event=event_in(5), user=ada, status="confirmed", payment_amount=20, payment_status="paid"
+    )
+
+    assert "First decide about the refund" in panel.get(page_of(way, ada)).text
+
+
+@pytest.mark.parametrize("way", WAYS)
+def test_nothing_open_gives_no_warning(ada, panel, way):
+    assert "If you confirm" not in panel.get(page_of(way, ada)).text
+    answer = delete(panel, way, ada).text
+    assert "was expected" not in answer and "waits for your decision" not in answer
+
+
+@pytest.mark.parametrize("way", [*WAYS, "request"])
+def test_the_history_says_who_deleted_which_account(ada, boss, panel, way):
+    boss_of_boss = ClubUserFactory(is_staff=True, is_superuser=True)
+    if way == "request":
+        deletion.ask(ada)
+        panel.post(reverse("members_deletion", args=[ada.pk]))
+    else:
+        delete(panel, way, ada)
+    assert not is_there(ada)
+
+    deletion.delete(boss.pk, by=boss_of_boss)
+
+    entries = ModelLogEntry.objects.filter(action="members.delete").order_by("pk")
+    assert [(entry.user_id, entry.data) for entry in entries] == [
+        (boss.pk, {"account": ada.pk}),
+        (boss_of_boss.pk, {"account": boss.pk}),
+    ]
+    assert "ada" not in str(list(entries.values())).lower()
+    browser = Client()
+    browser.force_login(boss_of_boss)
+    history = browser.get(reverse("wagtailadmin_reports:site_history")).text
+    assert f"Deleted the account {ada.pk}" in history
 
 
 @pytest.mark.parametrize("way", WAYS)
@@ -131,13 +227,7 @@ def test_who_had_asked_still_gets_the_last_email(ada, panel, way, mailoutbox):
 
 @pytest.mark.parametrize("way", WAYS)
 def test_to_open_the_page_deletes_nothing(ada, panel, way):
-    pages = {
-        "members": reverse("clubusers:delete", args=[ada.pk]),
-        "users": reverse("wagtailusers_users:delete", args=[ada.pk]),
-        "bulk": reverse("wagtail_bulk_action", args=["members", "clubuser", "delete"]) + f"?id={ada.pk}",
-    }
-
-    assert panel.get(pages[way]).status_code == 200
+    assert panel.get(page_of(way, ada)).status_code == 200
     assert is_there(ada)
 
 

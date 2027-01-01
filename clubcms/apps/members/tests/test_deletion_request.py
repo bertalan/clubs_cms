@@ -301,7 +301,7 @@ def test_an_error_halfway_deletes_nothing(ada, panel, monkeypatch, mailoutbox):
     registration = EventRegistrationFactory(event=event_in(5), user=ada, status="registered")
     deletion.ask(ada)
 
-    def broken(member):
+    def broken(member, by):
         raise RuntimeError
 
     monkeypatch.setattr(deletion, "erase", broken)
@@ -608,7 +608,7 @@ def test_a_deletion_that_fails_tells_nobody(ada, boss, full_event, monkeypatch, 
     mine, waiting = full_event
     deletion.ask(ada)
 
-    def broken(member):
+    def broken(member, by):
         raise RuntimeError
 
     monkeypatch.setattr(deletion, "erase", broken)

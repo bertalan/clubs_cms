@@ -34,6 +34,7 @@ from wagtail.search.index import insert_or_update_object
 from wagtail.users.models import UserProfile
 from wagtail_localize.models import TranslationSource
 
+from apps.core.history import log_about_the_site
 from apps.core.retention import LOGS, add_months, forget_names, forget_titles, log_of
 from apps.events.models import EventRegistration
 from apps.events.retention import PASSENGER_FIELDS, forget_people
@@ -49,6 +50,8 @@ from apps.website.services_contact import mail_errors_logged
 logger = logging.getLogger(__name__)
 
 NOTICE_DAYS = 30
+
+DELETE_ACTION = "members.delete"
 
 
 def delete_former_members():
@@ -286,9 +289,15 @@ def _delete(planned, today):
     return True
 
 
-def erase(member):
-    """Delete the account. The database deletes what belongs to it, except what is here."""
+def erase(member, by=None):
+    """
+    Delete the account. The database deletes what belongs to it, except what is here.
+
+    The history says who did it, nobody if it was the job of the night, and only the number
+    of the account.
+    """
     _forget_in_the_logs(member)
+    log_about_the_site(DELETE_ACTION, user=by, data={"account": member.pk})
     forget_people(EventRegistration.objects.filter(user=member))
     # The accounts of the club need them.
     MembershipRequest.objects.filter(user=member, status="approved").update(

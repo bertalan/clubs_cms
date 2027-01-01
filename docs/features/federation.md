@@ -68,6 +68,7 @@ this command.
 | Read the page that explains the federation | yes | yes | yes | yes |
 | Find partner events in the site search, with date, place and description | yes | yes | yes | yes |
 | Open a partner event or the list of them | no | yes | yes | yes |
+| Read how many of our members are interested, and the comments | no | only their own comments | yes | yes |
 | Declare interest and write comments | no | no | yes | only if active member |
 | Delete a comment | no | their own | their own | their own, or any in the admin |
 | Approve clubs and events, synchronise | no | no | no | in the admin, with permission |
@@ -87,8 +88,10 @@ night: a member who changes their choice changes nothing before then. The reason
 forgotten after three days.
 
 Each event is one request. A partner gets at most 40 in an hour, the next events first, and the
-others follow in the next hours. If it does not answer, or refuses because the requests are too
-many, the same numbers go again an hour later. An event with only small numbers gets no
+others follow in the next hours. Each partner has a job of its own, so one that does not answer
+takes no time from the others. If it does not answer, or refuses because the requests are too
+many, the same numbers go again an hour later. An error about one event does not stop the next
+ones. An event with only small numbers gets no
 message, unless the partner has earlier numbers to forget.
 
 Not complete: the page of an event does not show these numbers.
