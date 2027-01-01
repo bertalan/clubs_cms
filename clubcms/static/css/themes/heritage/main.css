@@ -2482,7 +2482,7 @@ html:not(.dark-mode) .site-nav .site-nav__cta {
 }
 .site-nav__lang-menu .site-nav__lang-link:hover,
 .site-nav__lang-menu .site-nav__lang-link:focus-visible {
-  background: rgba(200, 169, 110, 0.12);
+  background: rgba(200, 169, 110, 0.08);
   color: var(--color-on-primary);
 }
 .site-nav__lang-menu .site-nav__lang-link.active {

@@ -2871,10 +2871,6 @@ a:hover {
 .site-nav :focus-visible {
   outline-color: var(--club-on-primary, var(--color-focus-ring));
 }
-.site-nav__dropdown-menu a:focus-visible,
-.site-nav__lang-menu a:focus-visible {
-  outline-color: var(--color-focus-ring);
-}
 /* Language switcher */
 .site-nav__lang-toggle {
   color: var(--color-on-primary);

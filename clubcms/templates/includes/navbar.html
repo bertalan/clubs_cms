@@ -37,24 +37,21 @@
                         <div class="site-nav__dropdown">
                             <button class="site-nav__dropdown-toggle"
                                     type="button"
-                                    aria-expanded="false"
-                                    aria-haspopup="true">
+                                    aria-expanded="false">
                                 {% if item.link_page %}{{ item.link_page.localized.title }}{% else %}{{ item.label|translate_label }}{% endif %}
-                                <span class="site-nav__dropdown-arrow" aria-hidden="true">&#9662;</span>
+                                <span class="site-nav__dropdown-arrow" aria-hidden="true"></span>
                             </button>
-                            <ul class="site-nav__dropdown-menu" role="menu">
+                            <ul class="site-nav__dropdown-menu">
                                 {% for child in children %}
-                                <li role="none">
+                                <li>
                                     {% if child.link_page %}
                                         <a href="{% pageurl child.link_page.localized %}"
-                                           role="menuitem"
                                            {% if child.open_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
                                            {% if request.path == child.link_page.localized.url %}aria-current="page"{% endif %}>
                                             {{ child.link_page.localized.title }}
                                         </a>
                                     {% elif child.link_url %}
                                         <a href="{% link_href child.link_url %}"
-                                           role="menuitem"
                                            {% if child.open_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>
                                             {{ child.label|translate_label }}
                                         </a>
@@ -89,7 +86,7 @@
                 <button type="button" class="site-nav__search-toggle" aria-expanded="false" aria-controls="nav-search-form" aria-label="{% trans 'Search' %}">
                     <svg class="site-nav__search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><title>{% trans "Search" %}</title><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 </button>
-                <form id="nav-search-form" method="get" action="{% localized_slugurl 'search' %}" class="site-nav__search-form" hidden>
+                <form id="nav-search-form" method="get" action="{% localized_slugurl 'search' %}" class="site-nav__search-form">
                     <label for="nav-search-q" class="sr-only">{% trans "Search" %}</label>
                     <input type="search" id="nav-search-q" name="q" value=""
                            placeholder="{% trans 'Search…' %}" class="site-nav__search-input"
@@ -114,71 +111,70 @@
                     <div class="site-nav__dropdown">
                         <button class="site-nav__dropdown-toggle site-nav__user-toggle"
                                 type="button"
-                                aria-expanded="false"
-                                aria-haspopup="true">
+                                aria-expanded="false">
                             <span class="site-nav__user-icon" aria-hidden="true">&#9679;</span>
-                            <span>{{ request.user.get_display_name }}</span>
-                            <span class="site-nav__dropdown-arrow" aria-hidden="true">&#9662;</span>
+                            <span class="site-nav__user-name">{{ request.user.get_display_name }}</span>
+                            <span class="site-nav__dropdown-arrow" aria-hidden="true"></span>
                         </button>
-                        <ul class="site-nav__dropdown-menu site-nav__user-menu" role="menu">
-                            <li role="none">
-                                <a href="{{ members_url }}profile/" role="menuitem">
+                        <ul class="site-nav__dropdown-menu site-nav__user-menu">
+                            <li>
+                                <a href="{{ members_url }}profile/">
                                     {% trans "My profile" %}
                                 </a>
                             </li>
-                            <li role="none">
-                                <a href="{{ members_url }}card/" role="menuitem">
+                            <li>
+                                <a href="{{ members_url }}card/">
                                     {% trans "Membership card" %}
                                 </a>
                             </li>
                             {% events_area_url 'my_registrations' as my_registrations_url %}
                             {% if my_registrations_url %}
-                            <li role="none">
-                                <a href="{{ my_registrations_url }}" role="menuitem">
+                            <li>
+                                <a href="{{ my_registrations_url }}">
                                     {% trans "My events" %}
                                 </a>
                             </li>
                             {% endif %}
-                            <li role="none">
-                                <a href="{{ members_url }}membership-requests/" role="menuitem">
+                            <li>
+                                <a href="{{ members_url }}membership-requests/">
                                     {% trans "My membership requests" %}
                                 </a>
                             </li>
-                            <li role="none">
+                            <li>
                                 {% localized_slugurl 'contributions' as contributions_url %}
-                                <a href="{% if contributions_url %}{{ contributions_url }}{% else %}/contributions/{% endif %}" role="menuitem">
+                                <a href="{% if contributions_url %}{{ contributions_url }}{% else %}/contributions/{% endif %}">
                                     {% trans "My contributions" %}
                                 </a>
                             </li>
                             {% if request.user.can_see_directory %}
-                            <li role="none">
-                                <a href="{{ members_url }}directory/" role="menuitem">
+                            <li>
+                                <a href="{{ members_url }}directory/">
                                     {% trans "Member directory" %}
                                 </a>
                             </li>
                             {% endif %}
-                            <li class="site-nav__dropdown-divider" role="separator" aria-hidden="true"></li>
+                            <li class="site-nav__dropdown-divider" aria-hidden="true"></li>
                             {% if settings.website.SiteSettings.mutual_aid_enabled or request.user.has_aid_data %}
-                            <li role="none">
-                                <a href="{{ members_url }}aid/" role="menuitem">
+                            <li>
+                                <a href="{{ members_url }}aid/">
                                     {% trans "Roadside assistance" %}
                                 </a>
                             </li>
                             {% endif %}
-                            <li role="none">
-                                <a href="{{ members_url }}notifications/preferences/" role="menuitem">
+                            <li>
+                                <a href="{{ members_url }}notifications/preferences/">
                                     {% trans "Notification Preferences" %}
                                 </a>
                             </li>
-                            <li role="none">
-                                <a href="{{ members_url }}privacy/" role="menuitem">
+                            <li>
+                                <a href="{{ members_url }}privacy/">
                                     {% trans "Settings" %}
                                 </a>
                             </li>
                             {% if logout_url %}
-                            <li class="site-nav__dropdown-divider" role="separator" aria-hidden="true"></li>
-                            <li role="none">
-                                <a href="{{ logout_url }}" role="menuitem">
+                            <li class="site-nav__dropdown-divider" aria-hidden="true"></li>
+                            <li>
+                                <a href="{{ logout_url }}">
                                     {% trans "Log out" %}
                                 </a>
                             </li>
@@ -199,18 +195,17 @@
             {% get_current_language as LANGUAGE_CODE %}
             {% language_menu as languages %}
             <nav class="site-nav__lang" aria-label="{% trans 'Language' %}">
-                <button class="site-nav__lang-toggle" type="button" aria-expanded="false" aria-haspopup="true">
-                    {{ LANGUAGE_CODE|upper }}
-                    <span aria-hidden="true">&#9662;</span>
+                <button class="site-nav__lang-toggle" type="button" aria-expanded="false">
+                    <span class="sr-only">{% trans "Language" %}</span> {{ LANGUAGE_CODE|upper }}
+                    <span class="site-nav__dropdown-arrow" aria-hidden="true"></span>
                 </button>
-                <ul class="site-nav__lang-menu" role="menu">
+                <ul class="site-nav__lang-menu">
                     {% for lang_code, lang_name, lang_url in languages %}
-                    <li role="none">
+                    <li>
                         <a href="{{ lang_url }}"
                            data-lang="{{ lang_code }}"
                            lang="{{ lang_code }}"
                            hreflang="{{ lang_code }}"
-                           role="menuitem"
                            class="site-nav__lang-link{% if lang_code == LANGUAGE_CODE %} active{% endif %}"
                            {% if lang_code == LANGUAGE_CODE %}aria-current="true"{% endif %}>
                             {{ lang_name }}
@@ -229,183 +224,115 @@
 (function() {
     'use strict';
 
+    var nav = document.querySelector('.site-nav');
+    var navToggle = nav.querySelector('.site-nav__toggle');
+    var navLinks = document.getElementById('nav-links');
+
     // --- The room for a header that stays on the screen (see base.css) ---
-    var header = document.querySelector('.site-nav').parentElement;
+    var header = nav.parentElement;
     new ResizeObserver(function() {
         document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px');
     }).observe(header);
 
-    // --- Dropdown toggle ---
-    document.querySelectorAll('.site-nav__dropdown-toggle').forEach(function(btn) {
-        btn.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            var dropdown = this.closest('.site-nav__dropdown');
-            var isOpen = dropdown.classList.contains('open');
+    // Under 1024px the menu is behind a button
+    function isPhone() { return navToggle.getClientRects().length > 0; }
+    function isOpen(button) { return button.getAttribute('aria-expanded') === 'true'; }
 
-            // Close all other dropdowns
-            document.querySelectorAll('.site-nav__dropdown.open').forEach(function(d) {
-                if (d !== dropdown) {
-                    d.classList.remove('open');
-                    d.querySelector('.site-nav__dropdown-toggle').setAttribute('aria-expanded', 'false');
-                }
-            });
-
-            // Toggle current
-            dropdown.classList.toggle('open', !isOpen);
-            this.setAttribute('aria-expanded', String(!isOpen));
+    // --- Submenus, languages and search: one is open at a time ---
+    var openers = nav.querySelectorAll('.site-nav__dropdown-toggle, .site-nav__lang-toggle, .site-nav__search-toggle');
+    function setOpen(button, open) {
+        var box = button.parentElement;
+        box.classList.remove('site-nav__dropdown--end');
+        box.classList.toggle('open', open);
+        button.setAttribute('aria-expanded', String(open));
+        // Near the edge of the screen it opens towards the other side
+        if (open && button.nextElementSibling.getBoundingClientRect().right > document.documentElement.clientWidth) {
+            box.classList.add('site-nav__dropdown--end');
+        }
+    }
+    openers.forEach(function(button) {
+        button.addEventListener('click', function() {
+            var open = !isOpen(button);
+            openers.forEach(function(other) { if (other !== button) setOpen(other, false); });
+            setOpen(button, open);
+            // The one above has closed, and the rows have moved up
+            if (isPhone()) button.scrollIntoView({ block: 'nearest' });
+            var field = open && button.parentElement.querySelector('input');
+            if (field) field.focus();
+        });
+        // On a wide screen it is over the page: it does not stay there when the focus goes on
+        button.parentElement.addEventListener('focusout', function(e) {
+            if (!isPhone() && e.relatedTarget && !this.contains(e.relatedTarget)) setOpen(button, false);
         });
     });
 
-    // Close dropdowns when clicking outside
+    // --- The menu behind the button ---
+    function closeNav() {
+        navLinks.classList.remove('open');
+        navToggle.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+    }
+    // From the top of the menu to the end of the screen. Not from its box: while it opens, it
+    // comes down a few pixels.
+    function measureRoom() {
+        if (!isOpen(navToggle)) return;
+        var above = navLinks.offsetParent;
+        var room = window.innerHeight - above.getBoundingClientRect().top - above.clientTop - navLinks.offsetTop;
+        navLinks.style.setProperty('--menu-room', Math.max(room, 120) + 'px');
+    }
+    navToggle.addEventListener('click', function() {
+        if (isOpen(navToggle)) return closeNav();
+        navLinks.classList.add('open');
+        navToggle.setAttribute('aria-expanded', 'true');
+        document.body.style.overflow = 'hidden';
+        measureRoom();
+    });
+    // On a wider window there is no button to close it: the page would not scroll
+    window.addEventListener('resize', function() {
+        if (isOpen(navToggle) && !isPhone()) closeNav();
+        measureRoom();
+    });
+    // Tab goes round between the button and the open menu, not to the page below.
+    // What is in a closed submenu has no box, and cannot have the focus.
+    navToggle.parentElement.addEventListener('keydown', function(e) {
+        if (e.key !== 'Tab' || !isOpen(navToggle)) return;
+        var focusable = [navToggle].concat(
+            Array.from(navLinks.querySelectorAll('a[href], button:not([disabled]), input'))
+        ).filter(function(control) { return control.getClientRects().length; });
+        var first = focusable[0];
+        var last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault(); first.focus();
+        }
+    });
+
+    // --- Both ---
     document.addEventListener('click', function(e) {
-        if (!e.target.closest('.site-nav__dropdown')) {
-            document.querySelectorAll('.site-nav__dropdown.open').forEach(function(d) {
-                d.classList.remove('open');
-                d.querySelector('.site-nav__dropdown-toggle').setAttribute('aria-expanded', 'false');
-            });
-        }
+        openers.forEach(function(button) {
+            if (!button.parentElement.contains(e.target)) setOpen(button, false);
+        });
+        if (isOpen(navToggle) && !nav.contains(e.target)) closeNav();
     });
-
-    // Keyboard: Escape closes dropdown
+    // Escape closes one thing at a time, and goes back to its button
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            document.querySelectorAll('.site-nav__dropdown.open').forEach(function(d) {
-                d.classList.remove('open');
-                var toggle = d.querySelector('.site-nav__dropdown-toggle');
-                toggle.setAttribute('aria-expanded', 'false');
-                toggle.focus();
-            });
+        if (e.key !== 'Escape') return;
+        var button = Array.from(openers).find(isOpen);
+        if (button) {
+            setOpen(button, false);
+        } else if (isOpen(navToggle)) {
+            button = navToggle;
+            closeNav();
         }
+        if (button) button.focus();
     });
 
-    // --- Language switcher ---
-    var langToggle = document.querySelector('.site-nav__lang-toggle');
-    var langMenu = document.querySelector('.site-nav__lang-menu');
-    if (langToggle && langMenu) {
-        langToggle.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            var isOpen = langMenu.classList.contains('open');
-            langMenu.classList.toggle('open', !isOpen);
-            langToggle.setAttribute('aria-expanded', String(!isOpen));
+    // The language that a person chooses stays for the next visit
+    nav.querySelectorAll('a[data-lang]').forEach(function(link) {
+        link.addEventListener('click', function() {
+            document.cookie = 'django_language=' + this.getAttribute('data-lang') + ';path=/;max-age=31536000;SameSite=Lax';
         });
-        // Set Django language cookie on link click (persists preference)
-        langMenu.querySelectorAll('a[data-lang]').forEach(function(link) {
-            link.addEventListener('click', function() {
-                var lang = this.getAttribute('data-lang');
-                document.cookie = 'django_language=' + lang + ';path=/;max-age=31536000;SameSite=Lax';
-            });
-        });
-        // Close lang menu when clicking outside
-        document.addEventListener('click', function(e) {
-            if (!e.target.closest('.site-nav__lang')) {
-                langMenu.classList.remove('open');
-                langToggle.setAttribute('aria-expanded', 'false');
-            }
-        });
-        // Escape closes lang menu
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape' && langMenu.classList.contains('open')) {
-                langMenu.classList.remove('open');
-                langToggle.setAttribute('aria-expanded', 'false');
-                langToggle.focus();
-            }
-        });
-    }
-
-    // --- Mobile hamburger ---
-    var navToggle = document.querySelector('.site-nav__toggle');
-    var navLinks = document.getElementById('nav-links');
-    if (navToggle && navLinks) {
-        function closeNav() {
-            navLinks.classList.remove('open');
-            navToggle.setAttribute('aria-expanded', 'false');
-            document.body.style.overflow = '';
-        }
-        // From the top of the menu to the end of the screen
-        function measureRoom() {
-            if (!navLinks.classList.contains('open')) return;
-            var room = window.innerHeight - navLinks.getBoundingClientRect().top;
-            navLinks.style.setProperty('--menu-room', Math.max(room, 120) + 'px');
-        }
-        function openNav() {
-            navLinks.classList.add('open');
-            navToggle.setAttribute('aria-expanded', 'true');
-            document.body.style.overflow = 'hidden';
-            measureRoom();
-        }
-        // While it opens, it comes down a few pixels
-        navLinks.addEventListener('animationend', measureRoom);
-        // On a wider window there is no button to close it: the page would not scroll
-        window.addEventListener('resize', function() {
-            if (navLinks.classList.contains('open') && !navToggle.offsetParent) closeNav();
-            measureRoom();
-        });
-        navToggle.addEventListener('click', function() {
-            navLinks.classList.contains('open') ? closeNav() : openNav();
-        });
-        // Close on Escape
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape' && navLinks.classList.contains('open')) {
-                closeNav();
-                navToggle.focus();
-            }
-        });
-        // Close when clicking outside nav on mobile
-        document.addEventListener('click', function(e) {
-            if (navLinks.classList.contains('open') && !e.target.closest('.site-nav')) {
-                closeNav();
-            }
-        });
-        // Tab goes round between the button and the open menu, not to the page below.
-        // What is in a closed submenu has no box, and cannot have the focus.
-        navToggle.parentElement.addEventListener('keydown', function(e) {
-            if (e.key !== 'Tab' || !navLinks.classList.contains('open')) return;
-            var focusable = [navToggle].concat(
-                Array.from(navLinks.querySelectorAll('a[href], button:not([disabled]), input'))
-            ).filter(function(control) { return control.getClientRects().length; });
-            var first = focusable[0];
-            var last = focusable[focusable.length - 1];
-            if (e.shiftKey && document.activeElement === first) {
-                e.preventDefault(); last.focus();
-            } else if (!e.shiftKey && document.activeElement === last) {
-                e.preventDefault(); first.focus();
-            }
-        });
-    }
-
-    // --- Navbar compact search toggle ---
-    var searchToggle = document.querySelector('.site-nav__search-toggle');
-    var searchForm = document.getElementById('nav-search-form');
-    var searchWrap = document.getElementById('nav-search');
-    if (searchToggle && searchForm && searchWrap) {
-        searchToggle.addEventListener('click', function() {
-            var isOpen = !searchForm.hidden;
-            searchForm.hidden = isOpen;
-            searchWrap.classList.toggle('open', !isOpen);
-            searchToggle.setAttribute('aria-expanded', String(!isOpen));
-            if (!isOpen) {
-                searchForm.querySelector('input[type="search"]').focus();
-            }
-        });
-        // Close on click outside
-        document.addEventListener('click', function(e) {
-            if (!e.target.closest('#nav-search')) {
-                searchForm.hidden = true;
-                searchWrap.classList.remove('open');
-                searchToggle.setAttribute('aria-expanded', 'false');
-            }
-        });
-        // Close on Escape
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape' && !searchForm.hidden) {
-                searchForm.hidden = true;
-                searchWrap.classList.remove('open');
-                searchToggle.setAttribute('aria-expanded', 'false');
-                searchToggle.focus();
-            }
-        });
-    }
+    });
 })();
 </script>

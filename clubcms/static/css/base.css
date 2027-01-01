@@ -1528,11 +1528,20 @@ input[type="file"] {
 /* --------------------------------------------------------------------------
    WCAG 2.2 — Target Size (Level AAA: 44×44px)
    -------------------------------------------------------------------------- */
+/* A long name goes on more lines, a very long word too: the menu is beside it */
 .site-nav__logo {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
   text-decoration: none;
+}
+@supports (hyphenate-limit-chars: 16 5 5) {
+  .site-nav__logo {
+    hyphens: auto;
+    hyphenate-limit-chars: 16 5 5;
+  }
 }
 .site-nav__links a {
   min-height: 44px;
@@ -1573,11 +1582,127 @@ input[type="file"] {
   transform: translateY(-7px) rotate(-45deg);
 }
 
+/* --------------------------------------------------------------------------
+   Dropdown Menus (shared structure)
+   -------------------------------------------------------------------------- */
+.site-nav__dropdown {
+  position: relative;
+}
+.site-nav__dropdown-toggle {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0;
+}
+.site-nav__dropdown-arrow {
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  margin-inline: 0.15em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-25%) rotate(45deg);
+  transition: transform 0.2s;
+}
+[aria-expanded="true"] > .site-nav__dropdown-arrow {
+  transform: translateY(25%) rotate(225deg);
+}
+.site-nav__dropdown-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0;
+  min-width: 200px;
+  z-index: 1001;
+}
+.site-nav__dropdown.open .site-nav__dropdown-menu {
+  display: block;
+}
+.site-nav__dropdown-menu a {
+  display: flex;
+  padding: 0.5rem 1rem;
+  color: inherit;
+  transition: background 0.15s;
+  min-height: 40px;
+  align-items: center;
+}
+/* The page where we are, and the language. Out of the submenus each theme has its mark. */
+.site-nav__links ul [aria-current] {
+  box-shadow: inset 3px 0 currentColor;
+}
+/* The focus mark of an entry is inside its row, in the colour of its words: a submenu cuts
+   what goes out of it */
+.site-nav .site-nav__links .site-nav__dropdown-menu a:focus-visible,
+.site-nav .site-nav__links .site-nav__lang-menu a:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -3px;
+  box-shadow: none;
+}
+.site-nav__dropdown-divider {
+  height: 0;
+  margin: 0.25rem 0;
+}
+
+/* User menu (right-aligned) */
+.site-nav__user {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.site-nav__user-menu {
+  right: 0;
+  left: auto;
+}
+.site-nav__user-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.site-nav__login {
+  font-weight: 600;
+  font-size: 0.875rem;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
 /* The menu on one line, from 1024px: under that width it is wider than the page, and
    the button opens it. With many entries it goes on more lines. */
 @media (min-width: 1024px) {
   .site-nav .container {
     gap: 1rem;
+  }
+  /* A long name of the club goes on more lines before the menu does, and keeps the width
+     that a logo can have. A long name of a person is cut. */
+  .site-nav__logo {
+    flex: 1 1 0;
+    min-width: 12.5rem;
+    max-width: max-content;
+  }
+  .site-nav__user-name {
+    max-width: 8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Taller than the screen, a submenu moves inside. Near the edge it opens towards the
+     other side: includes/navbar.html adds the class. */
+  .site-nav__dropdown-menu {
+    max-height: calc(100vh - var(--header-height, 5rem));
+    overflow-y: auto;
+  }
+  .site-nav .site-nav__dropdown--end .site-nav__dropdown-menu {
+    right: 0;
+    left: auto;
   }
   .site-nav .site-nav__links {
     flex-wrap: wrap;
@@ -1605,18 +1730,9 @@ input[type="file"] {
     flex-wrap: wrap;
     column-gap: 0.75rem;
   }
-  /* A long name goes on more lines, a very long word too: the menu button is beside it */
   .site-nav__logo {
     flex: 1 1 0;
     min-width: 0;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-  }
-  @supports (hyphenate-limit-chars: 16 5 5) {
-    .site-nav__logo {
-      hyphens: auto;
-      hyphenate-limit-chars: 16 5 5;
-    }
   }
   .site-nav__links {
     display: none;
@@ -1657,48 +1773,64 @@ input[type="file"] {
     padding: 0.75rem 0;
     border-bottom: 1px solid rgba(128, 128, 128, 0.1);
   }
+  /* Every row is as wide as the menu, with its arrow at the end */
   .site-nav__dropdown-toggle {
     width: 100%;
-    justify-content: space-between;
     padding: 0.75rem 0;
     border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+    text-align: start;
   }
-  .site-nav .site-nav__dropdown-menu {
-    position: static;
-    box-shadow: none;
-    border: none;
-    border-radius: 0;
-    padding-left: 1rem;
-    background: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    min-width: 0;
+  .site-nav .site-nav__lang-toggle {
+    width: 100%;
+    min-height: 44px;
   }
-  .site-nav .site-nav__dropdown-menu a {
-    padding: 0.6rem 0;
-    font-size: 0.9rem;
-    opacity: 0.85;
+  .site-nav__dropdown-arrow {
+    margin-inline-start: auto;
   }
+  /* A submenu has no ground of its own here: it is on the one of the menu. So it writes
+     with the colour that the theme has for the menu, and not with the one for a panel. */
+  .site-nav .site-nav__dropdown-menu,
   .site-nav .site-nav__lang-menu {
     position: static;
     box-shadow: none;
     border: none;
     border-radius: 0;
     background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     min-width: 0;
   }
+  .site-nav .site-nav__links .site-nav__dropdown-menu a,
+  .site-nav .site-nav__links .site-nav__lang-menu a {
+    padding: 0.6rem 1rem;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+    color: inherit;
+  }
+  .site-nav .site-nav__links .site-nav__dropdown-menu a:hover,
+  .site-nav .site-nav__links .site-nav__dropdown-menu a:focus-visible,
+  .site-nav .site-nav__links .site-nav__lang-menu a:hover,
+  .site-nav .site-nav__links .site-nav__lang-menu a:focus-visible {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+  .site-nav .site-nav__dropdown-divider {
+    border-color: currentColor;
+    opacity: 0.2;
+  }
   .site-nav__user {
+    display: block;
     margin-left: 0;
     padding-top: 0.5rem;
     border-top: 1px solid rgba(128, 128, 128, 0.15);
     margin-top: 0.5rem;
   }
-  .site-nav__user-menu {
-    right: auto;
-    left: 0;
+  .site-nav__user-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
-  .site-nav__cta {
-    display: inline-flex;
+  .site-nav .site-nav__cta {
+    display: flex;
+    width: 100%;
     margin-top: 0.5rem;
     text-align: center;
     justify-content: center;
@@ -1753,7 +1885,7 @@ input[type="file"] {
   z-index: 100;
   border-radius: 4px;
 }
-.site-nav__lang-menu.open {
+.site-nav__lang.open .site-nav__lang-menu {
   display: block;
 }
 .site-nav__lang-menu li { margin: 0; }
@@ -1769,11 +1901,6 @@ input[type="file"] {
   font-size: 0.85rem;
   width: 100%;
   transition: background 0.15s, color 0.15s;
-}
-/* a11y — focus fallback */
-.site-nav__lang-menu .site-nav__lang-link:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: -2px;
 }
 .site-nav__lang-menu .site-nav__lang-link.active {
   font-weight: 700;
@@ -1810,19 +1937,28 @@ input[type="file"] {
   background: rgba(128, 128, 128, 0.08);
 }
 
-/* When open, hide the standalone toggle icon (form has its own submit) */
-.site-nav__search.open .site-nav__search-toggle {
-  display: none;
-}
-
+/* A panel with the ground of the page, so the field looks like the ones of the page,
+   whatever the colour of the menu. On a wide screen the menu does not move for it. */
 .site-nav__search-form {
-  display: flex;
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 1001;
   align-items: center;
   gap: 0.35rem;
+  padding: 0.5rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--color-surface, #fff);
 }
 
-.site-nav__search-form[hidden] {
-  display: none;
+.site-nav__search.open .site-nav__search-form {
+  display: flex;
+}
+
+.site-nav .site-nav__search-form :focus-visible {
+  outline-color: var(--color-focus-ring, currentColor);
 }
 
 .site-nav__search-input {
@@ -1830,17 +1966,9 @@ input[type="file"] {
   border: 1px solid var(--color-border-control);
   border-radius: var(--radius-sm, 4px);
   font-size: 0.85rem;
-  width: 200px;
-  max-width: 35vw;
-  background: var(--color-surface, #fff);
-  color: var(--color-text, #222);
-  transition: border-color 0.2s, width 0.3s;
-}
-
-.site-nav__search-input:focus {
-  outline: none;
-  border-color: var(--color-focus-ring, var(--color-accent, #0066FF));
   width: 240px;
+  background: var(--color-surface, #fff);
+  color: var(--color-text-primary, #222);
 }
 
 .site-nav__search-submit {
@@ -1862,33 +1990,24 @@ input[type="file"] {
   opacity: 0.85;
 }
 
-/* Dark mode */
-.dark-mode .site-nav__search-input {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: var(--color-border-control);
-  color: #fff;
-}
-
-.dark-mode .site-nav__search-input:focus {
-  border-color: var(--color-focus-ring, var(--color-accent, #0066FF));
-}
-
 /* On a phone the search opens under its button, inside the menu */
 @media (max-width: 1023px) {
   .site-nav__search {
     flex-wrap: wrap;
   }
-  .site-nav__search-form:not([hidden]) {
+  .site-nav__search-toggle {
     width: 100%;
-    padding: 0.5rem 0;
+    justify-content: flex-start;
+    padding-inline: 0;
+  }
+  .site-nav__search-form {
+    position: static;
+    width: 100%;
   }
   .site-nav__search-input {
     flex: 1;
     width: auto;
-    max-width: none;
-  }
-  .site-nav__search-input:focus {
-    width: auto;
+    min-width: 0;
   }
 }
 
@@ -5099,83 +5218,6 @@ main form :is(input, select, textarea) {
   border-color: var(--color-focus-ring, var(--color-accent, #0066FF));
   box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
 }
-
-/* --------------------------------------------------------------------------
-   Dropdown Menus (shared structure)
-   -------------------------------------------------------------------------- */
-.site-nav__dropdown {
-  position: relative;
-}
-.site-nav__dropdown-toggle {
-  background: none;
-  border: none;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 44px;
-  padding: 0;
-}
-.site-nav__dropdown-arrow {
-  font-size: 0.6em;
-  transition: transform 0.2s;
-}
-.site-nav__dropdown.open .site-nav__dropdown-arrow {
-  transform: rotate(180deg);
-}
-.site-nav__dropdown-menu {
-  display: none;
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  list-style: none;
-  margin: 0;
-  padding: 0.25rem 0;
-  min-width: 200px;
-  z-index: 1001;
-}
-.site-nav__dropdown.open .site-nav__dropdown-menu {
-  display: block;
-}
-.site-nav__dropdown-menu a {
-  display: flex;
-  padding: 0.5rem 1rem;
-  color: inherit;
-  transition: background 0.15s;
-  min-height: 40px;
-  align-items: center;
-}
-.site-nav__dropdown-divider {
-  height: 0;
-  margin: 0.25rem 0;
-}
-
-/* User menu (right-aligned) */
-.site-nav__user {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-.site-nav__user-menu {
-  right: 0;
-  left: auto;
-}
-.site-nav__user-icon {
-  font-size: 1.25rem;
-  line-height: 1;
-}
-.site-nav__login {
-  font-weight: 600;
-  font-size: 0.875rem;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-}
-
-/* Mobile: accordion-style dropdowns — see "Mobile Navigation Panel" block above */
 
 /* --------------------------------------------------------------------------
    Auth Pages (signup, login, password reset)

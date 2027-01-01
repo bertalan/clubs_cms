@@ -449,6 +449,58 @@ CLUB_SAMPLE = """
 </body></html>
 """.format(home_partners=6 * HOME_PARTNER, partners=4 * PARTNER)
 # The photo is written in the page. The text is over a dark layer, whatever the style.
+# The whole menu, with everything open, as in includes/navbar.html.
+MENU_SAMPLE = """
+<html><body><header><nav class="site-nav"><div class="container">
+  <a class="site-nav__logo" href="#"><span class="site-nav__logo-text">Club</span></a>
+  <button class="site-nav__toggle">Menu</button>
+  <div class="site-nav__links open">
+    <div class="site-nav__dropdown open">
+      <button class="site-nav__dropdown-toggle" aria-expanded="true">
+        About us<span class="site-nav__dropdown-arrow"></span>
+      </button>
+      <ul class="site-nav__dropdown-menu">
+        <li><a href="#">Board</a></li>
+        <li><a href="#" aria-current="page">Partners</a></li>
+      </ul>
+    </div>
+    <a href="#">News</a>
+    <a href="#" class="active" aria-current="page">Events</a>
+    <div class="site-nav__search open">
+      <button class="site-nav__search-toggle">Search</button>
+      <form class="site-nav__search-form">
+        <input type="search" class="site-nav__search-input">
+        <button class="site-nav__search-submit"><svg></svg></button>
+      </form>
+    </div>
+    <div class="site-nav__user">
+      <div class="site-nav__dropdown open">
+        <button class="site-nav__dropdown-toggle site-nav__user-toggle" aria-expanded="true">
+          <span class="site-nav__user-icon">&#9679;</span>
+          <span class="site-nav__user-name">Marta</span>
+          <span class="site-nav__dropdown-arrow"></span>
+        </button>
+        <ul class="site-nav__dropdown-menu site-nav__user-menu">
+          <li><a href="#">My profile</a></li>
+          <li><a href="#">Log out</a></li>
+        </ul>
+      </div>
+      <a href="#" class="site-nav__cta">Log in</a>
+    </div>
+    <nav class="site-nav__lang open">
+      <button class="site-nav__lang-toggle" aria-expanded="true">
+        EN<span class="site-nav__dropdown-arrow"></span>
+      </button>
+      <ul class="site-nav__lang-menu">
+        <li><a href="#" class="site-nav__lang-link active" aria-current="true">English</a></li>
+        <li><a href="#" class="site-nav__lang-link">Italiano</a></li>
+      </ul>
+    </nav>
+  </div>
+</div></nav></header></body></html>
+"""
+# The last width with the menu behind a button, and the first one without.
+MENU_WIDTHS = (1023, 1024)
 PHOTO_SAMPLE = """
 <html><body><main class="page-about"><div class="page-about__main">
   <section class="block-cta" data-style="{style}" style="background-image: url('photo.jpg');">
@@ -841,6 +893,59 @@ def test_every_text_is_readable(slug, mode, state):
 def test_the_focus_outline_is_visible_everywhere(slug, mode):
     assert faint_outlines(Page(slug, mode, SAMPLE, "focus")) == ""
     assert faint_outlines(Page(slug, mode, CLUB_SAMPLE, "focus")) == ""
+
+
+def faint_in_the_menu(page):
+    """Its texts, the field of the search with what is written in it, arrows and icons."""
+    field = ".site-nav__search-input"
+    found = [unreadable(page), faint_borders(page, field)]
+    for selector, minimum in (
+        (field, TEXT_MINIMUM),
+        (".site-nav__dropdown-arrow, .site-nav__search-submit svg", UI_MINIMUM),
+    ):
+        for element in page.soup.select(selector):
+            ratio, colour, background = page.text_contrast(element)
+            if ratio < minimum:
+                found.append(f"{name_of(element)}: {colour} on {background}, {ratio:.2f}")
+    return "\n".join(filter(None, found))
+
+
+@every_theme
+@every_mode
+@every_state
+@pytest.mark.parametrize("width", MENU_WIDTHS)
+def test_every_part_of_the_menu_is_readable(slug, mode, state, width):
+    """
+    On a wide screen a submenu is a panel with its own ground. Behind the button of a
+    phone it is on the ground of the menu, that can be dark where the panel is light.
+    """
+    page = Page(slug, mode, MENU_SAMPLE, state, width=width)
+
+    assert faint_in_the_menu(page) == ""
+
+
+@every_theme
+@pytest.mark.parametrize("name", SAMPLE_SCHEMES)
+@every_state
+@pytest.mark.parametrize("width", MENU_WIDTHS)
+def test_every_part_of_the_menu_is_readable_with_the_colours_of_a_club(slug, name, state, width):
+    mode, own = SAMPLE_SCHEMES[name]
+    page = Page(slug, mode, MENU_SAMPLE, state, club=club(slug, mode, own), width=width)
+
+    assert faint_in_the_menu(page) == ""
+
+
+@every_theme
+@every_mode
+@pytest.mark.parametrize("width", MENU_WIDTHS)
+def test_the_focus_mark_of_an_entry_is_inside_its_row(slug, mode, width):
+    """A submenu with more entries than the screen can hold cuts what is out of it."""
+    page = Page(slug, mode, MENU_SAMPLE, "focus", width=width)
+
+    assert faint_outlines(page) == ""
+    for entry in page.soup.select("ul a"):
+        assert page.property(entry, "outline-offset") == "-3px"
+        assert page.property(entry, "outline-color") == "currentColor"
 
 
 @every_theme
