@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% load i18n l10n wagtailcore_tags website_tags language_tags %}
+{% load hidden_email_tags i18n l10n wagtailcore_tags website_tags language_tags %}
 
 {% block body_class %}page-register{% endblock %}
 
 {% block title %}{% trans "Register" %} — {{ event.title }} | {{ block.super }}{% endblock %}
 
 {% block content %}
-{% include "includes/breadcrumbs.html" %}
+{% hide_addresses %}{% include "includes/breadcrumbs.html" %}{% endhide_addresses %}
 <section class="page-register">
 <div class="container container--narrow">
     <h1 class="register-title">{% trans "Register for Event" %}</h1>
@@ -14,6 +14,7 @@
     {% include "includes/form_errors.html" %}
 
     {# ── Event summary card ── #}
+    {% hide_addresses %}
     <div class="register-summary">
         <h2 class="register-summary__title"{% text_lang event %}>{{ event.title }}</h2>
         <div class="register-summary__details">
@@ -37,6 +38,7 @@
             {% endif %}
         </div>
     </div>
+    {% endhide_addresses %}
 
     {% if opens_later %}
     <div class="alert alert-info">
@@ -169,7 +171,7 @@
             <h3>{% trans "Registration Summary" %}</h3>
             <dl>
                 <dt>{% trans "Event" %}</dt>
-                <dd{% text_lang event %}>{{ event.title }}</dd>
+                <dd{% text_lang event %}>{% hide_addresses %}{{ event.title }}{% endhide_addresses %}</dd>
                 <dt>{% trans "Date" %}</dt>
                 <dd>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</dd>
                 {% if pricing.final_price > 0 or pricing.passenger_price > 0 %}

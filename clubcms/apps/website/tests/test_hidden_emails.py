@@ -8,17 +8,22 @@ from pathlib import Path
 import pytest
 from bs4 import BeautifulSoup
 from django.conf import settings as django_settings
-from django.db.models import EmailField
+from django.db.models import CharField, EmailField, TextField, URLField
 from django.template import Context, Template
 from django.urls import reverse
 from django.utils import timezone
+from wagtail.blocks import CharBlock, ListBlock, RichTextBlock, StructBlock, TextBlock
+from wagtail.fields import RichTextField, StreamField
+from wagtail.images.blocks import ImageChooserBlock
 from wagtail.models import Page, Site, get_page_models
+from wagtail.rich_text import RichText
 
 from apps.core.models import ContributionPage
 from apps.factories import (
     ClubUserFactory,
     ContactPageFactory,
     FooterFactory,
+    ImageFactory,
     PrivacyPageFactory,
 )
 from apps.website.models import (
@@ -36,8 +41,10 @@ DOMAIN = "hidden.example"
 NEEDED = {
     ContributionPage: {"contribution_type": "story"},
     EventDetailPage: {"start_date": timezone.now() + timedelta(days=9)},
-    SaleConditionsPage: {"body": "<p>Who cancels gets the money back.</p>"},
 }
+RICH = '<p>Write to <a href="mailto:ADDRESS">the treasurer</a>, or to ADDRESS.</p>'
+# Made by Wagtail, or a place of the site, or a name that only the code reads.
+NOT_A_TEXT = {"slug", "url_path", "path", "translation_key", "live_revision", "draft_title"}
 
 
 @pytest.fixture
@@ -48,6 +55,7 @@ def club(all_functions_on):
     for field in SiteSettings._meta.get_fields():
         if isinstance(field, EmailField):
             setattr(club, field.name, f"{field.name}@{DOMAIN}")
+    club.description = club.pwa_description = f"Write to description@{DOMAIN}"
     club.save()
     return club
 
@@ -63,23 +71,57 @@ def soup_of(client, address):
     return BeautifulSoup(response.content, "html.parser")
 
 
+def block_with_an_address(block, address):
+    if isinstance(block, RichTextBlock):
+        return RichText(RICH.replace("ADDRESS", address))
+    if isinstance(block, (CharBlock, TextBlock)):
+        return f"Ask {address}"
+    if isinstance(block, ListBlock):
+        return [block_with_an_address(block.child_block, address)]
+    if isinstance(block, StructBlock):
+        return {
+            name: block_with_an_address(child, address)
+            for name, child in block.child_blocks.items()
+            if name != "icon"
+        }
+    return ImageFactory() if isinstance(block, ImageChooserBlock) else block.get_default()
+
+
+def texts_with_an_address(model):
+    """What staff can write in the texts of a page, each with an address of its own."""
+    values = {}
+    for field in model._meta.get_fields():
+        if field.name in NOT_A_TEXT or field.name in NEEDED.get(model, {}) or field.auto_created:
+            continue
+        address = f"{model.__name__}-{field.name}@{DOMAIN}"
+        if isinstance(field, EmailField):
+            values[field.name] = f"{model.__name__.lower()}@{DOMAIN}"
+        elif isinstance(field, RichTextField):
+            values[field.name] = RICH.replace("ADDRESS", address)
+        elif isinstance(field, StreamField):
+            values[field.name] = [
+                (name, block_with_an_address(block, f"{model.__name__}-{name}@{DOMAIN}"))
+                for name, block in field.stream_block.child_blocks.items()
+            ]
+        elif isinstance(field, (CharField, TextField)) and not field.choices:
+            if (field.max_length or 999) > len(address) and not isinstance(field, URLField):
+                values[field.name] = address
+    return values
+
+
 def every_type_of_page():
-    """One page of each type, with an address in each field for one."""
-    home = Page.objects.get(depth=1).add_child(instance=HomePage(title="Club", slug="club"))
+    """One page of each type, with an address in each field for one and in each text."""
+    home = HomePage(slug="club", **texts_with_an_address(HomePage))
+    Page.objects.get(depth=1).add_child(instance=home)
     Site.objects.update(root_page=home)
     Site.clear_site_root_paths_cache()
     pages = [home]
     for model in get_page_models():
         if model in (Page, HomePage):
             continue
-        values = {
-            field.name: f"{model.__name__.lower()}@{DOMAIN}"
-            for field in model._meta.get_fields()
-            if isinstance(field, EmailField)
-        }
         name = model.__name__
-        page = model(title=name, slug=name.lower(), **values, **NEEDED.get(model, {}))
-        pages.append(home.add_child(instance=page))
+        values = {"slug": name.lower(), **texts_with_an_address(model), **NEEDED.get(model, {})}
+        pages.append(home.add_child(instance=model(**values)))
     return pages
 
 
@@ -87,25 +129,38 @@ def test_no_public_page_has_an_address_in_clear(client, club, settings):
     settings.DEMO_SITE, settings.DEMO_CONTACT = True, f"demo@{DOMAIN}"
     addresses = [page.url for page in every_type_of_page()]
     addresses += ["/en/event-that-is-not-there/", "/robots.txt", "/sitemap.xml", "/manifest.json"]
-    addresses += ["/en/feed/rss/", "/en/feed/events/rss/", "/en/eventdetailpage/register/"]
+    addresses += ["/en/feed/rss/", "/en/feed/events/rss/", "/en/searchpage/?q=treasurer"]
+    addresses += [f"/en/eventdetailpage/{name}/" for name in ("register", "ics")]
     addresses += [reverse(name) for name in ("account_login", "account_signup", "demo_privacy")]
 
-    found, opened = set(), []
+    found, opened, leaks = set(), [], []
     for address in addresses:
         response = client.get(address)
         text = response.content.decode()
-        assert DOMAIN not in text, address
-        assert "mailto:" not in text, address
+        leaks += [(address, leak) for leak in re.findall(rf".{{0,70}}(?:{DOMAIN}|mailto:)", text)]
         if response.status_code == 200:
             opened.append(address)
+        if "html" in response["Content-Type"]:
             found |= set(emails_of(BeautifulSoup(text, "html.parser")))
 
+    assert not leaks, "\n".join(f"{address} {leak.strip()}" for address, leak in leaks)
     # The test has really seen them, and the one that only receives is not there at all.
     names = {address.partition("@")[0] for address in found}
-    assert names == {
+    assert {name for name in names if "-" not in name} == {
         "footer", "email", "certified_email", "partnerpage", "placepage", "presspage", "demo",
     }
+    assert {"NewsPage-intro", "AboutPage-rich_text", "AboutPage-quote", "PlacePage-description"} < names
     assert len(opened) > 20
+
+
+def test_what_staff_saved_does_not_change(client, club):
+    body = RICH.replace("ADDRESS", f"ada@{DOMAIN}")
+    page = PrivacyPageFactory(body=[("rich_text", RichText(body))])
+
+    client.get(page.url)
+
+    page.refresh_from_db()
+    assert page.body[0].value.source == body
 
 
 def test_only_pages_for_people_with_an_account_write_an_address_in_their_code():

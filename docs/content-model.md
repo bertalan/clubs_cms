@@ -158,8 +158,8 @@ Two fields hold an email address of the club, and they do different things:
 ### Email addresses on public pages
 
 No public page has an email address in clear, because programs collect them. The visitor reads
-"Show the email". The first click, touch or Enter puts the address in its place, and then it is
-a normal email link. In a template write `{% hidden_email club.email %}`, from
+"Show the email", a button. A click, a touch, Enter or the space bar puts the address in its
+place, and then it is a normal email link. In a template write `{% hidden_email club.email %}`, from
 [`hidden_email_tags.py`](../clubcms/apps/core/templatetags/hidden_email_tags.py):
 
 - The page holds the address in base64, and
@@ -168,9 +168,22 @@ a normal email link. In a template write `{% hidden_email club.email %}`, from
   spells the address: "info [at] club [dot] example".
 - The structured data for search engines has the phone number and no email address.
 
-`test_hidden_emails.py` opens a page of every type and looks for addresses in clear. The card and
-the pages of roadside help need a sign-in, and keep the plain link. An address that staff write
-inside a text stays as they wrote it.
+The addresses that staff write inside a text are hidden too, when the page is shown. What they
+saved does not change. Templates of public pages extend
+[`base_public.html`](../clubcms/templates/base_public.html), which puts the page inside
+`{% hide_addresses %}`; the code is in
+[`hidden_addresses.py`](../clubcms/apps/core/hidden_addresses.py).
+
+- An address in a text becomes the same button. An email link keeps its words, and shows the
+  address after them: "Write to the treasurer (anna@club.example)".
+- Where a link cannot be, the address is spelled: in another link, in a button, in the
+  description of a photo, in the descriptions for search engines, in the feeds and in the
+  calendar files.
+- Newsletters and emails stay as they are, and so does the page of a newsletter on the site.
+
+`test_hidden_emails.py` opens a page of every type, with an address in every text and in every
+block, and looks for addresses in clear. The card and
+the pages of roadside help need a sign-in, and keep the plain link.
 
 `PaymentSettings` holds the payment mode (test or live), Stripe, PayPal and the bank
 transfer details. It is a separate model so that its permission can go to different

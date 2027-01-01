@@ -17,9 +17,15 @@ import json
 from datetime import date, datetime
 
 from django.utils.safestring import mark_safe
+from wagtail.rich_text import get_text_for_indexing
 
 from apps.core.demo.photos import in_current_language
 from apps.core.languages import own_address, public_address
+
+
+def _plain(intro):
+    """An introduction can be rich text, and a description has no HTML."""
+    return get_text_for_indexing(intro) if intro else ""
 
 
 def dump_json_ld(data):
@@ -354,7 +360,7 @@ def get_contact_page_schema(page, request, site_settings=None):
         "url": request.build_absolute_uri(own_address(page)),
     }
 
-    intro = getattr(page, "intro", "") or getattr(page, "search_description", "")
+    intro = _plain(getattr(page, "intro", "")) or getattr(page, "search_description", "")
     if intro:
         schema["description"] = intro
 
@@ -458,10 +464,7 @@ def get_og_tags(page, request, site_settings=None):
     }
 
     # Description
-    desc = (
-        getattr(page, "search_description", "")
-        or getattr(page, "intro", "")
-    )
+    desc = getattr(page, "search_description", "") or _plain(getattr(page, "intro", ""))
     if not desc and site_settings:
         desc = in_current_language(getattr(site_settings, "description", ""))
     if desc:
@@ -502,10 +505,7 @@ def get_twitter_tags(page, request, site_settings=None):
     }
 
     # Description
-    desc = (
-        getattr(page, "search_description", "")
-        or getattr(page, "intro", "")
-    )
+    desc = getattr(page, "search_description", "") or _plain(getattr(page, "intro", ""))
     if not desc and site_settings:
         desc = in_current_language(getattr(site_settings, "description", ""))
     if desc:

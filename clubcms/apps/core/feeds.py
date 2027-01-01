@@ -19,6 +19,8 @@ from django.utils.html import escape
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.hidden_addresses import spell
+
 
 def _site_name():
     """Return the club name from SiteSettings or fall back to WAGTAIL_SITE_NAME."""
@@ -57,6 +59,11 @@ def _with_category_names(items):
             place = (item.category.translation_key, item.locale_id)
             item.category_name = names.get(place, item.category.name)
     return items
+
+
+def _text(text):
+    """What staff and members write: no HTML of theirs, and no email address to collect."""
+    return escape(spell(text))
 
 
 class BrowsableFeed(Feed):
@@ -111,10 +118,10 @@ class LatestNewsFeed(BrowsableFeed):
             return []
 
     def item_title(self, item):
-        return escape(item.title)
+        return _text(item.title)
 
     def item_description(self, item):
-        return escape(getattr(item, "intro", "") or getattr(item, "search_description", ""))
+        return _text(getattr(item, "intro", "") or getattr(item, "search_description", ""))
 
     def item_pubdate(self, item):
         display_date = getattr(item, "display_date", None)
@@ -199,7 +206,7 @@ class UpcomingEventsFeed(BrowsableFeed):
             return []
 
     def item_title(self, item):
-        return escape(item.title)
+        return _text(item.title)
 
     def item_description(self, item):
         parts = []
@@ -213,7 +220,7 @@ class UpcomingEventsFeed(BrowsableFeed):
         if start:
             moment = date_format(timezone.localtime(start), "DATETIME_FORMAT")
             parts.append(_("Date: %(date)s") % {"date": moment})
-        return escape(" | ".join(parts))
+        return _text(" | ".join(parts))
 
     def item_pubdate(self, item):
         return getattr(item, "first_published_at", None)
