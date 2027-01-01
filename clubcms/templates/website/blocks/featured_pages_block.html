@@ -1,4 +1,4 @@
-{% load wagtailcore_tags wagtailimages_tags i18n website_tags %}
+{% load wagtailcore_tags wagtailimages_tags i18n website_tags language_tags %}
 
 {% if items %}
 <section {% block_attrs self.settings "block-featured-pages" %} data-columns="{{ self.columns }}">
@@ -14,7 +14,7 @@
                     {% image item.override_image fill-400x250 as card_img %}
                     <img class="block-featured-pages__image" src="{{ card_img.url }}" alt="" loading="lazy">
                 {% endif %}
-                <h3 class="block-featured-pages__card-title">
+                <h3 class="block-featured-pages__card-title"{% if not item.override_title %}{% text_lang page %}{% endif %}>
                     {% if item.override_title %}{{ item.override_title }}{% else %}{{ page.title }}{% endif %}
                 </h3>
             </a>

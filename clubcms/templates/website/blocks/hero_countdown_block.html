@@ -20,19 +20,19 @@
             <div class="block-hero-countdown__timer" data-countdown="{{ event.start_date|date:'c' }}" aria-label="{% trans 'Countdown to event' %}">
                 <div class="block-hero-countdown__unit">
                     <span class="block-hero-countdown__value" data-days>--</span>
-                    <span class="block-hero-countdown__label">{% trans "Days" %}</span>
+                    <span class="block-hero-countdown__label" lang="{{ LANGUAGE_CODE }}">{% trans "Days" %}</span>
                 </div>
                 <div class="block-hero-countdown__unit">
                     <span class="block-hero-countdown__value" data-hours>--</span>
-                    <span class="block-hero-countdown__label">{% trans "Hours" %}</span>
+                    <span class="block-hero-countdown__label" lang="{{ LANGUAGE_CODE }}">{% trans "Hours" %}</span>
                 </div>
                 <div class="block-hero-countdown__unit">
                     <span class="block-hero-countdown__value" data-minutes>--</span>
-                    <span class="block-hero-countdown__label">{% trans "Minutes" %}</span>
+                    <span class="block-hero-countdown__label" lang="{{ LANGUAGE_CODE }}">{% trans "Minutes" %}</span>
                 </div>
                 <div class="block-hero-countdown__unit">
                     <span class="block-hero-countdown__value" data-seconds>--</span>
-                    <span class="block-hero-countdown__label">{% trans "Seconds" %}</span>
+                    <span class="block-hero-countdown__label" lang="{{ LANGUAGE_CODE }}">{% trans "Seconds" %}</span>
                 </div>
             </div>
             {% endif %}
@@ -49,9 +49,9 @@
 
             {% registration_state event as registration_state %}
             {% if self.show_registration_button and registration_state == "open" %}
-            <a href="{% pageurl event %}" class="btn btn-primary">{% trans "Register Now" %}</a>
+            <a href="{% pageurl event %}" class="btn btn-primary" lang="{{ LANGUAGE_CODE }}">{% trans "Register Now" %}</a>
             {% else %}
-            <a href="{% pageurl event %}" class="btn btn-outline-light">{% trans "View Details" %}</a>
+            <a href="{% pageurl event %}" class="btn btn-outline-light" lang="{{ LANGUAGE_CODE }}">{% trans "View Details" %}</a>
             {% endif %}
         </div>
     </div>

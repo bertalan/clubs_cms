@@ -18,6 +18,7 @@ from django.views import View
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 
+from apps.core.hidden_addresses import spell
 from apps.core.templatetags.theme_tags import browser_bar, page_is_dark, theme_head
 from apps.core.theming.resolver import for_settings
 
@@ -75,7 +76,7 @@ class PWAManifestView(View):
         manifest = {
             "name": resolved_pwa_name,
             "short_name": resolved_pwa_short_name,
-            "description": getattr(site_settings, "pwa_description", "") or "",
+            "description": spell(getattr(site_settings, "pwa_description", "") or ""),
             "id": "/",
             "start_url": "/",
             "scope": "/",

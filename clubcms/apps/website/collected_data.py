@@ -332,7 +332,7 @@ def _contact_form(request):
         % {"days": MESSAGE_DAYS},
         tables=("website.ContactMessage",),
         # Without the address of the club the page has no form.
-        is_on=bool(club.email) and _is_online("website.ContactPage"),
+        is_on=bool(club.inbox) and _is_online("website.ContactPage"),
         rows_in=("website.ContactMessage",),
     )
 

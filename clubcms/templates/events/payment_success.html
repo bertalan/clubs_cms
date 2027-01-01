@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailroutablepage_tags language_tags %}
 
 {% block title %}{% if payment_verified %}{% trans "Payment Confirmed" %}{% else %}{% trans "Payment Processing" %}{% endif %} — {{ event.title }} | {{ block.super }}{% endblock %}
 {% block body_class %}page-payment{% endblock %}
@@ -38,7 +38,7 @@
         {% endif %}
 
         <div class="page-payment__summary">
-            <h2 class="page-payment__event-name">{{ event.title }}</h2>
+            <h2 class="page-payment__event-name"{% text_lang event %}>{{ event.title }}</h2>
             <dl class="page-payment__details">
                 <dt>{% trans "Date" %}</dt>
                 <dd>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</dd>

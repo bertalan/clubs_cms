@@ -10,6 +10,7 @@ import hashlib
 
 from django.db.models import Q
 from django.utils import timezone
+from wagtail.models import Locale
 
 from apps.core.page_access import visible_pages
 from apps.events.models import AcceptedConditions
@@ -17,7 +18,10 @@ from apps.events.models import AcceptedConditions
 
 def conditions_for(request, event, pricing):
     """
-    The page that the person has to accept, in the language of the event, or None.
+    The page that the person has to accept, or None.
+
+    In the language of the menu if the club has written it, also for an event that is not
+    translated. Otherwise in the one of the event, or in any other.
 
     None also when this person has nothing to pay. See ``are_missing_for`` for an event with a
     price and no page.
@@ -26,6 +30,12 @@ def conditions_for(request, event, pricing):
 
     if pricing["final_price"] <= 0 and pricing["passenger_price"] <= 0:
         return None
+    menu = Locale.get_active()
+    if menu != event.locale:
+        pages = visible_pages(SaleConditionsPage.objects.filter(locale=menu), request)
+        # An alias has an address in this language, and the text of another.
+        if page := pages.filter(alias_of=None).first():
+            return page
     return SaleConditionsPage.for_visitor(request, event.locale)
 
 

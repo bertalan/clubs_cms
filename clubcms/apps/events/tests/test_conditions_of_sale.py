@@ -3,6 +3,7 @@
 import re
 import time
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 from bs4 import BeautifulSoup
@@ -10,7 +11,7 @@ from django.contrib.auth.models import Permission
 from django.db.models import ProtectedError
 from django.urls import reverse
 from django.utils import timezone
-from wagtail.models import PageViewRestriction
+from wagtail.models import Locale, PageViewRestriction
 
 from apps.core.tests.css_page import Page as StyledPage
 from apps.core.tests.test_theme_contrast import every_theme
@@ -105,6 +106,52 @@ def test_the_link_does_not_look_like_the_text(slug, client, event):
     link = styled.soup.select_one('label[for="id_accept_terms"] a')
 
     assert "underline" in (styled.property(link, "text-decoration") or "")
+
+
+@pytest.fixture()
+def in_italian(event):
+    """The form of an event that is only in English, opened with the menu in Italian."""
+    Locale.objects.get_or_create(language_code="it")
+    return SimpleNamespace(url=f"/it{event.url}")
+
+
+def conditions_link(client, address):
+    label = form_of(client.get(address.url + "register/")).find(
+        "label", attrs={"for": "id_accept_terms"}
+    )
+    return label.a["href"]
+
+
+def test_an_event_that_is_not_translated_has_the_conditions_of_the_visitor(reader, in_italian):
+    page = SaleConditionsPageFactory()
+    italian = translate(page, "it")
+    edit(italian, title="Condizioni di vendita", body="<p>Chi rinuncia riceve i soldi.</p>")
+    assert conditions_link(reader, in_italian) == italian.url
+
+    assert send(reader, in_italian, open_form(reader, in_italian)).status_code == 302
+
+    version = EventRegistration.objects.get().conditions
+    assert (version.language, version.title, version.text) == (
+        "it",
+        "Condizioni di vendita",
+        "<p>Chi rinuncia riceve i soldi.</p>",
+    )
+
+
+@pytest.mark.parametrize("state", ["none", "draft", "alias"])
+def test_without_that_language_the_conditions_are_the_ones_of_the_event(
+    reader, in_italian, state
+):
+    page = SaleConditionsPageFactory()
+    if state == "draft":
+        translate(page, "it").unpublish()
+    if state == "alias":  # The address is Italian and the text is still English.
+        italian = Locale.objects.get(language_code="it")
+        page.copy_for_translation(italian, copy_parents=True, alias=True)
+
+    assert conditions_link(reader, in_italian) == page.url
+    assert send(reader, in_italian, open_form(reader, in_italian)).status_code == 302
+    assert EventRegistration.objects.get().conditions.language == "en"
 
 
 def test_a_free_event_has_nothing_to_accept(reader):

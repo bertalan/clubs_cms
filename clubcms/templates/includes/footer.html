@@ -1,4 +1,4 @@
-{% load demo_tags i18n wagtailcore_tags wagtailimages_tags wagtailsettings_tags seo_tags theme_tags website_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailimages_tags wagtailsettings_tags seo_tags theme_tags website_tags hidden_email_tags %}
 
 {% with footer=settings.website.SiteSettings.footer.localized %}
 {% with site=settings.website.SiteSettings %}
@@ -129,7 +129,7 @@
                     {% if email %}
                         <p>
                             <i class="fa-solid fa-envelope site-footer__icon" aria-hidden="true"></i>
-                            <a href="mailto:{{ email }}">{{ email }}</a>
+                            {% hidden_email email %}
                         </p>
                     {% endif %}
                     {% endwith %}
