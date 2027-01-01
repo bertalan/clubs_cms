@@ -1168,6 +1168,26 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
             return False
         return not self.is_full
 
+    def registration_state(self, request) -> str:
+        """
+        What the visitor can do now: "open", "closed", or "later".
+
+        Later means that the event has a price, and the club has not published its conditions
+        of sale yet: see apps/events/conditions.py.
+        """
+        from apps.events.conditions import are_missing_for
+
+        if not self.is_registration_open:
+            return "closed"
+        return "later" if are_missing_for(request, self) else "open"
+
+    @property
+    def has_price(self) -> bool:
+        """Whether somebody can have something to pay, before any discount."""
+        original = self.original
+        passenger_fee = 0 if original.passenger_included else original.passenger_fee
+        return (original.base_fee or 0) > 0 or (passenger_fee or 0) > 0
+
     @property
     def is_full(self) -> bool:
         limit = self.original.max_attendees
@@ -1236,6 +1256,12 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
                 request, _("Only people with an account can register for this event. Please sign in.")
             )
             return redirect_to_login(request.path)
+        if self.registration_state(request) == "later":
+            return self.render(
+                request,
+                template="events/register.html",
+                context_overrides={"event": self, "page": self, "opens_later": True},
+            )
         form_class = EventRegistrationForm if user else GuestRegistrationForm
         conditions = conditions_for(request, self, calculate_price(self, user=user))
         options = {
@@ -1327,7 +1353,7 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         from django.shortcuts import redirect
         from django.utils import timezone as tz
 
-        from apps.events.conditions import accepted_version, digest_of
+        from apps.events.conditions import accepted_version, are_missing_for, digest_of
         from apps.events.guests import guest_url, offer_transfer
         from apps.events.models import EventRegistration
         from apps.events.payment import give_deadline, payment_settings_of
@@ -1339,7 +1365,7 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         )
 
         # Validate registration is open
-        if not self.is_registration_open:
+        if not self.is_registration_open or are_missing_for(request, self):
             form.add_error(
                 None,
                 _("This event is full.")
@@ -2741,7 +2767,7 @@ class SaleConditionsPage(OnePerLanguageMixin, Page):
     What somebody accepts before registering for an event with a price.
 
     The club writes it. Each registration keeps the text that its person accepted: see
-    apps/events/conditions.py. Without this page the form asks to accept nothing.
+    apps/events/conditions.py. Without this page nobody can register for such an event.
     """
 
     body = RichTextField(

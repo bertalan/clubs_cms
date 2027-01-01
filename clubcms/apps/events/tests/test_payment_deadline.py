@@ -15,7 +15,12 @@ from django.utils.formats import date_format
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.tasks import expire_pending_bank_transfers
 from apps.events.utils import announce_promotion, events_area_url, promote_from_waitlist
-from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
+from apps.factories import (
+    ClubUserFactory,
+    EventPageFactory,
+    EventRegistrationFactory,
+    accepted_conditions,
+)
 from apps.notifications.models import NotificationQueue
 
 pytestmark = pytest.mark.django_db
@@ -45,7 +50,7 @@ def event():
 def sign_up(client, event, **data):
     member = ClubUserFactory()
     client.force_login(member)
-    client.post(event.url + "register/", {"accept_terms": "on", "guests": 0, **data})
+    client.post(event.url + "register/", {**accepted_conditions(), "guests": 0, **data})
     return EventRegistration.objects.get(user=member)
 
 

@@ -22,6 +22,7 @@ from wagtail.images import get_image_model
 from wagtail.models import Locale, Page, Site
 
 from apps.events import ledger
+from apps.events.conditions import digest_of
 from apps.events.models import EventRegistration
 from apps.federation.models import ExternalEvent, FederatedClub
 from apps.mutual_aid.models import AidRequest
@@ -227,6 +228,16 @@ class SaleConditionsPageFactory(PageFactory):
     title = "Conditions of sale"
     body = "<p>Who cancels two weeks before gets the money back.</p>"
     last_published_at = factory.LazyFunction(timezone.now)
+
+
+def accepted_conditions():
+    """
+    What a form sends about the conditions of sale, which are published if there are none.
+
+    Nobody can register for an event with a price without them.
+    """
+    page = SaleConditionsPage.objects.first() or SaleConditionsPageFactory()
+    return {"accept_terms": "on", "conditions_shown": digest_of(page)}
 
 
 class EventsAreaPageFactory(PageFactory):

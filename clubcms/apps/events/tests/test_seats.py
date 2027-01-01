@@ -11,7 +11,12 @@ from django.utils.translation import override
 
 from apps.events.models import EventRegistration, EventRegistrationQuerySet
 from apps.events.utils import events_area_url, promote_from_waitlist
-from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
+from apps.factories import (
+    ClubUserFactory,
+    EventPageFactory,
+    EventRegistrationFactory,
+    accepted_conditions,
+)
 from apps.notifications.models import NotificationQueue
 from apps.website.models import EventDetailPage
 
@@ -20,7 +25,7 @@ pytestmark = pytest.mark.django_db
 
 def form_data(guests=0, has_passenger=False, **extra):
     data = {
-        "accept_terms": "on",
+        **accepted_conditions(),
         "guests": guests,
         "first_name": "Maria",
         "last_name": "Rossi",

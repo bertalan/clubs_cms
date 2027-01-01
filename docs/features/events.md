@@ -159,9 +159,14 @@ are separate from the privacy notice, which the form only links.
   Staff read it in the tab Payment of the registration. Each text is stored once, in
   `AcceptedConditions`, and a row in use cannot be deleted.
 - If the text changes while the form is open, the person is asked to read it again.
-- Without a published page, or if it is not open to everybody, the form shows no box and no
-  link, and people can still register. The home page of the admin says that the conditions are
-  missing as long as an event with a price is open.
+- Without a published page, or if the visitor cannot open it, nobody can register for an event
+  with a price, not even who has a discount of 100%. The page of the event and the registration
+  page say that the registrations will open later, and the lists show no button. The home page of
+  the admin says why, with a link to write the page. When it is published the registrations open
+  by themselves.
+- A page in another language is enough: the form links that one, and the person accepts that text.
+- Who has already registered can still pay, and who is on the waiting list still gets a free place.
+  Staff can add a registration in the admin.
 - A free event has no box. Its registrations, and the ones from before this, have no text.
 
 The code is in [`conditions.py`](../../clubcms/apps/events/conditions.py).

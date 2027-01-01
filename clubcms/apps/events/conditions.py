@@ -1,8 +1,9 @@
 """
 The conditions of sale that a person accepts before registering for an event with a price.
 
-The club writes them on a page of the site. The registration keeps the text that the
-person read, word for word: the page can change or go, what was accepted cannot.
+The club writes them on a page of the site. Until then nobody can register for such an event.
+The registration keeps the text that the person read, word for word: the page can change or
+go, what was accepted cannot.
 """
 
 import hashlib
@@ -10,6 +11,7 @@ import hashlib
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.core.page_access import visible_pages
 from apps.events.models import AcceptedConditions
 
 
@@ -17,7 +19,8 @@ def conditions_for(request, event, pricing):
     """
     The page that the person has to accept, in the language of the event, or None.
 
-    None also when nothing can have a price, or the club has not written the page.
+    None also when this person has nothing to pay. See ``are_missing_for`` for an event with a
+    price and no page.
     """
     from apps.website.models.pages import SaleConditionsPage
 
@@ -46,16 +49,35 @@ def accepted_version(page):
     return version
 
 
+def are_missing_for(request, event):
+    """
+    Whether the event has a price and this visitor finds no conditions to accept.
+
+    Then nobody can register. The text in another language is better than none.
+    """
+    from apps.website.models.pages import SaleConditionsPage
+
+    if not event.has_price:
+        return False
+    found = getattr(request, "finds_sale_conditions", None)
+    if found is None:
+        found = SaleConditionsPage.for_visitor(request, event.locale) is not None
+        if request:
+            request.finds_sale_conditions = found  # the same for all the events of a list
+    return not found
+
+
 def are_missing():
-    """Whether people can register for an event with a price and accept nothing."""
+    """Whether an event with a price is closed because not everybody can read the conditions."""
     from apps.website.models.pages import EventDetailPage, SaleConditionsPage
 
-    if SaleConditionsPage.objects.live().exists():
+    if visible_pages(SaleConditionsPage.objects.all()).exists():
         return False
     return (
         EventDetailPage.objects.live()
         .filter(
-            Q(base_fee__gt=0) | Q(passenger_fee__gt=0),
+            # The same as EventDetailPage.has_price.
+            Q(base_fee__gt=0) | Q(passenger_fee__gt=0, passenger_included=False),
             registration_open=True,
             start_date__gte=timezone.now(),
         )

@@ -89,26 +89,6 @@ def test_the_link_opens_the_conditions_in_the_language_of_the_event(reader, even
         assert "gets the money back" in reader.get(conditions.url).text
 
 
-@pytest.mark.parametrize("state", ["no page", "draft", "closed"])
-def test_without_a_page_to_open_there_is_nothing_to_accept(reader, event, state):
-    if state != "no page":
-        page = SaleConditionsPageFactory(live=state == "closed")
-    if state == "closed":
-        PageViewRestriction.objects.create(
-            page=page, restriction_type=PageViewRestriction.PASSWORD, password="ride"
-        )
-
-    form = open_form(reader, event)
-    assert not form.find(id="id_accept_terms")
-    assert "Conditions of sale" not in form.text
-    assert not form.select('a[href=""]')
-
-    assert send(reader, event, form, accept_terms=None).status_code == 302
-    registration = EventRegistration.objects.get()
-    assert registration.conditions is None
-    assert registration.conditions_accepted_at is None
-
-
 def test_a_free_event_has_nothing_to_accept(reader):
     SaleConditionsPageFactory()
     event = EventPageFactory(base_fee=0)
@@ -142,11 +122,13 @@ def test_the_privacy_notice_is_apart(reader, event):
 
 
 def test_no_privacy_page_no_link(reader, event):
+    SaleConditionsPageFactory()
     form = open_form(reader, event)
     assert "How we handle your data" not in form.text
 
 
 def test_the_button_names_the_payment(reader, event):
+    SaleConditionsPageFactory()
     button = open_form(reader, event).find("button", type="submit")
     visible = [span.get_text() for span in button.select("span") if not span.has_attr("hidden")]
     assert visible == [TO_PAY]
@@ -211,15 +193,11 @@ def test_the_box_is_required(reader, event):
     assert not AcceptedConditions.objects.exists()
 
 
-@pytest.mark.parametrize("appeared", [False, True], ids=["edited", "written"])
-def test_the_text_changes_while_the_form_is_open(reader, event, appeared):
+def test_the_text_changes_while_the_form_is_open(reader, event):
     """Nobody accepts a text that was not there to read."""
-    page = None if appeared else SaleConditionsPageFactory()
+    page = SaleConditionsPageFactory()
     opened = open_form(reader, event)
-    if appeared:
-        SaleConditionsPageFactory()
-    else:
-        edit(page, body="<p>Nobody gets the money back.</p>")
+    edit(page, body="<p>Nobody gets the money back.</p>")
 
     form = form_of(send(reader, event, opened))
 
@@ -236,7 +214,7 @@ def test_the_text_changes_while_the_form_is_open(reader, event, appeared):
 # ---------------------------------------------------------------------------
 
 
-MISSING = "The conditions of sale are missing"
+MISSING = "Registrations are closed: the conditions of sale are missing"
 
 
 @pytest.fixture()
@@ -273,6 +251,10 @@ def test_the_panel_says_that_the_conditions_are_missing(staff, event):
     edit(page)
     assert MISSING not in home_panel(client)
 
+    # Who cannot open the page cannot register either.
+    PageViewRestriction.objects.create(page=page, restriction_type=PageViewRestriction.LOGIN)
+    assert MISSING in home_panel(client)
+
 
 def test_who_manages_the_registrations_sees_it_without_the_link(staff, event):
     html = home_panel(staff("change_eventregistration"))
@@ -288,11 +270,12 @@ def test_who_does_something_else_does_not_see_it(staff, event):
     "fields",
     [
         {"base_fee": 0},
+        {"base_fee": 0, "passenger_fee": 20, "passenger_included": True},
         {"base_fee": 50, "registration_open": False},
         {"base_fee": 50, "live": False},
         {"base_fee": 50, "start_date": timezone.now() - timedelta(days=2)},
     ],
-    ids=["free", "closed", "draft", "over"],
+    ids=["free", "passenger included", "closed", "draft", "over"],
 )
 def test_nothing_is_missing_without_an_event_to_pay(staff, fields):
     EventPageFactory(**fields)

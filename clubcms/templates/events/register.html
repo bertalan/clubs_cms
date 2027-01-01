@@ -38,6 +38,12 @@
         </div>
     </div>
 
+    {% if opens_later %}
+    <div class="alert alert-info">
+        <p>{% include "events/includes/opens_later.html" %}</p>
+    </div>
+    <p><a href="{% pageurl event %}">{% trans "Back to the event" %}</a></p>
+    {% else %}
     {# ── Pricing card ── #}
     <div class="register-pricing" aria-live="polite" aria-atomic="true">
         <h3 class="register-pricing__heading">{% trans "Pricing" %}</h3>
@@ -185,9 +191,11 @@
         <button type="submit" class="btn btn-primary btn--block">{% trans "Register" %}</button>
         {% endif %}
     </form>
+    {% endif %}
 </div>
 </section>
 
+{% if not opens_later %}
 {# ── Help modal ── #}
 {% include "includes/_field_help_modal.html" %}
 
@@ -271,4 +279,5 @@
     updateTotal();
 })();
 </script>
+{% endif %}
 {% endblock %}

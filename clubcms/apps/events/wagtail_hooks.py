@@ -96,7 +96,7 @@ class DecisionsPanel(Component):
 
 class MissingConditionsPanel(Component):
     """
-    People register for events with a price and accept nothing: the club has to write it.
+    Nobody can register for the events with a price until the club has written them.
 
     For who can write the page, and for who manages the registrations.
     """

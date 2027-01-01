@@ -117,12 +117,15 @@
                     {% endif %}
 
                     {# Registration status #}
+                    {% registration_state page as registration_state %}
                     <div class="page-event-detail__info-item">
                         <span class="page-event-detail__info-label" id="event-reg-label">{% trans "Registration" %}</span>
                         <div class="page-event-detail__info-value" aria-labelledby="event-reg-label">
                             {% if page.is_past %}
                                 <span class="page-event-detail__status" data-status="past">{% trans "Event has ended" %}</span>
-                            {% elif page.is_registration_open %}
+                            {% elif registration_state == "later" %}
+                                <span class="page-event-detail__status" data-status="closed">{% trans "Not open yet" %}</span>
+                            {% elif registration_state == "open" %}
                                 <span class="page-event-detail__status" data-status="open">{% trans "Open" %}</span>
                                 {% if page.spots_remaining is not None %}
                                     <br>
@@ -165,7 +168,9 @@
                         </a>
                         {% endif %}
                     </div>
-                    {% elif page.is_registration_open and not page.is_past %}
+                    {% elif registration_state == "later" %}
+                    <p class="page-event-detail__register">{% include "events/includes/opens_later.html" %}</p>
+                    {% elif registration_state == "open" %}
                     {# Register button #}
                     <div class="page-event-detail__register">
                         {% if user.is_authenticated or page.original.allow_guests %}

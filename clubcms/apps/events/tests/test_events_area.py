@@ -22,6 +22,7 @@ from apps.factories import (
     EventPageFactory,
     EventRegistrationFactory,
     EventsAreaPageFactory,
+    accepted_conditions,
     translate,
 )
 from apps.notifications.models import NotificationQueue
@@ -40,7 +41,7 @@ def member(client):
 
 
 def register(client, event, **data):
-    return client.post(event.url + "register/", {"accept_terms": "on", "guests": 0, **data})
+    return client.post(event.url + "register/", {**accepted_conditions(), "guests": 0, **data})
 
 
 def soup(response):

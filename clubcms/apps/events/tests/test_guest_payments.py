@@ -15,6 +15,7 @@ from apps.factories import (
     ClubUserFactory,
     EventPageFactory,
     EventRegistrationFactory,
+    accepted_conditions,
     translate,
 )
 
@@ -82,6 +83,7 @@ def test_registering_opens_the_choice(client):
     """With only one way to pay there is nothing to choose: see test_guest_registration.py."""
     event = EventPageFactory(base_fee=50)
     form = {"first_name": "W", "last_name": "G", "email": EMAIL, "guests": 1, "form_ts": 1}
+    form |= accepted_conditions()
 
     response = client.post(event.url + "register/", form, follow=True)
 
