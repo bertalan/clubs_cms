@@ -53,7 +53,8 @@ def membership_request(member):
 
 @pytest.fixture
 def newsletter():
-    return SentNewsletter.objects.create(subject="Notizie", body="[]", status="draft")
+    body = '[{"type": "text", "value": "<p>Ciao</p>"}]'
+    return SentNewsletter.objects.create(subject="Notizie", body=body, status="draft")
 
 
 def card_state(member):

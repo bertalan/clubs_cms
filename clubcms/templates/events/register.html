@@ -74,7 +74,7 @@
             {% endif %}
             <div class="register-pricing__row register-pricing__row--total">
                 <strong>{% trans "Price per person" %}</strong>
-                <strong>{% if event.has_price %}<small>{% trans "Paid event" %}</small> {% endif %}{{ pricing.final_price }}&nbsp;&euro;</strong>
+                <strong>{% if pricing.final_price %}<small>{% trans "Paid event" %}</small> {% endif %}{{ pricing.final_price }}&nbsp;&euro;</strong>
             </div>
             {# "hidden" is on a box without a class: the class gives a row its display and would show it. #}
             {% if pricing.passenger_price %}

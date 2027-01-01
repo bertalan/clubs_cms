@@ -25,6 +25,7 @@ from apps.federation.interest import clubs_to_tell, events_to_tell
 from apps.federation.models import ExternalEvent, FederatedClub
 from apps.federation.utils import sanitize_html, web_address
 from apps.mutual_aid.areas import MIN_MEMBERS, is_town
+from apps.mutual_aid.geo import parse_coordinates
 from apps.website.functions import FEDERATION, MUTUAL_AID, is_on
 
 logger = logging.getLogger(__name__)
@@ -167,14 +168,18 @@ def sync_club_events(club_id):
         # Sanitize description HTML
         description = sanitize_html(event_data.get("description", ""))
 
+        # Whatever the partner writes there: a wrong position is no position.
+        lat, lon = event_data.get("location_lat"), event_data.get("location_lon")
+        lat, lon = parse_coordinates(f"{lat},{lon}") or (None, None)
+
         defaults = {
             "event_name": event_data.get("event_name", "")[:255],
             "start_date": start_date,
             "end_date": end_date,
             "location_name": event_data.get("location_name", "")[:255],
             "location_address": event_data.get("location_address", "")[:500],
-            "location_lat": event_data.get("location_lat"),
-            "location_lon": event_data.get("location_lon"),
+            "location_lat": lat,
+            "location_lon": lon,
             "description": description,
             "event_status": event_data.get("event_status", "EventScheduled"),
             "image_url": web_address(event_data.get("image_url"))[:200],

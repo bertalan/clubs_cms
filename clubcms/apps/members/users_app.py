@@ -5,3 +5,4 @@ from wagtail.users.apps import WagtailUsersAppConfig
 
 class UsersConfig(WagtailUsersAppConfig):
     user_viewset = "apps.members.views_users.UserViewSet"
+    group_viewset = "apps.members.views_users.GroupViewSet"

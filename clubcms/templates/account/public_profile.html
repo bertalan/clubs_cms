@@ -1,5 +1,5 @@
 {% extends "base_public.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load i18n wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags %}
 
 {% block body_class %}page-profile{% endblock %}
 
@@ -12,8 +12,9 @@
         <article class="page-profile__card">
             <header class="page-profile__header">
                 <div class="page-profile__avatar-container">
-                    {% if member.avatar %}
-                    <img src="{{ member.avatar.url }}" alt="" class="page-profile__avatar" loading="lazy">
+                    {% if member.photo %}
+                    {% image member.photo fill-200x200 as photo %}
+                    <img src="{{ photo.url }}" width="{{ photo.width }}" height="{{ photo.height }}" alt="" class="page-profile__avatar">
                     {% else %}
                     <div class="page-profile__avatar page-profile__avatar--initials" aria-hidden="true">
                         {{ visible_name|slice:":2"|upper }}

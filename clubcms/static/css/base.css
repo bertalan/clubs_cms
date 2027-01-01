@@ -2076,6 +2076,7 @@ p.ways-out {
 }
 .send-photos { margin-bottom: 2rem; }
 .send-photos .refusal { margin-bottom: 0; }
+.interest-section .refusal { margin-top: 0.75rem; }
 .page-contributions__photos { margin-top: 3rem; }
 .page-contributions__photos .refusal { margin-top: 1rem; }
 .page-gallery__albums + .refusal,
@@ -3397,11 +3398,6 @@ html:not(.dark-mode) .page-home__spotlight-cta {
   border-color: var(--color-danger-fill);
   background: var(--color-danger-fill);
   color: #fff;
-}
-
-.interest-section__notice {
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
 }
 
 /* --- Comments section --- */
@@ -7340,6 +7336,10 @@ main .page-payment .container {
   text-decoration: underline;
 }
 
+.page-payment__cancel {
+  margin: 0 0 2rem;
+}
+
 .page-payment__copy-status {
   min-height: 1.5rem;
   margin: 0 0 1rem;
@@ -9413,6 +9413,13 @@ main .page-payment .container {
   padding: 0.5rem 0;
 }
 .page-privacy__login,
+.page-account-profile__photo {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .page-account-profile__calendar,
 .page-account-profile__data {
   margin-top: 3rem;

@@ -21,6 +21,8 @@ the contact form and the JSON of the map answer 403. Above the form the user rea
 is not there and what to do, such as renewing: `why_no_helpers()` in `apps/members/access.py`.
 
 The list shows the helper's visible name, city, radius and, if the helper allows it, notes.
+Without a town a helper is neither in the list nor on the map, so the "Aid" page and the page of
+the member in the admin ask for it before they save the offer.
 
 A helper is a member with a valid membership, or staff. Who leaves the club, or lets the
 membership expire, disappears from the list and from the map at once, from the numbers the

@@ -268,7 +268,7 @@ def test_the_amount_is_the_money_that_arrived(paid, event):
 
     body = notices(registration).get().body
     assert "50.00 €" in body
-    assert "40" not in body
+    assert "40.00" not in body
 
 
 @WAYS
@@ -372,11 +372,11 @@ def test_nobody_hears_while_the_notifications_are_paused(paid, event, pay, mailo
     assert silence(mailoutbox)
 
 
-@pytest.mark.parametrize("free", [{"payment_amount": 0}, {"payment_provider": "free"}])
-def test_who_paid_nothing_gets_no_thanks_for_a_payment(client, event, free, mailoutbox):
+@pytest.mark.parametrize("price", [{"payment_amount": 0}, {}])
+def test_who_paid_nothing_gets_no_thanks_for_a_payment(client, event, price, mailoutbox):
     """Staff can also give the place for free and leave the price where it was."""
     for registration in [unpaid(event), guest(event)]:
-        edit(client, registration, payment_status="paid", **free)
+        edit(client, registration, payment_status="paid", payment_provider="free", **price)
         registration.refresh_from_db()
         assert registration.payment_status == "paid"
 

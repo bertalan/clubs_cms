@@ -13,6 +13,7 @@ from wagtail.snippets.models import register_snippet
 
 from apps.core.demo.uploads import help_for_files
 from apps.core.page_access import visible_pages
+from apps.core.positions import TwoCoordinatesForm
 from apps.core.sections import OnePerLanguageMixin
 
 
@@ -283,6 +284,8 @@ class PlacePage(Page):
     # ------------------------------------------------------------------
     # Panels
     # ------------------------------------------------------------------
+    base_form_class = TwoCoordinatesForm
+
     content_panels = Page.content_panels + [
         FieldPanel("place_type"),
         FieldPanel("short_description"),

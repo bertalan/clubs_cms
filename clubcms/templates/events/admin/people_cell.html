@@ -1,0 +1,4 @@
+{# The names as somebody wrote them, one per line: they can be fewer than the people. #}
+<td{% if column.classname %} class="{{ column.classname }}"{% endif %}>
+    {{ value }}{% if instance.guest_names %}<br>{{ instance.guest_names|linebreaksbr }}{% endif %}
+</td>

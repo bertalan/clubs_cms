@@ -291,7 +291,7 @@ class PhotoUpload(models.Model):
 
     def __str__(self) -> str:
         status = _("approved") if self.is_approved else _("pending")
-        return f"Photo #{self.pk} by {self.uploaded_by} ({status})"
+        return f"{self._meta.verbose_name} {self.pk}: {self.uploaded_by} ({status})"
 
     @property
     def is_rejected(self) -> bool:

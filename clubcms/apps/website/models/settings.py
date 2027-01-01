@@ -23,9 +23,11 @@ from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from wagtail.fields import RichTextField
 from wagtail.models import Site
 
+from apps.core.positions import clean_position
 from apps.core.secret_field import SecretField, is_unreadable
 from apps.core.theming.colour import check_typed_colours
 from apps.core.theming.models import theme_choices
+from apps.website.iban import is_an_iban, tidy_iban
 
 
 CAPTCHA_PROVIDER_CHOICES = [
@@ -72,6 +74,9 @@ class SiteSettingsForm(WagtailAdminModelForm):
             label=field.label,
             help_text=field.help_text,
         )
+
+    def clean_map_default_center(self):
+        return clean_position(self, "map_default_center")
 
 
 @register_setting
@@ -830,6 +835,23 @@ PAYMENT_MODE_CHOICES = [
 ]
 
 
+class PaymentSettingsForm(WagtailAdminModelForm):
+    def clean_bank_iban(self):
+        """Only a new one: an old mistake must not stop the other settings."""
+        typed = self.cleaned_data["bank_iban"]
+        if not typed or "bank_iban" not in self.changed_data:
+            return typed
+        iban = tidy_iban(typed)
+        if not is_an_iban(iban):
+            raise ValidationError(
+                _(
+                    "This is not a valid IBAN: a letter or a digit is missing or wrong. Copy it "
+                    "again from the papers of the bank."
+                )
+            )
+        return iban
+
+
 @register_setting
 class PaymentSettings(BaseSiteSetting):
     """
@@ -838,6 +860,8 @@ class PaymentSettings(BaseSiteSetting):
     Registered as a separate settings panel so payment credentials
     are isolated from general site settings with granular admin permissions.
     """
+
+    base_form_class = PaymentSettingsForm
 
     # -- Mode tab -----------------------------------------------------------
     payment_mode = models.CharField(

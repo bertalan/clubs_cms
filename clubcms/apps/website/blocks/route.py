@@ -18,6 +18,8 @@ from wagtail.blocks import (
     TextBlock,
 )
 
+from apps.core.positions import PositionBlock
+
 from .common import BlockSettings
 
 STOP_TYPES = [
@@ -67,7 +69,7 @@ class WaypointValue(StructValue):
         return dict(STOP_TYPES).get(self.get("icon_type"), "")
 
 
-class WaypointBlock(StructBlock):
+class WaypointBlock(PositionBlock):
     """
     A single waypoint along a motorcycle route.
     """

@@ -18,8 +18,11 @@ from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms_helpers import SaveOwnFieldsMixin, _apply_wcag_attrs
+from apps.core.held_photos import PhotoField, delete_used, hold_for
 from apps.core.mail import with_email_note
 from apps.core.phones import validate_phone
+from apps.members import portraits
+from apps.members.access import members_only
 from apps.members.signup import AdultDeclarationForm
 from apps.notifications.services import usual_email_language
 from apps.website import functions
@@ -170,7 +173,18 @@ except ImportError:
 # ---------------------------------------------------------------------------
 
 class ProfileForm(SaveOwnFieldsMixin, forms.ModelForm):
-    """Form for editing personal data and address fields."""
+    """Form for editing personal data, the photo and address fields."""
+
+    # Not the column "photo": the file becomes an image only when everything is valid.
+    new_photo = PhotoField(
+        required=False,
+        label=_("Choose a photo"),
+        help_text=_(
+            "It appears only where you turn it on, for example in the member directory or on your "
+            "public profile. The site removes the place where it was taken."
+        ),
+    )
+    remove_photo = forms.BooleanField(required=False, label=_("Remove the photo"))
 
     class Meta:
         model = get_user_model()
@@ -225,7 +239,25 @@ class ProfileForm(SaveOwnFieldsMixin, forms.ModelForm):
             ("", _("Automatic: %(language)s") % {"language": usual}),
             *settings.LANGUAGES,
         ]
+        # It is online at once, and nobody checks it before. Everybody can remove the own one.
+        self.photo_refusal = members_only(
+            self.instance,
+            _("Only members with an active membership can add a profile photo."),
+        )
+        if self.photo_refusal:
+            del self.fields["new_photo"]
+        if not self.instance.photo_id:
+            del self.fields["remove_photo"]
+        hold_for(self, self.instance)
         _apply_wcag_attrs(self)
+
+    def save(self, commit=True):
+        member = super().save(commit)
+        photo = self.cleaned_data.get("new_photo")
+        if commit and (photo or self.cleaned_data.get("remove_photo")):
+            portraits.change(member, photo)
+            delete_used(self)
+        return member
 
 
 # ---------------------------------------------------------------------------
@@ -260,12 +292,12 @@ class PrivacySettingsForm(SaveOwnFieldsMixin, forms.ModelForm):
         # Member-facing help, kept here so the model help can address staff.
         help_texts = {
             "show_in_directory": _(
-                "When enabled, your display name appears in the member directory "
-                "visible to other members."
+                "When enabled, your display name, your photo and your city appear in the "
+                "member directory, visible to other members."
             ),
             "public_profile": _(
                 "When enabled, your profile page is visible to anyone, including "
-                "non-members."
+                "non-members: your display name, your photo, your city and your bio."
             ),
             "show_real_name_to_members": _(
                 "When enabled, active members can see your real first and last name."

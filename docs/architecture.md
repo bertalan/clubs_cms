@@ -81,6 +81,10 @@ s3_secret = SecretField(context="apps.core.backups", blank=True)
 What the owner of a site needs to know is in
 [operations](operations.md#keys-of-outside-services).
 
+In the lists, the details and the forms of the admin Wagtail shows an empty value as None, and a
+box as True or False. `YesNoColumn`, `InspectView` and `ReadOnlyPanel`, from
+[`core/admin_words.py`](../clubcms/apps/core/admin_words.py), show words.
+
 ## Users and permissions
 
 The user model is `members.ClubUser`. Always refer to it with `get_user_model()` or
@@ -140,6 +144,10 @@ must agree on goes in this cache or in a model. Never keep it in a module variab
   view checks who is asking and sends the file. Use
   [`PrivateMediaStorage`](../clubcms/apps/core/storage.py) for it.
 
+Staff upload documents of the kinds in `KINDS`, in
+[`core/document_forms.py`](../clubcms/apps/core/document_forms.py). A document of another kind
+that was there before stays, and its title can still change.
+
 Photos and cover images that wait for approval are private. The PDF, QR code and barcode of
 a membership card are built in memory at each request.
 
@@ -176,7 +184,7 @@ change together.
 | Browser push services | Push notifications | If the VAPID keys are set |
 | Partner clubs | Events, interest totals and areas of roadside help | If federation is enabled |
 | OpenStreetMap | Maps | After "Show the map" |
-| Nominatim | Address search. The server asks, never the browser: Nominatim receives the words or a position to about 100 metres, not who searches. The server must reach `nominatim.openstreetmap.org` on port 443 | After somebody presses "Search" or the position button, on the pages of roadside help and in the events of the admin. At most once a second and for one person at a time in the whole site: who comes in the meantime is told to try again. The answers to a text are used again for one day; nothing is kept about a position |
+| Nominatim | Address search. The server asks, never the browser: Nominatim receives the words or a position to about 100 metres, not who searches. The server must reach `nominatim.openstreetmap.org` on port 443 | After somebody presses "Search" or the position button, on the pages of roadside help and in the events and the places of the admin. At most once a second and for one person at a time in the whole site: who comes in the meantime is told to try again. The answers to a text are used again for one day; nothing is kept about a position |
 | Cloudflare Turnstile, hCaptcha | Extra check on the contact form, the open form of roadside help and the newsletter subscription. The service receives the IP address of whoever opens one of these pages | If chosen in the site settings, off by default |
 | OSV | Known vulnerabilities of the installed libraries. It receives their names and versions, and nothing about the site | Every week, on by default |
 | YouTube and other sites | Embedded videos and posts | After "Show the video" or "Show the content" |

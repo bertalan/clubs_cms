@@ -148,6 +148,37 @@ def favorite_events(user, request):
     return one_per_event(visible_pages(pages, request), get_language())
 
 
+def own_registrations(user, events):
+    """
+    The registrations of the user for these events, by the translation key of the event.
+
+    In any language, with a place or on the waiting list.
+    """
+    from apps.events.models import SEAT_STATUSES, EventRegistration
+
+    found = {}
+    if user and user.is_authenticated:
+        for registration in EventRegistration.objects.filter(
+            user=user,
+            event__translation_key__in=[event.translation_key for event in events],
+            status__in=[*SEAT_STATUSES, "waitlist"],
+        ).select_related("event"):
+            key = registration.event.translation_key
+            # Old ones can be two, from two languages: the one with a place counts.
+            if key not in found or registration.holds_seats:
+                found[key] = registration
+    return found
+
+
+def with_own_registration(user, events):
+    """The same events, each with ``own_registration``: the one of the user, or None."""
+    events = list(events)
+    found = own_registrations(user, events)
+    for event in events:
+        event.own_registration = found.get(event.translation_key)
+    return events
+
+
 # ---------------------------------------------------------------------------
 # 1. calculate_current_tier — find the active PricingTier for an event
 # ---------------------------------------------------------------------------

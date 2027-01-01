@@ -15,7 +15,8 @@ holds for a social account, if a club adds one.
 ## From request to card
 
 1. The user chooses a product on the membership plans page and sends a request. The site
-   takes no online payment for memberships.
+   takes no online payment for memberships. Staff cannot write a request for somebody: to give
+   a card without one they have "Issue Card" on the page of the member.
 2. Staff approve or reject the request in the Wagtail admin. This needs the permission to
    change membership requests.
 3. An approval adds the product to the user and extends the expiry date by the validity of
@@ -162,8 +163,13 @@ everybody changes their own data under Account.
 Only a superuser gives a role. Under Settings, Users the others do not see the administrator box
 and the groups, and the site ignores them if they arrive.
 
+Only a superuser makes, changes or deletes a group, because all its people get what the group may
+do. Whoever has the permission about groups still reads the list under Settings, Groups, and a
+page that they cannot use says who can.
+
 [`staff_accounts.py`](../../clubcms/apps/members/staff_accounts.py) decides. A new page that
-writes the account of somebody else has to ask `why_not`, and shows its answer.
+writes the account of somebody else has to ask `why_not`, and shows its answer. One that writes a
+group has to ask `refuse_group`.
 
 ## Staff delete an account
 
@@ -279,10 +285,17 @@ Three choices in the member's privacy settings, all off by default:
 | Choice | Effect when on |
 |---|---|
 | Member directory | Active members and staff find the member in the directory: visible name, photo, city, member since. A member whose card is expired or suspended is not listed until the renewal |
-| Public profile | Anyone can open the profile page: visible name, city and province, bio, member since, active membership |
+| Public profile | Anyone can open the profile page: visible name, photo, city and province, bio, member since, active membership |
 | Real name | Active members see the full name in place of the display name |
 
 Email address, phone and home address appear in none of these pages.
+
+The member adds, changes and removes the profile photo in the profile. Only an active member adds
+one, because it is online at once and nobody checks it before. The photo follows the choice of each
+place: the two above, and "Show profile photo" for the [helper page](mutual-aid.md). It has the
+limits and the cleaning of the other photos that members send. The old photo is deleted with its
+file, unless the site shows it elsewhere or staff put it in a collection. The code is in
+`apps/members/portraits.py`.
 
 The site does not ask for a tax code, an identity document, or the date and place of birth. For the
 passenger of an event it asks the name, a phone number, an email address and an emergency
