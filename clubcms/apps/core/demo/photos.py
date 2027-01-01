@@ -7,13 +7,12 @@ demo with the credits is written from it, so an author is named in one place onl
 
 import csv
 from collections import defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from functools import cache
 from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from django.conf import settings
 from django.utils.html import strip_tags
 from django.utils.translation import get_language
 
@@ -56,19 +55,14 @@ def _shared_texts(data: dict) -> Iterator[tuple[tuple, str]]:
             yield ("newsletter", page["translation_key"]), intro
 
 
-def _category_names(data: dict) -> Iterator[tuple[tuple, str]]:
-    for row in data["categories"]:
-        yield (row["cat_type"], row["slug"]), row["name"]
-
-
 @cache
-def _versions(read: Callable) -> dict[str, dict[str, str]]:
-    """From each text that ``read`` finds, in any language, to all its versions by language."""
+def _versions() -> dict[str, dict[str, str]]:
+    """From each shared text, in any language, to all its versions by language."""
     from apps.core.demo import data_en, data_it  # they import this module
 
     texts = defaultdict(dict)
     for language, data in (("en", data_en.DATA), ("it", data_it.DATA)):
-        for key, text in read(data):
+        for key, text in _shared_texts(data):
             texts[key][language] = text
     return {text: versions for versions in texts.values() for text in versions.values()}
 
@@ -77,14 +71,11 @@ def in_current_language(text: str) -> str:
     """
     The version of ``text`` for the page that shows it.
 
-    All the languages of a site share a photo, a category or the hours of the club, so on
-    the site each has one text only. In English when the data has no version for the page,
-    and unchanged if somebody wrote it. The names of the categories are common words, which
-    a club can choose too: they change only on a demo site.
+    All the languages of a site share a photo or the hours of the club, so on the site each
+    has one text only. In English when the data has no version for the page, and unchanged if
+    somebody wrote it.
     """
-    versions = _versions(_shared_texts).get(text)
-    if not versions and settings.DEMO_SITE:
-        versions = _versions(_category_names).get(text)
+    versions = _versions().get(text)
     return versions.get(get_language(), versions["en"]) if versions else text
 
 

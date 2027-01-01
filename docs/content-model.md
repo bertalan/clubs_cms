@@ -167,9 +167,11 @@ A load of the demo gives its gallery pages the collection "Demo gallery", with a
 demo photos. The languages share the albums, whose names are in the main language of the site. If one
 of the pages already has a root collection, the load gives the same one to the others.
 
-Other texts of the demo exist once too: names of the categories, press releases, partner clubs,
-newsletters, hours and description of the club. The pages show the version of the demo data in their
-own language, through the filter `in_current_language`. A text that somebody changes stays as written.
+Other texts of the demo exist once too: press releases, partner clubs, newsletters, hours and
+description of the club. The pages show the version of the demo data in their own language, through
+the filter `in_current_language`. A text that somebody changes stays as written. The categories are
+not among them: the load gives each one a translation, as staff do in the panel, and adds the missing
+ones to a demo that has them in one language only.
 
 ## What is translated
 

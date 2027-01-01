@@ -421,14 +421,24 @@ class DemoLoader:
             self.stdout.write(f"  Created ColorScheme: {row['name']}")
 
     def _get_or_create_category(self, model, row, *fields):
-        """The languages of the demo share a category: its first version, if it has more."""
-        category = model.objects.filter(slug=row["slug"]).order_by("pk").first()
-        if category:
-            return category, False
-        texts = {"order" if name == "sort_order" else name: row[name] for name in fields}
-        return model.objects.create(
-            slug=row["slug"], name=row["name"], locale=self.locale, **texts
-        ), True
+        """
+        Give the category its version in this language, as staff do when they translate it.
+
+        Returns the version written first: the pages of every language keep that one.
+        """
+        versions = model.objects.filter(slug=row["slug"]).order_by("pk")
+        first = versions.first()
+        if versions.filter(locale=self.locale).exists():
+            return first, False
+        category = (
+            first.copy_for_translation(self.locale)
+            if first
+            else model(slug=row["slug"], locale=self.locale)
+        )
+        for name in ("name", *fields):
+            setattr(category, "order" if name == "sort_order" else name, row[name])
+        category.save()
+        return first or category, True
 
     def _load_categories(self):
         for row in self._rows("categories"):
@@ -1610,6 +1620,7 @@ class DemoLoader:
     # ---- route stops (post-page-creation) --------------------------------
 
     def _load_route_stops(self):
+        changed = set()
         for row in self._rows("route_stops"):
             route = RoutePage.objects.filter(
                 locale=self.locale, slug=row["route_slug"]
@@ -1617,13 +1628,15 @@ class DemoLoader:
             place = PlacePage.objects.filter(
                 locale=self.locale, slug=row["place_slug"]
             ).first()
-            if route and place:
-                RouteStop.objects.get_or_create(
-                    route=route,
-                    place=place,
-                    defaults={
-                        "sort_order": row["sort_order"],
-                        "note": row["note"],
-                    },
-                )
+            if not route or not place or route.route_stops.filter(place=place).exists():
+                continue
+            # A translated page has the stops of the original, in that language
+            stop = route.route_stops.filter(
+                place__translation_key=place.translation_key
+            ).first() or RouteStop(route=route, sort_order=row["sort_order"])
+            stop.place, stop.note = place, row["note"]
+            stop.save()
+            changed.add(route.pk)
+        for route in RoutePage.objects.filter(pk__in=changed):
+            route.save_revision().publish()  # the panel opens the last revision
         self.stdout.write("  Created route stops")

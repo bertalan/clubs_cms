@@ -12,7 +12,6 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import get_language, gettext
 from wagtail.models import Locale, Page, Site
 
-from apps.core.demo.photos import in_current_language
 from apps.core.page_access import visible_pages
 from apps.website.functions import switched_off_pages
 
@@ -129,7 +128,7 @@ def category_name(context, category):
         )
         if request:
             request._category_names = names
-    return in_current_language(names[place].get(category.translation_key, category.name))
+    return names[place].get(category.translation_key, category.name)
 
 
 @register.simple_tag(takes_context=True)
