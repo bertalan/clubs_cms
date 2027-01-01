@@ -15,7 +15,7 @@ class Migration(migrations.Migration):
             name='AcceptedConditions',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('digest', models.CharField(max_length=64, unique=True)),
+                ('digest', models.CharField(editable=False, max_length=64, unique=True)),
                 ('language', models.CharField(max_length=10, verbose_name='Language')),
                 ('title', models.CharField(max_length=255, verbose_name='Title')),
                 ('text', models.TextField(verbose_name='Text')),

@@ -438,7 +438,7 @@ class AcceptedConditions(models.Model):
     A new text is a new row and a row never changes. See apps/events/conditions.py.
     """
 
-    digest = models.CharField(max_length=64, unique=True)
+    digest = models.CharField(max_length=64, unique=True, editable=False)
     language = models.CharField(max_length=10, verbose_name=_("Language"))
     title = models.CharField(max_length=255, verbose_name=_("Title"))
     text = models.TextField(verbose_name=_("Text"))
