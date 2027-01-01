@@ -5,7 +5,7 @@
 {% if payments %}
 <div class="help-block help-info">
     <svg class="icon icon-help icon" aria-hidden="true"><use href="#icon-help"></use></svg>
-    <p>{% trans "These payments have no place at the event: no registration was waiting for them, or the person cancelled it after paying. Refund the money on the site of the provider, where you find it by its ID, and then write here that you did. To give the person a place instead, change the status of the registration." %}</p>
+    <p>{% trans "Each of these payments needs your decision. The list says why it is here and what you can do." %}</p>
     {% if in_doubt %}
     <p>{% trans "PayPal has not said if some of these payments have arrived. Look for them on its site and write here what you found: the person gets a message." %}</p>
     {% endif %}
@@ -29,7 +29,9 @@
             <td>{{ payment.event_title|default:"-" }}</td>
             <td>{% if payment.registration %}<a href="{% url 'eventregistrations:edit' payment.registration.pk %}">{{ payment.person }}</a>{% else %}-{% endif %}</td>
             <td>{% if payment.amount is not None %}{{ payment.amount }} &euro;{% else %}-{% endif %}</td>
-            <td>{% if payment.is_pending %}{% trans "PayPal calls this payment pending: the money can still arrive. If you answer that it has not arrived, the person can pay again, and the site goes on asking PayPal about this payment." %}{% else %}{{ payment.get_reason_display }}{% endif %}{% if payment.reason == "too_little" and payment.registration %} {% blocktrans with price=payment.registration.payment_amount %}Price: {{ price }} €.{% endblocktrans %}{% endif %}</td>
+            <td>{% if payment.is_pending %}{% trans "PayPal calls this payment pending: the money can still arrive. If you answer that it has not arrived, the person can pay again, and the site goes on asking PayPal about this payment." %}{% else %}{{ payment.get_reason_display }}{% endif %}{% if payment.reason == "too_little" and payment.registration %} {% blocktrans with price=payment.registration.payment_amount %}Price: {{ price }} €.{% endblocktrans %}{% endif %}
+                {% if payment.reason != "unverified" %}<br>{% trans "If you refund it, first send the money back the way it arrived. Then write here that you did." %}{% endif %}
+                {% if payment.can_get_a_place %}<br>{% trans "To give the person a place instead, change the status of the registration." %}{% endif %}</td>
             <td>
                 <form method="post" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
                     {% csrf_token %}

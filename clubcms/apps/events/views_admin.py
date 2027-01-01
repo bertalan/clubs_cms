@@ -81,6 +81,10 @@ class LatePaymentsView(WagtailAdminTemplateMixin, View):
         for payment in payments:
             if payment.registration:
                 payment.person = person_of(payment.registration, request.user)
+                payment.can_get_a_place = (
+                    payment.reason in ("no_place", "cancelled")
+                    and not payment.registration.holds_seats
+                )
         return self.render_to_response(
             self.get_context_data(
                 payments=payments,
