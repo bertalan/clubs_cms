@@ -1807,7 +1807,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             registration.pk, by_the_person=True
         ):
             registration.refresh_from_db()
-            if registration.has_money:
+            if registration.own_amount:
                 messages.info(
                     request,
                     _(

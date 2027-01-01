@@ -122,6 +122,11 @@ def record_payment(
                 transaction.on_commit(lambda: tell_payment_arrived(registration))
                 return
 
+        # Who paid and then cancelled: staff have that question already, or answered it.
+        if LatePayment.objects.filter(
+            provider=provider, session_id=session_id, reason="cancelled"
+        ).exists():
+            return
         late, created = LatePayment.objects.get_or_create(
             provider=provider,
             session_id=session_id,
@@ -196,11 +201,12 @@ def decide(pk, decision):
             ledger.given_back(payment)
         if registration is None:
             return True
-        if payment.reason == "too_little":
-            # Nothing to do if it was paid with another payment. The book has this one since
-            # it arrived.
-            to_pay = registration.payment_status in ("pending", "expired")
-            if to_pay and decision == "kept":
+        if payment.reason == "too_little" and registration.payment_status in (
+            "pending",
+            "expired",
+        ):
+            # The book has it since it arrived.
+            if decision == "kept":
                 _mark_as_paid(
                     registration,
                     payment.provider,
@@ -210,7 +216,7 @@ def decide(pk, decision):
                     paid_on=timezone.localdate(payment.received_at),
                 )
                 accepted = registration
-            elif to_pay:
+            else:
                 # With a new payment: this one is over.
                 _forget_checkout(registration, payment.session_id)
                 given_back = registration
@@ -220,9 +226,21 @@ def decide(pk, decision):
             or (registration.payment_session_id, registration.payment_id)
             == (payment.session_id, payment.payment_id)
         ):
-            registration.payment_status = "refunded"
-            registration.refunded_on = timezone.localdate()
-            registration.save(update_fields=["payment_status", "refunded_on"])
+            is_left = ledger.name_what_is_left(registration)
+            if not is_left and registration.payment_status != "refunded":
+                registration.payment_status = "refunded"
+                registration.refunded_on = timezone.localdate()
+            registration.save(
+                update_fields=[
+                    "payment_status",
+                    "payment_provider",
+                    "payment_session_id",
+                    "payment_id",
+                    "paid_amount",
+                    "paid_on",
+                    "refunded_on",
+                ]
+            )
     if accepted:
         tell_payment_arrived(accepted)
     if given_back and given_back.awaits_payment:
@@ -256,6 +274,12 @@ WAYS_TO_PAY = {
 }
 
 
+def _amount_paid(registration):
+    """Without a second payment that staff have to decide about: the person reads about one."""
+    own = max(registration.own_amount, registration.payment_amount)
+    return min(registration.received_amount, own)
+
+
 def payment_details(registration):
     """
     What the person reads about a payment that the club has, as names and values.
@@ -267,7 +291,7 @@ def payment_details(registration):
         return []
     # Who paid by card can have asked for a transfer before.
     by_transfer = registration.payment_provider == "bank_transfer"
-    amount = number_format(registration.received_amount, decimal_pos=2)
+    amount = number_format(_amount_paid(registration), decimal_pos=2)
     details = [
         (_("Amount paid"), f"{amount} €"),
         (_("Paid on"), registration.paid_on and date_format(registration.paid_on)),
@@ -288,7 +312,7 @@ def tell_payment_arrived(registration):
     """
     try:
         event = registration.event
-        amount = registration.received_amount
+        amount = _amount_paid(registration)
         if (
             registration.payment_provider == "free"
             or amount <= 0
@@ -330,43 +354,57 @@ def tell_payment_arrived(registration):
         logger.exception("Failed to announce the payment of registration %s", registration.pk)
 
 
-def payment_of(registration):
-    payment_id = registration.payment_id
-    if registration.payment_provider == "bank_transfer":
-        payment_id = payment_id or registration.payment_reference
-    return {
-        "provider": registration.payment_provider,
-        "session_id": registration.payment_session_id,
-        "payment_id": payment_id,
-    }
-
-
-def is_to_decide(registration):
-    """Whether staff already have the money of this registration to decide about."""
-    return registration.late_payments.waiting().filter(**payment_of(registration)).exists()
+def refunds_to_decide(registration, reason="cancelled"):
+    """
+    A question for each payment that the club still has, whatever the state of the registration
+    says. Not for those that are in the list already. The caller saves them.
+    """
+    waiting = {ledger.key_of(late) for late in registration.late_payments.waiting()}
+    questions = [
+        LatePayment(
+            **values,
+            registration=registration,
+            event_title=registration.event.title[:255],
+            reason=reason,
+            site=site_of(registration.event),
+        )
+        for values in ledger.payments_there(registration)
+    ]
+    return [late for late in questions if ledger.key_of(late) not in waiting]
 
 
 def write_down_refund(registration, *, deleted=False):
     """
-    The person gave up a registration that is paid: staff decide about the money.
+    The person gave up a registration: staff decide about the money.
 
-    Returns the payment to tell staff about after the commit, or None if nothing was paid
-    or staff already have this payment to decide about.
+    Returns the payments to tell staff about after the commit.
     """
-    if not (registration.has_money and registration.amount_to_give_back) or (
-        # After the deletion nothing says any more whose a payment was: see signals.py.
-        registration.waits_for_a_decision if deleted else is_to_decide(registration)
-    ):
-        return None
-    return LatePayment.objects.create(
-        **payment_of(registration),
-        amount=registration.amount_to_give_back,
-        paid_on=registration.paid_on,
-        registration=None if deleted else registration,
-        event_title=registration.event.title[:255],
-        reason="cancelled",
-        site=site_of(registration.event),
-    )
+    # After the deletion nothing says any more whose a payment was: see signals.py.
+    refunds = registration.refunds_before_deletion if deleted else refunds_to_decide(registration)
+    for late in refunds:
+        if deleted:
+            late.registration = None
+        late.save()
+    return refunds
+
+
+def ask_about_other_payments(registration):
+    """
+    Another payment settles the price, so those of the providers are too much.
+
+    Returns the payments to tell staff about after the commit.
+    """
+    asked = []
+    for late in refunds_to_decide(registration, reason="paid"):
+        if late.session_id:
+            # Staff can have kept it, for example because it was nearly the price.
+            there = LatePayment.objects.filter(
+                provider=late.provider, session_id=late.session_id
+            ).exclude(reason="cancelled")
+            if not there.update(reason="paid", decision="", decided_at=None):
+                late.save()
+            asked.append(there.get())
+    return asked
 
 
 def report_to_staff(late):

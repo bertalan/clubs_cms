@@ -13,7 +13,7 @@ from wagtail.models import Page
 
 from apps.events.forms import EventRegistrationForm
 from apps.events.models import EventRegistration, LatePayment
-from apps.events.payment import payment_of, start_bank_transfer
+from apps.events.payment import start_bank_transfer
 from apps.events.tasks import expire_pending_bank_transfers
 from apps.events.utils import events_area_url, promote_from_waitlist
 from apps.factories import (
@@ -470,7 +470,7 @@ def test_the_question_says_what_happens_to_the_money(client, member, fields, dou
     registration = EventRegistrationFactory(user=member, **values)
     if doubt:
         LatePayment.objects.create(
-            **payment_of(registration), amount=50, registration=registration, reason=doubt
+            provider="paypal", amount=50, registration=registration, reason=doubt
         )
 
     page = soup(client.get(events_area_url("my_registrations")))

@@ -97,21 +97,71 @@ def own_money_of(registration):
     return sum(map(_sum, _payments_of(registration).values()), Decimal(0))
 
 
-def _payments_of(registration):
+def key_of(payment):
+    """Which payment it is: the same for a row of the book and for a payment of the list."""
+    by_a_provider = payment.provider in ONLINE and payment.session_id
+    return (payment.provider, payment.session_id) if by_a_provider else BY_HAND
+
+
+def payments_there(registration):
+    """Each payment that the club still has, with the values of a ``LatePayment``."""
+    found = []
+    for rows in _payments_of(registration).values():
+        last = rows[-1]
+        if _sum(rows) > 0:
+            found.append(
+                {
+                    "provider": last.provider,
+                    "session_id": last.session_id,
+                    "payment_id": last.payment_id or last.transfer_reference,
+                    "amount": _sum(rows),
+                    "paid_on": _latest_day(rows, refund=False) if last.day_is_known else None,
+                }
+            )
+    return found
+
+
+def name_what_is_left(registration):
+    """
+    The payment of a registration went back. If the club has another one of it, a paid
+    registration is about that one now, and the caller saves it. Returns False if not.
+    """
+    there = []
+    for undecided in (False, True):
+        payments = _payments_of(registration, undecided=undecided).values()
+        there = there or [rows for rows in payments if _sum(rows) > 0]
+    if not there or registration.payment_status != "paid":
+        return bool(there)
+    last = there[-1][-1]
+    registration.payment_provider = last.provider
+    registration.payment_session_id = last.session_id
+    registration.payment_id = last.payment_id
+    registration.paid_amount = _sum(there[-1]) if last.session_id else None
+    registration.paid_on = _latest_day(there[-1], refund=False)
+    return True
+
+
+def _payments_of(registration, *, undecided=False):
     """
     The rows of each payment of a registration, oldest first, with the provider and its session
     as the key. What staff wrote by hand is one payment.
 
     Without a second payment or one that was too little, until staff keep it.
     """
-    others = registration.late_payments.filter(reason__in=OTHERS)
-    others = set(others.exclude(decision="kept").values_list("provider", "session_id"))
+    others = registration.late_payments.filter(reason__in=OTHERS).exclude(decision="kept")
+    others = set() if undecided else set(others.values_list("provider", "session_id"))
     payments = {}
     for row in _rows_of(registration).order_by("pk"):
-        key = (row.provider, row.session_id) if row.session_id else BY_HAND
+        key = key_of(row)
         if key not in others:
             payments.setdefault(key, []).append(row)
     return payments
+
+
+def _by_a_provider(registration, payments):
+    """Of these, the card or PayPal payment that the registration names, or the last one."""
+    online = {key[1]: rows for key, rows in payments.items() if key != BY_HAND}
+    return online.get(registration.payment_session_id) or next(reversed(online.values()), None)
 
 
 def _sum(rows):
@@ -174,33 +224,29 @@ def provider_received(
 
 
 def given_back(late):
-    """Staff have refunded a payment of the list: see ``payment.decide``."""
-    own = late.reason not in [*OTHERS, "unknown"]
-    left = late.amount or Decimal(0)
-    if own and late.registration:
-        for rows in _payments_of(late.registration).values():
-            _refund(rows)
+    """Staff have refunded this payment of the list, and no other: see ``payment.decide``."""
+    if key_of(late) != BY_HAND:
+        # What was not in the book cannot go back.
+        _refund(list(_of_session(late.provider, late.session_id).order_by("pk")))
         return
-    if late.provider in ONLINE and late.session_id:
-        rows = list(_of_session(late.provider, late.session_id).order_by("pk"))
-        left -= _refund(rows)
-        if not own:
-            left = 0  # What was not in the book cannot go back.
-    elif late.payment_id:
+    if late.registration:
+        _refund(_payments_of(late.registration).get(BY_HAND, []))
+        return
+    left = late.amount or Decimal(0)
+    if late.payment_id:
         # The registration is gone. Each has its own reference for a transfer.
         number = Q(transfer_reference=late.payment_id) | Q(payment_id=late.payment_id)
         rows = MoneyMovement.objects.filter(number, session_id="").order_by("pk")
         left -= _refund(list(rows))
     if left > 0:
         # Cash for a registration that is gone: nothing tells which row it was.
-        by_card = bool(late.session_id)
         MoneyMovement.objects.create(
             kind="refunded",
             is_about_a_refund=True,
             amount=-left,
             moved_at=timezone.now(),
-            provider="" if by_card else late.provider,
-            payment_id="" if by_card else late.payment_id,
+            provider=late.provider,
+            payment_id=late.payment_id,
             event_title=late.event_title,
             **_site(late.site),
         )
@@ -240,26 +286,25 @@ def paid_by_hand(registration):
             others.update(decision="kept", decided_at=timezone.now())
     marked_as_received(registration, missing)
 
-    payments = _payments_of(registration)
-    online = [rows for key, rows in payments.items() if key != BY_HAND and _sum(rows) > 0]
+    payments = {key: rows for key, rows in _payments_of(registration).items() if _sum(rows) > 0}
+    online = _by_a_provider(registration, payments)
     if not online:
         if registration.paid_amount is not None:
             # What a provider wrote about an earlier payment is not about this one.
             registration.paid_amount = None
             registration.payment_id = ""
         return missing
-    last = online[-1][-1]
-    registration.payment_session_id = last.session_id
-    registration.payment_id = last.payment_id
-    registration.paid_amount = _sum(online[-1])
+    registration.payment_session_id = online[-1].session_id
+    registration.payment_id = online[-1].payment_id
+    registration.paid_amount = _sum(online)
     if not missing:
-        registration.payment_provider = last.provider
-        arrived = _latest_day(online[-1], refund=False)
+        registration.payment_provider = online[-1].provider
+        arrived = _latest_day(online, refund=False)
         if registration.paid_on in (None, timezone.localdate()):
             registration.paid_on = arrived
         elif registration.paid_on != arrived:
             day = {"moved_at": _moment(registration.paid_on), "day_is_known": True}
-            _move(_on(online[-1], arrived), **day)
+            _move(_on(online, arrived), **day)
     return missing
 
 
@@ -336,10 +381,11 @@ def _paid_after_a_refund(before, after):
 def _keep_what_the_provider_said(before, after):
     """A card payment does not become a transfer: if it went back, that is a refund."""
     payments = _current(before)
-    online = {key[1]: rows for key, rows in payments.items() if key != BY_HAND}
-    if not online:
+    rows = _by_a_provider(before, payments)
+    if not rows or before.payment_provider == "free":
         return
-    rows = online.get(before.payment_session_id) or list(online.values())[-1]
+    if BY_HAND in payments and before.payment_session_id != rows[-1].session_id:
+        return  # It is about a transfer or cash.
     after.payment_session_id = rows[-1].session_id
     if BY_HAND not in payments:
         after.payment_provider = rows[-1].provider
@@ -367,7 +413,9 @@ def _put_right(before, after):
         day = {"moved_at": _moment(after.paid_on), "day_is_known": True}
     by_hand = payments.get(BY_HAND)
     if not by_hand:
-        for rows in payments.values():
+        # Another payment that staff have kept came on a day of its own.
+        rows = _by_a_provider(before, payments)
+        if rows and before.payment_provider != "free":
             _move(_on(rows, _latest_day(rows, refund=False)), **day)
         return
 
@@ -398,8 +446,9 @@ def _current(registration):
     payments = _payments_of(registration)
     if registration.payment_status != "refunded":
         return {key: rows for key, rows in payments.items() if _sum(rows) > 0}
-    days = [registration.refunded_on] if registration.refunded_on else []
-    days += [_latest_day(rows, refund=True) for rows in payments.values()]
+    days = [registration.refunded_on]
+    if not registration.refunded_on:
+        days = [_latest_day(rows, refund=True) for rows in payments.values()]
     for day in filter(None, days):
         found = {
             key: rows for key, rows in payments.items() if _sum(_on(rows, day, refund=True)) < 0
