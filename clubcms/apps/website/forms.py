@@ -48,6 +48,7 @@ class VerificationForm(forms.Form):
         max_length=50,
         label=_("Card number"),
         widget=forms.TextInput(attrs={
+            "class": "form-input",
             "placeholder": _("Enter member card number"),
             "autocomplete": "off",
         }),
@@ -56,11 +57,13 @@ class VerificationForm(forms.Form):
         choices=VERIFICATION_TYPE_CHOICES,
         label=_("Verification type"),
         help_text=_("Select which piece of information to verify against."),
+        widget=forms.Select(attrs={"class": "form-select"}),
     )
     verification_value = forms.CharField(
         max_length=100,
         label=_("Verification value"),
         widget=forms.TextInput(attrs={
+            "class": "form-input",
             "placeholder": _("Enter the value to verify"),
             "autocomplete": "off",
         }),
