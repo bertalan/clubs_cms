@@ -10,8 +10,9 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import get_language, gettext
-from wagtail.models import Page, Site
+from wagtail.models import Locale, Page, Site
 
+from apps.core.demo.photos import in_current_language
 from apps.core.page_access import visible_pages
 from apps.website.functions import switched_off_pages
 
@@ -111,6 +112,27 @@ def open_page(context, page):
 
 
 @register.simple_tag(takes_context=True)
+def category_name(context, category):
+    """
+    The name of the category of a page, in the language of the site.
+
+    It reads all the names together, once for each page shown and not for each card.
+    """
+    if not category:
+        return ""
+    model, request = type(category), context.get("request")
+    names = getattr(request, "_category_names", {})
+    place = (model, get_language())
+    if place not in names:
+        names[place] = dict(
+            model.objects.in_page_language().values_list("translation_key", "name")
+        )
+        if request:
+            request._category_names = names
+    return in_current_language(names[place].get(category.translation_key, category.name))
+
+
+@register.simple_tag(takes_context=True)
 def link_attrs(context, url):
     """The same, as attributes: a link to another site opens in a new tab."""
     address, is_this_site = _resolve_link(url, context.get("request"))
@@ -199,8 +221,13 @@ def event_pricing(context, event):
 
 
 @register.simple_tag(takes_context=True)
-def upcoming_events(context, count=3):
-    """Return up to `count` upcoming (future) events, ordered by start_date."""
+def upcoming_events(context, count=3, first=None):
+    """
+    Return up to `count` upcoming (future) events, ordered by start_date.
+
+    ``first`` comes before the others, if it is one of the events of this list: in any
+    language, but not over, nor hidden from the visitor.
+    """
     from apps.website.models import EventDetailPage
     from wagtail.models import Locale
 
@@ -215,13 +242,18 @@ def upcoming_events(context, count=3):
     )
     if locale:
         qs = qs.filter(locale=locale)
-    return list(qs.order_by("start_date")[:count])
+    events = list(qs.order_by("start_date")[:count])
+    chosen = first and qs.filter(translation_key=first.translation_key).first()
+    if chosen:
+        events = [chosen, *(event for event in events if event != chosen)][:count]
+    return events
 
 
 @register.simple_tag(takes_context=True)
 def homepage_partners(context, count=6):
     """Return up to `count` active partners marked for homepage display."""
     from apps.website.models import PartnerPage
+    from apps.website.models.partners import without_expired
     from wagtail.models import Locale
 
     try:
@@ -229,7 +261,7 @@ def homepage_partners(context, count=6):
     except (LookupError, Locale.DoesNotExist):
         locale = None
 
-    base_qs = visible_pages(PartnerPage.objects.all(), context.get("request"))
+    base_qs = without_expired(visible_pages(PartnerPage.objects.all(), context.get("request")))
     if locale:
         base_qs = base_qs.filter(locale=locale)
 
@@ -247,6 +279,20 @@ def homepage_partners(context, count=6):
             base_qs.order_by("display_order", "title")[:count]
         )
     return results
+
+
+@register.inclusion_tag("includes/privacy_link.html", takes_context=True)
+def privacy_link(context):
+    """
+    The link to the privacy page, for every form that collects personal data.
+
+    Nothing while the club has no such page. test_privacy_links.py says which forms have it.
+    """
+    from apps.website.models import PrivacyPage
+
+    request = context.get("request")
+    page = PrivacyPage.for_visitor(request, Locale.get_active())
+    return {"privacy_url": page.get_url(request) if page else ""}
 
 
 @register.simple_tag
@@ -273,12 +319,13 @@ def events_index_url():
     return page.url if page else ""
 
 
-@register.simple_tag
-def events_area_url(route_name, *args):
+@register.simple_tag(takes_context=True)
+def events_area_url(context, route_name, *args):
     """Return the URL for an EventsAreaPage sub-page, empty if the site has no such page."""
     from apps.events.utils import events_area_url
 
-    return events_area_url(route_name, args, default="")
+    site = Site.find_for_request(context.get("request"))
+    return events_area_url(route_name, args, default="", site=site)
 
 
 @register.filter

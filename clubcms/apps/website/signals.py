@@ -14,15 +14,23 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models.signals import post_delete
+from django.db.models.signals import post_delete, post_save, pre_delete
 from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.html import escape, strip_tags
 from django.utils.translation import gettext as _, override
 
+from apps.core.email_links import complete_address
 from apps.website.functions import NEWSLETTER, is_on
+from apps.website.versions import VERSIONED, index_what_uses, use_another_version
 
 logger = logging.getLogger(__name__)
+
+
+for label in VERSIONED:
+    pre_delete.connect(use_another_version, sender=label)
+    post_save.connect(index_what_uses, sender=label)
+    post_delete.connect(index_what_uses, sender=label)
 
 
 @receiver(post_delete, sender="website.PhotoUpload")
@@ -108,8 +116,7 @@ def _news_text(page):
 
 
 def _news_url(page):
-    base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
-    return f"{base_url}{page.url}" if page.url else ""
+    return complete_address(page.url or "")
 
 
 def _send_news_by_newsletter(page):

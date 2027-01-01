@@ -56,6 +56,10 @@ card number or the expiry date is no longer the one on the page: a double click 
 period. A suspended or terminated card makes the member inactive, whatever the expiry date
 says.
 
+Several people can change the same member at once. The page of a member in the admin saves only
+what that person changed on it, so a page that stayed open does not undo a renewal or a choice
+that the member made in the meantime. The buttons of the card lock the row first.
+
 ## When somebody leaves the club
 
 The site deletes the account and the data of who is no longer a member after 12 months. The
@@ -84,8 +88,9 @@ lowered the number.
 - A renewal stops it, and so does a login for who never became a member. Who leaves again later
   gets a new email.
 
-The site has no button to download the data. The email says to ask the club, and a reply goes to
-the email address in the site settings, under Contact.
+The email has a link to the page where the person downloads their data, if the account can still
+log in. Otherwise it says to ask the club, and a reply goes to the email address in the site
+settings, under Contact.
 
 These people are never deleted:
 
@@ -106,8 +111,100 @@ What stays and what goes:
 | Portrait | Deleted, unless it is used elsewhere or staff put it in a collection |
 | Published articles and approved photos | They stay on the site, without the author |
 | Newsletter subscription | It stays: it is a choice of its own, and each email has a link to unsubscribe |
-| History in the two admins | The entries about the account are deleted. The ones about its comments, requests and the like stay without their title, which names the person |
+| History in the two admins | The entries about the account are deleted. The ones about its comments, requests and the like stay without their title, which names the person. A new entry says who deleted the account and when, with its number and no name. It has no author if the site did it at night |
+| What the person did as staff | The entries of Reports, Site history stay, also the one of an export of the members |
 | Backups | A copy made before keeps the data until it is deleted |
+
+## A member asks for the deletion
+
+The page "Your data", linked from the profile, has the button "Ask the club to delete my
+account". The site asks for the password first, and stores the request (`DeletionRequest`). Whoever
+can delete members gets a task by email, and the home page of the admin lists the requests. Until
+somebody confirms, nothing changes and the member can take the request back from the profile.
+
+The page where staff confirm says what happens to this member. Then the account goes in the same
+way as the one of a former member, see the table above, with these differences
+(`apps/members/deletion.py`):
+
+- The registrations for the events to come are cancelled first, so the places go to the waiting
+  list. Nobody gets the message about a cancelled registration: the member knows.
+- If the member has paid for an event that is not over, the site does not delete: afterwards nobody
+  would know whose money it was. Staff decide about the refund, cancel the registration and come
+  back. A bank transfer that has not arrived yet and a late payment without a decision do not stop
+  the deletion, but the page says that they exist. If staff had set a payment to pending and the
+  club has the money, the account goes, and staff decide about it in the list of the payments.
+- The open requests for help, sent and received, are deleted. The page says so, because only staff
+  can tell the people who wait.
+- What has only an email address goes too: the newsletter subscription, the contact messages, the
+  registrations and the requests for help sent without logging in. It counts for every address
+  that the member has confirmed, also an earlier one.
+- Where somebody else wrote the member as the passenger, the registration stays without the name
+  and the contacts of the passenger. The page says so, because only staff can tell who made it.
+- The member gets one last email. If it does not leave, the page says so.
+
+Staff, superusers and whoever can enter the admin cannot ask, and a request does not count any more
+if the person gets such a role afterwards. The owner of a partner page can: the page stays, without
+an owner and without the address that staff wrote for them.
+
+## Staff delete an account
+
+Staff can also delete an account that did not ask, one from the list of members or some together
+under Settings, Users. The same data goes and the same data stays, and a paid registration for an
+event to come stops it too. The page that asks for the confirmation says the same things as the
+one of a request, for each account, and the answer repeats what is left open: a bank transfer that
+is expected, with its reference, a payment that waits for a decision, a request for help. If one of
+several accounts has to stay, or an error stops it, the others go: the answer names who was deleted
+and who was not. Nobody writes to the person, unless they had asked for the deletion.
+Staff delete neither themselves nor, unless they are superusers, a superuser.
+
+## A member downloads their data
+
+The profile has the button "Download my data". The site asks for the password again, and gives a
+ZIP file with a page to read (`data.html`), the same data for a program (`data.json`) and the
+photos that the member uploaded. Nobody but the member can ask for it: there is no such button in
+the admin. At most five files an hour, and neither the browser nor a proxy keeps a copy.
+
+`apps/members/export.py` says what goes in the file. A test reads the models and fails when a new
+one points at the account, or when a table in the file gets a new field, until somebody decides
+there. What stays out:
+
+- the password, the keys of the second step and of the devices, the tokens in the links;
+- who the other people are: the member who helped, the staff who decided, the partner who checked
+  the card. The passengers and guests that the member wrote down are in the file;
+- the notes that only staff read, such as the reason of a suspended card;
+- what the person did as staff: the rows are about other people or about the pages of the club.
+
+Some rows have only an email address: newsletter, contact messages, registrations and requests
+for help sent without logging in. They are in the file if the member has confirmed that address,
+also when it is not the main one any more.
+
+## The list of the members in a file
+
+The list of the members in the admin has "Export the list", for who has the permission "Can
+export the list of members" besides the one to see the list. Nobody has it at the start except
+the superusers: give it to a group in the settings of the admin, under Groups.
+
+The file is a spreadsheet (`.xlsx`) with the members of the list, with the same filters, search
+and order. It holds the card, the name, the contacts, the address and the plans; the columns are
+in `COLUMNS` in `apps/members/views_list.py`. The notes, the choices of the member, the photo
+and the reason of a suspension stay out. What a member wrote never runs as a formula.
+
+Reports > Site history says who made a file, when, and with how many people.
+
+## A member changes the email address
+
+The page `/en/account/email/` adds an address, confirms it with an email, chooses the main one
+and removes the others. Every change asks for the password again, if it was not given in the
+last five minutes. Staff change their own address there too: the account page of the admin
+has only the name.
+
+## A new password
+
+The members ask for a link at `/en/account/password/reset/`, and who works in the admin also at
+`/admin/password_reset/`. The page answers the same thing for every address, and the request does
+not look for the account: the worker does (`apps/members/password_reset.py`). So neither the
+answer nor its time tells who has an account. An address without an account gets no email: a
+stranger could make the site write to anybody. Without a running worker no link leaves.
 
 ## The card
 
@@ -170,6 +267,8 @@ rule is `ClubUser.can_see_directory`.
   read the products directly.
 - Any new page about members uses `get_visible_name()` and respects the three choices.
 - A new personal field stays out of the QR code, the directory and the public profile.
+- A form of one person uses `SaveOwnFieldsMixin`, which writes only the columns of the form. A
+  view that reads a row, decides and writes takes it with `select_for_update()`.
 - The PDF of the card is in `apps/members/card/`. Write every text with `fit()`, which
   measures it, and draw inside `tag()` or `decoration()`. The tests fail when two texts
   overlap, a text is smaller than 6 points or a drawing has no tag.

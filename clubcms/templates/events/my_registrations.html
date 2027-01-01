@@ -44,30 +44,43 @@
                                 </span>
                             </td>
                             <td class="page-registrations__cell page-registrations__cell--payment" role="cell" data-label="{% trans "Payment" %}">
+                                {# Who waits for a place, or has cancelled, has nothing to pay. #}
+                                {% if reg.awaits_payment or not reg.payment_amount or reg.payment_status == "paid" or reg.payment_status == "refunded" %}
                                 <span class="badge badge--{{ reg.payment_status }}" role="status">
                                     {{ reg.get_payment_status_display }}
                                 </span>
                                 {% if reg.payment_amount %}
                                 <span class="page-registrations__amount">{{ reg.payment_amount }}&nbsp;&euro;</span>
                                 {% endif %}
+                                {% elif reg.status == "waitlist" %}
+                                <span>{% blocktrans with amount=reg.payment_amount %}{{ amount }} € only if a place becomes free{% endblocktrans %}</span>
+                                {% else %}
+                                <span>{% trans "Nothing to pay" %}</span>
+                                {% endif %}
                             </td>
                             <td class="page-registrations__cell page-registrations__cell--registered" role="cell" data-label="{% trans "Registered" %}">
                                 <time datetime="{{ reg.registered_at|date:'Y-m-d' }}">{{ reg.registered_at }}</time>
                             </td>
                             <td class="page-registrations__cell page-registrations__cell--actions" role="cell" data-label="{% trans "Actions" %}">
-                                {% if reg.awaits_payment %}
+                                {# While a payment is in doubt the page asks not to pay again. #}
+                                {% if reg.awaits_payment and reg.payment_question %}
+                                <a href="{% routablepageurl page 'payment_choice' reg.pk %}" class="btn btn--secondary btn--sm">{% trans "View details" %}<span class="sr-only">: {{ event.title }}</span></a>
+                                {% elif reg.awaits_payment %}
                                 <a href="{% routablepageurl page 'payment_choice' reg.pk %}" class="btn btn--primary btn--sm">{% trans "Pay" %}<span class="sr-only">: {{ event.title }}</span></a>
                                 {% endif %}
-                                {% if reg.status != "cancelled" %}
+                                {% if reg.holds_seats and reg.has_money %}
+                                <a href="{% routablepageurl page 'payment_success' reg.pk %}" class="btn btn--secondary btn--sm">{% trans "See the payment" %}<span class="sr-only">: {{ event.title }}</span></a>
+                                {% endif %}
+                                {% if reg.status == "cancelled" %}
+                                <span class="page-registrations__cancelled">{% trans "Cancelled" %}</span>
+                                {% elif event.original.start_date >= now %}
                                 <form method="post" action="{% routablepageurl page 'cancel' reg.pk %}" class="page-registrations__cancel-form">
                                     {% csrf_token %}
                                     <button type="submit" class="btn btn--danger btn--sm"
-                                            onclick="return confirm('{% filter escapejs %}{% trans "Are you sure you want to cancel this registration?" %}{% endfilter %}')">
+                                            onclick="return confirm('{% filter escapejs %}{% trans "Are you sure you want to cancel this registration?" %}{% if reg.has_money %} {% trans "You have already paid. The club decides if it gives the money back." %}{% elif reg.payment_question %} {% trans "A payment of yours is still to be checked. The club decides about that money." %}{% elif reg.awaits_payment and reg.chose_transfer %} {% trans "If your bank transfer has already left, write to the club about the money." %}{% endif %}{% endfilter %}')">
                                         {% trans "Cancel" %}
                                     </button>
                                 </form>
-                                {% else %}
-                                <span class="page-registrations__cancelled">{% trans "Cancelled" %}</span>
                                 {% endif %}
                             </td>
                         </tr>

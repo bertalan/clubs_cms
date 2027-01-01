@@ -1,5 +1,5 @@
 /**
- * The search page: "Near me" and the results per page.
+ * The search page: "Near me".
  *
  * With a position every search is a POST of #geo-form, also from the links to the filters
  * and to the other pages: the position must not end up in an address. Without a position
@@ -14,7 +14,6 @@
   var controls   = document.getElementById('geo-controls');
   var status     = document.getElementById('geo-status');
   var geoForm    = document.getElementById('geo-form');
-  var perPage    = document.getElementById('per-page-select');
 
   if (!form || !locateBtn) return;
 
@@ -47,19 +46,6 @@
       searchNear(Object.fromEntries(new URL(link.href).searchParams));
     });
   });
-
-  if (perPage) {
-    perPage.addEventListener('change', function () {
-      if (isNear()) {
-        searchNear({ per_page: perPage.value });
-        return;
-      }
-      var url = new URL(window.location.href);
-      url.searchParams.set('per_page', perPage.value);
-      url.searchParams.delete('page');
-      window.location.href = url.toString();
-    });
-  }
 
   // The messages are translated in the template (data-msg-*). The symbol is
   // hidden from screen readers.
@@ -115,11 +101,10 @@
     });
   }
 
-  // ── Radius chip change → auto-submit ────────────────────────────
-  var radioBtns = document.querySelectorAll('input[name="radius"]');
-  radioBtns.forEach(function (radio) {
-    radio.addEventListener('change', function () {
-      if (isNear()) searchNear({});
-    });
+  // ── The buttons next to the distances and to the results per page ──
+  // To choose one sends nothing: with the arrow keys it would open a page at each
+  // step. The buttons work also without this script, which only adds the text.
+  geoForm.addEventListener('submit', function () {
+    fields.q.value = form.elements.q.value;
   });
 })();

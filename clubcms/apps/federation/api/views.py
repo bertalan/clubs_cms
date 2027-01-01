@@ -7,10 +7,12 @@ All endpoints are HMAC-authenticated and rate-limited.
 
 import json
 import logging
+import time
 from datetime import date, timedelta
 
 from django.conf import settings
 from django.core.cache import cache
+from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -18,6 +20,7 @@ from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 
 from apps.federation.api.security import claim_nonce, verify_request
+from apps.federation.interest import keep_numbers
 from apps.federation.models import FederatedClub
 from apps.website.functions import FEDERATION, MUTUAL_AID, is_on
 
@@ -32,14 +35,18 @@ FEDERATION_RATE_WINDOW = 3600  # seconds
 
 def _rate_limit_check(club):
     """
-    Return True if the partner club has exceeded its rate limit.
-    Uses Django cache with a per-club key.
+    Count one request. True if the partner has used up the ones of this hour of the clock.
+
+    The lock on the club is there because the cache cannot add one by itself: requests that
+    arrive together would all read the same number.
     """
-    cache_key = f"federation_rate_{club.pk}"
-    current = cache.get(cache_key, 0)
-    if current >= FEDERATION_RATE_LIMIT:
-        return True
-    cache.set(cache_key, current + 1, FEDERATION_RATE_WINDOW)
+    cache_key = f"federation_rate_{club.pk}_{int(time.time()) // FEDERATION_RATE_WINDOW}"
+    with transaction.atomic():
+        FederatedClub.objects.select_for_update(no_key=True).filter(pk=club.pk).first()
+        used = cache.get(cache_key, 0)
+        if used >= FEDERATION_RATE_LIMIT:
+            return True
+        cache.set(cache_key, used + 1, FEDERATION_RATE_WINDOW)
     return False
 
 
@@ -285,11 +292,10 @@ class FederationInterestAPIView(View):
         except (json.JSONDecodeError, ValueError):
             return JsonResponse({"error": "Invalid JSON body"}, status=400)
 
-        event_id = body.get("event_id")
-        counts = body.get("counts", {})
-        # Always use the authenticated partner's code, never trust client input
-        club_code = club.short_code
+        if not isinstance(body, dict):
+            return JsonResponse({"error": "Invalid JSON body"}, status=400)
 
+        event_id = body.get("event_id")
         if not event_id:
             return JsonResponse({"error": "event_id is required"}, status=400)
 
@@ -297,26 +303,12 @@ class FederationInterestAPIView(View):
         from apps.website.models.pages import EventDetailPage
 
         try:
-            EventDetailPage.objects.live().public().get(pk=event_id)
-        except EventDetailPage.DoesNotExist:
+            event = EventDetailPage.objects.live().public().get(pk=event_id)
+        except (EventDetailPage.DoesNotExist, TypeError, ValueError):
             return JsonResponse({"error": "Event not found"}, status=404)
 
-        # Store interest counts in cache (30-day TTL)
-        cache_key = f"federation_interest_{event_id}_{club_code}"
-        cache.set(
-            cache_key,
-            {
-                "counts": counts,
-                "club_code": club_code,
-                "club_name": club.name,
-                "updated_at": timezone.now().isoformat(),
-            },
-            timeout=60 * 60 * 24 * 30,
-        )
-
-        logger.info(
-            "Received federation interest from %s for event %s: %s",
-            club_code, event_id, counts,
-        )
+        # The club is the one of the key, whatever the body says.
+        keep_numbers(event, club, body.get("counts"))
+        logger.info("Received federation interest from %s for event %s", club.short_code, event.pk)
 
         return JsonResponse({"status": "ok", "received": True})

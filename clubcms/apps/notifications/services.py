@@ -24,10 +24,12 @@ from django.utils.html import strip_tags
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import override
 
+from apps.core.email_links import complete_address
 from apps.website.models.settings import club_name
 
 from .models import (
     IMMEDIATE,
+    NO_DAILY_LIMIT,
     NOTIFICATION_PREFERENCE_MAP,
     STAFF_TASK,
     NotificationQueue,
@@ -80,14 +82,14 @@ def check_user_preference(user, notification_type, channel):
 
 
 def _email_count_today(user):
-    """Emails sent to *user* in the current day, without those that cannot wait."""
+    """Emails sent to *user* in the current day, without those that have no limit."""
     today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
     return NotificationQueue.objects.filter(
         recipient=user,
         channel="email",
         status="sent",
         sent_at__gte=today_start,
-    ).exclude(notification_type__in=IMMEDIATE).count()
+    ).exclude(notification_type__in=NO_DAILY_LIMIT).count()
 
 
 def _push_count_last_hour(user):
@@ -277,18 +279,34 @@ def _next_digest_time(frequency):
 # ---------------------------------------------------------------------------
 
 
-def get_email_language(user):
+def get_email_language(user, page_language=""):
     """
     Return the language code for the emails sent to *user*.
 
-    The only language stored for a person is the one of their Wagtail admin
-    account. Everyone else gets MEMBER_EMAIL_LANGUAGE.
+    First what the person chose in the profile of the site. An email that somebody has just
+    asked for on a page gives the language of that page too, for who made no choice.
     """
+    chosen = getattr(user, "email_language", "")
+    if chosen in dict(settings.LANGUAGES):
+        return chosen
+    return usual_email_language(user, page_language)
+
+
+def usual_email_language(user, page_language=""):
+    """Without a choice: the language of the Wagtail admin account, or the one of the club."""
     profile = getattr(user, "wagtail_userprofile", None)
     language = profile.preferred_language if profile else ""
     if language in dict(settings.LANGUAGES):
         return language
-    return settings.MEMBER_EMAIL_LANGUAGE
+    return page_language or settings.MEMBER_EMAIL_LANGUAGE
+
+
+def language_of_address(email, page_language=""):
+    """The same for an address of the newsletter: its owner may have an account."""
+    owner = get_user_model().objects.filter(email__iexact=email)
+    return get_email_language(
+        owner.select_related("wagtail_userprofile").first(), page_language
+    )
 
 
 def build_email_html(notification):
@@ -299,7 +317,6 @@ def build_email_html(notification):
         "notification": notification,
         "unsubscribe_url": _unsubscribe_url_of(notification),
         "site_name": club_name(),
-        "base_url": getattr(settings, "WAGTAILADMIN_BASE_URL", ""),
     }
     return render_to_string("notifications/emails/single.html", context)
 
@@ -317,9 +334,8 @@ def build_digest_html(user, notifications):
     # Resolve NotificationsPage URL (Wagtail page)
     from apps.notifications.models import NotificationsPage
 
-    base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "")
     page = NotificationsPage.objects.live().first()
-    history_path = page.localized.url if page else ""
+    history_url = page.localized.url if page else ""
 
     context = {
         "user": user,
@@ -327,8 +343,7 @@ def build_digest_html(user, notifications):
         # A digest has one link, for the news
         "unsubscribe_url": get_unsubscribe_url(user, "news_published"),
         "site_name": club_name(),
-        "base_url": base_url,
-        "history_url": base_url + history_path if history_path else "",
+        "history_url": complete_address(history_url or ""),
     }
     return render_to_string("notifications/emails/digest.html", context)
 
@@ -337,14 +352,14 @@ def send_email_notification(notification):
     """
     Send a single email notification.
 
-    Respects the rate limit of 5 emails per user per day, except for what cannot wait.
+    Respects the rate limit of 5 emails per user per day, except for ``NO_DAILY_LIMIT``.
     On success sets ``status='sent'``; on failure sets ``status='failed'``.
     """
     user = notification.recipient
 
     # Rate limit: max 5 emails/day
-    can_wait = notification.notification_type not in IMMEDIATE
-    if can_wait and _email_count_today(user) >= 5:
+    limited = notification.notification_type not in NO_DAILY_LIMIT
+    if limited and _email_count_today(user) >= 5:
         notification.status = "skipped"
         notification.error_message = "Rate limit: max 5 emails/day exceeded"
         notification.save(update_fields=["status", "error_message"])

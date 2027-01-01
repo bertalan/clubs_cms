@@ -274,7 +274,7 @@ def test_a_registration_that_ends_during_the_capture(capture, client, event, tre
     def meanwhile(order_id, payment_settings):
         rows = EventRegistration.objects.filter(pk=registration.pk)
         rows.delete() if change == "delete" else rows.update(status="cancelled")
-        return {"status": "COMPLETED", "id": "CAP-1"}
+        return {"status": "COMPLETED", "id": "CAP-1", "amount": Decimal(50)}
 
     capture.side_effect = meanwhile
 
@@ -306,7 +306,7 @@ def test_a_capture_without_a_clear_answer_asks_for_the_order(token, monkeypatch,
     def answer(request):
         if request.method == "GET":
             assert request.url.path == "/v2/checkout/orders/ORDER-1"
-            captures = [{"id": "CAP-1"}]
+            captures = [{"id": "CAP-1", "status": "COMPLETED", "amount": {"value": "50.00"}}]
             order = {
                 "status": "COMPLETED",
                 "purchase_units": [{"payments": {"captures": captures}}],
@@ -322,7 +322,11 @@ def test_a_capture_without_a_clear_answer_asks_for_the_order(token, monkeypatch,
         lambda **kwargs: client_class(transport=httpx.MockTransport(answer)),
     )
 
-    assert capture_paypal_order("ORDER-1", shop) == {"status": "COMPLETED", "id": "CAP-1"}
+    assert capture_paypal_order("ORDER-1", shop) == {
+        "status": "COMPLETED",
+        "id": "CAP-1",
+        "amount": Decimal(50),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -378,6 +382,26 @@ def test_the_page_lists_what_waits(client, late, treasurer):
     assert "pi_1" in page
     assert late.registration.user.get_visible_name(viewer=treasurer) in page
     assert reverse("eventregistrations:edit", args=[late.registration_id]) in page
+
+
+@pytest.mark.parametrize("reason", dict(LatePayment.REASON_CHOICES))
+def test_the_help_is_true_for_every_payment(client, late, treasurer, reason):
+    """A low payment can be accepted, and nobody refunds one that has perhaps not arrived."""
+    LatePayment.objects.update(reason=reason)
+    client.force_login(treasurer)
+    page = client.get(reverse("events_late_payments")).text
+
+    assert "no registration was waiting" not in page
+    assert ("If you refund it" in page) == (reason != "unverified")
+    assert ("give the person a place" in page) == (reason in ("no_place", "cancelled"))
+    assert ("PayPal has not said if some" in page) == (reason == "unverified")
+
+
+def test_who_has_a_place_again_needs_no_other(client, late, treasurer):
+    EventRegistration.objects.update(status="registered")
+    client.force_login(treasurer)
+
+    assert "give the person a place" not in client.get(reverse("events_late_payments")).text
 
 
 @pytest.mark.parametrize(
@@ -444,9 +468,9 @@ def test_the_home_page_of_the_admin_shows_what_waits(client, late, event, treasu
 
     page = client.get(home).text
 
-    assert "2 overdue bank transfers wait for your decision" in page
+    assert "2 registrations were not paid in time and wait for your decision" in page
     assert reverse("eventregistrations:index") + "?overdue=true" in page
-    assert "1 payment has arrived without a registration to pay" in page
+    assert "1 payment waits for your decision" in page
     assert reverse("events_late_payments") in page
 
     LatePayment.objects.all().delete()

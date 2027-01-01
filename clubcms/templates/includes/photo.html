@@ -2,6 +2,6 @@
 <figure class="photo-grid__item">
     {% if large %}<a href="{{ large }}" class="photo-grid__frame" data-photo="{{ id }}" data-lightbox-src="{{ large }}" data-lightbox-caption="{{ caption }}">{% else %}<div class="photo-grid__frame">{% endif %}
         <img src="{{ small }}" srcset="{{ small }} 300w, {{ medium }} 600w" sizes="auto, (min-width: 900px) 300px, (min-width: 600px) 33vw, 50vw" alt="{{ alt }}" loading="lazy" width="{{ width }}" height="{{ height }}" class="photo-grid__image">
-    {% if large %}</a>{% else %}</div>{% endif %}
+    {% if large %}</a>{% if moving %}<template>{% include "includes/animation_button.html" %}</template>{% endif %}{% else %}{% if moving %}{% include "includes/animation_button.html" %}{% endif %}</div>{% endif %}
     {% if caption %}<figcaption class="photo-grid__caption">{{ caption }}</figcaption>{% endif %}
 </figure>

@@ -18,8 +18,13 @@ Users choose in the members area:
 - how often: immediately, daily or weekly
 
 Some messages never wait for the digest and do not count for the limit of five emails a day:
-the tasks of the staff, a member who asks for help on the road, and the answers to the person's
-own registration and payment.
+the tasks of the staff, a member who asks for help on the road, and the messages about the
+person's own registration and payment, including a place that becomes free. The answer about a
+[photo](contributions.md#messages-about-photos) can wait for the digest, but does not count for
+the limit and is never dropped by it.
+
+A digest shows the first 40 words of each notification and a link to the rest. A notification
+without a link is shown whole.
 
 A digest leaves at most once. Its notifications become Sent just before the email leaves,
 so if the worker stops at that moment the email can be lost, but it is not repeated. The
@@ -54,6 +59,29 @@ there.
    `lambda: _("Spot available: {event}").format(event=event.title)`. They are evaluated for
    each recipient, in the language of that person. A string that is already translated is in
    the language of whoever caused the notification.
+
+### The language of a person
+
+Each member chooses "Language of the emails" in the profile (`ClubUser.email_language`), and
+staff can set it in the admin, in the tab Notifications. Without a choice it is the language of
+the Wagtail admin for who chose one there, and `MEMBER_EMAIL_LANGUAGE` for everybody else. The
+empty choice of the profile says which one that is. Every email, notification and newsletter to
+a person with an account asks `get_email_language()`.
+
+Some emails answer a form of the site: the link for a new password, the links to confirm an
+address or to leave the newsletter. They follow the choice of the person too. Who has chosen
+nothing, or has no account, gets them in the language of the page.
+
+### The links of an email
+
+An email has no page to start from, so every link and every image in it has a complete address.
+The domain is the one of `WAGTAILADMIN_BASE_URL` or, for some pages, the one of their site in
+Settings > Sites, and never the one of a request.
+
+The links that an editor puts in a newsletter are completed when it leaves, so this is true also
+for a newsletter that is already waiting. Its plain text shows the address in brackets after the
+words of the link. In a template use `{{ url|complete_address }}` from `email_tags`, in Python
+[`complete_address()`](../../clubcms/apps/core/email_links.py).
 
 ## Newsletter
 
@@ -99,6 +127,13 @@ address of the account receives the newsletter, and changes it:
 - The same box in the sign-up form sends the usual email, next to the one that verifies the
   address.
 
+To leave, a person uses the link of any newsletter: one button and it is done. Whoever has no
+newsletter at hand writes the address in the form "Unsubscribe from Newsletter" of the page.
+The form removes nobody by itself, because anybody can write the address of somebody else: the
+site sends that address an email with the same link. The answer is the same for every address,
+and only an address that receives the newsletter gets the email. The limits are those of the
+form to subscribe, with a count of their own. The box in the account needs no email.
+
 Editors write a newsletter in the admin with the
 [email blocks](../content-model.md#streamfield-blocks) and leave it as a draft, send it or
 schedule it. The [worker](../architecture.md#background-tasks) sends it.
@@ -125,7 +160,9 @@ again, only they and the new subscribers get it.
 Each email has a link that unsubscribes its address, without an account. The page asks for
 a confirmation, and mail programs that offer an unsubscribe button use the same address.
 Whoever comes from the site writes the email address in a form. The answer is the same for
-every address, because it must not say who is subscribed. The links of old emails stay valid
+every address, because it must not say who is subscribed. An address gets at most 3 of these
+emails in a day and 6 in 30 days, whoever asks, and the answer says so without a number: it is
+the same when the limit is reached. The links of old emails stay valid
 after a new `SECRET_KEY`, if the earlier one is in `SECRET_KEY_FALLBACKS`. When an address is
 already deleted, its old link says that it may be off the list.
 

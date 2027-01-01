@@ -1,90 +1,94 @@
-{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width">
-    <title>{% if paid_amount %}{% trans "Payment received" %}{% elif registration.awaits_payment %}{% trans "Registration received" %}{% elif registration.holds_seats %}{% trans "Registration Confirmed" %}{% elif registration.status == "waitlist" %}{% trans "Waiting list" %}{% else %}{% trans "Registration cancelled" %}{% endif %}</title>
-</head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 20px; background: #f5f5f5;">
-    <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden;">
-        <div style="background: #1a1a2e; color: #ffffff; padding: 24px; text-align: center;">
-            <h1 style="margin: 0; font-size: 20px;">{% if paid_amount %}{% trans "Payment received" %}{% elif registration.awaits_payment %}{% trans "Registration received" %}{% elif registration.holds_seats %}{% trans "Registration Confirmed" %}{% elif registration.status == "waitlist" %}{% trans "Waiting list" %}{% else %}{% trans "Registration cancelled" %}{% endif %}</h1>
-        </div>
+{% extends "notifications/emails/base.html" %}
+{% load i18n %}
+{# The plain text of the email is made from this page: see send_guest_email() #}
 
-        <div style="padding: 24px;">
+{% block email_title %}{% if paid_amount %}{% trans "Payment received" %}{% elif news %}{{ news.0 }}{% elif registration.awaits_payment %}{% trans "Registration received" %}{% elif registration.holds_seats %}{% trans "Registration Confirmed" %}{% elif registration.status == "waitlist" %}{% trans "Waiting list" %}{% else %}{% trans "Registration cancelled" %}{% endif %}{% endblock %}
+
+{% block email_header %}{% if paid_amount %}{% trans "Payment received" %}{% elif news %}{{ news.0 }}{% elif registration.awaits_payment %}{% trans "Registration received" %}{% elif registration.holds_seats %}{% trans "Registration Confirmed" %}{% elif registration.status == "waitlist" %}{% trans "Waiting list" %}{% else %}{% trans "Registration cancelled" %}{% endif %}{% endblock %}
+
+{% block email_body %}
             {% if paid_amount %}
-            <p>{% blocktrans with amount=paid_amount|floatformat:2 event_title=event.title date=event.original.start_date|date:"DATETIME_FORMAT" %}We have received your payment of <strong>{{ amount }} €</strong> for <strong>{{ event_title }}</strong>. Your place on {{ date }} is confirmed.{% endblocktrans %}</p>
+            <p style="margin: 0 0 16px 0;">{% blocktrans with amount=paid_amount|floatformat:2 event_title=event.title date=event.original.start_date|date:"DATETIME_FORMAT" %}We have received your payment of <strong>{{ amount }} €</strong> for <strong>{{ event_title }}</strong>. Your place on {{ date }} is confirmed.{% endblocktrans %}</p>
+            {% elif news %}
+            <p style="margin: 0 0 16px 0;">{{ news.1 }}{% if deadline_note %} {{ deadline_note }}{% endif %}</p>
             {% elif registration.awaits_payment %}
-            <p>{% trans "Your place is booked. The club confirms it when the payment arrives." %}</p>
+            <p style="margin: 0 0 16px 0;">{% trans "Your place is booked. The club confirms it when the payment arrives." %}{% if deadline_note %} {{ deadline_note }}{% endif %}</p>
             {% elif registration.holds_seats %}
-            <p>{% blocktrans with event_title=event.title %}Your registration for <strong>{{ event_title }}</strong> has been confirmed.{% endblocktrans %}</p>
+            <p style="margin: 0 0 16px 0;">{% blocktrans with event_title=event.title %}Your registration for <strong>{{ event_title }}</strong> has been confirmed.{% endblocktrans %}</p>
             {% elif registration.status == "waitlist" %}
-            <p>{% blocktrans with event_title=event.title %}There are not enough places left for <strong>{{ event_title }}</strong>: you are on the waiting list. We will write to you if a place becomes free.{% endblocktrans %}</p>
+            <p style="margin: 0 0 16px 0;">{% blocktrans with event_title=event.title %}There are not enough places left for <strong>{{ event_title }}</strong>: you are on the waiting list. We will write to you if a place becomes free.{% endblocktrans %}</p>
+            {% elif registration.payment_status == "expired" and registration.chose_transfer %}
+            <p style="margin: 0 0 16px 0;">{% blocktrans with event_title=event.title %}Your bank transfer for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
             {% elif registration.payment_status == "expired" %}
-            <p>{% blocktrans with event_title=event.title %}Your bank transfer for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
+            <p style="margin: 0 0 16px 0;">{% blocktrans with event_title=event.title %}Your payment for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
             {% else %}
-            <p>{% blocktrans with event_title=event.title %}The club has cancelled your registration for <strong>{{ event_title }}</strong>. If you did not expect this, please contact the club.{% endblocktrans %}</p>
+            <p style="margin: 0 0 16px 0;">{% blocktrans with event_title=event.title %}The club has cancelled your registration for <strong>{{ event_title }}</strong>. If you did not expect this, please contact the club.{% endblocktrans %}</p>
             {% endif %}
 
+            {% with line="1px solid "|add:look.line %}
             <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666; width: 140px;">{% trans "Event" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>{{ event.title }}</strong></td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.muted }}; width: 140px;">{% trans "Event" %}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};"><strong>{{ event.title }}</strong></td>
                 </tr>
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "Date" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ event.original.start_date|date:"DATETIME_FORMAT" }}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.muted }};">{% trans "Date" %}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};">{{ event.original.start_date|date:"DATETIME_FORMAT" }}</td>
                 </tr>
                 {% if event.original.end_date %}
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "End" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ event.original.end_date|date:"DATETIME_FORMAT" }}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.muted }};">{% trans "End" %}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};">{{ event.original.end_date|date:"DATETIME_FORMAT" }}</td>
                 </tr>
                 {% endif %}
                 {% if event.location_name %}
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "Location" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ event.location_name }}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.muted }};">{% trans "Location" %}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};">{{ event.location_name }}</td>
                 </tr>
                 {% endif %}
                 {% if event.location_address %}
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "Address" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ event.location_address }}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.muted }};">{% trans "Address" %}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};">{{ event.location_address }}</td>
                 </tr>
                 {% endif %}
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "Status" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ registration.get_status_display }}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.muted }};">{% trans "Status" %}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};">{{ registration.get_status_display }}</td>
                 </tr>
-                {% if registration.payment_amount %}
+                {% if registration.payment_amount and not payment_details %}
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "Amount" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>{{ registration.payment_amount }} &euro;</strong></td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.muted }};">{% trans "Amount" %}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};"><strong>{{ registration.payment_amount }} &euro;</strong></td>
                 </tr>
                 {% endif %}
-                {% if paid_amount and registration.payment_reference %}
+                {% for name, value in payment_details %}
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">{% trans "Payment reference" %}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee;">{{ registration.payment_reference }}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.muted }};">{{ name }}</td>
+                    <td style="padding: 8px; border-bottom: {{ line }}; color: {{ look.text }};">{{ value }}</td>
                 </tr>
-                {% endif %}
+                {% endfor %}
             </table>
+            {% endwith %}
+
+            {% if payment_details %}
+            <p>{{ not_a_tax_document }}</p>
+            {% endif %}
 
             {% if registration.awaits_transfer %}
-            <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 16px; margin: 16px 0;">
+            <div style="background-color: {{ look.box }}; border: 2px solid {{ look.accent }}; border-radius: 4px; padding: 16px; margin: 16px 0;">
                 <p style="margin: 0 0 8px 0; font-weight: bold;">{% trans "Bank Transfer Payment Required" %}</p>
-                <p style="margin: 0;">{% blocktrans with ref=registration.payment_reference expires=registration.payment_expires_at|date:"DATE_FORMAT" %}Please complete the bank transfer with reference <strong>{{ ref }}</strong> before {{ expires }}.{% endblocktrans %}</p>
+                <p style="margin: 0;">{% blocktrans with ref=registration.payment_reference expires=registration.payment_expires_at|date:"DATE_FORMAT" %}Please complete the bank transfer with reference <strong>{{ ref }}</strong>. Deadline: {{ expires }}.{% endblocktrans %}</p>
             </div>
             {% endif %}
 
             {% if registration_url and registration.status != "cancelled" %}
-            <p>{% if registration.awaits_payment %}{% trans "See your registration and how to pay:" %}{% else %}{% trans "See your registration:" %}{% endif %}<br>
-                <a href="{{ registration_url }}">{{ registration_url }}</a></p>
+            <p style="margin: 16px 0 0 0;">{% if registration.awaits_payment %}{% trans "See your registration and how to pay:" %}{% else %}{% trans "See your registration:" %}{% endif %}<br>
+                <a href="{{ registration_url }}" style="color: {{ look.link }}; word-break: break-all;">{{ registration_url }}</a></p>
             {% endif %}
+{% endblock %}
 
-            <p style="color: #666; font-size: 14px; margin-top: 24px;">{% trans "This is an automatic email. Please do not reply." %}</p>
-        </div>
-    </div>
-</body>
-</html>
+{% block email_footer %}
+            <p style="margin: 0;">{% trans "This is an automatic email. Please do not reply." %}</p>
+{% endblock %}

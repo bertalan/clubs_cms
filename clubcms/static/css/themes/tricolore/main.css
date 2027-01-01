@@ -549,6 +549,11 @@ a:hover {
   z-index: 1;
 }
 
+/* No overlay means none */
+.block-hero-banner[data-overlay="none"]::before {
+  content: none;
+}
+
 .block-hero-slider__slide {
   transition: opacity 0.8s ease;
 }
@@ -2054,6 +2059,10 @@ a:hover {
    29. Dark Mode Support
    -------------------------------------------------------------------------- */
 .dark-mode {
+  /* The line around a full button: WCAG 1.4.11 */
+  --color-button-edge: var(--color-primary-ink);
+  --color-button-edge-hover: var(--color-accent-ink);
+
   --color-surface: #1A1A1A;
   --color-surface-alt: #252525;
   --color-surface-muted: #202020;
@@ -2358,15 +2367,6 @@ a:hover {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--color-secondary-ink);
-}
-
-.page-contact__form-errors {
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
-  background: rgba(206, 43, 55, 0.06);
-  border-left: 4px solid var(--tricolore-rosso);
-  border-radius: 0 var(--tricolore-radius-sm) var(--tricolore-radius-sm) 0;
-  color: var(--tricolore-rosso-ink);
 }
 
 .page-contact__success {
@@ -3329,31 +3329,6 @@ a:hover {
   margin: 0;
 }
 
-.page-privacy__alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  background: rgba(206, 43, 55, 0.1);
-  border: 1px solid rgba(206, 43, 55, 0.3);
-  border-radius: 8px;
-  margin-bottom: 2rem;
-}
-
-.page-privacy__alert .alert__icon {
-  color: var(--color-secondary-ink);
-  flex-shrink: 0;
-}
-
-.dark-mode .page-privacy__alert p {
-  color: var(--tricolore-rosso-ink);
-}
-
-.page-privacy__alert p {
-  margin: 0;
-  color: #991B1B;
-}
-
 .page-privacy__form {
   background: var(--color-surface-alt);
   border: 1px solid var(--color-border, #E5E7EB);
@@ -3852,16 +3827,6 @@ a:hover {
   color: var(--tricolore-on-verde);
 }
 
-.page-my-events__map {
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted);
-}
-
 .page-my-events__year-title {
   color: var(--color-primary-ink);
   font-weight: 700;
@@ -4215,17 +4180,6 @@ a:hover {
 }
 
 /* ── Verification page ── */
-.page-verification__errors {
-  border-radius: 12px;
-  background: #FDF0F0;
-  color: #991B1B;
-  border-left: 4px solid var(--tricolore-rosso, #CE2B37);
-}
-.dark-mode .page-verification__errors {
-  background: rgba(206, 43, 55, 0.1);
-  color: #FCA5A5;
-  border-color: rgba(206, 43, 55, 0.5);
-}
 .page-verification__submit-btn {
   border-radius: 4px;
   background: var(--color-primary);
@@ -4495,6 +4449,10 @@ a:hover {
 }
 
 /* Dark mode */
+.dark-mode .page-notification-prefs__submit {
+  border-color: var(--color-primary-ink);
+}
+
 .dark-mode .page-notification-prefs__form {
   background: var(--color-surface-alt);
   border-color: rgba(255, 255, 255, 0.1);

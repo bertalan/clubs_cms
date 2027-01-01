@@ -24,7 +24,9 @@
 {% if registration.awaits_transfer or registration.is_overdue %}
 <div class="help-block help-info">
     <svg class="icon icon-help icon" aria-hidden="true"><use href="#icon-help"></use></svg>
-    {% if registration.is_overdue %}
+    {% if registration.is_overdue and not registration.chose_transfer %}
+    <p>{% trans "Nobody has paid for this registration on the site in time. The people keep their places until you decide. If you cancel, the person gets a message and the places go to the waiting list." %}</p>
+    {% elif registration.is_overdue %}
     <p>{% trans "The transfer did not arrive in time. The people keep their places until you decide. If you cancel, the person gets a message and the places go to the waiting list." %}</p>
     {% else %}
     <p>{% trans "The person still has time to pay. If the transfer is already in the account of the club, mark it as received." %}</p>
@@ -33,14 +35,14 @@
 
 <form method="post" style="display: flex; flex-wrap: wrap; gap: 1rem;">
     {% csrf_token %}
-    <button type="submit" name="decision" value="received" class="button">{% trans "Transfer received" %}</button>
+    <button type="submit" name="decision" value="received" class="button">{% if registration.chose_transfer %}{% trans "Transfer received" %}{% else %}{% trans "Payment received" %}{% endif %}</button>
     {% if registration.is_overdue %}
-    <button type="submit" name="decision" value="cancel" class="button no">{% trans "Cancel the registration" %}</button>
+    <button type="submit" name="decision" value="cancel" class="button no" style="margin-inline-start: 0;">{% trans "Cancel the registration" %}</button>
     {% endif %}
-    <a href="{{ index_url }}" class="button button-secondary">{% trans "Decide later" %}</a>
+    <a href="{{ index_url }}" class="button button-secondary" style="margin-inline-start: 0;">{% trans "Decide later" %}</a>
 </form>
 {% else %}
 <p>{% trans "There is nothing to decide about this registration." %}</p>
-<a href="{{ index_url }}" class="button button-secondary">{% trans "Overdue bank transfers" %}</a>
+<a href="{{ index_url }}" class="button button-secondary">{% trans "Overdue payments" %}</a>
 {% endif %}
 {% endblock %}

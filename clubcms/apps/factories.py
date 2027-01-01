@@ -10,6 +10,7 @@ Usage in tests::
 """
 
 import io
+from copy import copy
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -20,6 +21,7 @@ from PIL import ExifTags, Image, ImageCms, PngImagePlugin
 from wagtail.images import get_image_model
 from wagtail.models import Locale, Page, Site
 
+from apps.events import ledger
 from apps.events.models import EventRegistration
 from apps.federation.models import ExternalEvent, FederatedClub
 from apps.mutual_aid.models import AidRequest
@@ -30,6 +32,7 @@ from apps.website.models.pages import (
     EventDetailPage,
     EventsAreaPage,
     PrivacyPage,
+    SaleConditionsPage,
 )
 from apps.website.models.snippets import (
     ColorScheme,
@@ -217,6 +220,15 @@ class PrivacyPageFactory(PageFactory):
     title = "Privacy"
 
 
+class SaleConditionsPageFactory(PageFactory):
+    class Meta:
+        model = SaleConditionsPage
+
+    title = "Conditions of sale"
+    body = "<p>Who cancels two weeks before gets the money back.</p>"
+    last_published_at = factory.LazyFunction(timezone.now)
+
+
 class EventsAreaPageFactory(PageFactory):
     class Meta:
         model = EventsAreaPage
@@ -240,11 +252,48 @@ class EventPageFactory(PageFactory):
 
 
 class EventRegistrationFactory(factory.django.DjangoModelFactory):
+    """One that is paid or refunded has its rows in the book of the money too."""
+
     class Meta:
         model = EventRegistration
 
     event = factory.SubFactory(EventPageFactory)
     user = factory.SubFactory(ClubUserFactory)
+
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        registration = super()._create(model_class, *args, **kwargs)
+        write_in_the_book(registration)
+        return registration
+
+
+def write_in_the_book(registration):
+    """What the site writes when a registration gets this status, for tests that set it."""
+    status, provider = registration.payment_status, registration.payment_provider
+    if status not in ledger.PAID or provider == "free":
+        return
+    if registration.paid_amount is None:
+        ledger.marked_as_received(registration)
+    elif not registration.payment_session_id:
+        amount = registration.paid_amount
+        ledger.marked_as_received(copy_with(registration, payment_amount=amount))
+    else:
+        ledger.provider_received(
+            provider,
+            registration.payment_session_id,
+            registration.payment_id,
+            registration.paid_amount,
+            registration=registration,
+        )
+    if status == "refunded":
+        ledger.staff_changed(copy_with(registration, payment_status="paid"), registration)
+
+
+def copy_with(instance, **fields):
+    changed = copy(instance)
+    for name, value in fields.items():
+        setattr(changed, name, value)
+    return changed
 
 
 # ---------------------------------------------------------------------------

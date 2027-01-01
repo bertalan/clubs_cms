@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}{% blocktrans trimmed with day=day|date:"DATE_FORMAT" %}
+You asked the club to delete your account on {{ site_name }}, {{ username }}. On {{ day }} the club confirmed: the account and the data in it are gone.
+{% endblocktrans %}
+
+{% trans "Payments, published articles and published photos stay, without your name. The backups of the site made before today keep your data until the club deletes them." %}
+
+{% if club_email %}{% trans "If you did not ask for this, write to the club:" %} {{ club_email }}{% else %}{% trans "If you did not ask for this, write to the club." %}{% endif %}
+
+{% trans "This is the last email that the site sends you." %}
+{% endautoescape %}

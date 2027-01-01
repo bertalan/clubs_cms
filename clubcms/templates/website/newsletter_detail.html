@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailroutablepage_tags %}
 
-{% block title %}{{ newsletter.subject }}{% endblock %}
+{% block title %}{{ newsletter.subject|in_current_language }}{% endblock %}
 
 {% block body_class %}page-newsletter{% endblock %}
 
@@ -11,7 +11,7 @@
 <section class="page-newsletter">
     <div class="container">
         <header class="page-newsletter__header">
-            <h1 class="page-newsletter__title">{{ newsletter.subject }}</h1>
+            <h1 class="page-newsletter__title">{{ newsletter.subject|in_current_language }}</h1>
             <p class="page-newsletter__meta">
                 {{ newsletter.sent_at|date:"DATETIME_FORMAT" }}
                 {% if newsletter.category %}

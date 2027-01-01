@@ -5,30 +5,192 @@ Registers EventRegistration via a Wagtail ModelViewSet with
 list/filter/search capabilities for the Wagtail admin sidebar.
 """
 
+import json
+
 import django_filters
+from django import forms
+from django.core.validators import validate_email
 from django.db import transaction
-from django.urls import reverse
+from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.formats import date_format, number_format
 from django.utils.functional import cached_property
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 from wagtail.admin import messages
 from wagtail.admin.filters import WagtailFilterSet
-from wagtail.admin.panels import FieldPanel, TabbedInterface, ObjectList
+from wagtail.admin.forms import WagtailAdminModelForm
+from wagtail.admin.panels import FieldPanel, TabbedInterface, ObjectList, Panel
 from wagtail.admin.ui.tables import Column
 from wagtail.admin.views import generic
 from wagtail.admin.viewsets.model import ModelViewSet
 from wagtail.admin.widgets import BooleanRadioSelect, Button
+from wagtail.models import Page
 
+from apps.core.http import with_filters
+from apps.events import ledger
 from apps.events.cancellations import after_change, cancel_registration
 from apps.events.models import EventRegistration
-from apps.events.payment import tell_payment_arrived
-from apps.events.utils import seats_over_the_limit
+from apps.events.payment import close_open_checkout, tell_payment_arrived
+from apps.events.utils import one_per_event, seats_over_the_limit
+from apps.events.views_export import (
+    PAYMENTS_PERMISSION,
+    PEOPLE_PERMISSION,
+    PaymentsExportView,
+    PeopleExportView,
+)
+
+
+# What the site itself changes, for example when a payment arrives. Each group stays whole:
+# a status from the form with the ID of another payment would say something false.
+SITE_FIELDS = [
+    ["status"],
+    [
+        "payment_status",
+        "payment_provider",
+        "payment_amount",
+        "paid_amount",
+        "payment_reference",
+        "payment_id",
+        "payment_session_id",
+        "payment_expires_at",
+        "paid_on",
+        "refunded_on",
+    ],
+]
+
+
+def _as_text(registration, names):
+    return {name: registration._meta.get_field(name).value_to_string(registration) for name in names}
+
+# What staff read when the payment that they write and the money in the book are not the same.
+LESS_THAN_THE_PRICE = _(
+    "The price is %(price)s €, but the site has %(amount)s € written down as received. If the "
+    "rest has arrived too, set the payment to pending, save, and then set it to paid."
+)
+MORE_THAN_THE_PRICE = _(
+    "The price is %(price)s €, but the site has %(amount)s € written down as received. If "
+    "somebody wrote a wrong amount here, set the payment to pending, save, and then set it to "
+    "paid. Money that came by card or PayPal stays until the club gives it back."
+)
+ONLY_THE_REST = _(
+    "A part of the price had arrived before, so the site has written down only the rest: "
+    "%(rest)s €."
+)
+FOR_FREE = _(
+    "The place is for free, so the site has written down no money. If the person has paid, choose "
+    "how in Payment provider."
+)
+STILL_THERE = _(
+    "The site still has %(amount)s € written down as received for this registration. Money that "
+    "came by card or PayPal stays until the club gives it back: then set the payment to refunded."
+)
+NOTHING_TO_GIVE_BACK = _(
+    "The site has no money written down for this registration, so it has written down no refund."
+)
+KEEPS_ITS_PROVIDER = _(
+    "Money that came by card or PayPal keeps its provider and its ID. If the club gave it back "
+    "and the person paid in another way, set the payment to refunded, save, and then set it to "
+    "paid and choose the new way in Payment provider, or none for cash."
+)
+
+
+class RegistrationForm(WagtailAdminModelForm):
+    """Remembers what the page showed, to notice what the site writes while it is open."""
+
+    seen = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            names = [name for group in SITE_FIELDS for name in group]
+            self.initial["seen"] = json.dumps(_as_text(self.instance, names))
+
+    def _clean_address(self, name):
+        address = self.cleaned_data[name]
+        # An old one may be wrong: it must not stop who changes something else.
+        if address and name in self.changed_data:
+            validate_email(address)
+        return address
+
+    def clean_email(self):
+        return self._clean_address("email")
+
+    def clean_passenger_email(self):
+        return self._clean_address("passenger_email")
+
+    def keep_what_the_site_wrote(self, stored):
+        """Put back the groups that changed since the page was opened. Returns if any did."""
+        try:
+            seen = dict(json.loads(self.cleaned_data.get("seen") or "{}"))
+        except (TypeError, ValueError):
+            return False
+        changed = False
+        for group in SITE_FIELDS:
+            if any(seen.get(name, now) != now for name, now in _as_text(stored, group).items()):
+                changed = True
+                for name in group:
+                    setattr(self.instance, name, getattr(stored, name))
+        return changed
+
+    def write_down_the_payment(self, stored):
+        """In the book of the money too. Returns what staff have added to it, or None."""
+        self.forget_the_open_order(stored)
+        self.write_down_the_day(stored.payment_status)
+        return ledger.staff_changed(stored, self.instance)
+
+    def forget_the_open_order(self, stored):
+        """
+        Staff mark as paid what arrived in another way, for example in cash.
+
+        If the provider takes money for the order too, that is a second payment.
+        """
+        paid_by_hand = (
+            stored.payment_status in ("pending", "expired")
+            and self.instance.payment_status == "paid"
+        )
+        if paid_by_hand and self.instance.payment_session_id == stored.payment_session_id:
+            self.instance.payment_session_id = ""
+
+    def write_down_the_day(self, was):
+        """Staff say that the money came, or went back: today, if they write no other day."""
+        registration, status = self.instance, self.instance.payment_status
+        if status in ("pending", "expired") and was in ("paid", "refunded"):
+            # It was a mistake: the next payment has a day of its own.
+            registration.paid_on = registration.refunded_on = None
+        name = {"paid": "paid_on", "refunded": "refunded_on"}.get(status)
+        if name and status != was and not getattr(registration, name):
+            setattr(registration, name, timezone.localdate())
+
+    def save(self, commit=True):
+        if not self.instance._state.adding:
+            return super().save(commit)
+        self.write_down_the_day(was="")
+        with transaction.atomic():
+            registration = super().save(commit)
+            if commit and registration.payment_status == "paid":
+                ledger.paid_by_hand(registration)
+        return registration
+
+
+def events_to_choose():
+    """The events that somebody registered for, latest first, and each only once."""
+    from apps.website.models import EventDetailPage
+
+    pages = EventDetailPage.objects.filter(pk__in=EventRegistration.objects.values("event"))
+    return [
+        (page.pk, f"{page.title}, {date_format(timezone.localtime(page.start_date))}")
+        for page in one_per_event(pages.order_by("-start_date"), get_language())
+    ]
 
 
 class EventRegistrationFilterSet(WagtailFilterSet):
+    event = django_filters.ChoiceFilter(
+        label=_("Event"), choices=events_to_choose, method="filter_event"
+    )
     overdue = django_filters.BooleanFilter(
-        label=_("Overdue bank transfer"),
+        label=_("Overdue payment"),
         method="filter_overdue",
         widget=BooleanRadioSelect,
     )
@@ -37,9 +199,24 @@ class EventRegistrationFilterSet(WagtailFilterSet):
         model = EventRegistration
         fields = ["status", "payment_status", "payment_provider"]
 
+    def filter_event(self, queryset, name, value):
+        """Who registered from the page in another language is there too."""
+        chosen = Page.objects.filter(pk=value).values("translation_key")
+        return queryset.filter(event__translation_key__in=chosen)
+
     def filter_overdue(self, queryset, name, value):
         overdue = EventRegistration.objects.overdue()
         return queryset.filter(pk__in=overdue) if value else queryset.exclude(pk__in=overdue)
+
+
+class AcceptedConditionsPanel(Panel):
+    """Which conditions of sale the person accepted, and when. Nobody can change it."""
+
+    class BoundPanel(Panel.BoundPanel):
+        template_name = "events/admin/accepted_conditions.html"
+
+        def is_shown(self):
+            return self.instance.conditions_id is not None
 
 
 def transfer_buttons(registration):
@@ -48,7 +225,7 @@ def transfer_buttons(registration):
         return []
     return [
         Button(
-            _("Check the bank transfer"),
+            _("Check the payment"),
             url=reverse("events_transfer_decision", args=[registration.pk]),
             icon_name="tick-inverse",
             priority=5,
@@ -57,6 +234,23 @@ def transfer_buttons(registration):
 
 
 class RegistrationIndexView(generic.IndexView):
+    @cached_property
+    def header_more_buttons(self):
+        buttons = list(super().header_more_buttons)
+        if self.request.user.has_perm(PEOPLE_PERMISSION):
+            url = with_filters("eventregistrations:people", self.request)
+            buttons.append(
+                Button(
+                    _("Export the people of an event"), url=url, icon_name="download", priority=90
+                )
+            )
+        if self.request.user.has_perm(PAYMENTS_PERMISSION):
+            url = reverse("eventregistrations:payments")
+            buttons.append(
+                Button(_("Export the payments"), url=url, icon_name="download", priority=91)
+            )
+        return buttons
+
     def get_list_more_buttons(self, instance):
         buttons = super().get_list_more_buttons(instance)
         if self.user_has_permission("change"):
@@ -73,14 +267,64 @@ class RegistrationEditView(generic.EditView):
         with transaction.atomic():
             # The form has already changed the object of the view.
             before = EventRegistration.objects.select_for_update().get(pk=self.object.pk)
+            old_page = form.keep_what_the_site_wrote(before)
+            had = ledger.own_money_of(before)
+            written = form.write_down_the_payment(before)
             response = super().form_valid(form)
+            if before.stripe_page != self.object.stripe_page:
+                close_open_checkout(before)
+        if old_page:
+            messages.warning(
+                self.request,
+                _(
+                    "The status or the payment changed while this page was open. The new "
+                    "values stay, and your other changes are saved. Open the registration "
+                    "again to check it."
+                ),
+            )
         after = self.object
         after_change(before, after)
         if before.payment_status != "paid" == after.payment_status:
             tell_payment_arrived(after)
+        if not old_page and set(form.changed_data) & set(SITE_FIELDS[1]):
+            self._tell_about_the_money(before.payment_status, form, had, written)
         if after.holds_seats and not (before.holds_seats and before.seats >= after.seats):
             self._warn_if_too_many(after.event)
         return response
+
+    def _tell_about_the_money(self, was, form, had, written):
+        """
+        Staff change what the site says about a payment. The money is what the book has: ``had``
+        before, and ``written`` is what staff have added now.
+        """
+        after = self.object
+        now = after.payment_status
+        price, received = after.payment_amount, after.received_amount
+        free = after.payment_provider == "free"
+        texts = []
+        by_card = after.payment_session_id and after.payment_provider in ledger.ONLINE
+        if by_card and received and (
+            form.cleaned_data["payment_provider"] != after.payment_provider
+            or form.cleaned_data["payment_id"] not in ("", after.payment_id)
+        ):
+            texts.append(KEEPS_ITS_PROVIDER)
+        if now == "paid" and not free and received != price:
+            texts.append(LESS_THAN_THE_PRICE if received < price else MORE_THAN_THE_PRICE)
+        elif now == "paid" != was and written and written < price:
+            texts.append(ONLY_THE_REST)
+        elif now == "paid" != was and free and price and not received:
+            texts.append(FOR_FREE)
+        elif now == "refunded" != was and had <= 0 and not received:
+            texts.append(NOTHING_TO_GIVE_BACK)
+        elif (now != "paid" or free) and received > 0:
+            texts.append(STILL_THERE)
+        values = {
+            "amount": number_format(received, decimal_pos=2),
+            "price": number_format(price, decimal_pos=2),
+            "rest": number_format(written or 0, decimal_pos=2),
+        }
+        for text in texts:
+            messages.warning(self.request, text % values)
 
     def _warn_if_too_many(self, event):
         over = seats_over_the_limit(event)
@@ -170,10 +414,14 @@ class EventRegistrationViewSet(ModelViewSet):
         FieldPanel("payment_status"),
         FieldPanel("payment_provider"),
         FieldPanel("payment_amount"),
+        FieldPanel("paid_amount", read_only=True),
+        FieldPanel("paid_on"),
+        FieldPanel("refunded_on"),
         FieldPanel("payment_reference"),
         FieldPanel("payment_id"),
         FieldPanel("payment_session_id"),
         FieldPanel("payment_expires_at"),
+        AcceptedConditionsPanel(heading=_("Accepted conditions of sale")),
     ]
 
     guest_panels = [
@@ -199,8 +447,18 @@ class EventRegistrationViewSet(ModelViewSet):
             ObjectList(payment_panels, heading=_("Payment")),
             ObjectList(guest_panels, heading=_("Guest info")),
             ObjectList(passenger_panels, heading=_("Passenger")),
-        ]
+        ],
+        base_form_class=RegistrationForm,
     )
+
+    def get_urlpatterns(self):
+        people = self.construct_view(PeopleExportView, index_view=self.index_view)
+        payments = self.construct_view(PaymentsExportView, index_view=self.index_view)
+        return [
+            *super().get_urlpatterns(),
+            path("people/", people, name="people"),
+            path("payments/", payments, name="payments"),
+        ]
 
 
 event_registration_viewset = EventRegistrationViewSet("eventregistrations")

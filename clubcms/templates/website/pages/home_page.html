@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags website_tags i18n %}
+{% load demo_tags wagtailcore_tags wagtailimages_tags website_tags i18n %}
 
 {% block body_class %}page-home{% endblock %}
 
@@ -61,7 +61,7 @@
 </section>
 
 {# Upcoming Events — clubs-style minimal cards #}
-{% upcoming_events 3 as events_list %}
+{% upcoming_events 3 first=page.featured_event as events_list %}
 {% if events_list %}
 <section class="home-events page-home__section page-home__section--events" aria-label="{% trans 'Upcoming events' %}">
     <div class="container page-home__section-inner">
@@ -87,7 +87,7 @@
                 {% endif %}
                 <div class="page-home__card-body">
                 {% if event.start_date %}
-                <p class="home-events__card-date page-home__card-meta">{{ event.start_date|date:"DATE_FORMAT" }}</p>
+                <p class="home-events__card-date page-home__card-meta">{% if event.translation_key == page.featured_event.translation_key %}{% trans "Featured event" %} · {% endif %}{{ event.start_date|date:"DATE_FORMAT" }}</p>
                 {% endif %}
                 <h3 class="home-events__card-title page-home__card-title">
                     <a href="{% pageurl event %}">{{ event.title }}</a>
@@ -134,7 +134,7 @@
                 <div class="home-partners__card-info">
                     <p class="home-partners__card-name">{{ partner.title }}</p>
                     {% if partner.category %}
-                    <p class="home-partners__card-category">{{ partner.category.name }}</p>
+                    <p class="home-partners__card-category">{% category_name partner.category %}</p>
                     {% endif %}
                 </div>
             </a>

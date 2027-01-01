@@ -25,6 +25,14 @@ from wagtail.search import index
 from apps.core.page_access import visible_pages
 from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks import BODY_BLOCKS
+from apps.website.models.categories import PageWithCategory
+
+
+def without_expired(partners):
+    """The last day of a partnership counts."""
+    return partners.filter(
+        models.Q(partnership_end=None) | models.Q(partnership_end__gte=timezone.localdate())
+    )
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -75,15 +83,19 @@ class PartnerIndexPage(OnePerLanguageMixin, Page):
         context = super().get_context(request, *args, **kwargs)
 
         partners = (
-            visible_pages(PartnerPage.objects.all(), request)
+            without_expired(visible_pages(PartnerPage.objects.all(), request))
             .descendant_of(self)
             .order_by("display_order", "title")
         )
 
         # Category filtering
+        from apps.website.models.snippets import PartnerCategory
+
         category_slug = request.GET.get("category")
         if category_slug:
-            partners = partners.filter(category__slug=category_slug)
+            partners = partners.filter(
+                category__in=PartnerCategory.objects.with_slug(category_slug)
+            )
             context["current_category"] = category_slug
 
         # Pagination
@@ -100,9 +112,7 @@ class PartnerIndexPage(OnePerLanguageMixin, Page):
         context["paginator"] = paginator
 
         # Categories for filter navigation
-        from apps.website.models.snippets import PartnerCategory
-
-        context["categories"] = PartnerCategory.objects.all()
+        context["categories"] = PartnerCategory.objects.in_page_language()
 
         return context
 
@@ -112,7 +122,7 @@ class PartnerIndexPage(OnePerLanguageMixin, Page):
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-class PartnerPage(Page):
+class PartnerPage(PageWithCategory, Page):
     """
     Individual partner organisation page with detailed contact, social,
     ownership, and display information.
@@ -279,7 +289,8 @@ class PartnerPage(Page):
         blank=True,
         verbose_name=_("Partnership end"),
         help_text=_(
-            "Shown on the partner page. Leave empty for an ongoing partnership."
+            "Shown on the partner page. After this day the partner leaves the list and "
+            "the home page; its page still opens. Leave empty for an ongoing partnership."
         ),
     )
 
@@ -383,7 +394,7 @@ class PartnerPage(Page):
         index.SearchField("intro"),
         index.SearchField("body"),
         index.SearchField("contact_city"),
-        index.RelatedFields("category", [index.SearchField("name")]),
+        index.SearchField("category_names"),
     ]
 
     class Meta:
@@ -396,4 +407,4 @@ class PartnerPage(Page):
         """Return True if the partnership is currently active."""
         if self.partnership_end is None:
             return True
-        return self.partnership_end >= timezone.now().date()
+        return self.partnership_end >= timezone.localdate()

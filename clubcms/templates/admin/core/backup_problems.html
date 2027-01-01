@@ -9,7 +9,7 @@
     <p>{% trans "This site comes from a copy, so it makes no copies for now." %}</p>
     {% elif failing_since %}
     <p>{% blocktrans trimmed with moment=failing_since|date:"SHORT_DATETIME_FORMAT" %}
-        No copy has worked since {{ moment }}.
+        The copies do not work. First failure: {{ moment }}.
     {% endblocktrans %}</p>
     {% else %}
     <p>{% trans "The last good copy is older than it should be." %}</p>

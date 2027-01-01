@@ -145,6 +145,8 @@ def values_for(model):
         "youtube_url": VIDEO,
         "contribution_type": "story",
     }
+    if model.__name__ == "SaleConditionsPage":
+        values["body"] = "<p>Who cancels in time gets the money back.</p>"
     return {name: value for name, value in values.items() if name in names}
 
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags %}
+{% load i18n wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags website_tags %}
 
 {% block body_class %}page-helper-contact{% endblock %}
 
@@ -66,6 +66,7 @@
                 {% include "includes/_form_field.html" with field=field %}
             {% endfor %}
 
+            {% privacy_link %}
             <div class="helper-detail__actions">
                 <button type="submit" class="btn btn-primary">
                     {% trans "Send Request" %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags i18n demo_tags on_click_tags %}
+{% load wagtailcore_tags wagtailimages_tags i18n demo_tags on_click_tags website_tags %}
 
 {% block body_class %}page-partner{% endblock %}
 
@@ -12,7 +12,7 @@
         {# Header with logo #}
         <header class="page-partner__header">
             {% if page.category %}
-            <span class="page-partner__category">{{ page.category.name }}</span>
+            <span class="page-partner__category">{% category_name page.category %}</span>
             {% endif %}
 
             <h1 class="page-partner__title" itemprop="name">{{ page.title }}</h1>

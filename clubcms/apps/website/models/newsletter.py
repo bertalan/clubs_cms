@@ -24,8 +24,9 @@ from django.utils.translation import gettext_lazy as _
 from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 from wagtail.fields import RichTextField, StreamField
 from wagtail.admin.panels import FieldPanel
-from wagtail.models import Page
+from wagtail.models import Locale, Page
 
+from apps.core.demo.photos import in_current_language
 from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks.email import NEWSLETTER_BLOCKS
 from apps.website.functions import NEWSLETTER, FunctionPageMixin
@@ -555,23 +556,24 @@ class NewsletterPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, 
     def unsubscribe_view(self, request):
         from django.contrib import messages as msg_framework
         from apps.website.forms import NewsletterUnsubscribeForm
+        from apps.website.services_subscription import (
+            ask_to_leave,
+            next_step_to_leave,
+            within_limit,
+        )
 
         if request.method == "POST":
             form = NewsletterUnsubscribeForm(request.POST)
             if form.is_valid():
-                NewsletterSubscription.unsubscribe(
-                    email__iexact=form.cleaned_data["email"]
+                if within_limit(request, "newsletter_unsubscribe"):
+                    ask_to_leave(request, form.cleaned_data["email"])
+                    # Not a success: nobody has left yet.
+                    msg_framework.info(request, next_step_to_leave())
+                    return redirect(self.url + self.reverse_subpage("unsubscribe"))
+                form.add_error(
+                    None,
+                    _("You have sent too many requests. Please try again in an hour."),
                 )
-                # The same answer for every address: who is subscribed is private.
-                msg_framework.success(
-                    request,
-                    _(
-                        "If this address was subscribed, it will no longer receive"
-                        " our newsletter."
-                    ),
-                )
-                return redirect(self.url + self.reverse_subpage("unsubscribe"))
-
         else:
             form = NewsletterUnsubscribeForm()
 
@@ -598,8 +600,19 @@ class NewsletterPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, 
             if not is_subscriber:
                 raise Http404
 
-        base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
-        body_html = render_newsletter_body_html(newsletter, base_url=base_url)
+        # What a club sent stays in its language. The letters of the demo follow the page,
+        # and so do their buttons, which open the article in the same language.
+        article = None
+        if in_current_language(newsletter.subject) != newsletter.subject:
+            versions = Page.objects.live().filter(translation_key=newsletter.news_key)
+            article = versions.filter(locale=Locale.get_active()).first()
+        for block in newsletter.body:
+            if block.block_type == "text":
+                block.value.source = in_current_language(block.value.source)
+            elif block.block_type == "button" and article:
+                block.value["text"] = _("Read the full article")
+                block.value["url"] = article.url
+        body_html = render_newsletter_body_html(newsletter)
 
         ctx = {
             "newsletter": newsletter,

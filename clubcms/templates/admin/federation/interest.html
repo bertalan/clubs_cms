@@ -1,0 +1,43 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n %}
+
+{% block main_content %}
+<div class="help-block help-info">
+    <svg class="icon icon-help icon" aria-hidden="true"><use href="#icon-help"></use></svg>
+    <p>{% blocktrans trimmed %}
+        How many members of the partner clubs are interested in your coming events. The clubs send only numbers, never names, and only from {{ minimum }} up.
+    {% endblocktrans %}</p>
+</div>
+
+{% if rows %}
+{# On a phone the admin cuts what is wider than the page: the table has to scroll by itself. #}
+<div style="overflow-x: auto;">
+<table class="listing">
+    <thead>
+        <tr>
+            <th scope="col">{% trans "Event" %}</th>
+            <th scope="col">{% trans "Date" %}</th>
+            <th scope="col">{% trans "Club" %}</th>
+            <th scope="col">{% trans "People going" %}</th>
+            <th scope="col">{% trans "People interested" %}</th>
+            <th scope="col">{% trans "People who may go" %}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+        <tr>
+            <td><a href="{{ row.event.url }}">{{ row.event.title }}</a></td>
+            <td>{{ row.event.start_date|date:"DATE_FORMAT" }}</td>
+            <td>{{ row.club.name }}</td>
+            {% for number in row.numbers %}
+            <td>{% if number %}{{ number }}{% else %}{% blocktrans %}fewer than {{ minimum }}{% endblocktrans %}{% endif %}</td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p>{% trans "No partner club has sent a number for your coming events." %}</p>
+{% endif %}
+{% endblock %}

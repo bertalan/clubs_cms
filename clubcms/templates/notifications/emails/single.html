@@ -1,20 +1,20 @@
 {% extends "notifications/emails/base.html" %}
-{% load i18n website_tags %}
+{% load i18n email_tags website_tags %}
 
 {% block email_title %}{{ notification.title }} | {{ site_name }}{% endblock %}
 
 {% block email_body %}
-<h2 style="font-size: 22px; margin-bottom: 16px; color: #1a1a2e;">
+<h2 style="font-size: 22px; margin: 0 0 16px 0; color: {{ look.heading }};">
     {{ notification.title }}
 </h2>
 
-<p style="margin-bottom: 16px; color: #333333;">
+<p style="margin: 0 0 16px 0;">
     {{ notification.body|linebreaksbr }}
 </p>
 
 {% if notification.url %}
-<p style="text-align: center;">
-    <a href="{% if notification.url|slice:":4" != "http" %}{{ base_url }}{% endif %}{{ notification.url|localize_internal_url }}" class="btn">
+<p style="text-align: center; margin: 16px 0;">
+    <a href="{{ notification.url|localize_internal_url|complete_address }}" style="{{ look.button_style }}">
         {% trans "View details" %}
     </a>
 </p>

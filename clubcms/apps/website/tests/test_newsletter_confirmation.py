@@ -125,6 +125,14 @@ def test_who_subscribes_gets_one_email_with_a_link(subscribe, mailoutbox):
     assert timedelta(days=29, hours=23) < left <= timedelta(days=30)
 
 
+def test_who_has_an_account_gets_the_link_in_the_chosen_language(subscribe, mailoutbox):
+    ClubUserFactory(email=ADDRESS, email_language="fr")
+
+    subscribe()
+
+    assert "/fr/" in link_in(mailoutbox[0])
+
+
 @pytest.mark.parametrize("make", [pending, from_before])
 def test_who_did_not_confirm_gets_no_newsletter(make, mailoutbox):
     make()

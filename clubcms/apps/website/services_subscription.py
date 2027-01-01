@@ -1,8 +1,9 @@
 """
-Requests to receive the newsletter, and their confirmation.
+Requests to receive the newsletter, and their confirmation, and requests to leave it.
 
 Whoever subscribes gets one email with a link. Until the button of that page is pressed
-the address receives nothing, and after ``KEEP_DAYS`` days the site deletes it.
+the address receives nothing, and after ``KEEP_DAYS`` days the site deletes it. The form to
+leave works in the same way, because anybody can write the address of somebody else.
 """
 
 import logging
@@ -17,13 +18,17 @@ from django.db.models import F
 from django.db.models.functions import Least
 from django.template.loader import render_to_string
 from django.utils import timezone
+from django.utils.translation import get_language, override
 from django.utils.translation import gettext as _
+from django_q.tasks import async_task
 
 from apps.core.http import get_client_ip
+from apps.notifications.services import language_of_address
 from apps.website.functions import NEWSLETTER, is_on
 from apps.website.models.jobs import LastRun
 from apps.website.models.newsletter import KEEP_DAYS, NewsletterSubscription
 from apps.website.models.settings import club_name
+from apps.website.services_contact import mail_errors_logged
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +38,9 @@ RATE_LIMITS = {
     # What one address can receive, whoever asks for it: a stranger must not write to
     # somebody for ever.
     "newsletter_confirmation": "3/d/key,6/30d/key",
+    # The same two limits for the form to leave, with a count of their own.
+    "newsletter_unsubscribe": "5/h/ip",
+    "newsletter_link_to_leave": "3/d/key,6/30d/key",
 }
 
 
@@ -95,6 +103,53 @@ def not_sent():
     )
 
 
+def ask_to_leave(request, email):
+    """
+    Send the link to leave, if the address receives the newsletter.
+
+    The caller must give the same answer for every address: who is subscribed is private.
+    For this reason the worker sends the email, and a job starts also when there is nobody
+    to write to: the time of the answer is the same too.
+    """
+    if not within_limit(request, "newsletter_link_to_leave", key=email.lower()):
+        return
+    subscription = NewsletterSubscription.objects.filter(is_active=True, email__iexact=email)
+    pk = subscription.values_list("pk", flat=True).first()
+    async_task(f"{__name__}.send_link_to_leave", pk, get_language())
+
+
+def send_link_to_leave(pk, language):
+    """The job of the worker. Without a subscription it does nothing."""
+    subscription = NewsletterSubscription.objects.filter(pk=pk, is_active=True).first()
+    if subscription is None:
+        return
+    language = language_of_address(subscription.email, language)
+    with override(language), mail_errors_logged("The link to leave the newsletter"):
+        site_name = club_name()
+        EmailMessage(
+            subject=_("Unsubscribe from the newsletter of %(site)s") % {"site": site_name},
+            body=render_to_string(
+                "website/emails/newsletter_leave.txt",
+                {"site_name": site_name, "url": subscription.get_unsubscribe_url()},
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[subscription.email],
+            headers={"Auto-Submitted": "auto-generated"},
+        ).send()
+
+
+def next_step_to_leave():
+    """What the page answers after ``ask_to_leave``."""
+    if settings.DEMO_SITE:
+        return _("This is a demo: it sends no emails, so nobody can unsubscribe here.")
+    return _(
+        "If this address receives our newsletter, an email arrives within a few minutes: "
+        "open it and follow the link to unsubscribe. Until then nothing changes. After a few "
+        "requests for the same address we send no more for a while. If no email arrives, "
+        "look in the spam folder, or use the link at the end of any newsletter."
+    )
+
+
 def has_verified_address(user):
     """Only then the address certainly belongs to who is signed in."""
     return EmailAddress.objects.filter(
@@ -131,21 +186,22 @@ def unsubscribe_account(user):
 def _send_link(request, subscription, categories):
     """Sent now and not through the queue, so the visitor knows about a failure."""
     site_name = club_name(request)
-    message = EmailMessage(
-        subject=_("Confirm your subscription to the newsletter of %(site)s")
-        % {"site": site_name},
-        body=render_to_string(
-            "website/emails/newsletter_confirm.txt",
-            {
-                "site_name": site_name,
-                "confirm_url": subscription.get_confirmation_url(categories),
-                "topics": ", ".join(category.name for category in categories),
-                "days": KEEP_DAYS,
-            },
-        ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        to=[subscription.email],
-    )
+    with override(language_of_address(subscription.email, get_language())):
+        message = EmailMessage(
+            subject=_("Confirm your subscription to the newsletter of %(site)s")
+            % {"site": site_name},
+            body=render_to_string(
+                "website/emails/newsletter_confirm.txt",
+                {
+                    "site_name": site_name,
+                    "confirm_url": subscription.get_confirmation_url(categories),
+                    "topics": ", ".join(category.name for category in categories),
+                    "days": KEEP_DAYS,
+                },
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[subscription.email],
+        )
     try:
         message.send()
     except Exception as error:

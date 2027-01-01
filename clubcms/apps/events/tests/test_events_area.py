@@ -11,7 +11,8 @@ from django.template import Context, Template
 from django.utils import timezone, translation
 from wagtail.models import Page
 
-from apps.events.models import EventRegistration
+from apps.events.forms import EventRegistrationForm
+from apps.events.models import EventRegistration, LatePayment
 from apps.events.payment import start_bank_transfer
 from apps.events.tasks import expire_pending_bank_transfers
 from apps.events.utils import events_area_url, promote_from_waitlist
@@ -310,6 +311,35 @@ def test_the_other_ways_to_pay_stay(client, member, payment_settings):
     assert "Or write to the club." in text_of(page)
 
 
+@pytest.mark.parametrize("provider", ["stripe", "paypal"])
+@pytest.mark.parametrize("starts_in", [timedelta(days=30), timedelta(days=-2)])
+def test_nobody_opens_a_payment_for_an_event_that_is_offline_or_over(
+    client, member, payment_settings, stripe_session, paypal, starts_in, provider
+):
+    EventsAreaPageFactory()
+    registration = to_pay(member, starts_in)
+    if starts_in > timedelta(0):
+        registration.event.unpublish()
+
+    address, page = choice(client, registration)
+    response = client.post(address, {"provider": provider})
+
+    assert ways(page) == ways(soup(response).main) == []
+    assert "write to the club" in text_of(page)
+    stripe_session.create.assert_not_called()
+    assert paypal.orders == []
+
+
+def test_a_transfer_that_has_started_goes_on_after_the_event(client, member, payment_settings):
+    """The person still finds the account and the reference."""
+    EventsAreaPageFactory()
+    registration = to_pay(member, timedelta(days=-2), payment_reference="EVT-1-1-R")
+
+    _address, page = choice(client, registration)
+
+    assert ways(page) == ["bank_transfer"]
+
+
 def test_the_server_refuses_a_late_transfer(client, member, only_transfers):
     """The page was open since the day before."""
     EventsAreaPageFactory()
@@ -388,6 +418,91 @@ def test_every_value_of_the_list_has_its_name(client, member):
 
 
 # ---------------------------------------------------------------------------
+# What is to pay, and what happens to the money
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "fields, shown",
+    [
+        ({"status": "registered"}, "Pending 50.00 €"),
+        ({"status": "registered", "payment_status": "expired"}, "Expired 50.00 €"),
+        ({"status": "waitlist"}, "50.00 € only if a place becomes free"),
+        ({"status": "cancelled"}, "Nothing to pay"),
+        ({"status": "cancelled", "payment_status": "expired"}, "Nothing to pay"),
+        ({"status": "waitlist", "payment_status": "paid"}, "Paid 50.00 €"),
+        ({"status": "cancelled", "payment_status": "refunded"}, "Refunded 50.00 €"),
+    ],
+)
+def test_the_list_asks_for_money_only_who_has_to_pay(client, member, fields, shown):
+    """Who waits for a place read "Pending 50.00 €", with nothing to pay."""
+    EventsAreaPageFactory()
+    EventRegistrationFactory(user=member, payment_amount=50, **fields)
+
+    page = soup(client.get(events_area_url("my_registrations")))
+
+    assert text_of(page.select_one(".page-registrations__cell--payment")) == shown
+
+
+PAID = "You have already paid. The club decides if it gives the money back."
+LEFT = "If your bank transfer has already left, write to the club about the money."
+DOUBT = "A payment of yours is still to be checked. The club decides about that money."
+
+
+@pytest.mark.parametrize(
+    "fields, doubt, said",
+    [
+        ({"payment_amount": 0, "payment_status": "paid"}, None, None),
+        ({"payment_provider": "stripe"}, None, None),
+        ({"payment_status": "paid"}, None, PAID),
+        ({"payment_status": "paid", "status": "waitlist"}, None, PAID),
+        ({"payment_status": "refunded"}, None, None),
+        ({"payment_provider": "bank_transfer"}, None, LEFT),
+        ({"payment_provider": "stripe", "payment_reference": "EVT-1"}, None, LEFT),
+        ({"payment_reference": "EVT-1", "payment_status": "expired"}, None, LEFT),
+        ({"payment_provider": "paypal"}, "unverified", DOUBT),
+        ({"payment_provider": "paypal"}, "too_little", DOUBT),
+    ],
+)
+def test_the_question_says_what_happens_to_the_money(client, member, fields, doubt, said):
+    EventsAreaPageFactory()
+    values = {"payment_amount": 50, **fields}
+    registration = EventRegistrationFactory(user=member, **values)
+    if doubt:
+        LatePayment.objects.create(
+            provider="paypal", amount=50, registration=registration, reason=doubt
+        )
+
+    page = soup(client.get(events_area_url("my_registrations")))
+
+    question = page.select_one(".page-registrations__cancel-form button")["onclick"]
+    assert "Are you sure you want to cancel this registration?" in question
+    for sentence in (PAID, LEFT, DOUBT):
+        assert (sentence in question) == (sentence == said)
+
+
+@pytest.mark.parametrize("starts_in, offered", [(1, True), (-1, False)])
+def test_nobody_cancels_when_the_event_has_started(client, member, starts_in, offered):
+    """The button did nothing: the site refuses, and did not say so."""
+    EventsAreaPageFactory()
+    event = EventPageFactory(
+        start_date=timezone.now() + timedelta(hours=starts_in),
+        end_date=timezone.now() + timedelta(days=2),
+    )
+    EventRegistrationFactory(user=member, event=event)
+
+    page = soup(client.get(events_area_url("my_registrations")))
+
+    assert bool(page.select_one(".page-registrations__cancel-form")) == offered
+
+
+def test_the_help_of_a_field_needs_no_line_breaks():
+    """On the page they are spaces: two guests seemed to be one person."""
+    for name, field in EventRegistrationForm.base_fields.items():
+        assert "\n" not in str(field.help_text), name
+
+
+# ---------------------------------------------------------------------------
 # The bank transfer
 # ---------------------------------------------------------------------------
 
@@ -413,6 +528,8 @@ def test_the_iban_is_in_groups_and_can_be_copied(client, member, payment_setting
         assert button.has_attr("hidden")  # until the script knows that it can copy
         assert page.find(id=button["data-status"])["role"] == "status"
         assert button["data-done"] and button["data-failed"]
+        # Without one of our kinds of button it has no border in the dark, and reads as plain text.
+        assert "btn--secondary" in button["class"]
     assert "copy-button.js" in str(page.parent)
 
 

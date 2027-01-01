@@ -56,6 +56,16 @@ def test_no_column_is_wider_than_a_small_phone(sheet):
     assert not too_wide
 
 
+def test_the_maintenance_page_of_the_panel_fits_a_phone():
+    """Each column says how narrow it can be: alone, 1fr is as wide as its longest word."""
+    page = Path(settings.BASE_DIR) / "templates" / "website" / "admin" / "maintenance.html"
+    grids = re.findall(r"grid-template-columns: (.+);", page.read_text())
+
+    assert len(grids) == 2
+    for columns in grids:
+        assert "fr" not in re.sub(r"minmax\((0|min\(\d+px, 100%\)), 1fr\)", "", columns)
+
+
 @every_theme
 @pytest.mark.parametrize("width", [PHONE, 390, 1024, 1280])
 def test_the_name_of_a_partner_has_room_for_a_long_word(slug, width):
@@ -163,11 +173,18 @@ def test_tab_goes_round_in_the_open_menu():
 
 
 @every_theme
-@pytest.mark.parametrize("height", ["50vh", "75vh", "100vh"])
-def test_the_slider_has_the_height_that_was_chosen(slug, height):
-    page = Page(slug, "light", HERO.format(name="slider", height=height))
+@pytest.mark.parametrize("name", ["slider", "banner"])
+@pytest.mark.parametrize("width", [PHONE, 1280])
+def test_a_hero_has_the_height_that_was_chosen(slug, name, width):
+    def height(chosen):
+        page = Page(slug, "light", HERO.format(name=name, height=chosen), width=width)
+        return page.property(page.soup.section, "min-height")
 
-    assert page.property(page.soup.section, "min-height") == height
+    for chosen in ("50vh", "75vh", "100vh"):
+        assert height(chosen) == chosen
+    # "Auto" is the height of the theme.
+    of_the_theme = Page(slug, "light", f'<html><body><section class="block-hero-{name}">', width=width)
+    assert height("auto") == of_the_theme.property(of_the_theme.soup.section, "min-height")
 
 
 @every_theme

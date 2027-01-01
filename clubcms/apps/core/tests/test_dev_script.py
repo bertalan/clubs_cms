@@ -8,7 +8,9 @@ The scripts are copied to a folder with a space in its name and find fake
 import os
 import re
 import shutil
+import signal
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -29,9 +31,11 @@ COPIED = [
     "vulnerability-exceptions.txt",
 ]
 
-# One call per line, the arguments between brackets.
+# One call per line, the arguments between brackets. Each line is written in one go,
+# or two programs that start together mix theirs.
 RECORD = """#!/bin/bash
-{ printf '%s' "${0##*/}"; printf ' [%s]' "$@"; echo; } >> "$CALLS"
+printf -v line ' [%s]' "$@"
+echo "${0##*/}$line" >> "$CALLS"
 """
 
 FAKES = {
@@ -54,6 +58,22 @@ case "$*" in
         [ -z "$APPLE_SITE" ] || echo "clubcms-web  x" ;;
     "inspect "*) [ -n "$WEB_STOPPED" ] || echo found ;;
     "exec clubcms-db "*) ;;
+    *"--group="*)
+        # Ends only when the other groups have started too.
+        until [ "$(grep -c -e '--group=' "$CALLS")" -ge "${TOGETHER:-0}" ]; do :; done
+        # Like the real one, it does not pass on the signals: only `stop` ends it.
+        if [ -n "$NEVER_ENDS" ]; then
+            trap '' TERM INT
+            name="$*"
+            name="${name#*--name }"
+            until grep -F "[stop]" "$CALLS" | grep -qF "[${name%% *}]"; do
+                command -p sleep 0.1
+            done
+            echo "stopped ${*: -1}" >>"$CALLS"
+            exit 130
+        fi
+        echo "result of ${*: -1}"
+        [ "${*: -1}" != "--group=$BROKEN" ] ;;
     "exec "* | "run --rm "*) [ -t 0 ] || cat; exit "${INNER:-0}" ;;
 esac
 """,
@@ -74,6 +94,7 @@ esac
 """,
     "sleep": "#!/bin/bash\n",
     "curl": "#!/bin/bash\n",
+    "getconf": '#!/bin/bash\necho "${CORES:-2}"\n',
     "lsof": "#!/bin/bash\nexit 1\n",
 }
 
@@ -91,7 +112,7 @@ def dev(tmp_path):
     bin_dir.mkdir()
     calls = tmp_path / "calls"
 
-    def run(*args, engines=("docker", "container"), script="dev.sh", stdin="", **env):
+    def start(*args, engines=("docker", "container"), script="dev.sh", **env):
         for name, body in FAKES.items():
             path = bin_dir / name
             path.unlink(missing_ok=True)
@@ -99,7 +120,7 @@ def dev(tmp_path):
                 path.write_text(body)
                 path.chmod(0o755)
         calls.write_text("")
-        return subprocess.run(
+        return subprocess.Popen(
             ["bash", str(app / "scripts" / script), *args],
             env={
                 "PATH": f"{bin_dir}:{os.environ['PATH']}",
@@ -108,12 +129,22 @@ def dev(tmp_path):
                 **env,
             },
             cwd=tmp_path,
-            input=stdin,
-            capture_output=True,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
-            timeout=60,
         )
 
+    def run(*args, stdin="", **options):
+        with start(*args, **options) as process:
+            try:
+                output, errors = process.communicate(stdin, timeout=60)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                raise
+        return subprocess.CompletedProcess(args, process.returncode, output, errors)
+
+    run.start = start
     run.app = app
     run.calls = lambda: calls.read_text().splitlines()
     run.compose = f"docker [compose] [-f] [{app}/docker-compose.yml]"
@@ -393,6 +424,66 @@ def test_ci_can_run_one_part(dev):
     assert any("[ruff]" in call for call in dev.calls())
     assert any("[pip-audit]" in call for call in dev.calls())
     assert not any("[pytest]" in call for call in dev.calls())
+
+
+def groups_in(calls):
+    return sorted(re.findall(r"--group=(\d+/\d+)", "\n".join(calls)))
+
+
+def test_ci_runs_all_the_groups_at_the_same_time(dev):
+    result = dev(script="ci.sh", DEV_ENGINE="container", CI_JOBS="3", TOGETHER="3")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert groups_in(dev.calls()) == ["1/3", "2/3", "3/3"]
+    assert all(is_test_run(call) for call in dev.calls() if "--group=" in call)
+    for number in "123":
+        assert f"result of --group={number}/3" in result.stdout
+    assert "CI OK" in result.stdout
+
+
+@pytest.mark.parametrize("cores, groups", [("1", 0), ("2", 0), ("6", 3), ("64", 8)])
+def test_the_number_of_groups_follows_the_computer(dev, cores, groups):
+    result = dev(script="ci.sh", DEV_ENGINE="container", CORES=cores)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert len(groups_in(dev.calls())) == groups
+
+
+def test_a_group_that_fails_stops_the_push_and_hides_nothing(dev):
+    result = dev(script="ci.sh", DEV_ENGINE="container", CI_JOBS="3", BROKEN="2/3")
+    assert result.returncode != 0
+    assert "CI OK" not in result.stdout
+    assert "Group 2/3 FAILED" in result.stdout
+    assert "Group 1/3 FAILED" not in result.stdout
+    assert groups_in(dev.calls()) == ["1/3", "2/3", "3/3"]
+    assert "result of --group=3/3" in result.stdout
+
+
+@pytest.mark.parametrize("name", ["SIGINT", "SIGTERM"])
+def test_to_stop_ci_stops_its_tests(dev, name):
+    with dev.start(
+        script="ci.sh", DEV_ENGINE="container", CI_JOBS="2", TOGETHER="2", NEVER_ENDS="1"
+    ) as process:
+        deadline = time.monotonic() + 30
+        while len(groups_in(dev.calls())) < 2 and time.monotonic() < deadline:
+            time.sleep(0.05)
+        time.sleep(0.3)
+        process.send_signal(getattr(signal, name))
+        try:
+            output, _errors = process.communicate(timeout=30)
+        finally:
+            process.kill()
+
+    assert process.returncode != 0
+    assert "CI OK" not in output
+    stopped = [call for call in dev.calls() if call.startswith("stopped")]
+    assert sorted(stopped) == ["stopped --group=1/2", "stopped --group=2/2"]
+
+
+@pytest.mark.parametrize("jobs", ["0", "two", "-1"])
+def test_ci_refuses_a_wrong_number_of_groups(dev, jobs):
+    result = dev(script="ci.sh", DEV_ENGINE="container", CI_JOBS=jobs)
+    assert result.returncode == 1
+    assert "CI_JOBS" in result.stderr
+    assert dev.calls() == []
 
 
 @pytest.mark.parametrize("args", [["test"], ["tests"], ["tests", ""], ["checks", "3/8"]])

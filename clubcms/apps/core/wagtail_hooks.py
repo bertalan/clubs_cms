@@ -21,6 +21,7 @@ from wagtail.admin.ui.components import Component
 from wagtail.log_actions import LogFormatter
 
 from apps.core.admin import activity_viewset, comment_viewset, reaction_viewset
+from apps.core.animations import AnimationOperation
 from apps.core.privacy_dialog import page_viewset
 from apps.core.sections import join_other_languages
 from apps.core.theming.models import PERMISSION as MANAGE_THEMES
@@ -31,6 +32,11 @@ from apps.core.vulnerabilities import open_vulnerabilities
 def register_custom_icons(icons):
     icons.append("wagtailadmin/icons/bolt.svg")
     return icons
+
+
+@hooks.register("register_image_operations")
+def register_animation():
+    return [("animation", AnimationOperation)]
 
 
 @hooks.register("register_admin_viewset", order=1)  # after the one of Wagtail
@@ -82,7 +88,7 @@ def admin_colorpicker_js():
     return format_html(
         '<script src="{}" data-msg-label="{}"></script>',
         static("js/admin_colorpicker.js"),
-        gettext("Color picker"),
+        gettext("Colour picker"),
     )
 
 
@@ -111,6 +117,50 @@ def add_library_vulnerabilities(request, panels):
 
 
 # ── Themes ─────────────────────────────────────────────────────────────────
+
+
+class WaitingPanel(Component):
+    """What the members have sent and waits for an answer, for those who can give it."""
+
+    template_name = "admin/core/waiting.html"
+    order = 31  # after the payments, see apps.events
+
+    def get_context_data(self, parent_context):
+        from apps.core.views_contributions import waiting_contributions
+        from apps.members.models import MembershipRequest
+        from apps.website.models import GalleryPage, PhotoUpload
+
+        user = parent_context["request"].user
+        context = {"contributions": waiting_contributions(user).count()}
+        if user.has_perm("members.change_membershiprequest"):
+            context["requests"] = MembershipRequest.objects.filter(status="pending").count()
+        for gallery in GalleryPage.objects.live() if user.is_staff else ():
+            gallery = gallery.localized
+            if gallery.url:  # a page outside of every site has none
+                # A cover waits with its page, which is one of the contributions
+                context["photos"] = PhotoUpload.objects.pending().filter(page=None).count()
+                context["photos_url"] = gallery.url + gallery.reverse_subpage("moderation_queue")
+                break
+        return context
+
+
+@hooks.register("construct_homepage_panels")
+def add_waiting(request, panels):
+    panels.append(WaitingPanel())
+
+
+@hooks.register("register_admin_urls")
+def register_contributions_urls():
+    from apps.core.views_contributions import WaitingContributionsView as view
+
+    return [
+        path("contributions/", view.as_view(), name="waiting_contributions"),
+        path(
+            "contributions/results/",
+            view.as_view(results_only=True),
+            name="waiting_contributions_results",
+        ),
+    ]
 
 
 @hooks.register("register_admin_urls")

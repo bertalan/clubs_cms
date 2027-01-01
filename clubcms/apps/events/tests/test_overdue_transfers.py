@@ -8,11 +8,14 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from bs4 import BeautifulSoup
 from django.contrib.auth.models import Permission
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
+from django_q.models import OrmQ
 
+from apps.events.guests import guest_url
 from apps.events.models import EventRegistration
 from apps.events.tasks import expire_pending_bank_transfers
 from apps.events.utils import events_area_url
@@ -74,6 +77,67 @@ def decision_url(registration):
 
 
 # ---------------------------------------------------------------------------
+# What the person reads
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("status, shown", [("expired", "Expired"), ("pending", None)])
+@pytest.mark.parametrize("provider", ["bank_transfer", "stripe"])
+@pytest.mark.parametrize("who", ["member", "guest"])
+def test_a_deadline_that_is_over_says_so(
+    client, event, events_area_page, payment_settings, who, provider, status, shown
+):
+    """The page showed a day in the past and not a word about it."""
+    guest = {"user": None, "email": "guest@example.org"} if who == "guest" else {}
+    registration = unpaid(event, payment_provider=provider, payment_status=status, **guest)
+    if who == "guest":
+        address = guest_url(registration)
+    else:
+        client.force_login(registration.user)
+        address = events_area_url("payment_choice", args=[registration.pk])
+
+    page = BeautifulSoup(client.get(address).content, "html.parser").main
+
+    deadline = page.find("dt", string="Deadline").find_next_sibling("dd")
+    badge = deadline.select_one(".badge")
+    assert (badge and badge.get_text(strip=True)) == shown
+    # The site takes the money until staff cancel the registration.
+    said = page.get_text().count("You can still pay until the club cancels the registration.")
+    assert said == (1 if shown else 0)
+
+
+def test_who_cannot_pay_on_the_site_reads_what_to_do(
+    client, events_area_page, payment_settings
+):
+    """After the event a card pays nothing any more."""
+    over = EventPageFactory(base_fee=50, start_date=timezone.now() - timedelta(days=9))
+    registration = unpaid(
+        over, payment_provider="stripe", payment_reference="", payment_status="expired"
+    )
+    client.force_login(registration.user)
+
+    page = client.get(events_area_url("payment_choice", args=[registration.pk])).text
+
+    assert "You can still pay" not in page
+    assert "To pay, write to the club" in page
+
+
+def test_while_a_payment_is_in_doubt_nobody_reads_to_pay(
+    client, event, events_area_page, payment_settings
+):
+    registration = unpaid(
+        event, payment_provider="paypal", payment_reference="", payment_status="expired"
+    )
+    registration.late_payments.create(provider="paypal", amount=50, reason="unverified")
+    client.force_login(registration.user)
+
+    page = client.get(events_area_url("payment_choice", args=[registration.pk])).text
+
+    assert "Expired" in page
+    assert "You can still pay" not in page
+
+
+# ---------------------------------------------------------------------------
 # The hourly job
 # ---------------------------------------------------------------------------
 
@@ -105,12 +169,11 @@ def test_the_site_cancels_nothing_and_tells_staff_once(event, treasurer):
     "fields",
     [
         {"payment_expires_at": timezone.now() + 100 * HOUR},
-        {"payment_provider": "stripe"},
         {"payment_status": "paid"},
         {"status": "cancelled"},
         {"status": "waitlist"},
     ],
-    ids=["in time", "card", "paid", "cancelled", "waiting"],
+    ids=["in time", "paid", "cancelled", "waiting"],
 )
 def test_other_registrations_are_left_alone(event, treasurer, fields):
     registration = unpaid(event, **fields)
@@ -120,6 +183,16 @@ def test_other_registrations_are_left_alone(event, treasurer, fields):
 
     assert state(registration) == before
     assert not NotificationQueue.objects.exists()
+
+
+def test_a_card_payment_that_was_only_opened_does_not_stop_the_time(event, treasurer):
+    registration = unpaid(event, payment_provider="stripe")
+
+    assert expire_pending_bank_transfers() == 1
+
+    assert state(registration) == ("registered", "expired")
+    # The transfer that the person chose before can still be on its way.
+    assert notices(treasurer).get().title == "Overdue bank transfer: Winter ride"
 
 
 def test_a_notice_that_fails_is_tried_again(event, treasurer):
@@ -241,6 +314,21 @@ def test_the_transfer_arrived(client, event, treasurer, payment_status):
     assert state(registration) == ("registered", "paid")
     assert state(waiting)[0] == "waitlist"
     assert expire_pending_bank_transfers() == 0
+
+
+@pytest.mark.parametrize(
+    "session, closed", [("cs_1", [("cs_1",)]), ("ORDER-1", []), ("", [])]
+)
+def test_the_open_page_of_stripe_is_closed(client, event, treasurer, session, closed):
+    """The person had opened it and then chose the transfer."""
+    registration = unpaid(event, payment_session_id=session)
+    client.force_login(treasurer)
+
+    client.post(decision_url(registration), {"decision": "received"})
+
+    assert state(registration) == ("registered", "paid")
+    close = "apps.events.payment.close_stripe_checkout"
+    assert [q.task["args"] for q in OrmQ.objects.all() if q.task["func"] == close] == closed
 
 
 def test_the_transfer_arrived_after_an_attempt_with_a_card(client, event, treasurer):

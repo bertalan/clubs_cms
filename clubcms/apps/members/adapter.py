@@ -5,6 +5,7 @@ django-allauth adapters.
 import base64
 import logging
 import secrets
+from urllib.parse import quote
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.models import EmailAddress
@@ -16,12 +17,15 @@ from allauth.mfa.utils import is_mfa_enabled
 from cryptography.fernet import InvalidToken
 from django.contrib.sites.models import Site
 from django.contrib.sites.shortcuts import get_current_site
+from django.urls import reverse
+from django.utils.translation import get_language, gettext_lazy, override
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy
 
+from apps.core.email_links import complete_address
 from apps.core.encryption import decrypt, encrypt
 from apps.core.http import get_client_ip
 from apps.members import two_step
+from apps.notifications.services import get_email_language
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +102,27 @@ class AccountAdapter(DefaultAccountAdapter):
             domain=get_current_site(self.request).domain,
             name=get_mfa_adapter()._get_site_name(),
         )
-        super().send_mail(template_prefix, email, {"current_site": site, **context})
+        # Also the emails that leave during a request, such as the one for a new address.
+        with override(get_email_language(context.get("user"), get_language())):
+            super().send_mail(template_prefix, email, {"current_site": site, **context})
+
+    def get_reset_password_from_key_url(self, key):
+        """The worker writes that email: it has no request with the address of the site."""
+        path = reverse(
+            "account_reset_password_from_key", kwargs={"uidb36": "UID", "key": "KEY"}
+        )
+        return complete_address(path.replace("UID-KEY", quote(key)))
+
+    def get_email_confirmation_url(self, request, emailconfirmation):
+        return complete_address(reverse("account_confirm_email", args=[emailconfirmation.key]))
+
+    def send_account_already_exists_mail(self, email):
+        """As in allauth, with the address of the site from the settings."""
+        context = {
+            "signup_url": complete_address(reverse("account_signup")),
+            "password_reset_url": complete_address(reverse("account_reset_password")),
+        }
+        self.send_mail("account/email/account_already_exists", email, context)
 
     def send_notification_mail(self, template_prefix, user, context=None, email=None):
         """
@@ -129,10 +153,11 @@ class AccountAdapter(DefaultAccountAdapter):
 
 class MFAAdapter(DefaultMFAAdapter):
     def _get_site_name(self):
-        """The name that the person reads in the app and next to the passkey."""
-        from apps.website.models.settings import SiteSettings
+        """The name that the person reads in the emails, in the app and next to the passkey."""
+        from apps.website.models.settings import club_name
 
-        return SiteSettings.for_request(self.request).resolved_site_name
+        # Without a request in the worker, see password_reset.py.
+        return club_name(self.request)
 
     def generate_authenticator_name(self, user, type):
         count = Authenticator.objects.filter(user=user, type=type).count()

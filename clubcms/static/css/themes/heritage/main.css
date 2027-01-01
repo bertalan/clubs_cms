@@ -220,13 +220,13 @@ a:hover {
 .btn--primary {
   background: var(--color-secondary);
   color: var(--color-on-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-button-edge, var(--color-secondary));
 }
 
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--club-secondary, #E5C44A);
-  border-color: #E5C44A;
+  border-color: var(--color-button-edge-hover, #E5C44A);
   color: var(--color-on-secondary);
 }
 
@@ -1879,6 +1879,10 @@ a:hover {
    29. Dark Mode Support
    -------------------------------------------------------------------------- */
 .dark-mode {
+  /* The line around a full button: WCAG 1.4.11 */
+  --color-button-edge: var(--color-secondary-ink);
+  --color-button-edge-hover: var(--color-secondary-ink);
+
   --color-surface: #1A2332;
   --color-surface-alt: #243447;
   --color-surface-muted: #1F2B3C;
@@ -2113,15 +2117,6 @@ a:hover {
   margin-top: 0.375rem;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #B91C1C;
-}
-
-.page-contact__form-errors {
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
-  background: rgba(185, 28, 28, 0.06);
-  border-left: 4px solid #B91C1C;
-  border-radius: 0 var(--heritage-radius-sm) var(--heritage-radius-sm) 0;
   color: #B91C1C;
 }
 
@@ -3087,27 +3082,6 @@ a:hover {
   margin: 0;
 }
 
-.page-privacy__alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  margin-bottom: 2rem;
-}
-
-.page-privacy__alert .alert__icon {
-  color: #DC2626;
-  flex-shrink: 0;
-}
-
-.page-privacy__alert p {
-  margin: 0;
-  color: #991B1B;
-  font-family: 'Lora', Georgia, serif;
-}
-
 .page-privacy__form {
   background: var(--color-surface-alt);
   border: 1px solid var(--color-border, #D4AF37);
@@ -3599,17 +3573,6 @@ a:hover {
   color: var(--color-on-secondary);
 }
 
-.page-my-events__map {
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-}
-
-.page-my-events__map-placeholder {
-  font-family: var(--heritage-font-body);
-  color: var(--color-text-muted);
-}
-
 .page-my-events__year-title {
   font-family: var(--heritage-font-heading);
   color: var(--color-primary-ink);
@@ -3927,17 +3890,6 @@ a:hover {
 }
 
 /* ── Verification page ── */
-.page-verification__errors {
-  border-radius: 4px;
-  background: #FDF0F0;
-  color: #8B1538;
-  border: 1px solid #E0B0B8;
-}
-.dark-mode .page-verification__errors {
-  background: rgba(139, 21, 56, 0.12);
-  color: #F0B8C4;
-  border-color: rgba(224, 176, 184, 0.3);
-}
 .page-verification__submit-btn {
   border-radius: 4px;
   background: var(--color-primary);
@@ -4174,6 +4126,14 @@ a:hover {
 }
 
 /* Dark mode */
+.dark-mode .page-notification-prefs__submit {
+  border-color: var(--color-primary-ink);
+}
+
+.dark-mode .page-notification-prefs__submit:hover {
+  border-color: var(--color-secondary-ink);
+}
+
 .dark-mode .page-notification-prefs__form {
   background: var(--color-surface-alt);
   border-color: rgba(255, 255, 255, 0.1);

@@ -437,7 +437,7 @@ class MutualAidPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, P
                 else:
                     aid_request = form.save(commit=False)
                     aid_request.requester_user = user
-                    queue_request(aid_request, request.build_absolute_uri(url))
+                    queue_request(aid_request, self.full_url + self.reverse_subpage("ask_for_help"))
                     sent = True
             if sent:
                 return HttpResponseRedirect(f"{url}?sent=1")

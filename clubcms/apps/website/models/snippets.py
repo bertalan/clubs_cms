@@ -5,12 +5,14 @@ All snippet models are registered with @register_snippet and managed
 through the Wagtail admin Snippets menu.
 
 Template access: snippets assigned via SiteSettings are available as
-    {{ settings.website.SiteSettings.navbar }}
-    {{ settings.website.SiteSettings.footer }}
+    {{ settings.website.SiteSettings.navbar.localized }}
+    {{ settings.website.SiteSettings.footer.localized }}
     {{ settings.website.SiteSettings.color_scheme }}
 
 See docs/content-model.md for how pages use them.
 """
+
+from functools import partial
 
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -24,10 +26,29 @@ from wagtail.admin.panels import FieldPanel, InlinePanel, MultiFieldPanel
 from wagtail.fields import RichTextField
 from wagtail.models import Orderable, TranslatableMixin, Locale
 from wagtail.snippets.models import register_snippet
+from wagtail_localize.fields import SynchronizedField, TranslatableField
 
 from apps.core.theming.colour import check_typed_colours, typed_colour
 from apps.members.utils import whole_years
 from apps.website.links import LINK_HELP, LinkField
+from apps.website.models.categories import TranslatedCategory
+
+register_translated_snippet = partial(
+    register_snippet, viewset="apps.website.snippet_views.TranslatedSnippetViewSet"
+)
+
+
+class LabelField(TranslatableField):
+    """The label of a menu item: with a page nobody sees it, so nobody has to translate it."""
+
+    def is_translated(self, item):
+        return not item.link_page_id
+
+    def is_synchronized(self, item):
+        return bool(item.link_page_id) or super().is_synchronized(item)
+
+    def is_overridable(self, item):
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -139,11 +160,13 @@ class ColorScheme(models.Model):
 # ---------------------------------------------------------------------------
 
 
-@register_snippet
-class Navbar(ClusterableModel):
+@register_translated_snippet
+class Navbar(TranslatableMixin, ClusterableModel):
     """
     Main navigation menu. Editors may create several navbars and assign one
     to the site through SiteSettings.
+
+    The site shows its translation in the language of the page, if there is one.
     """
 
     name = models.CharField(
@@ -174,19 +197,37 @@ class Navbar(ClusterableModel):
         InlinePanel("items", label=_("Menu items")),
     ]
 
-    class Meta:
+    # Nobody reads the name on the site
+    override_translatable_fields = [SynchronizedField("name", overridable=False)]
+
+    class Meta(TranslatableMixin.Meta):
         verbose_name = _("navbar")
         verbose_name_plural = _("navbars")
 
     def __str__(self) -> str:
         return self.name
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        self._adopt_items()
+
+    def _adopt_items(self):
+        """
+        Put each item below the parent in this menu, and not below the one in another language.
+
+        The items of a translation are copies, which still name the parent in the original.
+        """
+        items = NavbarItem.objects.filter(navbar=self)
+        for item in items.exclude(parent=None).exclude(parent__navbar=self).select_related("parent"):
+            if parent := items.filter(translation_key=item.parent.translation_key).first():
+                items.filter(pk=item.pk).update(parent=parent)
+
     def top_level_items(self):
         """Return only items without a parent (top-level navigation)."""
         return self.items.filter(parent__isnull=True)
 
 
-class NavbarItem(Orderable):
+class NavbarItem(TranslatableMixin, Orderable):
     """A single link inside a Navbar, with optional one-level nesting."""
 
     navbar = ParentalKey(
@@ -249,6 +290,15 @@ class NavbarItem(Orderable):
         FieldPanel("is_cta"),
     ]
 
+    override_translatable_fields = [
+        LabelField("label"),
+        # By default it would be another snippet to translate
+        SynchronizedField("parent", overridable=False),
+    ]
+
+    class Meta(TranslatableMixin.Meta, Orderable.Meta):
+        pass
+
     def __str__(self) -> str:
         return self.label
 
@@ -267,11 +317,11 @@ SOCIAL_PLATFORM_CHOICES = [
 ]
 
 
-@register_snippet
-class Footer(ClusterableModel):
+@register_translated_snippet
+class Footer(TranslatableMixin, ClusterableModel):
     """
     Site footer content. Multiple footers may be created; the active one is
-    selected through SiteSettings.
+    selected through SiteSettings. Its translations work like those of a Navbar.
     """
 
     name = models.CharField(
@@ -316,7 +366,12 @@ class Footer(ClusterableModel):
         InlinePanel("social_links", label=_("Social links")),
     ]
 
-    class Meta:
+    override_translatable_fields = [
+        SynchronizedField("name", overridable=False),
+        SynchronizedField("phone"),
+    ]
+
+    class Meta(TranslatableMixin.Meta):
         verbose_name = _("footer")
         verbose_name_plural = _("footers")
 
@@ -324,7 +379,7 @@ class Footer(ClusterableModel):
         return self.name
 
 
-class FooterMenuItem(Orderable):
+class FooterMenuItem(TranslatableMixin, Orderable):
     """A single link inside a Footer menu section."""
 
     footer = ParentalKey(
@@ -355,6 +410,11 @@ class FooterMenuItem(Orderable):
         FieldPanel("link_page"),
         FieldPanel("link_url"),
     ]
+
+    override_translatable_fields = [LabelField("label")]
+
+    class Meta(TranslatableMixin.Meta, Orderable.Meta):
+        pass
 
     def __str__(self) -> str:
         return self.label
@@ -472,13 +532,13 @@ class Testimonial(models.Model):
 # ---------------------------------------------------------------------------
 
 
-@register_snippet
-class NewsCategory(models.Model):
+@register_translated_snippet
+class NewsCategory(TranslatedCategory):
     """Category for NewsPage grouping/filtering."""
 
     name = models.CharField(max_length=100, verbose_name=_("Name"))
     slug = models.SlugField(
-        unique=True, verbose_name=_("Slug"),
+        verbose_name=_("Slug"),
         help_text=_(
             "Appears in the address of the filtered list, for example "
             "?category=club-news. Use lowercase letters, numbers and hyphens."
@@ -496,13 +556,15 @@ class NewsCategory(models.Model):
         FieldPanel("color"),
     ]
 
-    class Meta:
+    override_translatable_fields = [
+        SynchronizedField("slug", overridable=False),
+        SynchronizedField("color", overridable=False),
+    ]
+
+    class Meta(TranslatedCategory.Meta):
         ordering = ["name"]
         verbose_name = _("news category")
         verbose_name_plural = _("news categories")
-
-    def __str__(self) -> str:
-        return self.name
 
 
 # ---------------------------------------------------------------------------
@@ -519,13 +581,13 @@ EVENT_ICON_CHOICES = [
 ]
 
 
-@register_snippet
-class EventCategory(models.Model):
+@register_translated_snippet
+class EventCategory(TranslatedCategory):
     """Category for EventDetailPage grouping/filtering."""
 
     name = models.CharField(max_length=100, verbose_name=_("Name"))
     slug = models.SlugField(
-        unique=True, verbose_name=_("Slug"),
+        verbose_name=_("Slug"),
         help_text=_(
             "Appears in the address of the filtered list, for example "
             "?category=rally. Use lowercase letters, numbers and hyphens."
@@ -544,13 +606,12 @@ class EventCategory(models.Model):
         FieldPanel("icon"),
     ]
 
-    class Meta:
+    override_translatable_fields = [SynchronizedField("slug", overridable=False)]
+
+    class Meta(TranslatedCategory.Meta):
         ordering = ["name"]
         verbose_name = _("event category")
         verbose_name_plural = _("event categories")
-
-    def __str__(self) -> str:
-        return self.name
 
 
 # ---------------------------------------------------------------------------
@@ -587,13 +648,13 @@ class PhotoTag(models.Model):
 # ---------------------------------------------------------------------------
 
 
-@register_snippet
-class PartnerCategory(models.Model):
+@register_translated_snippet
+class PartnerCategory(TranslatedCategory):
     """Category for Partner grouping (Main Sponsor, Technical, etc.)."""
 
     name = models.CharField(max_length=100, verbose_name=_("Name"))
     slug = models.SlugField(
-        unique=True, verbose_name=_("Slug"),
+        verbose_name=_("Slug"),
         help_text=_(
             "Appears in the address of the filtered list, for example "
             "?category=sponsors. Use lowercase letters, numbers and hyphens."
@@ -617,13 +678,15 @@ class PartnerCategory(models.Model):
         FieldPanel("order"),
     ]
 
-    class Meta:
+    override_translatable_fields = [
+        SynchronizedField("slug", overridable=False),
+        SynchronizedField("icon", overridable=False),
+    ]
+
+    class Meta(TranslatedCategory.Meta):
         ordering = ["order", "name"]
         verbose_name = _("partner category")
         verbose_name_plural = _("partner categories")
-
-    def __str__(self) -> str:
-        return self.name
 
 
 # ---------------------------------------------------------------------------
@@ -797,7 +860,7 @@ class AidSkill(models.Model):
 # ---------------------------------------------------------------------------
 
 
-@register_snippet
+@register_translated_snippet
 class Product(TranslatableMixin, models.Model):
     """
     Purchasable product / membership tier.

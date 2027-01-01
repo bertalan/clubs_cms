@@ -128,7 +128,7 @@ docker_exec() {
 # A container for one run, with a test database of its own. The container of the
 # site is not used: on Apple it has 1 GB, and its uploads are not for the tests.
 run_tests() {
-    local network image database project terminal=""
+    local network image database project name="clubcms-test-$$" run
     if [ "$ENGINE" = container ]; then
         database="$("${APPLE[@]}" prepare)"
         read -r network image database <<<"$database"
@@ -138,16 +138,22 @@ run_tests() {
         "${COMPOSE[@]}" up -d --wait db
         docker image inspect "$image" >/dev/null 2>&1 || "${COMPOSE[@]}" build web
     fi
-    if [ -t 0 ] && [ -t 1 ]; then terminal=-it; fi
 
-    exec "$ENGINE" run --rm ${terminal:+"$terminal"} \
-        --name "clubcms-test-$$" --network "$network" --memory 2G \
-        -v "$APP_DIR:/app" \
-        --tmpfs /app/media --tmpfs /app/staticfiles --tmpfs /app/fixtures/demo \
-        -e DJANGO_SETTINGS_MODULE=clubcms.settings.dev \
-        -e DATABASE_URL="postgres://postgres:postgres@$database:5432/clubcms_$$" \
-        -e SECRET_KEY=django-insecure-dev-only-key-do-not-use-in-production \
-        --entrypoint pytest "$image" "$@"
+    run=(--name "$name" --network "$network" --memory 2G
+        -v "$APP_DIR:/app"
+        --tmpfs /app/media --tmpfs /app/staticfiles --tmpfs /app/fixtures/demo
+        -e DJANGO_SETTINGS_MODULE=clubcms.settings.dev
+        -e DATABASE_URL="postgres://postgres:postgres@$database:5432/clubcms_$$"
+        -e SECRET_KEY=django-insecure-dev-only-key-do-not-use-in-production
+        --entrypoint pytest "$image" "$@")
+    if [ -t 0 ] && [ -t 1 ]; then exec "$ENGINE" run --rm -it "${run[@]}"; fi
+
+    # Without a terminal the engine does not tell pytest that it must stop, and the
+    # container would go on alone. After SIGINT pytest can still remove its database.
+    trap '"$ENGINE" stop --signal SIGINT -t 10 "$name" >/dev/null 2>&1 && wait; exit 130' INT TERM
+    "$ENGINE" run --rm "${run[@]}" <&0 &
+    wait $!
+    exit
 }
 
 command="${1:-}"

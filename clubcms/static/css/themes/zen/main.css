@@ -125,13 +125,13 @@ a:hover {
 .btn--primary {
   background: var(--color-action, var(--color-primary));
   color: var(--color-on-action, var(--color-on-primary));
-  border-color: var(--color-primary);
+  border-color: var(--color-button-edge, var(--color-primary));
 }
 
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--color-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-button-edge-hover, var(--color-secondary));
   box-shadow: 6px 6px 0 var(--color-primary);
   color: var(--color-on-secondary);
 }
@@ -507,6 +507,25 @@ a:hover {
   .block-hero-countdown__content {
     padding: 3rem 1.25rem;
   }
+}
+
+/* The text of a banner is on its card, whatever the editor wants over the photo */
+.block-hero-banner[data-overlay] .block-hero-banner__content {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.block-hero-banner[data-overlay] .block-hero-banner__title {
+  color: var(--color-primary-ink);
+}
+
+.block-hero-banner[data-overlay] .block-hero-banner__subtitle {
+  color: var(--color-text-muted);
+}
+
+/* With room for its shadow */
+.block-hero-banner[data-text-position^="bottom"] .block-hero-banner__overlay {
+  padding-bottom: 2.5rem;
 }
 
 .page-home__hero-panel {
@@ -967,6 +986,7 @@ a:hover {
   padding: 4rem 0;
   max-width: var(--zen-max-width);
   margin-inline: auto;
+  text-align: center;
 }
 
 .block-cta[data-style="primary"] {
@@ -1878,6 +1898,10 @@ a:hover {
   --color-action: var(--color-primary-ink);
   --color-on-action: #0A0A0A;
 
+  /* The line around a full button: WCAG 1.4.11 */
+  --color-button-edge: var(--color-primary-ink);
+  --color-button-edge-hover: var(--color-secondary-ink);
+
   --footer-link: #C4C4C4;
   --zen-text: var(--color-text-primary);
   --color-heading: var(--color-primary-ink);
@@ -2087,13 +2111,6 @@ a:hover {
   margin-top: 0.375rem;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--color-danger-ink);
-}
-
-.page-contact__form-errors {
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
-  border-left: 2px solid #DC2626;
   color: var(--color-danger-ink);
 }
 
@@ -3462,28 +3479,6 @@ a:hover {
   margin: 0;
 }
 
-.page-privacy__alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  border-radius: 2px;
-  margin-bottom: 2rem;
-}
-
-.page-privacy__alert .alert__icon {
-  color: #DC2626;
-  flex-shrink: 0;
-}
-
-.page-privacy__alert p {
-  margin: 0;
-  color: #991B1B;
-  font-size: 0.9375rem;
-}
-
 .page-privacy__form {
   background: var(--color-surface);
   border: 3px solid var(--color-primary);
@@ -4003,9 +3998,9 @@ a:hover {
 }
 
 .page-notification-prefs__submit {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border: 3px solid var(--color-primary);
+  background: var(--color-action, var(--color-primary));
+  color: var(--color-on-action, var(--color-on-primary));
+  border: 3px solid var(--color-button-edge, var(--color-primary));
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -4014,7 +4009,7 @@ a:hover {
 
 .page-notification-prefs__submit:hover {
   background: var(--color-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-button-edge-hover, var(--color-secondary));
   transform: translate(-3px, -3px);
   box-shadow: 6px 6px 0 var(--color-primary);
   color: var(--color-on-secondary);
@@ -4224,19 +4219,9 @@ a:hover {
 }
 
 .page-my-events__nav-link--active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.page-my-events__map {
-  background: var(--color-surface);
-  border: 3px solid var(--color-primary);
-  box-shadow: 4px 4px 0 var(--color-primary);
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted);
+  background: var(--color-action, var(--color-primary));
+  border-color: var(--color-button-edge, var(--color-primary));
+  color: var(--color-on-action, var(--color-on-primary));
 }
 
 .page-my-events__year-title {
@@ -4289,9 +4274,9 @@ a:hover {
 }
 
 .page-my-events__btn--primary {
-  background: var(--color-primary);
-  border: 3px solid var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-action, var(--color-primary));
+  border: 3px solid var(--color-button-edge, var(--color-primary));
+  color: var(--color-on-action, var(--color-on-primary));
 }
 
 .page-my-events__btn--primary:hover {
@@ -4347,6 +4332,12 @@ a:hover {
 
 .page-payment__reference-code {
   border-radius: 0;
+}
+
+.dark-mode .page-payment__summary,
+.dark-mode .page-payment__provider-btn,
+.dark-mode .page-payment__bank-details {
+  border-color: var(--color-border);
 }
 
 /* === Federation Info Page === */
@@ -4836,17 +4827,6 @@ html:not(.dark-mode) .pricing-card:nth-child(3),
 }
 
 /* ── Verification page ── */
-.page-verification__errors {
-  border-radius: 0;
-  background: var(--color-surface);
-  color: #0a0a0a;
-  border: 3px solid #EF4444;
-}
-.dark-mode .page-verification__errors {
-  background: #0a0a0a;
-  color: #fff;
-  border-color: #EF4444;
-}
 .page-verification__submit-btn {
   border-radius: 0;
   background: var(--color-primary);

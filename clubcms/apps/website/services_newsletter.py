@@ -11,7 +11,6 @@ from datetime import timedelta
 from time import monotonic
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.core.mail import EmailMultiAlternatives, get_connection
 from django.db import transaction
 from django.db.models import Q
@@ -19,7 +18,8 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.translation import gettext, override
 
-from apps.notifications.services import get_email_language
+from apps.core.theming.email import look_of_site
+from apps.notifications.services import language_of_address
 from apps.website.functions import NEWSLETTER, is_on
 from apps.website.models.newsletter import (
     NewsletterDelivery,
@@ -209,28 +209,21 @@ def _prepare_email(newsletter):
         render_newsletter_body_text,
     )
 
-    base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
+    look = look_of_site()
     return {
         "text_body": render_newsletter_body_text(newsletter),
         "context": {
             "subject": newsletter.subject,
-            "body_html": render_newsletter_body_html(newsletter, base_url=base_url),
+            "look": look,
+            "body_html": render_newsletter_body_html(newsletter, look=look),
             "site_name": club_name(),
-            "base_url": base_url,
         },
     }
 
 
 def _send_single(email, subscription, connection):
     """Send a single newsletter email to one subscriber."""
-    # Subscribers have no language of their own, unless they have an account too.
-    reader = (
-        get_user_model()
-        .objects.filter(email__iexact=subscription.email)
-        .select_related("wagtail_userprofile")
-        .first()
-    )
-    with override(get_email_language(reader)):
+    with override(language_of_address(subscription.email)):
         unsubscribe_url = subscription.get_unsubscribe_url()
         unsubscribe = gettext("Unsubscribe from this newsletter")
         html_body = render_to_string(

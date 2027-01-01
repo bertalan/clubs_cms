@@ -5,12 +5,15 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import pytest
+from bs4 import BeautifulSoup
 from django.utils import translation
+from wagtail.models import Page
 from wagtail.users.models import UserProfile
 
 from apps.factories import ClubUserFactory
+from apps.members.models import ClubUser, MembersAreaPage
 from apps.notifications.models import NotificationQueue
-from apps.notifications.services import send_email_notification
+from apps.notifications.services import get_email_language, send_email_notification
 from apps.notifications.tasks import send_daily_digest, send_weekly_digest
 
 pytestmark = pytest.mark.django_db
@@ -87,6 +90,56 @@ def test_the_club_chooses_the_language_of_members_without_one(settings, mailoutb
 
     languages = sorted(_html(email).split('lang="')[1][:2] for email in mailoutbox)
     assert languages == ["de", "fr", "it"]
+
+
+@pytest.mark.parametrize("panel", ["", "it"])
+def test_the_choice_of_the_person_comes_first(panel, mailoutbox):
+    """Who works in the admin in one language can read the emails in another."""
+    notice = _queue(panel, "daily")
+    ClubUser.objects.filter(pk=notice.recipient_id).update(email_language="de")
+
+    send_daily_digest()
+
+    assert '<html lang="de">' in _html(mailoutbox[0])
+
+
+def test_a_language_that_the_site_no_longer_has_does_not_count(settings):
+    settings.MEMBER_EMAIL_LANGUAGE = "fr"
+    user = ClubUserFactory(email_language="pt")
+
+    assert get_email_language(user) == "fr"
+    UserProfile.objects.create(user=user, preferred_language="it")
+    assert get_email_language(ClubUser.objects.get()) == "it"
+
+
+@pytest.fixture
+def profile(client):
+    member = ClubUserFactory()
+    client.force_login(member)
+    area = Page.objects.get(depth=2).add_child(
+        instance=MembersAreaPage(title="Members", slug="members-language")
+    )
+    return member, f"{area.url}profile/"
+
+
+def test_a_member_chooses_the_language_in_the_profile(client, profile, settings):
+    settings.MEMBER_EMAIL_LANGUAGE = "fr"
+    member, url = profile
+
+    field = BeautifulSoup(client.get(url).content, "html.parser").find(id="id_email_language")
+    options = {option["value"]: option.get_text() for option in field("option")}
+    assert options == {"": "Automatic: Français"} | dict(settings.LANGUAGES)
+
+    data = {"first_name": "Ada", "last_name": "Rossi", "country": "IT"}
+    assert client.post(url, data | {"email_language": "de"}).status_code == 302
+    member = ClubUser.objects.get(pk=member.pk)
+    assert get_email_language(member) == "de"
+    # What the empty choice would do, and not what is chosen now.
+    assert "Automatic: Français" in client.get(url).content.decode()
+
+    assert client.post(url, data | {"email_language": "xx"}).status_code == 200
+    assert client.post(url, data | {"email_language": ""}).status_code == 302
+    assert get_email_language(ClubUser.objects.get(pk=member.pk)) == "fr"
 
 
 def test_single_notification_is_in_the_language_of_the_member(

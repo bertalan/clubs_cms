@@ -3,6 +3,7 @@
 import re
 
 import pytest
+from django.utils import timezone
 from wagtail.models import Page as WagtailPage
 
 from apps.core.tests.css_page import Page
@@ -161,6 +162,55 @@ def test_the_open_help_form(look, home, slug):
 @pytest.mark.parametrize("address", ["profile/", "privacy/", "aid/", "notifications/preferences/"])
 def test_the_pages_of_the_member(look, area, member, address, slug):
     assert look(area.url + address, slug, "form") == []
+
+
+@pytest.fixture
+def helpers(client, home, active_member):
+    """The page that lists them, open to an active member who is one of them."""
+    active_member.aid_available = True
+    active_member.save()
+    client.force_login(active_member)
+    add_helpers(3, city="Lecco", position=LECCO)
+    return home.add_child(instance=MutualAidPage(title="Mutual aid", slug="helpers-x"))
+
+
+@every_theme
+@pytest.mark.parametrize("answer", ["not yet", "yes"])
+def test_the_helpers(look, helpers, active_member, answer, slug):
+    """With the question to who offers help, and with the answer already given."""
+    if answer == "yes":
+        active_member.aid_open_since = timezone.localdate()
+        active_member.save()
+
+    assert look(helpers.url, slug, ".aid-open-requests p") == []
+
+
+@every_theme
+def test_the_title_of_the_helpers_is_far_from_the_path(client, helpers, slug):
+    """The path of the page ("Home / Mutual aid") is just above."""
+    page = Page(slug, "light", client.get(helpers.url).content.decode())
+    [content] = page.soup.main.select(".page-mutual-aid")
+
+    assert edges(page, content, "padding")["top"] == "4rem"
+
+
+@every_theme
+def test_the_choices_of_the_notifications_are_inside_their_box(client, area, member, slug):
+    page = Page(slug, "light", client.get(area.url + "notifications/preferences/").content.decode())
+    fields = page.soup.main.select(".page-notification-prefs__field")
+
+    assert fields
+    for field in fields:
+        assert not [side for side, value in edges(page, field, "padding").items() if re.match(r"0\D*$", value)]
+
+
+@every_theme
+def test_the_page_with_the_data_of_the_member(look, area, member, monkeypatch, slug):
+    """It opens after the password."""
+    asks = "apps.members.views_data.raise_if_reauthentication_required"
+    monkeypatch.setattr(asks, lambda request, app: None)
+
+    assert look(area.url + "data/", slug, "form") == []
 
 
 @every_theme

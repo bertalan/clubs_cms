@@ -8,7 +8,7 @@ import pytest
 from bs4 import BeautifulSoup
 from django.test import Client
 from django.utils import timezone
-from wagtail.models import Site
+from wagtail.models import PageViewRestriction, Site
 
 from apps.events.models import EventRegistration
 from apps.events.tasks import expire_pending_bank_transfers
@@ -30,6 +30,14 @@ GUEST = {"first_name": "Wilhelmina", "last_name": "Guestson", "email": "w.guests
 def site_address():
     Site.objects.update(hostname="testserver", port=80)
     Site.clear_site_root_paths_cache()
+
+
+@pytest.fixture
+def payment_settings(payment_settings):
+    """A club that takes only bank transfers. See test_guest_payments.py for the others."""
+    payment_settings.stripe_test_enabled = payment_settings.paypal_test_enabled = False
+    payment_settings.save()
+    return payment_settings
 
 
 def register(client, event, **data):
@@ -96,7 +104,7 @@ def test_the_page_says_that_its_address_must_be_kept(client):
 
 
 def test_without_a_bank_transfer_the_guest_writes_to_the_club(client, payment_settings):
-    """Cards and PayPal need an account."""
+    """The site has no way to pay."""
     payment_settings.bank_transfer_enabled = False
     payment_settings.save()
     contact = ContactPageFactory()
@@ -170,6 +178,40 @@ def test_the_address_works_in_every_language(client):
     url = register(client, event).url
 
     assert Client().get(url.replace(event.url, italian.url)).status_code == 200
+
+
+def test_another_language_goes_on_when_one_is_offline(client, payment_settings):
+    """The guest registered on a page that the club then took down, in that language only."""
+    event = EventPageFactory(title="Winter ride", base_fee=45)
+    italian = translate(event, "it")
+    url = register(client, italian).url
+    assert url.startswith(italian.url)
+
+    italian.unpublish()
+
+    page = Client().get(url)
+    assert "45,00 €" in text_of(page)
+    assert page.context["event"] == event
+    # Only for who has the address.
+    assert Client().get(italian.url).status_code == 404
+    assert Client().get(italian.url + "register/").status_code == 404
+    assert Client().get(url[:-5] + "xxxx/").status_code == 404
+
+    event.unpublish()
+    assert Client().get(url).status_code == 404
+
+
+def test_the_other_language_keeps_its_privacy(client):
+    event = EventPageFactory()
+    italian = translate(event, "it")
+    url = register(client, italian).url
+    italian.unpublish()
+    PageViewRestriction.objects.create(page=event, restriction_type=PageViewRestriction.LOGIN)
+
+    response = Client().get(url)
+
+    assert response.status_code == 302
+    assert "login" in response.url
 
 
 def test_a_member_registration_has_no_page_for_guests():

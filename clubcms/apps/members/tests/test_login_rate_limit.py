@@ -227,7 +227,7 @@ def test_member_and_staff_logins_share_the_account_count(
 
 
 def test_password_reset_lets_the_member_in_again(
-    client, member_login, settings, mailoutbox
+    client, member_login, settings, run_jobs, mailoutbox
 ):
     settings.ACCOUNT_RATE_LIMITS = {"login_failed": f"100/m/ip,{LIMIT}/m/key"}
     for _ in range(LIMIT):
@@ -238,7 +238,8 @@ def test_password_reset_lets_the_member_in_again(
     client.post(
         reverse("account_reset_password"), {"email": "ada@example.com"}, **visitor
     )
-    [link] = re.findall(r"http://testserver(/\S+)", mailoutbox[0].body)
+    run_jobs()
+    [link] = re.findall(r"http://[^/\s]+(/\S+)", mailoutbox[0].body)
     form = client.get(link, **visitor)
     new = "a-new-Password-81"
     client.post(form["Location"], {"password1": new, "password2": new}, **visitor)
@@ -261,7 +262,7 @@ def test_signup_and_confirmation_still_work(client, member_login, mailoutbox):
         },
         **visitor,
     )
-    [link] = re.findall(r"http://testserver(/\S+)", mailoutbox[0].body)
+    [link] = re.findall(r"http://[^/\s]+(/\S+)", mailoutbox[0].body)
     client.post(link, **visitor)
 
     assert EmailAddress.objects.get(email="grace@example.com").verified

@@ -25,14 +25,15 @@ the translation of the first one, so the language menu connects the two.
 | `ContributionsPage` | one | `ContributionPage` | `core` |
 
 `HomePage` accepts every page type that has it among its parents: these sections and the ones
-below. The demo loader (`load_demo`) creates them all.
+below. The demo loader (`load_demo`) creates them all except `SaleConditionsPage`: each club
+writes its own.
 
 ### Sections without child pages
 
 | Section | How many | Defined in |
 |---|---|---|
 | `GalleryPage`, `ContactPage`, `PrivacyPage`, `PressPage` | one of each | `website` |
-| `MembershipPlansPage`, `EventsAreaPage` | one of each | `website` |
+| `MembershipPlansPage`, `EventsAreaPage`, `SaleConditionsPage` | one of each | `website` |
 | `TransparencyPage` | no limit | `website` |
 | `NewsletterPage` (only below `HomePage`) | one | `website` |
 | `MembersAreaPage` | one | `members` |
@@ -47,6 +48,31 @@ sub-routes. Look for `@route` in the class to see them.
 
 Most page classes are in
 [`website/models/pages.py`](../clubcms/apps/website/models/pages.py).
+
+### The privacy page
+
+`PrivacyPage` has two parts.
+
+- The club writes its own text in the body: who is responsible, what the data are for, what
+  people can ask. The name of the club, the email address and the postal address come from
+  Site Settings. While the text, the name, the email address or the page itself is missing,
+  the home page of the admin says so to the staff who can add it.
+- The site writes which data it collects and how long it keeps them, in
+  [`website/collected_data.py`](../clubcms/apps/website/collected_data.py). An entry appears
+  while its function is on: a setting, or a published page of its type. When a function is
+  turned off, the entry stays as long as the site holds data of it, and says so. The times
+  come from the settings and from the constants of the jobs that delete.
+
+These rules keep the page true:
+
+- A new function that collects data needs an entry in `all_entries`, with its tables. A test
+  fails if a table in the file that a member downloads (`members/export.py`) has none.
+- Never write a number in a text. Import it from the job that deletes.
+- A form that collects personal data has `{% privacy_link %}`, from `website_tags`, next to
+  its button. `website/tests/test_privacy_links.py` reads every template with a POST form: a
+  form without the link goes in its list, with the reason.
+- The texts say what the program does. They give no legal advice and name no law: what the
+  club must declare is for the club to write.
 
 ## StreamField blocks
 
@@ -67,6 +93,19 @@ lists of blocks that the pages use.
 | `HOME_BLOCKS` | hero, then body | `HomePage` |
 | `NEWS_BLOCKS` | body, `news_gallery` | `NewsPage` |
 | `EVENT_BLOCKS` | body, `route`, `event_gallery`, `event_map` | `EventDetailPage` |
+
+What an editor chooses in a block is in a `data-` attribute of its template, and `base.css`
+gives it the same meaning in every theme:
+
+- `cta`, background: "Dark" and "Light" are two tones of the main colour of the site.
+  "Image" is dark until it has a photo. On a photo, every background gets a dark layer.
+- `hero_banner`, overlay: "Dark" is the layer of the theme. "Light", "Gradient" and "None"
+  show the photo in its real colours, and keep the text readable on any photo: on "None"
+  the text has a dark box. In Zen the text is always on its card.
+- `hero_banner`, text position: the same in every theme. The other heroes have the position
+  of the theme.
+- `hero_banner` and `hero_slider`, height: at least that part of the screen, more if the text
+  needs it. "Auto" is the height of the theme.
 
 `MutualAidPage` accepts only `emergency_contact`. Newsletters use `NEWSLETTER_BLOCKS` from
 [`blocks/email.py`](../clubcms/apps/website/blocks/email.py), which render to HTML that
@@ -102,7 +141,9 @@ Settings belong to one Wagtail site. Both models are in
 [`website/models/settings.py`](../clubcms/apps/website/models/settings.py).
 
 `SiteSettings` has the tabs General, Theme, Branding, Contact, Social, Navigation, PWA,
-Forms, Map, SEO, Analytics and GitHub.
+Forms, Map, SEO, Analytics and GitHub. In Contact the club can also write its legal name and
+its tax number, as it wants them shown: what is filled in stands at the bottom of every page.
+The site checks neither.
 
 `PaymentSettings` holds the payment mode (test or live), Stripe, PayPal and the bank
 transfer details. It is a separate model so that its permission can go to different
@@ -125,14 +166,28 @@ A load of the demo gives its gallery pages the collection "Demo gallery", with a
 demo photos. The languages share the albums, whose names are in the main language of the site. If one
 of the pages already has a root collection, the load gives the same one to the others.
 
+Other texts of the demo exist once too: names of the categories, press releases, partner clubs,
+newsletters, hours and description of the club. The pages show the version of the demo data in their
+own language, through the filter `in_current_language`. A text that somebody changes stays as written.
+
 ## What is translated
 
 The project uses the default rules of wagtail-localize.
 
 - Pages: text, rich text, StreamField text and the slug have one version per language.
   Numbers, dates, images, links and categories stay the same in all languages.
-- `Product` is the only translatable snippet. Name, slug and description are translated.
-  Price, rights and validity are shared.
+- `Product`: name, slug and description are translated. Price, rights and validity are shared.
+- `Navbar` and `Footer`: the labels of the items without a page, and the description, the
+  copyright text and the address of the footer. An item with a page needs no translation, because
+  it shows the title of the page. The site settings name one menu and one footer: each page shows
+  them in its language or, without that translation, as they are.
+- `NewsCategory`, `EventCategory` and `PartnerCategory`: name and description. The slug is shared,
+  so `?category=rally` is the same filter in every language, and no other category can have it in
+  any of them. A category and its translations are
+  one category: it appears once in the filters, with its first name where the translation is
+  missing. A page can point to any of them, and the translation of a page keeps the category of
+  the original. Use `objects.in_page_language()` for a list, `objects.with_slug()` for a filter
+  and the tag `{% category_name page.category %}` for a name.
 - All the other snippets and the settings are shared by all languages.
 
 The full procedure is in [languages and SEO](i18n-seo.md).

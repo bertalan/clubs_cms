@@ -3,7 +3,7 @@
 <div class="help-block help-warning">
     {% icon name="warning" %}
     <p>
-        {% blocktrans trimmed with day=day|date:"DATE_FORMAT" %}From {{ day }} the admin area asks for a second step after the password: a code from an app, or a passkey.{% endblocktrans %}
+        {% blocktrans trimmed with day=day|date:"DATE_FORMAT" %}The admin area will ask for a second step after the password: a code from an app, or a passkey. First day: {{ day }}.{% endblocktrans %}
         <a href="{% url "mfa_index" %}">{% trans "Set it up now" %}</a>
     </p>
 </div>

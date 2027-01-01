@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags %}
+{% load i18n wagtailcore_tags website_tags %}
 
 {% block body_class %}page-notification-prefs{% endblock %}
 
@@ -15,14 +15,7 @@
             <p class="page-notification-prefs__subtitle">{% trans "Choose how and when you want to be notified" %}</p>
         </header>
 
-        {% if form.errors %}
-        <div class="page-notification-prefs__alert alert alert--error" role="alert">
-            <svg class="alert__icon" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <p>{% trans "Please correct the errors below." %}</p>
-        </div>
-        {% endif %}
+        {% include "includes/form_errors.html" %}
 
         <form method="post" class="page-notification-prefs__form" novalidate>
             {% csrf_token %}
@@ -56,8 +49,9 @@
                 </legend>
                 <div class="page-notification-prefs__fields">
                     <p id="push-status" class="push-status push-status--inactive">{% trans "Checking..." %}</p>
-                    <button type="button" id="push-enable-btn" class="btn btn--primary btn--sm" hidden>{% trans "Enable push notifications" %}</button>
-                    <button type="button" id="push-disable-btn" class="btn btn--outline btn--sm" hidden>{% trans "Disable push notifications" %}</button>
+                    {# A box without class: the class of a button gives it a display, which beats "hidden". #}
+                    <div id="push-enable" hidden><button type="button" id="push-enable-btn" class="btn btn--primary btn--sm">{% trans "Enable push notifications" %}</button></div>
+                    <div id="push-disable" hidden><button type="button" id="push-disable-btn" class="btn btn--outline btn--sm">{% trans "Disable push notifications" %}</button></div>
                 </div>
             </fieldset>
             {% endif %}
@@ -98,6 +92,7 @@
                 </div>
             </fieldset>
 
+            {% privacy_link %}
             <div class="page-notification-prefs__actions">
                 <button type="submit" class="page-notification-prefs__submit">{% trans "Save Preferences" %}</button>
             </div>
@@ -117,6 +112,8 @@
     var statusEl = document.getElementById('push-status');
     var enableBtn = document.getElementById('push-enable-btn');
     var disableBtn = document.getElementById('push-disable-btn');
+    var enableBox = document.getElementById('push-enable');
+    var disableBox = document.getElementById('push-disable');
     var pushBlock = document.getElementById('push-subscription-block');
 
     if (!pushBlock) return;
@@ -145,13 +142,13 @@
         if (subscription) {
             statusEl.textContent = '{% filter escapejs %}{% trans "Push notifications active" %}{% endfilter %}';
             statusEl.className = 'push-status push-status--active';
-            enableBtn.hidden = true;
-            disableBtn.hidden = false;
+            enableBox.hidden = true;
+            disableBox.hidden = false;
         } else {
             statusEl.textContent = '{% filter escapejs %}{% trans "Push notifications disabled" %}{% endfilter %}';
             statusEl.className = 'push-status push-status--inactive';
-            enableBtn.hidden = false;
-            disableBtn.hidden = true;
+            enableBox.hidden = false;
+            disableBox.hidden = true;
         }
     }
 

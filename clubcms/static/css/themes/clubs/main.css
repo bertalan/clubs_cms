@@ -26,6 +26,20 @@
   --color-danger-ink: var(--club-danger-ink, #F87171);
   --color-federated-ink: var(--club-federated-ink, #FFB74D);
 
+  /* The messages, as on the dark pages of base.css: this theme is dark in both modes */
+  --color-success-bg: rgba(16, 185, 129, 0.1);
+  --color-success-border: rgba(16, 185, 129, 0.4);
+  --color-success: color-mix(in srgb, var(--club-success-ink, #6EE7B7) 75%, var(--club-text, #6EE7B7));
+  --color-warning-bg: rgba(245, 158, 11, 0.1);
+  --color-warning-border: rgba(245, 158, 11, 0.4);
+  --color-warning: color-mix(in srgb, var(--club-warning-ink, #FCD34D) 75%, var(--club-text, #FCD34D));
+  --color-error-bg: rgba(239, 68, 68, 0.1);
+  --color-error-border: rgba(239, 68, 68, 0.4);
+  --color-error: color-mix(in srgb, var(--club-danger-ink, #FCA5A5) 75%, var(--club-text, #FCA5A5));
+  --color-info-bg: rgba(59, 130, 246, 0.1);
+  --color-info-border: rgba(59, 130, 246, 0.45);
+  --color-info: var(--club-text, #93C5FD);
+
   /* What is written on each colour, and the colour as it writes on the page */
   --color-on-primary: var(--club-on-primary, #FFFFFF);
   --color-on-secondary: var(--club-on-secondary, #FFFFFF);
@@ -131,13 +145,13 @@ a:hover {
 .btn--primary {
   background: var(--color-secondary);
   color: var(--color-on-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-button-edge, var(--color-secondary));
 }
 
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--color-accent);
-  border-color: var(--color-accent);
+  border-color: var(--color-button-edge-hover, var(--color-accent));
   color: var(--color-on-accent);
 }
 
@@ -150,10 +164,6 @@ a:hover {
 .btn-secondary:hover {
   background: var(--color-text-primary);
   color: var(--color-surface);
-}
-
-.btn--secondary {
-  color: var(--color-text-primary);
 }
 
 .btn-outline-light {
@@ -497,7 +507,7 @@ a:hover {
 .block-hero-banner__badge {
   display: inline-block;
   padding: 0.35rem 0.85rem;
-  background: rgba(10, 10, 10, 0.8);
+  background: rgb(10, 10, 10);
   color: var(--color-secondary-on-black);
   font-weight: 700;
   text-transform: uppercase;
@@ -2161,9 +2171,12 @@ a:hover {
    Theme Interchangeability Fallbacks
 =========================================================================== */
 
-/* Clubs is dark by default — .dark-mode is a no-op to satisfy the theme toggle */
-html.dark-mode {
-  /* Already dark by default — no variable changes needed */
+/* Clubs is dark by default: the dark mode only makes the buttons easier to see */
+.dark-mode,
+.dark-mode .pricing-card {
+  /* The line around a full button: WCAG 1.4.11 */
+  --color-button-edge: var(--color-secondary-ink);
+  --color-button-edge-hover: var(--color-accent-ink);
 }
 
 
@@ -3052,13 +3065,6 @@ html.dark-mode {
   color: var(--color-secondary-ink);
 }
 
-.page-contact__form-errors {
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
-  background: rgba(196, 30, 58, 0.15);
-  border-left: 4px solid var(--color-secondary);
-}
-
 .page-contact__success {
   padding: 2rem;
   background: var(--color-surface-alt);
@@ -3635,13 +3641,13 @@ html.dark-mode {
 .pricing-card .btn-primary,
 .pricing-card .btn--primary {
   background: var(--color-secondary, #E53E3E);
-  border-color: var(--color-secondary, #E53E3E);
+  border-color: var(--color-button-edge, var(--color-secondary, #E53E3E));
   color: var(--color-on-secondary);
 }
 .pricing-card .btn-primary:hover,
 .pricing-card .btn--primary:hover {
   background: var(--color-accent, #FFD700);
-  border-color: var(--color-accent, #FFD700);
+  border-color: var(--color-button-edge-hover, var(--color-accent, #FFD700));
   color: var(--color-on-accent);
 }
 .pricing-card .btn-outline,
@@ -3990,14 +3996,11 @@ html.dark-mode {
   color: #666;
 }
 
-.search-form__btn {
-  background: var(--color-secondary);
-  padding: 1rem 1.5rem;
-}
-
-.search-form__btn:hover {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+/* Beside a field that is always white */
+.search-form .search-form__btn,
+.search-form .search-form__btn:hover {
+  background: var(--color-primary-on-white);
+  color: #fff;
 }
 
 /* Type tabs */
@@ -4115,7 +4118,7 @@ html.dark-mode {
 }
 
 .search-geo__chip:hover,
-.search-geo__chip--active {
+.search-geo__chip:has(input:checked) {
   background: var(--color-secondary);
   border-color: var(--color-secondary);
   color: var(--color-on-secondary);
@@ -4222,7 +4225,8 @@ html.dark-mode {
   color: #fff;
 }
 
-.search-result .search-result__type--page {
+.search-result .search-result__type--page,
+.search-result .search-result__type--language {
   background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
   color: var(--club-text, #D0D0D0);
   border: 1px solid color-mix(in srgb, var(--color-text-primary) 20%, transparent);
@@ -4827,7 +4831,7 @@ html.dark-mode {
 
 .page-payment__reference-code {
   background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
-  color: var(--color-secondary-ink);
+  color: var(--color-text-primary);
   border-radius: 0;
 }
 
@@ -5051,28 +5055,6 @@ html.dark-mode {
   font-size: 1rem;
   color: var(--color-text-muted);
   margin: 0;
-}
-
-.page-privacy__alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 0;
-  margin-bottom: 2rem;
-}
-
-.page-privacy__alert .alert__icon {
-  color: var(--club-danger-ink, #F87171);
-  flex-shrink: 0;
-}
-
-.page-privacy__alert p {
-  margin: 0;
-  color: color-mix(in srgb, var(--club-danger-ink, #FCA5A5) 75%, var(--club-text, #FCA5A5));
-  font-size: 0.9375rem;
 }
 
 .page-privacy__form {
@@ -5491,16 +5473,6 @@ html.dark-mode {
   color: var(--color-on-secondary);
 }
 
-.page-my-events__map {
-  background: var(--color-surface-alt);
-  border: var(--clubs-border);
-  border-radius: 0;
-}
-
-.page-my-events__map-placeholder {
-  color: var(--club-text-muted, #9CA3AF); /* Contrast fix */
-}
-
 .page-my-events__year-title {
   color: var(--color-text-primary);
   font-weight: 700;
@@ -5817,12 +5789,6 @@ html.dark-mode {
 }
 
 /* ── Verification page ── */
-.page-verification__errors {
-  border-radius: 0;
-  background: var(--color-surface-alt);
-  color: inherit;
-  border-left: 4px solid var(--color-secondary, #C41E3A);
-}
 .page-verification__submit-btn {
   border-radius: 0;
   background: var(--color-primary);
@@ -6031,12 +5997,14 @@ html.dark-mode {
   letter-spacing: 0.04em;
   background: var(--color-secondary);
   color: var(--color-on-secondary);
+  border-color: var(--color-button-edge, transparent);
   border-radius: var(--clubs-radius);
   transition: background var(--clubs-transition), transform var(--clubs-transition);
 }
 
 .page-notification-prefs__submit:hover {
   background: var(--color-accent);
+  border-color: var(--color-button-edge-hover, transparent);
   transform: translateY(-2px);
   color: var(--color-on-accent);
 }

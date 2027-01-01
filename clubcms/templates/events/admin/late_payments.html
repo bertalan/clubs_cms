@@ -5,9 +5,14 @@
 {% if payments %}
 <div class="help-block help-info">
     <svg class="icon icon-help icon" aria-hidden="true"><use href="#icon-help"></use></svg>
-    <p>{% trans "These payments have arrived, but no registration was waiting for them. Refund the money on the site of the provider, where you find it by its ID, and then write here that you did. To give the person a place instead, change the status of the registration." %}</p>
+    <p>{% trans "Each of these payments needs your decision. The list says why it is here and what you can do." %}</p>
+    {% if in_doubt %}
+    <p>{% trans "PayPal has not said if some of these payments have arrived. Look for them on its site and write here what you found: the person gets a message." %}</p>
+    {% endif %}
 </div>
 
+{# On a phone the admin cuts what is wider than the page: the table has to scroll by itself. #}
+<div style="overflow-x: auto;">
 <table class="listing">
     <thead>
         <tr>
@@ -22,23 +27,32 @@
     <tbody>
         {% for payment in payments %}
         <tr>
-            <td id="payment-{{ payment.pk }}">{{ payment.get_provider_display }}, {{ payment.received_at }}<br><code>{{ payment.payment_id|default:payment.session_id }}</code></td>
+            <td id="payment-{{ payment.pk }}">{% if payment.provider %}{{ payment.get_provider_display }}{% else %}{% trans "Paid outside the site" %}{% endif %}, {{ payment.received_at }}<br><code>{{ payment.payment_id|default:payment.session_id }}</code></td>
             <td>{{ payment.event_title|default:"-" }}</td>
             <td>{% if payment.registration %}<a href="{% url 'eventregistrations:edit' payment.registration.pk %}">{{ payment.person }}</a>{% else %}-{% endif %}</td>
             <td>{% if payment.amount is not None %}{{ payment.amount }} &euro;{% else %}-{% endif %}</td>
-            <td>{{ payment.get_reason_display }}</td>
+            <td>{% if payment.is_pending %}{% trans "PayPal calls this payment pending: the money can still arrive. If you answer that it has not arrived, the person can pay again, and the site goes on asking PayPal about this payment." %}{% else %}{{ payment.get_reason_display }}{% endif %}{% if payment.reason == "too_little" and payment.registration %} {% blocktrans with price=payment.registration.payment_amount %}Price: {{ price }} €.{% endblocktrans %}{% endif %}
+                {% if payment.reason != "unverified" %}<br>{% trans "If you refund it, first send the money back the way it arrived. Then write here that you did." %}{% endif %}
+                {% if payment.can_get_a_place %}<br>{% trans "To give the person a place instead, change the status of the registration." %}{% endif %}</td>
             <td>
                 <form method="post" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
                     {% csrf_token %}
                     <input type="hidden" name="payment" value="{{ payment.pk }}">
+                    {% if payment.reason == "unverified" %}
+                    <button type="submit" name="decision" value="ask" class="button button-small" aria-describedby="payment-{{ payment.pk }}">{% trans "Ask PayPal again" %}</button>
+                    <button type="submit" name="decision" value="arrived" class="button button-small button-secondary" style="margin-inline-start: 0;" aria-describedby="payment-{{ payment.pk }}">{% trans "It has arrived" %}</button>
+                    <button type="submit" name="decision" value="not_arrived" class="button button-small button-secondary" style="margin-inline-start: 0;" aria-describedby="payment-{{ payment.pk }}">{% trans "It has not arrived" %}</button>
+                    {% else %}
                     <button type="submit" name="decision" value="refunded" class="button button-small" aria-describedby="payment-{{ payment.pk }}">{% trans "I have refunded it" %}</button>
-                    <button type="submit" name="decision" value="kept" class="button button-small button-secondary" aria-describedby="payment-{{ payment.pk }}">{% trans "No refund needed" %}</button>
+                    <button type="submit" name="decision" value="kept" class="button button-small button-secondary" style="margin-inline-start: 0;" aria-describedby="payment-{{ payment.pk }}">{% if payment.reason == "too_little" %}{% trans "It is enough: the registration is paid" %}{% else %}{% trans "No refund needed" %}{% endif %}</button>
+                    {% endif %}
                 </form>
             </td>
         </tr>
         {% endfor %}
     </tbody>
 </table>
+</div>
 {% else %}
 <p>{% trans "No payment waits for a decision." %}</p>
 <a href="{% url 'eventregistrations:index' %}" class="button button-secondary">{% trans "Registrations" %}</a>

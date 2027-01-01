@@ -11,6 +11,7 @@ Covers: authentication, rate limiting, authorization, data integrity.
 import json
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 import pytest
 from django.core.cache import cache
@@ -24,6 +25,7 @@ import secrets
 from apps.factories import translate
 from apps.federation.api.security import sign_request
 from apps.federation.api.views import FederationEventsAPIView, FederationInterestAPIView
+from apps.federation.interest import numbers_received
 from apps.federation.models import FederatedClub
 from apps.website.models import SiteSettings
 from apps.website.models.pages import EventDetailPage, EventsPage, HomePage
@@ -257,12 +259,12 @@ class TestEventsAPI(FederationAPIBase):
             self.partner.save(update_fields=["share_our_events"])
 
     def test_rate_limit_returns_429(self):
-        # Fill rate limit
-        cache_key = f"federation_rate_{self.partner.pk}"
-        cache.set(cache_key, 60, 3600)
-        headers = self._sign_headers()
-        resp = self.client.get(EVENTS_URL, **headers)
-        self.assertEqual(resp.status_code, 429)
+        with patch("apps.federation.api.views.FEDERATION_RATE_LIMIT", 2):
+            answers = [
+                self.client.get(EVENTS_URL, **self._sign_headers()).status_code
+                for _ in range(3)
+            ]
+        self.assertEqual(answers, [200, 200, 429])
 
 
 # ---------------------------------------------------------------------------
@@ -291,27 +293,25 @@ class TestInterestAPI(FederationAPIBase):
         self.assertEqual(data["status"], "ok")
         self.assertTrue(data["received"])
 
-        # Verify cached data
-        cache_key = f"federation_interest_{self.event.pk}_{self.partner.short_code}"
-        cached = cache.get(cache_key)
-        self.assertIsNotNone(cached)
-        self.assertEqual(cached["counts"]["interested"], 5)
+        [row] = numbers_received()
+        self.assertEqual((row["event"], row["club"]), (self.event, self.partner))
+        self.assertEqual(row["numbers"], [3, 5, None])
 
     def test_restricted_event_is_not_found(self):
         PageViewRestriction.objects.create(
             page=self.events_index, restriction_type=PageViewRestriction.LOGIN
         )
-        body = json.dumps({"event_id": str(self.event.pk), "counts": {"interested": 1}})
+        body = json.dumps({"event_id": str(self.event.pk), "counts": {"interested": 5}})
         resp = self.client.post(
             INTEREST_URL,
             data=body,
             content_type="application/json",
+            follow=True,
             **self._sign_headers(body=body),
         )
-        self.assertNotEqual(resp.status_code, 200)
-        self.assertIsNone(
-            cache.get(f"federation_interest_{self.event.pk}_{self.partner.short_code}")
-        )
+        self.assertEqual(resp.status_code, 404)
+        PageViewRestriction.objects.all().delete()
+        self.assertEqual(numbers_received(), [])
 
     def test_missing_event_id_returns_400(self):
         body = json.dumps({"counts": {"interested": 1}})
@@ -367,7 +367,7 @@ class TestInterestAPI(FederationAPIBase):
         body = json.dumps({
             "event_id": str(self.event.pk),
             "club_code": "SPOOFED",
-            "counts": {"interested": 1},
+            "counts": {"interested": 5},
         })
         headers = self._sign_headers(body=body)
         resp = self.client.post(
@@ -377,8 +377,4 @@ class TestInterestAPI(FederationAPIBase):
             **headers,
         )
         self.assertEqual(resp.status_code, 200)
-        # Cached under authenticated partner's code, not "SPOOFED"
-        cache_key = f"federation_interest_{self.event.pk}_{self.partner.short_code}"
-        cached = cache.get(cache_key)
-        self.assertIsNotNone(cached)
-        self.assertEqual(cached["club_code"], "PARTNER")
+        self.assertEqual([row["club"] for row in numbers_received()], [self.partner])

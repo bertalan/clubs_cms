@@ -202,6 +202,7 @@ phone number or an address on the contact page. Unsubscribing never asks for the
 | `GalleryPage` | Under Home | Photo gallery (max 1) |
 | `ContactPage` | Under Home | Contact form (max 1) |
 | `PrivacyPage` | Under Home | Privacy policy (max 1) |
+| `SaleConditionsPage` | Under Home | Conditions of sale, accepted by who registers for an event with a price (max 1) |
 | `TransparencyPage` | Under Home | Transparency docs (max 1) |
 | `PressPage` | Under Home | Press office (max 1) |
 | `PartnerIndexPage` | Under Home | Partners listing (max 1) |
@@ -300,6 +301,7 @@ On the **Promote** tab of each article:
    - **Registration open**: Toggle to enable/disable
    - **Registration deadline**: Cutoff date
    - **Max attendees**: places for people. The registrant, each guest and the passenger take one each. 0 = unlimited
+   - **Allow guest registration**: if off, only people who sign in can register
    - **Base fee**: Standard price in EUR
    - **Early bird discount**: Percentage discount
    - **Early bird deadline**: When early bird pricing ends

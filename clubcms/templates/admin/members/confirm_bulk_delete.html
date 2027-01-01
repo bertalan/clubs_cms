@@ -1,0 +1,13 @@
+{% extends "wagtailusers/bulk_actions/confirm_bulk_delete.html" %}
+{% load deletion_tags i18n wagtailadmin_tags %}
+
+{% block items_with_access %}
+{{ block.super }}
+{% for row in items %}
+{% what_goes_with row.item as consequences %}
+{% if consequences %}
+<h2>{% trans "If you confirm" %}: {{ row.item|user_display_name }}</h2>
+{{ consequences }}
+{% endif %}
+{% endfor %}
+{% endblock %}

@@ -10,7 +10,10 @@ from apps.notifications.tasks import process_notification_queue
 
 pytestmark = [
     pytest.mark.django_db,
-    pytest.mark.parametrize("kind", ["event_registered", "payment_confirmed"]),
+    pytest.mark.parametrize(
+        "kind",
+        ["event_registered", "payment_confirmed", "payment_instructions", "waitlist_promoted"],
+    ),
 ]
 
 

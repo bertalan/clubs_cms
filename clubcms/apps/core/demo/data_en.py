@@ -696,7 +696,7 @@ DATA = {
             "title": "Privacy Policy",
             "fields": {
                 "last_updated": "0",
-                "body": [_rt("<h2>Privacy Notice</h2><p>Moto Club Aquile Rosse is responsible for the personal data collected on this website. This page says which data the club collects, what it uses them for and what you can ask.</p><h3>Data Collected</h3><p>First name, last name, email address, telephone number (optional) and browsing data.</p><h3>What We Use Them For</h3><ul><li>Managing club memberships</li><li>Organising events and sending news about them</li><li>Keeping the records that the club must keep</li></ul><h3>What You Can Ask</h3><p>You can have a copy of your data, have them corrected or deleted, or take them to another service. Write to privacy@example.com.</p>")],
+                "body": [_rt("<h2>Privacy Notice</h2><p>Moto Club Aquile Rosse is responsible for the personal data collected on this website. This page says which data the club collects, what it uses them for and what you can ask.</p><h3>What We Use Them For</h3><ul><li>Managing club memberships</li><li>Organising events and sending news about them</li><li>Keeping the records that the club must keep</li></ul><h3>What You Can Ask</h3><p>You can have a copy of your data, have them corrected or deleted, or take them to another service. Write to privacy@example.com.</p>")],
             },
         },
 

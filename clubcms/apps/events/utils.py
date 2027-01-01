@@ -17,7 +17,7 @@ from django.utils.formats import number_format
 from django.utils.translation import get_language, override
 from django.utils.translation import gettext_lazy as _
 from wagtail.coreutils import get_supported_content_language_variant
-from wagtail.models import Locale
+from wagtail.models import Locale, Site
 
 from apps.core.page_access import visible_pages
 
@@ -32,7 +32,7 @@ MAX_GUESTS = 20
 # ---------------------------------------------------------------------------
 
 
-def events_area_url(route_name, args=None, default="/"):
+def events_area_url(route_name, args=None, default="/", site=None):
     """
     Resolve a URL for an EventsAreaPage routable sub-page, in the active language.
 
@@ -40,6 +40,8 @@ def events_area_url(route_name, args=None, default="/"):
         route_name: The route name (e.g. "my_registrations", "payment_choice").
         args: Optional list of positional args for the route.
         default: What to return on a site without the page.
+        site: Whose page, if there is more than one site: the member is signed in on one.
+            Without a page of its own, that of another site.
 
     Returns:
         str: The resolved URL path, or *default*.
@@ -47,8 +49,12 @@ def events_area_url(route_name, args=None, default="/"):
     from apps.website.models.pages import EventsAreaPage
 
     # Not page.localized: the versions made by code can have nothing in common.
-    pages = EventsAreaPage.objects.live()
-    page = pages.filter(locale=Locale.get_active()).first() or pages.first()
+    pages = list(EventsAreaPage.objects.live())
+    if site:
+        pages = [page for page in pages if _is_page_of(page, site)] or pages
+    language = Locale.get_active().pk
+    page = next((page for page in pages if page.locale_id == language), None)
+    page = page or next(iter(pages), None)
     if page and page.url:
         if args:
             return page.url + page.reverse_subpage(
@@ -56,6 +62,24 @@ def events_area_url(route_name, args=None, default="/"):
             )
         return page.url + page.reverse_subpage(route_name)
     return default
+
+
+def person_of(registration, viewer):
+    """Who made the registration, as this viewer can read it."""
+    if registration.user:
+        return registration.user.get_visible_name(viewer=viewer)
+    guest = f"{registration.first_name} {registration.last_name}".strip()
+    return guest or registration.email
+
+
+def _is_page_of(page, site):
+    address = page.get_url_parts()
+    return bool(address) and address[0] == site.pk
+
+
+def site_of(event):
+    """The site that the event belongs to. The main one for a page outside all of them."""
+    return event.get_site() or Site.objects.get(is_default_site=True)
 
 
 # ---------------------------------------------------------------------------
@@ -503,7 +527,8 @@ def promote_from_waitlist(event_page):
 
         registrations = EventRegistration.objects.of_event(event_page)
         free = limit - registrations.holding_seats().seats()
-        waiting = registrations.filter(status="waitlist").order_by("registered_at", "pk")
+        # By number and not by time: the clock of a computer can go back when it is set right.
+        waiting = registrations.filter(status="waitlist").order_by("pk")
         for registration in waiting.select_for_update():
             if registration.seats <= free:
                 registration.status = "registered"
@@ -512,18 +537,42 @@ def promote_from_waitlist(event_page):
                 promoted.append(registration)
 
     for registration in promoted:
-        try:
-            _announce_promotion(registration)
-        except Exception:
-            logger.exception(
-                "Failed to announce the promotion of registration %s", registration.pk
-            )
+        announce_promotion(registration)
     return promoted
 
 
+def announce_promotion(registration):
+    """Tell who was waiting about the place, and until when to pay if there is a price."""
+    try:
+        _start_the_payment(registration)
+        _announce_promotion(registration)
+    except Exception:
+        logger.exception(
+            "Failed to announce the promotion of registration %s", registration.pk
+        )
+
+
+def _start_the_payment(registration):
+    from apps.events.models import EventRegistration
+    from apps.events.payment import give_deadline, payment_settings_of
+
+    if not registration.awaits_payment:
+        return
+    # Who had a place before, and lost it, has all the days again. Staff can have given more.
+    before = registration.payment_expires_at
+    registration.payment_expires_at = None
+    if give_deadline(registration, payment_settings_of(registration.event)) and before:
+        registration.payment_expires_at = max(before, registration.payment_expires_at)
+    # Not with save(): a payment that arrives now must stay.
+    EventRegistration.objects.filter(
+        pk=registration.pk, payment_status__in=["pending", "expired"]
+    ).update(payment_status="pending", payment_expires_at=registration.payment_expires_at)
+    registration.refresh_from_db(fields=["payment_status", "payment_expires_at"])
+
+
 def _announce_promotion(registration):
-    """Tell the person about the place, and how to pay if there is something to pay."""
     from apps.events.guests import offer_transfer
+    from apps.events.payment import deadline_note
     from apps.events.signals import send_guest_email
     from apps.notifications.services import create_notification, get_email_language
 
@@ -549,11 +598,11 @@ def _announce_promotion(registration):
         page = ("my_registrations", None)
 
     with override(get_email_language(registration.user)):
-        url = events_area_url(*page, default=event.url)
+        url = events_area_url(*page, default=event.url, site=site_of(event))
     create_notification(
         notification_type="waitlist_promoted",
         title=lambda: _("Spot available: {event}").format(event=event.title),
-        body=lambda: text.format(event=event.title),
+        body=lambda: f"{text.format(event=event.title)} {deadline_note(registration)}".strip(),
         url=url,
         recipients=[registration.user],
         channels=["email", "push"],

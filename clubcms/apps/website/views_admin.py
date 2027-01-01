@@ -7,10 +7,10 @@ Requires superuser access.
 
 import logging
 
-from django.conf import settings
 from django.contrib import messages
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
@@ -20,6 +20,7 @@ from django.views import View
 from wagtail.admin.auth import any_permission_required, permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
+from apps.core.theming.email import look_of_site
 from apps.website.functions import NEWSLETTER, is_on
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,10 @@ class MaintenanceView(WagtailAdminTemplateMixin, View):
 
     template_name = "website/admin/maintenance.html"
     page_title = gettext_lazy("Maintenance")
+    header_icon = "cog"
+
+    def get_breadcrumbs_items(self):
+        return [*self.breadcrumbs_items, {"url": "", "label": self.page_title}]
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_superuser:
@@ -46,7 +51,7 @@ class MaintenanceView(WagtailAdminTemplateMixin, View):
         context = self.get_context_data()
         context.update(
             {
-                "cache_backend": cache.__class__.__name__,
+                "cache_backend": type(caches["default"]).__name__,
                 "sessions_total": Session.objects.count(),
                 "sessions_expired": Session.objects.filter(
                     expire_date__lt=timezone.now()
@@ -138,6 +143,11 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
 
     template_name = "website/admin/send_newsletter.html"
     page_title = gettext_lazy("Send Newsletter")
+    header_icon = "doc-full"
+
+    def get_breadcrumbs_items(self):
+        index = {"url": reverse("sentnewsletter:index"), "label": _("Campaigns")}
+        return [*self.breadcrumbs_items, index, {"url": "", "label": self.page_title}]
 
     def dispatch(self, request, *args, **kwargs):
         if not is_on(NEWSLETTER, request):
@@ -169,13 +179,14 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
             qs = qs.filter(categories=newsletter.category)
         subscriber_count = qs.count()
 
-        base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
-        body_preview = render_newsletter_body_html(newsletter, base_url=base_url)
+        look = look_of_site()
+        body_preview = render_newsletter_body_html(newsletter, look=look)
 
         context = self.get_context_data()
         context.update(
             {
                 "newsletter": newsletter,
+                "look": look,
                 "subscriber_count": subscriber_count,
                 "already_sent": newsletter.status == "sent",
                 "body_preview": body_preview,
@@ -227,6 +238,11 @@ class PreviewNewsletterView(WagtailAdminTemplateMixin, View):
 
     template_name = "website/admin/preview_newsletter.html"
     page_title = gettext_lazy("Preview Newsletter")
+    header_icon = "doc-full"
+
+    def get_breadcrumbs_items(self):
+        index = {"url": reverse("sentnewsletter:index"), "label": _("Campaigns")}
+        return [*self.breadcrumbs_items, index, {"url": "", "label": self.page_title}]
 
     def get(self, request, pk):
         from apps.website.models.newsletter import SentNewsletter
@@ -237,13 +253,14 @@ class PreviewNewsletterView(WagtailAdminTemplateMixin, View):
             messages.error(request, _("Newsletter not found."))
             return redirect("wagtailadmin_home")
 
-        base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
-        body_preview = render_newsletter_body_html(newsletter, base_url=base_url)
+        look = look_of_site()
+        body_preview = render_newsletter_body_html(newsletter, look=look)
 
         context = self.get_context_data()
         context.update(
             {
                 "newsletter": newsletter,
+                "look": look,
                 "body_preview": body_preview,
             }
         )

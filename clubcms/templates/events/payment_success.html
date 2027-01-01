@@ -26,6 +26,8 @@
             </svg>
             <p>{% trans "Your payment has been received. You are registered for this event." %}</p>
         </div>
+        {% elif registration.payment_question.reason == "too_little" %}
+        {% include "events/includes/payment_in_doubt.html" %}
         {% else %}
         <div class="alert alert-info page-payment__alert" role="status">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -46,6 +48,8 @@
                 {% endif %}
             </dl>
         </div>
+
+        {% include "events/includes/payment_details.html" %}
 
         <footer class="page-payment__footer">
             <a href="{% routablepageurl page 'my_registrations' %}" class="btn btn--primary">{% trans "My Registrations" %}</a>

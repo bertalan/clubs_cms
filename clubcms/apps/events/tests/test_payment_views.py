@@ -11,7 +11,9 @@ from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 import pytest
+from bs4 import BeautifulSoup
 from django.contrib.auth import get_user_model
+from django.template.loader import render_to_string
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -46,6 +48,22 @@ def auth_client(user):
     client = Client()
     client.login(username="paytest", password="testpass123456")
     return client
+
+
+def test_the_name_of_a_way_to_pay_is_above_its_description():
+    """As two columns they were too narrow on a phone: in German the text left the box."""
+    ways = ["stripe", "paypal", "bank_transfer"]
+    html = render_to_string("events/includes/choose_payment.html", {"available_providers": ways})
+    buttons = BeautifulSoup(html, "html.parser").select("button")
+
+    assert [button["value"] for button in buttons] == ways
+    for button in buttons:
+        icon, text = button.find_all(recursive=False)
+        assert icon.name == "svg"
+        assert [part["class"] for part in text.find_all(recursive=False)] == [
+            ["page-payment__provider-name"],
+            ["page-payment__provider-desc"],
+        ]
 
 
 # ---------------------------------------------------------------------------
@@ -349,7 +367,7 @@ class TestPayPalReturnView:
             update_fields=["payment_provider", "payment_session_id"]
         )
 
-        mock_capture.return_value = {"status": "COMPLETED", "id": "CAP_456"}
+        mock_capture.return_value = {"status": "COMPLETED", "id": "CAP_456", "amount": 50}
 
         url = reverse("events:paypal_return", args=[registration.pk])
         response = auth_client.get(url)
@@ -363,17 +381,17 @@ class TestPayPalReturnView:
         assert registration.payment_id == "CAP_456"
 
     @patch("apps.events.payment.capture_paypal_order")
-    def test_failed_capture_redirects_to_cancel(
+    def test_refused_capture_redirects_to_cancel(
         self, mock_capture, auth_client, registration, payment_settings
     ):
-        """Failed capture redirects to cancel page."""
+        """PayPal answers that it took nothing: the person can try again."""
         registration.payment_provider = "paypal"
         registration.payment_session_id = "ORDER_FAIL"
         registration.save(
             update_fields=["payment_provider", "payment_session_id"]
         )
 
-        mock_capture.side_effect = Exception("PayPal API error")
+        mock_capture.return_value = {"status": "REFUSED", "id": "", "amount": None}
 
         url = reverse("events:paypal_return", args=[registration.pk])
         response = auth_client.get(url)

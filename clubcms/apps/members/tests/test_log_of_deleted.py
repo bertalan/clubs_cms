@@ -22,7 +22,7 @@ from apps.factories import (
     ProductFactory,
 )
 from apps.federation.models import ExternalEventComment, ExternalEventInterest
-from apps.members.models import ClubUser, MembershipRequest
+from apps.members.models import ClubUser, DeletionRequest, MembershipRequest
 from apps.members.tests.test_retention import (  # noqa: F401
     former,
     is_there,
@@ -66,6 +66,7 @@ def rows_of(member):
         ExternalEventComment.objects.create(user=member, external_event=abroad, content="Hello"),
         MembershipRequest.objects.create(user=member, product=ProductFactory(), status="approved"),
         MembershipRequest.objects.create(user=member, product=ProductFactory(), status="rejected"),
+        DeletionRequest.objects.create(user=member),
         NotificationQueue.objects.create(
             recipient=member, notification_type="news_published", channel="email",
             title="News", body="x",
@@ -101,9 +102,9 @@ def write_in_both_logs(rows, by):
 
 
 def titles():
-    """Every row of every log."""
+    """Every row of every log, except the note of the deletion itself, about the site."""
     return sorted([
-        *ModelLogEntry.objects.values_list("label", flat=True),
+        *ModelLogEntry.objects.exclude(action="members.delete").values_list("label", flat=True),
         *PageLogEntry.objects.values_list("label", flat=True),
         *LogEntry.objects.values_list("object_repr", flat=True),
     ])

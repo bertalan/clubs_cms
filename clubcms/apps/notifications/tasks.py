@@ -35,6 +35,10 @@ logger = logging.getLogger(__name__)
 
 User = get_user_model()
 
+# The privacy page says both, see apps/website/collected_data.py.
+KEEP_DAYS = 90
+DEVICE_DAYS = 90
+
 
 # ---------------------------------------------------------------------------
 # Queue processing (runs every 5 minutes)
@@ -324,7 +328,7 @@ def cleanup_old_notifications():
     """
     Delete notifications older than 90 days.  Runs daily.
     """
-    cutoff = timezone.now() - timedelta(days=90)
+    cutoff = timezone.now() - timedelta(days=KEEP_DAYS)
     deleted_count, _ = NotificationQueue.objects.filter(
         created_at__lt=cutoff,
     ).delete()
@@ -342,7 +346,7 @@ def cleanup_inactive_subscriptions():
     if that is later. The notices do not count: a club can be quiet for months. The
     member can turn the device on again in the notification settings.
     """
-    cutoff = timezone.now() - timedelta(days=90)
+    cutoff = timezone.now() - timedelta(days=DEVICE_DAYS)
 
     deleted_count, _ = PushSubscription.objects.filter(
         Q(is_active=False)

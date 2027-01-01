@@ -77,15 +77,16 @@
                 </div>
 
                 <div class="search-geo__controls {% if not geo_active %}search-geo__controls--hidden{% endif %}" id="geo-controls">
-                    <label for="geo-radius" class="search-geo__label">{% trans "Radius" %}:</label>
-                    <div class="search-geo__radius-chips">
+                    <span id="geo-radius-label" class="search-geo__label">{% trans "Radius" %}:</span>
+                    <div class="search-geo__radius-chips" role="radiogroup" aria-labelledby="geo-radius-label">
                         {% for r in radius_choices %}
-                        <label class="search-geo__chip {% if radius == r %}search-geo__chip--active{% endif %}">
-                            <input type="radio" name="radius" form="geo-form" value="{{ r }}" {% if radius == r %}checked{% endif %}>
+                        <label class="search-geo__chip">
+                            <input type="radio" class="sr-only" name="radius" form="geo-form" value="{{ r }}" {% if radius == r %}checked{% endif %}>
                             {{ r }} km
                         </label>
                         {% endfor %}
                     </div>
+                    <button type="submit" form="geo-form" class="search-geo__btn">{% trans "Search" %}</button>
                     <button type="button" id="geo-clear-btn" class="search-geo__clear">
                         {% trans "Clear location" %}
                     </button>
@@ -100,7 +101,8 @@
             <input type="hidden" name="lng" value="{% if geo_active %}{{ user_lng|unlocalize }}{% endif %}">
             <input type="hidden" name="q" value="{{ search_query }}">
             <input type="hidden" name="type" value="{{ result_type }}">
-            <input type="hidden" name="per_page" value="{{ per_page }}">
+            {# With a position it comes from the list above the results #}
+            {% if not geo_active %}<input type="hidden" name="per_page" value="{{ per_page }}">{% endif %}
             <input type="hidden" name="page" value="">
         </form>
 
@@ -115,16 +117,21 @@
                     {% endblocktrans %}
                 </p>
                 
-                {# Per page selector #}
-                <div class="search-results__per-page">
+                {# Without a position the address can be shared. A number chosen here waits for the button. #}
+                <form method="get" action="{% pageurl page %}" class="search-results__per-page">
+                    {% if not geo_active %}
+                    <input type="hidden" name="q" value="{{ search_query }}">
+                    <input type="hidden" name="type" value="{{ result_type }}">
+                    {% endif %}
                     <label for="per-page-select">{% trans "Results per page" %}</label>
-                    <select id="per-page-select">
+                    <select id="per-page-select" name="per_page" {% if geo_active %}form="geo-form"{% endif %}>
                         {% for choice in per_page_choices %}
                         <option value="{{ choice }}" {% if per_page == choice %}selected{% endif %}>{{ choice }}</option>
                         {% endfor %}
                     </select>
                     <span>{% trans "per page" %}</span>
-                </div>
+                    <button type="submit" {% if geo_active %}form="geo-form"{% endif %} class="search-geo__btn">{% trans "Search" %}</button>
+                </form>
             </div>
         {% endif %}
 
@@ -151,13 +158,17 @@
                     </span>
                 {% else %}
                     <span class="search-result__type search-result__type--page">
-                        <span aria-hidden="true">📄</span> {% trans "Page" %}
+                        <span aria-hidden="true">📄</span>
+                        {% if item.type_name == "NewsPage" %}{% trans "News article" %}{% elif item.type_name == "PlacePage" %}{% trans "Place" %}{% else %}{% trans "Page" %}{% endif %}
                     </span>
+                {% endif %}
+                {% if item.other_language %}
+                    <span class="search-result__type search-result__type--language" lang="{{ item.other_language.language_code }}">{{ item.other_language.get_display_name }}</span>
                 {% endif %}
 
                 {# Title #}
                 {% if item.url %}
-                    <h2 class="search-result__title">
+                    <h2 class="search-result__title"{% if item.other_language %} lang="{{ item.other_language.language_code }}"{% endif %}>
                         <a href="{% pageurl item %}">{{ item.title }}</a>
                     </h2>
                 {% elif item.page_url %}
@@ -179,7 +190,7 @@
                 {% endif %}
 
                 {# Snippet / excerpt #}
-                <div class="search-result__excerpt">
+                <div class="search-result__excerpt"{% if item.other_language %} lang="{{ item.other_language.language_code }}"{% endif %}>
                     {% if item.search_description %}
                         {{ item.search_description|truncatewords:30 }}
                     {% elif item.intro %}

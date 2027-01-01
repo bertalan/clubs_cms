@@ -116,6 +116,7 @@ JOBS = {
     "cleanup-newsletter-addresses": Job(
         "apps.website.services_subscription.delete_unconfirmed", at=time(3, 25)
     ),
+    "deletion-requests": Job("apps.members.deletion.tell_about_waiting", minutes=60),
     "delete-former-members": Job(
         "apps.members.retention.delete_former_members", at=time(3, 40)
     ),
@@ -144,9 +145,13 @@ JOBS = {
         weekday=MONDAY,
         setting="VULNERABILITY_CHECK",
     ),
-    # The first two do nothing while the club has the exchange switched off.
+    # The first three do nothing while the club has the exchange switched off.
     "federation-sync-events": Job(
         "apps.federation.sync.tasks.sync_all_clubs", minutes=60
+    ),
+    # Once a day, or the partners could follow the choice of one person.
+    "federation-count-interests": Job(
+        "apps.federation.interest.count_interests", at=time(4)
     ),
     "federation-sync-interests": Job(
         "apps.federation.sync.tasks.sync_interest_counts", minutes=60

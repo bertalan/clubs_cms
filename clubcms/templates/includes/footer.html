@@ -1,6 +1,6 @@
 {% load demo_tags i18n wagtailcore_tags wagtailimages_tags wagtailsettings_tags seo_tags theme_tags website_tags %}
 
-{% with footer=settings.website.SiteSettings.footer %}
+{% with footer=settings.website.SiteSettings.footer.localized %}
 {% with site=settings.website.SiteSettings %}
 <footer class="site-footer">
     <div class="container">
@@ -12,7 +12,7 @@
                 {% if footer.description %}
                     <div class="site-footer__about">{{ footer.description|in_current_language|richtext }}</div>
                 {% elif site.tagline %}
-                    <p class="site-footer__about">{{ site.tagline }}</p>
+                    <p class="site-footer__about">{{ site.tagline|in_current_language }}</p>
                 {% endif %}
 
                 {# Social links inline under about #}
@@ -134,7 +134,7 @@
                     {% endif %}
                     {% endwith %}
 
-                    {% with address=footer.address|default:site.address %}
+                    {% with address=footer.address|default:site.address|in_current_language %}
                     {% if address %}
                         <p>
                             <i class="fa-solid fa-location-dot site-footer__icon" aria-hidden="true"></i>
@@ -160,6 +160,9 @@
                 <a href="{{ settings.website.SiteSettings.github_url }}" class="site-footer__github" target="_blank" rel="noopener noreferrer">
                     <i class="fa-brands fa-github" aria-hidden="true"></i> GitHub
                 </a>
+                {% endif %}
+                {% if site.legal_name or site.tax_number %}
+                <br><span class="site-footer__legal">{{ site.legal_name }}{% if site.legal_name and site.tax_number %} &ndash; {% endif %}{% if site.tax_number %}{% trans "Tax number" %}: {{ site.tax_number }}{% endif %}</span>
                 {% endif %}
             </p>
 

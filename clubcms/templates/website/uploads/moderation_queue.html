@@ -7,7 +7,7 @@
 {% include "includes/breadcrumbs.html" %}
 
 <div class="page-moderation">
-    <div class="page-moderation__container">
+    <div class="page-moderation__container container">
         <header class="page-moderation__header">
             <h1 class="page-moderation__title">{% trans "Photo Moderation Queue" %}</h1>
             <p class="page-moderation__description">
@@ -16,9 +16,9 @@
         </header>
 
         {% if uploads %}
-        <div class="page-moderation__grid">
+        <div class="page-moderation__grid grid grid--auto-fit">
             {% for upload in uploads %}
-            <div class="moderation-card" id="upload-{{ upload.pk }}">
+            <div class="moderation-card flow" id="upload-{{ upload.pk }}">
                 {% if upload.source_file %}
                 <div class="moderation-card__image">
                     <img src="{% routablepageurl page 'photo_preview' pk=upload.pk %}"
@@ -59,7 +59,7 @@
                     {% endif %}
                 </div>
 
-                <div class="moderation-card__actions">
+                <div class="moderation-card__actions flow">
                     {% if upload.page %}
                     <p class="moderation-card__meta">
                         {% trans "Cover image of a contribution. It is approved when its page is published." %}
@@ -70,7 +70,7 @@
                           action="{% routablepageurl page 'approve_photo' pk=upload.pk %}"
                           class="moderation-card__form moderation-card__form--approve">
                         {% csrf_token %}
-                        <button type="submit" class="moderation-card__btn moderation-card__btn--approve">
+                        <button type="submit" class="btn btn--primary btn--sm">
                             {% trans "Approve" %}
                         </button>
                     </form>
@@ -80,17 +80,17 @@
                           action="{% routablepageurl page 'reject_photo' pk=upload.pk %}"
                           class="moderation-card__form moderation-card__form--reject">
                         {% csrf_token %}
-                        <div class="moderation-card__reject-reason">
-                            <label for="reason-{{ upload.pk }}" class="moderation-card__label">
+                        <div class="form-group">
+                            <label for="reason-{{ upload.pk }}" class="form-label">
                                 {% trans "Reason (optional):" %}
                             </label>
                             <input type="text"
                                    name="reason"
                                    id="reason-{{ upload.pk }}"
-                                   class="moderation-card__input"
+                                   class="form-input"
                                    placeholder="{% trans 'Reason for rejection' %}">
                         </div>
-                        <button type="submit" class="moderation-card__btn moderation-card__btn--reject">
+                        <button type="submit" class="btn btn--outline btn--sm">
                             {% trans "Reject" %}
                         </button>
                     </form>

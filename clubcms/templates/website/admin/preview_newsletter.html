@@ -3,12 +3,9 @@
 
 {% block titletag %}{% trans "Preview Newsletter" %} — {{ newsletter.subject }}{% endblock %}
 
-{% block content %}
-<div style="max-width: 700px; padding: 0 1.5rem;">
-    <header class="w-mb-4" style="display: flex; align-items: center; justify-content: space-between;">
-        <h1 class="w-mb-0">{% trans "Preview" %}: {{ newsletter.subject }}</h1>
-        <a href="{% url 'sentnewsletter:edit' newsletter.pk %}" class="button button-secondary button-small">{% trans "Back to edit" %}</a>
-    </header>
+{% block main_content %}
+<div style="max-width: 700px; margin-top: 1.5rem;">
+    <p><a href="{% url 'sentnewsletter:edit' newsletter.pk %}" class="button button-secondary button-small">{% trans "Back to edit" %}</a></p>
 
     <div style="background: var(--w-color-surface-page, #fff); border: 1px solid var(--w-color-border-furniture); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem;">
         <dl style="display: grid; grid-template-columns: 150px 1fr; gap: 0.5rem 1rem; margin-bottom: 1rem;">
@@ -26,7 +23,7 @@
     </div>
 
     {% if body_preview %}
-    <div style="background: #ffffff; border: 1px solid var(--w-color-border-furniture); border-radius: 8px; padding: 2rem; max-width: 600px; margin: 0 auto;">
+    <div style="background: {{ look.paper }}; border: 1px solid var(--w-color-border-furniture); border-radius: 8px; padding: 2rem; max-width: 600px; margin: 0 auto;">
         {{ body_preview }}
     </div>
     {% else %}

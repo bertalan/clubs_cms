@@ -24,3 +24,4 @@ select = ["E", "F", "I", "UP"]
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "clubcms.settings.dev"
 python_files = ["tests.py", "test_*.py"]
+markers = ["by_hand: the test writes payments in the database, so the book cannot be right"]

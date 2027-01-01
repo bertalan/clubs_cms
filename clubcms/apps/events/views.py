@@ -9,6 +9,7 @@ EventsAreaPage (RoutablePageMixin in apps.website.models.pages).
 import hashlib
 import hmac
 import logging
+from datetime import UTC, datetime
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -22,6 +23,7 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
+from wagtail.models import Site
 
 try:
     import stripe as stripe_lib
@@ -164,35 +166,43 @@ class StripeWebhookView(View):
 
     Verifies the webhook signature and writes down the payment of each
     checkout.session.completed event.
+
+    The same address for all the sites, on each of their domains. Each site has its own
+    secret, and the one that fits the signature tells which site the message is for: nothing
+    in the message, not even the domain, counts before that.
     """
 
     def post(self, request):
         from apps.website.models.settings import PaymentSettings
-        from wagtail.models import Site
 
-        payload = request.body
         sig_header = request.META.get("HTTP_STRIPE_SIGNATURE", "")
-
-        site = Site.objects.filter(is_default_site=True).first()
-        if not site:
+        event = None
+        sites = []
+        # All of them: two sites can have the same secret.
+        for payment_settings in PaymentSettings.objects.select_related("site"):
+            secret = payment_settings.stripe_webhook_secret
+            if not secret:
+                continue  # Anybody can sign with an empty secret.
+            try:
+                event = stripe_lib.Webhook.construct_event(request.body, sig_header, secret)
+            except (ValueError, stripe_lib.SignatureVerificationError):
+                continue
+            sites.append(payment_settings.site)
+        if not sites:
             return HttpResponse(status=400)
 
-        payment_settings = PaymentSettings.for_site(site)
-
-        if not payment_settings.stripe_webhook_secret:
-            return HttpResponse(status=400)
-
-        try:
-            event = stripe_lib.Webhook.construct_event(
-                payload, sig_header, payment_settings.stripe_webhook_secret
-            )
-        except (ValueError, stripe_lib.SignatureVerificationError):
-            return HttpResponse(status=400)
-
-        if event["type"] == "checkout.session.completed":
+        session = event["data"]["object"]
+        if (
+            event["type"] == "checkout.session.completed"
+            # Some ways to pay send the money days after the end of the session.
+            and getattr(session, "payment_status", "") != "unpaid"
+        ):
             from apps.events.payment import record_stripe_payment
 
-            record_stripe_payment(event["data"]["object"])
+            created = getattr(event, "created", None)
+            paid_at = datetime.fromtimestamp(created, UTC) if created else None
+            if not record_stripe_payment(session, sites, paid_at):
+                return HttpResponse(status=503)  # Stripe tries again later.
 
         return HttpResponse(status=200)
 
@@ -206,8 +216,7 @@ class PayPalReturnView(LoginRequiredMixin, View):
     """
     Handle PayPal return after user approves the order.
 
-    Captures the PayPal order and redirects to EventsAreaPage
-    on success, or payment cancel on failure.
+    Captures the PayPal order and opens the page that says how it went.
     """
 
     def get(self, request, pk):
@@ -215,48 +224,10 @@ class PayPalReturnView(LoginRequiredMixin, View):
             EventRegistration, pk=pk, user=request.user,
         )
 
-        from apps.events.payment import (
-            capture_paypal_order,
-            is_online,
-            record_payment,
-        )
+        from apps.events.payment import payment_settings_of, settle_paypal_order
         from apps.events.utils import events_area_url
 
-        if registration.payment_status == "paid":
-            return redirect(events_area_url("payment_success", args=[pk]))
-
-        if (
-            registration.payment_provider != "paypal"
-            or not registration.payment_session_id
-            or not registration.holds_seats
-            or not is_online(registration.event)
-        ):
-            # The money moves only with the capture: nothing to give back.
-            return redirect(events_area_url("payment_cancel", args=[pk]))
-
-        from apps.website.models.settings import PaymentSettings
-
-        payment_settings = PaymentSettings.for_request(request)
-
-        try:
-            capture_result = capture_paypal_order(
-                registration.payment_session_id, payment_settings
-            )
-            if capture_result["status"] == "COMPLETED":
-                record_payment(
-                    "paypal",
-                    registration.payment_session_id,
-                    capture_result["id"],
-                    registration_pk=registration.pk,
-                    amount=registration.payment_amount,
-                    event_title=registration.event.title,
-                )
-                return redirect(
-                    events_area_url("payment_success", args=[pk])
-                )
-        except Exception:
-            logger.exception(
-                "PayPal capture failed for registration %s", pk
-            )
-
-        return redirect(events_area_url("payment_cancel", args=[pk]))
+        outcome = settle_paypal_order(registration, payment_settings_of(registration.event))
+        # Without an answer the payment is being processed: nobody should pay again.
+        page = "payment_cancel" if outcome == "unpaid" else "payment_success"
+        return redirect(events_area_url(page, args=[pk], site=Site.find_for_request(request)))

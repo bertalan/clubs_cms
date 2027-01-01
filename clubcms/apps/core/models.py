@@ -15,7 +15,6 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import models, transaction
 from django.shortcuts import redirect, render
-from django.urls import NoReverseMatch
 from django.utils.decorators import method_decorator
 from django.utils.html import linebreaks
 from django.utils.text import slugify
@@ -27,6 +26,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Locale, Page
 
 from apps.core.backups.models import BackupRun, BackupSettings  # noqa: F401
+from apps.core.languages import one_version_each
 from apps.core.page_access import visible_pages
 from apps.core.sections import OnePerLanguageMixin
 from apps.core.theming.models import Theme  # noqa: F401
@@ -386,6 +386,11 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     """
     Site-wide search page with full-text and geo-proximity filtering.
 
+    Each page comes once: the version in the language in use, which is the only one that
+    the words are looked for in. What does not exist in this language comes after the rest,
+    with the name of its own. Partner events carry no language and are always there. Near a
+    position there is only what has one, the nearest first in any language.
+
     Query params: q, type, per_page, page. A search near a position is a POST with the
     same names and with lat, lng and radius: in the address the position would end up in
     the history of the browser and in the logs of the web server.
@@ -430,7 +435,9 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         query = searched.get("q", "").strip()
         lat = self._safe_float(request.POST.get("lat"))
         lng = self._safe_float(request.POST.get("lng"))
-        radius = self._safe_float(searched.get("radius")) or DEFAULT_RADIUS_KM
+        radius = self._safe_int(searched.get("radius"))
+        if radius not in RADIUS_CHOICES:
+            radius = DEFAULT_RADIUS_KM
         result_type = searched.get("type", "all")
         if result_type not in ("all", "events", "news", "pages"):
             result_type = "all"
@@ -444,16 +451,20 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     MIN_FULLTEXT_LENGTH = 4
 
     @staticmethod
-    def _search_pages(query, result_type, request=None):
+    def _search_pages(query, result_type, request=None, near=False):
         from django.db.models import Q
-        from apps.website.models.pages import EventDetailPage
+        from apps.places.models import PlacePage
+        from apps.website.models.pages import EventDetailPage, NewsPage
+
+        def once(queryset):
+            return one_version_each(visible_pages(queryset, request))
 
         events = []
         pages = []
         use_fulltext = len(query) >= SearchPage.MIN_FULLTEXT_LENGTH if query else False
 
         if result_type in ("all", "events"):
-            qs = visible_pages(EventDetailPage.objects.all(), request)
+            qs = once(EventDetailPage.objects.all())
             if query:
                 if use_fulltext:
                     qs = qs.search(query)
@@ -466,7 +477,14 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             events = list(qs)
 
         if result_type in ("all", "pages", "news"):
-            qs = visible_pages(Page.objects.not_type(EventDetailPage), request)
+            kinds = {
+                "all": Page.objects.not_type(EventDetailPage),
+                "pages": Page.objects.not_type(EventDetailPage, NewsPage),
+                "news": Page.objects.type(NewsPage),
+            }
+            if near:  # apart from the events, only the places have a position
+                kinds["all"] = kinds["pages"] = PlacePage.objects.all()
+            qs = once(kinds[result_type])
             if query:
                 if use_fulltext:
                     qs = qs.search(query)
@@ -517,13 +535,9 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         if page is None:
             return
         for event in events:
-            try:
-                path = page.reverse_subpage(
-                    "event_detail", args=[event.source_club.short_code, event.pk]
-                )
-            except NoReverseMatch:
-                continue  # a club code with a space, which the admin accepts
-            event.page_url = page.url + path
+            event.page_url = page.url + page.reverse_subpage(
+                "event_detail", args=[event.source_club.code_in_address, event.pk]
+            )
 
     # ── geo filtering ─────────────────────────────────────────────────
 
@@ -555,23 +569,27 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         context = super().get_context(request, *args, **kwargs)
         query, lat, lng, radius, result_type, per_page = self._get_params(request)
 
-        events, pages = self._search_pages(query, result_type, request)
+        geo_active = lat is not None and lng is not None
+        events, pages = self._search_pages(query, result_type, request, near=geo_active)
         external_events = (
             self._search_external_events(query, request)
             if result_type in ("all", "events")
             else []
         )
 
-        geo_active = lat is not None and lng is not None
+        language = Locale.get_active()
+        all_events = events + external_events
         if geo_active:
-            events = self._apply_geo_filter(events, lat, lng, radius)
-            external_events = self._apply_geo_filter(external_events, lat, lng, radius)
+            all_events = self._apply_geo_filter(all_events, lat, lng, radius)
+            pages = self._apply_geo_filter(pages, lat, lng, radius)
+            results = sorted(all_events + pages, key=lambda item: item.distance_km)
+        else:
+            results = sorted(
+                all_events + pages,
+                key=lambda item: getattr(item, "written_in", language.pk) != language.pk,
+            )
 
-        all_events = list(events) + list(external_events)
-        if geo_active:
-            all_events.sort(key=lambda e: getattr(e, "distance_km", 9999))
-
-        paginator = Paginator(all_events + list(pages), per_page)
+        paginator = Paginator(results, per_page)
         page_number = self._searched(request).get("page")
         try:
             page_obj = paginator.page(page_number)
@@ -580,6 +598,11 @@ class SearchPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         except EmptyPage:
             page_obj = paginator.page(paginator.num_pages)
         self._link_partner_events(page_obj, request)
+        others = Locale.objects.exclude(pk=language.pk).in_bulk()
+        for item in page_obj:
+            item.other_language = others.get(getattr(item, "written_in", None))
+            page_type = getattr(item, "specific_class", None)
+            item.type_name = page_type.__name__ if page_type else ""
 
         context.update(
             {

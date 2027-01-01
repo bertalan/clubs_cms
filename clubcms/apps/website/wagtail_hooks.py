@@ -29,7 +29,15 @@ from apps.website.admin_newsletter import (
     SentNewsletterViewSet,
 )
 from apps.website.functions import NEWSLETTER, FunctionMenuMixin, is_on
-from apps.website.models import ColorScheme, NewsletterSubscription, SiteSettings
+from apps.website.models import (
+    ColorScheme,
+    Footer,
+    Navbar,
+    NewsletterSubscription,
+    PrivacyPage,
+    SiteSettings,
+)
+from apps.website.versions import VERSIONED, is_used, version_that_stays
 
 
 @hooks.register("register_admin_urls")
@@ -213,6 +221,64 @@ def add_theme_problems(request, panels):
     panels.append(ThemeProblemsPanel())
 
 
+class PrivacyReminderPanel(Component):
+    """What only the club can write for the privacy page, until it is there."""
+
+    template_name = "admin/website/privacy_reminder.html"
+    order = 52
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        pages = PrivacyPage.objects.live().select_related("locale")
+        pages = [page for page in pages if page.permissions_for_user(user).can_edit()]
+        sites = SiteSettings.get_permission_policy().sites_user_has_permission_for(user, "change")
+        missing = [
+            {
+                "text": _("“%(title)s” (%(language)s) has no text of the club.")
+                % {"title": page.title, "language": page.locale.get_display_name()},
+                "url": reverse("wagtailadmin_pages:edit", args=[page.pk]),
+                "link": _("Write it"),
+            }
+            for page in pages
+            if not page.body
+        ]
+        for site in sites:
+            missing += self._missing_on(site)
+        return {"missing": missing}
+
+    @staticmethod
+    def _missing_on(site):
+        club = SiteSettings.for_site(site)
+        address = reverse("wagtailsettings:edit", args=["website", "sitesettings", site.pk])
+        missing = []
+        if not PrivacyPage.objects.live().exists():
+            missing.append(
+                {
+                    "text": _("The site has no published privacy page, so the forms have no link to it."),
+                    "url": reverse("wagtailadmin_explore", args=[site.root_page_id]),
+                    "link": _("Add it under the home page"),
+                }
+            )
+        if not club.site_name:
+            missing.append(
+                {"text": _("The name of the club is missing."), "url": address, "link": _("Write it")}
+            )
+        if not club.email:
+            missing.append(
+                {
+                    "text": _("The email address that people can write to is missing."),
+                    "url": address,
+                    "link": _("Write it"),
+                }
+            )
+        return missing
+
+
+@hooks.register("construct_homepage_panels")
+def add_privacy_reminder(request, panels):
+    panels.append(PrivacyReminderPanel())
+
+
 def _warn_about_colours(request, site_settings):
     warning = club_warning(for_settings(site_settings))
     if warning:
@@ -244,6 +310,28 @@ def warn_about_the_colours_of_the_site(request, instance):
     if isinstance(instance, SiteSettings):
         _warn_about_the_version(request, instance)
         _warn_about_colours(request, instance)
+
+
+@hooks.register("before_delete_snippet")
+def say_what_takes_its_place(request, instances):
+    """On the page that asks to confirm: see versions.py."""
+    if request.method != "GET":
+        return
+    used = [row for row in instances if row._meta.label in VERSIONED and is_used(row)]
+    leaving = [row.pk for row in instances]
+    replaced = [row for row in used if version_that_stays(row, leaving)]
+    if replaced:
+        messages.info(
+            request, _("Where it is used, its version in another language takes its place.")
+        )
+    if any(isinstance(row, (Navbar, Footer)) for row in used if row not in replaced):
+        messages.warning(
+            request,
+            _(
+                "The site uses it now. Until you choose another one in the site settings, "
+                "the pages have none."
+            ),
+        )
 
 
 @hooks.register("after_create_snippet")

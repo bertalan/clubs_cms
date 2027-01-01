@@ -4,6 +4,7 @@ ExternalEventComment, FederationInfoPage.
 """
 
 import logging
+import re
 import uuid
 
 from django.conf import settings
@@ -11,7 +12,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import models
-from django.http import HttpResponseForbidden, HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -28,6 +29,7 @@ from apps.core.exceptions import AccessDenied
 from apps.core.secret_field import SecretField
 from apps.core.sections import OnePerLanguageMixin
 from apps.core.seo import dump_json_ld
+from apps.core.views_errors import not_valid
 from apps.federation.utils import generate_public_key, generate_secret_key, web_address
 from apps.website.blocks import BODY_BLOCKS, FAQBlock, TimelineBlock
 from apps.website.functions import FEDERATION, FunctionPageMixin
@@ -212,6 +214,11 @@ class FederatedClub(models.Model):
             )
 
     @property
+    def code_in_address(self):
+        """Wagtail finds a page only if its address has letters, digits, "_" and "-"."""
+        return re.sub(r"[^\w-]+", "-", self.short_code) or "-"
+
+    @property
     def has_outbound_credential(self):
         """True when the partner's key and secret for us are both filled in."""
         return bool(self.outbound_key.strip() and self.outbound_secret.strip())
@@ -276,6 +283,10 @@ class ExternalEvent(models.Model):
             "venue, address, image or link."
         ),
     )
+    # How many of our members are interested, for the partner: see interest.py. Null when
+    # nothing waits to leave, and {} to make the partner forget the numbers that it has.
+    numbers_to_send = models.JSONField(null=True, editable=False)
+    partner_has_numbers = models.BooleanField(default=False, db_default=False, editable=False)
     is_hidden = models.BooleanField(
         default=False,
         verbose_name=_("Hidden"),
@@ -409,6 +420,11 @@ class ExternalEventComment(models.Model):
 def _is_active_member(user):
     """Check if user is an active club member."""
     return getattr(user, "is_active_member", False)
+
+
+def _is_in_the_club(user):
+    """Who can read the numbers and the comments: the active members and the staff."""
+    return _is_active_member(user) or user.is_staff
 
 
 def _build_event_json_ld(event):
@@ -629,13 +645,18 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
     @staticmethod
     def _get_event(club_code, event_id):
         """The event for every route: 404 unless it is approved and not hidden."""
-        return get_object_or_404(
-            ExternalEvent.objects.select_related("source_club"),
-            source_club__short_code=club_code,
-            pk=event_id,
-            is_approved=True,
-            is_hidden=False,
-        )
+        try:
+            event = get_object_or_404(
+                ExternalEvent.objects.select_related("source_club"),
+                pk=event_id,
+                is_approved=True,
+                is_hidden=False,
+            )
+        except ValidationError as error:  # a link that was cut
+            raise Http404 from error
+        if event.source_club.code_in_address != club_code:
+            raise Http404
+        return event
 
     # ------------------------------------------------------------------
     # Route: event detail
@@ -661,12 +682,15 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
             .select_related("user")
             .order_by("created_at")
         )
-
-        interest_counts = {
-            "interested": event.interests.filter(interest_level="interested").count(),
-            "maybe": event.interests.filter(interest_level="maybe").count(),
-            "going": event.interests.filter(interest_level="going").count(),
-        }
+        interest_counts = None
+        # Anybody can open an account: who is not a member reads only their own comments.
+        if _is_in_the_club(user):
+            interest_counts = {
+                level: event.interests.filter(interest_level=level).count()
+                for level in ("interested", "maybe", "going")
+            }
+        else:
+            comments = comments.filter(user=user)
 
         json_ld = mark_safe(dump_json_ld(_build_event_json_ld(event)))
 
@@ -679,6 +703,7 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
                 "comments": comments,
                 "interest_counts": interest_counts,
                 "is_active_member": _is_active_member(user),
+                "is_in_the_club": _is_in_the_club(user),
                 "json_ld": json_ld,
             },
         )
@@ -691,9 +716,9 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
     @method_decorator(login_required)
     def set_interest_view(self, request, club_code, event_id):
         if request.method != "POST":
-            return HttpResponseRedirect(self.reverse_subpage(
-                "event_detail", args=[club_code, event_id]
-            ))
+            return HttpResponseRedirect(
+                self.url + self.reverse_subpage("event_detail", args=[club_code, event_id])
+            )
 
         if not _is_active_member(request.user):
             raise AccessDenied(_("Active membership is required."))
@@ -713,7 +738,7 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
                 defaults={"interest_level": interest_level},
             )
         else:
-            return HttpResponseForbidden("Invalid interest level")
+            return not_valid(request, _("Choose one of the answers of the page."))
 
         return HttpResponseRedirect(
             self.url + self.reverse_subpage("event_detail", args=[club_code, event_id])
@@ -767,9 +792,13 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
             from django.contrib.auth import get_user_model
 
             User = get_user_model()
-            recipients = User.objects.filter(pk__in=other_commenters)
+            recipients = [
+                person
+                for person in User.objects.filter(pk__in=other_commenters)
+                if _is_in_the_club(person)
+            ]
 
-            if recipients.exists():
+            if recipients:
                 display_name = request.user.get_visible_name()
                 create_notification(
                     notification_type="partner_event_comment",

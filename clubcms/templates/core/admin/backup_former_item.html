@@ -1,7 +1,7 @@
 {% load i18n %}{% if former.copies %}{% blocktrans trimmed count number=former.copies with day=former.last|date:"SHORT_DATETIME_FORMAT" size=former.size|filesizeformat %}
-{{ number }} copy of {{ day }}, {{ size }}, in the folder
+{{ number }} copy, {{ day }}, {{ size }}, in the folder
 {% plural %}
-{{ number }} copies, the last one of {{ day }}, {{ size }}, in the folder
+{{ number }} copies, last one: {{ day }}, {{ size }}, in the folder
 {% endblocktrans %}{% else %}{% blocktrans trimmed with day=former.last|date:"SHORT_DATETIME_FORMAT" size=former.size|filesizeformat %}
-Parts of a copy that did not finish, of {{ day }}, {{ size }}, in the folder
+Parts of a copy that did not finish, {{ day }}, {{ size }}, in the folder
 {% endblocktrans %}{% endif %} <code>{{ former.installation }}</code>

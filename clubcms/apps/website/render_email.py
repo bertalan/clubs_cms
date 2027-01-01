@@ -6,74 +6,35 @@ CSS.  Every element therefore uses inline ``style`` attributes and
 table-based layout to ensure consistent rendering.
 """
 
-from django.utils.html import escape, format_html
+import re
+from html import unescape
+
+from django.utils.html import format_html, strip_tags
 from django.utils.safestring import mark_safe
 
+from apps.core.email_links import complete_address, complete_links
+from apps.core.theming.email import ON_THE_SITE
 
-# ── Shared inline styles ──────────────────────────────────────────────────
-
-_TEXT_STYLE = (
-    "font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, "
-    "Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.6; "
-    "color: #333333; margin: 0 0 16px 0;"
-)
-
-_HEADING_STYLE = (
-    "font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, "
-    "Helvetica, Arial, sans-serif; font-size: 22px; font-weight: 600; "
-    "color: #1a1a1a; margin: 24px 0 12px 0; line-height: 1.3;"
-)
-
-_BUTTON_PRIMARY = (
-    "display: inline-block; padding: 12px 28px; "
-    "background-color: #2563eb; color: #ffffff; "
-    "text-decoration: none; border-radius: 6px; "
-    "font-weight: 500; font-size: 16px; "
-    "font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, "
-    "Helvetica, Arial, sans-serif;"
-)
-
-_BUTTON_SECONDARY = (
-    "display: inline-block; padding: 12px 28px; "
-    "background-color: #6b7280; color: #ffffff; "
-    "text-decoration: none; border-radius: 6px; "
-    "font-weight: 500; font-size: 16px; "
-    "font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, "
-    "Helvetica, Arial, sans-serif;"
-)
-
-_DIVIDER_STYLE = (
-    "border: 0; border-top: 1px solid #e5e7eb; margin: 24px 0;"
-)
-
-_QUOTE_STYLE = (
-    "border-left: 4px solid #2563eb; padding: 12px 16px; "
-    "margin: 16px 0; background-color: #f8fafc;"
-)
-
-_QUOTE_TEXT_STYLE = (
-    "font-style: italic; font-size: 16px; line-height: 1.6; "
-    "color: #374151; margin: 0;"
-)
-
-_QUOTE_ATTR_STYLE = (
-    "font-size: 14px; color: #6b7280; margin: 8px 0 0 0;"
-)
+LINK = re.compile(r'<a\b[^<>]*?\shref="([^"]+)"[^<>]*>(.*?)</a>', re.DOTALL)
+END_OF_LINE = re.compile(r"</(?:p|li)>|<[bh]r\b[^<>]*>")
 
 
 # ── Renderer ──────────────────────────────────────────────────────────────
 
 
-def render_newsletter_body_html(newsletter, base_url=""):
+def render_newsletter_body_html(newsletter, look=ON_THE_SITE):
     """
     Render a SentNewsletter's StreamField ``body`` to email-safe HTML.
+
+    Every link and every image has its complete address, whichever block it is in.
 
     Parameters
     ----------
     newsletter : SentNewsletter
         The newsletter instance whose ``body`` StreamField to render.
-    base_url : str
-        Site base URL for building absolute image URLs.
+    look : EmailLook
+        The colours. An email has the ones of the site, ``look_of_site()``. The page of
+        the letter, on the site, keeps its white paper.
 
     Returns
     -------
@@ -84,8 +45,8 @@ def render_newsletter_body_html(newsletter, base_url=""):
     for block in newsletter.body:
         renderer = _BLOCK_RENDERERS.get(block.block_type)
         if renderer:
-            parts.append(renderer(block.value, base_url))
-    return mark_safe("\n".join(parts))
+            parts.append(renderer(block.value, look))
+    return mark_safe(complete_links("\n".join(parts)))
 
 
 def render_newsletter_body_text(newsletter):
@@ -105,17 +66,27 @@ def render_newsletter_body_text(newsletter):
 # ── HTML block renderers ──────────────────────────────────────────────────
 
 
-def _render_heading(value, base_url):
-    return format_html('<h2 style="{}">{}</h2>', _HEADING_STYLE, value)
+def _render_heading(value, look):
+    return format_html(
+        '<h2 style="font-family: {}; font-size: 22px; font-weight: 600; '
+        'color: {}; margin: 24px 0 12px 0; line-height: 1.3;">{}</h2>',
+        look.font,
+        look.heading,
+        value,
+    )
 
 
-def _render_text(value, base_url):
-    # RichTextBlock value is already safe HTML from Wagtail
-    html = str(value)
-    return f'<div style="{_TEXT_STYLE}">{html}</div>'
+def _render_text(value, look):
+    # RichTextBlock value is already safe HTML from Wagtail, without styles of its own.
+    # Without a colour here an email program paints the links in its blue.
+    html = re.sub(r"<a\b", f'<a style="color: {look.link};"', str(value))
+    return (
+        f'<div style="font-family: {look.font}; font-size: 16px; line-height: 1.6; '
+        f'color: {look.text}; margin: 0 0 16px 0;">{html}</div>'
+    )
 
 
-def _render_image(value, base_url):
+def _render_image(value, look):
     image = value.get("image")
     if not image:
         return ""
@@ -125,8 +96,6 @@ def _render_image(value, base_url):
     try:
         rendition = image.get_rendition("width-560")
         src = rendition.url
-        if base_url and src.startswith("/"):
-            src = base_url + src
     except Exception:
         return ""
 
@@ -141,18 +110,19 @@ def _render_image(value, base_url):
     )
     if caption:
         html += format_html(
-            '<p style="text-align: center; font-size: 13px; color: #6b7280; '
+            '<p style="text-align: center; font-size: 13px; color: {}; '
             'margin: 4px 0 16px 0;">{}</p>',
+            look.muted,
             caption,
         )
     return html
 
 
-def _render_button(value, base_url):
+def _render_button(value, look):
     text = value.get("text", "")
     url = value.get("url", "")
     style_choice = value.get("style", "primary")
-    btn_style = _BUTTON_PRIMARY if style_choice == "primary" else _BUTTON_SECONDARY
+    btn_style = look.button_style if style_choice == "primary" else look.second_button_style
     return format_html(
         '<div style="text-align: center; margin: 20px 0;">'
         '<a href="{}" style="{}">{}</a>'
@@ -163,24 +133,29 @@ def _render_button(value, base_url):
     )
 
 
-def _render_divider(value, base_url):
-    return format_html('<hr style="{}" />', _DIVIDER_STYLE)
+def _render_divider(value, look):
+    return format_html(
+        '<hr style="border: 0; border-top: 1px solid {}; margin: 24px 0;" />', look.line
+    )
 
 
-def _render_quote(value, base_url):
+def _render_quote(value, look):
     text = value.get("text", "")
     attribution = value.get("attribution", "")
     html = format_html(
-        '<blockquote style="{}">'
-        '<p style="{}">{}</p>',
-        _QUOTE_STYLE,
-        _QUOTE_TEXT_STYLE,
+        '<blockquote style="border-left: 4px solid {}; padding: 12px 16px; '
+        'margin: 16px 0; background-color: {};">'
+        '<p style="font-style: italic; font-size: 16px; line-height: 1.6; '
+        'color: {}; margin: 0;">{}</p>',
+        look.accent,
+        look.box,
+        look.text,
         text,
     )
     if attribution:
         html += format_html(
-            '<p style="{}">— {}</p>',
-            _QUOTE_ATTR_STYLE,
+            '<p style="font-size: 14px; color: {}; margin: 8px 0 0 0;">— {}</p>',
+            look.muted,
             attribution,
         )
     html += "</blockquote>"
@@ -194,9 +169,17 @@ def _text_heading(value):
     return str(value).upper()
 
 
+def _words_and_address(link):
+    """``the rides (https://...)``: plain text has no other way to show where a link leads."""
+    address, words = complete_address(link[1]).removeprefix("mailto:"), link[2]
+    if address.startswith("#") or address == strip_tags(words):
+        return words
+    return f"{words} ({address})"
+
+
 def _text_text(value):
-    from django.utils.html import strip_tags
-    return strip_tags(str(value))
+    html = LINK.sub(_words_and_address, str(value))
+    return unescape(strip_tags(END_OF_LINE.sub("\n", html))).strip()
 
 
 def _text_image(value):
@@ -208,7 +191,7 @@ def _text_image(value):
 def _text_button(value):
     text = value.get("text", "")
     url = value.get("url", "")
-    return f"{text}: {url}"
+    return f"{text}: {complete_address(url)}"
 
 
 def _text_divider(value):

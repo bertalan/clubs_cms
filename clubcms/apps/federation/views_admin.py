@@ -8,6 +8,7 @@ Admin-only helpers for the partner club edit page.
 - test_connection: request to the partner's events endpoint, signed with
   the credential the partner issued us, with an explanation of the most
   common failures.
+- PartnerInterestView: how many members of the partners are interested in our events.
 """
 
 import json
@@ -16,23 +17,47 @@ import urllib.request
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
-from django.http import HttpResponseForbidden
+from django.core.exceptions import PermissionDenied
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
+from django.utils.decorators import method_decorator
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
+from wagtail.admin.auth import any_permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
+from apps.events.staff import PERMISSION as MANAGE_REGISTRATIONS
+from apps.federation.interest import numbers_received
 from apps.federation.models import FederatedClub
 from apps.federation.sync.tasks import build_events_request
+from apps.mutual_aid.areas import MIN_MEMBERS
 from apps.website.functions import FEDERATION, is_on
 
 TEST_TIMEOUT = 10  # seconds
+
+# Who prepares the events, and who manages the partners
+READ_INTEREST = (MANAGE_REGISTRATIONS, "federation.change_federatedclub")
+
+
+@method_decorator(any_permission_required(*READ_INTEREST), name="dispatch")
+class PartnerInterestView(WagtailAdminTemplateMixin, TemplateView):
+    template_name = "admin/federation/interest.html"
+    page_title = gettext_lazy("Interest of the partner clubs")
+    header_icon = "globe"
+
+    def get_breadcrumbs_items(self):
+        return [*self.breadcrumbs_items, {"url": "", "label": self.page_title}]
+
+    def get_context_data(self, **kwargs):
+        if not is_on(FEDERATION, self.request):
+            raise Http404
+        return super().get_context_data(rows=numbers_received(), minimum=MIN_MEMBERS, **kwargs)
 
 
 def _edit_url(club):
@@ -74,7 +99,7 @@ def show_new_credential(request, club):
 @staff_member_required
 def regenerate_inbound(request, pk):
     if not request.user.has_perm("federation.change_federatedclub"):
-        return HttpResponseForbidden()
+        raise PermissionDenied
     club = get_object_or_404(FederatedClub, pk=pk)
     club.regenerate_inbound_credential()
     messages.success(
@@ -126,7 +151,7 @@ def _connection_error_message(club, exc):
 @staff_member_required
 def test_connection(request, pk):
     if not request.user.has_perm("federation.change_federatedclub"):
-        return HttpResponseForbidden()
+        raise PermissionDenied
     club = get_object_or_404(FederatedClub, pk=pk)
     edit_url = _edit_url(club)
 

@@ -162,9 +162,10 @@ def test_ordinary_members_are_never_forced(client, ada, view):
     assert "/2fa/" not in response.url
 
 
-def test_a_password_reset_by_email_asks_for_the_code(client, boss, mailoutbox):
+def test_a_password_reset_by_email_asks_for_the_code(client, boss, run_jobs, mailoutbox):
     turn_on(boss)
     client.post(reverse("account_reset_password"), {"email": boss.email})
+    run_jobs()
     link = re.search(r"https?://[^/]+(/\S+)", mailoutbox[0].body)[1]
     form = client.get(link).url
     new = "another-good-password"
@@ -175,9 +176,12 @@ def test_a_password_reset_by_email_asks_for_the_code(client, boss, mailoutbox):
     assert not is_in(client)
 
 
-def test_the_password_reset_of_the_admin_does_not_log_in(client, boss, mailoutbox):
+def test_the_password_reset_of_the_admin_does_not_log_in(
+    client, boss, run_jobs, mailoutbox
+):
     turn_on(boss)
     client.post("/admin/password_reset/", {"email": boss.email})
+    run_jobs()
     link = re.search(r"https?://[^/]+(/\S+)", mailoutbox[0].body)[1]
     form = client.get(link).url
     new = "another-good-password"

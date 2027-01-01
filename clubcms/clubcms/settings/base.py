@@ -207,7 +207,7 @@ AUTH_USER_MODEL = "members.ClubUser"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
+    {"NAME": "apps.members.password_rules.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
@@ -260,9 +260,17 @@ try:
     ACCOUNT_UNIQUE_EMAIL = True
     ACCOUNT_LOGIN_ON_PASSWORD_RESET = True
     ACCOUNT_LOGOUT_ON_GET = False
+    # A change of the addresses asks for the password, like the two-step verification and
+    # "Your data". Staff change theirs there too: one page, with one rule.
+    ACCOUNT_REAUTHENTICATION_REQUIRED = True
+    WAGTAIL_EMAIL_MANAGEMENT_ENABLED = False
     ACCOUNT_FORMS = {
         "signup": "apps.members.forms.RegistrationForm",
+        "reset_password": "apps.members.password_reset.MemberResetForm",
     }
+    # Who asks for a new password for an address without an account reads the same answer,
+    # and the address gets no email: a stranger could write to anybody.
+    ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
     # Every way to sign up asks for the declaration of age. With a social account allauth
     # would make the user without showing a form.
     ACCOUNT_SIGNUP_FORM_CLASS = "apps.members.signup.AdultDeclarationForm"

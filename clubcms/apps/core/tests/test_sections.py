@@ -24,6 +24,7 @@ from apps.website.models import (
     PartnerIndexPage,
     PressPage,
     PrivacyPage,
+    SaleConditionsPage,
     TransparencyPage,
 )
 from apps.website.models.pages import EventsAreaPage
@@ -34,7 +35,7 @@ ONE_PER_LANGUAGE = {
     AboutPage, ContactPage, ContributionsPage, EventsAreaPage, EventsPage,
     FederationInfoPage, GalleryPage, MembersAreaPage, MembershipPlansPage, MutualAidPage,
     NewsIndexPage, NewsletterPage, NotificationsPage, PartnerIndexPage, PlaceIndexPage,
-    PressPage, PrivacyPage, SearchPage,
+    PressPage, PrivacyPage, SaleConditionsPage, SearchPage,
 }  # fmt: skip
 
 
@@ -59,8 +60,9 @@ def test_the_home_page_offers_the_missing_sections(home):
 @pytest.mark.parametrize("model", ONE_PER_LANGUAGE, ids=lambda model: model.__name__)
 def test_a_section_is_there_once_in_each_language(home, model):
     italian_home = translate(home, "it")
+    required = {"body": "<p>Text</p>"} if model is SaleConditionsPage else {}
 
-    section = home.add_child(instance=model(title="Section", slug="section"))
+    section = home.add_child(instance=model(title="Section", slug="section", **required))
     assert not model.can_create_at(home)
     assert model.can_create_at(italian_home)
 

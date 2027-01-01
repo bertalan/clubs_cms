@@ -86,7 +86,7 @@ def _tell(compose):
 def _failure_email(problem, last):
     if last:
         moment = date_format(timezone.localtime(last.created_at), "DATETIME_FORMAT")
-        state = _("The last good copy is of %(moment)s.") % {"moment": moment}
+        state = _("Last good copy: %(moment)s.") % {"moment": moment}
     else:
         state = _("There is no good copy in the place that you chose.")
     parts = [

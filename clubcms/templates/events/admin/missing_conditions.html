@@ -1,0 +1,11 @@
+{% load i18n wagtailadmin_tags %}
+{% if missing %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% trans "The conditions of sale are missing" %}</strong></p>
+    <p>
+        {% trans "People register for events with a price without accepting any conditions. Write them on a page of the site and publish it: the registration form then asks to accept them and keeps the text." %}
+        {% if url %}<a href="{{ url }}">{% trans "Write the conditions of sale" %}</a>{% endif %}
+    </p>
+</div>
+{% endif %}

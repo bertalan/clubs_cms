@@ -114,13 +114,13 @@ a:hover {
 .btn--primary {
   background: var(--color-secondary);
   color: var(--color-on-secondary);
-  border-color: var(--color-secondary);
+  border-color: var(--color-button-edge, var(--color-secondary));
 }
 
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--color-action-hover);
-  border-color: var(--color-action-hover);
+  border-color: var(--color-button-edge-hover, var(--color-action-hover));
   color: var(--color-on-primary);
 }
 
@@ -385,6 +385,11 @@ a:hover {
   background: var(--color-surface);
   clip-path: polygon(0 100%, 100% 100%, 100% 0);
   z-index: 2;
+}
+
+/* A text at the bottom stays above it */
+.block-hero-banner[data-text-position^="bottom"] .block-hero-banner__overlay {
+  padding-bottom: 80px;
 }
 
 .block-hero-slider__content,
@@ -1735,6 +1740,10 @@ a:hover {
    28. Dark Mode Support (default recommended for terra)
    -------------------------------------------------------------------------- */
 .dark-mode {
+  /* The line around a full button: WCAG 1.4.11 */
+  --color-button-edge: var(--color-secondary-ink);
+  --color-button-edge-hover: var(--color-secondary-ink);
+
   --color-surface: #1A1F1A;
   --color-surface-alt: #252D25;
   --color-surface-muted: #202720;
@@ -1984,14 +1993,6 @@ a:hover {
   font-size: 0.8rem;
   font-weight: 600;
   color: #B91C1C;
-}
-
-.page-contact__form-errors {
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
-  background: rgba(185, 28, 28, 0.06);
-  border-left: 4px solid #B91C1C;
-  border-radius: 0 var(--terra-radius-sm) var(--terra-radius-sm) 0;
 }
 
 .page-contact__success {
@@ -2917,27 +2918,6 @@ a:hover {
   margin: 0;
 }
 
-.page-privacy__alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  border-radius: var(--terra-radius, 0.75rem);
-  margin-bottom: 2rem;
-}
-
-.page-privacy__alert .alert__icon {
-  color: #DC2626;
-  flex-shrink: 0;
-}
-
-.page-privacy__alert p {
-  margin: 0;
-  color: #991B1B;
-}
-
 .page-privacy__form {
   background: var(--terra-paper);
   border: 1px solid var(--color-border, #D4D4AA);
@@ -3414,16 +3394,6 @@ a:hover {
   color: var(--color-on-secondary);
 }
 
-.page-my-events__map {
-  background: var(--color-surface-muted);
-  border: 1px solid var(--terra-border);
-  border-radius: var(--terra-radius-lg);
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted);
-}
-
 .page-my-events__year-title {
   color: var(--color-primary-ink);
   font-weight: 700;
@@ -3719,17 +3689,6 @@ a:hover {
 }
 
 /* ── Verification page ── */
-.page-verification__errors {
-  border-radius: 8px;
-  background: #F8E8E0;
-  color: #7A2A00;
-  border: 2px solid #C47040;
-}
-.dark-mode .page-verification__errors {
-  background: rgba(196, 112, 64, 0.1);
-  color: #F0C4A0;
-  border-color: rgba(196, 112, 64, 0.3);
-}
 .page-verification__submit-btn {
   border-radius: 4px;
   background: var(--color-primary);
@@ -3961,6 +3920,14 @@ a:hover {
 }
 
 /* Dark mode */
+.dark-mode .page-notification-prefs__submit {
+  border-color: var(--color-accent-ink);
+}
+
+.dark-mode .page-notification-prefs__submit:hover {
+  border-color: var(--color-primary-ink);
+}
+
 .dark-mode .page-notification-prefs__form {
   background: var(--color-surface-alt);
   border-left-color: var(--color-accent);

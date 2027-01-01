@@ -314,7 +314,6 @@ STATES_SAMPLE = """
     <span class="form-error">Write your name.</span>
   </div>
   <div class="page-contact__success"><h2>Thank you</h2><p>We have your message.</p></div>
-  <div class="page-contact__form-errors"><p>Something is missing.</p></div>
   <div class="page-contact__field"><span class="page-contact__error">Write it.</span></div>
   <div class="alert alert-error form-errors-box"><p>Correct this:</p><ul><li><a href="#">Name</a></li></ul></div>
   <div class="page-newsletter__field"><span class="page-newsletter__error">Write it.</span></div>
@@ -322,7 +321,6 @@ STATES_SAMPLE = """
   <div class="auth-card"><p class="auth-subtitle">Write to <a href="#">us</a></p>
     <span class="badge badge--success">Verified</span> <span class="badge badge--warning">Unverified</span>
     <span class="badge badge--muted">Primary</span></div>
-  <div class="page-privacy__alert"><p>This cannot be undone.</p></div>
 </main></body></html>
 """
 
@@ -624,7 +622,6 @@ LISTS_SAMPLE = """
   <div class="page-payment__alert alert-success">Paid.</div>
   <div class="page-payment__alert alert-warning">Not yet.</div>
   <div class="page-payment__alert alert-info">By bank transfer.</div>
-  <div class="page-privacy__alert"><p>This cannot be undone.</p></div>
   <div class="block-route"><div class="block-route__meta">
     <span class="block-route__difficulty" data-level="easy">Easy</span>
     <span class="block-route__difficulty" data-level="moderate">Moderate</span>
@@ -664,6 +661,19 @@ HERO_BUTTONS = "".join(
   </div></section>"""
     for hero in ("slider", "banner", "video", "countdown")
 )
+ANIMATIONS = """
+  <div class="block-gallery"><div class="photo-grid"><figure class="photo-grid__item">
+    <div class="photo-grid__frame">
+      <img class="photo-grid__image" src="photo.jpg">
+      <button class="block-hero-slider__pause animation__button"></button>
+    </div>
+    <figcaption class="photo-grid__caption">A wheel</figcaption>
+  </figure></div></div>
+  <figure class="block-image">
+    <span class="animation"><img src="photo.jpg">
+      <button class="block-hero-slider__pause animation__button"></button></span>
+    <figcaption class="block-image__caption">A wheel</figcaption>
+  </figure>"""
 LINKS = """
 <html><body><main>
   <p><a href="#">Read more</a></p>
@@ -861,6 +871,22 @@ def test_the_borders_and_the_focus_are_visible_with_the_club_colours(slug, schem
     assert faint_outlines(focus) == ""
 
 
+MESSAGES = ".message, .alert, .page-payment__alert"
+
+
+# The theme clubs is dark in both modes.
+@pytest.mark.parametrize("slug, mode", [*((slug, "dark") for slug in LEGACY), ("clubs", "light")])
+def test_a_message_is_dark_on_a_dark_page(slug, mode):
+    """A white box in the middle of a dark page dazzles."""
+    page = Page(slug, mode, STATES_SAMPLE)
+    boxes = page.soup.select(MESSAGES)
+
+    assert boxes
+    for box in boxes:
+        _, _, background = page.text_contrast(box)
+        assert contrast("#FFFFFF", background) >= 7, f"{name_of(box)} on {background}"
+
+
 def alert_lines(page):
     """The colour of the line of each type of alert. The box may be the same for all."""
     names = ("border", "border-left", "border-color")
@@ -976,17 +1002,18 @@ def test_the_dots_of_the_slider_are_visible_on_any_photo(slug, scheme):
 
 @every_theme
 @every_mode
-def test_the_focus_in_a_hero_is_visible_on_any_photo(slug, mode):
+def test_the_focus_on_a_photo_is_visible_whatever_the_photo_is(slug, mode):
     """
     The line of the focus has a dark one on each side, whatever the photo is.
 
     The dark one is a shadow, which starts at the edge of the button and goes past the
     line of the focus.
     """
-    page = Page(slug, mode, SLIDER_SAMPLE.replace("</main>", f"{HERO_BUTTONS}</main>"), "focus")
+    sample = SLIDER_SAMPLE.replace("</main>", f"{HERO_BUTTONS}{ANIMATIONS}</main>")
+    page = Page(slug, mode, sample, "focus")
     buttons = page.soup.select("a, button")
 
-    assert len(buttons) == 16
+    assert len(buttons) == 18
     for button in buttons:
         [line] = colours(page.property(button, "outline-color"))
         shadow = page.property(button, "box-shadow")
@@ -1013,6 +1040,22 @@ def test_the_pause_button_is_visible_on_any_photo(slug):
         disc = over(page.fills(pause)[0], (*parse(photo)[:3], 1))
         for light in (border, icon):
             assert ratio(light, disc) >= UI_MINIMUM
+
+
+@every_theme
+def test_the_animation_button_does_not_cover_the_caption(slug):
+    """Some themes write the caption on the lower part of the photo."""
+    page = Page(slug, "light", SLIDER_SAMPLE.replace("</main>", f"{ANIMATIONS}</main>"))
+    in_a_grid, in_the_page = page.soup.select(".animation__button")
+
+    assert page.property(in_a_grid, "bottom") == "auto"
+    assert page.property(in_a_grid, "top") == page.property(in_a_grid, "left") == "0.5rem"
+    caption = page.soup.select_one(".photo-grid__caption")
+    if page.property(caption, "position") == "absolute":
+        assert page.property(caption, "inset").startswith("auto "), "it starts from the bottom"
+    assert page.property(in_the_page, "bottom") == "0.75rem"
+    below = page.soup.select_one(".block-image__caption")
+    assert page.property(below, "position") is None
 
 
 @every_theme

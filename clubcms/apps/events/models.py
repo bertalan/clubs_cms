@@ -15,6 +15,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Case, F, Q, Sum, When
 from django.db.models.functions import Greatest
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
@@ -106,6 +107,17 @@ class EventRegistrationQuerySet(EventQuerySet):
     def overdue(self):
         """The same as ``EventRegistration.is_overdue``."""
         return self.holding_seats().filter(payment_status="expired")
+
+    def with_stripe_page(self):
+        """Those with a place and an ``EventRegistration.stripe_page``."""
+        return (
+            self.holding_seats()
+            .filter(
+                Q(payment_provider="stripe") | Q(payment_session_id__startswith="cs_"),
+                payment_status__in=("pending", "expired"),
+            )
+            .exclude(payment_session_id="")
+        )
 
     def ending_since(self, moment):
         """
@@ -223,6 +235,15 @@ class EventRegistration(models.Model):
         default=0,
         verbose_name=_("Payment amount"),
     )
+    # What a provider really took, if it says so. The price can change after the payment.
+    paid_amount = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=_("Amount paid"),
+    )
     payment_reference = models.CharField(
         max_length=50,
         blank=True,
@@ -232,6 +253,43 @@ class EventRegistration(models.Model):
         null=True,
         blank=True,
         verbose_name=_("Payment expires at"),
+    )
+    # Empty for a payment from before the site wrote it down.
+    paid_on = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Paid on"),
+        help_text=_(
+            "The day when the money arrived. The site writes the present day if you set the "
+            "payment to paid and leave this empty. For a bank transfer, write the day of the "
+            "bank."
+        ),
+    )
+    refunded_on = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Refunded on"),
+        help_text=_(
+            "The day when the club gave the money back. The site writes the present day if "
+            "you set the payment to refunded and leave this empty."
+        ),
+    )
+
+    # ---- What the person accepted. Empty if there was nothing to accept ----
+    conditions = models.ForeignKey(
+        "events.AcceptedConditions",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="registrations",
+        verbose_name=_("Accepted conditions of sale"),
+    )
+    conditions_accepted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=_("Conditions accepted at"),
     )
 
     # ---- Guest registration fields (when user is null) ----
@@ -312,6 +370,10 @@ class EventRegistration(models.Model):
         verbose_name = _("Event Registration")
         verbose_name_plural = _("Event Registrations")
         ordering = ["-registered_at"]
+        permissions = [
+            ("export_eventregistration", "Can export the people registered for an event"),
+            ("export_payments", "Can export the payments for the accountant"),
+        ]
 
     def __str__(self):
         user_display = self.user or self.email or _("Guest")
@@ -336,6 +398,55 @@ class EventRegistration(models.Model):
         )
 
     @property
+    def has_money(self):
+        """The club has been paid for it and has not given the money back."""
+        return self.payment_status == "paid" and self.received_amount > 0
+
+    @property
+    def received_amount(self):
+        """What the club has of this payment, not the price: that can change afterwards."""
+        from apps.events import ledger
+
+        return ledger.held_for(self)
+
+    @property
+    def own_amount(self):
+        """Without the payments that staff already have to decide about."""
+        from apps.events import ledger
+
+        return ledger.own_money_of(self)
+
+    @property
+    def payment_question(self):
+        """
+        The payment that stops this registration, or None.
+
+        PayPal did not say what happened, or the person paid too little. Until somebody
+        decides, nobody should pay again.
+        """
+        if not self.awaits_payment:
+            return None
+        return (
+            self.late_payments.waiting().filter(reason__in=["unverified", "too_little"]).first()
+        )
+
+    @property
+    def stripe_page(self):
+        """
+        The session of the card payment that the person opened and has not finished, or "".
+
+        Also if the person then chose a transfer: the page of Stripe still takes money.
+        """
+        unpaid = self.payment_status in ("pending", "expired")
+        stripe = self.payment_provider == "stripe" or self.payment_session_id.startswith("cs_")
+        return self.payment_session_id if unpaid and stripe else ""
+
+    @property
+    def chose_transfer(self):
+        """Also when the person then tried to pay in another way."""
+        return self.payment_provider == "bank_transfer" or bool(self.payment_reference)
+
+    @property
     def awaits_transfer(self):
         return (
             self.holds_seats
@@ -346,11 +457,33 @@ class EventRegistration(models.Model):
     @property
     def is_overdue(self):
         """
-        The bank transfer did not arrive in time and staff have not decided yet.
+        Nobody paid in time and staff have not decided yet.
 
-        Also when the person then tried to pay in another way and did not finish.
+        The transfer did not arrive, or the person never finished paying in another way.
         """
         return self.holds_seats and self.payment_status == "expired"
+
+
+class AcceptedConditions(models.Model):
+    """
+    A version of the conditions of sale that somebody has accepted, word for word.
+
+    A new text is a new row and a row never changes. See apps/events/conditions.py.
+    """
+
+    digest = models.CharField(max_length=64, unique=True, editable=False)
+    language = models.CharField(max_length=10, verbose_name=_("Language"))
+    title = models.CharField(max_length=255, verbose_name=_("Title"))
+    text = models.TextField(verbose_name=_("Text"))
+    published_at = models.DateTimeField(verbose_name=_("Published at"))
+
+    class Meta:
+        verbose_name = _("Accepted conditions of sale")
+        verbose_name_plural = _("Accepted conditions of sale")
+        ordering = ["-published_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.title} ({self.language}, {timezone.localdate(self.published_at)})"
 
 
 class LatePaymentQuerySet(models.QuerySet):
@@ -358,13 +491,27 @@ class LatePaymentQuerySet(models.QuerySet):
         """The payments that staff still have to decide about."""
         return self.filter(decision="")
 
+    def to_ask(self):
+        """
+        The orders of PayPal to look at again.
+
+        Staff can answer that nothing has arrived, but a pending payment can still end.
+        About the others the site asks for a week more.
+        """
+        last_week = Q(decided_at__gt=timezone.now() - timedelta(days=7))
+        return self.filter(Q(decision="") | ~Q(payment_id="") | last_week, reason="unverified")
+
 
 class LatePayment(models.Model):
     """
-    Money that arrived when no registration was waiting for it. Staff decide.
+    Money that staff have to decide about.
+
+    It arrived when no registration was waiting for it, or it is less than the price, or the
+    person then cancelled the registration, or PayPal never said if it arrived.
 
     It stays when the registration or the event is deleted, so it has the title of the
-    event. The payer is not here: the provider shows who it is, by the payment ID.
+    event. The payer is not here: the provider shows who it is, by the payment ID. For a
+    bank transfer the ID is its reference.
     """
 
     REASON_CHOICES = [
@@ -372,10 +519,14 @@ class LatePayment(models.Model):
         ("paid", _("The registration was already paid.")),
         ("offline", _("The event is no longer online.")),
         ("unknown", _("The registration no longer exists.")),
+        ("cancelled", _("The person paid and then cancelled the registration.")),
+        ("unverified", _("PayPal has not said if the payment has arrived.")),
+        ("too_little", _("The person paid less than the price.")),
     ]
     DECISION_CHOICES = [
         ("refunded", _("Refunded")),
         ("kept", _("No refund")),
+        ("not_arrived", _("It has not arrived")),
     ]
 
     provider = models.CharField(
@@ -408,6 +559,8 @@ class LatePayment(models.Model):
     received_at = models.DateTimeField(
         auto_now_add=True, verbose_name=_("Received at")
     )
+    # Only if the payment had been accepted: ``received_at`` is the day of the question.
+    paid_on = models.DateField(null=True, editable=False, verbose_name=_("Paid on"))
     decision = models.CharField(
         max_length=20,
         choices=DECISION_CHOICES,
@@ -415,20 +568,113 @@ class LatePayment(models.Model):
         verbose_name=_("Decision"),
     )
     decided_at = models.DateTimeField(null=True, verbose_name=_("Decided at"))
+    # Whose account has the money. Empty for the payments from before this was written down.
+    site = models.ForeignKey(
+        "wagtailcore.Site",
+        on_delete=models.SET_NULL,
+        null=True,
+        editable=False,
+        related_name="+",
+        verbose_name=_("Site"),
+    )
 
     objects = LatePaymentQuerySet.as_manager()
 
     class Meta:
         ordering = ["received_at", "pk"]
         constraints = [
-            # A provider can report the same payment more than once.
+            # A provider can report the same payment more than once. Who cancels can have
+            # paid by bank transfer, which has no session.
             models.UniqueConstraint(
-                fields=["provider", "session_id"], name="one_late_payment_per_session"
+                fields=["provider", "session_id"],
+                condition=~Q(reason="cancelled"),
+                name="one_late_payment_per_session",
             )
         ]
 
     def __str__(self):
         return f"{self.provider} {self.payment_id or self.session_id}"
+
+    @property
+    def is_pending(self):
+        """PayPal calls it pending. Only then a payment in doubt has the ID of a payment."""
+        return self.reason == "unverified" and bool(self.payment_id)
+
+
+class MoneyMovement(models.Model):
+    """
+    Money that the club received for an event or gave back: one row each time.
+
+    The accounts of the club read only these rows. A row repeats what it needs of the event
+    and of the person, so the past stays as it was when they change or go. Only
+    ``apps/events/ledger.py`` writes here. It never changes the money of a row: what was wrong
+    gets a new row that puts it right.
+    """
+
+    KIND_CHOICES = [
+        ("received", _("Received")),
+        ("refunded", _("Refunded")),
+        ("correction", _("Correction")),
+    ]
+
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, verbose_name=_("Movement"))
+    # Above zero if the club has more money after it, so a sum is what the club has.
+    amount = models.DecimalField(max_digits=8, decimal_places=2, verbose_name=_("Amount"))
+    moved_at = models.DateTimeField(db_index=True, verbose_name=_("Day"))
+    # Payments from before the site wrote down the day have the one of the registration.
+    day_is_known = models.BooleanField(default=True, verbose_name=_("The day is sure"))
+    # A correction is about the money that arrived, or about the money that went back.
+    is_about_a_refund = models.BooleanField(default=False, verbose_name=_("About a refund"))
+    written_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Written down on"))
+    site = models.ForeignKey(
+        "wagtailcore.Site",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="+",
+        verbose_name=_("Site"),
+    )
+    site_name = models.CharField(max_length=255, blank=True, verbose_name=_("Site"))
+    provider = models.CharField(
+        max_length=20,
+        choices=PAYMENT_PROVIDER_CHOICES,
+        blank=True,
+        verbose_name=_("Payment provider"),
+    )
+    # Only for the money that the provider itself reported: it has one payment in a session.
+    session_id = models.CharField(
+        max_length=255, blank=True, verbose_name=_("Payment session ID")
+    )
+    payment_id = models.CharField(max_length=255, blank=True, verbose_name=_("Payment ID"))
+    transfer_reference = models.CharField(
+        max_length=255, blank=True, verbose_name=_("Payment reference")
+    )
+    event_title = models.CharField(max_length=255, blank=True, verbose_name=_("Event"))
+    event_day = models.DateField(null=True, verbose_name=_("Day of the event"))
+    # As staff read it in the list. Empty when nobody could find it any more by the person.
+    person = models.CharField(max_length=255, blank=True, verbose_name=_("Name"))
+    registration = models.ForeignKey(
+        EventRegistration,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="movements",
+        verbose_name=_("Registration"),
+    )
+
+    class Meta:
+        verbose_name = _("Movement of money")
+        verbose_name_plural = _("Movements of money")
+        ordering = ["moved_at", "pk"]
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "session_id"],
+                condition=Q(kind="received") & ~Q(session_id=""),
+                name="each_payment_arrives_once",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.kind} {self.amount} {self.payment_id or self.transfer_reference}".strip()
 
 
 # ---------------------------------------------------------------------------

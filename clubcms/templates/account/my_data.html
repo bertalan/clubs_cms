@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load demo_tags i18n wagtailroutablepage_tags %}
+
+{% block body_class %}page-account-privacy{% endblock %}
+
+{% block title %}{% trans "Your data" %} | {{ block.super }}{% endblock %}
+
+{% block content %}
+{% trans "Your data" as here %}
+{% include "includes/breadcrumbs.html" with subpage=here %}
+<section class="page-privacy" aria-labelledby="my-data-heading">
+    <div class="container container--narrow">
+        <header class="page-privacy__header">
+            <h1 id="my-data-heading" class="page-privacy__title">{% trans "Your data" %}</h1>
+        </header>
+
+        <div class="flow">
+            <section class="flow" aria-labelledby="download-heading">
+                <h2 id="download-heading">{% trans "Download my data" %}</h2>
+                <p>{% trans "You get one ZIP file with everything that the site holds about you: a page to read, the same data for a program, and the photos that you uploaded. Keep it in a safe place: whoever opens it reads your data." %}</p>
+                <form method="post" action="{% routablepageurl page 'download_data' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--primary">{% trans "Download my data" %}</button>
+                </form>
+            </section>
+
+            <section class="flow" id="deletion" aria-labelledby="deletion-heading">
+                <h2 id="deletion-heading">{% trans "Delete my account" %}</h2>
+                {% if deletion_request %}
+                {% include "account/includes/deletion_state.html" %}
+                {% elif is_for_staff %}
+                <p>{% trans "Your account opens the admin of the site, so you cannot ask for its deletion here. First ask an administrator to take that role away." %}</p>
+                {% else %}
+                <p>{% trans "You can ask the club to delete your account and the data in it. Somebody at the club checks the request and confirms it, and you get an email. From then on nobody can bring the account back: if you want your data, download it first." %} {% email_note %}</p>
+                <ul class="my-data__list">
+                    <li>{% trans "Your membership and your card end with the account." %}</li>
+                    <li>{% trans "Your registrations for the events to come are cancelled. If you have paid for one, the club first decides about the refund." %}</li>
+                    <li>{% trans "Your requests for help, your comments and the photos that wait for an answer are deleted, and you receive no newsletter any more." %}</li>
+                    <li>{% trans "Payments, published articles and published photos stay, without your name." %}</li>
+                </ul>
+                <form method="post" action="{% routablepageurl page 'ask_deletion' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--secondary">{% trans "Ask the club to delete my account" %}</button>
+                </form>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</section>
+{% endblock %}

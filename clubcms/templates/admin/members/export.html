@@ -1,0 +1,28 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n %}
+
+{% block main_content %}
+{% if total %}
+<p style="margin-top: 1.5rem;">
+    {% blocktrans trimmed count total=total %}
+    The file holds {{ total }} person.
+    {% plural %}
+    The file holds {{ total }} people.
+    {% endblocktrans %}
+    {% if is_part %}{% trans "They are the ones of the list with the filters and the search that you chose." %}{% else %}{% trans "They are all the ones of the list: to have only some, go back and choose a filter." %}{% endif %}
+</p>
+<p>{% trans "Columns" %}: {{ columns|join:", " }}.</p>
+<div class="help-block help-warning">
+    <svg class="icon icon-warning icon" aria-hidden="true"><use href="#icon-warning"></use></svg>
+    <p>{% trans "The file holds personal data. Keep it where only the people who need it can open it, and delete it when you are done. The site writes down who makes a file, when, and with how many people: Reports, Site history." %}</p>
+</div>
+<form method="post" style="display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem;">
+    {% csrf_token %}
+    <button type="submit" class="button">{% trans "Download the file" %}</button>
+    <a href="{{ list_url }}" class="button button-secondary" style="margin-inline-start: 0;">{% trans "Back to the list" %}</a>
+</form>
+{% else %}
+<p style="margin-top: 1.5rem;">{% trans "The list is empty with these filters, so there is nothing to export." %}</p>
+<p><a href="{{ list_url }}" class="button button-secondary">{% trans "Back to the list" %}</a></p>
+{% endif %}
+{% endblock %}

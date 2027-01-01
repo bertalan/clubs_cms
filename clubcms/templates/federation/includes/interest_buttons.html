@@ -3,16 +3,18 @@
 <div class="interest-section">
     <h3>{% trans "Are you interested?" %}</h3>
 
-    {# Interest counts #}
+    {# Interest counts: only for the members and the staff #}
+    {% if interest_counts %}
     <div class="interest-section__counts">
         <span>{{ interest_counts.going }} {% trans "going" %}</span>
         <span>{{ interest_counts.interested }} {% trans "interested" %}</span>
         <span>{{ interest_counts.maybe }} {% trans "maybe" %}</span>
     </div>
+    {% endif %}
 
     {% if is_active_member %}
         <form method="post"
-              action="{% routablepageurl page 'set_interest' event.source_club.short_code event.pk %}"
+              action="{% routablepageurl page 'set_interest' event.source_club.code_in_address event.pk %}"
               class="interest-section__form">
             {% csrf_token %}
 

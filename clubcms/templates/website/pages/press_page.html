@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags i18n %}
+{% load demo_tags wagtailcore_tags wagtailimages_tags i18n %}
 
 {% block body_class %}page-press{% endblock %}
 
@@ -51,14 +51,14 @@
                         <time datetime="{{ release.date|date:'c' }}" class="press-release-card__date">
                             {{ release.date|date:"DATE_FORMAT" }}
                         </time>
-                        <h3 class="press-release-card__title">{{ release.title }}</h3>
+                        <h3 class="press-release-card__title">{{ release.title|in_current_language }}</h3>
                     </div>
                     <div class="press-release-card__body">
-                        {{ release.body|richtext }}
+                        {{ release.body|in_current_language|richtext }}
                     </div>
                     {% if release.attachment %}
                     <div class="press-release-card__download">
-                        <a href="{{ release.attachment.url }}" class="btn btn-secondary" download aria-label="{% blocktrans with title=release.title %}Download {{ title }}{% endblocktrans %}">
+                        <a href="{{ release.attachment.url }}" class="btn btn-secondary" download aria-label="{% blocktrans with title=release.title|in_current_language %}Download {{ title }}{% endblocktrans %}">
                             {% trans "Download" %} ({{ release.attachment.file_extension|upper }})
                         </a>
                     </div>
@@ -79,17 +79,17 @@
                     {% if asset.preview %}
                         {% image asset.preview fill-300x200 as preview_img %}
                         <div class="brand-asset-card__preview">
-                            <img src="{{ preview_img.url }}" alt="{{ asset.name }}" loading="lazy" width="{{ preview_img.width }}" height="{{ preview_img.height }}">
+                            <img src="{{ preview_img.url }}" alt="{{ asset.name|in_current_language }}" loading="lazy" width="{{ preview_img.width }}" height="{{ preview_img.height }}">
                         </div>
                     {% endif %}
                     <div class="brand-asset-card__content">
-                        <h3 class="brand-asset-card__title">{{ asset.name }}</h3>
+                        <h3 class="brand-asset-card__title">{{ asset.name|in_current_language }}</h3>
                         <span class="brand-asset-card__category">{{ asset.get_category_display }}</span>
                         {% if asset.description %}
-                        <p class="brand-asset-card__description">{{ asset.description|truncatewords:20 }}</p>
+                        <p class="brand-asset-card__description">{{ asset.description|in_current_language|truncatewords:20 }}</p>
                         {% endif %}
                         {% if asset.file %}
-                        <a href="{{ asset.file.url }}" class="btn btn-secondary" download aria-label="{% blocktrans with name=asset.name %}Download {{ name }}{% endblocktrans %}">
+                        <a href="{{ asset.file.url }}" class="btn btn-secondary" download aria-label="{% blocktrans with name=asset.name|in_current_language %}Download {{ name }}{% endblocktrans %}">
                             {% trans "Download" %}
                         </a>
                         {% endif %}

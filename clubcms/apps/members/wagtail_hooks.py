@@ -11,19 +11,27 @@ from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.formats import date_format
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 from wagtail import hooks
 from wagtail.admin.auth import permission_required
 from wagtail.admin.ui.components import Component
+from wagtail.admin.utils import get_valid_next_url_from_request
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.log_actions import LogFormatter
 from wagtail.permissions import policy_registry
 
-from apps.members import two_step
+from apps.members import deletion, retention, two_step, views_list
 from apps.members.admin import clubuser_viewset, membership_request_viewset
-from apps.members.models import ClubUser, MembershipRequest
-from apps.members.views_admin import ResetTwoStepView
+from apps.members.models import ClubUser, DeletionRequest, MembershipRequest
+from apps.members.views_admin import (
+    DeleteAccountsBulkAction,
+    DeletionView,
+    ResetTwoStepView,
+    delete_accounts,
+)
 
 
 @hooks.register("register_admin_viewset")
@@ -113,7 +121,7 @@ def renew_card_view(request, user_id):
     if user.renew_card():
         messages.success(
             request,
-            _("Card renewed until %(expiry)s")
+            _("Card renewed. New expiry date: %(expiry)s")
             % {"expiry": date_format(user.membership_expiry)}
         )
     else:
@@ -127,9 +135,11 @@ def renew_card_view(request, user_id):
 
 @require_POST
 @permission_required("members.change_clubuser")
+@transaction.atomic
 def suspend_card_view(request, user_id):
     """Admin action to suspend a membership card temporarily."""
-    user = get_object_or_404(ClubUser, pk=user_id)
+    # The lock waits for a colleague who is closing the card now
+    user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
     reason = request.POST.get("reason", "")
     
     if not user.card_number:
@@ -153,9 +163,10 @@ def suspend_card_view(request, user_id):
 
 @require_POST
 @permission_required("members.change_clubuser")
+@transaction.atomic
 def reactivate_card_view(request, user_id):
     """Admin action to reactivate a suspended membership card."""
-    user = get_object_or_404(ClubUser, pk=user_id)
+    user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
     
     if not user.card_number:
         messages.warning(request, _("This user does not have a card."))
@@ -178,9 +189,10 @@ def reactivate_card_view(request, user_id):
 
 @require_POST
 @permission_required("members.change_clubuser")
+@transaction.atomic
 def terminate_card_view(request, user_id):
     """Admin action to terminate a membership card permanently."""
-    user = get_object_or_404(ClubUser, pk=user_id)
+    user = get_object_or_404(ClubUser.objects.select_for_update(), pk=user_id)
     reason = request.POST.get("reason", "")
     
     if not user.card_number:
@@ -289,6 +301,11 @@ def register_card_action_urls():
             ResetTwoStepView.as_view(),
             name="members_reset_two_step"
         ),
+        path(
+            "members/deletion/<int:user_id>/",
+            DeletionView.as_view(),
+            name="members_deletion",
+        ),
     ]
 
 
@@ -316,6 +333,51 @@ class TwoStepSoonPanel(Component):
 @hooks.register("construct_homepage_panels")
 def add_two_step_soon(request, panels):
     panels.append(TwoStepSoonPanel())
+
+
+# ---------------------------------------------------------------------------
+# Deletion of accounts
+# ---------------------------------------------------------------------------
+
+
+@hooks.register("before_delete_user")
+def delete_account(request, user):
+    """In the list of members and in the one of Wagtail, under Settings, Users."""
+    if request.method == "POST":
+        listing = reverse(f"{request.resolver_match.namespace}:index")
+        next_url = get_valid_next_url_from_request(request) or listing
+        return delete_accounts(request, [user], next_url)
+
+
+# After the action of Wagtail with the same name, so it takes its place.
+hooks.register("register_bulk_action", DeleteAccountsBulkAction, order=1)
+
+
+class DeletionRequestsPanel(Component):
+    """For who can confirm: the email about it can get lost."""
+
+    template_name = "admin/members/deletion_requests.html"
+    order = 50
+
+    def get_context_data(self, parent_context):
+        user = parent_context["request"].user
+        if not user.has_perm(deletion.PERMISSION):
+            return {}
+        return {
+            "deletion_requests": [
+                {
+                    "pk": request.user_id,
+                    "name": request.user.get_visible_name(viewer=user),
+                    "day": request.asked_at,
+                }
+                for request in DeletionRequest.objects.select_related("user")
+            ]
+        }
+
+
+@hooks.register("construct_homepage_panels")
+def add_deletion_requests(request, panels):
+    panels.append(DeletionRequestsPanel())
 
 
 # ---------------------------------------------------------------------------
@@ -356,10 +418,32 @@ def add_former_members(request, panels):
 
 
 @hooks.register("register_log_actions")
-def register_two_step_log(actions):
+def register_member_log(actions):
     @actions.register_action(two_step.RESET_ACTION)
     class ResetTwoStepFormatter(LogFormatter):
         label = _("Reset two-step verification")
 
         def format_message(self, log_entry):
             return _("Two-step verification reset")
+
+    @actions.register_action(retention.DELETE_ACTION)
+    class DeleteFormatter(LogFormatter):
+        label = _("Delete an account")
+
+        def format_message(self, log_entry):
+            # As text: a language would write the number 1200 with a separator.
+            return gettext("Deleted the account %(number)s") % {
+                "number": str(log_entry.data["account"])
+            }
+
+    @actions.register_action(views_list.ACTION)
+    class ExportFormatter(LogFormatter):
+        label = _("Export the list of members")
+
+        def format_message(self, log_entry):
+            total = log_entry.data["members"]
+            return ngettext(
+                "Exported the list of members: %(total)s person",
+                "Exported the list of members: %(total)s people",
+                total,
+            ) % {"total": total}

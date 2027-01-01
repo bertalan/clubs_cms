@@ -11,8 +11,10 @@ person gets one email. The days start with that email: until it leaves the day m
 Payments stay, without the person.
 """
 
+import json
 import logging
 from datetime import timedelta
+from functools import partial
 from math import ceil
 from time import monotonic
 
@@ -27,8 +29,12 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.utils.translation import override
 from django_q.tasks import async_task
-from wagtail.models import Site
+from wagtail.models import Revision, Site
+from wagtail.search.index import insert_or_update_object
+from wagtail.users.models import UserProfile
+from wagtail_localize.models import TranslationSource
 
+from apps.core.history import log_about_the_site
 from apps.core.retention import LOGS, add_months, forget_names, forget_titles, log_of
 from apps.events.models import EventRegistration
 from apps.events.retention import PASSENGER_FIELDS, forget_people
@@ -36,7 +42,7 @@ from apps.members.models import ClubUser, MembersAreaPage, MembershipRequest
 from apps.members.two_step import has_staff_access
 from apps.mutual_aid.models import AidRequest
 from apps.notifications.services import get_email_language
-from apps.website.models import LastRun, PartnerPage, Product, SiteSettings
+from apps.website.models import LastRun, NewsPage, PartnerPage, Product, SiteSettings
 from apps.website.models.newsletter import NewsletterSubscription
 from apps.website.models.uploads import other_uses
 from apps.website.services_contact import mail_errors_logged
@@ -44,6 +50,8 @@ from apps.website.services_contact import mail_errors_logged
 logger = logging.getLogger(__name__)
 
 NOTICE_DAYS = 30
+
+DELETE_ACTION = "members.delete"
 
 
 def delete_former_members():
@@ -53,7 +61,7 @@ def delete_former_members():
     today = timezone.localdate()
     notice = today + timedelta(days=NOTICE_DAYS)
     _give_back_the_days_off(notice)
-    club = _site_settings()
+    club = site_settings()
     months = club.former_member_months
     planned = {}
     for member in _without_a_role():
@@ -120,7 +128,7 @@ def _write_to(members, club_email, today, deadline):
 
 
 def _notice_for(member, club_email):
-    site_name = _site_settings().resolved_site_name
+    site_name = site_settings().resolved_site_name
     with override(get_email_language(member)):
         subject = _("Your account on %(site)s will be deleted on %(day)s") % {
             "site": site_name,
@@ -135,6 +143,7 @@ def _notice_for(member, club_email):
                 "login_url": settings.WAGTAILADMIN_BASE_URL.rstrip("/")
                 + reverse("account_login"),
                 "plans_url": _plans_url(member),
+                "data_url": _data_url(member),
                 # The email goes to that same address, so the link reaches its owner.
                 "newsletter": NewsletterSubscription.objects.receiving()
                 .filter(email__iexact=member.email)
@@ -165,6 +174,15 @@ def _plans_url(member):
     return area.full_url + area.reverse_subpage("card")
 
 
+def _data_url(member):
+    """Where a person downloads their data, in the active language. Empty for who cannot log in."""
+    area = MembersAreaPage.objects.live().first()
+    if not area or not member.is_active:
+        return ""
+    area = area.localized
+    return area.full_url + area.reverse_subpage("my_data")
+
+
 def _give_back_the_days_off(limit):
     """While the site was off nobody could read the notice, or renew."""
     with transaction.atomic():
@@ -178,7 +196,7 @@ def _give_back_the_days_off(limit):
         ClubUser.objects.bulk_update(announced, ["delete_on"])
 
 
-def _site_settings():
+def site_settings():
     site = Site.objects.filter(is_default_site=True).first()
     return SiteSettings.for_site(site) if site else SiteSettings()
 
@@ -259,7 +277,7 @@ def _delete(planned, today):
                 or has_staff_access(member)
             ):
                 return False
-            _erase(member)
+            erase(member)
     except Exception as error:
         # Not the text of the error: it can hold personal data.
         logger.error(
@@ -271,9 +289,15 @@ def _delete(planned, today):
     return True
 
 
-def _erase(member):
-    """Delete the account. The database deletes what belongs to it, except what is here."""
+def erase(member, by=None):
+    """
+    Delete the account. The database deletes what belongs to it, except what is here.
+
+    The history says who did it, nobody if it was the job of the night, and only the number
+    of the account.
+    """
     _forget_in_the_logs(member)
+    log_about_the_site(DELETE_ACTION, user=by, data={"account": member.pk})
     forget_people(EventRegistration.objects.filter(user=member))
     # The accounts of the club need them.
     MembershipRequest.objects.filter(user=member, status="approved").update(
@@ -285,6 +309,9 @@ def _erase(member):
         **dict.fromkeys(PASSENGER_FIELDS, "")
     )
     AidRequest.objects.filter(requester_user=member).delete()
+    _forget_the_owner(member)
+    _forget_in_the_search(member)
+    _delete_the_admin_picture(member)
 
     # The portrait, unless the site shows it elsewhere or staff put it in a collection.
     photo = member.photo
@@ -293,6 +320,44 @@ def _erase(member):
     if is_only_here:
         forget_titles(type(photo).objects.filter(pk=photo.pk))
         photo.delete()
+
+
+def _forget_the_owner(member):
+    """
+    The address that staff wrote next to the owner of a partner page. Also in its history: the
+    editor opens the last version, and a translation copies the one that was sent to it.
+    """
+    for page in PartnerPage.objects.filter(partner_owner=member):
+        PartnerPage.objects.filter(pk=page.pk).update(owner_email="")
+        versions = list(page.revisions.all())
+        for version in versions:
+            version.content["owner_email"] = ""
+        Revision.objects.bulk_update(versions, ["content"])
+        for source in TranslationSource.objects.filter(object_id=page.translation_key):
+            content = json.loads(source.content_json) | {"owner_email": ""}
+            source.content_json = json.dumps(content)
+            source.save(update_fields=["content_json"])
+
+
+def _delete_the_admin_picture(member):
+    """Who could enter the admin in the past may have one. Its row goes with the account."""
+    for profile in UserProfile.objects.filter(user=member).exclude(avatar=""):
+        picture = profile.avatar
+        transaction.on_commit(partial(picture.storage.delete, picture.name), robust=True)
+
+
+def _forget_in_the_search(member):
+    """
+    The search finds the news also by the name of the author, and keeps a copy of it. The
+    articles stay without an author, but that is no save: nothing would write the copy again.
+    """
+    written = list(NewsPage.objects.filter(author=member).values_list("pk", flat=True))
+
+    def write_again():
+        for article in NewsPage.objects.filter(pk__in=written):
+            insert_or_update_object(article)
+
+    transaction.on_commit(write_again, robust=True)
 
 
 def _forget_in_the_logs(member):

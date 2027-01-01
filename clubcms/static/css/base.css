@@ -378,6 +378,7 @@ table {
 }
 
 .block-cta[data-style="gradient"] .block-cta__title,
+.block-cta[data-style="gradient"] .block-cta__text,
 section.block-cta .block-cta__text p {
   color: inherit;
 }
@@ -390,7 +391,8 @@ section.block-cta .block-cta__text p {
 .block-hero-slider,
 .block-hero-banner,
 .block-hero-video,
-.block-hero-countdown {
+.block-hero-countdown,
+.animation__button {
   --color-focus-ring: #fff;
   --focus-halo: 0 0 0 7px rgba(0, 0, 0, 0.75);
 }
@@ -398,7 +400,8 @@ section.block-cta .block-cta__text p {
 .block-hero-slider :is(a, button):focus-visible,
 .block-hero-banner :is(a, button):focus-visible,
 .block-hero-video :is(a, button):focus-visible,
-.block-hero-countdown :is(a, button):focus-visible {
+.block-hero-countdown :is(a, button):focus-visible,
+.animation__button:focus-visible {
   outline-color: var(--color-focus-ring);
   box-shadow: var(--focus-halo);
 }
@@ -422,6 +425,106 @@ section.block-cta .block-cta__text p {
   margin-inline: var(--hero-text-margin, auto);
 }
 
+/* A banner has the text where the editor wants it, whatever the theme does elsewhere.
+   --banner-dark is the side with more shade when the layer is a gradient. */
+.block-hero-banner[data-text-position] {
+  --banner-margin: auto;
+  --banner-side: center;
+  --banner-row: center;
+  --banner-dark: to bottom;
+}
+
+.block-hero-banner[data-text-position$="left"] {
+  --banner-margin: 0 auto;
+  --banner-side: left;
+  --banner-row: flex-start;
+  --banner-dark: to left;
+}
+
+.block-hero-banner[data-text-position$="right"] {
+  --banner-margin: auto 0;
+  --banner-side: right;
+  --banner-row: flex-end;
+  --banner-dark: to right;
+}
+
+.block-hero-banner[data-text-position^="bottom"] {
+  --banner-dark: to bottom;
+}
+
+.block-hero-banner[data-text-position] .block-hero-banner__content {
+  margin-inline: var(--banner-margin);
+  text-align: var(--banner-side);
+}
+
+.block-hero-banner[data-text-position] .block-hero-banner__subtitle {
+  margin-inline: var(--banner-margin);
+}
+
+.block-hero-banner[data-text-position] .block-hero-banner__actions {
+  justify-content: var(--banner-row);
+  align-items: var(--banner-row); /* on a phone a theme may have them in a column */
+}
+
+.block-hero-banner[data-text-position^="bottom"] .block-hero-banner__overlay {
+  align-items: end;
+}
+
+/* What the editor wants over its photo. "Dark" is the layer of the theme. With the others
+   the photo has its real colours, and the text is readable on any photo: on "None" it has
+   a dark box, on "Light" it is dark. */
+.block-hero-banner[data-overlay="none"] img,
+.block-hero-banner[data-overlay="light"] img,
+.block-hero-banner[data-overlay="gradient"] img {
+  opacity: 1;
+}
+
+.block-hero-banner[data-overlay="none"] .block-hero-banner__overlay {
+  background: none;
+}
+
+.block-hero-banner[data-overlay="none"] .block-hero-banner__content {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.block-hero-banner[data-overlay="light"] .block-hero-banner__overlay {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.block-hero-banner[data-overlay="gradient"] .block-hero-banner__overlay {
+  background: linear-gradient(var(--banner-dark), rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.85));
+}
+
+.block-hero-banner[data-overlay="none"] .block-hero-banner__subtitle,
+.block-hero-banner[data-overlay="light"] .block-hero-banner__subtitle,
+.block-hero-banner[data-overlay="gradient"] .block-hero-banner__subtitle {
+  color: inherit;
+  opacity: 1;
+}
+
+.block-hero-banner[data-overlay="light"] .block-hero-banner__content {
+  color: #111;
+}
+
+.block-hero-banner[data-overlay="light"] .block-hero-banner__title {
+  color: inherit;
+  text-shadow: none;
+}
+
+.block-hero-banner[data-overlay="light"] .btn-primary {
+  border-color: currentColor;
+}
+
+.block-hero-banner[data-overlay="light"] .btn-outline-light {
+  color: inherit;
+  border-color: currentColor;
+}
+
+.block-hero-banner[data-overlay="light"] .btn-outline-light:hover {
+  background: #111;
+  color: #fff;
+}
+
 /* A block inside a page that already has its margins */
 @media (max-width: 767px) {
   .container :is(.block-hero-slider, .block-hero-banner, .block-hero-video) .container {
@@ -430,15 +533,18 @@ section.block-cta .block-cta__text p {
 }
 
 /* The height that the panel chooses. Without a choice, the one of the theme. */
-.block-hero-slider[data-height="50vh"] {
+.block-hero-slider[data-height="50vh"],
+.block-hero-banner[data-height="50vh"] {
   min-height: 50vh;
 }
 
-.block-hero-slider[data-height="75vh"] {
+.block-hero-slider[data-height="75vh"],
+.block-hero-banner[data-height="75vh"] {
   min-height: 75vh;
 }
 
-.block-hero-slider[data-height="100vh"] {
+.block-hero-slider[data-height="100vh"],
+.block-hero-banner[data-height="100vh"] {
   min-height: 100vh;
 }
 
@@ -527,6 +633,61 @@ section.block-cta .block-cta__text p {
   display: none;
 }
 
+/* An animation in the page (includes/animation_button.html). The frame is as large as
+   the picture, for the button to stay on it. */
+.animation {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.animation__button {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 1;
+}
+
+.animation__button[hidden] {
+  display: none;
+}
+
+/* In a grid some themes write the caption on the lower part of the photo */
+.photo-grid .animation__button {
+  top: 0.5rem;
+  bottom: auto;
+  left: 0.5rem;
+}
+
+/* In an image block the frame has the place that a theme gives to the picture */
+.block-image[data-align] .animation img {
+  display: block;
+  float: none;
+  max-width: 100%;
+  margin: 0;
+}
+
+.block-image[data-align="full"] .animation {
+  width: 100%;
+}
+
+.block-image[data-align="left"] .animation {
+  float: left;
+  max-width: 50%;
+  margin: 0 1.5rem 1rem 0;
+}
+
+.block-image[data-align="right"] .animation {
+  float: right;
+  max-width: 50%;
+  margin: 0 0 1rem 1.5rem;
+}
+
+.block-image[data-align="center"] .animation {
+  margin-inline: auto;
+}
+
 .block-hero-video:has(.block-hero-video__pause:not([hidden])) .block-hero-video__overlay {
   padding-bottom: 4rem;
 }
@@ -598,10 +759,46 @@ section.block-cta .block-cta__text p {
   }
 }
 
+/* A call to action on a dark or a light band, in every theme and mode: two tones of the
+   main colour of the site. "Image" is dark until it has its photo. */
+section.block-cta {
+  --call-dark: color-mix(in srgb, var(--color-photo-veil), black 50%);
+  --call-light: color-mix(in srgb, var(--color-photo-veil) 8%, white);
+}
+
+section.block-cta[data-style="dark"],
+section.block-cta[data-style="image"] {
+  --color-focus-ring: #fff;
+  background-color: var(--call-dark);
+  border-block: 1px solid rgba(255, 255, 255, 0.3); /* on a page that is dark too */
+  color: #fff;
+}
+
+section.block-cta[data-style="light"] {
+  --color-focus-ring: var(--call-dark);
+  background-color: var(--call-light);
+  color: var(--call-dark);
+}
+
+section.block-cta[data-style="dark"] .block-cta__title,
+section.block-cta[data-style="dark"] .block-cta__text,
+section.block-cta[data-style="image"] .block-cta__title,
+section.block-cta[data-style="image"] .block-cta__text,
+section.block-cta[data-style="light"] .block-cta__title,
+section.block-cta[data-style="light"] .block-cta__text {
+  color: inherit;
+}
+
+/* Some themes fade the text: on a colour it would be hard to read */
+section.block-cta:not([data-style="default"]) .block-cta__text {
+  opacity: 1;
+}
+
 /* A call to action with a photo, in any style: the photo fills it, with a dark layer
    that keeps white text readable even on a white sky */
 section.block-cta[style*="background-image"] {
   --color-focus-ring: #fff;
+  border: 0;
   background-position: center;
   background-size: cover;
   box-shadow: inset 0 0 0 100vmax rgba(0, 0, 0, 0.6);
@@ -613,17 +810,22 @@ section.block-cta[style*="background-image"] .block-cta__text {
 }
 
 /* Its button is seen on every background: the line around it has the colour of its text,
-   for when the fill is close to what is behind it. On a photo it is white. */
+   for when the fill is close to what is behind it. On a photo and on a dark band it is
+   white. */
 section.block-cta .btn-primary,
 section.block-cta .btn-primary:hover {
   border-color: currentColor;
 }
 
+section.block-cta[data-style="dark"] .btn-primary,
+section.block-cta[data-style="image"] .btn-primary,
 section.block-cta[style*="background-image"] .btn-primary {
   background: #fff;
   color: var(--color-primary-on-white);
 }
 
+section.block-cta[data-style="dark"] .btn-primary:hover,
+section.block-cta[data-style="image"] .btn-primary:hover,
 section.block-cta[style*="background-image"] .btn-primary:hover {
   background: transparent;
   color: #fff;
@@ -659,6 +861,11 @@ section.block-cta[style*="background-image"] .btn-primary:hover {
 
 .container--wide {
   max-width: 1400px;
+}
+
+/* A class that gives a display must not show what is hidden */
+[hidden] {
+  display: none !important;
 }
 
 /* The header takes its own room, so it covers nothing, whatever the name of the club
@@ -1196,6 +1403,8 @@ input[type="file"] {
 }
 .site-footer__bottom p {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .site-footer__github {
   margin-left: 1rem;
@@ -1246,6 +1455,19 @@ input[type="file"] {
   --color-success-ink: var(--club-success-ink, #22C55E);
   --color-danger-ink: var(--club-danger-ink, #F87171);
   --color-federated-ink: var(--club-federated-ink, #FFB74D);
+  /* The messages: a light box in the middle of a dark page dazzles */
+  --color-success-bg: rgba(16, 185, 129, 0.1);
+  --color-success-border: rgba(16, 185, 129, 0.4);
+  --color-success: color-mix(in srgb, var(--club-success-ink, #6EE7B7) 75%, var(--club-text, #6EE7B7));
+  --color-warning-bg: rgba(245, 158, 11, 0.1);
+  --color-warning-border: rgba(245, 158, 11, 0.4);
+  --color-warning: color-mix(in srgb, var(--club-warning-ink, #FCD34D) 75%, var(--club-text, #FCD34D));
+  --color-error-bg: rgba(239, 68, 68, 0.1);
+  --color-error-border: rgba(239, 68, 68, 0.4);
+  --color-error: color-mix(in srgb, var(--club-danger-ink, #FCA5A5) 75%, var(--club-text, #FCA5A5));
+  --color-info-bg: rgba(59, 130, 246, 0.1);
+  --color-info-border: rgba(59, 130, 246, 0.45);
+  --color-info: var(--club-text, #93C5FD);
 }
 
 /* --------------------------------------------------------------------------
@@ -1528,10 +1750,6 @@ input[type="file"] {
 }
 .site-nav__lang-menu .site-nav__lang-link.active {
   font-weight: 700;
-}
-.site-nav__lang-menu .site-nav__lang-link--unavailable {
-  opacity: 0.45;
-  pointer-events: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -3277,13 +3495,6 @@ input[type="file"] {
   outline-offset: 2px;
 }
 
-.page-contact__form-errors a {
-  display: inline-block;
-  min-height: 24px;
-  color: inherit;
-  text-decoration: underline;
-}
-
 /* Fieldset reset for form contexts */
 .page-contact__fieldset,
 .page-newsletter__fieldset {
@@ -4643,9 +4854,9 @@ input[type="file"] {
 
 .alert--error,
 .alert-error {
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  color: #991B1B;
+  background: var(--color-error-bg);
+  border: 1px solid var(--color-error-border);
+  color: var(--color-error);
 }
 
 /* What is wrong in a form, at the top of the page: includes/form_errors.html */
@@ -4763,13 +4974,6 @@ main form :is(input, select, textarea) {
   border-color: rgba(255, 255, 255, 0.1);
 }
 
-.dark-mode .alert-error,
-.dark-mode .alert--error {
-  background: rgba(220, 38, 38, 0.1);
-  border-color: rgba(220, 38, 38, 0.3);
-  color: #FCA5A5;
-}
-
 /* The themes colour the text of one of these boxes for the light page only */
 .dark-mode .alert--error p {
   color: inherit;
@@ -4779,8 +4983,7 @@ main form :is(input, select, textarea) {
 .dark-mode .form-errors li,
 .dark-mode .form-required,
 .dark-mode .form-group .required,
-.dark-mode .page-contact__error,
-.dark-mode .page-contact__form-errors {
+.dark-mode .page-contact__error {
   color: #FCA5A5;
 }
 
@@ -4950,7 +5153,8 @@ main form :is(input, select, textarea) {
   text-decoration: underline;
 }
 /* The rules for a new password */
-.auth-card .form-help-text ul {
+.form-help-text ul,
+#field-help-modal-text ul {
   padding-left: 1.125rem;
   list-style: disc;
 }
@@ -5189,30 +5393,47 @@ main form :is(input, select, textarea) {
 
 /* --------------------------------------------------------------------------
    Button Variants
+
+   The border of a full button has the colour of its background. Where that is hard to
+   tell from the page, a theme gives the border another one with --color-button-edge
+   and --color-button-edge-hover.
    -------------------------------------------------------------------------- */
 .btn-primary,
 .btn--primary {
   background: var(--color-primary, #1d4ed8);
   color: var(--color-on-primary);
-  border: 2px solid var(--color-primary, #1d4ed8);
+  border: 2px solid var(--color-button-edge, var(--color-primary, #1d4ed8));
 }
 .btn-primary:hover,
 .btn--primary:hover {
   background: var(--color-accent, #0066FF);
-  border-color: var(--color-accent, #0066FF);
+  border-color: var(--color-button-edge-hover, var(--color-accent, #0066FF));
   color: var(--color-on-accent);
 }
 
 .btn-outline,
-.btn--outline {
+.btn--outline,
+.btn--secondary {
   background: transparent;
   color: var(--color-primary-ink);
   border: 2px solid var(--color-primary-ink);
 }
 .btn-outline:hover,
-.btn--outline:hover {
+.btn--outline:hover,
+.btn--secondary:hover {
   background: var(--color-primary, #1d4ed8);
   color: var(--color-on-primary);
+}
+
+/* For what cannot be undone. Both classes: a theme may give .btn a border of its own. */
+.btn.btn--danger {
+  background: var(--color-danger-fill);
+  color: #fff;
+  border-color: var(--color-danger-ink);
+}
+.btn.btn--danger:hover {
+  background: transparent;
+  color: var(--color-danger-ink);
 }
 
 /* Alias for Bootstrap convention */
@@ -5221,19 +5442,23 @@ main form :is(input, select, textarea) {
 }
 
 /* Pricing card button overrides for visibility */
+.dark-mode .pricing-card {
+  --color-button-edge: var(--color-accent-ink);
+  --color-button-edge-hover: var(--color-primary-ink);
+}
 .pricing-card .btn {
   margin-top: auto;
 }
 .pricing-card .btn-primary,
 .pricing-card .btn--primary {
   background: var(--color-accent, #22c55e);
-  border-color: var(--color-accent, #22c55e);
+  border-color: var(--color-button-edge, var(--color-accent, #22c55e));
   color: var(--color-on-accent);
 }
 .pricing-card .btn-primary:hover,
 .pricing-card .btn--primary:hover {
   background: var(--color-primary, #1d4ed8);
-  border-color: var(--color-primary, #1d4ed8);
+  border-color: var(--color-button-edge-hover, var(--color-primary, #1d4ed8));
   color: var(--color-on-primary);
 }
 .pricing-card .btn-outline,
@@ -6211,6 +6436,18 @@ main form :is(input, select, textarea) {
   background: #D1FAE5;
   color: #065F46;
 }
+.badge--registered {
+  background: #DBEAFE;
+  color: #1E40AF;
+}
+.badge--expired {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+.badge--refunded {
+  background: #E5E7EB;
+  color: #374151;
+}
 .badge--rejected {
   background: #FEE2E2;
   color: #991B1B;
@@ -6583,6 +6820,15 @@ main form :is(input, select, textarea) {
     font-size: 1.0625rem;
   }
 
+  /* Two buttons side by side stay as tall as each other, also if one has two lines. */
+  .page-registrations__table tr .page-registrations__cell--actions {
+    align-items: stretch;
+  }
+
+  .page-registrations__cell--actions .page-registrations__cancel-form {
+    display: flex;
+  }
+
   .page-registrations__table tr .page-registrations__cell--event::before,
   .page-registrations__table tr .page-registrations__cell--actions::before {
     content: none;
@@ -6647,9 +6893,10 @@ main form :is(input, select, textarea) {
 .page-notification-prefs__submit {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   padding: 0.875rem 2rem;
   cursor: pointer;
-  border: none;
+  border: 2px solid transparent;
 }
 
 .page-notification-prefs__submit:focus-visible {
@@ -7042,23 +7289,6 @@ main .page-payment .container {
   flex-shrink: 0;
 }
 
-.page-my-events__map {
-  background: var(--color-surface-alt, #f9fafb);
-  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.1));
-  padding: 3rem;
-  text-align: center;
-  margin-bottom: 2rem;
-  min-height: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.page-my-events__map-placeholder {
-  color: var(--color-text-muted, #6b7280);
-  margin: 0;
-}
-
 .page-my-events__year-group {
   margin-bottom: 2.5rem;
 }
@@ -7254,7 +7484,7 @@ main .page-payment .container {
 .page-my-events__empty-icon {
   color: var(--color-text-muted, #6b7280);
   opacity: 0.5;
-  margin-bottom: 1rem;
+  margin: 0 auto 1rem;
 }
 
 .page-my-events__empty-text {
@@ -7280,23 +7510,14 @@ main .page-payment .container {
   color: var(--color-text-primary, #f1f1f1);
 }
 
-.dark-mode .page-my-events__nav-link {
+.dark-mode .page-my-events__nav-link:not(.page-my-events__nav-link--active) {
   color: var(--color-text-primary, #e5e7eb);
   background: var(--color-surface-alt, rgba(255, 255, 255, 0.05));
   border-color: rgba(255, 255, 255, 0.1);
 }
 
-.dark-mode .page-my-events__nav-link:hover {
+.dark-mode .page-my-events__nav-link:not(.page-my-events__nav-link--active):hover {
   background: var(--color-surface, rgba(255, 255, 255, 0.1));
-}
-
-.dark-mode .page-my-events__nav-link--active {
-  color: #fff;
-}
-
-.dark-mode .page-my-events__map {
-  background: var(--color-surface-alt, rgba(255, 255, 255, 0.05));
-  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .dark-mode .page-my-events__year-title {
@@ -8874,14 +9095,6 @@ main .page-payment .container {
   color: var(--color-text-muted);
   margin-top: 0.25rem;
 }
-.page-verification__errors {
-  padding: 1rem;
-  margin-bottom: 1.5rem;
-}
-.page-verification__errors ul {
-  margin: 0;
-  padding-left: 1.25rem;
-}
 .page-verification__actions {
   margin-top: 1.5rem;
 }
@@ -8985,8 +9198,38 @@ main .page-payment .container {
   padding: 0.5rem 0;
 }
 .page-privacy__login,
-.page-account-profile__calendar {
+.page-account-profile__calendar,
+.page-account-profile__data {
   margin-top: 3rem;
+}
+/* The link of every form to the privacy page, in the colour of the text around it */
+.privacy-link {
+  margin: 1rem 0;
+  font-size: 0.875rem;
+}
+.privacy-link a {
+  color: inherit;
+  text-decoration: underline;
+}
+.page-privacy__facts {
+  margin-top: 3rem;
+  overflow-wrap: anywhere;
+}
+.page-privacy__facts h2 {
+  margin-bottom: 1rem;
+}
+.page-privacy__facts h3 {
+  margin: 2rem 0 0.5rem;
+}
+.page-privacy__facts p {
+  margin-bottom: 0.5rem;
+}
+.page-privacy__facts address {
+  font-style: normal;
+}
+.my-data__list {
+  padding-left: 1.5em;
+  list-style: disc;
 }
 /* .btn sets its own display */
 .page-account-profile__calendar [hidden] {
@@ -9353,6 +9596,19 @@ html:has(.lightbox[open]) {
   border: var(--lightbox-frame, 0);
   border-radius: var(--lightbox-radius, 0);
   object-fit: contain;
+}
+/* On the corner of an animation, to stop it */
+.lightbox .animation__button {
+  grid-area: stage;
+  place-self: end start;
+  position: static;
+  border: 1px solid #fff;
+  border-radius: var(--lightbox-button-radius, 50%);
+  background: #0a0a0a;
+}
+.lightbox .animation__button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
 }
 /* The thumbnail, until the large photo is here */
 .lightbox__image--sketch {

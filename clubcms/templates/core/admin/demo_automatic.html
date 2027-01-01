@@ -29,7 +29,7 @@
     {% icon name="warning" %}
     <p><strong>{% trans "The automatic reload does not work." %}</strong>
     {% blocktrans trimmed with date=automatic.last_complete|date:"SHORT_DATETIME_FORMAT" %}
-        The last complete one was on {{ date }}: what visitors wrote since then is still on the site. Check that the background worker is running.
+        Last complete one: {{ date }}. What visitors wrote since then is still on the site. Check that the background worker is running.
     {% endblocktrans %}</p>
 </div>
 {% else %}

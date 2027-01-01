@@ -5,14 +5,24 @@ Registers the EventRegistration ModelViewSet with the Wagtail admin
 and adds PricingTier as an InlinePanel on EventDetailPage.
 """
 
-from django.urls import path
+from datetime import date
+
+from django.urls import path, reverse
+from django.utils.formats import date_format
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from wagtail import hooks
 from wagtail.admin.ui.components import Component
+from wagtail.log_actions import LogFormatter
+from wagtail.models import Site
 
+from apps.events import views_export
 from apps.events.admin import event_registration_viewset
+from apps.events.conditions import are_missing
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.staff import PERMISSION
 from apps.events.views_admin import LatePaymentsView, TransferDecisionView
+from apps.website.models import PaymentSettings, SaleConditionsPage
 
 
 @hooks.register("register_admin_viewset")
@@ -36,6 +46,39 @@ def register_transfer_decision_url():
     ]
 
 
+@hooks.register("register_log_actions")
+def register_export_log(actions):
+    @actions.register_action(views_export.PEOPLE_ACTION)
+    class PeopleExportFormatter(LogFormatter):
+        label = _("Export the people of an event")
+
+        def format_message(self, log_entry):
+            total = log_entry.data["registrations"]
+            return ngettext(
+                "Exported the people of the event: %(total)s registration",
+                "Exported the people of the event: %(total)s registrations",
+                total,
+            ) % {"total": total}
+
+    @actions.register_action(views_export.PAYMENTS_ACTION)
+    class PaymentsExportFormatter(LogFormatter):
+        label = _("Export the payments")
+
+        def format_message(self, log_entry):
+            total = log_entry.data["payments"]
+            return ngettext(
+                "Exported the payments. First day: %(first)s. Last day: %(last)s. %(total)s payment",
+                "Exported the payments. First day: %(first)s. Last day: %(last)s. %(total)s payments",
+                total,
+            ) % {
+                "total": total,
+                **{
+                    name: date_format(date.fromisoformat(log_entry.data[name]))
+                    for name in ("first", "last")
+                },
+            }
+
+
 class DecisionsPanel(Component):
     """How many decisions wait, for those who can take them."""
 
@@ -51,9 +94,55 @@ class DecisionsPanel(Component):
         }
 
 
+class MissingConditionsPanel(Component):
+    """
+    People register for events with a price and accept nothing: the club has to write it.
+
+    For who can write the page, and for who manages the registrations.
+    """
+
+    template_name = "events/admin/missing_conditions.html"
+    order = 40
+
+    def get_context_data(self, parent_context):
+        request = parent_context["request"]
+        site = Site.find_for_request(request)
+        home = site.root_page if site else None
+        can_write = home and home.permissions_for_user(request.user).can_add_subpage()
+        if not (can_write or request.user.has_perm(PERMISSION)) or not are_missing():
+            return {}
+
+        draft = SaleConditionsPage.objects.first()
+        if draft and draft.permissions_for_user(request.user).can_edit():
+            url = reverse("wagtailadmin_pages:edit", args=[draft.pk])
+        elif can_write and not draft:
+            url = reverse(
+                "wagtailadmin_pages:add", args=["website", "saleconditionspage", home.pk]
+            )
+        else:
+            url = ""
+        return {"missing": True, "url": url}
+
+
+class MissingWebhookPanel(Component):
+    """People pay by card and Stripe cannot tell the site. For who can change the settings."""
+
+    template_name = "events/admin/missing_webhook.html"
+    order = 50
+
+    def get_context_data(self, parent_context):
+        if not parent_context["request"].user.has_perm("website.change_paymentsettings"):
+            return {}
+        for payment_settings in PaymentSettings.objects.all():
+            if payment_settings.stripe_enabled and not payment_settings.stripe_webhook_secret:
+                args = ["website", "paymentsettings", payment_settings.site_id]
+                return {"url": reverse("wagtailsettings:edit", args=args)}
+        return {}
+
+
 @hooks.register("construct_homepage_panels")
 def add_decisions(request, panels):
-    panels.append(DecisionsPanel())
+    panels += [DecisionsPanel(), MissingConditionsPanel(), MissingWebhookPanel()]
 
 
 @hooks.register("construct_page_action_menu")

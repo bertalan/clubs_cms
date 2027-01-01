@@ -5,6 +5,8 @@ from django.utils.translation import gettext
 from wagtail.images.models import Filter
 from wagtail.images.views.serve import generate_image_url
 
+from apps.core.animations import ANIMATION, animation_url
+
 register = template.Library()
 
 LARGE = "max-1600x1200"
@@ -20,7 +22,9 @@ def thumbnail_spec(shape, width):
     return f"fill-{width}x{round(width * down / across)}"
 
 
-ALBUM_VERSIONS = (LARGE, *(thumbnail_spec("1x1", width) for width in WIDTHS))
+ALBUM_VERSIONS = (LARGE, *(thumbnail_spec("1x1", width) for width in WIDTHS), ANIMATION)
+
+register.simple_tag(animation_url, name="animation")
 
 
 def photo_urls(image, *specs):
@@ -45,6 +49,8 @@ def photo(image, caption="", alt="", shape="1x1", opens=True):
 
     ``alt`` is for a photo without a caption. The title of the photo takes no place here: it
     is often the name of the file. A link has nothing else inside, so it needs a name.
+
+    A thumbnail that opens stays still, and an animation moves in the large version.
     """
     small, medium, large = photo_urls(
         image, *(thumbnail_spec(shape, width) for width in WIDTHS), LARGE
@@ -57,6 +63,7 @@ def photo(image, caption="", alt="", shape="1x1", opens=True):
         "small": small,
         "medium": medium,
         "large": large if opens else "",
+        "moving": animation_url(image),
         "width": WIDTHS[0],
         "height": round(WIDTHS[0] * down / across),
     }

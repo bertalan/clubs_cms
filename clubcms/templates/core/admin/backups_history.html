@@ -24,8 +24,8 @@
                     <td>
                         {% if run.is_active %}{% icon name="history" %} {{ run.get_state_display }}
                         {% elif run.state == "failed" %}{% icon name="warning" %} <strong>{% trans "Not completed" %}</strong><br>{{ run.problem_text }}
-                        {% elif run.deleted_at and run.installation != this_installation %}{% icon name="bin" %} {% blocktrans trimmed with day=run.deleted_at|date:"SHORT_DATE_FORMAT" %}Good, deleted on {{ day }}{% endblocktrans %}
-                        {% elif run.deleted_at %}{% icon name="bin" %} {% blocktrans trimmed with day=run.deleted_at|date:"SHORT_DATE_FORMAT" %}Good, deleted on {{ day }} because newer ones are there{% endblocktrans %}
+                        {% elif run.deleted_at and run.installation != this_installation %}{% icon name="bin" %} {% blocktrans trimmed with day=run.deleted_at|date:"SHORT_DATE_FORMAT" %}Good. Deleted: {{ day }}{% endblocktrans %}
+                        {% elif run.deleted_at %}{% icon name="bin" %} {% blocktrans trimmed with day=run.deleted_at|date:"SHORT_DATE_FORMAT" %}Good. Deleted: {{ day }}, because newer ones are there{% endblocktrans %}
                         {% elif run.check_problem %}{% icon name="warning" %} <strong>{% trans "Damaged" %}</strong><br>{{ run.check_problem_text }}
                         {% else %}{% icon name="success" %} {% trans "Good" context "backup" %}{% if run.problem %}<br>{% trans "The old copies could not be deleted." %} {{ run.problem_text }}{% endif %}{% endif %}
                     </td>

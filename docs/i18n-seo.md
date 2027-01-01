@@ -101,6 +101,31 @@ with the language and those that stay the same.
 
 A page that has no translation in a language has no address in that language.
 
+### Menu, footer and categories
+
+They are snippets, and their translation works like the one of a page:
+
+1. Open Snippets > Navbars, Footers, News categories, Event categories or Partner categories.
+2. In the options of a row choose "Translate", and pick the languages.
+3. Open the translation, translate each segment, then publish it.
+4. After a change to the original, choose "Sync translated snippets" on it. Until then the other
+   languages keep the items they had.
+
+Choose the original in Settings > Site settings > Navigation. The site finds the translation.
+What is not translated stays in the language of the original: nothing disappears.
+
+The list of these snippets shows every language, and a filter leaves only one. "Add" makes a new one
+in the language of the home page, for the membership plans too. An update gives the same language to
+the menus and categories that a site already has.
+
+The field "Parent item" of a menu offers the items of all the menus, in all languages. If you choose
+one of a translation, the site puts the item below the same one of its own menu.
+
+When you delete one version of a category, of a menu or of a footer, what uses it takes another
+version: the pages keep their category and the site keeps its menu. The page that asks to confirm
+says so. To remove a category, delete all its versions: one that is left stays in the filters.
+Without another version the site has no menu until you choose one, and the same page warns you.
+
 ### Privacy of the translations
 
 Wagtail stores the privacy of a page on one page and applies it to the pages below. Our
@@ -135,6 +160,41 @@ The fixed addresses in `urls.py` are translated through the catalogues when they
 wrapped in `_()`. Italian is the only language with translated segments today, for example
 `/it/eventi/calendario.ics`. If you change one of these translations, the links in emails
 already sent stop working.
+
+### The language menu
+
+The menu opens the same place in the other language: also a sub-route such as `register/`,
+with the filters and the page number of the address. Where the page is not published in that
+language, it opens the nearest parent that is, and in the end the home page. On an "Access
+denied" page it opens the page without the sub-route, which may be one that only takes forms.
+
+The `hreflang` links, the canonical address and `og:url` come from the same code,
+[`core/languages.py`](../clubcms/apps/core/languages.py), and name the same place, with two
+differences. They never carry what follows the `?`. For a sub-route that reads something from
+the address, such as the signature of a guest, they name only the page above it.
+
+A route whose template gets the page as `page` and not as `self`, such as the forms of the
+newsletter, has the `hreflang` links but no canonical address. If it reads something from the
+address, such as a letter of the archive, it has neither. The confirm and unsubscribe links of
+the newsletter emails are personal, so they have neither too.
+
+## The site search
+
+The search answers in the language of its page. Each event, news article or page comes once,
+in that language, and the words are looked for only there. What does not exist in that
+language is not hidden: it comes after all the rest, in the main language of the site, with the
+name of the language on it. An alias and its page count as one. An alias that Wagtail Localize
+put in a language, with the text of another, has the name of that other language on it. Partner
+events carry no language, so they are in every search.
+
+The name of its category finds a news article, an event or a partner too: the name in the
+language of the page and the one written first. A new name or a new translation counts at once.
+
+A search near a position shows only what has one: events, partner events and places. The nearest
+comes first, whatever its language, and the name of the language stays on it. To choose another
+distance sends nothing: the button next to the distances does, so who moves with the arrow keys
+can pass over the ones in between. The number of results per page has a button for the same
+reason, and it starts again from the first page.
 
 ## What the pages tell search engines
 

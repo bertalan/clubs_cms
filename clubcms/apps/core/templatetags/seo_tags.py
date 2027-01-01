@@ -7,13 +7,13 @@ Load in templates with::
     {% load seo_tags %}
 """
 
-import re
-
 from django import template
 from django.conf import settings
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
+from wagtail.models import Page
 
+from apps.core.languages import menu_addresses, public_address, public_addresses
 from apps.core.seo import (
     _get_site_settings,
     _json_ld_script,
@@ -148,41 +148,43 @@ def twitter_tags_tag(context):
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+def _page_of_a_form(request, context):
+    """
+    The page of a route that is drawn without ``self``, such as the form of the newsletter.
+
+    Not for a route that reads something from the address, such as a letter of the archive:
+    the links would say that the archive is its translation.
+    """
+    route = getattr(request, "routable_resolver_match", None)
+    page = context.get("page")
+    if route and not route.args and not route.kwargs and isinstance(page, Page):
+        return page
+    return None
+
+
 @register.simple_tag(takes_context=True)
 def hreflang_tags_tag(context):
     """
-    Output ``<link rel="alternate" hreflang="...">`` tags for all
-    translations of the current page (using Wagtail's i18n API).
+    Output a ``<link rel="alternate" hreflang="...">`` tag for each language in which
+    this place of the site is published.
 
     x-default is the page in the main language, as in the sitemap: see sitemaps.py.
     """
     request = context.get("request")
-    page = context.get("self")
-    if not page or not request:
+    if not request:
+        return ""
+    page = context.get("self") or _page_of_a_form(request, context)
+    if not page:
         return ""
 
-    lines = []
+    addresses = public_addresses(request, page)
     main_language = settings.LANGUAGE_CODE.split("-")[0]
-    x_default = ""
-    try:
-        translations = page.get_translations(inclusive=True)
-        for translation in translations:
-            if not translation.live:
-                continue
-            lang_code = str(translation.locale.language_code)
-            url = request.build_absolute_uri(translation.url)
-            lines.append(
-                f'<link rel="alternate" hreflang="{lang_code}" href="{url}">'
-            )
-            if lang_code == main_language:
-                x_default = f'<link rel="alternate" hreflang="x-default" href="{url}">'
-        if x_default:
-            lines.append(x_default)
-    except Exception:
-        # Translations not available (wagtail_localize not configured, etc.)
-        pass
-
-    return mark_safe("\n".join(lines))
+    if main_language in addresses:
+        addresses["x-default"] = addresses[main_language]
+    return mark_safe("\n".join(
+        f'<link rel="alternate" hreflang="{language}" href="{request.build_absolute_uri(url)}">'
+        for language, url in addresses.items()
+    ))
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -229,9 +231,9 @@ def canonical_url_tag(context):
     ).rstrip("/")
 
     if canonical_domain:
-        url = f"{canonical_domain}{page.url}"
+        url = f"{canonical_domain}{public_address(request, page)}"
     else:
-        url = request.build_absolute_uri(page.url)
+        url = request.build_absolute_uri(public_address(request, page))
     return mark_safe(f'<link rel="canonical" href="{url}">')
 
 
@@ -268,167 +270,43 @@ def feed_discovery_tag(context):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 8. strip_language_prefix filter (for language switcher)
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-@register.filter
-def strip_language_prefix(path):
-    """
-    Remove the language prefix from a URL path.
-
-    Example:
-        {{ "/it/chi-siamo/"|strip_language_prefix }}  -> "/chi-siamo/"
-        {{ "/en/about/"|strip_language_prefix }}      -> "/about/"
-
-    This is useful for the language switcher where we need the path
-    without the current language prefix so Django can add the new one.
-    """
-    if not path:
-        return path
-
-    # Build pattern from available languages
-    lang_codes = [code for code, _ in settings.LANGUAGES]
-    pattern = r"^/(" + "|".join(re.escape(code) for code in lang_codes) + r")/"
-
-    # Strip the language prefix
-    stripped = re.sub(pattern, "/", path)
-    return stripped
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 8b. translate_url tag — resolve URL in target language
+# 8. language_menu
 # ─────────────────────────────────────────────────────────────────────────────
 
 
 @register.simple_tag(takes_context=True)
-def translate_url(context, path, lang_code):
+def language_menu(context):
     """
-    Return the equivalent URL path in the given language.
+    The entries of the language menu: a list of (code, name, address).
 
-    Strategy (in order):
-    1. If the template context contains a Wagtail page (``self``), look up
-       its translation in the target locale and return that page's URL.
-    2. For Django named URL patterns (non-Wagtail), resolve/reverse under
-       the target language so translated path segments are handled.
-    3. Fallback: return the target-language homepage ``/<lang>/``.
+    The languages are those that the site has in Wagtail or, on a new site, those of the
+    settings. Each address is the same place in that language: see apps/core/languages.py.
 
     Usage::
 
-        {% translate_url request.get_full_path "en" %}
-    """
-    from django.urls import resolve, reverse
-    from django.utils.translation import override
-    from wagtail.models import Locale, Page
-
-    lang_codes = [code for code, _ in settings.LANGUAGES]
-    source_lang = None
-    for code in lang_codes:
-        if path.startswith(f"/{code}/"):
-            source_lang = code
-            break
-
-    # Separate query-string / fragment so URL resolution works
-    clean = path.split("?")[0].split("#")[0]
-    qs = path[len(clean):]  # preserve ?foo=bar#hash
-
-    # ---- Strategy 1: Wagtail page from template context ----
-    page = context.get("self")
-    if page and isinstance(page, Page):
-        try:
-            target_locale = Locale.objects.get(language_code=lang_code)
-            translated = page.get_translation(target_locale)
-            if translated.live and translated.url:
-                return translated.url + qs
-        except (Locale.DoesNotExist, Page.DoesNotExist):
-            pass
-
-    # ---- Strategy 2: Django named URLs (non-Wagtail views) ----
-    try:
-        with override(source_lang or settings.LANGUAGE_CODE):
-            match = resolve(clean)
-        # Skip Wagtail catch-all — already handled by Strategy 1
-        if match.url_name not in ("wagtail_serve", "wagtail_serve_root"):
-            to_reverse = (
-                f"{match.namespace}:{match.url_name}" if match.namespace
-                else match.url_name
-            )
-            with override(lang_code):
-                return reverse(to_reverse, args=match.args, kwargs=match.kwargs) + qs
-    except Exception:
-        pass
-
-    # ---- Strategy 3: homepage in target language ----
-    return f"/{lang_code}/"
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 9. get_active_locales - return Wagtail Locales for language switcher
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-@register.simple_tag
-def get_active_locales():
-    """
-    Return list of active Wagtail Locales as (language_code, language_name) tuples.
-
-    This uses the Locale model from Wagtail to get only the languages
-    that are actually configured in the CMS, rather than all languages
-    defined in settings.LANGUAGES.
-
-    Usage in templates::
-
-        {% get_active_locales as locales %}
-        {% for lang_code, lang_name in locales %}
-            ...
-        {% endfor %}
+        {% language_menu as languages %}
+        {% for code, name, address in languages %}…{% endfor %}
     """
     from wagtail.models import Locale
 
-    # Build a lookup dict from settings.LANGUAGES
-    lang_names = dict(settings.LANGUAGES)
-
-    # Get active locales from Wagtail; fall back to settings.LANGUAGES
-    # if no Locale records exist (e.g. fresh install).
-    locales = Locale.objects.all().order_by("language_code")
-    if locales.exists():
-        return [
-            (locale.language_code, lang_names.get(locale.language_code, locale.language_code))
-            for locale in locales
-        ]
-    return list(settings.LANGUAGES)
-
-
-@register.simple_tag(takes_context=True)
-def get_page_translations(context):
-    """
-    Return a dict ``{lang_code: url}`` with the available Wagtail page
-    translations of the current page (from context ``self``).
-
-    Non-Wagtail views return an empty dict so the switcher can tell which
-    languages have real page content.
-
-    Usage in templates::
-
-        {% get_page_translations as page_trans %}
-        {% if lang_code in page_trans %}…{% endif %}
-    """
-    from wagtail.models import Page
-
-    page = context.get("self")
-    if not page or not isinstance(page, Page):
-        return {}
-    result = {}
-    if page.url:
-        result[page.locale.language_code] = page.url
-    for tr in page.get_translations().live().select_related("locale"):
-        if tr.url:
-            result[tr.locale.language_code] = tr.url
-    return result
+    request = context.get("request")
+    if not request:
+        return []
+    names = dict(settings.LANGUAGES)
+    codes = list(
+        Locale.objects.order_by("language_code").values_list("language_code", flat=True)
+    ) or list(names)
+    error = context.get("error_status")
+    if error == 404:
+        # The address leads nowhere, and the page must not say which part of it is known.
+        addresses = {code: f"/{code}/" for code in codes}
+    else:
+        addresses = menu_addresses(request, context.get("self"), codes, refused=bool(error))
+    return [(code, names.get(code, code), addresses[code]) for code in codes]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 10. localized_slugurl — locale-aware version of Wagtail's slugurl
+# 9. localized_slugurl — locale-aware version of Wagtail's slugurl
 # ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -444,8 +322,6 @@ def localized_slugurl(context, slug):
     Usage:
         {% localized_slugurl 'federazione' as fed_url %}
     """
-    from wagtail.models import Page
-
     page = Page.objects.filter(slug=slug).live().first()
     if page and page.specific_class not in switched_off_pages(context.get("request")):
         return page.localized.url

@@ -127,7 +127,7 @@ class NewsSubmissionForm(_CoverImageMixin, _PendingLimitMixin, forms.Form):
         self.user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         from apps.website.models.snippets import NewsCategory
-        self.fields["category"].queryset = NewsCategory.objects.all()
+        self.fields["category"].queryset = NewsCategory.objects.in_page_language()
         _apply_wcag_attrs(self)
 
 
@@ -197,5 +197,5 @@ class EventSubmissionForm(_CoverImageMixin, _PendingLimitMixin, forms.Form):
         self.user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         from apps.website.models.snippets import EventCategory
-        self.fields["category"].queryset = EventCategory.objects.all()
+        self.fields["category"].queryset = EventCategory.objects.in_page_language()
         _apply_wcag_attrs(self)

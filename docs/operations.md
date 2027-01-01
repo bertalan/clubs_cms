@@ -138,7 +138,7 @@ A site that was already online needs these steps once, in this order. A new site
 1. Run `restrict_translations` and read the list of translations more public than their original page. Then run it with `--apply` to restrict them. It comes first because visitors can read those pages until then. The command does not change the pages that it lists as `original more public, not changed` or `to check by hand, original not known`: decide about each of them. See [Privacy of the translations](i18n-seo.md#privacy-of-the-translations).
 2. Save the media folder, in a place that only you can read. Steps 4 and 5 delete files, and a database backup does not contain them. Step 4 also saves photos again, at quality 90 and at most 4096 pixels wide or high: this copy is the only way back to the original files.
 3. Run `rebuild_references_index`, then `update_index`.
-4. Run `clean_photo_uploads` and read the list. Then run it with `--apply`: photos and cover images waiting for approval move to the private folder, the images of rejected photos are deleted, and all the other images with a GPS position in their file lose it. A photo to hide or delete that is used elsewhere on the site stays, and the list says where. The authors of photos with a position receive one email, and have 90 days to [keep or delete it](features/contributions.md#where-a-photo-was-taken).
+4. Run `clean_photo_uploads` and read the list. Then run it with `--apply`: photos and cover images waiting for approval move to the private folder, the images of rejected photos are deleted, and all the other images with a GPS position in their file lose it. A photo to hide or delete that is used elsewhere on the site stays, and the list says where. The authors of photos with a position receive one email, if a gallery page is online, and have 90 days to [keep or delete it](features/contributions.md#where-a-photo-was-taken).
 5. Run `remove_card_files` and read the list of old membership card images. Then run it with `--apply`. The site now draws the cards at each request.
 6. Clear the cache: `python manage.py shell -c "from django.core.cache import cache; cache.clear()"`.
 7. In the admin, edit every Gallery page, translations included, and choose the Root collection. Without it the page shows no albums.
@@ -173,7 +173,8 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Notifications waiting to be sent | every 5 minutes |
 | Pages with a publication or expiry date | every 5 minutes |
 | Newsletters with a date, and the rest of those being sent | every 5 minutes |
-| Notice to staff about the bank transfers that did not arrive in time, and about payments that nobody could be told about before | every hour |
+| Notice to staff about the members who [ask for the deletion of their account](features/membership.md#a-member-asks-for-the-deletion), if nobody could be told at once | every hour |
+| Notice to staff about the registrations that nobody paid in time and the payments to check, then a question to PayPal about each payment it did not confirm, and to Stripe about each card payment that is still open | every hour |
 | [Backup of the site](backups.md), if one is due, or the weekly check of an earlier one | every day at 02:00 |
 | Reminders of memberships that expire in 30 or 7 days | every day at 06:00 |
 | Daily digest of the notifications | every day at 07:00 |
@@ -191,7 +192,8 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | [Notes of the registrations to past events emptied; 12 months after the event, guests without an account deleted, names of the extra guests and contacts of the passengers emptied](features/events.md#after-the-event) | every day at 03:45 |
 | Deletion of what has expired in the cache, for example the answers of the address search after a day | every day at 03:50 |
 | Check of the installed libraries for [known vulnerabilities](#known-vulnerabilities) | Monday at 05:00 |
-| Events, interest counts and roadside help areas of partner clubs, if the exchange is on | every hour |
+| Count of the members interested in the events of the partner clubs, if the exchange is on | every day at 04:00 |
+| Events and roadside help areas of partner clubs, and the interest counts that they do not have yet, if the exchange is on | every hour |
 | New load of the demo, only on a [demo site that reloads itself](#a-demo-that-reloads-itself) | every `DEMO_RESET_MINUTES` |
 | Deletion of partner events that began more than 90 days ago | every day at 03:30 |
 
@@ -199,9 +201,11 @@ The times follow `TIME_ZONE`. The list is in [`schedules.py`](../clubcms/apps/co
 
 A notification that has waited longer than `NOTIFICATION_MAX_AGE_HOURS` is not sent: it gets the status Skipped and the reason. For a digest the age counts from the day of the digest. `migrate` does the same before it creates the schedules, so the first start of the worker, or a start after a long stop, does not send old messages. A newsletter that waited longer gets the status "Stopped, too old", and an editor can send it again. The job for bank transfers marks as overdue also the unpaid registrations of past events, without a notice.
 
-The site never cancels a registration by itself. When a bank transfer is overdue, the payment status becomes Expired and the people keep their places. The notice goes once to everyone who can enter the admin, can change registrations and has an email address. It is part of the work, so it leaves at once and does not depend on the notification settings of the person. If it reaches nobody, the job tries again every hour and writes it in the log. The home page of the admin shows how many decisions wait. It opens a page with two choices: Transfer received, or Cancel the registration. The second one writes to the person and gives the places to the waiting list. The overdue registrations are in the admin, under Registrations, with the filter Overdue bank transfer. A cancellation in the form of the registration, or its deletion, does the same.
+The site never cancels a registration by itself. A registration to pay has a deadline, set with Days to pay in the payment settings, also if the person never chose how to pay. The job gives one, counted from its first run, to the registrations that have none, if the site has at least one way to pay. When nobody pays in time, the payment status becomes Expired and the people keep their places. The notice goes once to everyone who can enter the admin, can change registrations and has an email address. It is part of the work, so it leaves at once and does not depend on the notification settings of the person. If it reaches nobody, the job tries again every hour and writes it in the log. The home page of the admin shows how many decisions wait. It opens a page with two choices: Transfer received (Payment received, if the person never chose a transfer), or Cancel the registration. The second one writes to the person and gives the places to the waiting list. The overdue registrations are in the admin, under Registrations, with the filter Overdue payment. A cancellation in the form of the registration, or its deletion, does the same.
 
 A card or PayPal payment can arrive when the registration is already cancelled or deleted. The site keeps the payment, brings nothing back and sends staff a notice in the same way. The list of these payments opens from the notice and from the home page of the admin: refund the money on the site of the provider, then press I have refunded it, or No refund needed.
+
+The same list holds three other cases. The first is a member who cancels a registration that is already paid, or closes the account: a bank transfer and money paid in person are there too. The second is a PayPal payment without an answer: PayPal did not say if the money moved, not even when the site asked again. The site asks every hour, each question in a task of its own, and staff get the notice when the doubt lasts more than an hour. Ask PayPal again does it at once. Until there is an answer, the person cannot start another payment for that registration. If PayPal never answers, look for the order on its site and press It has arrived or It has not arrived. The first makes the registration paid, if it still has its places, and the second lets the person choose again how to pay. Both write to the person. If the page says that PayPal calls the payment pending, the money can still arrive, also after It has not arrived: the site goes on asking, and a second payment appears in this list. The third is a payment of less than the price: accept it as it is, and the registration is paid, or refund it, and the person reads that it is still to pay.
 
 The contact page and the open form of roadside help tell visitors that their message is kept for 90 days, so the worker must run. The worker also sends the requests for roadside help to the members: while it is stopped they stay Pending in the admin, under Mutual Aid. A message stays longer in the backups made while it was on the site. The site has no search by email address across its data: to delete the messages of one person, search the address under Contact messages in the admin, and the name under Mutual Aid.
 
@@ -513,6 +517,8 @@ bash scripts/ci.sh checks                              # everything but the test
 bash scripts/ci.sh tests 3/8                           # the third of eight groups of tests
 bash scripts/dev.sh test apps/events/ -q --tb=short    # one app
 ```
+
+Without arguments the tests run in groups at the same time, as many as half the processors and at most eight. Each group can take up to 2 GB of memory: `CI_JOBS=2 bash scripts/ci.sh` uses two groups, `CI_JOBS=1` none. Stopping the script also stops its tests.
 
 GitHub Actions runs the checks and the eight groups at the same time, on nine machines. The job `checks` passes only if all of them pass: it is the one to require in the rules of the branch.
 

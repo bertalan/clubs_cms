@@ -19,14 +19,25 @@
 
         {% if registration.awaits_payment %}
         <p class="page-payment__text">{% trans "Your place is booked. The club confirms it when the payment arrives." %}</p>
+        {% include "events/includes/still_to_pay.html" %}
+        {% elif registration.holds_seats and registration.has_money %}
+        <p class="page-payment__text">{% trans "Your payment has been received. You are registered for this event." %}</p>
         {% elif registration.holds_seats %}
         <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your registration for <strong>{{ event_title }}</strong> has been confirmed.{% endblocktrans %}</p>
         {% elif registration.status == "waitlist" %}
         <p class="page-payment__text">{% blocktrans with event_title=event.title %}There are not enough places left for <strong>{{ event_title }}</strong>: you are on the waiting list. We will write to you if a place becomes free.{% endblocktrans %} {% email_note %}</p>
-        {% elif registration.payment_status == "expired" %}
+        {% elif registration.payment_status == "expired" and registration.chose_transfer %}
         <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your bank transfer for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
+        {% elif registration.payment_status == "expired" %}
+        <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your payment for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
         {% else %}
         <p class="page-payment__text">{% blocktrans with event_title=event.title %}The club has cancelled your registration for <strong>{{ event_title }}</strong>. If you did not expect this, please contact the club.{% endblocktrans %}</p>
+        {% endif %}
+
+        {% if no_place %}
+        <div class="alert alert-info page-payment__alert" role="status">
+            <p>{% trans "Your payment has arrived, but your registration is cancelled or on the waiting list, so you have no place at this event. The club knows about the payment and will contact you." %} {% email_note %}</p>
+        </div>
         {% endif %}
 
         {% if registration.status != "cancelled" %}
@@ -46,13 +57,36 @@
                 <dd>{{ registration.seats }}</dd>
                 {% if registration.payment_amount %}
                 <dt>{% trans "Amount" %}</dt>
+                {% if registration.status == "waitlist" and not registration.has_money %}
+                <dd>{% blocktrans with amount=registration.payment_amount %}{{ amount }} € only if a place becomes free{% endblocktrans %}</dd>
+                {% else %}
                 <dd><strong class="page-payment__amount">{{ registration.payment_amount }}&nbsp;&euro;</strong></dd>
+                {% endif %}
+                {% endif %}
+                {% if registration.awaits_payment and registration.payment_expires_at and not registration.awaits_transfer %}
+                <dt>{% trans "Deadline" %}</dt>
+                <dd>{% include "events/includes/payment_deadline.html" %}</dd>
                 {% endif %}
             </dl>
         </div>
 
-        {% if registration.awaits_transfer %}
+        {% include "events/includes/payment_details.html" %}
+
+        {% if registration.payment_question %}
+        {% include "events/includes/payment_in_doubt.html" %}
+        {% elif registration.awaits_payment and processing %}
+        <div class="alert alert-info page-payment__alert" role="status">
+            <p>{% trans "Your payment is being processed. You will receive a confirmation shortly." %} {% email_note %}</p>
+        </div>
+        {% elif registration.awaits_transfer %}
         {% include "events/includes/bank_transfer_details.html" %}
+        {% if available_providers %}
+        <h2 class="page-payment__bank-heading">{% trans "Or pay in another way" %}</h2>
+        {% include "events/includes/choose_payment.html" %}
+        {% endif %}
+        {% elif registration.awaits_payment and available_providers or registration.awaits_payment and transfer_too_late %}
+        <h2 class="page-payment__bank-heading">{% trans "Choose Payment Method" %}</h2>
+        {% include "events/includes/choose_payment.html" %}
         {% elif registration.awaits_payment %}
         <div class="alert alert-info page-payment__alert">
             <p>{% trans "To pay, write to the club: it will tell you how." %}{% if contact_page %} <a href="{% pageurl contact_page %}">{{ contact_page.title }}</a>{% endif %}</p>

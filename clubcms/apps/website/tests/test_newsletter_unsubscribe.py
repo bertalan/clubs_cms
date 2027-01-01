@@ -5,9 +5,11 @@ import time
 
 import pytest
 from django.contrib.messages import get_messages
+from django.core.mail import EmailMessage
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
+from django_q.models import OrmQ
 from wagtail.models import Page
 from wagtail.users.models import UserProfile
 
@@ -18,6 +20,7 @@ from apps.factories import (
 )
 from apps.website.models import NewsletterPage, NewsletterSubscription
 from apps.website.services_newsletter import send_newsletter
+from apps.website.services_subscription import send_link_to_leave
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
@@ -181,23 +184,143 @@ def test_the_links_already_sent_survive_a_new_key(client, link, settings):
 # ---------------------------------------------------------------------------
 
 
-def test_the_form_does_not_reveal_who_is_subscribed(client, newsletter_page):
-    active = NewsletterSubscriptionFactory(email="Ada@example.com")
-    gone = NewsletterSubscriptionFactory(
+@pytest.fixture
+def ask_to_leave(client, newsletter_page, settings):
+    """Send the form and return the answer: status, address, messages."""
+    settings.WAGTAILADMIN_BASE_URL = ""
+    url = newsletter_page.url + newsletter_page.reverse_subpage("unsubscribe")
+
+    def _ask(email, ip="203.0.113.7"):
+        data = {"email": email, "form_ts": str(int(time.time()) - 60)}
+        response = client.post(url, data, REMOTE_ADDR=ip)
+        messages = [(m.level, str(m)) for m in get_messages(response.wsgi_request)]
+        client.get(url)  # shows the message, so that the next answer has only its own
+        return response.status_code, response.get("Location"), messages
+
+    return _ask
+
+
+def _link_in(email):
+    return re.search(r"\S*/newsletter/unsubscribe/\S+", email.body).group()
+
+
+def test_the_form_removes_nobody_without_the_link(
+    client, ask_to_leave, run_jobs, mailoutbox
+):
+    """Anybody can write the address of somebody else."""
+    subscription = NewsletterSubscriptionFactory(email="Ada@example.com")
+
+    # Whoever writes the address in another way gets the email too.
+    ask_to_leave("ada@example.com")
+    run_jobs()
+
+    (email,) = mailoutbox
+    assert email.to == ["Ada@example.com"]
+    url = _link_in(email)
+    assert "Confirm unsubscribe" in client.get(url).content.decode()
+    assert _is_active(subscription)
+    client.post(url)
+    assert not _is_active(subscription)
+
+
+def test_the_answer_is_the_same_for_every_address(ask_to_leave, run_jobs, mailoutbox):
+    NewsletterSubscriptionFactory(email="ada@example.com")
+    NewsletterSubscriptionFactory(
         email="gone@example.com", is_active=False, unsubscribed_at=timezone.now()
     )
-    url = newsletter_page.url + newsletter_page.reverse_subpage("unsubscribe")
-    answers = []
+    NewsletterSubscriptionFactory(
+        email="new@example.com", is_active=False, confirmed_at=None
+    )
+    addresses = ["ada@example.com", "gone@example.com", "new@example.com", "no@example.com"]
 
-    for address in ("ada@example.com", gone.email, "stranger@example.com"):
-        response = client.post(
-            url, {"email": address, "form_ts": str(int(time.time()) - 60)}
-        )
-        messages = [(m.level, str(m)) for m in get_messages(response.wsgi_request)]
-        assert len(messages) == 1
-        answers.append((response.status_code, response.url, messages))
-        client.get(url)  # shows the message, so that the next answer has only its own
+    answers, jobs, sent = [], [], []
+    for address in addresses:
+        answers.append(ask_to_leave(address))
+        # The request writes to nobody: the time to send would say who is subscribed.
+        sent.append(len(mailoutbox))
+        jobs.append(run_jobs())
 
-    assert answers[0] == answers[1] == answers[2]
-    # Whoever writes the address in another way is removed too.
-    assert not _is_active(active)
+    assert answers[0][0] == 302
+    assert len(answers[0][2]) == 1
+    assert answers == [answers[0]] * 4
+    assert sent == [0, 1, 1, 1]
+    assert jobs == [1] * 4
+    assert [message.to for message in mailoutbox] == [["ada@example.com"]]
+
+
+def test_the_job_has_no_address_in_it(ask_to_leave):
+    """The site keeps the jobs that were done."""
+    NewsletterSubscriptionFactory(email="ada@example.com")
+    ask_to_leave("ada@example.com")
+    ask_to_leave("no@example.com")
+
+    for job in OrmQ.objects.all():
+        assert "@" not in str(job.task["args"]) + str(job.task["kwargs"])
+
+
+def test_an_address_gets_a_few_links_a_day_whoever_asks(
+    ask_to_leave, run_jobs, mailoutbox
+):
+    NewsletterSubscriptionFactory(email="ada@example.com")
+
+    answers = [
+        ask_to_leave(address, ip=f"203.0.113.{n}")
+        for n, address in enumerate(["ada@example.com", "ADA@example.com"] * 3)
+    ]
+    run_jobs()
+
+    assert answers == [answers[0]] * 6
+    assert len(mailoutbox) == 3
+    # The same sentence is true for who gets the email and for who asked too many times
+    [(_level, text)] = answers[0][2]
+    assert "after a few requests for the same address we send no more" in text.lower()
+
+
+def test_a_visitor_can_ask_five_times_an_hour(ask_to_leave):
+    answers = [ask_to_leave(f"{n}@example.com") for n in range(6)]
+
+    assert [status for status, _, _ in answers] == [302] * 5 + [200]
+    assert ask_to_leave("other@example.com", ip="203.0.113.8")[0] == 302
+
+
+def test_the_email_is_in_the_language_of_the_page(ask_to_leave, mailoutbox):
+    subscription = NewsletterSubscriptionFactory(email="ada@example.com")
+    ask_to_leave("ada@example.com")
+
+    (job,) = OrmQ.objects.all()
+    assert job.task["args"] == (subscription.pk, "en")
+    send_link_to_leave(subscription.pk, "de")
+    assert "/de/" in _link_in(mailoutbox[0])
+
+
+def test_a_reader_with_an_account_gets_the_link_in_the_chosen_language(mailoutbox):
+    ClubUserFactory(email="Ada@example.com", email_language="fr")
+    subscription = NewsletterSubscriptionFactory(email="ada@example.com")
+
+    send_link_to_leave(subscription.pk, "de")
+
+    assert "/fr/" in _link_in(mailoutbox[0])
+
+
+def test_a_mail_server_that_refuses_leaves_no_address_in_the_log(
+    ask_to_leave, run_jobs, monkeypatch, caplog
+):
+    NewsletterSubscriptionFactory(email="ada@example.com")
+    ask_to_leave("ada@example.com")
+
+    def refuse(self):
+        raise OSError("ada@example.com refused")
+
+    monkeypatch.setattr(EmailMessage, "send", refuse)
+    run_jobs()
+
+    assert "OSError" in caplog.text
+    assert "ada@example.com" not in caplog.text
+
+
+def test_a_demo_site_says_that_no_link_leaves(ask_to_leave, settings):
+    settings.DEMO_SITE = True
+
+    ((_level, text),) = ask_to_leave("ada@example.com")[2]
+
+    assert "demo" in text

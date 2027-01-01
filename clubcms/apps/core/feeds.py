@@ -10,6 +10,7 @@ Feeds:
 from datetime import datetime, time, timezone as dt_tz
 
 from django.contrib.syndication.views import Feed
+from django.db.models import prefetch_related_objects
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.feedgenerator import Atom1Feed
@@ -36,6 +37,26 @@ def _site_name():
     from django.conf import settings as django_settings
 
     return getattr(django_settings, "WAGTAIL_SITE_NAME", "Club CMS")
+
+
+def _with_category_names(items):
+    """
+    Read the category of all the items together, each in the language of its item.
+
+    A feed can have items in several languages.
+    """
+    items = list(items)
+    prefetch_related_objects(items, "category")
+    used = [item for item in items if item.category]
+    if used:
+        versions = type(used[0].category).objects.filter(
+            translation_key__in={item.category.translation_key for item in used}
+        )
+        names = {(row.translation_key, row.locale_id): row.name for row in versions}
+        for item in used:
+            place = (item.category.translation_key, item.locale_id)
+            item.category_name = names.get(place, item.category.name)
+    return items
 
 
 class BrowsableFeed(Feed):
@@ -81,7 +102,7 @@ class LatestNewsFeed(BrowsableFeed):
         try:
             from apps.website.models.pages import NewsPage
 
-            return (
+            return _with_category_names(
                 NewsPage.objects.live()
                 .public()
                 .order_by("-display_date", "-first_published_at")[:20]
@@ -114,7 +135,7 @@ class LatestNewsFeed(BrowsableFeed):
         categories = []
         category = getattr(item, "category", None)
         if category:
-            categories.append(str(category))
+            categories.append(item.category_name)
         try:
             for tag in item.tags.all():
                 categories.append(tag.name)
@@ -173,7 +194,7 @@ class UpcomingEventsFeed(BrowsableFeed):
                 .filter(start_date__gte=now)
                 .order_by("start_date")
             )
-            return one_per_event(events, get_language())[:20]
+            return _with_category_names(one_per_event(events, get_language())[:20])
         except Exception:
             return []
 
@@ -204,7 +225,7 @@ class UpcomingEventsFeed(BrowsableFeed):
         categories = []
         category = getattr(item, "category", None)
         if category:
-            categories.append(str(category))
+            categories.append(item.category_name)
         try:
             for tag in item.tags.all():
                 categories.append(tag.name)

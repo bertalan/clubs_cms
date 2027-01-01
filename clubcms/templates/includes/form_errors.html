@@ -1,8 +1,9 @@
 {# What is wrong in `form`, with a link to each field: put it at the top of the page. #}
-{# The focus comes here, without JavaScript. Only one for each page. #}
+{# The focus comes here, without JavaScript. Only one for each page: a second box, for a #}
+{# second form, takes `no_focus`. #}
 {% load i18n %}
 {% if form.errors %}
-<div class="alert alert-error form-errors-box" role="alert" tabindex="-1" autofocus>
+<div class="alert alert-error form-errors-box" role="alert"{% if not no_focus %} tabindex="-1" autofocus{% endif %}>
     {% for error in form.non_field_errors %}
     <p>{{ error }}</p>
     {% endfor %}

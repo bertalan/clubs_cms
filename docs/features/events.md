@@ -9,9 +9,9 @@ to the signed-in user.
 | Action | Visitor | User | Staff |
 |---|---|---|---|
 | Read events, download the event or the public calendar | yes | yes | yes |
-| Register for an event | with name and email | yes, if their products allow it | same as a user |
+| Register for an event | with name and email, if the event is open to guests | yes, if their products allow it | same as a user |
 | Save favourites, see and cancel their own registrations | no | yes | same as a user |
-| Choose how to pay | bank transfer only | for their own registrations | same as a user |
+| Choose how to pay | on the page of the registration | for their own registrations | same as a user |
 | See and edit all registrations | no | no | in the Wagtail admin |
 
 A user without any product can register. A user with products needs one that gives the event
@@ -25,10 +25,23 @@ Users can cancel until the event starts.
 "My registrations" is an `EventsAreaPage`. Without one, users can still register: the event page
 tells them so and, if there is something to pay, to write to the club.
 
-A visitor gets a page below the event with the date, the places, the amount and the account
-details for a bank transfer. Its address holds a signature and is the only way back to the
-registration: the page asks to keep it, and the email repeats it. The page shows no name, no
-email and no notes. The code is in [`guests.py`](../../clubcms/apps/events/guests.py).
+A visitor gets a page below the event with the date, the places, the amount and the ways to
+pay. Its address holds a signature and is the only way back to the registration: the page asks
+to keep it, and the email repeats it. Who has the address can pay, so Stripe and PayPal get it
+too, to send the person back. The page shows no name, no email and no notes, and the site gives
+none of them to the provider. The code is in
+[`guests.py`](../../clubcms/apps/events/guests.py): every step starts from `registration_of()`,
+which checks the signature, the event and that no account owns the registration. If the language
+version that the guest used goes offline and another is online, the same address shows the
+other one.
+
+With "Allow guest registration" off, in the original page of the event, a visitor is asked to
+sign in. Users still register and can bring other people, and who has already registered without
+an account keeps the page.
+
+The site did not read this box before. The update switches it on for every published event, so
+none closes by itself. Where staff had switched it off, the event shows a change to publish, and
+the box counts from the next time it is published.
 
 ## Places
 
@@ -47,12 +60,28 @@ place each, in the statuses Registered and Confirmed. The code is
   counted. Everyone keeps the place, and nobody is added until enough places are free.
 - Staff can go over the limit in the admin: the form warns them and saves. Only the public
   form refuses.
+- Who gets a place from the waiting list gets a message, also when staff change the status by
+  hand.
+- If a payment arrives or the status changes while the form of the admin is open, the new
+  values stay: the form saves the other fields and says so.
 - However staff cancel a registration, in its form, by deleting it or on the page of an
   overdue transfer, the person gets a message and the places go to the waiting list. Fewer
   guests, or a deleted account, free places too. The code is in
   [`cancellations.py`](../../clubcms/apps/events/cancellations.py).
 
 A full event is closed, so nobody can join its waiting list.
+
+## Beside the event
+
+The page of an event shows the date, the place, the meeting point, the difficulty, the price and
+the state of the registrations. A detail that the staff left empty is not there.
+
+## On the home page
+
+The home page shows the next three events. The staff can choose one as Featured event in the home
+page, under Featured content: it comes first, with that name above its title, even if other events
+are sooner. Each language shows its own page of that event. An event that has started, a draft and
+a page that is not an event are ignored.
 
 ## Languages
 
@@ -69,7 +98,8 @@ language:
 - the start and the end;
 - if registration is open, and until when;
 - the limit of places;
-- the fees, the discounts and the price tiers.
+- the fees, the discounts and the price tiers;
+- the difficulty.
 
 wagtail-localize copies these fields to the translations and does not let translators
 change them. The copy happens only when staff update the translations, and a page detached
@@ -119,6 +149,24 @@ The final price starts from the base fee of the event:
 The passenger has a separate fee, set on the event. The code is `calculate_price()` in
 [`utils.py`](../../clubcms/apps/events/utils.py): use it everywhere a price appears.
 
+## Conditions of sale
+
+The club writes its conditions of sale on a `SaleConditionsPage`, one for each language. They
+are separate from the privacy notice, which the form only links.
+
+- Who registers for an event where something has a price must accept the page in the language
+  of the event. The button says that the registration has to be paid.
+- The registration keeps the text, word for word, and the date: the page can change or go.
+  Staff read it in the tab Payment of the registration. Each text is stored once, in
+  `AcceptedConditions`, and a row in use cannot be deleted.
+- If the text changes while the form is open, the person is asked to read it again.
+- Without a published page, or if it is not open to everybody, the form shows no box and no
+  link, and people can still register. The home page of the admin says that the conditions are
+  missing as long as an event with a price is open.
+- A free event has no box. Its registrations, and the ones from before this, have no text.
+
+The code is in [`conditions.py`](../../clubcms/apps/events/conditions.py).
+
 ## Payments
 
 Stripe, PayPal and bank transfer are switched on in the payment settings, with separate
@@ -131,27 +179,175 @@ online payment that had already started.
   The page the browser returns to is never the proof.
 - For a bank transfer, the site shows the account details and a reference. Staff check the
   bank account and mark the transfer as received in the admin.
-- For a visitor the bank transfer starts with the registration. Card and PayPal need an account.
-  If the club takes no transfers, the page says to write to the club.
+- The reference is `EVT`, the number of the event, the number of the registration and a letter,
+  for example `EVT-42-1375-S`, so two registrations never have the same. The letter tells if a
+  digit is wrong. Older references, like `EVT-00042-A7B3`, stay valid.
+- A visitor pays in the same ways as a user. If the bank transfer is the only one, it starts with
+  the registration and the email has the reference. If there is none, the page says to write to
+  the club.
 - Nobody can start a transfer when the event begins within a day: the page says to write to the
   club. A transfer started earlier keeps its reference and its deadline.
+- Nobody can start any payment for an event that is over or offline in every language. Only a
+  transfer started before goes on.
 - Until the payment arrives, messages and pages say that the registration is received. They say
   confirmed when there is nothing left to pay.
 - When a registration becomes paid, the person gets one message with the amount and the date,
   whether the provider or the staff report the payment. It leaves at once, like the message
   about the registration, unless the member has switched off the emails about events. Nothing
   is sent if the registration is free or has no place, or if the event is offline or has started.
-- A transfer that does not arrive in time cancels nothing. Staff get one notice and decide.
-  The people keep their places until then, because the transfer may be on its way. The code
+- That message is the confirmation of the payment: amount, day, way of paying, reference, name of
+  the club, and the sentence "This is not a tax document." The page of the registration says the
+  same: for a member behind "See the payment" in My Registrations, for a guest at the address in
+  the email. Both use `payment_details()`.
+- The site writes down the day of the payment (`paid_on`) and of the refund (`refunded_on`). Staff
+  can correct them in the tab Payment, for example with the day of the bank. Payments from before
+  this have no day there: nobody knows it, so it stays empty until somebody writes it.
+- Every registration to pay has a deadline, from when it gets a place: the days set in the
+  payment settings, but never later than the day before the event. Within a day of the event
+  the deadline is its start. Who chooses a bank transfer gets a new one, the first time only.
+  Who loses the place and gets it again from the waiting list gets a new one too.
+  Without any way to pay on the site there is no deadline, because people pay in person.
+- A payment that does not arrive in time cancels nothing. Staff get one notice and decide.
+  The people keep their places until then, because a transfer may be on its way, and their
+  pages say that the deadline is over and that they can still pay on the site. They do not say
+  so while a payment is in doubt, or if no way to pay is left. The code
   is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
+- The question before cancelling says what happens to the money: paid, in doubt, or a transfer
+  that may be on its way. When the event has started the button is not there. Who waits for a
+  place reads the price "only if a place becomes free".
 - A payment never gives or gives back a place. If it arrives for a registration that is
   cancelled, deleted, already paid or for an event that is offline, the site writes it down
   as a `LatePayment`, and staff get a notice and decide. Every payment goes through
   `record_payment()` in [`payment.py`](../../clubcms/apps/events/payment.py), which accepts
   the same payment more than once.
-- When a registration is cancelled, the site closes the Stripe page that is still open for it.
+- The site writes down what the provider really took, in `paid_amount`. If it is less than the
+  price, for example because staff changed it while the page of the provider was open, the
+  registration is not paid: staff find the payment in the same list, and accept it as it is or
+  refund it. Until then the person cannot pay again. After the refund the person gets a
+  message that says so, and can pay again.
+- When somebody cancels their own registration, or closes the account, staff find each payment
+  that the club still has in the same list and decide about the refund. This is so also if staff
+  had set the payment to pending.
+- For PayPal the status of the capture counts, not the one of the order. Completed is paid.
+  Declined, failed or refunded, or a capture that PayPal refuses, is not paid. Everything else
+  is in doubt: a pending capture, no answer, an error.
+- If PayPal does not say whether the money moved, the site asks again every hour. Until then
+  the payment is in the same list, and the person cannot pay a second time: their own list of
+  registrations has no "Pay", only the way to the page that explains it. The site takes the
+  money of an order only while the registration still waits for that order. Staff can also look
+  on the site of PayPal and say in the list if the payment has arrived. The list says when PayPal
+  calls the payment pending. After "It has not arrived" the person can pay again, and the site
+  goes on looking at the order: as long as PayPal calls it pending, otherwise for a week. It
+  takes no more money there.
+- Stripe cannot be switched on without its webhook secret, because Stripe could not tell the
+  site about a person who pays and closes the page. A site that already had it on without the
+  secret goes on, and the home page of the admin asks for it.
+- Every hour the site also asks Stripe about the card payments that are still open. After the
+  deadline a registration becomes overdue only when Stripe says that nobody has paid, or when
+  Stripe has given no answer for a day.
+- The site closes the Stripe page that is still open when the registration is cancelled or paid
+  in another way, also when staff set it to paid by hand, and when the person opens another
+  card or PayPal payment. If somebody has just paid there, the payment is written down. If
+  Stripe keeps the page open, for example during a payment, the site tries once more after five
+  minutes.
+- With more than one site, a payment goes into the account of the site that the event belongs to:
+  its keys open the page of Stripe or PayPal, ask the questions of the hourly job and close the
+  page. So do its bank account and its days for a transfer. The code asks `payment_settings_of()`
+  and never the site of the request.
+- The address of the Stripe webhook is the same on all the sites and on each of their domains.
+  Each site has its own signing secret. The site tries the secrets one by one, and reads the
+  message only after one of them fits. Then the payment counts only for an event of that site. For
+  an event of another site it goes to the payments to check, so the account of one site cannot
+  mark as paid a registration of another.
+- Two sites can share one Stripe account, with a webhook each or with one for both. The session
+  says which site opened it, and the other site does not write it down. Until the right site has
+  heard of the payment, Stripe gets an error as the answer, so it tries again. Stripe shows these
+  first attempts as failed. If nobody has heard of the payment a day later, for example because a
+  secret is wrong, it goes to the payments to check and staff get a notice.
+- What staff mark as paid by hand is never the payment of an open order. If the provider then
+  takes money too, staff find a second payment in the list. Only after "It has arrived" the site
+  completes the payment with the ID that the provider sends later.
+- If the registration is paid or cancelled while the provider opens its page, the person is not
+  sent there and sees the registration instead.
 - The site makes no refunds. Staff refund with the provider or the bank, then update the
   registration, or press the button in the list of the payments to check.
+
+## The people of an event in a file
+
+The list of the registrations can be filtered by event: each event is there once, with the
+registrations from all its languages. "Export the people of an event" then makes a spreadsheet
+with the registrations of the list: name, status, number of people, names of the guests,
+passenger, payment and notes. It has no email, phone or emergency contact: those stay in the
+registration.
+
+It needs the permission "Can export the people registered for an event" besides the one to see
+the list. Nobody has it at the start except the superusers. Reports > Site history says who made
+a file, when, and with how many registrations.
+
+## The book of the money
+
+The site writes down each movement of money for an event as a `MoneyMovement`: what the club
+received, and what it gave back as an amount below zero. A row has the day, the site, the amount,
+the provider with its ID, the reference of the transfer, the title and the day of the event, and
+the name as staff see it in the list. Only [`ledger.py`](../../clubcms/apps/events/ledger.py)
+writes these rows, in the same transaction as the change that they tell about.
+
+- The money that a provider reports is there from when it arrives, also if staff still have to
+  decide about it. The same message twice is one row. Only a refund balances it. If staff set the
+  payment to pending, or give the place for free, the money is still in the book, and the payment
+  keeps its provider and its ID.
+- When staff set a payment to paid, the site writes down what is missing up to the price. After 50
+  by card for a price of 80 that is 30. If nothing is missing it writes nothing.
+- When staff say that a bank transfer has arrived, the site writes down the whole transfer. If the
+  club already had money by card or PayPal for that registration, staff find it in the list of the
+  payments to decide about.
+- A refund in that list takes back only that payment. If staff set the registration itself to
+  refunded, everything that the club still has of it goes back. A second payment, or one that was
+  less than the price, stays until staff decide about it.
+- What staff wrote by hand they can take back: with pending, or with a place for free. This is a
+  correction of that day, so the month that the accountant already has stays true. If they set the
+  payment to paid again, that is on that day too, unless they write another one.
+- The price is not the money. If the price and the money are not the same, or if a change in the
+  form cannot change the money, the form says so and how to put it right.
+- A row never changes its amount or its day. When staff correct a payment, one row takes the old
+  movement back and another writes the right one. Both say "Correction" and the day when they were
+  written. A wrong day, provider or reference is corrected on the day where it was, also after a
+  refund. If there is more than one payment, the new day is for the one that the registration shows.
+- The rows stay when the registration, the member, the event or the site is deleted. The name
+  follows the registration: if staff give it to somebody else, the rows have the new name. It goes
+  away with the registration, with the account of the member, and a year after the event for a
+  guest. The amounts stay.
+- A place that staff give for free is not in the book, also if the registration has a price.
+- A payment made with the test keys is a row like the others. Before you delete a registration made
+  for a test, set its payment to refunded and save.
+- The rows for the payments from before this book come from the registrations and from the
+  payments to check. Where nobody had written the day, it is the one of the registration, and the
+  row says that the day is not sure.
+
+## The payments in a file for the accountant
+
+The list of the registrations has "Export the payments", for who has the permission "Can export
+the payments for the accountant" besides the one to see the list. Nobody has it at the start
+except the superusers: give it to a group in the settings of the admin, under Groups.
+
+The person chooses the first and the last day. The file is a spreadsheet (`.xlsx`) with one row
+for each movement of the book in those days:
+
+- What arrived is above zero and what the club gave back is below zero, each on its own day. A
+  payment of December refunded in January is in the file of December with the one and in the file
+  of January with the other, so the totals of two files add up.
+- The last row is the total. If there are payments of more than one site, each site has its own
+  total before it.
+- Also the payments of cancelled registrations are there, the second payment of somebody who paid
+  twice, one that was less than the price, and one whose registration no longer exists.
+- "Written down on" is the day when the site got to know it. If it is later than the day of the
+  movement, somebody has corrected a payment or written an earlier day. For the payments from
+  before the book it is the day when the site got this version.
+- A payment that PayPal has not confirmed is not there.
+
+The refunds are the ones that staff wrote in the site: see above. Reports > Site history says who
+made a file, when, and for which days. The code is in
+[`accounts.py`](../../clubcms/apps/events/accounts.py).
 
 ## Privacy
 
@@ -161,4 +357,6 @@ online payment that had already started.
   address sees these events without a login, so another button replaces it: from then on the
   earlier addresses do not work, also the ones made with an earlier `SECRET_KEY`.
 - The passenger's name is typed by hand. Staff can link a passenger to a member in the
-  admin.
+  admin. The phone must be a phone number, as in the other forms, and the email an email
+  address, also in the admin, where the same is true for the email of a guest. An address that
+  was wrong already does not stop who changes something else.

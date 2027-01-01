@@ -12,6 +12,7 @@ all member-account views (profile, card, directory, etc.) as sub-routes.
 import secrets
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AbstractUser
 from django.db import models, transaction
@@ -32,6 +33,11 @@ from apps.website.functions import MUTUAL_AID, is_on
 # How many days before the expiry a member can ask again for a plan. The first reminder
 # leaves on that day.
 RENEWAL_DAYS = 30
+
+
+def email_languages():
+    """A function, so that another language of the site needs no migration."""
+    return settings.LANGUAGES
 
 
 def new_profile_code():
@@ -390,6 +396,14 @@ class ClubUser(AbstractUser):
             "07:00. Immediate sends each notification right away."
         ),
     )
+    email_language = models.CharField(
+        max_length=10, choices=email_languages, blank=True, default="", db_default="",
+        verbose_name=_("Language of the emails"),
+        help_text=_(
+            "The member chooses it in the profile. Empty: the language that the person "
+            "has in the admin, or the usual one of the club."
+        ),
+    )
 
     # ---- Products (composable membership) ----
     products = models.ManyToManyField(
@@ -406,6 +420,7 @@ class ClubUser(AbstractUser):
     class Meta:
         verbose_name = _("Club User")
         verbose_name_plural = _("Club Users")
+        permissions = [("export_clubuser", "Can export the list of members")]
 
     def __str__(self):
         return self.get_visible_name()
@@ -489,7 +504,7 @@ class ClubUser(AbstractUser):
     def get_aid_open_since_display(self):
         if not self.aid_open_since:
             return _("Not accepted")
-        return _("Accepted on %(day)s") % {"day": date_format(self.aid_open_since)}
+        return _("Accepted: %(day)s") % {"day": date_format(self.aid_open_since)}
 
     def clear_aid_data(self):
         from apps.mutual_aid.models import AidPrivacySettings
@@ -518,7 +533,7 @@ class ClubUser(AbstractUser):
     def get_adult_declared_on_display(self):
         if not self.adult_declared_on:
             return _("No declaration")
-        return _("At least 18 years old, declared on %(day)s") % {
+        return _("At least 18 years old. Declared: %(day)s") % {
             "day": date_format(self.adult_declared_on)
         }
 
@@ -869,6 +884,33 @@ class MembershipRequest(models.Model):
         return True
 
 
+class DeletionRequest(models.Model):
+    """
+    A member asked for the deletion of their account: see deletion.py.
+
+    The row goes with the account, or when the member takes the request back.
+    """
+
+    user = models.OneToOneField(
+        ClubUser,
+        on_delete=models.CASCADE,
+        related_name="deletion_request",
+        verbose_name=_("User"),
+    )
+    asked_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Asked on"))
+
+    class Meta:
+        verbose_name = _("deletion request")
+        verbose_name_plural = _("deletion requests")
+        ordering = ["asked_at"]
+        # Nobody writes or changes one in the admin: who can delete a member confirms it.
+        default_permissions = ()
+
+    def __str__(self):
+        """Without the name: the logs keep the title after the deletion."""
+        return f"{self._meta.verbose_name} {self.pk}"
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 # MembersAreaPage — RoutablePageMixin page for all account views
 # ═══════════════════════════════════════════════════════════════════════════
@@ -884,6 +926,10 @@ class MembersAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         /profile/calendar/      — new address of the personal calendar (login required)
         /card/                  — digital membership card (login required)
         /privacy/               — privacy settings (login required)
+        /data/                  — what the site holds about the member (login and password)
+        /data/download/         — the file with it (login and password, POST)
+        /data/deletion/         — ask for the deletion of the account (the same)
+        /data/deletion/withdraw/ — take that request back (login required, POST)
         /notifications/         — notification preferences (login required)
         /aid/                   — mutual-aid availability (login required)
         /directory/             — member directory (active members and staff)
@@ -981,6 +1027,7 @@ class MembersAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                 "form": form,
                 "page": self,
                 "calendar_address": my_events_address(request),
+                "deletion_request": DeletionRequest.objects.filter(user=user).first(),
             },
         )
 
@@ -1116,6 +1163,34 @@ class MembersAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             messages.error(request, newsletter.not_sent())
         elif not newsletter.is_subscribed(request.user):
             messages.info(request, newsletter.next_step())
+
+    # ------------------------------------------------------------------
+    # The data of the member
+    # ------------------------------------------------------------------
+
+    @route(r"^data/$", name="my_data")
+    def my_data_view(self, request):
+        from apps.members import views_data
+
+        return views_data.my_data(self, request)
+
+    @route(r"^data/download/$", name="download_data")
+    def download_data_view(self, request):
+        from apps.members import views_data
+
+        return views_data.download_data(self, request)
+
+    @route(r"^data/deletion/$", name="ask_deletion")
+    def ask_deletion_view(self, request):
+        from apps.members import views_data
+
+        return views_data.ask_deletion(self, request)
+
+    @route(r"^data/deletion/withdraw/$", name="withdraw_deletion")
+    def withdraw_deletion_view(self, request):
+        from apps.members import views_data
+
+        return views_data.withdraw_deletion(self, request)
 
     # ------------------------------------------------------------------
     # Notification preferences

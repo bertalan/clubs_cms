@@ -112,7 +112,7 @@ def test_the_notes_ask_not_to_write_health_data(client, register_url, active_mem
 
     notes = re.search(r'<textarea[^>]*name="notes"[^>]*>', html)[0]
     help_id = re.search(r'aria-describedby="([^" ]+)', notes)[1]
-    text = re.search(rf'<p[^>]*id="{help_id}"[^>]*>(.*?)</p>', html, re.S)[1]
+    text = re.search(rf'<div[^>]*id="{help_id}"[^>]*>(.*?)</div>', html, re.S)[1]
     assert text.strip() == (
         "If you have a food intolerance, write only that there is one. "
         "Tell the organisers the details in person."

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static wagtailcore_tags wagtailroutablepage_tags %}
+{% load i18n static wagtailcore_tags wagtailroutablepage_tags website_tags %}
 
 {% block body_class %}page-account-profile{% endblock %}
 
@@ -15,14 +15,7 @@
             <p class="page-account-profile__subtitle">{% trans "Manage your personal information" %}</p>
         </header>
 
-        {% if form.errors %}
-        <div class="page-account-profile__alert alert alert--error" role="alert">
-            <svg class="alert__icon" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <p>{% trans "Please correct the errors below." %}</p>
-        </div>
-        {% endif %}
+        {% include "includes/form_errors.html" %}
 
         <form method="post" class="page-account-profile__form" novalidate>
             {% csrf_token %}
@@ -45,7 +38,7 @@
                         {% endfor %}
                     </div>
                     {% for field in form %}
-                        {% if field.name in "display_name,phone,mobile,bio" %}
+                        {% if field.name in "display_name,phone,mobile,bio,email_language" %}
                             <div class="page-account-profile__field">
                                 {% include "includes/_form_field.html" with field=field %}
                             </div>
@@ -82,6 +75,7 @@
                 </div>
             </fieldset>
 
+            {% privacy_link %}
             <div class="page-account-profile__actions">
                 <button type="submit" class="btn btn--primary">{% trans "Save Profile" %}</button>
                 <a href="{% routablepageurl page 'privacy' %}" class="btn btn--secondary">{% trans "Privacy Settings" %}</a>
@@ -103,6 +97,17 @@
                 <p id="calendar-replace-help">{% trans "If somebody else has the address, replace it. The one above stops working at once, and you must put the new one in your calendar app." %}</p>
                 <button type="submit" class="btn btn--secondary" aria-describedby="calendar-replace-help">{% trans "Replace the address" %}</button>
             </form>
+        </section>
+
+        <section class="page-account-profile__data flow" id="data" aria-labelledby="data-heading">
+            <h2 id="data-heading">{% trans "Your data" %}</h2>
+            <p>{% trans "You can take with you everything that the site holds about you. Before that the site asks for your password." %}</p>
+            <a href="{% routablepageurl page 'my_data' %}" class="btn btn--secondary">{% trans "Download my data" %}</a>
+            {% if deletion_request %}
+            {% include "account/includes/deletion_state.html" %}
+            {% else %}
+            <p><a href="{% routablepageurl page 'my_data' %}#deletion">{% trans "Delete my account" %}</a></p>
+            {% endif %}
         </section>
     </div>
 </section>

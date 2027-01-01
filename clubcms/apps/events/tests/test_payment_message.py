@@ -79,11 +79,11 @@ def guest(event, **fields):
 # ---------------------------------------------------------------------------
 
 
-def with_stripe(client, registration, payment="pi_1", cents=5000):
+def with_stripe(client, registration, page=1, cents=5000):
     metadata = {"registration_id": str(registration.pk), "event_id": str(registration.event_id)}
     session = {
-        "id": "cs_1",
-        "payment_intent": payment,
+        "id": f"cs_{registration.pk}_{page}",
+        "payment_intent": f"pi_{registration.pk}_{page}",
         "amount_total": cents,
         "metadata": metadata,
     }
@@ -100,8 +100,8 @@ def with_stripe(client, registration, payment="pi_1", cents=5000):
 def with_paypal(client, registration):
     record_payment(
         "paypal",
-        "order_1",
-        "capture_1",
+        f"order_{registration.pk}",
+        f"capture_{registration.pk}",
         registration_pk=registration.pk,
         amount=registration.payment_amount,
     )
@@ -173,9 +173,9 @@ def test_a_member_hears_that_the_payment_arrived(paid, event, pay):
     notice = notices(registration).get()
     assert (notice.notification_type, notice.channel) == ("payment_confirmed", "email")
     assert notice.title == "Payment received: Winter ride"
-    assert notice.body == (
+    assert notice.body.startswith(
         "We have received your payment of 50.00 € for Winter ride. "
-        f"Your place on {day_of(event)} is confirmed."
+        f"Your place on {day_of(event)} is confirmed.\n"
     )
     assert notice.url == event.url
 
@@ -212,17 +212,21 @@ def test_the_plain_text_of_a_guest_has_no_html_codes(event, mailoutbox):
 
 
 @WAYS
-def test_the_reference_is_there_if_the_payment_has_one(paid, event, pay, mailoutbox):
+def test_the_reference_is_there_if_the_transfer_has_one(paid, event, pay, mailoutbox):
+    """Who pays by card can have asked for a transfer before: the reference is not of the card."""
     member = unpaid(event, payment_reference=REFERENCE)
     visitor = guest(event, payment_reference=REFERENCE)
 
     paid(pay, member)
     paid(pay, visitor)
 
-    assert notices(member).get().body.endswith(f"Payment reference: {REFERENCE}")
+    by_transfer = pay in (transfer_received, in_the_form)
+    line = f"\nPayment reference: {REFERENCE}\n"
+    assert (line in notices(member).get().body) == by_transfer
     [mail] = mailoutbox
     for text in texts_of(mail):
-        assert f"Payment reference {REFERENCE}" in text
+        assert (f"Payment reference {REFERENCE}" in text) == by_transfer
+        assert (REFERENCE in text) == by_transfer
 
 
 @WAYS
@@ -258,13 +262,13 @@ def test_the_message_has_the_language_of_the_person(
 
 def test_the_amount_is_the_money_that_arrived(paid, event):
     """Staff can change the amount while the page of Stripe is open."""
-    registration = unpaid(event, payment_amount=60)
+    registration = unpaid(event, payment_amount=40)
 
     paid(with_stripe, registration, cents=5000)
 
     body = notices(registration).get().body
     assert "50.00 €" in body
-    assert "60" not in body
+    assert "40" not in body
 
 
 @WAYS
@@ -321,7 +325,7 @@ def test_a_second_payment_promises_nothing(paid, event, mailoutbox):
     paid(with_stripe, registration)
     notices(registration).delete()
 
-    paid(with_stripe, registration, payment="pi_2")
+    paid(with_stripe, registration, page=2)
 
     assert LatePayment.objects.get().reason == "paid"
     assert silence(mailoutbox)
