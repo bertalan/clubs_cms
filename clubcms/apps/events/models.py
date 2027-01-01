@@ -17,6 +17,7 @@ from django.db.models import Case, Exists, F, OuterRef, Q, Sum, When
 from django.db.models.functions import Greatest
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
 from wagtail.admin.panels import FieldPanel
@@ -28,9 +29,9 @@ from wagtail.models import Page, Site
 # ---------------------------------------------------------------------------
 
 REGISTRATION_STATUS_CHOICES = [
-    ("registered", _("Registered")),
-    ("confirmed", _("Confirmed")),
-    ("cancelled", _("Cancelled")),
+    ("registered", pgettext_lazy("event registration", "Registered")),
+    ("confirmed", pgettext_lazy("event registration", "Confirmed")),
+    ("cancelled", pgettext_lazy("event registration", "Cancelled")),
     ("waitlist", _("Waitlist")),
 ]
 

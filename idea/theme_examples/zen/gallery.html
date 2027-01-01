@@ -33,6 +33,11 @@
       border: 2px solid var(--pop); transition: all 0.2s; margin-left: 1rem;
     }
     .btn-nav-cta:hover { background: var(--paper); color: var(--pop); }
+    @media (max-width: 760px) {
+      nav .container, nav .nav-links { flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+      nav li a { display: inline-block; padding: 0.25rem 0; }
+      .btn-nav-cta { padding: 0.25rem 1.2rem; margin-left: 0; }
+    }
 
     /* === HEADER === */
     .header { padding: 3rem 0; }
@@ -76,7 +81,7 @@
       box-shadow: 5px 5px 0 var(--ink);
       position: relative; overflow: hidden;
       display: flex; flex-direction: column; justify-content: flex-end;
-      transition: all 0.2s; cursor: pointer;
+      min-height: 220px; transition: all 0.2s; cursor: pointer;
     }
     .comic-panel:hover { transform: translate(-3px, -3px) rotate(-1deg); box-shadow: 8px 8px 0 var(--ink); z-index: 10; }
 
@@ -139,7 +144,7 @@
 
     /* Panels without a photo: a sign on a colour, and they do not open */
     .comic-plain { margin-top: 1rem; }
-    .comic-plain .comic-panel { cursor: default; min-height: 220px; }
+    .comic-plain .comic-panel { cursor: default; }
     .comic-plain .panel-image { display: flex; align-items: center; justify-content: center; font-size: 4rem; }
     .panel-yellow { background: var(--pop-yellow); }
     .panel-pink { background: var(--pop); }
