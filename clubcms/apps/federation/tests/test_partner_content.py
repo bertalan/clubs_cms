@@ -6,6 +6,7 @@ import urllib.request
 from datetime import timedelta
 from urllib.parse import parse_qs
 
+import nh3
 import pytest
 from bs4 import BeautifulSoup
 from django.utils import timezone
@@ -15,7 +16,7 @@ from apps.core.models import SearchPage
 from apps.factories import ExternalEventFactory, FederatedClubFactory
 from apps.federation.models import ExternalEvent, FederationInfoPage
 from apps.federation.sync.tasks import sync_club_events
-from apps.federation.utils import sanitize_html
+from apps.federation.utils import MAX_HTML, sanitize_html
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
@@ -202,6 +203,38 @@ def test_text_stored_by_an_earlier_filter_keeps_its_approval(approved, sync):
     event.refresh_from_db()
     assert event.description == '<p>Città "aperta"</p>'
     assert event.is_approved
+
+
+LONG = f"<p>{'word ' * MAX_HTML}</p>"
+
+
+def test_a_very_long_description_is_cut_before_the_filter(approved, monkeypatch):
+    """The filter is slow on very long texts."""
+    read = []
+    clean = nh3.clean
+    monkeypatch.setattr(
+        nh3, "clean", lambda html, **rules: read.append(len(html)) or clean(html, **rules)
+    )
+    event = approved({"description": LONG}, first=LONG)
+
+    assert read and max(read) == MAX_HTML
+    assert event.description.startswith("<p>word word ")
+    assert event.description.endswith("</p>")
+    assert len(event.description) <= MAX_HTML + len("</p>")
+    assert event.is_approved
+
+
+def test_a_long_description_saved_before_the_limit_keeps_its_approval(approved, sync):
+    event = approved({"description": LONG}, first=LONG)
+    ExternalEvent.objects.update(description=LONG)
+    sync(event.source_club, [{
+        "id": "1", "event_name": "Rally", "start_date": "2099-05-01T10:00:00+00:00",
+        "description": LONG, "location_name": "Square",
+        "detail_url": "https://partner.example/1/",
+    }])
+    saved = ExternalEvent.objects.get()
+    assert saved.is_approved
+    assert saved.description == event.description
 
 
 @pytest.mark.parametrize("is_approved", [True, False])

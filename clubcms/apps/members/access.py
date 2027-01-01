@@ -56,6 +56,14 @@ def why_no_contributions(user, **admin):
     return None
 
 
+def members_only(user, rule):
+    """The same for anything that every active membership includes. ``rule`` is its sentence."""
+    if problem := _problem(user):
+        sentence, ways_out = problem
+        return Refusal(f"{rule} {sentence}", ways_out)
+    return None
+
+
 def why_no_photos(user, **admin):
     """The same for the photos of the gallery, which not every membership includes."""
     if problem := _problem(user):

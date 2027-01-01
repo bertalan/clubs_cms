@@ -12,7 +12,7 @@
     </div>
     {% endif %}
 
-    {% if is_active_member %}
+    {% if not interest_refusal %}
         <form method="post"
               action="{% routablepageurl page 'set_interest' event.source_club.code_in_address event.pk %}"
               class="interest-section__form">
@@ -41,8 +41,6 @@
             {% endif %}
         </form>
     {% else %}
-        <p class="interest-section__notice">
-            {% trans "Only active members can express interest in partner events." %}
-        </p>
+        {% include "includes/refusal.html" with refusal=interest_refusal %}
     {% endif %}
 </div>

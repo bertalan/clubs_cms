@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static wagtailcore_tags wagtailroutablepage_tags website_tags %}
+{% load i18n static wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags website_tags %}
 
 {% block body_class %}page-account-profile{% endblock %}
 
@@ -17,8 +17,34 @@
 
         {% include "includes/form_errors.html" %}
 
-        <form method="post" class="page-account-profile__form" novalidate>
+        <form method="post" class="page-account-profile__form" enctype="multipart/form-data" novalidate>
             {% csrf_token %}
+
+            <fieldset class="page-account-profile__fieldset">
+                <legend class="page-account-profile__legend">
+                    <svg class="page-account-profile__legend-icon" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h2l2-3h6l2 3h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <circle cx="12" cy="13" r="3.5" stroke-width="2" />
+                    </svg>
+                    {% trans "Profile photo" %}
+                </legend>
+                <div class="page-account-profile__fields">
+                    {% if form.instance.photo %}
+                    {% image form.instance.photo fill-200x200 as photo %}
+                    <img src="{{ photo.url }}" width="{{ photo.width }}" height="{{ photo.height }}" alt="{% trans "Your photo now" %}" class="page-account-profile__photo">
+                    {% endif %}
+                    {% if form.photo_refusal %}
+                    {% include "includes/refusal.html" with refusal=form.photo_refusal %}
+                    {% endif %}
+                    {% for field in form %}
+                        {% if field.name == "new_photo" or field.name == "remove_photo" %}
+                            <div class="page-account-profile__field">
+                                {% include "includes/_form_field.html" with field=field %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </fieldset>
 
             <fieldset class="page-account-profile__fieldset">
                 <legend class="page-account-profile__legend">

@@ -95,7 +95,11 @@
                             <span aria-hidden="true">📍</span> <span itemprop="name">{{ event.location_name }}</span>
                             {% endif %}
                         </span>
-                        {% if registration_state == "open" %}
+                        {% if event.own_registration %}
+                        <a href="{% pageurl event %}" class="event-card__cta event-card__cta--secondary">
+                            {% if event.own_registration.holds_seats %}{% trans "You are registered" %}{% else %}{% trans "You are on the waiting list" %}{% endif %}
+                        </a>
+                        {% elif registration_state == "open" %}
                         <a href="{{ event.url }}register/" class="event-card__cta">
                             {% trans "Register" %}
                         </a>

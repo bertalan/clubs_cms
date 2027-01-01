@@ -1042,7 +1042,7 @@ class MembersAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
 
         user = request.user
         if request.method == "POST":
-            form = ProfileForm(request.POST, instance=user)
+            form = ProfileForm(request.POST, request.FILES, instance=user)
             if form.is_valid():
                 form.save()
                 messages.success(request, _("Profile updated successfully."))

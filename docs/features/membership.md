@@ -285,10 +285,17 @@ Three choices in the member's privacy settings, all off by default:
 | Choice | Effect when on |
 |---|---|
 | Member directory | Active members and staff find the member in the directory: visible name, photo, city, member since. A member whose card is expired or suspended is not listed until the renewal |
-| Public profile | Anyone can open the profile page: visible name, city and province, bio, member since, active membership |
+| Public profile | Anyone can open the profile page: visible name, photo, city and province, bio, member since, active membership |
 | Real name | Active members see the full name in place of the display name |
 
 Email address, phone and home address appear in none of these pages.
+
+The member adds, changes and removes the profile photo in the profile. Only an active member adds
+one, because it is online at once and nobody checks it before. The photo follows the choice of each
+place: the two above, and "Show profile photo" for the [helper page](mutual-aid.md). It has the
+limits and the cleaning of the other photos that members send. The old photo is deleted with its
+file, unless the site shows it elsewhere or staff put it in a collection. The code is in
+`apps/members/portraits.py`.
 
 The site does not ask for a tax code, an identity document, or the date and place of birth. For the
 passenger of an event it asks the name, a phone number, an email address and an emergency

@@ -45,6 +45,9 @@ The position of an event goes out and comes in only if it can exist, with both n
 one counts as no position: the event is exchanged all the same, and the search near a place does
 not find it.
 
+Of the description our site keeps the first 20,000 characters, about 3,000 words, and only
+the formatting of a text: no scripts, images or forms.
+
 The areas of roadside help are read in the same synchronisation. If a partner does not give
 a good answer, its areas leave the site until the next one. A partner with an older version
 refuses the request, and nothing else happens.
@@ -80,6 +83,10 @@ this command.
 
 In the search, a visitor who has not logged in reads that opening the event needs an
 account. Without a federation page on the site, the result leads to the partner's page.
+
+Who cannot answer or comment reads why on the page of the event: the card is missing, expired,
+suspended or no longer valid, with a link to what to do. `members_only()` in
+`apps/members/access.py` decides and explains, also for who sends the form all the same.
 
 A registration for a partner event takes place on the partner's site.
 

@@ -35,7 +35,7 @@
         {% elif registration.payment_status == "expired" %}
         <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your payment for <strong>{{ event_title }}</strong> was not received in time. Your registration has been cancelled.{% endblocktrans %}</p>
         {% else %}
-        <p class="page-payment__text">{% blocktrans with event_title=event.title %}The club has cancelled your registration for <strong>{{ event_title }}</strong>. If you did not expect this, please contact the club.{% endblocktrans %}</p>
+        <p class="page-payment__text">{% blocktrans with event_title=event.title %}Your registration for <strong>{{ event_title }}</strong> is cancelled. If you did not expect this, please contact the club.{% endblocktrans %}</p>
         {% endif %}
 
         {% if no_place %}
@@ -93,6 +93,11 @@
         {% include "events/includes/choose_payment.html" %}
         {% elif registration.awaits_payment and not registration.is_too_late_to_pay %}
         {% include "events/includes/ask_the_club.html" %}
+        {% endif %}
+
+        {% if cancel_url %}
+        <p class="page-payment__text">{% trans "If you cannot come, cancel your registration: your place becomes free for somebody else." %}</p>
+        <p class="page-payment__cancel"><a href="{{ cancel_url }}" class="btn btn--secondary">{% trans "Cancel the registration" %}</a></p>
         {% endif %}
 
         <footer class="page-payment__footer">

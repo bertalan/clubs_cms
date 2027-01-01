@@ -3,8 +3,8 @@ The registration of a guest, who has no account to come back to.
 
 It has a page of its own below the event. The address holds the number of the registration
 with a signature, so nobody can write the one of somebody else. Who has the address can open
-the page and pay: it shows no personal data. Stripe and PayPal get the address too, to send
-the person back.
+the page, pay and cancel: it shows no personal data. Stripe and PayPal get the address too, to
+send the person back.
 """
 
 from django.core import signing

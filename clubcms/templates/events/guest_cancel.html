@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load i18n language_tags %}
+
+{% block title %}{% trans "Cancel the registration" %} — {{ event.title }} | {{ block.super }}{% endblock %}
+{% block body_class %}page-payment{% endblock %}
+
+{% block extra_css %}
+<meta name="robots" content="noindex, nofollow">
+{% endblock %}
+
+{% block content %}
+{% include "includes/breadcrumbs.html" %}
+<section class="page-payment" aria-labelledby="cancel-title">
+    <div class="container">
+        <header class="page-payment__header">
+            <h1 id="cancel-title" class="page-payment__title">{% trans "Cancel the registration" %}</h1>
+        </header>
+
+        <p class="page-payment__text">{% trans "Are you sure you want to cancel this registration?" %} {% include "events/includes/before_cancelling.html" %}</p>
+
+        <div class="page-payment__summary">
+            <h2 class="page-payment__event-name"{% text_lang event %}>{{ event.title }}</h2>
+            <dl class="page-payment__details">
+                <dt>{% trans "Date" %}</dt>
+                <dd>{% include "includes/event_dates.html" with start=event.original.start_date end=event.original.end_date %}</dd>
+                <dt>{% trans "People" %}</dt>
+                <dd>{{ registration.seats }}</dd>
+            </dl>
+        </div>
+
+        <form method="post" class="page-payment__cancel">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--danger">{% trans "Cancel the registration" %}</button>
+        </form>
+
+        <footer class="page-payment__footer">
+            <a href="{{ registration_url }}" class="page-payment__back-link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"/>
+                </svg>
+                {% trans "Back to your registration" %}
+            </a>
+        </footer>
+    </div>
+</section>
+{% endblock %}
