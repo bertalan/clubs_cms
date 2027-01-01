@@ -9,7 +9,11 @@ from wagtail.models import Page
 
 from apps.factories import ClubUserFactory, PhotoUploadFactory, tagged_photo
 from apps.notifications.models import NotificationQueue, UnsubscribeToken
-from apps.notifications.services import get_unsubscribe_url, pause_notifications
+from apps.notifications.services import (
+    create_notification,
+    get_unsubscribe_url,
+    pause_notifications,
+)
 from apps.notifications.tasks import process_notification_queue, send_daily_digest
 from apps.website import services_photo_notices
 from apps.website.models import GalleryPage
@@ -290,6 +294,40 @@ def test_who_has_a_digest_finds_the_decisions_there(decide, active_member, mailo
     [message] = mailoutbox
     html = message.alternatives[0].content
     assert "Approved: Curve. Approved: Lake." in html
+
+
+def _already_sent(person, notification_type):
+    for _ in range(5):
+        NotificationQueue.objects.create(
+            notification_type=notification_type,
+            recipient=person,
+            channel="email",
+            status="sent",
+            sent_at=timezone.now(),
+            title="Sent",
+            body="Before",
+        )
+
+
+def test_the_answer_arrives_after_many_other_messages(decide, immediate, mailoutbox):
+    _already_sent(immediate, "news_published")
+    photo = PhotoUploadFactory(uploaded_by=immediate, title="Lake")
+    decide("reject", photo, reason="It is out of focus")
+
+    later(31)
+    process_notification_queue()
+
+    [message] = mailoutbox
+    assert message.body == "Not approved: Lake. Reason: It is out of focus"
+
+
+def test_the_answers_take_no_place_of_the_news(immediate, mailoutbox):
+    _already_sent(immediate, "photo_approved")
+    create_notification("news_published", "A ride", "On Sunday", recipients=[immediate])
+
+    process_notification_queue()
+
+    assert [message.subject for message in mailoutbox] == ["A ride"]
 
 
 def test_no_message_about_ones_own_decision_or_to_a_closed_account(decide, staff_user):

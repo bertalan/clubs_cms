@@ -43,6 +43,10 @@ OWN_REGISTRATION = ("event_registered", "payment_confirmed")
 # Never in a digest, and not counted by the limits that hold back the news.
 IMMEDIATE = (STAFF_TASK, MEMBER_ASKS_FOR_HELP, *OWN_REGISTRATION)
 
+# Above five emails a day the others are dropped. The answer about a photo can wait for
+# the digest that the person chose, but it must arrive.
+NO_DAILY_LIMIT = (*IMMEDIATE, "photo_approved")
+
 NOTIFICATION_TYPE_CHOICES = [
     # Content notifications
     ("news_published", _("News published")),
