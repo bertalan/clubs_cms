@@ -179,6 +179,27 @@ def test_a_renewal_stays_when_staff_save_the_member_in_that_moment(
     assert list(saved.products.all()) == [asked.product]
 
 
+@pytest.mark.parametrize("during_the_save", [False, True])
+@pytest.mark.parametrize("kept", [True, False])
+def test_an_approved_plan_stays_when_staff_choose_another_one(
+    open_the_member, meanwhile, asked, kept, during_the_save
+):
+    old, new = ProductFactory.create_batch(2)
+    asked.user.products.add(old)
+    save = open_the_member(asked.user)
+    approve = MembershipRequest.objects.get(pk=asked.pk).approve
+    if during_the_save:
+        meanwhile(ClubUser, approve)
+    else:
+        approve()
+
+    # With the city the form also writes the row, and the approval comes in that moment
+    saved = save(products=[old.pk, new.pk] if kept else [new.pk], city="Lecco")
+
+    expected = {asked.product, new, old} if kept else {asked.product, new}
+    assert set(saved.products.all()) == expected
+
+
 def test_what_staff_change_on_purpose_is_saved(open_the_member, member):
     save = open_the_member(member)
     ClubUser.objects.filter(pk=member.pk).update(bio="Of the member")
