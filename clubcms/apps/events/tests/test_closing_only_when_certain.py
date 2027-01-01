@@ -16,6 +16,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.db.models import F
 from django.urls import reverse
 from django.utils import timezone
+from wagtail.models import Site
 
 from apps.events import cancellations, tasks
 from apps.events.guests import guest_url
@@ -829,6 +830,15 @@ def test_the_event_comes_back_online_near_the_deadline(event, hourly_job, late):
     event.save_revision().publish()
 
     assert has_all_the_days_again(registration, hourly_job)
+
+
+def test_an_event_can_go_online_before_there_is_a_site(event):
+    event.unpublish()
+    Site.objects.all().delete()
+
+    event.save_revision().publish()
+
+    assert type(event).objects.get(pk=event.pk).live
 
 
 def test_an_event_that_was_online_in_another_language_gives_no_days(event, hourly_job):

@@ -288,7 +288,9 @@ def event_is_back(event):
     """It was offline in every language, so nobody could pay. Now it is online again."""
     from apps.events.payment import payment_settings_of
 
-    _start_again(_have_lost_days(event, payment_settings_of(event)))
+    # A new event has nobody, and perhaps not even a site: the demo makes the pages first.
+    if _with_a_deadline().of_event(event).exists():
+        _start_again(_have_lost_days(event, payment_settings_of(event)))
 
 
 def can_pay_again(payment_settings, before):
