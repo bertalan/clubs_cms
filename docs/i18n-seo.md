@@ -148,6 +148,11 @@ The `hreflang` links, the canonical address and `og:url` come from the same code
 differences. They never carry what follows the `?`. For a sub-route that reads something from
 the address, such as the signature of a guest, they name only the page above it.
 
+A route whose template gets the page as `page` and not as `self`, such as the forms of the
+newsletter, has the `hreflang` links but no canonical address. If it reads something from the
+address, such as a letter of the archive, it has neither. The confirm and unsubscribe links of
+the newsletter emails are personal, so they have neither too.
+
 ## The site search
 
 The search answers in the language of its page. Each event, news article or page comes once,
@@ -158,7 +163,9 @@ put in a language, with the text of another, has the name of that other language
 events carry no language, so they are in every search.
 
 A search near a position shows only what has one: events, partner events and places. The nearest
-comes first, whatever its language, and the name of the language stays on it.
+comes first, whatever its language, and the name of the language stays on it. To choose another
+distance sends nothing: the button next to the distances does, so who moves with the arrow keys
+can pass over the ones in between.
 
 ## What the pages tell search engines
 

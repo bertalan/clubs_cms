@@ -9,6 +9,7 @@ import json
 
 import django_filters
 from django import forms
+from django.core.validators import validate_email
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -26,7 +27,7 @@ from wagtail.admin.widgets import BooleanRadioSelect, Button
 
 from apps.events.cancellations import after_change, cancel_registration
 from apps.events.models import EventRegistration
-from apps.events.payment import tell_payment_arrived
+from apps.events.payment import close_open_checkout, tell_payment_arrived
 from apps.events.utils import seats_over_the_limit
 
 
@@ -62,6 +63,19 @@ class RegistrationForm(WagtailAdminModelForm):
             names = [name for group in SITE_FIELDS for name in group]
             self.initial["seen"] = json.dumps(_as_text(self.instance, names))
 
+    def _clean_address(self, name):
+        address = self.cleaned_data[name]
+        # An old one may be wrong: it must not stop who changes something else.
+        if address and name in self.changed_data:
+            validate_email(address)
+        return address
+
+    def clean_email(self):
+        return self._clean_address("email")
+
+    def clean_passenger_email(self):
+        return self._clean_address("passenger_email")
+
     def keep_what_the_site_wrote(self, stored):
         """Put back the groups that changed since the page was opened. Returns if any did."""
         try:
@@ -75,6 +89,19 @@ class RegistrationForm(WagtailAdminModelForm):
                 for name in group:
                     setattr(self.instance, name, getattr(stored, name))
         return changed
+
+    def forget_the_open_order(self, stored):
+        """
+        Staff mark as paid what arrived in another way, for example in cash.
+
+        If the provider takes money for the order too, that is a second payment.
+        """
+        paid_by_hand = (
+            stored.payment_status in ("pending", "expired")
+            and self.instance.payment_status == "paid"
+        )
+        if paid_by_hand and self.instance.payment_session_id == stored.payment_session_id:
+            self.instance.payment_session_id = ""
 
 
 class EventRegistrationFilterSet(WagtailFilterSet):
@@ -135,7 +162,10 @@ class RegistrationEditView(generic.EditView):
             # The form has already changed the object of the view.
             before = EventRegistration.objects.select_for_update().get(pk=self.object.pk)
             old_page = form.keep_what_the_site_wrote(before)
+            form.forget_the_open_order(before)
             response = super().form_valid(form)
+            if before.stripe_page != self.object.stripe_page:
+                close_open_checkout(before)
         if old_page:
             messages.warning(
                 self.request,

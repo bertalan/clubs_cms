@@ -13,24 +13,11 @@
             </p>
         </header>
 
+        {% include "includes/form_errors.html" %}
+
         <div class="page-verification__form-wrapper">
             <form method="post" action="{% url 'website:verify_member' %}" class="page-verification__form">
                 {% csrf_token %}
-
-                {% if form.errors %}
-                <div class="page-verification__errors" role="alert">
-                    <ul>
-                        {% for field in form %}
-                            {% if field.errors %}
-                            <li id="{{ field.auto_id }}_error">{{ field.label }}: {{ field.errors|join:" " }}</li>
-                            {% endif %}
-                        {% endfor %}
-                        {% for error in form.non_field_errors %}
-                        <li>{{ error }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-                {% endif %}
 
                 <div class="page-verification__field">
                     <label for="{{ form.card_number.id_for_label }}" class="page-verification__label">
@@ -40,6 +27,7 @@
                     {% if form.card_number.help_text %}
                     <p class="page-verification__help" id="{{ form.card_number.auto_id }}_helptext">{{ form.card_number.help_text }}</p>
                     {% endif %}
+                    {% include "includes/field_error.html" with field=form.card_number %}
                 </div>
 
                 <div class="page-verification__field">
@@ -50,6 +38,7 @@
                     {% if form.verification_type.help_text %}
                     <p class="page-verification__help" id="{{ form.verification_type.auto_id }}_helptext">{{ form.verification_type.help_text }}</p>
                     {% endif %}
+                    {% include "includes/field_error.html" with field=form.verification_type %}
                 </div>
 
                 <div class="page-verification__field">
@@ -60,6 +49,7 @@
                     {% if form.verification_value.help_text %}
                     <p class="page-verification__help" id="{{ form.verification_value.auto_id }}_helptext">{{ form.verification_value.help_text }}</p>
                     {% endif %}
+                    {% include "includes/field_error.html" with field=form.verification_value %}
                 </div>
 
                 {% privacy_link %}

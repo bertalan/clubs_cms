@@ -278,23 +278,34 @@ def _next_digest_time(frequency):
 # ---------------------------------------------------------------------------
 
 
-def get_email_language(user):
+def get_email_language(user, page_language=""):
     """
     Return the language code for the emails sent to *user*.
 
-    First what the person chose in the profile of the site.
+    First what the person chose in the profile of the site. An email that somebody has just
+    asked for on a page gives the language of that page too, for who made no choice.
     """
     chosen = getattr(user, "email_language", "")
-    return chosen if chosen in dict(settings.LANGUAGES) else usual_email_language(user)
+    if chosen in dict(settings.LANGUAGES):
+        return chosen
+    return usual_email_language(user, page_language)
 
 
-def usual_email_language(user):
+def usual_email_language(user, page_language=""):
     """Without a choice: the language of the Wagtail admin account, or the one of the club."""
     profile = getattr(user, "wagtail_userprofile", None)
     language = profile.preferred_language if profile else ""
     if language in dict(settings.LANGUAGES):
         return language
-    return settings.MEMBER_EMAIL_LANGUAGE
+    return page_language or settings.MEMBER_EMAIL_LANGUAGE
+
+
+def language_of_address(email, page_language=""):
+    """The same for an address of the newsletter: its owner may have an account."""
+    owner = get_user_model().objects.filter(email__iexact=email)
+    return get_email_language(
+        owner.select_related("wagtail_userprofile").first(), page_language
+    )
 
 
 def build_email_html(notification):

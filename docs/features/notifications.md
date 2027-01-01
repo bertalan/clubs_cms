@@ -23,6 +23,9 @@ person's own registration and payment, including a place that becomes free. The 
 [photo](contributions.md#messages-about-photos) can wait for the digest, but does not count for
 the limit and is never dropped by it.
 
+A digest shows the first 40 words of each notification and a link to the rest. A notification
+without a link is shown whole.
+
 A digest leaves at most once. Its notifications become Sent just before the email leaves,
 so if the worker stops at that moment the email can be lost, but it is not repeated. The
 history on the site still shows them.
@@ -64,6 +67,10 @@ staff can set it in the admin, in the tab Notifications. Without a choice it is 
 the Wagtail admin for who chose one there, and `MEMBER_EMAIL_LANGUAGE` for everybody else. The
 empty choice of the profile says which one that is. Every email, notification and newsletter to
 a person with an account asks `get_email_language()`.
+
+Some emails answer a form of the site: the link for a new password, the links to confirm an
+address or to leave the newsletter. They follow the choice of the person too. Who has chosen
+nothing, or has no account, gets them in the language of the page.
 
 ## Newsletter
 
@@ -142,7 +149,9 @@ again, only they and the new subscribers get it.
 Each email has a link that unsubscribes its address, without an account. The page asks for
 a confirmation, and mail programs that offer an unsubscribe button use the same address.
 Whoever comes from the site writes the email address in a form. The answer is the same for
-every address, because it must not say who is subscribed. The links of old emails stay valid
+every address, because it must not say who is subscribed. An address gets at most 3 of these
+emails in a day and 6 in 30 days, whoever asks, and the answer says so without a number: it is
+the same when the limit is reached. The links of old emails stay valid
 after a new `SECRET_KEY`, if the earlier one is in `SECRET_KEY_FALLBACKS`. When an address is
 already deleted, its old link says that it may be off the list.
 

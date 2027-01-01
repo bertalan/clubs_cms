@@ -1,8 +1,10 @@
 """A banner shows what the editor chooses: where the text is, and what is over the photo."""
 
 import pytest
+from bs4 import BeautifulSoup
 
 from apps.core.theming.colour import TEXT_MINIMUM, contrast
+from apps.website.blocks import HeroBannerBlock
 
 from .css_page import Page, over, parse, to_hex
 from .test_theme_blocks import own_schemes
@@ -58,6 +60,22 @@ def test_a_text_at_the_bottom_is_not_cut(slug):
     [layer] = page.soup.select(".block-hero-banner__overlay")
 
     assert page.property(layer, "padding-bottom") == {"terra": "80px", "zen": "2.5rem"}[slug]
+
+
+def section_of(**values):
+    block = HeroBannerBlock()
+    html = block.render(block.to_python({"title": "Come along", **values}))
+    return BeautifulSoup(html, "html.parser").section
+
+
+def test_what_the_editor_chooses_reaches_the_page():
+    section = section_of(height="50vh", overlay="light", text_position="bottom-left")
+
+    assert section["data-height"] == "50vh"
+    assert section["data-overlay"] == "light"
+    assert section["data-text-position"] == "bottom-left"
+    # A banner saved without a choice has what the panel proposes.
+    assert section_of()["data-height"] == "75vh"
 
 
 def on_the_photo(page, photo):

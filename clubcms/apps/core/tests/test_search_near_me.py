@@ -8,9 +8,12 @@ from django.test.utils import CaptureQueriesContext
 from wagtail.models import Page
 
 from apps.core.models import SearchPage
+from apps.core.tests import css_page
 from apps.factories import ClubUserFactory, ExternalEventFactory, FederatedClubFactory
 
 pytestmark = pytest.mark.django_db
+
+THEMES = sorted(one.name for one in (css_page.CSS / "themes").iterdir() if one.is_dir())
 
 HERE = {"lat": "45.695123", "lng": "9.686123"}
 
@@ -91,6 +94,63 @@ def test_the_pages_and_the_filters_keep_the_position(browser, page, events):
     assert len(browser.post(page.url, kept | {"per_page": "50"}).context["results"]) == 30
     assert browser.post(page.url, kept | {"type": "news"}).context["result_count"] == 0
     assert browser.post(page.url, kept | {"q": "Rome"}).context["result_count"] == 0
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+@pytest.mark.parametrize("theme", THEMES)
+def test_the_keyboard_reaches_the_distance_and_shows_where_it_is(browser, page, theme, mode):
+    controls = soup_of(browser.get(page.url)).select_one("#geo-controls")
+    controls["class"].remove("search-geo__controls--hidden")
+    controls.select("input")[1]["data-focus"] = ""
+    styled = css_page.Page(theme, mode, f"<html><body>{controls}</body></html>")
+
+    reached, focused = styled.soup.select("input")[:2]
+    for radio in (reached, focused):
+        assert styled.property(radio, "display") != "none"
+    assert styled.focus_contrast(focused.parent) >= 3
+    assert styled.property(reached.parent, "outline") is None
+
+
+def test_the_distances_are_a_group_with_a_name(browser, page):
+    soup = soup_of(browser.get(page.url))
+
+    [group] = soup.select("[role=radiogroup]")
+    assert len(group.select("input[type=radio]")) > 1
+    assert "Radius" in soup.find(id=group["aria-labelledby"]).text
+    assert not soup.select("label[for=geo-radius]")
+
+
+def test_a_distance_waits_for_the_button(browser, page, events):
+    """The arrow keys choose each distance on the way: none of them may open a page."""
+    first = browser.post(page.url, fields_of(soup_of(browser.get(page.url))) | HERE)
+    soup = soup_of(first)
+
+    # Without a script this button sends the position with the distance
+    [button] = soup.select("#geo-controls button[type=submit]")
+    assert button["form"] == "geo-form"
+    assert button.get_text(strip=True) == "Search"
+    far = browser.post(page.url, fields_of(soup) | {"radius": "200"})
+    assert far.context["radius"] == 200
+
+    script = (css_page.CSS.parent / "js" / "geo-search.js").read_text()
+    assert "radius" not in script
+    # What is written in the box of the text goes along
+    assert "geoForm.addEventListener('submit'" in script
+
+
+def test_only_one_distance_looks_chosen(browser, page, events):
+    """The page drew the distance of the last search also after another was chosen."""
+    first = browser.post(page.url, fields_of(soup_of(browser.get(page.url))) | HERE)
+    controls = soup_of(first).select_one("#geo-controls")
+    before, now = controls.select_one("input[checked]"), controls.select("input")[-1]
+    assert before != now
+    del before["checked"]
+    now["checked"] = ""
+    styled = css_page.Page("velocity", "light", f"<html><body>{controls}</body></html>")
+
+    looks = [styled.property(one, "background") for one in styled.soup.select("label")]
+
+    assert looks.count(looks[-1]) == 1
 
 
 def test_a_position_in_the_address_is_not_used(browser, page, events):

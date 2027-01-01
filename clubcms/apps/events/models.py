@@ -458,6 +458,16 @@ class LatePaymentQuerySet(models.QuerySet):
         """The payments that staff still have to decide about."""
         return self.filter(decision="")
 
+    def to_ask(self):
+        """
+        The orders of PayPal to look at again.
+
+        Staff can answer that nothing has arrived, but a pending payment can still end.
+        About the others the site asks for a week more.
+        """
+        last_week = Q(decided_at__gt=timezone.now() - timedelta(days=7))
+        return self.filter(Q(decision="") | ~Q(payment_id="") | last_week, reason="unverified")
+
 
 class LatePayment(models.Model):
     """
@@ -540,6 +550,11 @@ class LatePayment(models.Model):
 
     def __str__(self):
         return f"{self.provider} {self.payment_id or self.session_id}"
+
+    @property
+    def is_pending(self):
+        """PayPal calls it pending. Only then a payment in doubt has the ID of a payment."""
+        return self.reason == "unverified" and bool(self.payment_id)
 
 
 # ---------------------------------------------------------------------------

@@ -54,7 +54,10 @@ class Command(BaseCommand):
         parser.add_argument(
             "--interests",
             action="store_true",
-            help="Sync interest counts to partner clubs",
+            help=(
+                "Send the partners the interest numbers of last night that they do not have "
+                "yet. New choices wait for the next night"
+            ),
         )
         parser.add_argument(
             "--cleanup-days",

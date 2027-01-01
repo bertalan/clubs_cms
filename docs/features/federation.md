@@ -81,7 +81,14 @@ A registration for a partner event takes place on the partner's site.
 ## The interest of the partners
 
 Reports > Interest of the partner clubs lists the coming events with the numbers that each
-partner has sent. The numbers are at most two days old: a partner sends them every hour, and
-stops when nobody is interested any more.
+partner has sent. Each site counts once a day, at 04:00, and sends those numbers until the next
+night: a member who changes their choice changes nothing before then. The reason is in the
+[decision](../decisions/federation-no-personal-data.md). Numbers that do not come again are
+forgotten after three days.
+
+Each event is one request. A partner gets at most 40 in an hour, the next events first, and the
+others follow in the next hours. If it does not answer, or refuses because the requests are too
+many, the same numbers go again an hour later. An event with only small numbers gets no
+message, unless the partner has earlier numbers to forget.
 
 Not complete: the page of an event does not show these numbers.

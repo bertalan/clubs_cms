@@ -3710,17 +3710,6 @@ a:hover {
 }
 
 /* ── Verification page ── */
-.page-verification__errors {
-  border-radius: 8px;
-  background: #F8E8E0;
-  color: #7A2A00;
-  border: 2px solid #C47040;
-}
-.dark-mode .page-verification__errors {
-  background: rgba(196, 112, 64, 0.1);
-  color: #F0C4A0;
-  border-color: rgba(196, 112, 64, 0.3);
-}
 .page-verification__submit-btn {
   border-radius: 4px;
   background: var(--color-primary);

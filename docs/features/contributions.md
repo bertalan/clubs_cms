@@ -19,7 +19,9 @@ the photos. In the list of the contributions there are the drafts of people who 
 admin, also if they have the staff status; a draft that was published once, or has a date to go
 online, is not there, and a translation is not a second contribution.
 
-Staff find the drafts in the Wagtail admin, edit them and publish them. Publishing a news
+Staff find the drafts in the Wagtail admin, edit them and publish them. To publish a story also
+marks it as approved, with the name of who did it. To refuse one, they choose "Rejected" in its
+settings and save the draft: it leaves the list. Publishing a news
 article can also [send a newsletter](notifications.md#news-pages).
 
 A member whose products allow photos can add a cover image to an article or an event. The

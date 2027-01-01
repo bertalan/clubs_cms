@@ -21,6 +21,7 @@ from django.views import View
 from wagtail.admin.auth import any_permission_required, permission_required
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
+from apps.core.theming.email import look_of_site
 from apps.website.functions import NEWSLETTER, is_on
 
 logger = logging.getLogger(__name__)
@@ -180,12 +181,14 @@ class SendNewsletterView(WagtailAdminTemplateMixin, View):
         subscriber_count = qs.count()
 
         base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
-        body_preview = render_newsletter_body_html(newsletter, base_url=base_url)
+        look = look_of_site()
+        body_preview = render_newsletter_body_html(newsletter, base_url=base_url, look=look)
 
         context = self.get_context_data()
         context.update(
             {
                 "newsletter": newsletter,
+                "look": look,
                 "subscriber_count": subscriber_count,
                 "already_sent": newsletter.status == "sent",
                 "body_preview": body_preview,
@@ -253,12 +256,14 @@ class PreviewNewsletterView(WagtailAdminTemplateMixin, View):
             return redirect("wagtailadmin_home")
 
         base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
-        body_preview = render_newsletter_body_html(newsletter, base_url=base_url)
+        look = look_of_site()
+        body_preview = render_newsletter_body_html(newsletter, base_url=base_url, look=look)
 
         context = self.get_context_data()
         context.update(
             {
                 "newsletter": newsletter,
+                "look": look,
                 "body_preview": body_preview,
             }
         )

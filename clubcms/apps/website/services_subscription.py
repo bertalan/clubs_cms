@@ -23,6 +23,7 @@ from django.utils.translation import gettext as _
 from django_q.tasks import async_task
 
 from apps.core.http import get_client_ip
+from apps.notifications.services import language_of_address
 from apps.website.functions import NEWSLETTER, is_on
 from apps.website.models.jobs import LastRun
 from apps.website.models.newsletter import KEEP_DAYS, NewsletterSubscription
@@ -122,6 +123,7 @@ def send_link_to_leave(pk, language):
     subscription = NewsletterSubscription.objects.filter(pk=pk, is_active=True).first()
     if subscription is None:
         return
+    language = language_of_address(subscription.email, language)
     with override(language), mail_errors_logged("The link to leave the newsletter"):
         site_name = club_name()
         EmailMessage(
@@ -141,9 +143,10 @@ def next_step_to_leave():
     if settings.DEMO_SITE:
         return _("This is a demo: it sends no emails, so nobody can unsubscribe here.")
     return _(
-        "If this address receives our newsletter, we send it an email now: open it and "
-        "follow the link to unsubscribe. Until then nothing changes. If the email does not "
-        "arrive, look in the spam folder, or use the link at the end of any newsletter."
+        "If this address receives our newsletter, an email arrives within a few minutes: "
+        "open it and follow the link to unsubscribe. Until then nothing changes. After a few "
+        "requests for the same address we send no more for a while. If no email arrives, "
+        "look in the spam folder, or use the link at the end of any newsletter."
     )
 
 
@@ -183,21 +186,22 @@ def unsubscribe_account(user):
 def _send_link(request, subscription, categories):
     """Sent now and not through the queue, so the visitor knows about a failure."""
     site_name = club_name(request)
-    message = EmailMessage(
-        subject=_("Confirm your subscription to the newsletter of %(site)s")
-        % {"site": site_name},
-        body=render_to_string(
-            "website/emails/newsletter_confirm.txt",
-            {
-                "site_name": site_name,
-                "confirm_url": subscription.get_confirmation_url(categories),
-                "topics": ", ".join(category.name for category in categories),
-                "days": KEEP_DAYS,
-            },
-        ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        to=[subscription.email],
-    )
+    with override(language_of_address(subscription.email, get_language())):
+        message = EmailMessage(
+            subject=_("Confirm your subscription to the newsletter of %(site)s")
+            % {"site": site_name},
+            body=render_to_string(
+                "website/emails/newsletter_confirm.txt",
+                {
+                    "site_name": site_name,
+                    "confirm_url": subscription.get_confirmation_url(categories),
+                    "topics": ", ".join(category.name for category in categories),
+                    "days": KEEP_DAYS,
+                },
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[subscription.email],
+        )
     try:
         message.send()
     except Exception as error:

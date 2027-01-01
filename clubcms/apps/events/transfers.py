@@ -14,9 +14,14 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
-from apps.events.cancellations import cancel_registration, close_open_checkout
+from apps.events.cancellations import cancel_registration
 from apps.events.models import EventRegistration
-from apps.events.payment import give_deadline, site_payment_settings, tell_payment_arrived
+from apps.events.payment import (
+    close_open_checkout,
+    give_deadline,
+    site_payment_settings,
+    tell_payment_arrived,
+)
 from apps.events.staff import tell_staff
 
 

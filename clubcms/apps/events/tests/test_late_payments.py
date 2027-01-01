@@ -384,6 +384,26 @@ def test_the_page_lists_what_waits(client, late, treasurer):
     assert reverse("eventregistrations:edit", args=[late.registration_id]) in page
 
 
+@pytest.mark.parametrize("reason", dict(LatePayment.REASON_CHOICES))
+def test_the_help_is_true_for_every_payment(client, late, treasurer, reason):
+    """A low payment can be accepted, and nobody refunds one that has perhaps not arrived."""
+    LatePayment.objects.update(reason=reason)
+    client.force_login(treasurer)
+    page = client.get(reverse("events_late_payments")).text
+
+    assert "no registration was waiting" not in page
+    assert ("If you refund it" in page) == (reason != "unverified")
+    assert ("give the person a place" in page) == (reason in ("no_place", "cancelled"))
+    assert ("PayPal has not said if some" in page) == (reason == "unverified")
+
+
+def test_who_has_a_place_again_needs_no_other(client, late, treasurer):
+    EventRegistration.objects.update(status="registered")
+    client.force_login(treasurer)
+
+    assert "give the person a place" not in client.get(reverse("events_late_payments")).text
+
+
 @pytest.mark.parametrize(
     "decision, payment_status", [("refunded", "refunded"), ("kept", "paid")]
 )

@@ -77,15 +77,16 @@
                 </div>
 
                 <div class="search-geo__controls {% if not geo_active %}search-geo__controls--hidden{% endif %}" id="geo-controls">
-                    <label for="geo-radius" class="search-geo__label">{% trans "Radius" %}:</label>
-                    <div class="search-geo__radius-chips">
+                    <span id="geo-radius-label" class="search-geo__label">{% trans "Radius" %}:</span>
+                    <div class="search-geo__radius-chips" role="radiogroup" aria-labelledby="geo-radius-label">
                         {% for r in radius_choices %}
-                        <label class="search-geo__chip {% if radius == r %}search-geo__chip--active{% endif %}">
-                            <input type="radio" name="radius" form="geo-form" value="{{ r }}" {% if radius == r %}checked{% endif %}>
+                        <label class="search-geo__chip">
+                            <input type="radio" class="sr-only" name="radius" form="geo-form" value="{{ r }}" {% if radius == r %}checked{% endif %}>
                             {{ r }} km
                         </label>
                         {% endfor %}
                     </div>
+                    <button type="submit" form="geo-form" class="search-geo__btn">{% trans "Search" %}</button>
                     <button type="button" id="geo-clear-btn" class="search-geo__clear">
                         {% trans "Clear location" %}
                     </button>

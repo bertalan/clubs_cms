@@ -216,7 +216,7 @@ class FederatedClub(models.Model):
     @property
     def code_in_address(self):
         """Wagtail finds a page only if its address has letters, digits, "_" and "-"."""
-        return re.sub(r"[^\w-]+", "-", self.short_code)
+        return re.sub(r"[^\w-]+", "-", self.short_code) or "-"
 
     @property
     def has_outbound_credential(self):
@@ -283,6 +283,10 @@ class ExternalEvent(models.Model):
             "venue, address, image or link."
         ),
     )
+    # How many of our members are interested, for the partner: see interest.py. Null when
+    # nothing waits to leave, and {} to make the partner forget the numbers that it has.
+    numbers_to_send = models.JSONField(null=True, editable=False)
+    partner_has_numbers = models.BooleanField(default=False, db_default=False, editable=False)
     is_hidden = models.BooleanField(
         default=False,
         verbose_name=_("Hidden"),
