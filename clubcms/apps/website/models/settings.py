@@ -23,6 +23,7 @@ from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from wagtail.fields import RichTextField
 from wagtail.models import Site
 
+from apps.core.positions import clean_position
 from apps.core.secret_field import SecretField, is_unreadable
 from apps.core.theming.colour import check_typed_colours
 from apps.core.theming.models import theme_choices
@@ -72,6 +73,9 @@ class SiteSettingsForm(WagtailAdminModelForm):
             label=field.label,
             help_text=field.help_text,
         )
+
+    def clean_map_default_center(self):
+        return clean_position(self, "map_default_center")
 
 
 @register_setting

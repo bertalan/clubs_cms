@@ -46,6 +46,7 @@ from apps.core.demo import automatic
 from apps.core.exceptions import AccessDenied
 from apps.core.mail import with_email_note
 from apps.core.page_access import visible_pages
+from apps.core.positions import LocationForm
 from apps.core.sections import OnePerLanguageMixin
 from apps.members.access import senders_only, why_no_photos
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
@@ -1042,6 +1043,8 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         ),
         InlinePanel("pricing_tiers", label=_("Pricing tiers")),
     ]
+
+    base_form_class = LocationForm
 
     map_panels = [
         MultiFieldPanel(

@@ -1,74 +1,88 @@
 /**
- * Admin Geocoder Bridge — Injects geocoder-widget into Wagtail admin
- * for EventDetailPage location fields.
- *
- * Detects the "Location" tab, hides the raw coordinates field,
- * and inserts a [data-geocoder-widget] container that the
- * geocoder-widget.js will initialise automatically.
+ * Puts the address search and the map of geocoder-widget.js in two forms of the admin:
+ * an event, which has one field for the coordinates, and a place, which has two.
  */
 (function () {
   'use strict';
 
-  /* Field IDs used by Wagtail for EventDetailPage */
-  var ADDR_ID   = 'id_location_address';
-  var COORDS_ID = 'id_location_coordinates';
+  function field(id) {
+    return document.getElementById(id);
+  }
 
   function init() {
-    var addrField   = document.getElementById(ADDR_ID);
-    var coordsField = document.getElementById(COORDS_ID);
+    var address = field('id_location_address');
+    var coordinates = field('id_location_coordinates');
+    if (address && coordinates) return forAnEvent(address, coordinates);
 
-    /* Only act on pages that have both fields (EventDetailPage) */
-    if (!addrField || !coordsField) return;
+    var place = {
+      latitude: field('id_latitude'),
+      longitude: field('id_longitude'),
+      address: field('id_address'),
+      city: field('id_city'),
+    };
+    if (place.latitude && place.longitude && place.address && place.city) forAPlace(place);
+  }
 
-    /* Parse existing coordinates for initial marker position */
-    var initialLat = '';
-    var initialLng = '';
-    var val = (coordsField.value || '').trim();
-    if (val && val.indexOf(',') !== -1) {
-      var parts = val.split(',');
-      var lat = parseFloat(parts[0]);
-      var lng = parseFloat(parts[1]);
-      if (!isNaN(lat) && !isNaN(lng)) {
-        initialLat = lat;
-        initialLng = lng;
-      }
-    }
-
-    /* ── Build the geocoder container ─────────────────────────── */
-    var widget = document.createElement('div');
-    widget.setAttribute('data-geocoder-widget', '');
-    widget.setAttribute('data-target-coordinates', '#' + COORDS_ID);
-    if (initialLat !== '' && initialLng !== '') {
-      widget.setAttribute('data-initial-lat', String(initialLat));
-      widget.setAttribute('data-initial-lng', String(initialLng));
-    }
-
-    /* Insert the widget after the address field's panel wrapper */
-    var addrPanel = addrField.closest('[data-field-wrapper]')
-                 || addrField.closest('.w-field');
-    if (addrPanel && addrPanel.parentNode) {
-      addrPanel.parentNode.insertBefore(widget, addrPanel.nextSibling);
-    } else {
-      /* Fallback: insert before the coordinates field */
-      var coordsPanel = coordsField.closest('[data-field-wrapper]')
-                     || coordsField.closest('.w-field');
-      if (coordsPanel && coordsPanel.parentNode) {
-        coordsPanel.parentNode.insertBefore(widget, coordsPanel);
-      }
-    }
-
+  function forAnEvent(address, coordinates) {
+    var numbers = (coordinates.value || '').split(',');
+    var widget = create({ targetCoordinates: '#' + coordinates.id }, numbers[0], numbers[1]);
+    var panel = panelOf(address);
+    panel.parentNode.insertBefore(widget, panel.nextSibling);
     window._initGeocoderWidgets();
-    var searchInput = widget.querySelector('.geocoder__search-input');
 
     /* The search starts from the address of the event, and gives it back */
-    searchInput.value = addrField.value;
-    searchInput.addEventListener('change', function () {
-      if (searchInput.value) addrField.value = searchInput.value;
+    var search = widget.querySelector('.geocoder__search-input');
+    search.value = address.value;
+    search.addEventListener('change', function () {
+      if (search.value) address.value = search.value;
     });
-    addrField.addEventListener('input', window.addressSearch.forget);
+    address.addEventListener('input', window.addressSearch.forget);
     widget.addEventListener('geocoder:chosen', function (event) {
-      addrField.value = event.detail.label;
+      address.value = event.detail.label;
     });
+  }
+
+  function forAPlace(place) {
+    var targets = {
+      targetLatitude: '#' + place.latitude.id,
+      targetLongitude: '#' + place.longitude.id,
+    };
+    var widget = create(targets, place.latitude.value, place.longitude.value);
+    /* Above the label of the first number */
+    var panel = place.latitude.closest('.w-panel__wrapper') || panelOf(place.latitude);
+    panel.parentNode.insertBefore(widget, panel);
+    window._initGeocoderWidgets();
+
+    /* The search follows the address and the town. A place found has one line for everything,
+       and here each part has a field of its own: it gives back only a town that is missing. */
+    var search = widget.querySelector('.geocoder__search-input');
+    function follow() {
+      window.addressSearch.forget();
+      search.value = [place.address.value, place.city.value].filter(Boolean).join(', ');
+    }
+    follow();
+    place.address.addEventListener('input', follow);
+    place.city.addEventListener('input', follow);
+    widget.addEventListener('geocoder:chosen', function (event) {
+      if (!place.city.value) place.city.value = event.detail.city;
+    });
+  }
+
+  function create(targets, latitude, longitude) {
+    var widget = document.createElement('div');
+    widget.setAttribute('data-geocoder-widget', '');
+    Object.assign(widget.dataset, targets);
+    latitude = parseFloat(latitude);
+    longitude = parseFloat(longitude);
+    if (!isNaN(latitude) && !isNaN(longitude)) {
+      widget.dataset.initialLat = latitude;
+      widget.dataset.initialLng = longitude;
+    }
+    return widget;
+  }
+
+  function panelOf(input) {
+    return input.closest('[data-field-wrapper]') || input.closest('.w-field');
   }
 
   /* Wait for DOM + Wagtail tab system to be ready */

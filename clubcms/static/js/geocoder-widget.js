@@ -16,6 +16,8 @@
  *          data-initial-lat="45.4642"
  *          data-initial-lng="9.1900">
  *     </div>
+ *   A form with a field for each number has data-target-latitude and data-target-longitude
+ *   instead of data-target-coordinates: then there is no second pair of fields.
  *
  *   Needs on-click.js, address-search.js and includes/geocoder_map.html, which has the
  *   box of the map and the texts. When somebody chooses a place, the element gets
@@ -95,23 +97,21 @@
     var mapDiv = el('div', 'geocoder__map');
     container.appendChild(mapDiv);
 
-    // Manual coordinate row
+    // Coordinates by hand: the two fields of the form, or a row that opens
     var manualRow = el('div', 'geocoder__manual-row');
-    manualRow.id = 'geocoder-manual-' + (++widgets);
-    var latField = createManualField('lat', texts.msgLatitude, initialLat);
-    var lngField = createManualField('lng', texts.msgLongitude, initialLng);
-    manualRow.appendChild(latField.wrap);
-    manualRow.appendChild(lngField.wrap);
-    container.appendChild(manualRow);
-
-    // Manual toggle link
-    var manualToggle = el('button', 'geocoder__manual-toggle');
-    manualToggle.type = 'button';
-    manualToggle.textContent = texts.msgManual;
-    manualToggle.setAttribute('aria-expanded', 'false');
-    manualToggle.setAttribute('aria-controls', manualRow.id);
-    container.insertBefore(manualToggle, manualRow);
-    manualRow.hidden = true;
+    var latField, lngField;
+    if (container.dataset.targetLatitude) {
+      latField = { input: document.querySelector(container.dataset.targetLatitude) };
+      lngField = { input: document.querySelector(container.dataset.targetLongitude) };
+    } else {
+      manualRow.id = 'geocoder-manual-' + (++widgets);
+      latField = createManualField('lat', texts.msgLatitude, initialLat);
+      lngField = createManualField('lng', texts.msgLongitude, initialLng);
+      manualRow.appendChild(latField.wrap);
+      manualRow.appendChild(lngField.wrap);
+      container.appendChild(manualRow);
+      addManualToggle();
+    }
 
     // ── Map: it waits for a click, see on-click.js ───────────────────
     var map = null;
@@ -162,14 +162,23 @@
     });
 
     // ── Manual coordinate toggle ───────────────────────────────────
-    manualToggle.addEventListener('click', function () {
-      var isHidden = manualRow.hidden;
-      manualRow.hidden = !isHidden;
-      manualToggle.setAttribute('aria-expanded', String(isHidden));
-      manualToggle.textContent = isHidden
-        ? texts.msgHide
-        : texts.msgManual;
-    });
+    function addManualToggle() {
+      var manualToggle = el('button', 'geocoder__manual-toggle');
+      manualToggle.type = 'button';
+      manualToggle.textContent = texts.msgManual;
+      manualToggle.setAttribute('aria-expanded', 'false');
+      manualToggle.setAttribute('aria-controls', manualRow.id);
+      container.insertBefore(manualToggle, manualRow);
+      manualRow.hidden = true;
+      manualToggle.addEventListener('click', function () {
+        var isHidden = manualRow.hidden;
+        manualRow.hidden = !isHidden;
+        manualToggle.setAttribute('aria-expanded', String(isHidden));
+        manualToggle.textContent = isHidden
+          ? texts.msgHide
+          : texts.msgManual;
+      });
+    }
 
     // Manual input → update map
     latField.input.addEventListener('change', applyManual);
