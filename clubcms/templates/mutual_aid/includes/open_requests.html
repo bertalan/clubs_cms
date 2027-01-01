@@ -3,7 +3,7 @@
 {% if request.user.aid_available %}
 <section class="aid-open-requests" aria-labelledby="open-requests-heading">
     <h2 class="aid-grid__heading" id="open-requests-heading">{% trans "Requests from people who are not members" %}</h2>
-    <form method="post" action="{% routablepageurl page 'open_requests' %}">
+    <form class="flow" method="post" action="{% routablepageurl page 'open_requests' %}">
         {% csrf_token %}
         {% if request.user.aid_open_since %}
         <p>{% trans "You also accept requests from people who are not members." %}</p>
