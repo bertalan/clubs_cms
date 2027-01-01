@@ -85,6 +85,31 @@
     .gallery-caption h4 { color: var(--forest); margin-bottom: 0.25rem; font-weight: 700; }
     .gallery-caption p { color: var(--text-light); font-size: 0.85rem; }
 
+    /* Gallery without photos */
+    .gallery-note {
+      background: white; border-left: 4px solid var(--accent);
+      padding: 1.25rem 1.5rem; margin-bottom: 2rem;
+      display: flex; align-items: center; gap: 0.75rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .gallery-note span { font-size: 1.5rem; }
+    .gallery-note h2 { color: var(--forest); font-size: 1.1rem; }
+    .gallery-note p { color: var(--text-light); font-size: 0.95rem; }
+    .gallery-tile {
+      background: white; border-left: 4px solid var(--accent); overflow: hidden;
+      transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .gallery-tile:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    }
+    .gallery-placeholder {
+      background: linear-gradient(135deg, var(--forest), #3d6b1e);
+      height: 180px; display: flex; align-items: center; justify-content: center;
+      font-size: 3rem;
+    }
+    .gallery-tile h3 { color: var(--forest); font-size: 1rem; margin-bottom: 0.25rem; font-weight: 700; }
+
     /* Upload CTA */
     .upload-cta {
       background: linear-gradient(135deg, var(--earth), #7d3e15);
@@ -249,6 +274,64 @@
           <div class="gallery-caption">
             <h4>Teamwork in Action</h4>
             <p>Volunteers building a community greenhouse together</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gallery without photos -->
+  <section class="section" style="padding-top: 0;">
+    <div class="container">
+      <div class="gallery-note">
+        <span aria-hidden="true">🌱</span>
+        <div>
+          <h2>Eco-Friendly Design</h2>
+          <p>This gallery uses CSS placeholders instead of images to minimize bandwidth and environmental impact.</p>
+        </div>
+      </div>
+
+      <div class="gallery-grid">
+        <div class="gallery-tile">
+          <div class="gallery-placeholder" aria-hidden="true">🌱</div>
+          <div class="gallery-caption">
+            <h3>Community Garden</h3>
+            <p>Spring planting season 2025</p>
+          </div>
+        </div>
+        <div class="gallery-tile">
+          <div class="gallery-placeholder" aria-hidden="true">🌳</div>
+          <div class="gallery-caption">
+            <h3>Tree Planting</h3>
+            <p>100 trees planted in 2024</p>
+          </div>
+        </div>
+        <div class="gallery-tile">
+          <div class="gallery-placeholder" aria-hidden="true">🌊</div>
+          <div class="gallery-caption">
+            <h3>River Cleanup</h3>
+            <p>50 volunteers, 200 lbs collected</p>
+          </div>
+        </div>
+        <div class="gallery-tile">
+          <div class="gallery-placeholder" aria-hidden="true">📚</div>
+          <div class="gallery-caption">
+            <h3>Workshop Series</h3>
+            <p>Sustainability education</p>
+          </div>
+        </div>
+        <div class="gallery-tile">
+          <div class="gallery-placeholder" aria-hidden="true">🤝</div>
+          <div class="gallery-caption">
+            <h3>Community Fair</h3>
+            <p>Annual celebration</p>
+          </div>
+        </div>
+        <div class="gallery-tile">
+          <div class="gallery-placeholder" aria-hidden="true">♻️</div>
+          <div class="gallery-caption">
+            <h3>Recycling Drive</h3>
+            <p>Monthly collection events</p>
           </div>
         </div>
       </div>

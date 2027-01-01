@@ -137,6 +137,15 @@
     .panel-tall { grid-row: span 2; }
     @media (max-width: 700px) { .panel-tall { grid-row: span 1; } }
 
+    /* Panels without a photo: a sign on a colour, and they do not open */
+    .comic-plain { margin-top: 1rem; }
+    .comic-plain .comic-panel { cursor: default; min-height: 220px; }
+    .comic-plain .panel-image { display: flex; align-items: center; justify-content: center; font-size: 4rem; }
+    .panel-yellow { background: var(--pop-yellow); }
+    .panel-pink { background: var(--pop); }
+    .panel-blue { background: var(--pop-blue); }
+    .panel-green { background: var(--pop-green); }
+
     /* === LIGHTBOX === */
     .lightbox {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -349,6 +358,66 @@
           </div>
         </div>
       </div>
+
+      <!-- Panels without photos -->
+      <div class="comic-page comic-plain">
+        <div class="comic-panel panel-large halftone" data-category="club-life">
+          <span class="speech-bubble">PEACE!</span>
+          <span class="panel-tag">Club Life</span>
+          <div class="panel-image" aria-hidden="true" style="background: linear-gradient(135deg, #e0e0e0, #f5f5f5);">○</div>
+          <div class="panel-caption">
+            <h4>Morning Meditation</h4>
+            <p>Weekly practice • Finding stillness</p>
+          </div>
+        </div>
+
+        <div class="comic-panel panel-tall panel-yellow" data-category="events">
+          <span class="panel-tag">Events</span>
+          <div class="panel-image" aria-hidden="true">◇</div>
+          <div class="panel-caption">
+            <h4>Discussion Circle</h4>
+            <p>Monthly gathering</p>
+          </div>
+        </div>
+
+        <div class="comic-panel speed-lines" data-category="events">
+          <span class="panel-tag">Events</span>
+          <div class="panel-image" aria-hidden="true" style="background: linear-gradient(180deg, #f0f0f0, #e0e0e0);">△</div>
+          <div class="panel-caption">
+            <h4>Silent Retreat</h4>
+            <p>Quarterly renewal</p>
+          </div>
+        </div>
+
+        <div class="comic-panel panel-pink" data-category="events">
+          <span class="speech-bubble" style="background: var(--pop-yellow);">NOW!</span>
+          <span class="panel-tag">Events</span>
+          <div class="panel-image" aria-hidden="true" style="color: var(--paper);">□</div>
+          <div class="panel-caption">
+            <h4>Walking Meditation</h4>
+            <p>Nature practice</p>
+          </div>
+        </div>
+
+        <div class="comic-panel panel-blue" data-category="events">
+          <span class="panel-tag">Events</span>
+          <div class="panel-image" aria-hidden="true">◎</div>
+          <div class="panel-caption">
+            <h4>Reading Group</h4>
+            <p>Shared learning</p>
+          </div>
+        </div>
+
+        <div class="comic-panel panel-large panel-green" data-category="club-life">
+          <span class="speech-bubble">TOGETHER!</span>
+          <span class="panel-tag">Club Life</span>
+          <div class="panel-image" aria-hidden="true">∞</div>
+          <div class="panel-caption">
+            <h4>Community</h4>
+            <p>Ongoing connection • Growing together</p>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -442,7 +511,7 @@
     function getVisiblePanels() {
       visiblePanels = [];
       panels.forEach(function(panel) {
-        if (panel.style.display !== 'none') {
+        if (panel.style.display !== 'none' && panel.hasAttribute('data-img')) {
           visiblePanels.push(panel);
         }
       });

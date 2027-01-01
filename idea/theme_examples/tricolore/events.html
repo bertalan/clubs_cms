@@ -141,6 +141,27 @@
     }
     .btn-event:hover { background: var(--rosso); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(206,43,55,0.3); }
 
+    /* === ROUTES === */
+    .routes-grid {
+      --verde-testo: #007a3a; --oro-testo: #7d6212;
+    }
+    .routes-grid .event-image { display: flex; align-items: center; justify-content: center; font-size: 4rem; }
+    .routes-grid .event-card:nth-child(1) .event-image { background: linear-gradient(135deg, var(--verde), #00a650); }
+    .routes-grid .event-card:nth-child(2) .event-image { background: linear-gradient(135deg, var(--rosso), #e03040); }
+    .routes-grid .event-card:nth-child(3) .event-image { background: linear-gradient(135deg, var(--oro), #d4a82a); }
+    .routes-grid .event-card:nth-child(4) .event-image { background: linear-gradient(135deg, #0066cc, #0088ff); }
+    .routes-grid .event-card:nth-child(5) .event-image { background: linear-gradient(135deg, var(--ink), #333); }
+    .routes-grid .event-card .event-tag { color: var(--verde-testo); }
+    .routes-grid .event-card:nth-child(2) .event-tag { color: var(--rosso); }
+    .routes-grid .event-card:nth-child(3) .event-tag { color: var(--oro-testo); }
+    .routes-header { text-align: center; margin-bottom: 3rem; }
+    .routes-header h2 { font-size: 2.2rem; font-weight: 900; margin-bottom: 0.5rem; }
+    .routes-header p { color: var(--gray); }
+    .route-stats { display: flex; gap: 2rem; }
+    .route-stats div { text-align: center; font-size: 0.75rem; color: var(--gray); text-transform: uppercase; }
+    .route-stats strong { display: block; font-size: 1.3rem; font-weight: 900; color: var(--verde-testo); }
+    .routes-grid .event-card:nth-child(2) .route-stats strong { color: var(--rosso); }
+
     /* === ORGANIZE CTA === */
     .organize-cta {
       background: linear-gradient(135deg, var(--ink), #2a2a2a);
@@ -359,6 +380,88 @@
               <span class="paid">&euro;95</span> / <span class="free">&euro;65 for members</span>
             </div>
             <a href="#" class="btn-event">Register Now</a>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="routes" style="padding-top: 0;">
+    <div class="container">
+      <div class="routes-header">
+        <h2>Routes</h2>
+        <p>Discover the most beautiful roads in Italy</p>
+      </div>
+      <div class="events-grid routes-grid" lang="it">
+
+        <article class="event-card">
+          <div class="event-image"><span aria-hidden="true">🏔️</span></div>
+          <div class="event-content">
+            <span class="event-tag">Alto Adige</span>
+            <h3>Passo dello Stelvio</h3>
+            <p class="desc">48 tornanti mozzafiato attraverso le Alpi. Il secondo passo più alto d'Europa, un'esperienza che ogni motociclista deve vivere almeno una volta.</p>
+            <div class="route-stats">
+              <div><strong>180</strong> km</div>
+              <div><strong>2758</strong> m slm</div>
+              <div><strong>48</strong> tornanti</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="event-card">
+          <div class="event-image"><span aria-hidden="true">🌊</span></div>
+          <div class="event-content">
+            <span class="event-tag">Campania</span>
+            <h3>Costiera Amalfitana</h3>
+            <p class="desc">La strada costiera più famosa al mondo. Tra limoni, panorami sul mare e borghi colorati che sembrano dipinti.</p>
+            <div class="route-stats">
+              <div><strong>50</strong> km</div>
+              <div><strong>13</strong> borghi</div>
+              <div><strong>∞</strong> bellezza</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="event-card">
+          <div class="event-image"><span aria-hidden="true">🏛️</span></div>
+          <div class="event-content">
+            <span class="event-tag">Toscana</span>
+            <h3>Chianti Classic Tour</h3>
+            <p class="desc">Colline, vigneti e cipressi. Un viaggio attraverso il cuore della Toscana, tra borghi medievali e cantine storiche.</p>
+            <div class="route-stats">
+              <div><strong>120</strong> km</div>
+              <div><strong>8</strong> borghi</div>
+              <div><strong>5</strong> cantine</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="event-card">
+          <div class="event-image"><span aria-hidden="true">🌋</span></div>
+          <div class="event-content">
+            <span class="event-tag">Sicilia</span>
+            <h3>Giro dell'Etna</h3>
+            <p class="desc">Alle pendici del vulcano più alto d'Europa. Paesaggi lunari, colate laviche e viste mozzafiato sul Mediterraneo.</p>
+            <div class="route-stats">
+              <div><strong>140</strong> km</div>
+              <div><strong>3350</strong> m slm</div>
+              <div><strong>4</strong> crateri</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="event-card">
+          <div class="event-image"><span aria-hidden="true">🏎️</span></div>
+          <div class="event-content">
+            <span class="event-tag">Emilia-Romagna</span>
+            <h3>Motor Valley</h3>
+            <p class="desc">La terra dei motori. Da Maranello a Borgo Panigale, un pellegrinaggio tra i templi di Ferrari, Lamborghini e Ducati.</p>
+            <div class="route-stats">
+              <div><strong>200</strong> km</div>
+              <div><strong>5</strong> musei</div>
+              <div><strong>3</strong> factory</div>
+            </div>
           </div>
         </article>
 
