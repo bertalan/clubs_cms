@@ -3,7 +3,8 @@ Requests to receive the newsletter, and their confirmation, and requests to leav
 
 Whoever subscribes gets one email with a link. Until the button of that page is pressed
 the address receives nothing, and after ``KEEP_DAYS`` days the site deletes it. The form to
-leave works in the same way, because anybody can write the address of somebody else.
+leave works in the same way, because anybody can write the address of somebody else. Who left
+receives nothing, and the address goes away after ``LEFT_MONTHS`` months.
 """
 
 import logging
@@ -23,10 +24,11 @@ from django.utils.translation import gettext as _
 from django_q.tasks import async_task
 
 from apps.core.http import get_client_ip
+from apps.core.retention import add_months, forget_titles
 from apps.notifications.services import language_of_address
 from apps.website.functions import NEWSLETTER, is_on
 from apps.website.models.jobs import LastRun
-from apps.website.models.newsletter import KEEP_DAYS, NewsletterSubscription
+from apps.website.models.newsletter import KEEP_DAYS, LEFT_MONTHS, NewsletterSubscription
 from apps.website.models.settings import club_name
 from apps.website.services_contact import mail_errors_logged
 
@@ -216,10 +218,39 @@ def _send_link(request, subscription, categories):
     return True
 
 
+def clean_addresses():
+    """Runs every day, see apps/core/schedules.py."""
+    return {"deleted": delete_who_left() + delete_unconfirmed()["deleted"]}
+
+
+def delete_who_left():
+    """Also while the newsletter is off: these people wait for nothing."""
+    first_day_kept = add_months(timezone.localdate(), -LEFT_MONTHS)
+    with transaction.atomic():
+        count = _delete(
+            NewsletterSubscription.objects.filter(
+                is_active=False, unsubscribed_at__date__lt=first_day_kept
+            )
+        )
+    logger.info("Newsletter addresses of people who left deleted: %s", count)
+    return count
+
+
+def _delete(subscriptions):
+    """
+    Delete these addresses, also from the titles in the history of the admin. Returns how many.
+
+    The lock waits for who is confirming now, and then leaves that address out.
+    """
+    pks = [subscription.pk for subscription in subscriptions.select_for_update()]
+    rows = NewsletterSubscription.objects.filter(pk__in=pks)
+    forget_titles(rows)
+    rows.delete()
+    return len(pks)
+
+
 def delete_unconfirmed():
     """
-    Runs every day, see apps/core/schedules.py.
-
     While the newsletter is off nobody can confirm, so the days do not pass: the job does
     not write down that it ran, and the first run after that moves the dates.
     """
@@ -235,10 +266,6 @@ def delete_unconfirmed():
             # Nobody has more than the full term, also who asked while the job was off.
             limit = now + timedelta(days=KEEP_DAYS)
             waiting.update(confirm_by=Least(F("confirm_by") + pause, limit))
-        # The lock waits for who is confirming now, and then leaves that address out.
-        expired = waiting.select_for_update().filter(confirm_by__lte=now)
-        pks = [subscription.pk for subscription in expired]
-        NewsletterSubscription.objects.filter(pk__in=pks).delete()
-    count = len(pks)
+        count = _delete(waiting.filter(confirm_by__lte=now))
     logger.info("Newsletter addresses without a confirmation deleted: %s", count)
     return {"deleted": count}

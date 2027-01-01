@@ -28,6 +28,7 @@ from apps.website import captcha
 from apps.website.functions import FEDERATION, MUTUAL_AID, NEWSLETTER
 from apps.website.models import PaymentSettings, SiteSettings
 from apps.website.models.newsletter import KEEP_DAYS as UNCONFIRMED_DAYS
+from apps.website.models.newsletter import LEFT_MONTHS
 from apps.website.models.uploads import POSITION_CONFIRM_DAYS
 from apps.website.services_contact import KEEP_DAYS as MESSAGE_DAYS
 from apps.website.services_verification import KEEP_DAYS as CHECK_DAYS
@@ -283,9 +284,10 @@ def _newsletter(club):
         ),
         kept=_(
             "%(days)s days, if you do not confirm the address. If you unsubscribe, the address "
-            "stays and receives nothing. To have it deleted, write to the club."
+            "receives nothing and the site deletes it after %(months)s months. To have it "
+            "deleted sooner, write to the club."
         )
-        % {"days": UNCONFIRMED_DAYS},
+        % {"days": UNCONFIRMED_DAYS, "months": LEFT_MONTHS},
         tables=("website.NewsletterSubscription", "website.NewsletterDelivery"),
         is_on=getattr(club, NEWSLETTER),
         rows_in=("website.NewsletterSubscription",),

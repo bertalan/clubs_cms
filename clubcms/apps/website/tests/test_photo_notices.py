@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import pytest
+from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone, translation
 from wagtail.models import Page
@@ -125,6 +126,34 @@ def test_the_author_and_who_cannot_decide_hear_nothing(send, staff_user, active_
     send(1)
 
     assert [notice.recipient for notice in waiting()] == [staff_user]
+
+
+def test_without_staff_the_superusers_get_the_notice_and_can_decide(send, client, gallery):
+    """The form for the accounts can make an administrator without the flag for the staff."""
+    boss = ClubUserFactory(is_superuser=True, is_staff=False)
+    ClubUserFactory(is_superuser=True, is_active=False)
+
+    send(1)
+
+    assert [notice.recipient for notice in waiting()] == [boss]
+    client.force_login(boss)
+    assert client.get(waiting().get().url).status_code == 200
+    upload = PhotoUpload.objects.get()
+    assert client.get(f"{gallery.url}uploads/{upload.pk}/preview/").status_code == 200
+    client.post(f"{gallery.url}moderation/approve/{upload.pk}/")
+    upload.refresh_from_db()
+    assert upload.is_approved
+
+
+def test_who_works_in_the_admin_but_cannot_approve_hears_nothing(send, client, gallery, staff_user):
+    editor = ClubUserFactory()
+    editor.user_permissions.add(Permission.objects.get(codename="access_admin"))
+
+    send(1)
+
+    assert [notice.recipient for notice in waiting()] == [staff_user]
+    client.force_login(editor)
+    assert client.get(waiting().get().url).status_code == 403
 
 
 @pytest.fixture()

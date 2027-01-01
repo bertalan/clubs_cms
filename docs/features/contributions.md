@@ -50,8 +50,10 @@ writing the pictures again.
 
 ### Messages about photos
 
-When a member sends photos, the staff with an email address get one message, whatever the number
-of photos. It says how many photos of other people wait, without the covers of the contributions,
+When a member sends photos, the people who can approve them get one message, whatever the number
+of photos. They are the active accounts with `is_staff` and the superusers, with an email address:
+`is_photo_moderator()` in `apps/website/models/uploads.py` is the one rule for the message and for
+the pages of the moderation. The message says how many photos of other people wait, without the covers of the contributions,
 and has no names. If more photos arrive before it leaves, or the staff decide about some, a new
 message takes its place. If none is left, no message leaves.
 

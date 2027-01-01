@@ -122,6 +122,11 @@ account". The site asks for the password first, and stores the request (`Deletio
 can delete members gets a task by email, and the home page of the admin lists the requests. Until
 somebody confirms, nothing changes and the member can take the request back from the profile.
 
+The member gets an email at once, whatever the settings of the notifications say. It tells what
+happens next, how to keep the account, and what to do if somebody else made the request: take it
+back from the profile and change the password. It has no personal data apart from the visible
+name. If it cannot leave, the log says so without the address, and the request stays.
+
 The page where staff confirm says what happens to this member. Then the account goes in the same
 way as the one of a former member, see the table above, with these differences
 (`apps/members/deletion.py`):
@@ -205,6 +210,20 @@ The members ask for a link at `/en/account/password/reset/`, and who works in th
 not look for the account: the worker does (`apps/members/password_reset.py`). So neither the
 answer nor its time tells who has an account. An address without an account gets no email: a
 stranger could make the site write to anybody. Without a running worker no link leaves.
+
+There are two limits for an address, and they hold for both pages together:
+
+- Five requests a minute, whether there is an account or not. Then the page says that there were
+  too many. This is the limit `reset_password` of django-allauth.
+- Five emails in 24 hours (`EMAILS_A_DAY`). The page does not change its answer, and the worker
+  writes in the log the number of the account, without the address. The count is in the shared
+  cache.
+
+Somebody who knows an address can use up its five emails, but cannot keep the owner out. The
+emails go to the owner, and the link of each one works for three days. An email that did not
+leave does not count. A login, a new password or a new address end the links sent before, and
+start a new count. In the worst case the owner has deleted all the emails of the day, and waits
+for the next one until 24 hours after the first.
 
 ## The card
 

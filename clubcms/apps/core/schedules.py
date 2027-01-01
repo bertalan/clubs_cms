@@ -114,7 +114,7 @@ JOBS = {
         "apps.website.services_contact.delete_old_messages", at=time(3, 5)
     ),
     "cleanup-newsletter-addresses": Job(
-        "apps.website.services_subscription.delete_unconfirmed", at=time(3, 25)
+        "apps.website.services_subscription.clean_addresses", at=time(3, 25)
     ),
     "deletion-requests": Job("apps.members.deletion.tell_about_waiting", minutes=60),
     "delete-former-members": Job(

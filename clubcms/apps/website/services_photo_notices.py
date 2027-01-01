@@ -9,7 +9,6 @@ import logging
 from collections import Counter
 from datetime import timedelta
 
-from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.utils import timezone
@@ -22,7 +21,7 @@ from apps.notifications.services import (
     get_email_language,
     notifications_are_paused,
 )
-from apps.website.models.uploads import PhotoUpload
+from apps.website.models.uploads import PhotoUpload, photo_moderators
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +35,8 @@ TOO_LATE = timedelta(minutes=1)
 
 def tell_staff(gallery, upload):
     """
-    Tell the staff that photos wait. Call it once, with one of the photos sent together.
+    Tell who can approve them that photos wait. Call it once, with one of the photos sent
+    together.
 
     Not to the author, who knows, and who keeps a notice about the photos of the others.
     The notice has no names: the queue of the photos shows them, after the sign-in.
@@ -45,8 +45,7 @@ def tell_staff(gallery, upload):
         if notifications_are_paused():
             return
         staff = (
-            get_user_model()
-            .objects.filter(is_staff=True, is_active=True)
+            photo_moderators()
             .exclude(email="")
             .exclude(pk=upload.uploaded_by_id)
             .select_related("wagtail_userprofile")

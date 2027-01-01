@@ -40,10 +40,11 @@ class PendingCoverPanel(Panel):
 
         def get_context_data(self, parent_context=None):
             from apps.website.models import GalleryPage
+            from apps.website.models.uploads import is_photo_moderator
 
             context = super().get_context_data(parent_context)
             context["upload"] = self.upload
-            if self.request.user.is_staff:
+            if is_photo_moderator(self.request.user):
                 gallery = GalleryPage.objects.live().first()
                 if gallery and gallery.url:
                     context["queue_url"] = gallery.url + gallery.reverse_subpage(

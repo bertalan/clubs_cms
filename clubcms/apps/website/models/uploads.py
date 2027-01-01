@@ -10,11 +10,13 @@ from functools import partial
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.core.files import File
 from django.core.files.base import ContentFile
 from django.db import models, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext, override
@@ -27,6 +29,18 @@ from apps.core.storage import PrivateMediaStorage
 
 # How long the author of an older photo can decide about its position.
 POSITION_CONFIRM_DAYS = 90
+
+
+def is_photo_moderator(user) -> bool:
+    """Who approves the photos of the members. The pages and the notices use this rule."""
+    return user.is_active and (user.is_staff or user.is_superuser)
+
+
+def photo_moderators():
+    """The people of ``is_photo_moderator``."""
+    return get_user_model().objects.filter(
+        Q(is_staff=True) | Q(is_superuser=True), is_active=True
+    )
 
 
 def other_uses(image, row):
@@ -308,7 +322,7 @@ class PhotoUpload(models.Model):
         if self.position_confirm_by and self.position_confirm_by < timezone.localdate():
             return ""
         if viewer.pk != self.uploaded_by_id and (
-            self.position_confirm_by or not viewer.is_staff
+            self.position_confirm_by or not is_photo_moderator(viewer)
         ):
             return ""
         return f"{self.latitude:.5f}, {self.longitude:.5f}"
@@ -331,8 +345,8 @@ class PhotoUpload(models.Model):
         self.latitude = self.longitude = self.position_confirm_by = None
 
     def can_be_moderated_by(self, user) -> bool:
-        """Staff, and for a cover image also who may edit its page."""
-        return user.is_staff or bool(
+        """The moderators, and for a cover image also who may edit its page."""
+        return is_photo_moderator(user) or bool(
             self.page and self.page.permissions_for_user(user).can_edit()
         )
 
