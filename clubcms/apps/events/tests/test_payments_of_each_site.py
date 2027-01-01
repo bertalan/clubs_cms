@@ -86,7 +86,15 @@ def stored(registration):
     return EventRegistration.objects.get(pk=registration.pk)
 
 
-def says_paid(client, registration, secret, host="testserver", session_id="cs_1", **metadata):
+def says_paid(
+    client,
+    registration,
+    secret,
+    host="testserver",
+    session_id="cs_1",
+    paid_at=None,
+    **metadata,
+):
     """Stripe signs with this secret that the session is paid."""
     metadata = {
         "registration_id": str(registration.pk),
@@ -98,6 +106,7 @@ def says_paid(client, registration, secret, host="testserver", session_id="cs_1"
         {
             "id": "evt_1",
             "object": "event",
+            "created": int((paid_at or timezone.now()).timestamp()),
             "type": "checkout.session.completed",
             "data": {
                 "object": {
@@ -210,6 +219,36 @@ def test_a_site_that_does_not_hear_from_stripe_loses_no_payment(client, main, se
     second.save()
     assert says_paid(client, registration, "whsec_test_xxx", site_id=site_id) == 200
     assert stored(registration).payment_status == "paid"
+
+
+def test_staff_hear_about_it_if_the_other_site_does_not(client, main, second):
+    """After a day. The account of the main site still cannot pay the registration."""
+    registration = to_pay(second)
+    about = {"site_id": str(second.site_id), "paid_at": timezone.now() - 2 * DAY}
+
+    for _message in range(2):
+        assert says_paid(client, registration, "whsec_test_xxx", **about) == 200
+
+    late = LatePayment.objects.get()
+    assert (late.reason, late.site, late.registration) == ("unknown", main.site, None)
+    assert stored(registration).payment_status == "pending"
+
+    assert says_paid(client, registration, "whsec_second", **about) == 200
+    assert stored(registration).payment_status == "paid"
+    assert not LatePayment.objects.exists()
+    row = MoneyMovement.objects.get()
+    assert (row.registration, row.amount) == (registration, 50)
+    assert row.site == second.site
+
+
+def test_a_payment_that_staff_wrote_with_its_id_is_known(client, main, second):
+    registration = to_pay(
+        second, payment_status="paid", payment_provider="stripe", payment_id="pi_1"
+    )
+    site_id = str(second.site_id)
+
+    assert says_paid(client, registration, "whsec_test_xxx", site_id=site_id) == 200
+    assert MoneyMovement.objects.count() == 1
 
 
 @pytest.mark.parametrize("site_id", ["999999", "somewhere"])

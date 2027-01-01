@@ -260,8 +260,9 @@ online payment that had already started.
   mark as paid a registration of another.
 - Two sites can share one Stripe account, with a webhook each or with one for both. The session
   says which site opened it, and the other site does not write it down. Until the right site has
-  heard of the payment, Stripe gets an error as the answer, so it tries again for some days: a
-  wrong secret can be corrected in that time. Stripe shows these first attempts as failed.
+  heard of the payment, Stripe gets an error as the answer, so it tries again. Stripe shows these
+  first attempts as failed. If nobody has heard of the payment a day later, for example because a
+  secret is wrong, it goes to the payments to check and staff get a notice.
 - What staff mark as paid by hand is never the payment of an open order. If the provider then
   takes money too, staff find a second payment in the list. Only after "It has arrived" the site
   completes the payment with the ID that the provider sends later.
