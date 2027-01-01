@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailroutablepage_tags %}
 
 {% block title %}{% trans "Unsubscribe from Newsletter" %}{% endblock %}
 
@@ -13,7 +13,7 @@
         <header class="page-newsletter__header">
             <h1 class="page-newsletter__title">{% trans "Unsubscribe from Newsletter" %}</h1>
             <div class="page-newsletter__intro">
-                <p>{% trans "Enter your email address to unsubscribe from our newsletter." %}</p>
+                <p>{% trans "Write your email address: we send it an email with the link to unsubscribe." %} {% email_note %}</p>
             </div>
         </header>
 
@@ -39,7 +39,7 @@
                 {{ form.form_ts }}
 
                 <div class="page-newsletter__submit">
-                    <button type="submit" class="btn btn-primary">{% trans "Unsubscribe" %}</button>
+                    <button type="submit" class="btn btn-primary">{% trans "Send the link" %}</button>
                 </div>
             </form>
 

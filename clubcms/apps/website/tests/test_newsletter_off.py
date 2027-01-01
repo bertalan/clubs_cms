@@ -50,7 +50,7 @@ def test_the_archive_is_closed(client, page):
     assert client.get(f"{page.url}{newsletter.pk}/").status_code == 404
 
 
-def test_who_is_subscribed_can_always_leave(client, page):
+def test_who_is_subscribed_can_always_leave(client, page, run_jobs, mailoutbox):
     by_link, by_form = NewsletterSubscriptionFactory.create_batch(2)
     link = reverse(
         "website:newsletter_unsubscribe",
@@ -62,8 +62,11 @@ def test_who_is_subscribed_can_always_leave(client, page):
     assert client.get(page.url + "unsubscribe/").status_code == 200
     data = {"email": by_form.email, "form_ts": str(int(time.time()) - 60)}
     client.post(page.url + "unsubscribe/", data)
+    run_jobs()
 
-    assert not NewsletterSubscription.objects.filter(is_active=True).exists()
+    assert NewsletterSubscription.objects.get(is_active=True) == by_form
+    (email,) = mailoutbox
+    assert by_form.make_unsubscribe_token() in email.body
 
 
 def test_the_page_to_leave_has_no_link_to_the_closed_ones(client, page):
