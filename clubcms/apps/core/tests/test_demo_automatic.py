@@ -336,6 +336,17 @@ def test_the_home_page_says_that_the_last_reload_failed(admin, armed):
     assert str(Problem.LOAD.label) in admin.get(reverse("wagtailadmin_home")).content.decode()
 
 
+def test_the_last_state_is_the_one_written_last(armed):
+    """Also when the clock of the server goes back in between."""
+    run = "6f1e6f0e-6f0e-4f0e-8f0e-6f0e6f0e6f0e"
+    reload._note(run, State.LOADING)
+    ahead = timezone.now() + timedelta(seconds=1)
+    ModelLogEntry.objects.filter(uuid=run).update(timestamp=ahead)
+    reload._note(run, State.DONE)
+
+    assert reload.last_reload().state == State.DONE
+
+
 def test_the_home_page_of_a_real_club_says_nothing(admin, settings):
     settings.DEMO_SITE = False
 
