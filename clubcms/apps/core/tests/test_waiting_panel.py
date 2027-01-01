@@ -134,6 +134,20 @@ def test_the_photos_need_a_gallery(client, person):
     assert panel(client, person(is_staff=True)) == {}
 
 
+def test_a_gallery_without_an_address_does_not_stop_the_home_page(client, home, person):
+    """A page outside of every site has none."""
+    PhotoUploadFactory()
+    home.get_parent().add_child(instance=GalleryPage(title="Old", slug="old"))
+    boss = person(is_staff=True)
+    assert panel(client, boss) == {}
+
+    gallery = home.add_child(instance=GalleryPage(title="Gallery", slug="gallery"))
+
+    assert panel(client, boss) == {
+        "1 photo waits for your decision.": gallery.url + "moderation/"
+    }
+
+
 def test_the_list_of_the_requests_has_only_those_that_wait(client, person):
     product = ProductFactory()
     waiting, done = ask(product), ask(product, status="approved")

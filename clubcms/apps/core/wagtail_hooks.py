@@ -134,11 +134,12 @@ class WaitingPanel(Component):
         context = {"contributions": waiting_contributions(user).count()}
         if user.has_perm("members.change_membershiprequest"):
             context["requests"] = MembershipRequest.objects.filter(status="pending").count()
-        gallery = GalleryPage.objects.live().first() if user.is_staff else None
-        if gallery:
+        for gallery in GalleryPage.objects.live() if user.is_staff else ():
             gallery = gallery.localized
-            context["photos"] = PhotoUpload.objects.pending().count()
-            context["photos_url"] = gallery.url + gallery.reverse_subpage("moderation_queue")
+            if gallery.url:  # a page outside of every site has none
+                context["photos"] = PhotoUpload.objects.pending().count()
+                context["photos_url"] = gallery.url + gallery.reverse_subpage("moderation_queue")
+                break
         return context
 
 
