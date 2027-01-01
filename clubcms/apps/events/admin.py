@@ -9,6 +9,7 @@ import json
 
 import django_filters
 from django import forms
+from django.core.validators import validate_email
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -61,6 +62,13 @@ class RegistrationForm(WagtailAdminModelForm):
         if self.instance.pk:
             names = [name for group in SITE_FIELDS for name in group]
             self.initial["seen"] = json.dumps(_as_text(self.instance, names))
+
+    def clean_passenger_email(self):
+        email = self.cleaned_data["passenger_email"]
+        # An old one may be wrong: it must not stop who changes something else.
+        if email and "passenger_email" in self.changed_data:
+            validate_email(email)
+        return email
 
     def keep_what_the_site_wrote(self, stored):
         """Put back the groups that changed since the page was opened. Returns if any did."""
