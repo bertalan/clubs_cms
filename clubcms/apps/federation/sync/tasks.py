@@ -11,13 +11,17 @@ import logging
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from time import monotonic
 from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.cache import cache
+from django.db import transaction
 from django.utils import timezone as dj_tz
+from django_q.tasks import async_task
 
 from apps.federation.api.security import build_signed_request
+from apps.federation.interest import clubs_to_tell, events_to_tell
 from apps.federation.models import ExternalEvent, FederatedClub
 from apps.federation.utils import sanitize_html, web_address
 from apps.mutual_aid.areas import MIN_MEMBERS, is_town
@@ -38,6 +42,14 @@ REVIEWED_FIELDS = (
 # One request for each event. A partner accepts 60 in an hour, and the events, the areas of
 # roadside help and the button of the staff need some too.
 INTERESTS_PER_HOUR = 40
+
+# The worker stops a job after 60 seconds: no new request after the first number. The second
+# one counts twice, to connect and to wait for the answer.
+SECONDS_FOR_A_PARTNER = 30
+INTEREST_TIMEOUT = 10
+
+# What a message about one event can get.
+TAKEN, REFUSED, LATER, STOP = "taken", "refused", "later", "stop"
 
 # The answer about roadside help is short: bytes, and areas.
 MAX_AID_ANSWER = 100_000
@@ -268,39 +280,59 @@ def _address_on_the_site_of(club, url):
 def sync_interest_counts():
     """
     Send each partner the numbers of last night that it does not have yet: see
-    ``count_interests``. What does not fit in this hour, or does not arrive, goes in the next
-    one with the same numbers.
+    ``count_interests``. Each one in a job of its own, so a partner that does not answer
+    takes no time from the others.
     """
-    if not is_on(FEDERATION):
+    for club in clubs_to_tell():
+        async_task(f"{__name__}.send_interest_counts", club.pk)
+
+
+def send_interest_counts(club_pk):
+    """What does not fit in this hour, or does not arrive, goes in the next one as it is."""
+    club = clubs_to_tell().filter(pk=club_pk).first()
+    if club is None:
         return
     our_code = getattr(settings, "FEDERATION_OUR_CLUB_CODE", "")
+    start = monotonic()
+    for event in events_to_tell().filter(source_club=club)[:INTERESTS_PER_HOUR]:
+        if monotonic() - start > SECONDS_FOR_A_PARTNER:
+            break
+        answer = _post_interest_to_partner(
+            club, event.external_id, event.numbers_to_send, our_code
+        )
+        if answer == STOP:
+            break
+        if answer != LATER:
+            _note_the_answer(event, was_taken=answer == TAKEN)
 
-    for club in FederatedClub.objects.filter(is_active=True, is_approved=True):
-        waiting = club.external_events.filter(
-            numbers_to_send__isnull=False, start_date__gte=dj_tz.now()
-        ).order_by("start_date", "pk")
-        for event in waiting[:INTERESTS_PER_HOUR]:
-            numbers = event.numbers_to_send
-            answer = _post_interest_to_partner(club, event.external_id, numbers, our_code)
-            if answer is None:
-                break
-            changes = {"partner_has_numbers": bool(numbers)} if answer else {}
-            # Not if the numbers of a new day have come in the meantime.
-            ExternalEvent.objects.filter(pk=event.pk, numbers_to_send=numbers).update(
-                numbers_to_send=None, **changes
-            )
+
+@transaction.atomic
+def _note_the_answer(event, was_taken):
+    """The numbers of a new day can have come while the message was leaving."""
+    numbers = event.numbers_to_send
+    row = ExternalEvent.objects.select_for_update().filter(pk=event.pk).first()
+    if row is None:
+        return
+    if row.numbers_to_send == numbers:
+        row.numbers_to_send = None
+    elif was_taken and numbers and row.numbers_to_send is None:
+        # That count found small numbers, and the partner had none to forget yet.
+        row.numbers_to_send = {}
+    if was_taken:
+        row.partner_has_numbers = bool(numbers)
+    row.save(update_fields=["numbers_to_send", "partner_has_numbers"])
 
 
 def _post_interest_to_partner(club, event_id, counts, our_code):
     """
     POST interest counts for a single event to a partner club.
 
-    Return True if the partner has taken them, False if it does not want this event, and None
-    if the next events would not arrive either.
+    Return TAKEN, REFUSED if the partner does not want this event, LATER if it had an error
+    about it, and STOP if the next events would not arrive either.
     """
     if not club.has_outbound_credential:
         logger.warning("Missing the partner's access key or secret for %s: interest push skipped", club.short_code)
-        return None
+        return STOP
     url = f"{club.base_url.rstrip('/')}/api/federation/interest/"
 
     body_data = {
@@ -314,20 +346,22 @@ def _post_interest_to_partner(club, event_id, counts, our_code):
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as response:
+        with urllib.request.urlopen(req, timeout=INTEREST_TIMEOUT) as response:
             result = json.loads(response.read().decode("utf-8"))
             logger.debug(
                 "Posted interest to %s for event %s: %s",
                 club.short_code, event_id, result,
             )
-            return True
+            return TAKEN
     except Exception as exc:
         logger.warning(
             "Failed to post interest to %s for event %s: %s",
             club.short_code, event_id, exc,
         )
-        # Each partner answers 400 or 404 for an event that it has taken away.
-        return False if getattr(exc, "code", None) in (400, 404) else None
+        code = getattr(exc, "code", None) or 0
+        if code in (400, 404):  # it has taken the event away
+            return REFUSED
+        return LATER if code >= 500 else STOP
 
 
 def past_events(days):

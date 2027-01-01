@@ -22,6 +22,9 @@ single member never leave the site where the member has an account.
   number by difference, and the moment when one member changes their mind.
 - The first interested members send nothing: a message without numbers leaves only if the
   partner has earlier ones to forget.
+- Comments on a partner's event stay on the site where they are written.
+- To register for a partner's event, a member uses the partner's site.
+- A new API field needs a check against this record before it is added.
 
 What a partner can still see:
 
@@ -29,8 +32,5 @@ What a partner can still see:
   guess that one of the 3 changed their choice and that 2 are left. It reads neither who nor when.
 - That a number was 3 or more and is not any more.
 - That a number of 3 or more goes up or down by one from a day to the next.
-- Comments on a partner's event stay on the site where they are written.
-- To register for a partner's event, a member uses the partner's site.
-- A new API field needs a check against this record before it is added.
 
 How it works for clubs and members is in [federation](../features/federation.md).

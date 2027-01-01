@@ -14,7 +14,7 @@ from collections import defaultdict
 
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Exists, OuterRef
 from django.utils import timezone
 
 from apps.federation.models import ExternalEvent, ExternalEventInterest, FederatedClub
@@ -58,12 +58,27 @@ def count_interests():
             .annotate(number=Count("pk"))
         ):
             people[event][level] = number
-        for event in ExternalEvent.objects.filter(start_date__gte=timezone.now()):
+        coming = ExternalEvent.objects.filter(start_date__gte=timezone.now())
+        for event in coming.select_for_update():
             numbers = numbers_to_share(people[event.pk])
             to_send = numbers if numbers or event.partner_has_numbers else None
             if to_send != event.numbers_to_send:
                 event.numbers_to_send = to_send
                 event.save(update_fields=["numbers_to_send"])
+
+
+def events_to_tell():
+    """The coming events whose numbers wait to leave, the next one first."""
+    return ExternalEvent.objects.filter(
+        numbers_to_send__isnull=False, start_date__gte=timezone.now()
+    ).order_by("start_date", "pk")
+
+
+def clubs_to_tell():
+    if not is_on(FEDERATION):
+        return FederatedClub.objects.none()
+    events = events_to_tell().filter(source_club=OuterRef("pk"))
+    return FederatedClub.objects.filter(Exists(events), is_active=True, is_approved=True)
 
 
 def _key(event_pk, club_pk):
