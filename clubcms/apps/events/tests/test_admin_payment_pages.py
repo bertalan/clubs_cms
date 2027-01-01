@@ -33,6 +33,7 @@ def test_each_page_says_its_name_at_the_top(client, registration):
     assert steps == ["Payments to check", "Check the payment"]
 
 
+@pytest.mark.by_hand
 def test_the_buttons_of_a_payment_can_be_reached_on_a_phone(client, registration):
     """The admin cuts what is wider than the window, and the buttons are at the end."""
     LatePayment.objects.create(
