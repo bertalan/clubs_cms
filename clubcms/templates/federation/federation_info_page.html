@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailroutablepage_tags i18n on_click_tags %}
+{% load demo_tags wagtailcore_tags wagtailroutablepage_tags i18n on_click_tags %}
 
 {% block body_class %}page-federation{% endblock %}
 
@@ -80,7 +80,7 @@
                         <h3 class="federation-club-card__name">{{ club.name }}</h3>
                         <span class="federation-club-card__code">{% if club.city %}{{ club.city }}{% else %}{{ club.short_code }}{% endif %}</span>
                         {% if club.description %}
-                        <p class="federation-club-card__description">{{ club.description }}</p>
+                        <p class="federation-club-card__description">{{ club.description|in_current_language }}</p>
                         {% endif %}
                         <div class="federation-club-card__stats">
                             <span class="federation-club-card__stat">

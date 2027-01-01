@@ -26,6 +26,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.admin.panels import FieldPanel
 from wagtail.models import Page
 
+from apps.core.demo.photos import in_current_language
 from apps.core.sections import OnePerLanguageMixin
 from apps.website.blocks.email import NEWSLETTER_BLOCKS
 from apps.website.functions import NEWSLETTER, FunctionPageMixin
@@ -598,6 +599,9 @@ class NewsletterPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, 
             if not is_subscriber:
                 raise Http404
 
+        for block in newsletter.body:
+            if block.block_type == "text":
+                block.value.source = in_current_language(block.value.source)
         base_url = getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/")
         body_html = render_newsletter_body_html(newsletter, base_url=base_url)
 

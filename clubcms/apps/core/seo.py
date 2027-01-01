@@ -18,6 +18,7 @@ from datetime import date, datetime
 
 from django.utils.safestring import mark_safe
 
+from apps.core.demo.photos import in_current_language
 from apps.core.languages import public_address
 
 
@@ -151,7 +152,7 @@ def get_organization_schema(site_settings, request):
         schema["logo"] = logo_url
 
     # Description
-    description = getattr(site_settings, "description", "")
+    description = in_current_language(getattr(site_settings, "description", ""))
     if description:
         schema["description"] = description
 
@@ -469,7 +470,7 @@ def get_og_tags(page, request, site_settings=None):
         or getattr(page, "intro", "")
     )
     if not desc and site_settings:
-        desc = getattr(site_settings, "description", "")
+        desc = in_current_language(getattr(site_settings, "description", ""))
     if desc:
         tags["og:description"] = desc
 
@@ -513,7 +514,7 @@ def get_twitter_tags(page, request, site_settings=None):
         or getattr(page, "intro", "")
     )
     if not desc and site_settings:
-        desc = getattr(site_settings, "description", "")
+        desc = in_current_language(getattr(site_settings, "description", ""))
     if desc:
         tags["twitter:description"] = desc
 

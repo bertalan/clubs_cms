@@ -137,7 +137,7 @@
                         {% if settings.website.SiteSettings.site_name %}
                         <p><strong>{{ settings.website.SiteSettings.site_name }}</strong></p>
                         {% endif %}
-                        <p>{{ settings.website.SiteSettings.address|linebreaksbr }}</p>
+                        <p>{{ settings.website.SiteSettings.address|in_current_language|linebreaksbr }}</p>
                     </address>
                 </div>
                 {% endif %}
@@ -179,7 +179,7 @@
                         <span class="page-contact__info-card-icon" aria-hidden="true">🕐</span>
                         {% trans "Opening Hours" %}
                     </h3>
-                    <p>{{ settings.website.SiteSettings.hours }}</p>
+                    <p>{{ settings.website.SiteSettings.hours|in_current_language }}</p>
                 </div>
                 {% endif %}
 

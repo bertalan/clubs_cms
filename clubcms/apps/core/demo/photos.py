@@ -7,11 +7,14 @@ demo with the credits is written from it, so an author is named in one place onl
 
 import csv
 from collections import defaultdict
+from collections.abc import Callable, Iterator
 from functools import cache
 from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from django.conf import settings
+from django.utils.html import strip_tags
 from django.utils.translation import get_language
 
 FOLDER = Path(__file__).parent / "photos"
@@ -27,22 +30,46 @@ def read_credits() -> dict[str, dict[str, str]]:
         return {Path(row["file"]).stem: row for row in csv.DictReader(file)}
 
 
+def _shared_texts(data: dict) -> Iterator[tuple[tuple, str]]:
+    """The texts that a site has once for all its languages, each with a key for them all."""
+    for image in data["images"]:
+        yield ("image", image["key"]), image["description"]
+    for album in data["gallery_albums"]:
+        yield ("album", *album["photos"]), album["name"]
+    for key in (
+        "tagline", "description", "hours", "address", "footer_description", "copyright_text",
+    ):
+        yield ("site", key), data["site_settings"][key]
+    for club in data["federated_clubs"]:
+        yield ("club", club["short_code"]), club["description"]
+    for table, fields in (
+        ("press_releases", ("title", "body")), ("brand_assets", ("name", "description")),
+    ):
+        for number, row in enumerate(data[table]):
+            for field in fields:
+                yield (table, number, field), row[field]
+    # An article makes one newsletter: its title, and its introduction as a paragraph
+    for page in data["pages"]:
+        if page["page_type"] == "news":
+            yield ("news", page["translation_key"]), page["title"]
+            intro = f"<p>{escape(strip_tags(page['fields']['intro']))}</p>"
+            yield ("newsletter", page["translation_key"]), intro
+
+
+def _category_names(data: dict) -> Iterator[tuple[tuple, str]]:
+    for row in data["categories"]:
+        yield (row["cat_type"], row["slug"]), row["name"]
+
+
 @cache
-def _versions() -> dict[str, dict[str, str]]:
-    """
-    From each description of a photo, name of an album and text of the footer, in any
-    language of the data, to all its versions by language.
-    """
+def _versions(read: Callable) -> dict[str, dict[str, str]]:
+    """From each text that ``read`` finds, in any language, to all its versions by language."""
     from apps.core.demo import data_en, data_it  # they import this module
 
     texts = defaultdict(dict)
     for language, data in (("en", data_en.DATA), ("it", data_it.DATA)):
-        for image in data["images"]:
-            texts[image["key"]][language] = image["description"]
-        for album in data["gallery_albums"]:
-            texts[tuple(album["photos"])][language] = album["name"]
-        for key in ("footer_description", "copyright_text"):
-            texts[key][language] = data["site_settings"][key]
+        for key, text in read(data):
+            texts[key][language] = text
     return {text: versions for versions in texts.values() for text in versions.values()}
 
 
@@ -50,11 +77,14 @@ def in_current_language(text: str) -> str:
     """
     The version of ``text`` for the page that shows it.
 
-    All the languages of a site share a photo, an album and the footer, so on the site each
-    has one text only. In English when the data has no version for the page, and unchanged if
-    somebody wrote it.
+    All the languages of a site share a photo, a category or the hours of the club, so on
+    the site each has one text only. In English when the data has no version for the page,
+    and unchanged if somebody wrote it. The names of the categories are common words, which
+    a club can choose too: they change only on a demo site.
     """
-    versions = _versions().get(text)
+    versions = _versions(_shared_texts).get(text)
+    if not versions and settings.DEMO_SITE:
+        versions = _versions(_category_names).get(text)
     return versions.get(get_language(), versions["en"]) if versions else text
 
 

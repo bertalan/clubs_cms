@@ -22,7 +22,7 @@
         {# Header #}
         <header class="page-event-detail__header">
             {% if page.category %}
-            <span class="page-event-detail__category">{{ page.category.name }}</span>
+            <span class="page-event-detail__category">{{ page.category.name|in_current_language }}</span>
             {% endif %}
 
             <h1 class="page-event-detail__title" itemprop="name">{{ page.title }}</h1>
