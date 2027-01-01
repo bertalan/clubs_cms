@@ -230,7 +230,7 @@ def test_icon_picker_receives_translated_texts(add_translations):
 
 
 def test_color_picker_receives_its_translated_name(add_translations):
-    add_translations("it", {"Color picker": 'Scegli il "colore"'})
+    add_translations("it", {"Colour picker": 'Scegli il "colore"'})
 
     with translation.override("it"):
         tag = BeautifulSoup(admin_colorpicker_js(), "html.parser").script
@@ -239,7 +239,7 @@ def test_color_picker_receives_its_translated_name(add_translations):
     script = _script("admin_colorpicker.js")
     assert "document.currentScript.dataset" in script
     assert 'setAttribute("aria-label", messages.msgLabel)' in script
-    assert "Color picker" not in script
+    assert "Colour picker" not in script
 
 
 @pytest.mark.parametrize(
