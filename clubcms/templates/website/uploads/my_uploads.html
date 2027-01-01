@@ -67,7 +67,7 @@
                     </p>
 
                     {% with position=upload|position_for:request.user %}{% if position %}
-                    <form method="post" action="{% routablepageurl page 'photo_position' pk=upload.pk %}">
+                    <form method="post" action="{% routablepageurl page 'photo_position' pk=upload.pk %}" class="flow">
                         {% csrf_token %}
                         <p>{% blocktrans %}Place: {{ position }}{% endblocktrans %}</p>
                         {% if upload.position_confirm_by %}

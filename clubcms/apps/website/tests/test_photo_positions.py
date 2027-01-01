@@ -204,6 +204,9 @@ def test_only_the_author_sees_a_place_to_confirm(
     html = client.get(url("my_uploads")).content.decode()
     assert SHOWN in html and 'value="keep"' in html and 'value="delete"' in html
     assert date_format(upload.position_confirm_by) in html
+    action = url("photo_position", pk=upload.pk)
+    # The class keeps the two buttons apart where a phone puts one under the other
+    assert f'action="{action}" class="flow"' in html
 
     client.post(url("photo_position", pk=upload.pk), {"action": "keep"})
 
