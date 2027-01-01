@@ -18,6 +18,8 @@ from datetime import date, datetime
 
 from django.utils.safestring import mark_safe
 
+from apps.core.languages import public_address
+
 
 def dump_json_ld(data):
     """
@@ -457,7 +459,7 @@ def get_og_tags(page, request, site_settings=None):
 
     tags = {
         "og:title": page.seo_title or page.title,
-        "og:url": request.build_absolute_uri(page.url),
+        "og:url": request.build_absolute_uri(public_address(request, page)),
         "og:type": "website",
     }
 

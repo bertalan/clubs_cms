@@ -1529,10 +1529,6 @@ input[type="file"] {
 .site-nav__lang-menu .site-nav__lang-link.active {
   font-weight: 700;
 }
-.site-nav__lang-menu .site-nav__lang-link--unavailable {
-  opacity: 0.45;
-  pointer-events: none;
-}
 
 /* --------------------------------------------------------------------------
    Navbar Compact Search

@@ -136,6 +136,17 @@ wrapped in `_()`. Italian is the only language with translated segments today, f
 `/it/eventi/calendario.ics`. If you change one of these translations, the links in emails
 already sent stop working.
 
+### The language menu
+
+The menu opens the same place in the other language: also a sub-route such as `register/`,
+with the filters and the page number of the address. Where the page is not published in that
+language, it opens the nearest parent that is, and in the end the home page.
+
+The `hreflang` links, the canonical address and `og:url` come from the same code,
+[`core/languages.py`](../clubcms/apps/core/languages.py), and name the same place, with two
+differences. They never carry what follows the `?`. For a sub-route that reads something from
+the address, such as the signature of a guest, they name only the page above it.
+
 ## What the pages tell search engines
 
 [`templates/includes/seo_head.html`](../clubcms/templates/includes/seo_head.html) writes
