@@ -71,8 +71,10 @@ thumbnails of an album show its first picture only.
 - Visitors whose device asks for less motion, or for less data, see the first picture and can
   start the animation with the button.
 - The moving version is a WebP of 800 pixels at most, made the first time that a browser asks
-  for it. Over 3 MB it is made again at 60% of the size. If it is still over 3 MB, only the
-  first picture is shown. The limits are in `apps/core/animations.py`.
+  for it; who asks in the meantime waits for the same one. If its pictures have more than 12
+  million pixels together they are made smaller, so that nobody waits long. An animation over
+  3 MB after that, or with a side so short that the button would cover it, stays still. The
+  limits are in `apps/core/animations.py`.
 
 ### When a photo cannot be kept whole
 

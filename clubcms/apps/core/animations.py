@@ -8,9 +8,11 @@ enough there, and a page with many of them would be heavy.
 """
 
 import io
+from math import sqrt
 
 from PIL import Image, ImageOps
 from django.conf import settings
+from django.db import transaction
 from wagtail.images.image_operations import FilterOperation
 from wagtail.images.models import Filter
 from wagtail.images.views.serve import generate_image_url
@@ -19,12 +21,16 @@ from willow.image import WebPImageFile
 from apps.core.images import AnimatedAvif
 
 # The moving version: its larger side, and the operation registered in ``wagtail_hooks``.
-ANIMATION = "max-800x800|animation"
+LARGEST = 800
+ANIMATION = f"max-{LARGEST}x{LARGEST}|animation"
 
+# The pixels of all the pictures of the moving version: with more, they get smaller. A
+# visitor waits while it is made, and the worst files take about a second and a half.
+MAX_PIXELS = 12_000_000
 # Heavier than this, a page shows only the first picture: 3 MB.
 MAX_SIZE = 3 * 1024 * 1024
-# Part of the sides, and WebP quality: the second only if the first is too heavy.
-_ATTEMPTS = ((1, 70), (0.6, 50))
+# The button and its margin: a picture with a shorter side stays still.
+SMALLEST = 44
 # Browsers do the same with the times that are too short to be true.
 _SHORTEST, _USUAL = 11, 100  # milliseconds
 
@@ -57,7 +63,8 @@ def animation_url(image):
 
     It is made when a browser asks for it: see ``photo_urls`` in ``photo_tags``.
     """
-    if not is_animated(image.file):
+    shorter, longer = sorted((image.width, image.height))
+    if shorter * min(1, LARGEST / longer) < SMALLEST or not is_animated(image.file):
         return ""
     version = Filter(ANIMATION)
     ready = image.find_existing_renditions(version).get(version)
@@ -65,6 +72,14 @@ def animation_url(image):
         return generate_image_url(image, ANIMATION, "photo_version")
     # It was too heavy, and has only the first picture.
     return ready.url if is_animated(ready.file) else ""
+
+
+def moving_version(image):
+    """Make the moving version, or find it: two visitors together do the work once."""
+    with transaction.atomic():
+        # The second waits here. The other versions of the picture do not wait.
+        type(image).objects.select_for_update(no_key=True).get(pk=image.pk)
+        return image.get_rendition(ANIMATION)
 
 
 class AnimationOperation(FilterOperation):
@@ -109,35 +124,35 @@ def _write(file, size):
         number = getattr(img, "n_frames", 1)
         if number == 1 or img.width * img.height * number > settings.PHOTO_MAX_PIXELS:
             return None  # the second is for the files from before this limit
+        part = min(1, sqrt(MAX_PIXELS / (size[0] * size[1] * number)))
+        size = tuple(round(side * part) for side in size)
+        if min(size) < SMALLEST:
+            return None
         loop = _loop(img)
         # The profile of a grey or CMYK image is wrong after the conversion.
         icc_profile = img.info.get("icc_profile") if img.mode in ("RGB", "RGBA") else None
-        for part, quality in _ATTEMPTS:
-            box = tuple(max(1, round(side * part)) for side in size)
-            pictures, times = [], []
-            for position in range(number):
-                img.seek(position)
-                picture = ImageOps.exif_transpose(img)
-                mode = "RGBA" if picture.has_transparency_data else "RGB"
-                pictures.append(picture.convert(mode).resize(box, Image.Resampling.LANCZOS))
-                # Read after the picture: some formats do not know it before.
-                time = img.info.get("duration") or 0
-                times.append(round(time) if time >= _SHORTEST else _USUAL)
-            buf = io.BytesIO()
-            pictures[0].save(
-                buf,
-                format="WEBP",
-                save_all=True,
-                append_images=pictures[1:],
-                duration=times,
-                loop=loop,
-                quality=quality,
-                method=2,  # almost as light as the usual 4, in half the time
-                icc_profile=icc_profile,
-            )
-            if buf.tell() <= MAX_SIZE:
-                return buf.getvalue()
-    return None
+        pictures, times = [], []
+        for position in range(number):
+            img.seek(position)
+            picture = ImageOps.exif_transpose(img)
+            mode = "RGBA" if picture.has_transparency_data else "RGB"
+            pictures.append(picture.convert(mode).resize(size, Image.Resampling.LANCZOS))
+            # Read after the picture: some formats do not know it before.
+            time = img.info.get("duration") or 0
+            times.append(round(time) if time >= _SHORTEST else _USUAL)
+    buf = io.BytesIO()
+    pictures[0].save(
+        buf,
+        format="WEBP",
+        save_all=True,
+        append_images=pictures[1:],
+        duration=times,
+        loop=loop,
+        quality=70,
+        method=2,  # almost as light as the usual 4, in half the time
+        icc_profile=icc_profile,
+    )
+    return buf.getvalue() if buf.tell() <= MAX_SIZE else None
 
 
 def _loop(img):

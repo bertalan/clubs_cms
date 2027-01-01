@@ -32,6 +32,7 @@ from wagtail.images import get_image_model
 from wagtail.images.models import Filter
 from wagtail.images.utils import verify_signature
 
+from apps.core.animations import ANIMATION, moving_version
 from apps.core.demo import reload
 from apps.core.exceptions import AccessDenied
 from apps.core.http import get_client_ip
@@ -266,7 +267,8 @@ def photo_version(request, signature, image_id, spec):
         # It would wait for the end of the reload. A few of these stop every process.
         return HttpResponse(status=503, headers={"Retry-After": "60", "Cache-Control": "no-store"})
     try:
-        response = redirect(image.get_rendition(version).url)
+        made = moving_version(image) if spec == ANIMATION else image.get_rendition(version)
+        response = redirect(made.url)
     except (OSError, DecompressionBombError) as error:
         if getattr(error, "errno", None):
             raise  # the disk has a problem, not the photo

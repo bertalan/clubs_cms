@@ -2,6 +2,8 @@
 
 import io
 from pathlib import Path
+from threading import Barrier
+from time import sleep
 
 import pytest
 from bs4 import BeautifulSoup
@@ -9,6 +11,7 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import connection
 from django.template.loader import render_to_string
+from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from PIL import Image as Pillow
 from wagtail.images import get_image_model
@@ -17,7 +20,7 @@ from wagtail.models import Collection, Page
 from wagtail.rich_text import RichText
 
 from apps.core import animations
-from apps.core.animations import ANIMATION, is_animated
+from apps.core.animations import ANIMATION, animation_url, is_animated
 from apps.core.images import has_gps
 from apps.factories import ANIMATION_DURATIONS, ImageFactory, tagged_animation, tagged_photo
 from apps.website.blocks.media import GalleryBlock, ImageBlock
@@ -34,7 +37,7 @@ def picture(content, fmt="GIF", **fields):
 
 
 def moving(fmt="GIF", **fields):
-    return picture(tagged_animation(fmt), fmt, **fields)
+    return picture(tagged_animation(fmt, size=(120, 60)), fmt, **fields)
 
 
 def image_block(image, **value):
@@ -52,6 +55,14 @@ def gallery_block(image, lightbox):
 def text(image):
     embed = f'<embed embedtype="image" id="{image.pk}" alt="A wheel" format="left"/>'
     return str(RichText(embed))
+
+
+@pytest.fixture()
+def committed(in_threads):
+    """An animation that other connections can see."""
+    [image] = in_threads(moving)
+    yield image
+    in_threads(image.delete)
 
 
 PLACES = {
@@ -137,7 +148,7 @@ def test_a_large_animation_becomes_smaller():
 
 
 def test_a_time_that_is_too_short_is_the_one_of_the_browsers():
-    first, second = Pillow.new("RGB", (40, 20), "red"), Pillow.new("RGB", (40, 20), "blue")
+    first, second = Pillow.new("RGB", (80, 60), "red"), Pillow.new("RGB", (80, 60), "blue")
     buf = io.BytesIO()
     first.save(buf, "GIF", save_all=True, append_images=[second], duration=[0, 250])
 
@@ -147,14 +158,44 @@ def test_a_time_that_is_too_short_is_the_one_of_the_browsers():
     assert loop == 1, "a GIF that does not say how often goes round once"
 
 
-def test_a_heavy_animation_is_tried_again_smaller(monkeypatch):
-    image = picture(tagged_animation("GIF", size=(600, 300)))
-    monkeypatch.setattr(animations, "MAX_SIZE", image.get_rendition(ANIMATION).file.size - 1)
-    image.renditions.all().delete()
+def test_many_pictures_make_a_smaller_animation(monkeypatch):
+    """The time to make it depends on the pixels of all the pictures."""
+    monkeypatch.setattr(animations, "MAX_PIXELS", 3 * 300 * 150)
 
-    pictures, _loop, size = read(get_image_model().objects.get(pk=image.pk).get_rendition(ANIMATION))
+    version = picture(tagged_animation("GIF", size=(600, 300))).get_rendition(ANIMATION)
 
-    assert (len(pictures), size) == (3, (360, 180))
+    pictures, _loop, size = read(version)
+    assert (len(pictures), size) == (3, (300, 150))
+
+
+def test_two_visitors_together_make_the_version_once(committed, in_threads, monkeypatch):
+    made, write, ready = [], animations._write, Barrier(2, timeout=20)
+
+    def slow(*args):
+        made.append(args)
+        sleep(0.5)  # the other visitor arrives in the meantime
+        return write(*args)
+
+    monkeypatch.setattr(animations, "_write", slow)
+
+    def visit():
+        ready.wait()
+        return Client().get(animation_url(committed))
+
+    first, second = in_threads(visit, visit)
+
+    assert (first.status_code, second.status_code) == (302, 302)
+    assert first.url == second.url
+    assert len(made) == 1
+
+
+@pytest.mark.parametrize("place", PLACES)
+@pytest.mark.parametrize("size", [(200, 40), (1600, 80)])
+def test_a_picture_that_its_button_would_cover_stays_still(place, size):
+    image = picture(tagged_animation("GIF", size=size))
+
+    assert "animation" not in PLACES[place](image)
+    assert len(read(image.get_rendition(ANIMATION))[0]) == 1
 
 
 @pytest.mark.parametrize("place", PLACES)
@@ -167,7 +208,7 @@ def test_an_animation_that_stays_too_heavy_is_a_still_picture(place, monkeypatch
 
 
 def test_an_older_file_over_the_limit_of_pixels_stays_still(settings):
-    settings.PHOTO_MAX_PIXELS = 40 * 20 * 2
+    settings.PHOTO_MAX_PIXELS = 120 * 60 * 2
 
     assert len(read(moving().get_rendition(ANIMATION))[0]) == 1
 
