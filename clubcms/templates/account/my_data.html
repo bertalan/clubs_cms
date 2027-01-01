@@ -36,7 +36,7 @@
                     <li>{% trans "Your membership and your card end with the account." %}</li>
                     <li>{% trans "Your registrations for the events to come are cancelled. If you have paid for one, the club first decides about the refund." %}</li>
                     <li>{% trans "Your requests for help, your comments and the photos that wait for an answer are deleted, and you receive no newsletter any more." %}</li>
-                    <li>{% trans "Payments, published articles and published photos stay, without your name." %}</li>
+                    <li>{% trans "Payments, published articles and published photos stay, without your name." %}{% if user.card_number %} {% trans "The number of your membership card stays with each payment." %}{% endif %}</li>
                 </ul>
                 <form method="post" action="{% routablepageurl page 'ask_deletion' %}">
                     {% csrf_token %}

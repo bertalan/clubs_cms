@@ -47,16 +47,19 @@ MAP_ROUTING_CHOICES = [
 ]
 
 
-def club_name(request=None, site=None):
+def club_name(request=None, site=None, legal=False):
     """
     The name that people read in the emails. The jobs of the worker have no request: then
     the default site decides, or the one that they name.
+
+    With ``legal`` the one that the club is registered with, if somebody has written it.
     """
     if request:
         site = Site.find_for_request(request)
     elif site is None:
         site = Site.objects.filter(is_default_site=True).first()
-    return (SiteSettings.for_site(site) if site else SiteSettings()).resolved_site_name
+    club = SiteSettings.for_site(site) if site else SiteSettings()
+    return (legal and club.legal_name.strip()) or club.resolved_site_name
 
 
 class SiteSettingsForm(WagtailAdminModelForm):
@@ -231,7 +234,8 @@ class SiteSettings(BaseSiteSetting):
     legal_name = models.CharField(
         max_length=255, blank=True, default="", verbose_name=_("Legal name"),
         help_text=_(
-            "The full name of the club as it is registered. Leave it empty to show nothing."
+            "The full name of the club as it is registered. It is also in the confirmation of a "
+            "payment. If you leave it empty, the confirmation has the name of the site."
         ),
     )
     # As the club writes it: the site does not know which countries have which numbers.

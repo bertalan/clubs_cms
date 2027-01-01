@@ -13,7 +13,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Case, F, Q, Sum, When
+from django.db.models import Case, Exists, F, OuterRef, Q, Sum, When
 from django.db.models.functions import Greatest
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -122,6 +122,21 @@ class EventRegistrationQuerySet(EventQuerySet):
         """Nobody paid in time. Not any more if staff opened the registration again."""
         return self.filter(status="cancelled", closed_by_site_at__isnull=False)
 
+    def paid_as_a_test(self):
+        """Those whose payment was made with the test keys. Also if it was given back."""
+        payment = MoneyMovement.objects.filter(
+            registration=OuterRef("pk"),
+            provider=OuterRef("payment_provider"),
+            session_id=OuterRef("payment_session_id"),
+            is_test=True,
+        )
+        return self.filter(Exists(payment), payment_status__in=("paid", "refunded"))
+
+    def with_test_mark(self):
+        """For the lists: ``was_a_test`` is the same as ``is_test_payment``."""
+        tests = EventRegistration.objects.paid_as_a_test()
+        return self.annotate(was_a_test=Exists(tests.filter(pk=OuterRef("pk"))))
+
     def with_stripe_page(self):
         """Those with a place and an ``EventRegistration.stripe_page``."""
         return (
@@ -132,6 +147,17 @@ class EventRegistrationQuerySet(EventQuerySet):
             )
             .exclude(payment_session_id="")
         )
+
+    def with_money_of_paypal(self):
+        """Those to pay whose order is in the book: staff took them back to pending."""
+        order = MoneyMovement.objects.filter(
+            registration=OuterRef("pk"),
+            provider="paypal",
+            session_id=OuterRef("payment_session_id"),
+        )
+        return self.holding_seats().filter(
+            Exists(order), payment_provider="paypal", payment_status__in=("pending", "expired")
+        ).exclude(payment_session_id="")
 
     def ending_since(self, moment):
         """
@@ -457,6 +483,11 @@ class EventRegistration(models.Model):
         return ledger.own_money_of(self)
 
     @property
+    def is_test_payment(self):
+        """It was paid with the test keys of the provider, so no money has moved."""
+        return EventRegistration.objects.paid_as_a_test().filter(pk=self.pk).exists()
+
+    @property
     def payment_question(self):
         """
         The payment that stops this registration, or None.
@@ -655,6 +686,7 @@ class LatePayment(models.Model):
         verbose_name=_("Decision"),
     )
     decided_at = models.DateTimeField(null=True, verbose_name=_("Decided at"))
+    is_test = models.BooleanField(default=False, verbose_name=_("Made with the test keys"))
     # Whose account has the money. Empty for the payments from before this was written down.
     site = models.ForeignKey(
         "wagtailcore.Site",
@@ -735,10 +767,16 @@ class MoneyMovement(models.Model):
     transfer_reference = models.CharField(
         max_length=255, blank=True, verbose_name=_("Payment reference")
     )
+    # As the provider said, or the keys that asked it. Never the settings of a later day.
+    is_test = models.BooleanField(default=False, verbose_name=_("Made with the test keys"))
     event_title = models.CharField(max_length=255, blank=True, verbose_name=_("Event"))
     event_day = models.DateField(null=True, verbose_name=_("Day of the event"))
     # As staff read it in the list. Empty when nobody could find it any more by the person.
     person = models.CharField(max_length=255, blank=True, verbose_name=_("Name"))
+    # It stays when the name goes: the accountant finds the member in the register of the club.
+    member_number = models.CharField(
+        max_length=50, blank=True, verbose_name=_("Membership card number")
+    )
     registration = models.ForeignKey(
         EventRegistration,
         on_delete=models.SET_NULL,

@@ -13,6 +13,7 @@ from apps.events.models import EventRegistration, LatePayment
 from apps.events.payment import (
     ask_paypal_again,
     check_stripe_session,
+    find_paid_order,
     tell_staff_about_payment,
 )
 from apps.events.transfers import (
@@ -86,6 +87,9 @@ def expire_pending_bank_transfers():
         async_task("apps.events.tasks.close_unpaid", pk)
     for registration in card_payments.exclude(pk__in=to_close):
         async_task("apps.events.tasks.ask_about_stripe_page", registration.pk)
+    paid_orders = EventRegistration.objects.with_money_of_paypal().ending_since(yesterday)
+    for registration in paid_orders.exclude(pk__in=to_close):
+        async_task("apps.events.tasks.ask_about_paid_order", registration.pk)
     return count
 
 
@@ -109,6 +113,12 @@ def ask_about_stripe_page(pk):
     # If the person paid too little there, staff already have it.
     if registration and not registration.payment_question:
         _try(_ask_stripe, registration, "Failed to ask Stripe about %s %s")
+
+
+def ask_about_paid_order(pk):
+    registration = EventRegistration.objects.with_money_of_paypal().filter(pk=pk).first()
+    if registration and not registration.payment_question:
+        _try(find_paid_order, registration, "Failed to ask PayPal about %s %s")
 
 
 def _ask_stripe(registration):

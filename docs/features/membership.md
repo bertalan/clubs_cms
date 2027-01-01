@@ -105,7 +105,7 @@ What stays and what goes:
 
 | Data | What happens |
 |---|---|
-| Registrations with a price or a payment | They stay with the amounts and the payment IDs, without names, notes and contacts |
+| Registrations with a price or a payment | They stay with the amounts and the payment IDs, without names, notes and contacts. In [the book of the money](events.md#the-book-of-the-money) the card number stays too |
 | Approved membership requests | They stay with product and dates, without the person and the notes |
 | Other registrations and requests, comments and the replies to them, contributions, uploads, requests for help, notifications, devices | Deleted |
 | Portrait | Deleted, unless it is used elsewhere or staff put it in a collection |

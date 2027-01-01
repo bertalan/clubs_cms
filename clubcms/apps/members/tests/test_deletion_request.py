@@ -109,6 +109,15 @@ def is_there(member):
 # ── The member ─────────────────────────────────────────────────────────────
 
 
+def test_a_member_reads_before_that_the_card_number_stays(signed_in, ada, area):
+    sentence = "The number of your membership card stays with each payment."
+    assert sentence not in signed_in.get(area.url + "data/").text
+
+    ClubUser.objects.filter(pk=ada.pk).update(card_number="RC-2026-0042")
+
+    assert sentence in signed_in.get(area.url + "data/").text
+
+
 def test_a_member_asks_and_sees_the_state(signed_in, ada, area, boss):
     assert "Ask the club to delete my account" in signed_in.get(area.url + "data/").text
 
