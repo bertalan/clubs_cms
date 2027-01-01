@@ -330,7 +330,8 @@ class NotificationPreferencesForm(forms.ModelForm):
                 "Comments on partner events you showed interest in."
             ),
             "digest_frequency": with_email_note(_(
-                "How often to receive a digest email summarising your notifications."
+                "How often to receive a digest email summarising your notifications. "
+                "Emails about your own registrations and payments always leave at once."
             )),
         }
 
