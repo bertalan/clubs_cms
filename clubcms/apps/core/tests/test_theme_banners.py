@@ -140,8 +140,11 @@ def test_a_theme_has_one_height_and_its_manifest_says_it(slug, width):
 
     heights = {page.property(section, "min-height") for section in page.soup("section")}
 
+    # The stylesheet of Clubs has its own for a phone.
+    on_a_phone = {"clubs": "85vh"} if width == 360 else {}
     theme = load(settings.BASE_DIR / "themes" / slug)
-    assert heights == {theme.tokens[theme.modes[0]]["hero-height"]}
+    wanted = theme.tokens[theme.modes[0]]["hero-height"]
+    assert heights == {on_a_phone.get(slug, wanted)}
 
 
 @pytest.mark.parametrize("block", [HeroBannerBlock(), HeroSliderBlock()], ids=["banner", "slider"])

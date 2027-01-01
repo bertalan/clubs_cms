@@ -107,7 +107,7 @@ gives it the same meaning in every theme:
   of the theme.
 - `hero_banner` and `hero_slider`, height: at least that part of the screen, more if the text
   needs it. A new one has "Height of the theme": one value for each theme, in `--hero-height`
-  of its `main.css` and in its `theme.toml`. The ones made before this was the default keep
+  of its `main.css` and in its `theme.toml` (`clubs` has a lower one for phones). The ones made before this was the default keep
   the height that they had.
 
 `MutualAidPage` accepts only `emergency_contact`. Newsletters use `NEWSLETTER_BLOCKS` from

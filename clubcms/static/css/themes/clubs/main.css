@@ -688,6 +688,9 @@ a:hover {
 
 /* Hero — Mobile overrides */
 @media (max-width: 767px) {
+  /* A full screen would hide that the page goes on */
+  :root { --hero-height: 85vh; }
+
   .block-hero-slider__content,
   .block-hero-banner__content,
   .block-hero-video__content,
