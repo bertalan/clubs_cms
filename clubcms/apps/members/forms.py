@@ -21,6 +21,7 @@ from apps.core.forms_helpers import SaveOwnFieldsMixin, _apply_wcag_attrs
 from apps.core.mail import with_email_note
 from apps.core.phones import validate_phone
 from apps.members.signup import AdultDeclarationForm
+from apps.notifications.services import usual_email_language
 from apps.website import functions
 from apps.website.services_subscription import (
     has_verified_address,
@@ -180,6 +181,7 @@ class ProfileForm(SaveOwnFieldsMixin, forms.ModelForm):
             "phone",
             "mobile",
             "bio",
+            "email_language",
             # Address fields
             "address",
             "city",
@@ -204,6 +206,9 @@ class ProfileForm(SaveOwnFieldsMixin, forms.ModelForm):
             "bio": _(
                 "A short description about yourself. Visible on your profile page."
             ),
+            "email_language": with_email_note(
+                _("The emails and the notifications of the site reach you in this language.")
+            ),
             "address": _("Street address. Example: Via Roma 42"),
             "city": _("City or town of residence."),
             "province": _("Two-letter province code. Example: MI"),
@@ -215,6 +220,11 @@ class ProfileForm(SaveOwnFieldsMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         for name in ("phone", "mobile"):
             self.fields[name].validators.append(validate_phone)
+        usual = dict(settings.LANGUAGES)[usual_email_language(self.instance)]
+        self.fields["email_language"].choices = [
+            ("", _("Automatic: %(language)s") % {"language": usual}),
+            *settings.LANGUAGES,
+        ]
         _apply_wcag_attrs(self)
 
 

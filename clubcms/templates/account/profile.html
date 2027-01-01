@@ -45,7 +45,7 @@
                         {% endfor %}
                     </div>
                     {% for field in form %}
-                        {% if field.name in "display_name,phone,mobile,bio" %}
+                        {% if field.name in "display_name,phone,mobile,bio,email_language" %}
                             <div class="page-account-profile__field">
                                 {% include "includes/_form_field.html" with field=field %}
                             </div>

@@ -123,6 +123,7 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("partner_events"),
         FieldPanel("partner_event_comments"),
         FieldPanel("digest_frequency"),
+        FieldPanel("email_language"),
     ]
 
     aid_panels = [

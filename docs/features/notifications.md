@@ -56,6 +56,14 @@ there.
    each recipient, in the language of that person. A string that is already translated is in
    the language of whoever caused the notification.
 
+### The language of a person
+
+Each member chooses "Language of the emails" in the profile (`ClubUser.email_language`), and
+staff can set it in the admin, in the tab Notifications. Without a choice it is the language of
+the Wagtail admin for who chose one there, and `MEMBER_EMAIL_LANGUAGE` for everybody else. The
+empty choice of the profile says which one that is. Every email, notification and newsletter to
+a person with an account asks `get_email_language()`.
+
 ## Newsletter
 
 The newsletter works only after the club has
