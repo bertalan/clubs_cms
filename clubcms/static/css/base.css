@@ -4946,7 +4946,8 @@ main form :is(input, select, textarea) {
   text-decoration: underline;
 }
 /* The rules for a new password */
-.auth-card .form-help-text ul {
+.form-help-text ul,
+#field-help-modal-text ul {
   padding-left: 1.125rem;
   list-style: disc;
 }

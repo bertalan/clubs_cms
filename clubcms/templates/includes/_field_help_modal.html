@@ -5,7 +5,7 @@
     <div class="field-help-modal__backdrop"></div>
     <div class="field-help-modal__content" role="dialog" aria-modal="true" aria-label="{% trans 'Field help' %}">
         <button type="button" class="field-help-modal__close" aria-label="{% trans 'Close' %}">&times;</button>
-        <p id="field-help-modal-text"></p>
+        <div id="field-help-modal-text"></div>
     </div>
 </div>
 
@@ -24,9 +24,10 @@
         );
     }
 
-    function openHelp(text) {
+    // The same text that is under the field, which can be a list
+    function openHelp(help) {
         lastFocusedElement = document.activeElement;
-        modalText.textContent = text;
+        modalText.innerHTML = help.innerHTML;
         modal.hidden = false;
         closeBtn.focus();
     }
@@ -40,7 +41,7 @@
 
     document.querySelectorAll('.field-help-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
-            openHelp(this.getAttribute('data-help'));
+            openHelp(document.getElementById(this.getAttribute('data-help')));
         });
     });
     backdrop.addEventListener('click', closeHelp);

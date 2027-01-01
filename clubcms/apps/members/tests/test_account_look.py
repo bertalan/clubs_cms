@@ -163,5 +163,18 @@ def test_the_mistakes_of_a_sign_up_are_at_the_top(client):
         assert form.select_one(f"#{name}_error").text.strip()
 
 
+def test_the_rules_for_the_password_belong_to_the_field(client):
+    """A list closes a paragraph: the browser then leaves the help of the field empty."""
+    form = card_of(client.get(reverse("account_signup"))).select_one("form")
+
+    help_text = form.find(id="id_password1_helptext")
+    assert form.select_one("#id_password1")["aria-describedby"] == help_text["id"]
+    assert len(help_text.select("ul > li")) == 4
+    assert not form.select("p ul, p div")
+    # The window of the "?" copies the text from there, instead of showing the tags.
+    button = help_text.find_parent(class_="form-group").select_one(".field-help-btn")
+    assert button["data-help"] == help_text["id"]
+
+
 def test_a_sign_up_without_mistakes_has_no_box(client):
     assert not card_of(client.get(reverse("account_signup"))).select("[role=alert]")

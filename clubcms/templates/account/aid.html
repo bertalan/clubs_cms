@@ -15,11 +15,8 @@
         <p class="page-mutual-aid__intro">{% trans "Set your availability for the mutual aid network. When enabled, other members in need can see you are available to help within your specified radius." %}</p>
     </header>
 
-    {% if form.errors or contacts.errors %}
-    <div class="alert alert-error" role="alert">
-        <p>{% trans "Please correct the errors below." %}</p>
-    </div>
-    {% endif %}
+    {% include "includes/form_errors.html" %}
+    {% include "includes/form_errors.html" with form=contacts no_focus=form.errors %}
 
     <form method="post" novalidate>
         {% csrf_token %}

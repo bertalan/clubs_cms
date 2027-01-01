@@ -6,7 +6,8 @@ from django import forms
 from django.template.loader import render_to_string
 from django.utils.safestring import mark_safe
 
-from apps.factories import EventPageFactory
+from apps.factories import EventPageFactory, PageFactory
+from apps.members.models import MembersAreaPage
 
 
 class SampleForm(forms.Form):
@@ -107,3 +108,38 @@ def test_the_registration_for_an_event(client):
     # It comes before what the page says about the event.
     assert box.sourceline < page.select_one(".register-summary").sourceline
     assert len(page.select("[autofocus]")) == 1
+
+
+class MembersAreaPageFactory(PageFactory):
+    class Meta:
+        model = MembersAreaPage
+
+    title = "Members"
+    slug = "members-x"
+
+
+@pytest.mark.parametrize(
+    "address, wrong",
+    [
+        ("profile/", {"phone": "abc", "province": "Bergamo"}),
+        ("notifications/preferences/", {"digest_frequency": "never"}),
+        ("aid/", {"aid_radius_km": "-1"}),
+        # The second form of the page, alone and after the first one
+        ("aid/", {"aid_radius_km": "50", "show_whatsapp_on_aid": "on"}),
+        ("aid/", {"aid_radius_km": "-1", "show_whatsapp_on_aid": "on"}),
+    ],
+)
+def test_the_pages_of_the_member(client, active_member, all_functions_on, address, wrong):
+    client.force_login(active_member)
+
+    response = client.post(MembersAreaPageFactory().url + address, wrong)
+
+    assert response.status_code == 200
+    page = BeautifulSoup(response.content, "html.parser").main
+    [box] = page.select("[autofocus]")
+    assert box == page.select(".form-errors-box")[0]
+    wrong = {name for name, value in wrong.items() if value != "50"}
+    linked = {link["href"] for link in page.select(".form-errors-box a")}
+    assert {f"#id_{name}" for name in wrong} <= linked
+    for name in linked:
+        assert page.select_one(f"{name}[aria-invalid=true]"), name
