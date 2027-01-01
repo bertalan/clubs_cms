@@ -1106,9 +1106,10 @@ class PaymentSettings(BaseSiteSetting):
         from apps.events.closing import can_pay_again, working_providers
 
         stored = PaymentSettings.objects.filter(pk=self.pk).first()
-        before = working_providers(stored) if stored else []
+        before = stored and working_providers(stored)
         super().save(*args, **kwargs)
-        can_pay_again(self, before)
+        if stored:  # Otherwise they are made now, because somebody asked for them.
+            can_pay_again(self, before)
 
     # -- Admin panels -------------------------------------------------------
 
