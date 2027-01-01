@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClubCMS 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 19:25+0100\n"
+"POT-Creation-Date: 2027-01-01 23:36+0100\n"
 "PO-Revision-Date: 2024-01-01 00:00+0000\n"
 "Last-Translator: ClubCMS Team\n"
 "Language-Team: French\n"
@@ -658,7 +658,7 @@ msgstr "Lieu :"
 msgid "Date: %(date)s"
 msgstr "Date : %(date)s"
 
-#: apps/core/forms.py:38
+#: apps/core/forms.py:40
 msgid ""
 "You have too many pending submissions. Please wait for moderation before "
 "submitting more."
@@ -666,15 +666,15 @@ msgstr ""
 "Vous avez trop de contributions en attente. Attendez leur modération avant "
 "d'en envoyer d'autres."
 
-#: apps/core/forms.py:68 apps/core/models.py:301 apps/core/models.py:936
+#: apps/core/forms.py:100 apps/core/models.py:302 apps/core/models.py:941
 msgid "Type"
 msgstr "Type"
 
-#: apps/core/forms.py:69
+#: apps/core/forms.py:101
 msgid "Select the type of contribution."
 msgstr "Sélectionnez le type de contribution."
 
-#: apps/core/forms.py:74 apps/core/forms.py:99 apps/core/models.py:305
+#: apps/core/forms.py:106 apps/core/forms.py:131 apps/core/models.py:306
 #: apps/events/models.py:619 apps/website/blocks/content.py:58
 #: apps/website/blocks/content.py:321 apps/website/blocks/content.py:649
 #: apps/website/blocks/hero.py:47 apps/website/blocks/hero.py:152
@@ -685,12 +685,12 @@ msgstr "Sélectionnez le type de contribution."
 msgid "Title"
 msgstr "Titre"
 
-#: apps/core/forms.py:75
+#: apps/core/forms.py:107
 msgid "A short, descriptive title."
 msgstr "Un titre court et descriptif."
 
-#: apps/core/forms.py:79 apps/core/models.py:203 apps/core/models.py:308
-#: apps/core/models.py:940 apps/website/blocks/layout.py:38
+#: apps/core/forms.py:111 apps/core/models.py:204 apps/core/models.py:309
+#: apps/core/models.py:945 apps/website/blocks/layout.py:38
 #: apps/website/blocks/layout.py:87 apps/website/blocks/layout.py:170
 #: apps/website/models/pages.py:1063 apps/website/models/pages.py:2661
 #: apps/website/models/partners.py:383
@@ -698,35 +698,35 @@ msgstr "Un titre court et descriptif."
 msgid "Content"
 msgstr "Contenu"
 
-#: apps/core/forms.py:80
+#: apps/core/forms.py:112
 msgid "The full content of your contribution."
 msgstr "Le contenu complet de votre contribution."
 
-#: apps/core/forms.py:100
+#: apps/core/forms.py:132
 msgid "Headline for your article."
 msgstr "Titre de votre article."
 
-#: apps/core/forms.py:105 apps/website/models/pages.py:522
+#: apps/core/forms.py:137 apps/website/models/pages.py:522
 #: apps/website/models/pages.py:768
 msgid "Introduction / excerpt"
 msgstr "Introduction / extrait"
 
-#: apps/core/forms.py:106
+#: apps/core/forms.py:138
 msgid "A short summary shown in news listings."
 msgstr "Bref résumé affiché dans les listes d'actualités."
 
-#: apps/core/forms.py:110
+#: apps/core/forms.py:142
 msgid "Article body"
 msgstr "Corps de l'article"
 
-#: apps/core/forms.py:111
+#: apps/core/forms.py:143
 msgid ""
 "The full content of your article. Separate paragraphs with a blank line."
 msgstr ""
 "Le contenu complet de votre article. Séparez les paragraphes avec une ligne "
 "vide."
 
-#: apps/core/forms.py:117 apps/core/forms.py:188
+#: apps/core/forms.py:149 apps/core/forms.py:220
 #: apps/website/models/newsletter.py:302 apps/website/models/pages.py:564
 #: apps/website/models/pages.py:938 apps/website/models/partners.py:159
 #: apps/website/models/snippets.py:463 apps/website/models/snippets.py:762
@@ -736,11 +736,11 @@ msgstr ""
 msgid "Category"
 msgstr "Catégorie"
 
-#: apps/core/forms.py:118
+#: apps/core/forms.py:150
 msgid "Select a category for your article."
 msgstr "Sélectionnez une catégorie pour votre article."
 
-#: apps/core/forms.py:122 apps/core/forms.py:192 apps/places/models.py:244
+#: apps/core/forms.py:154 apps/core/forms.py:224 apps/places/models.py:244
 #: apps/places/models.py:443 apps/website/models/pages.py:339
 #: apps/website/models/pages.py:514 apps/website/models/pages.py:760
 #: apps/website/models/partners.py:150
@@ -748,53 +748,53 @@ msgstr "Sélectionnez une catégorie pour votre article."
 msgid "Cover image"
 msgstr "Image de couverture"
 
-#: apps/core/forms.py:123
+#: apps/core/forms.py:155
 msgid "An image to display with your article (optional)."
 msgstr "Une image à afficher avec votre article (optionnel)."
 
-#: apps/core/forms.py:144 apps/federation/models.py:258
+#: apps/core/forms.py:176 apps/federation/models.py:258
 msgid "Event name"
 msgstr "Nom de l'événement"
 
-#: apps/core/forms.py:145
+#: apps/core/forms.py:177
 msgid "Name of the event."
 msgstr "Nom de l'événement."
 
-#: apps/core/forms.py:150 apps/places/models.py:231 apps/places/models.py:430
+#: apps/core/forms.py:182 apps/places/models.py:231 apps/places/models.py:430
 msgid "Short description"
 msgstr "Description courte"
 
-#: apps/core/forms.py:151
+#: apps/core/forms.py:183
 msgid "A brief description shown in event listings."
 msgstr "Brève description affichée dans les listes d'événements."
 
-#: apps/core/forms.py:155
+#: apps/core/forms.py:187
 msgid "Full description"
 msgstr "Description complète"
 
-#: apps/core/forms.py:156
+#: apps/core/forms.py:188
 msgid "Detailed event description. Separate paragraphs with a blank line."
 msgstr ""
 "Description détaillée de l'événement. Séparez les paragraphes avec une ligne"
 " vide."
 
-#: apps/core/forms.py:162 apps/website/models/pages.py:780
+#: apps/core/forms.py:194 apps/website/models/pages.py:780
 msgid "Start date & time"
 msgstr "Date et heure de début"
 
-#: apps/core/forms.py:169 apps/website/models/pages.py:786
+#: apps/core/forms.py:201 apps/website/models/pages.py:786
 msgid "End date & time"
 msgstr "Date et heure de fin"
 
-#: apps/core/forms.py:170
+#: apps/core/forms.py:202
 msgid "Leave blank for single-day events."
 msgstr "Laisser vide pour les événements d'une journée."
 
-#: apps/core/forms.py:176 apps/website/models/pages.py:794
+#: apps/core/forms.py:208 apps/website/models/pages.py:794
 msgid "Venue name"
 msgstr "Nom du lieu"
 
-#: apps/core/forms.py:182 apps/federation/models.py:262
+#: apps/core/forms.py:214 apps/federation/models.py:262
 #: apps/members/admin.py:210 apps/members/export.py:402
 #: apps/members/models.py:150 apps/places/templates/places/place_page.html:84
 #: apps/website/blocks/media.py:251 apps/website/blocks/route.py:87
@@ -806,7 +806,7 @@ msgstr "Nom du lieu"
 msgid "Address"
 msgstr "Adresse"
 
-#: apps/core/forms.py:193
+#: apps/core/forms.py:225
 msgid "An image for the event (optional)."
 msgstr "Une image pour l'événement (optionnel)."
 
@@ -912,99 +912,99 @@ msgstr "Vous la lisez en espagnol."
 msgid "(This is a demo: it sends no emails.)"
 msgstr "(Ceci est une démo : elle n'envoie pas d'e-mails.)"
 
-#: apps/core/models.py:54
+#: apps/core/models.py:55
 msgid "Upload"
 msgstr "Téléversement"
 
-#: apps/core/models.py:55 apps/events/admin.py:551 apps/events/models.py:646
+#: apps/core/models.py:56 apps/events/admin.py:551 apps/events/models.py:646
 #: apps/events/models.py:729 apps/events/models.py:845
 #: apps/website/models/pages.py:1065
 #: templates/website/pages/event_detail_page.html:133
 msgid "Registration"
 msgstr "Inscription"
 
-#: apps/core/models.py:56 apps/federation/models.py:385
+#: apps/core/models.py:57 apps/federation/models.py:385
 msgid "Comment"
 msgstr "Commentaire"
 
-#: apps/core/models.py:57 apps/core/models.py:143
+#: apps/core/models.py:58 apps/core/models.py:144
 msgid "Reaction"
 msgstr "Réaction"
 
-#: apps/core/models.py:58
+#: apps/core/models.py:59
 msgid "Profile update"
 msgstr "Mise à jour du profil"
 
-#: apps/core/models.py:59
+#: apps/core/models.py:60
 msgid "Login"
 msgstr "Connexion"
 
-#: apps/core/models.py:66 apps/core/models.py:137 apps/core/models.py:200
+#: apps/core/models.py:67 apps/core/models.py:138 apps/core/models.py:201
 #: apps/events/models.py:215 apps/events/models.py:971
 #: apps/members/models.py:775 apps/members/models.py:932
 msgid "User"
 msgstr "Utilisateur"
 
-#: apps/core/models.py:71 apps/website/admin_newsletter.py:196
+#: apps/core/models.py:72 apps/website/admin_newsletter.py:196
 msgid "Action"
 msgstr "Action"
 
-#: apps/core/models.py:80
+#: apps/core/models.py:81
 msgid "Target content type"
 msgstr "Type de contenu cible"
 
-#: apps/core/models.py:85
+#: apps/core/models.py:86
 msgid "Target ID"
 msgstr "ID cible"
 
-#: apps/core/models.py:91
+#: apps/core/models.py:92
 msgid "Target title"
 msgstr "Titre cible"
 
-#: apps/core/models.py:95
+#: apps/core/models.py:96
 msgid "Target URL"
 msgstr "URL cible"
 
-#: apps/core/models.py:100 apps/core/models.py:159 apps/core/models.py:245
-#: apps/core/models.py:332 apps/website/models/newsletter.py:338
+#: apps/core/models.py:101 apps/core/models.py:160 apps/core/models.py:246
+#: apps/core/models.py:333 apps/website/models/newsletter.py:338
 #: apps/website/models/newsletter.py:381
 #: apps/website/models/verification.py:61
 msgid "Created at"
 msgstr "Créé le"
 
-#: apps/core/models.py:105
+#: apps/core/models.py:106
 msgid "activity"
 msgstr "activité"
 
-#: apps/core/models.py:106
+#: apps/core/models.py:107
 msgid "activities"
 msgstr "activités"
 
-#: apps/core/models.py:129
+#: apps/core/models.py:130
 msgid "Like"
 msgstr "J'aime"
 
-#: apps/core/models.py:130
+#: apps/core/models.py:131
 msgid "Love"
 msgstr "J'adore"
 
-#: apps/core/models.py:150 apps/core/models.py:210
+#: apps/core/models.py:151 apps/core/models.py:211
 msgid "Content type"
 msgstr "Type de contenu"
 
-#: apps/core/models.py:153 apps/core/models.py:213
+#: apps/core/models.py:154 apps/core/models.py:214
 msgid "Object ID"
 msgstr "ID d'objet"
 
-#: apps/core/models.py:164
+#: apps/core/models.py:165
 msgid "reaction"
 msgstr "réaction"
 
-#: apps/core/models.py:165
+#: apps/core/models.py:166
 msgid "reactions"
 msgstr "réactions"
 
-#: apps/core/models.py:191 apps/core/models.py:287 apps/core/models.py:928
+#: apps/core/models.py:192 apps/core/models.py:288 apps/core/models.py:933
 #: apps/events/models.py:49 apps/members/models.py:763
 #: apps/mutual_aid/models.py:633 apps/notifications/models.py:94
 #: apps/website/models/newsletter.py:397
@@ -1015,7 +1015,7 @@ msgstr "réactions"
 msgid "Pending"
 msgstr "En attente"
 
-#: apps/core/models.py:192 apps/core/models.py:288 apps/core/models.py:929
+#: apps/core/models.py:193 apps/core/models.py:289 apps/core/models.py:934
 #: apps/federation/models.py:145 apps/federation/models.py:276
 #: apps/members/models.py:764 apps/members/models.py:1514
 #: apps/website/models/uploads.py:251
@@ -1025,7 +1025,7 @@ msgstr "En attente"
 msgid "Approved"
 msgstr "Approuvé"
 
-#: apps/core/models.py:193 apps/core/models.py:289 apps/core/models.py:930
+#: apps/core/models.py:194 apps/core/models.py:290 apps/core/models.py:935
 #: apps/members/models.py:765 apps/members/models.py:1522
 #: templates/account/membership_requests.html:59
 #: templates/account/request_detail.html:72
@@ -1033,11 +1033,11 @@ msgstr "Approuvé"
 msgid "Rejected"
 msgstr "Rejeté"
 
-#: apps/core/models.py:224
+#: apps/core/models.py:225
 msgid "Reply to"
 msgstr "Répondre à"
 
-#: apps/core/models.py:232 apps/core/models.py:315 apps/events/admin.py:471
+#: apps/core/models.py:233 apps/core/models.py:316 apps/events/admin.py:471
 #: apps/events/models.py:225 apps/federation/models.py:270
 #: apps/members/models.py:791 apps/mutual_aid/models.py:713
 #: apps/website/models/newsletter.py:320 apps/website/models/newsletter.py:420
@@ -1052,54 +1052,54 @@ msgstr "Répondre à"
 msgid "Status"
 msgstr "Statut"
 
-#: apps/core/models.py:240 apps/core/models.py:323 apps/core/models.py:963
+#: apps/core/models.py:241 apps/core/models.py:324 apps/core/models.py:968
 msgid "Moderated by"
 msgstr "Modéré par"
 
-#: apps/core/models.py:249 apps/core/models.py:336
+#: apps/core/models.py:250 apps/core/models.py:337
 msgid "Updated at"
 msgstr "Mis à jour le"
 
-#: apps/core/models.py:254
+#: apps/core/models.py:255
 msgid "comment"
 msgstr "commentaire"
 
-#: apps/core/models.py:255
+#: apps/core/models.py:256
 msgid "comments"
 msgstr "commentaires"
 
-#: apps/core/models.py:282 apps/core/models.py:923
+#: apps/core/models.py:283 apps/core/models.py:928
 msgid "Story"
 msgstr "Récit"
 
-#: apps/core/models.py:283 apps/core/models.py:645 apps/core/models.py:924
+#: apps/core/models.py:284 apps/core/models.py:646 apps/core/models.py:929
 msgid "Event proposal"
 msgstr "Proposition d'événement"
 
-#: apps/core/models.py:284 apps/core/models.py:925
+#: apps/core/models.py:285 apps/core/models.py:930
 msgid "Announcement"
 msgstr "Annonce"
 
-#: apps/core/models.py:296 apps/core/models.py:948
+#: apps/core/models.py:297 apps/core/models.py:953
 #: apps/federation/models.py:376 apps/website/blocks/content.py:282
 #: apps/website/models/pages.py:544 apps/website/models/snippets.py:516
 #: templates/core/admin/themes.html:68
 msgid "Author"
 msgstr "Auteur"
 
-#: apps/core/models.py:328 apps/core/models.py:967
+#: apps/core/models.py:329 apps/core/models.py:972
 msgid "Moderation note"
 msgstr "Note de modération"
 
-#: apps/core/models.py:341
+#: apps/core/models.py:342
 msgid "contribution"
 msgstr "contribution"
 
-#: apps/core/models.py:342
+#: apps/core/models.py:343
 msgid "contributions"
 msgstr "contributions"
 
-#: apps/core/models.py:400 apps/core/models.py:682
+#: apps/core/models.py:401 apps/core/models.py:683
 #: apps/federation/models.py:495 apps/members/models.py:977
 #: apps/mutual_aid/models.py:73 apps/places/models.py:92
 #: apps/website/models/pages.py:331 apps/website/models/pages.py:386
@@ -1112,71 +1112,71 @@ msgstr "contributions"
 msgid "Introduction"
 msgstr "Introduction"
 
-#: apps/core/models.py:410
+#: apps/core/models.py:411
 msgid "Search page"
 msgstr "Page de recherche"
 
-#: apps/core/models.py:411
+#: apps/core/models.py:412
 msgid "Search pages"
 msgstr "Pages de recherche"
 
-#: apps/core/models.py:637 templates/search/search_results.html:162
+#: apps/core/models.py:638 templates/search/search_results.html:162
 msgid "News article"
 msgstr "Article d'actualité"
 
-#: apps/core/models.py:639
+#: apps/core/models.py:640
 msgid "Write and publish a news article."
 msgstr "Rédigez et publiez un article d'actualité."
 
-#: apps/core/models.py:647
+#: apps/core/models.py:648
 msgid "Propose a new event for the club."
 msgstr "Proposez un nouvel événement pour le club."
 
-#: apps/core/models.py:653
+#: apps/core/models.py:654
 msgid "Story / announcement"
 msgstr "Récit / annonce"
 
-#: apps/core/models.py:655
+#: apps/core/models.py:656
 msgid "Share a story, announce something, or write freely."
 msgstr "Partagez un récit, faites une annonce ou écrivez librement."
 
-#: apps/core/models.py:692
+#: apps/core/models.py:693
 msgid "Contributions page"
 msgstr "Page des contributions"
 
-#: apps/core/models.py:693
+#: apps/core/models.py:694
 msgid "Contributions pages"
 msgstr "Pages des contributions"
 
-#: apps/core/models.py:725
+#: apps/core/models.py:730
 msgid "Add a contribution in the admin"
 msgstr "Ajouter une contribution dans l'administration"
 
-#: apps/core/models.py:847
+#: apps/core/models.py:852
 msgid "News section not configured."
 msgstr "La section actualités n'est pas configurée."
 
-#: apps/core/models.py:866
+#: apps/core/models.py:871
 msgid "Events section not configured."
 msgstr "La section événements n'est pas configurée."
 
-#: apps/core/models.py:904
+#: apps/core/models.py:909
 msgid "Your submission has been received and is awaiting moderation."
 msgstr "Votre contribution a bien été reçue et attend la modération."
 
-#: apps/core/models.py:955
+#: apps/core/models.py:960
 msgid "Moderation status"
 msgstr "Statut de modération"
 
-#: apps/core/models.py:987
+#: apps/core/models.py:992
 msgid "Moderation"
 msgstr "Modération"
 
-#: apps/core/models.py:992
+#: apps/core/models.py:997
 msgid "Contribution"
 msgstr "Contribution"
 
-#: apps/core/models.py:993 templates/includes/footer.html:101
+#: apps/core/models.py:998 templates/includes/footer.html:101
 msgid "Contributions"
 msgstr "Contributions"
 
@@ -7624,6 +7624,8 @@ msgstr ""
 "utilisé."
 
 #: apps/website/blocks/email.py:71
+#: templates/account/includes/text_editor.html:29
+#: templates/account/includes/text_editor.html:32
 msgid "Link"
 msgstr "Lien"
 
@@ -12447,6 +12449,63 @@ msgstr ""
 msgid "Keep my account"
 msgstr "Garder mon compte"
 
+#: templates/account/includes/text_editor.html:4
+msgid "Ctrl"
+msgstr "Ctrl"
+
+#: templates/account/includes/text_editor.html:6
+msgid "Text formatting"
+msgstr "Mise en forme du texte"
+
+#: templates/account/includes/text_editor.html:9
+msgid "Bold"
+msgstr "Gras"
+
+#: templates/account/includes/text_editor.html:13
+msgid "Italic"
+msgstr "Italique"
+
+#: templates/account/includes/text_editor.html:17
+msgid "Subheading"
+msgstr "Intertitre"
+
+#: templates/account/includes/text_editor.html:21
+msgid "Bulleted list"
+msgstr "Liste à puces"
+
+#: templates/account/includes/text_editor.html:25
+msgid "Numbered list"
+msgstr "Liste numérotée"
+
+#: templates/account/includes/text_editor.html:33
+msgid "Web address"
+msgstr "Adresse web"
+
+#: templates/account/includes/text_editor.html:35
+msgid "Write the address of a web page, such as https://www.example.org"
+msgstr "Écrivez l'adresse d'une page web, par exemple https://www.example.org"
+
+#: templates/account/includes/text_editor.html:37
+msgid "Apply"
+msgstr "Appliquer"
+
+#: templates/account/includes/text_editor.html:38
+msgid "Remove the link"
+msgstr "Supprimer le lien"
+
+#: templates/account/includes/text_editor.html:39
+#: templates/account/membership_request.html:65
+#: templates/account/submit_select_type.html:46
+#: templates/admin/members/panels/card_actions.html:197
+#: templates/admin/members/panels/card_actions.html:214
+#: templates/admin/members/two_step_reset.html:18
+#: templates/events/my_registrations.html:81
+#: templates/mfa/authenticate.html:39
+#: templates/mutual_aid/contact_form.html:75
+#: templates/website/admin/send_newsletter.html:74
+msgid "Cancel"
+msgstr "Annuler"
+
 #: templates/account/login.html:9
 msgid "Welcome back"
 msgstr "Bon retour"
@@ -12511,18 +12570,6 @@ msgstr "Toute information ou question complémentaire..."
 #: templates/account/membership_request.html:62
 msgid "Submit Request"
 msgstr "Envoyer la Demande"
-
-#: templates/account/membership_request.html:65
-#: templates/account/submit_select_type.html:46
-#: templates/admin/members/panels/card_actions.html:197
-#: templates/admin/members/panels/card_actions.html:214
-#: templates/admin/members/two_step_reset.html:18
-#: templates/events/my_registrations.html:81
-#: templates/mfa/authenticate.html:39
-#: templates/mutual_aid/contact_form.html:75
-#: templates/website/admin/send_newsletter.html:74
-msgid "Cancel"
-msgstr "Annuler"
 
 #: templates/account/membership_requests.html:6
 #: templates/account/membership_requests.html:9
@@ -13937,7 +13984,7 @@ msgstr "Aller au contenu principal"
 msgid "Dismiss"
 msgstr "Fermer"
 
-#: templates/base.html:227
+#: templates/base.html:227 templates/includes/demo_bar.html:4
 msgid "Fork me on GitHub"
 msgstr "Fork me on GitHub"
 
