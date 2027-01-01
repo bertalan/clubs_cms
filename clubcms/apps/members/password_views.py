@@ -4,7 +4,6 @@ Wagtail's password views, with the limits that Wagtail does not have.
 They replace the original views in clubcms/urls.py, at the same URLs.
 """
 
-import unicodedata
 from functools import wraps
 
 from allauth.account.adapter import get_adapter
@@ -13,7 +12,7 @@ from wagtail import views as wagtail_views
 from wagtail.admin.views.account import PasswordResetView
 from wagtail.documents.views import serve as document_views
 
-from apps.members.password_reset import StaffResetForm
+from apps.members.password_reset import StaffResetForm, same_address
 
 
 class AdminPasswordResetView(PasswordResetView):
@@ -26,9 +25,8 @@ class AdminPasswordResetView(PasswordResetView):
         return StaffResetForm
 
     def form_valid(self, form):
-        # Same folding as Django's PasswordResetForm: another spelling that
-        # finds the same account must not start a new count.
-        email = unicodedata.normalize("NFKC", form.cleaned_data["email"]).casefold()
+        # Another spelling that finds the same account must not start a new count.
+        email = same_address(form.cleaned_data["email"])
         # Counted before looking for the account, so the answer does not tell
         # whether there is one.
         if not ratelimit.consume(

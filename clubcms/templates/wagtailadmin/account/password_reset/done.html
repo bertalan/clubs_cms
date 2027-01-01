@@ -1,0 +1,10 @@
+{% extends "wagtailadmin/account/password_reset/done.html" %}
+{% load i18n %}
+{% comment %}The page of Wagtail, with what happens after a few requests: see apps/members/password_reset.py.{% endcomment %}
+{% block furniture %}
+    <main class="content-wrapper" id="main">
+        <h1>{% trans "Look at your email" %}</h1>
+        <p>{% trans "If an account has the address that you wrote, we send it an email now, with a link to choose a new password." %}</p>
+        <p>{% trans "After a few emails to the same address the site sends no more for up to a day. The link in the last one still works: use that." %}</p>
+    </main>
+{% endblock %}
