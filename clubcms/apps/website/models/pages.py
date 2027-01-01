@@ -34,7 +34,7 @@ from wagtail.admin.panels import (
     TabbedInterface,
 )
 from wagtail.fields import RichTextField, StreamField
-from wagtail.models import Collection, Page
+from wagtail.models import Collection, Page, Site
 from wagtail.search import index
 from wagtail.contrib.routable_page.models import RoutablePageMixin, route
 
@@ -1325,14 +1325,13 @@ class EventDetailPage(RoutablePageMixin, Page):
         from apps.events.conditions import accepted_version, digest_of
         from apps.events.guests import guest_url, offer_transfer
         from apps.events.models import EventRegistration
-        from apps.events.payment import give_deadline
+        from apps.events.payment import give_deadline, payment_settings_of
         from apps.events.utils import (
             calculate_price,
             lock_event,
             price_key,
             registration_total,
         )
-        from apps.website.models.settings import PaymentSettings
 
         # Validate registration is open
         if not self.is_registration_open:
@@ -1424,7 +1423,7 @@ class EventDetailPage(RoutablePageMixin, Page):
                 registration.status = "waitlist"
             else:
                 registration.status = "registered"
-            give_deadline(registration, PaymentSettings.for_request(request))
+            give_deadline(registration, payment_settings_of(self))
             registration.save()
             offer_transfer(registration)  # the email of the commit says how to pay
 
@@ -1438,10 +1437,11 @@ class EventDetailPage(RoutablePageMixin, Page):
 
         from apps.events.utils import events_area_url
 
+        page, args = "my_registrations", None
         if registration.awaits_payment:
-            area = events_area_url("payment_choice", args=[registration.pk], default="")
-        else:
-            area = events_area_url("my_registrations", default="")
+            page, args = "payment_choice", [registration.pk]
+        # Where the member is signed in.
+        area = events_area_url(page, args, default="", site=Site.find_for_request(request))
 
         if registration.status == "waitlist":
             messages.info(
@@ -1481,14 +1481,14 @@ class EventDetailPage(RoutablePageMixin, Page):
             NOT_A_TAX_DOCUMENT,
             check_stripe_session,
             payment_details,
+            payment_settings_of,
             ways_to_pay,
         )
-        from apps.website.models.settings import PaymentSettings
 
         registration = registration_of(pk, signature, self)
         if registration is None:
             raise Http404
-        payment_settings = PaymentSettings.for_request(request)
+        payment_settings = payment_settings_of(registration.event)
         address = self.url + self.reverse_subpage("guest_registration", args=[pk, signature])
         error = ""
 
@@ -1541,13 +1541,12 @@ class EventDetailPage(RoutablePageMixin, Page):
     def guest_paypal_return_view(self, request, pk, signature):
         """PayPal sends the guest back here: take the money of the order just approved."""
         from apps.events.guests import registration_of
-        from apps.events.payment import settle_paypal_order
-        from apps.website.models.settings import PaymentSettings
+        from apps.events.payment import payment_settings_of, settle_paypal_order
 
         registration = registration_of(pk, signature, self)
         if registration is None:
             raise Http404
-        outcome = settle_paypal_order(registration, PaymentSettings.for_request(request))
+        outcome = settle_paypal_order(registration, payment_settings_of(registration.event))
         address = self.url + self.reverse_subpage("guest_registration", args=[pk, signature])
         # Without an answer the page says that the payment is being processed.
         return redirect(address + ("?unpaid=1" if outcome == "unpaid" else ""))
@@ -1825,8 +1824,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from django.shortcuts import get_object_or_404, redirect
 
         from apps.events.models import EventRegistration
-        from apps.events.payment import open_checkout, ways_to_pay
-        from apps.website.models.settings import PaymentSettings
+        from apps.events.payment import open_checkout, payment_settings_of, ways_to_pay
 
         registration = get_object_or_404(
             EventRegistration, pk=pk, user=request.user,
@@ -1834,7 +1832,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         if not registration.awaits_payment:
             return redirect(self.url + self.reverse_subpage("my_registrations"))
 
-        payment_settings = PaymentSettings.for_request(request)
+        payment_settings = payment_settings_of(registration.event)
         error = None
 
         if request.method == "POST" and not registration.payment_question:
@@ -1934,7 +1932,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from django.shortcuts import get_object_or_404, redirect
 
         from apps.events.models import EventRegistration
-        from apps.website.models.settings import PaymentSettings
+        from apps.events.payment import payment_settings_of
 
         registration = get_object_or_404(
             EventRegistration, pk=pk, user=request.user,
@@ -1942,7 +1940,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         if registration.payment_provider != "bank_transfer" or not registration.holds_seats:
             return redirect(self.url + self.reverse_subpage("my_registrations"))
 
-        payment_settings = PaymentSettings.for_request(request)
+        payment_settings = payment_settings_of(registration.event)
 
         return self.render(
             request,

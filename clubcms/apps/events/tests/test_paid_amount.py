@@ -97,7 +97,7 @@ def test_enough_money_confirms_and_the_message_says_how_much(pays, amount):
     assert f"{amount}.00 €" in mail_to(registration.user).get().body
 
 
-def test_the_amount_comes_from_stripe():
+def test_the_amount_comes_from_stripe(shop):
     registration = to_pay()
     session = stripe.StripeObject.construct_from(
         {
@@ -112,7 +112,7 @@ def test_the_amount_comes_from_stripe():
         "sk_test_xxx",
     )
 
-    record_stripe_payment(session)
+    record_stripe_payment(session, [shop.site])
 
     assert stored(registration).payment_status == "pending"
     assert LatePayment.objects.get().amount == Decimal("49.99")

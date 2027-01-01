@@ -243,6 +243,17 @@ online payment that had already started.
   card or PayPal payment. If somebody has just paid there, the payment is written down. If
   Stripe keeps the page open, for example during a payment, the site tries once more after five
   minutes.
+- With more than one site, a payment goes into the account of the site that the event belongs to:
+  its keys open the page of Stripe or PayPal, ask the questions of the hourly job and close the
+  page. So do its bank account and its days for a transfer. The code asks `payment_settings_of()`
+  and never the site of the request.
+- The address of the Stripe webhook is the same on all the sites and on each of their domains.
+  Each site has its own signing secret. The site tries the secrets one by one, and reads the
+  message only after one of them fits. Then the payment counts only for an event of that site. For
+  an event of another site it goes to the payments to check, so the account of one site cannot
+  mark as paid a registration of another.
+- Two sites can share one Stripe account, with a webhook each or with one for both. The session
+  says which site opened it, and the other site ignores the message.
 - What staff mark as paid by hand is never the payment of an open order. If the provider then
   takes money too, staff find a second payment in the list. Only after "It has arrived" the site
   completes the payment with the ID that the provider sends later.

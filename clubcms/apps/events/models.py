@@ -559,6 +559,15 @@ class LatePayment(models.Model):
         verbose_name=_("Decision"),
     )
     decided_at = models.DateTimeField(null=True, verbose_name=_("Decided at"))
+    # Whose account has the money. Empty for the payments from before this was written down.
+    site = models.ForeignKey(
+        "wagtailcore.Site",
+        on_delete=models.SET_NULL,
+        null=True,
+        editable=False,
+        related_name="+",
+        verbose_name=_("Site"),
+    )
 
     objects = LatePaymentQuerySet.as_manager()
 

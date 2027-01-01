@@ -13,8 +13,8 @@ from django.utils.translation import override
 from apps.events.models import EventRegistration
 from apps.events.payment import (
     open_checkout,
+    payment_settings_of,
     resume_bank_transfer,
-    site_payment_settings,
     start_bank_transfer,
     ways_to_pay,
 )
@@ -48,7 +48,7 @@ def offer_transfer(registration):
     """
     if registration.user_id or not registration.awaits_payment:
         return
-    payment_settings = site_payment_settings()
+    payment_settings = payment_settings_of(registration.event)
     if payment_settings.available_providers == ["bank_transfer"]:
         start_bank_transfer(registration, payment_settings)
 

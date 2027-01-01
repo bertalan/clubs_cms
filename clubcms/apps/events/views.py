@@ -22,6 +22,7 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
+from wagtail.models import Site
 
 try:
     import stripe as stripe_lib
@@ -164,29 +165,29 @@ class StripeWebhookView(View):
 
     Verifies the webhook signature and writes down the payment of each
     checkout.session.completed event.
+
+    The same address for all the sites, on each of their domains. Each site has its own
+    secret, and the one that fits the signature tells which site the message is for: nothing
+    in the message, not even the domain, counts before that.
     """
 
     def post(self, request):
         from apps.website.models.settings import PaymentSettings
-        from wagtail.models import Site
 
-        payload = request.body
         sig_header = request.META.get("HTTP_STRIPE_SIGNATURE", "")
-
-        site = Site.objects.filter(is_default_site=True).first()
-        if not site:
-            return HttpResponse(status=400)
-
-        payment_settings = PaymentSettings.for_site(site)
-
-        if not payment_settings.stripe_webhook_secret:
-            return HttpResponse(status=400)
-
-        try:
-            event = stripe_lib.Webhook.construct_event(
-                payload, sig_header, payment_settings.stripe_webhook_secret
-            )
-        except (ValueError, stripe_lib.SignatureVerificationError):
+        event = None
+        sites = []
+        # All of them: two sites can have the same secret.
+        for payment_settings in PaymentSettings.objects.select_related("site"):
+            secret = payment_settings.stripe_webhook_secret
+            if not secret:
+                continue  # Anybody can sign with an empty secret.
+            try:
+                event = stripe_lib.Webhook.construct_event(request.body, sig_header, secret)
+            except (ValueError, stripe_lib.SignatureVerificationError):
+                continue
+            sites.append(payment_settings.site)
+        if not sites:
             return HttpResponse(status=400)
 
         session = event["data"]["object"]
@@ -197,7 +198,7 @@ class StripeWebhookView(View):
         ):
             from apps.events.payment import record_stripe_payment
 
-            record_stripe_payment(session)
+            record_stripe_payment(session, sites)
 
         return HttpResponse(status=200)
 
@@ -219,11 +220,10 @@ class PayPalReturnView(LoginRequiredMixin, View):
             EventRegistration, pk=pk, user=request.user,
         )
 
-        from apps.events.payment import settle_paypal_order
+        from apps.events.payment import payment_settings_of, settle_paypal_order
         from apps.events.utils import events_area_url
-        from apps.website.models.settings import PaymentSettings
 
-        outcome = settle_paypal_order(registration, PaymentSettings.for_request(request))
+        outcome = settle_paypal_order(registration, payment_settings_of(registration.event))
         # Without an answer the payment is being processed: nobody should pay again.
         page = "payment_cancel" if outcome == "unpaid" else "payment_success"
-        return redirect(events_area_url(page, args=[pk]))
+        return redirect(events_area_url(page, args=[pk], site=Site.find_for_request(request)))

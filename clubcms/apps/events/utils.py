@@ -32,7 +32,7 @@ MAX_GUESTS = 20
 # ---------------------------------------------------------------------------
 
 
-def events_area_url(route_name, args=None, default="/"):
+def events_area_url(route_name, args=None, default="/", site=None):
     """
     Resolve a URL for an EventsAreaPage routable sub-page, in the active language.
 
@@ -40,6 +40,8 @@ def events_area_url(route_name, args=None, default="/"):
         route_name: The route name (e.g. "my_registrations", "payment_choice").
         args: Optional list of positional args for the route.
         default: What to return on a site without the page.
+        site: Whose page, if there is more than one site: the member is signed in on one.
+            Without a page of its own, that of another site.
 
     Returns:
         str: The resolved URL path, or *default*.
@@ -47,8 +49,12 @@ def events_area_url(route_name, args=None, default="/"):
     from apps.website.models.pages import EventsAreaPage
 
     # Not page.localized: the versions made by code can have nothing in common.
-    pages = EventsAreaPage.objects.live()
-    page = pages.filter(locale=Locale.get_active()).first() or pages.first()
+    pages = list(EventsAreaPage.objects.live())
+    if site:
+        pages = [page for page in pages if _is_page_of(page, site)] or pages
+    language = Locale.get_active().pk
+    page = next((page for page in pages if page.locale_id == language), None)
+    page = page or next(iter(pages), None)
     if page and page.url:
         if args:
             return page.url + page.reverse_subpage(
@@ -56,6 +62,11 @@ def events_area_url(route_name, args=None, default="/"):
             )
         return page.url + page.reverse_subpage(route_name)
     return default
+
+
+def _is_page_of(page, site):
+    address = page.get_url_parts()
+    return bool(address) and address[0] == site.pk
 
 
 def site_of(event):
@@ -534,14 +545,14 @@ def announce_promotion(registration):
 
 def _start_the_payment(registration):
     from apps.events.models import EventRegistration
-    from apps.events.payment import give_deadline, site_payment_settings
+    from apps.events.payment import give_deadline, payment_settings_of
 
     if not registration.awaits_payment:
         return
     # Who had a place before, and lost it, has all the days again. Staff can have given more.
     before = registration.payment_expires_at
     registration.payment_expires_at = None
-    if give_deadline(registration, site_payment_settings()) and before:
+    if give_deadline(registration, payment_settings_of(registration.event)) and before:
         registration.payment_expires_at = max(before, registration.payment_expires_at)
     # Not with save(): a payment that arrives now must stay.
     EventRegistration.objects.filter(
@@ -578,7 +589,7 @@ def _announce_promotion(registration):
         page = ("my_registrations", None)
 
     with override(get_email_language(registration.user)):
-        url = events_area_url(*page, default=event.url)
+        url = events_area_url(*page, default=event.url, site=site_of(event))
     create_notification(
         notification_type="waitlist_promoted",
         title=lambda: _("Spot available: {event}").format(event=event.title),

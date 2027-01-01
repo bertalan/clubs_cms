@@ -68,6 +68,7 @@ def create_mock_payment_settings(
 ):
     """Create a mock PaymentSettings for payment tests."""
     return SimpleNamespace(
+        site_id=1,
         stripe_enabled=stripe_enabled,
         stripe_secret_key=stripe_secret_key,
         stripe_public_key=stripe_public_key,

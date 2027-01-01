@@ -158,7 +158,7 @@ SHOWN = (
         fields=(
             "event_title provider amount payment_id reason received_at paid_on decision decided_at"
         ),
-        left_out="registration session_id",
+        left_out="registration session_id site",
     ),
     Kind("events.EventFavorite", link="user", fields="event added_at"),
     Kind(

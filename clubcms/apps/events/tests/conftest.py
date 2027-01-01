@@ -3,6 +3,7 @@ Shared fixtures for the payment tests (views and Stripe SDK).
 """
 
 import json
+from base64 import b64decode
 from datetime import timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -123,6 +124,7 @@ class PayPal:
     ORDERS = ("CREATED", "APPROVED", "PAYER_ACTION_REQUIRED")
 
     def __init__(self):
+        self.accounts = []  # the client ID of each access
         self.asked = []
         self.orders = []
         self.request_ids = set()
@@ -133,6 +135,8 @@ class PayPal:
 
     def __call__(self, request):
         if request.url.path == "/v1/oauth2/token":
+            credentials = b64decode(request.headers["Authorization"].split()[1]).decode()
+            self.accounts.append(credentials.split(":")[0])
             return httpx.Response(200, json={"access_token": "TOKEN"})
         if request.url.path == "/v2/checkout/orders":
             self.orders.append(json.loads(request.content))
@@ -183,7 +187,7 @@ def _work(module):
         task = queued.task
         if task["func"].startswith(module):
             queued.delete()
-            import_string(task["func"])(*task["args"])
+            import_string(task["func"])(*task["args"], **task["kwargs"])
 
 
 @pytest.fixture()
