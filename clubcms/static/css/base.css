@@ -5476,6 +5476,116 @@ main form :is(input, select, textarea) {
   border-color: var(--color-danger-ink);
 }
 
+/* The small text editor: js/text-editor.js puts it in the place of a textarea */
+.text-editor__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  padding: 0.25rem;
+  border: 2px solid var(--color-border-control);
+  border-bottom: 0;
+  border-radius: var(--radius-sm, 4px) var(--radius-sm, 4px) 0 0;
+  background: var(--color-surface);
+}
+.text-editor__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.375rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm, 4px);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.text-editor__button svg {
+  flex: none;
+}
+.text-editor__button:hover {
+  border-color: var(--color-border-control);
+}
+/* The colours of the page the other way round: the main colour of the club can be as
+   dark as the page in dark mode */
+.text-editor__button[aria-pressed="true"] {
+  background: var(--color-text-primary);
+  color: var(--color-surface);
+}
+.text-editor__button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.text-editor__link {
+  padding: 0.75rem;
+  border: 2px solid var(--color-border-control);
+  border-bottom: 0;
+  background: var(--color-surface);
+}
+.text-editor__link .form-input {
+  border-color: var(--color-border-control);
+}
+.text-editor__link .form-input[aria-invalid="true"] {
+  border-color: var(--color-danger-ink);
+}
+.text-editor__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.text-editor__text {
+  max-height: 70vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  border-radius: 0 0 var(--radius-sm, 4px) var(--radius-sm, 4px);
+  /* As the browsers advise for a text that is written in the page: a space stays a space */
+  white-space: pre-wrap;
+}
+.text-editor__text > :first-child {
+  margin-top: 0;
+}
+/* A text that changes place, from a list to a paragraph or from a subheading to the text,
+   would bring its old look with it: Chrome writes it in a style attribute. */
+.text-editor__text :is(p, li) {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.text-editor__text a {
+  text-decoration: underline;
+}
+.text-editor__text [style] {
+  background: none !important;
+  color: inherit !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+}
+.text-editor__text h3 [style] {
+  font-weight: inherit !important;
+}
+/* Where the buttons have no room for their words, the names are still read aloud */
+@media (max-width: 767px) {
+  .text-editor__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (forced-colors: active) {
+  .text-editor__button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
 /* Photos that wait for an answer, next to a file input */
 .held-photos__question {
   margin: 1rem 0;
