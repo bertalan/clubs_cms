@@ -56,6 +56,16 @@ def test_no_column_is_wider_than_a_small_phone(sheet):
     assert not too_wide
 
 
+def test_the_maintenance_page_of_the_panel_fits_a_phone():
+    """Each column says how narrow it can be: alone, 1fr is as wide as its longest word."""
+    page = Path(settings.BASE_DIR) / "templates" / "website" / "admin" / "maintenance.html"
+    grids = re.findall(r"grid-template-columns: (.+);", page.read_text())
+
+    assert len(grids) == 2
+    for columns in grids:
+        assert "fr" not in re.sub(r"minmax\((0|min\(\d+px, 100%\)), 1fr\)", "", columns)
+
+
 @every_theme
 @pytest.mark.parametrize("width", [PHONE, 390, 1024, 1280])
 def test_the_name_of_a_partner_has_room_for_a_long_word(slug, width):
