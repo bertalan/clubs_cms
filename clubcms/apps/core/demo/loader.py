@@ -993,6 +993,7 @@ class DemoLoader:
         settings.facebook_url = s.get("facebook_url", "")
         settings.instagram_url = s.get("instagram_url", "")
         settings.youtube_url = s.get("youtube_url", "")
+        settings.github_url = s.get("github_url", "")
         settings.map_default_center = s.get("map_default_center", "")
         settings.map_default_zoom = int(s.get("map_default_zoom", "12"))
         # The demo shows every function. On a new site they are off.

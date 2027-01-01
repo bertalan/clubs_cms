@@ -1492,6 +1492,7 @@ DATA = {
         "facebook_url": "https://www.facebook.com/motoclubaquilerosse",
         "instagram_url": "https://www.instagram.com/aquilerosse_mc",
         "youtube_url": "https://www.youtube.com/@aquilerossemc",
+        "github_url": "https://github.com/bertalan/clubs_cms",
         "map_default_center": "45.6983,9.6773",
         "map_default_zoom": "12",
         "footer_description": "<p>Moto Club Aquile Rosse \u2013 Passione, avventura e fratellanza su due ruote dal 1987.</p>",
