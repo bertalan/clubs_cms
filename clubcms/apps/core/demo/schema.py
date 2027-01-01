@@ -35,6 +35,7 @@ TRANSLATION_KEYS = {
     "gallery": _tk("gallery"),
     "contact": _tk("contact"),
     "privacy": _tk("privacy"),
+    "sale_conditions": _tk("sale_conditions"),
     "transparency": _tk("transparency"),
     "photo_credits": _tk("photo_credits"),
     "press": _tk("press"),

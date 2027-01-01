@@ -25,8 +25,9 @@ the translation of the first one, so the language menu connects the two.
 | `ContributionsPage` | one | `ContributionPage` | `core` |
 
 `HomePage` accepts every page type that has it among its parents: these sections and the ones
-below. The demo loader (`load_demo`) creates them all except `SaleConditionsPage`: each club
-writes its own.
+below. The demo loader (`load_demo`) creates them all. The text of its `SaleConditionsPage` is
+an example without any value, and says so in its title and first line: each club writes its
+own.
 
 ### Sections without child pages
 
