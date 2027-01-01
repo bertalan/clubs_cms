@@ -228,6 +228,19 @@ class SiteSettings(BaseSiteSetting):
         max_length=255, blank=True, verbose_name=_("Opening hours"),
         help_text=_("Shown on the contact page only, for example Mon-Fri 9:00-18:00."),
     )
+    legal_name = models.CharField(
+        max_length=255, blank=True, default="", verbose_name=_("Legal name"),
+        help_text=_(
+            "The full name of the club as it is registered. Leave it empty to show nothing."
+        ),
+    )
+    # As the club writes it: the site does not know which countries have which numbers.
+    tax_number = models.CharField(
+        max_length=100, blank=True, default="", verbose_name=_("Tax number"),
+        help_text=_(
+            "Shown as you write it. If the club has two numbers, write both with their names."
+        ),
+    )
 
     # -- Social tab ---------------------------------------------------------
     facebook_url = models.URLField(blank=True, verbose_name=_("Facebook URL"))
@@ -601,6 +614,11 @@ class SiteSettings(BaseSiteSetting):
                     "the membership card, and in the footer unless the footer "
                     "has its own contact details."
                 ),
+            ),
+            MultiFieldPanel(
+                [FieldPanel("legal_name"), FieldPanel("tax_number")],
+                heading=_("Legal details"),
+                help_text=_("Shown at the bottom of every page, if you write them here."),
             ),
         ],
         heading=_("Contact"),

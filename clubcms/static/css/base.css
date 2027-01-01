@@ -1395,6 +1395,8 @@ input[type="file"] {
 }
 .site-footer__bottom p {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .site-footer__github {
   margin-left: 1rem;
