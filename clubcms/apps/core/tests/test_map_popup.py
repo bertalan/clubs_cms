@@ -14,13 +14,17 @@ BOX = """<html><body><div class="{classes}" id="{id}"><div class="leaflet-popup"
   <a class="leaflet-popup-close-button" href="#close"><span>×</span></a></div>
 </div></div></body></html>"""
 HELPER = """<div class="aid-popup">
-  <b class="aid-popup__name">Ada</b>
-  <div class="aid-popup__meta">Bergamo <strong>3 km</strong></div>
-  <div class="aid-popup__notes">Van with a ramp</div>
-  <div class="aid-popup__actions">
-    <a href="#" class="aid-popup__link">Details</a>
-    <a href="#" class="aid-popup__link aid-popup__link--primary">Request Help</a>
-  </div>
+  <p class="aid-popup__count">Available Helpers: 2</p>
+  <p class="aid-popup__area">Approximate area, not the exact place.</p>
+  <ul class="aid-popup__list"><li class="aid-popup__helper">
+    <b class="aid-popup__name">Ada</b>
+    <div class="aid-popup__meta">Bergamo <strong>3 km</strong></div>
+    <div class="aid-popup__notes">Van with a ramp</div>
+    <div class="aid-popup__actions">
+      <a href="#" class="aid-popup__link">Details</a>
+      <a href="#" class="aid-popup__link aid-popup__link--primary">Request Help</a>
+    </div>
+  </li></ul>
 </div>"""
 PLACE = '<strong>Garage</strong><br><a href="#">Details</a>'
 

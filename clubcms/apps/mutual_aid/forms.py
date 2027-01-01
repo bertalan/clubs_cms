@@ -10,6 +10,7 @@ from apps.core.antispam import AntispamMixin
 from apps.core.forms_helpers import _apply_wcag_attrs
 from apps.core.phones import validate_phone
 from apps.mutual_aid.areas import OTHER_AREAS
+from apps.mutual_aid.geo import AREA_ERROR_KM, parse_coordinates
 from apps.mutual_aid.models import AidPrivacySettings, AidRequest
 from apps.website.captcha import CaptchaMixin
 from apps.website.forms import MessageField, SingleLineField
@@ -182,13 +183,19 @@ class AidPrivacyForm(forms.ModelForm):
                 "number is shown too and has the country prefix."
             ),
             "show_email_on_aid": _("Show your email address in the helper directory."),
-            "show_exact_location": _("Show your precise coordinates instead of just the city."),
+            "show_exact_location": _(
+                "Show your exact point on the map of the helpers instead of an approximate area."
+            ),
             "show_photo_on_aid": _("Display your profile photo in the helper listing."),
             "show_bio_on_aid": _("Show the notes above in the helper directory."),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # What the members see today. Read now: a form with data then changes its instance.
+        self.has_position = bool(parse_coordinates(self.instance.user.aid_coordinates))
+        self.is_exact = self.instance.show_exact_location
+        self.area_km = AREA_ERROR_KM
         for name, detail in self.FROM_PROFILE.items():
             if not getattr(self.instance.user, detail):
                 self.fields[name].help_text = format_lazy(

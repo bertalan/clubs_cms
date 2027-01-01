@@ -40,10 +40,24 @@ choices, in the Django admin.
   prefix.
 - Who stops helping, or is no longer a member, keeps the choices, but nobody can see
   anything.
-- A helper has a pin on the map only when the exact position is shared.
-- The distance in a search is exact only when the position is shared. Otherwise it comes
-  from an area of about 10 km and is marked with ≈: the exact position cannot be worked out
-  from repeated searches.
+- On the map a helper is one of three things, and the page counts them:
+
+  | The helper | On the map | On the card |
+  |---|---|---|
+  | shares the exact position | a pin at the exact point | On the map |
+  | gave a position and does not share it | a circle of 8 km around the centre of an area | Area on the map |
+  | wrote only the town | nothing: the helper is in the list | Only the town |
+
+- The areas are squares of 0.1 degrees, the same for everybody: two helpers in different
+  points of one square give identical data. The server rounds, so the exact position never
+  reaches the browser of the others, and the popup says that the circle is not the exact
+  place. One circle stands for all the helpers of its area.
+- The distance in a search is exact only when the position is shared. Otherwise it starts
+  from the centre of the same area and is marked with ≈: the exact position cannot be worked
+  out from repeated searches.
+- When there is nobody to draw, a sentence takes the place of the map. A search near a place
+  keeps the map.
+- The "Aid" page tells the helpers what the others see now, next to their own map.
 - When nothing is shared, the contact form is the way to reach the helper.
 
 These choices concern the members of the same club. Visitors and partner clubs never see
@@ -147,6 +161,8 @@ available in the Bergamo area", and a button that opens the site of their club.
 
 - Read contact details through the page's privacy checks. A template or an API response
   receives only what the helper shares.
+- A position goes out as it is only with `show_exact_location`. In every other case use
+  `area_centre()` in `apps/mutual_aid/geo.py`, for a distance and for a shape.
 - A new contact detail needs its own choice, off by default.
 - What visitors and partners read about helpers comes from `public_areas()`. Do not show or
   log what `helpers_in()` returns, not even the number.
