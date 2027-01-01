@@ -2127,6 +2127,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from apps.members.decorators import active_member_required
         from apps.website.forms import PhotoUploadForm
         from apps.website.models.uploads import PhotoUpload
+        from apps.website.services_photo_notices import tell_staff
 
         if not request.user.is_authenticated:
             from django.conf import settings as django_settings
@@ -2176,6 +2177,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                         upload.tags.set(tags)
                     uploads_created += 1
                 delete_used(form)
+                tell_staff(self, upload)
 
                 from django.shortcuts import render
                 return render(
@@ -2344,6 +2346,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
 
         from apps.members import two_step
         from apps.website.models.uploads import PhotoUpload
+        from apps.website.services_photo_notices import correct_staff_notices, tell_author
 
         if not request.user.is_authenticated or not request.user.is_staff:
             raise AccessDenied(_("Staff only."))
@@ -2368,6 +2371,9 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                 upload.approve(request.user)
         except ValidationError as exc:
             error = exc.messages[0]
+        else:
+            tell_author(self, upload, request.user)
+            correct_staff_notices(self, upload)
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             if error:
@@ -2409,6 +2415,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
 
         from apps.members import two_step
         from apps.website.models.uploads import PhotoUpload
+        from apps.website.services_photo_notices import correct_staff_notices, tell_author
 
         if not request.user.is_authenticated or not request.user.is_staff:
             raise AccessDenied(_("Staff only."))
@@ -2423,14 +2430,13 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
 
         reason = request.POST.get("reason", "").strip()
 
-        if not reason:
-            reason = _("Rejected by moderator.")
-
         with transaction.atomic():
             upload = get_object_or_404(
                 PhotoUpload.objects.pending().select_for_update(), pk=pk
             )
-            upload.reject(reason)
+            upload.reject(reason or _("Rejected by moderator."))
+        tell_author(self, upload, request.user, reason)
+        correct_staff_notices(self, upload)
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({

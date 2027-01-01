@@ -43,6 +43,10 @@ OWN_REGISTRATION = ("event_registered", "payment_confirmed")
 # Never in a digest, and not counted by the limits that hold back the news.
 IMMEDIATE = (STAFF_TASK, MEMBER_ASKS_FOR_HELP, *OWN_REGISTRATION)
 
+# Above five emails a day the others are dropped. The answer about a photo can wait for
+# the digest that the person chose, but it must arrive.
+NO_DAILY_LIMIT = (*IMMEDIATE, "photo_approved")
+
 NOTIFICATION_TYPE_CHOICES = [
     # Content notifications
     ("news_published", _("News published")),
@@ -50,7 +54,7 @@ NOTIFICATION_TYPE_CHOICES = [
     ("event_reminder", _("Event reminder")),
     ("weekend_favorites", _("Weekend favorites")),
     ("registration_opens", _("Registration opens")),
-    ("photo_approved", _("Photo approved")),
+    ("photo_approved", _("Decisions about your photos")),
     ("photo_position", _("Place of your photos")),
     ("membership_expiring", _("Membership expiring")),
     # Partner / federation
@@ -97,7 +101,6 @@ NOTIFICATION_PREFERENCE_MAP = {
     "event_reminder": "event_reminders",
     "weekend_favorites": "event_updates",
     "registration_opens": "event_updates",
-    "photo_approved": "news_updates",
     "membership_expiring": "membership_alerts",
     "partner_news": "partner_updates",
     "partner_events": "partner_events",

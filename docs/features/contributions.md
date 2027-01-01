@@ -11,6 +11,14 @@ member can send:
 - a story, which becomes a `ContributionPage`
 - a news article or an event, as a draft in its own section
 
+The home page of the admin shows the staff how many photos, membership requests and contributions
+wait for a decision. Each person sees only what they can decide: the photos need the staff status,
+the requests the permission to change them, the contributions the permission to publish in that
+part of the site. Each line has a link to the list. A cover image counts with its page, not with
+the photos. In the list of the contributions there are the drafts of people who cannot enter the
+admin, also if they have the staff status; a draft that was published once, or has a date to go
+online, is not there, and a translation is not a second contribution.
+
 Staff find the drafts in the Wagtail admin, edit them and publish them. Publishing a news
 article can also [send a newsletter](notifications.md#news-pages).
 
@@ -36,8 +44,37 @@ pictures, only the first one. The same rules apply to the cover images of articl
 
 An animated PNG, WebP, GIF or AVIF keeps all its pictures, their times and the loop, and an AVIF
 photo keeps its quality and its size: the site removes the metadata from the file without
-writing the pictures again. The pages show a still copy of an animation, because the image
-library of the site does not resize animations.
+writing the pictures again.
+
+### Messages about photos
+
+When a member sends photos, the staff with an email address get one message, whatever the number
+of photos. It says how many photos of other people wait, without the covers of the contributions,
+and has no names. If more photos arrive before it leaves, or the staff decide about some, a new
+message takes its place. If none is left, no message leaves.
+
+The author gets one message with the decisions of the staff: the photos that are approved, and
+those that are not, with the reason if the staff wrote one. It leaves half an hour after the
+first decision, or with the digest that the author chose. Its unsubscribe link stops only
+these messages. Nobody gets a message about their own photos or decisions. The code is in
+`apps/website/services_photo_notices.py`.
+
+### Animations in the pages
+
+An animation moves in the image block, inside a text, in the window that opens from a gallery,
+and in a gallery whose photos do not open. Covers, cards, portraits, logos, emails and the
+thumbnails of an album show its first picture only.
+
+- The page starts with the first picture, still. `static/js/animation.js` loads the moving
+  version when the picture is on the screen, and shows a button that stops it and starts it
+  again. Without JavaScript nothing moves.
+- Visitors whose device asks for less motion, or for less data, see the first picture and can
+  start the animation with the button.
+- The moving version is a WebP of 800 pixels at most, made the first time that a browser asks
+  for it; who asks in the meantime waits for the same one. If its pictures have more than 12
+  million pixels together they are made smaller, so that nobody waits long. An animation over
+  3 MB after that, or with a side so short that the button would cover it, stays still. The
+  limits are in `apps/core/animations.py`.
 
 ### When a photo cannot be kept whole
 

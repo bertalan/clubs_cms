@@ -54,6 +54,18 @@ place each, in the statuses Registered and Confirmed. The code is
 
 A full event is closed, so nobody can join its waiting list.
 
+## Beside the event
+
+The page of an event shows the date, the place, the meeting point, the difficulty, the price and
+the state of the registrations. A detail that the staff left empty is not there.
+
+## On the home page
+
+The home page shows the next three events. The staff can choose one as Featured event in the home
+page, under Featured content: it comes first, with that name above its title, even if other events
+are sooner. Each language shows its own page of that event. An event that has started, a draft and
+a page that is not an event are ignored.
+
 ## Languages
 
 An event has a page for each language, and it is still one event. The registrations made
@@ -69,7 +81,8 @@ language:
 - the start and the end;
 - if registration is open, and until when;
 - the limit of places;
-- the fees, the discounts and the price tiers.
+- the fees, the discounts and the price tiers;
+- the difficulty.
 
 wagtail-localize copies these fields to the translations and does not let translators
 change them. The copy happens only when staff update the translations, and a page detached

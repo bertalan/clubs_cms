@@ -199,8 +199,13 @@ def event_pricing(context, event):
 
 
 @register.simple_tag(takes_context=True)
-def upcoming_events(context, count=3):
-    """Return up to `count` upcoming (future) events, ordered by start_date."""
+def upcoming_events(context, count=3, first=None):
+    """
+    Return up to `count` upcoming (future) events, ordered by start_date.
+
+    ``first`` comes before the others, if it is one of the events of this list: in any
+    language, but not over, nor hidden from the visitor.
+    """
     from apps.website.models import EventDetailPage
     from wagtail.models import Locale
 
@@ -215,7 +220,11 @@ def upcoming_events(context, count=3):
     )
     if locale:
         qs = qs.filter(locale=locale)
-    return list(qs.order_by("start_date")[:count])
+    events = list(qs.order_by("start_date")[:count])
+    chosen = first and qs.filter(translation_key=first.translation_key).first()
+    if chosen:
+        events = [chosen, *(event for event in events if event != chosen)][:count]
+    return events
 
 
 @register.simple_tag(takes_context=True)

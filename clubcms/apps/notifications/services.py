@@ -28,6 +28,7 @@ from apps.website.models.settings import club_name
 
 from .models import (
     IMMEDIATE,
+    NO_DAILY_LIMIT,
     NOTIFICATION_PREFERENCE_MAP,
     STAFF_TASK,
     NotificationQueue,
@@ -80,14 +81,14 @@ def check_user_preference(user, notification_type, channel):
 
 
 def _email_count_today(user):
-    """Emails sent to *user* in the current day, without those that cannot wait."""
+    """Emails sent to *user* in the current day, without those that have no limit."""
     today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
     return NotificationQueue.objects.filter(
         recipient=user,
         channel="email",
         status="sent",
         sent_at__gte=today_start,
-    ).exclude(notification_type__in=IMMEDIATE).count()
+    ).exclude(notification_type__in=NO_DAILY_LIMIT).count()
 
 
 def _push_count_last_hour(user):
@@ -337,14 +338,14 @@ def send_email_notification(notification):
     """
     Send a single email notification.
 
-    Respects the rate limit of 5 emails per user per day, except for what cannot wait.
+    Respects the rate limit of 5 emails per user per day, except for ``NO_DAILY_LIMIT``.
     On success sets ``status='sent'``; on failure sets ``status='failed'``.
     """
     user = notification.recipient
 
     # Rate limit: max 5 emails/day
-    can_wait = notification.notification_type not in IMMEDIATE
-    if can_wait and _email_count_today(user) >= 5:
+    limited = notification.notification_type not in NO_DAILY_LIMIT
+    if limited and _email_count_today(user) >= 5:
         notification.status = "skipped"
         notification.error_message = "Rate limit: max 5 emails/day exceeded"
         notification.save(update_fields=["status", "error_message"])
