@@ -17,6 +17,10 @@ Users choose in the members area:
 - which kinds of notification they want
 - how often: immediately, daily or weekly
 
+Some messages never wait for the digest and do not count for the limit of five emails a day:
+the tasks of the staff, a member who asks for help on the road, and the answers to the person's
+own registration and payment.
+
 A digest leaves at most once. Its notifications become Sent just before the email leaves,
 so if the worker stops at that moment the email can be lost, but it is not repeated. The
 history on the site still shows them.
