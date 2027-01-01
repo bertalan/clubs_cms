@@ -2042,6 +2042,25 @@ input[type="file"] {
 /* Also on hover: the one of the theme is for the colour of the page */
 .translation-notice a:any-link { color: inherit; }
 
+/* Why someone cannot send something, and what to do (includes/refusal.html) */
+.refusal {
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 2rem;
+}
+.refusal p:not(.ways-out) { margin: 0; }
+p.ways-out {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+.send-photos { margin-bottom: 2rem; }
+.send-photos .refusal { margin-bottom: 0; }
+.page-contributions__photos { margin-top: 3rem; }
+.page-contributions__photos .refusal { margin-top: 1rem; }
+.page-gallery__albums + .refusal,
+.page-gallery__empty + .refusal { margin-top: 2rem; }
+
 /* An email address shown after an action (includes/hidden_email.html) */
 .hidden-email { overflow-wrap: anywhere; }
 .hidden-email > a:not(.btn) { text-decoration: underline; }

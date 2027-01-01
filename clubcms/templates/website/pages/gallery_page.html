@@ -18,6 +18,11 @@
             {% endif %}
         </header>
 
+        {# In an album there is no reason: it is in the page of the gallery. #}
+        {% if not refusal or request.user.is_authenticated and not album %}
+        {% include "includes/send_photos.html" with gallery=page %}
+        {% endif %}
+
         {% if album %}
             {# Album detail view #}
             <div class="page-gallery__album-detail">
@@ -73,6 +78,10 @@
             </div>
             {% else %}
             <p class="page-gallery__empty">{% trans "No albums yet." %}</p>
+            {% endif %}
+
+            {% if not request.user.is_authenticated %}
+            {% include "includes/refusal.html" %}
             {% endif %}
         {% endif %}
 

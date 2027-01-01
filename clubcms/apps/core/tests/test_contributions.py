@@ -75,7 +75,7 @@ def _create_contribution_page(parent, user, **kwargs):
 
 
 class TestContributionAuth(TestCase):
-    """Contribution pages require login."""
+    """To send contributions requires login."""
 
     @classmethod
     def setUpTestData(cls):
@@ -88,9 +88,11 @@ class TestContributionAuth(TestCase):
         resp = self.client.get(url)
         self.assertIn(resp.status_code, (302, 403))
 
-    def test_my_contributions_requires_login(self):
+    def test_a_visitor_sees_no_contribution_in_the_list(self):
+        draft = _create_contribution_page(self.contrib_page, _create_active_member("ada"))
         resp = self.client.get(self.contrib_page.url)
-        self.assertIn(resp.status_code, (302, 403))
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, draft.title)
 
 
 class TestSubmitTypeSelector(TestCase):

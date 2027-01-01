@@ -1,0 +1,7 @@
+{% if links %}
+<p class="ways-out">
+    {% for label, url in links %}
+    <a href="{{ url }}" class="btn {% if forloop.first %}btn--primary{% else %}btn--outline{% endif %}">{{ label }}</a>
+    {% endfor %}
+</p>
+{% endif %}

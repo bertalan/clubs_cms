@@ -15,6 +15,7 @@ from django.db import models, transaction
 from django.http import Http404
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.text import slugify
@@ -46,6 +47,7 @@ from apps.core.exceptions import AccessDenied
 from apps.core.mail import with_email_note
 from apps.core.page_access import visible_pages
 from apps.core.sections import OnePerLanguageMixin
+from apps.members.access import senders_only, why_no_photos
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
 from apps.website.functions import NEWSLETTER
 from apps.website.links import LINK_HELP, LinkField
@@ -2139,6 +2141,18 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         verbose_name = _("Gallery page")
         verbose_name_plural = _("Gallery pages")
 
+    def refusal_for(self, user):
+        """Why this user cannot send photos. None for who can."""
+        from wagtail.images.permissions import permission_policy
+
+        admin = {}
+        if permission_policy.user_has_permission(user, "add"):
+            admin = {
+                "admin_url": reverse("wagtailimages:add_multiple"),
+                "admin_label": _("Add photos in the admin"),
+            }
+        return why_no_photos(user, **admin)
+
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
         from wagtail.images import get_image_model
@@ -2194,6 +2208,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         context["albums"] = albums
         context["album"] = album
         context["photos"] = photos
+        context["refusal"] = self.refusal_for(request.user)
         return context
 
     # ------------------------------------------------------------------
@@ -2201,31 +2216,16 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     # ------------------------------------------------------------------
 
     @route(r"^upload/$", name="upload_photo")
+    @senders_only
     def upload_photo_view(self, request):
         import logging
 
         from django.contrib.auth.decorators import login_required
 
         from apps.core.held_photos import delete_used
-        from apps.members.decorators import active_member_required
         from apps.website.forms import PhotoUploadForm
         from apps.website.models.uploads import PhotoUpload
         from apps.website.services_photo_notices import tell_staff
-
-        if not request.user.is_authenticated:
-            from django.conf import settings as django_settings
-            from django.shortcuts import redirect
-
-            login_url = getattr(django_settings, "LOGIN_URL", "/accounts/login/")
-            return redirect(f"{login_url}?next={request.path}")
-
-        if not getattr(request.user, "is_active_member", False):
-            raise AccessDenied(_("Active membership is required."))
-
-        if not request.user.can_upload:
-            raise AccessDenied(
-                _("Your membership does not include gallery upload privileges.")
-            )
 
         if request.method == "POST":
             form = PhotoUploadForm(request.POST, request.FILES, request=request)
@@ -2320,6 +2320,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             "website/uploads/my_uploads.html",
             {
                 "uploads": page_obj,
+                "refusal": self.refusal_for(request.user),
                 "page_obj": page_obj,
                 "is_paginated": paginator.num_pages > 1,
                 "page": self,
