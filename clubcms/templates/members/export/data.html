@@ -1,0 +1,37 @@
+{% load i18n %}<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% blocktrans %}Your data on {{ site_name }}{% endblocktrans %}</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 46rem; margin: 0 auto; padding: 1rem; font: 1rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
+h2 { margin-top: 2.5rem; }
+dl { margin: 1rem 0; padding: 0 1rem 1rem; border: 1px solid; border-radius: .25rem; }
+dt { margin-top: 1rem; font-weight: 700; }
+dd { margin: 0; white-space: pre-line; }
+</style>
+</head>
+<body>
+<main>
+<h1>{% blocktrans %}Your data on {{ site_name }}{% endblocktrans %}</h1>
+<p>{% blocktrans with day=made_at|date:"DATETIME_FORMAT" %}This is what the site holds about you on {{ day }}. The file data.json has the same data for a program, and the folder "files" has your photos.{% endblocktrans %}</p>
+<p>{% trans "Your password, the keys of your devices and the notes that staff keep for themselves are not here. Where a row is also about somebody else, it does not say who." %}</p>
+{% if missing %}
+<p>{% trans "These files are not on the site any more:" %} {{ missing|join:", " }}</p>
+{% endif %}
+{% for section in sections %}
+<section>
+<h2>{{ section.title }}</h2>
+{% for row in section.rows %}
+<dl>
+{% for cell in row %}{% if cell.text %}<dt>{{ cell.label }}</dt>
+<dd>{% if cell.name == "file" and cell.value not in missing %}<a href="{{ cell.value }}">{{ cell.text }}</a>{% else %}{{ cell.text }}{% endif %}</dd>
+{% endif %}{% endfor %}</dl>
+{% endfor %}
+</section>
+{% endfor %}
+</main>
+</body>
+</html>

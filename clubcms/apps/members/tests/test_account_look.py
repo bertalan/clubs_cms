@@ -1,5 +1,7 @@
 """The account pages that come from allauth have the card and the fields of the login page."""
 
+import re
+
 import pytest
 from allauth.account.forms import default_token_generator
 from allauth.account.models import EmailAddress, EmailConfirmationHMAC
@@ -78,14 +80,20 @@ def test_a_page_of_the_member(client, member, name):
     card_of(response)
 
 
-def test_the_first_password_of_who_has_none(client, member):
+def test_the_first_password_of_who_has_none(client, member, mailoutbox):
+    """Without a password to ask for, the site sends a code to the address of the account."""
     member.set_unusable_password()
     member.save()
     client.force_login(member)
 
-    card = card_of(client.get(reverse("account_set_password")))
+    asked = client.get(reverse("account_set_password"), follow=True)
+    assert member.email in card_of(asked).text
+    sent = client.post(asked.redirect_chain[-1][0], {"recipient": member.email}, follow=True)
+    card_of(sent)
+    code = re.search(r"^[A-Z0-9-]{6,}$", mailoutbox[0].body, re.MULTILINE)[0]
+    answer = client.post(sent.redirect_chain[-1][0], {"code": code}, follow=True)
 
-    assert len(card.select("input[type=password]")) == 2
+    assert len(card_of(answer).select("input[type=password]")) == 2
 
 
 def test_the_link_that_confirms_an_address(client, member):

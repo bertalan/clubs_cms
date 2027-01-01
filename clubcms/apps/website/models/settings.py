@@ -333,10 +333,10 @@ class SiteSettings(BaseSiteSetting):
         help_text=_(
             "An extra check on the contact form and on the newsletter subscription. "
             "Turnstile and hCaptcha are external services: they receive the IP address "
-            "of everyone who opens one of these two pages, so write it in your privacy "
-            "policy. If the service does not answer, the protections of the site "
-            "decide alone. They are always on: a hidden field, a minimum time and, on "
-            "the contact form, a limit of messages."
+            "of everyone who opens one of these two pages, and the privacy page says it. "
+            "If the service does not answer, the protections of the site decide alone. "
+            "They are always on: a hidden field, a minimum time and, on the contact form, "
+            "a limit of messages."
         ),
     )
     captcha_site_key = models.CharField(

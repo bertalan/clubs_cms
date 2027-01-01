@@ -174,6 +174,7 @@ systemd-run --wait --pipe --uid=USER --gid=GROUP -p EnvironmentFile=/path/to/.en
 | Pages with a publication or expiry date | every 5 minutes |
 | Newsletters with a date, and the rest of those being sent | every 5 minutes |
 | Notice to staff about the bank transfers that did not arrive in time, and about payments that nobody could be told about before | every hour |
+| Notice to staff about the members who [ask for the deletion of their account](features/membership.md#a-member-asks-for-the-deletion), if nobody could be told at once | every hour |
 | [Backup of the site](backups.md), if one is due, or the weekly check of an earlier one | every day at 02:00 |
 | Reminders of memberships that expire in 30 or 7 days | every day at 06:00 |
 | Daily digest of the notifications | every day at 07:00 |

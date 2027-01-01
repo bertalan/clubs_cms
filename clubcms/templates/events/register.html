@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n l10n wagtailcore_tags %}
+{% load i18n l10n wagtailcore_tags website_tags %}
 
 {% block body_class %}page-register{% endblock %}
 
@@ -171,6 +171,7 @@
             </dl>
         </div>
 
+        {% privacy_link %}
         <button type="submit" class="btn btn-primary btn--block">{% trans "Register" %}</button>
     </form>
 </div>

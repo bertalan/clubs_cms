@@ -9042,8 +9042,38 @@ main .page-payment .container {
   padding: 0.5rem 0;
 }
 .page-privacy__login,
-.page-account-profile__calendar {
+.page-account-profile__calendar,
+.page-account-profile__data {
   margin-top: 3rem;
+}
+/* The link of every form to the privacy page, in the colour of the text around it */
+.privacy-link {
+  margin: 1rem 0;
+  font-size: 0.875rem;
+}
+.privacy-link a {
+  color: inherit;
+  text-decoration: underline;
+}
+.page-privacy__facts {
+  margin-top: 3rem;
+  overflow-wrap: anywhere;
+}
+.page-privacy__facts h2 {
+  margin-bottom: 1rem;
+}
+.page-privacy__facts h3 {
+  margin: 2rem 0 0.5rem;
+}
+.page-privacy__facts p {
+  margin-bottom: 0.5rem;
+}
+.page-privacy__facts address {
+  font-style: normal;
+}
+.my-data__list {
+  padding-left: 1.5em;
+  list-style: disc;
 }
 /* .btn sets its own display */
 .page-account-profile__calendar [hidden] {

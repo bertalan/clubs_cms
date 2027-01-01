@@ -24,19 +24,29 @@ logger = logging.getLogger(__name__)
 
 def cancel_registration(pk, *, only_overdue=False, tell=True):
     """Returns False if there was nothing to cancel, for example it is already paid."""
+    change = mark_cancelled(pk, only_overdue=only_overdue)
+    if change is None:
+        return False
+    after_change(*change, tell=tell)
+    return True
+
+
+def mark_cancelled(pk, *, only_overdue=False):
+    """
+    Only the change in the database, for who has a larger transaction open: the caller gives
+    the result to ``after_change`` when it has ended. None if there was nothing to cancel.
+    """
     with transaction.atomic():
         # Locked: a promotion at the same moment must not bring it back.
         registration = EventRegistration.objects.select_for_update().get(pk=pk)
         if registration.status == "cancelled" or (
             only_overdue and not registration.is_overdue
         ):
-            return False
+            return None
         before = copy(registration)
         registration.status = "cancelled"
         registration.save(update_fields=["status"])
-
-    after_change(before, registration, tell=tell)
-    return True
+    return before, registration
 
 
 def after_change(before, after, *, tell=True):

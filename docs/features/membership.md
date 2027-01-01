@@ -84,8 +84,9 @@ lowered the number.
 - A renewal stops it, and so does a login for who never became a member. Who leaves again later
   gets a new email.
 
-The site has no button to download the data. The email says to ask the club, and a reply goes to
-the email address in the site settings, under Contact.
+The email has a link to the page where the person downloads their data, if the account can still
+log in. Otherwise it says to ask the club, and a reply goes to the email address in the site
+settings, under Contact.
 
 These people are never deleted:
 
@@ -108,6 +109,64 @@ What stays and what goes:
 | Newsletter subscription | It stays: it is a choice of its own, and each email has a link to unsubscribe |
 | History in the two admins | The entries about the account are deleted. The ones about its comments, requests and the like stay without their title, which names the person |
 | Backups | A copy made before keeps the data until it is deleted |
+
+## A member asks for the deletion
+
+The page "Your data", linked from the profile, has the button "Ask the club to delete my
+account". The site asks for the password first, and stores the request (`DeletionRequest`). Whoever
+can delete members gets a task by email, and the home page of the admin lists the requests. Until
+somebody confirms, nothing changes and the member can take the request back from the profile.
+
+The page where staff confirm says what happens to this member. Then the account goes in the same
+way as the one of a former member, see the table above, with these differences
+(`apps/members/deletion.py`):
+
+- The registrations for the events to come are cancelled first, so the places go to the waiting
+  list. Nobody gets the message about a cancelled registration: the member knows.
+- If the member has paid for an event that is not over, the site does not delete: afterwards nobody
+  would know whose money it was. Staff decide about the refund, cancel the registration and come
+  back. A bank transfer that has not arrived yet and a late payment without a decision do not stop
+  the deletion, but the page says that they exist.
+- The open requests for help, sent and received, are deleted. The page says so, because only staff
+  can tell the people who wait.
+- What has only an email address goes too: the newsletter subscription, the contact messages, the
+  registrations and the requests for help sent without logging in. It counts for every address
+  that the member has confirmed, also an earlier one.
+- Where somebody else wrote the member as the passenger, the registration stays without the name
+  and the contacts of the passenger. The page says so, because only staff can tell who made it.
+- The member gets one last email. If it does not leave, the page says so.
+
+Staff, superusers and whoever can enter the admin cannot ask, and a request does not count any more
+if the person gets such a role afterwards. The owner of a partner page can: the page stays, without
+an owner and without the address that staff wrote for them.
+
+## A member downloads their data
+
+The profile has the button "Download my data". The site asks for the password again, and gives a
+ZIP file with a page to read (`data.html`), the same data for a program (`data.json`) and the
+photos that the member uploaded. Nobody but the member can ask for it: there is no such button in
+the admin. At most five files an hour, and neither the browser nor a proxy keeps a copy.
+
+`apps/members/export.py` says what goes in the file. A test reads the models and fails when a new
+one points at the account, or when a table in the file gets a new field, until somebody decides
+there. What stays out:
+
+- the password, the keys of the second step and of the devices, the tokens in the links;
+- who the other people are: the member who helped, the staff who decided, the partner who checked
+  the card. The passengers and guests that the member wrote down are in the file;
+- the notes that only staff read, such as the reason of a suspended card;
+- what the person did as staff: the rows are about other people or about the pages of the club.
+
+Some rows have only an email address: newsletter, contact messages, registrations and requests
+for help sent without logging in. They are in the file if the member has confirmed that address,
+also when it is not the main one any more.
+
+## A member changes the email address
+
+The page `/en/account/email/` adds an address, confirms it with an email, chooses the main one
+and removes the others. Every change asks for the password again, if it was not given in the
+last five minutes. Staff change their own address there too: the account page of the admin
+has only the name.
 
 ## The card
 

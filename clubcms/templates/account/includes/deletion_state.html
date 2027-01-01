@@ -1,0 +1,7 @@
+{% load i18n wagtailroutablepage_tags %}
+{% comment %}The deletion that the member asked for, and the way back. Needs "deletion_request" and "page".{% endcomment %}
+<p>{% blocktrans with day=deletion_request.asked_at|date:"DATE_FORMAT" %}On {{ day }} you asked the club to delete your account. The club has not confirmed yet: until then nothing is deleted, and you can change your mind.{% endblocktrans %}</p>
+<form method="post" action="{% routablepageurl page 'withdraw_deletion' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn--secondary">{% trans "Keep my account" %}</button>
+</form>

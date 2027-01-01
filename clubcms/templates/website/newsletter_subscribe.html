@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags i18n wagtailcore_tags wagtailroutablepage_tags %}
+{% load demo_tags i18n wagtailcore_tags wagtailroutablepage_tags website_tags %}
 
 {% block title %}{% trans "Newsletter" %}{% endblock %}
 
@@ -63,6 +63,7 @@
                 {% endblocktrans %}</small></p>
                 {% endif %}
 
+                {% privacy_link %}
                 <div class="page-newsletter__submit">
                     <button type="submit" class="btn btn-primary">{% trans "Subscribe" %}</button>
                 </div>

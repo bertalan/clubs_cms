@@ -1,0 +1,13 @@
+{% load i18n wagtailadmin_tags %}
+{% if deletion_requests %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p><strong>{% trans "Members who ask for the deletion of their account" %}</strong></p>
+    <p>{% trans "Nothing is deleted until you confirm. Open each one to see what happens to the registrations." %}</p>
+    <ul>
+        {% for request in deletion_requests %}
+        <li>{{ request.day|date:"DATE_FORMAT" }}: <a href="{% url 'members_deletion' request.pk %}">{{ request.name }}</a></li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}

@@ -260,6 +260,10 @@ try:
     ACCOUNT_UNIQUE_EMAIL = True
     ACCOUNT_LOGIN_ON_PASSWORD_RESET = True
     ACCOUNT_LOGOUT_ON_GET = False
+    # A change of the addresses asks for the password, like the two-step verification and
+    # "Your data". Staff change theirs there too: one page, with one rule.
+    ACCOUNT_REAUTHENTICATION_REQUIRED = True
+    WAGTAIL_EMAIL_MANAGEMENT_ENABLED = False
     ACCOUNT_FORMS = {
         "signup": "apps.members.forms.RegistrationForm",
     }

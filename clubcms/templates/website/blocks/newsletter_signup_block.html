@@ -1,4 +1,4 @@
-{% load demo_tags i18n %}
+{% load demo_tags i18n website_tags %}
 <section class="block-newsletter-signup" data-bg="{{ self.background|default:'primary' }}">
     <div class="container">
         <h2>{{ self.heading }}</h2>
@@ -12,5 +12,6 @@
             <input type="email" id="newsletter-email-{{ block.id }}" name="email" required placeholder="{% trans 'Enter your email' %}" class="block-newsletter-signup__input" aria-required="true">
             <button type="submit" class="block-newsletter-signup__btn btn btn-primary">{{ self.button_text|default:_("Subscribe") }}</button>
         </form>
+        {% privacy_link %}
     </div>
 </section>

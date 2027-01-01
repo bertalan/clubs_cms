@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static wagtailcore_tags wagtailroutablepage_tags %}
+{% load i18n static wagtailcore_tags wagtailroutablepage_tags website_tags %}
 
 {% block body_class %}page-upload{% endblock %}
 
@@ -92,6 +92,7 @@
                     <p class="page-upload__help" id="{{ form.keep_position.id_for_label }}_helptext">{{ form.keep_position.help_text }}</p>
                 </div>
 
+                {% privacy_link %}
                 <div class="page-upload__actions">
                     <button type="submit" class="page-upload__submit-btn">
                         {% trans "Upload Photos" %}
