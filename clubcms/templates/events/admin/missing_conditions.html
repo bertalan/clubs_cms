@@ -2,9 +2,9 @@
 {% if missing %}
 <div class="help-block help-warning">
     {% icon name="warning" %}
-    <p><strong>{% trans "Registrations are closed: the conditions of sale are missing" %}</strong></p>
+    <p><strong>{% trans "Registrations for events with a price are closed: the conditions of sale are missing" %}</strong></p>
     <p>
-        {% trans "Nobody can register for an event with a price until everybody can read your conditions of sale. Write them on a page of the site and publish it: then the registrations open by themselves. Who is already registered can still pay." %}
+        {% trans "Nobody can register for an event with a price until everybody can read your conditions of sale. Write them on a page of the site and publish it: then the registrations open by themselves. People already registered can still pay." %}
         {% if url %}<a href="{{ url }}">{% trans "Write the conditions of sale" %}</a>{% endif %}
     </p>
 </div>
