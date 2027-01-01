@@ -699,6 +699,29 @@ OUTLINED = """
   </article>
 </main></body></html>
 """
+# The main buttons, in the boxes that they have on the pages.
+MAIN_BUTTONS = """
+<html><body>
+<nav class="site-nav"><div class="site-nav__links"><div class="site-nav__user">
+  <a href="#" class="site-nav__cta">Log in</a>
+</div></div></nav>
+<main>
+  <a href="#" class="btn btn-primary">Send</a>
+  <div class="auth-card"><button class="btn btn--primary btn-block">Log in</button></div>
+  <aside class="page-event-detail__info-card"><a href="#" class="btn btn-primary">Register now</a></aside>
+  <article class="event-card"><a href="#" class="event-card__cta">Register</a></article>
+  <section class="page-membership-plans"><div class="pricing-grid">
+    <div class="pricing-card"><a href="#" class="btn btn-primary btn-block">Sign up</a></div>
+    <div class="pricing-card"><a href="#" class="btn btn-primary btn-block">Sign up</a></div>
+    <div class="pricing-card"><a href="#" class="btn btn-primary btn-block">Sign up</a></div>
+  </div></section>
+</main></body></html>
+"""
+# Clubs is made for a dark page and its red button has no other edge there, by choice of
+# the project: on a card it stays just under the minimum.
+WITHOUT_AN_EDGE = {"clubs": 2.98}
+# In these the button of the menu and the one of the list of events are main buttons too.
+LINKS_AS_MAIN_BUTTONS = ("velocity", "heritage")
 FIELDS = ("primary", "secondary", "accent")
 PAPER = {
     "surface": "#FFFFFF",
@@ -751,6 +774,26 @@ def faint_borders(page, selector):
         if ratio < UI_MINIMUM:
             found.append(f"{name_of(element)}: {ratio:.2f}")
     return "\n".join(found)
+
+
+def edge(page, button, around=None):
+    """Of the button or of its border, on what is around it: the easier to see of the two."""
+    border = colours(page.with_own_colour(button, "border", "border-color"))
+    return min(
+        max(
+            ratio(one, outside)
+            for one in [*page.backgrounds(button), *(over(line, outside) for line in border)]
+        )
+        for outside in around or page.backgrounds(button.parent)
+    )
+
+
+def hard_to_tell(page, selector):
+    return "\n".join(
+        f"{name_of(button)}: {ratio:.2f}"
+        for button in page.soup.select(selector)
+        if (ratio := edge(page, button)) < UI_MINIMUM
+    )
 
 
 def club(slug, mode, scheme):
@@ -809,6 +852,55 @@ def test_the_border_of_an_outline_button_is_visible(slug, mode, state):
     page = Page(slug, mode, OUTLINED, state)
 
     assert faint_borders(page, ".btn, .page-my-events__btn") == ""
+
+
+@every_theme
+@every_state
+def test_a_main_button_is_easy_to_tell_from_a_light_page(slug, state):
+    page = Page(slug, "light", MAIN_BUTTONS, state)
+
+    lowest = min(edge(page, button) for button in page.soup.select("main a, main button"))
+    minimum = WITHOUT_AN_EDGE.get(slug, UI_MINIMUM)
+    assert round(lowest, 2) >= minimum, hard_to_tell(page, "main a, main button")
+    assert unreadable(page) == ""
+
+
+@pytest.mark.parametrize("slug", LINKS_AS_MAIN_BUTTONS)
+def test_the_buttons_of_the_menu_and_of_the_events_have_the_line_of_the_main_one(slug):
+    page = Page(slug, "light", MAIN_BUTTONS)
+
+    lines = {
+        page.with_own_colour(page.soup.select_one(button), "border", "border-color").split()[-1]
+        for button in ("main > .btn-primary", ".event-card__cta", ".site-nav__cta")
+    }
+    assert len(lines) == 1, lines
+
+
+@every_theme
+def test_the_edge_for_the_page_is_not_on_a_coloured_box(slug):
+    """The button of the call to action of the home page has the line that it always had."""
+    box = '<section class="page-home__spotlight-cta"><a href="#" class="btn btn-primary">Join</a></section>'
+    page = Page(slug, "light", f"<html><body>{box}</body></html>")
+
+    assert page.variable(page.soup.a, "--color-button-edge") is None
+    assert page.property(page.soup.a, "border", "border-color")
+
+
+@pytest.mark.parametrize("slug, known", WITHOUT_AN_EDGE.items())
+def test_a_theme_without_an_edge_is_still_under_the_minimum(slug, known):
+    """A theme that does better leaves the list."""
+    page = Page(slug, "light", MAIN_BUTTONS)
+
+    lowest = min(edge(page, button) for button in page.soup.select("main a, main button"))
+    assert f"{lowest:.2f}" == str(known)
+
+
+@pytest.mark.parametrize("slug", ("velocity", "heritage"))
+def test_a_button_that_is_easy_to_see_has_no_line_around(slug):
+    page = Page(slug, "light", MAIN_BUTTONS)
+
+    for button in page.soup.select(".pricing-card a"):
+        assert colours(page.property(button, "border", "border-color")) == page.fills(button)
 
 
 @every_theme
@@ -1147,6 +1239,10 @@ def test_the_stylesheet_has_the_colours_of_the_manifest(slug):
         outline = focus.property(link, "outline", "outline-color")
         if to_hex(colours(outline)[0]) != values["focus"].upper():
             wrong.append(f"{mode} focus {values['focus']}: {outline}")
+        buttons = Page(slug, mode, MAIN_BUTTONS)
+        line = buttons.property(buttons.soup.select_one("main > a"), "border", "border-color")
+        if to_hex(colours(line)[0]) != values["action-edge"].upper():
+            wrong.append(f"{mode} action-edge {values['action-edge']}: {line}")
     assert "\n".join(wrong) == ""
 
 

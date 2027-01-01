@@ -42,6 +42,7 @@ from apps.factories import (
     ClubUserFactory,
     EventPageFactory,
     EventRegistrationFactory,
+    accepted_conditions,
     translate,
 )
 from apps.notifications.models import NotificationQueue
@@ -269,7 +270,7 @@ def test_the_original_decides_when_the_versions_differ(client):
     html = text_of(client.get(italian.url))
     assert "20,00" in html and "/ 5" in html and "/ 50" not in html
 
-    register(client, italian, guests=1)
+    register(client, italian, guests=1, **accepted_conditions())
     registration = italian.registrations.get()
     assert (registration.status, registration.payment_amount) == ("waitlist", 40)
 

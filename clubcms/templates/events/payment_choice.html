@@ -29,7 +29,7 @@
         {% include "events/includes/still_to_pay.html" %}
         {% if registration.payment_question %}
         {% include "events/includes/payment_in_doubt.html" %}
-        {% else %}
+        {% elif not registration.is_too_late_to_pay %}
         {% include "events/includes/choose_payment.html" %}
         {% endif %}
 

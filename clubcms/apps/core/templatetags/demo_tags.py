@@ -10,7 +10,7 @@ register = template.Library()
 
 # After a text that promises an email.
 register.simple_tag(email_note, name="email_note")
-# For the texts that the site has once for all its languages, such as a category.
+# For the texts that the site has once for all its languages, such as the hours of the club.
 register.filter("in_current_language", in_current_language)
 
 

@@ -90,15 +90,41 @@ def keep_numbers(event, club, counts):
     cache.set(_key(event.pk, club.pk), numbers_to_share(counts), KEEP_SECONDS)
 
 
-def numbers_received():
-    """One row for each coming event and each club with a number, the next event first."""
+def _coming_events():
     from apps.website.models import EventDetailPage
 
-    events = EventDetailPage.objects.live().public().filter(start_date__gte=timezone.now())
-    clubs = FederatedClub.objects.filter(is_active=True, is_approved=True).order_by("name")
+    return EventDetailPage.objects.live().public().filter(start_date__gte=timezone.now())
+
+
+def _partners():
+    return FederatedClub.objects.filter(is_active=True, is_approved=True)
+
+
+def people_interested(event):
+    """
+    For everybody, on the page of one of our events: how many people of the partner clubs are
+    going, interested or may go, all together. None without a number.
+
+    At least that many, because a club does not send a number below ``MIN_MEMBERS``. So the
+    total never holds a smaller one either, also when it comes from one club.
+    """
+    from apps.events.utils import one_per_event
+
+    versions = _coming_events().filter(translation_key=event.translation_key)
+    # The page that the partners know: see FederationEventsAPIView
+    pages = one_per_event(versions)
+    keys = [
+        _key(page.pk, club) for page in pages for club in _partners().values_list("pk", flat=True)
+    ]
+    return sum(sum(numbers.values()) for numbers in cache.get_many(keys).values()) or None
+
+
+def numbers_received():
+    """One row for each coming event and each club with a number, the next event first."""
+    clubs = _partners().order_by("name")
     pairs = {
         _key(event.pk, club.pk): (event, club)
-        for event in events.order_by("start_date", "pk")
+        for event in _coming_events().order_by("start_date", "pk")
         for club in clubs
     }
     kept = cache.get_many(pairs)

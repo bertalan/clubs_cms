@@ -89,6 +89,7 @@ class LatePaymentsView(WagtailAdminTemplateMixin, View):
             self.get_context_data(
                 payments=payments,
                 in_doubt=any(payment.reason == "unverified" for payment in payments),
+                closed=EventRegistration.objects.closed_by_the_site().count(),
             )
         )
 

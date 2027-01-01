@@ -45,7 +45,7 @@ from apps.events.views_export import (
 # What the site itself changes, for example when a payment arrives. Each group stays whole:
 # a status from the form with the ID of another payment would say something false.
 SITE_FIELDS = [
-    ["status"],
+    ["status", "closed_by_site_at"],
     [
         "payment_status",
         "payment_provider",
@@ -194,6 +194,11 @@ class EventRegistrationFilterSet(WagtailFilterSet):
         method="filter_overdue",
         widget=BooleanRadioSelect,
     )
+    closed_by_site = django_filters.BooleanFilter(
+        label=_("Closed by the site"),
+        method="filter_closed_by_site",
+        widget=BooleanRadioSelect,
+    )
 
     class Meta:
         model = EventRegistration
@@ -207,6 +212,16 @@ class EventRegistrationFilterSet(WagtailFilterSet):
     def filter_overdue(self, queryset, name, value):
         overdue = EventRegistration.objects.overdue()
         return queryset.filter(pk__in=overdue) if value else queryset.exclude(pk__in=overdue)
+
+    def filter_closed_by_site(self, queryset, name, value):
+        closed = EventRegistration.objects.closed_by_the_site()
+        return queryset.filter(pk__in=closed) if value else queryset.exclude(pk__in=closed)
+
+
+class StatusColumn(Column):
+    """The status, and if it was the site that closed the registration."""
+
+    cell_template_name = "events/admin/status_cell.html"
 
 
 class AcceptedConditionsPanel(Panel):
@@ -268,6 +283,8 @@ class RegistrationEditView(generic.EditView):
             # The form has already changed the object of the view.
             before = EventRegistration.objects.select_for_update().get(pk=self.object.pk)
             old_page = form.keep_what_the_site_wrote(before)
+            if before.status != self.object.status:
+                self.object.closed_by_site_at = None
             had = ledger.own_money_of(before)
             written = form.write_down_the_payment(before)
             response = super().form_valid(form)
@@ -379,7 +396,9 @@ class EventRegistrationViewSet(ModelViewSet):
         "event",
         "user",
         Column("seats", label=_("People")),
-        "status",
+        StatusColumn(
+            "status", label=_("Status"), accessor="get_status_display", sort_key="status"
+        ),
         "payment_status",
         "payment_provider",
         "registered_at",
@@ -420,7 +439,15 @@ class EventRegistrationViewSet(ModelViewSet):
         FieldPanel("payment_reference"),
         FieldPanel("payment_id"),
         FieldPanel("payment_session_id"),
-        FieldPanel("payment_expires_at"),
+        FieldPanel(
+            "payment_expires_at",
+            help_text=_(
+                "Until when the person can pay. After that the site closes the registration by "
+                "itself, or, for a bank transfer, asks you to decide. To give more time, write a "
+                "later day."
+            ),
+        ),
+        FieldPanel("closed_by_site_at", read_only=True),
         AcceptedConditionsPanel(heading=_("Accepted conditions of sale")),
     ]
 

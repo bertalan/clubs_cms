@@ -700,6 +700,58 @@ DATA = {
             },
         },
 
+        # ---- Conditions of sale ----
+        # An example: every club writes its own
+        {
+            "slug": "conditions-of-sale",
+            "page_type": "sale_conditions",
+            "parent_slug": "home",
+            "translation_key": TK["sale_conditions"],
+            "title": "Conditions of sale (example)",
+            "fields": {
+                "body": (
+                    "<p><b>This text is an example for the demo site and has no value. "
+                    "Every club writes its own conditions with its adviser.</b></p>"
+                    "<p>It is about the events of Moto Club Aquile Rosse that have a price.</p>"
+                    "<h2>How to register</h2>"
+                    "<p>Open the page of the event, fill in the form and accept these "
+                    "conditions. You see the price before you confirm, and we send you an email "
+                    "with the details. If there is no room for your whole group, you go on the "
+                    "waiting list and pay only if you get the places.</p>"
+                    "<h2>How to pay</h2>"
+                    "<p>The page of your registration shows the ways to pay (card, PayPal or "
+                    "bank transfer) and the last day to do it. With a bank transfer, copy the "
+                    "reference you find there, so that we know the money is yours.</p>"
+                    "<h2>If you do not pay in time</h2>"
+                    "<p>After the last day an unpaid registration closes by itself and the "
+                    "place is free again. We tell you by email, and you can register again if "
+                    "there are places left. If you chose a bank transfer, we look at the "
+                    "account of the club before we cancel anything, because the money may be on "
+                    "its way.</p>"
+                    "<p>If your money arrives when the registration is already closed, we give "
+                    "you the place back if there is one. Otherwise we refund you.</p>"
+                    "<h2>How to cancel</h2>"
+                    "<p>If you have an account, open \u201cMy registrations\u201d and cancel "
+                    "before the event starts. If you registered without an account, write to us "
+                    "from the Contact page.</p>"
+                    "<h2>If you change your mind</h2>"
+                    "<p>Cancel at least 7 days before the event and we give you back the whole "
+                    "price. After that, we give it back only if somebody else takes your "
+                    "place.</p>"
+                    "<p>(For a club that copies this text: ask your adviser what you owe to "
+                    "people who withdraw, above all if you sell things without a fixed "
+                    "date.)</p>"
+                    "<h2>Refunds</h2>"
+                    "<p>When you cancel, the refund does not start by itself. Somebody from the "
+                    "club checks the payment and sends the money back the same way you paid. If "
+                    "we cancel the event, we refund everybody in full.</p>"
+                    "<h2>Contact</h2>"
+                    "<p>Moto Club Aquile Rosse, Via Borgo Palazzo 22, 24121 Bergamo. Come and "
+                    "see us when the club is open, or write to us from the Contact page.</p>"
+                ),
+            },
+        },
+
         # ---- Transparency ----
         {
             "slug": "transparency",
@@ -1119,8 +1171,9 @@ DATA = {
         {"label": "News",         "link_page_slug": "news",         "link_url": "", "sort_order": 1},
         {"label": "Events",       "link_page_slug": "events",       "link_url": "", "sort_order": 2},
         {"label": "Privacy",      "link_page_slug": "privacy",      "link_url": "", "sort_order": 3},
-        {"label": "Transparency", "link_page_slug": "transparency", "link_url": "", "sort_order": 4},
-        {"label": "Photo Credits", "link_page_slug": "photo-credits", "link_url": "", "sort_order": 5},
+        {"label": "Conditions of sale", "link_page_slug": "conditions-of-sale", "link_url": "", "sort_order": 4},
+        {"label": "Transparency", "link_page_slug": "transparency", "link_url": "", "sort_order": 5},
+        {"label": "Photo Credits", "link_page_slug": "photo-credits", "link_url": "", "sort_order": 6},
     ],
 
     "footer_social_links": [

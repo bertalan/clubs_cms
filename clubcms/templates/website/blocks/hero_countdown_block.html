@@ -1,4 +1,4 @@
-{% load i18n wagtailcore_tags wagtailimages_tags %}
+{% load i18n wagtailcore_tags wagtailimages_tags website_tags %}
 
 {% if event %}
 <section class="block-hero-countdown" aria-label="{% trans 'Event countdown' %}">
@@ -47,7 +47,8 @@
             </p>
             {% endif %}
 
-            {% if self.show_registration_button and event.is_registration_open %}
+            {% registration_state event as registration_state %}
+            {% if self.show_registration_button and registration_state == "open" %}
             <a href="{% pageurl event %}" class="btn btn-primary" lang="{{ LANGUAGE_CODE }}">{% trans "Register Now" %}</a>
             {% else %}
             <a href="{% pageurl event %}" class="btn btn-outline-light" lang="{{ LANGUAGE_CODE }}">{% trans "View Details" %}</a>

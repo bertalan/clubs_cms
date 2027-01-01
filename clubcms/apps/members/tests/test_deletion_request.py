@@ -16,6 +16,7 @@ from wagtail.search.index import RelatedFields, get_indexed_models
 from wagtail.users.models import UserProfile
 from wagtail_localize.models import TranslationSource
 
+from apps.core.email_links import complete_address
 from apps.core.schedules import JOBS
 from apps.events import cancellations
 from apps.events.models import EventRegistration, LatePayment
@@ -132,6 +133,78 @@ def test_asking_twice_is_one_request_and_one_email(signed_in, area, boss):
     assert NotificationQueue.objects.count() == 1
 
 
+def test_the_member_gets_an_email_at_once(signed_in, ada, area, mailoutbox):
+    """Whoever asked with the password of somebody else must not be able to do it in silence."""
+    # No notification reaches this member.
+    ClubUser.objects.filter(pk=ada.pk).update(
+        email_notifications=False, digest_frequency="weekly", card_number="CARD-81"
+    )
+
+    signed_in.post(area.url + ASK)
+
+    [message] = mailoutbox
+    assert message.to == ["ada@example.org"]
+    assert message.reply_to == ["club@example.org"]
+    assert message.subject.startswith("Your request to delete your account on ")
+    assert "Ada R." in message.body
+    assert "nothing is deleted" in message.body
+    assert f"{area.full_url}profile/#data" in message.body
+    assert complete_address(reverse("account_change_password")) in message.body
+    assert "write to the club: club@example.org" in message.body
+    for private in ("Rossi", "ada@example.org", "CARD-81"):
+        assert private not in message.subject + message.body
+
+
+def test_the_member_gets_one_email_for_each_request(signed_in, area, mailoutbox):
+    signed_in.post(area.url + ASK)
+    signed_in.post(area.url + ASK)
+    assert len(mailoutbox) == 1
+
+    signed_in.post(area.url + WITHDRAW)
+    assert len(mailoutbox) == 1
+    signed_in.post(area.url + ASK)
+    assert len(mailoutbox) == 2
+
+
+@pytest.mark.parametrize("chosen, expected", [("de", "/de/"), ("", "/en/")])
+def test_the_email_is_in_the_language_of_the_member(
+    signed_in, ada, area, settings, mailoutbox, chosen, expected
+):
+    """Without a choice it is the one of the page, as for every email that a page asks for."""
+    settings.MEMBER_EMAIL_LANGUAGE = "fr"
+    ClubUser.objects.filter(pk=ada.pk).update(email_language=chosen)
+
+    signed_in.post(area.url + ASK)
+
+    [message] = mailoutbox
+    path = reverse("account_change_password").replace("/en/", expected, 1)
+    assert complete_address(path) in message.body
+
+
+def test_the_request_stays_if_the_email_does_not_leave(
+    signed_in, ada, area, boss, monkeypatch, caplog
+):
+    def broken(self, messages):
+        raise OSError("no mail server for ada@example.org")
+
+    monkeypatch.setattr("django.core.mail.backends.locmem.EmailBackend.send_messages", broken)
+
+    answer = signed_in.post(area.url + ASK, follow=True)
+
+    assert "The club has your request" in answer.text
+    assert DeletionRequest.objects.filter(user=ada).exists()
+    assert NotificationQueue.objects.filter(recipient=boss).count() == 1
+    assert "was not sent: OSError" in caplog.text and "ada@" not in caplog.text
+
+
+def test_a_member_without_an_address_can_ask(signed_in, ada, area, mailoutbox):
+    ClubUser.objects.filter(pk=ada.pk).update(email="")
+
+    signed_in.post(area.url + ASK)
+
+    assert DeletionRequest.objects.filter(user=ada).exists() and not mailoutbox
+
+
 def test_the_member_takes_the_request_back(signed_in, ada, area, panel):
     signed_in.post(area.url + ASK)
 
@@ -222,6 +295,7 @@ def give_role(member, role):
 
 def test_the_staff_see_who_asked_and_confirm(ada, panel, boss, mailoutbox):
     deletion.ask(ada)
+    mailoutbox.clear()
     page = reverse("members_deletion", args=[ada.pk])
     assert f'href="{page}"' in panel.get(reverse("wagtailadmin_home")).text
     shown = panel.get(page)
@@ -242,6 +316,7 @@ def test_the_staff_see_who_asked_and_confirm(ada, panel, boss, mailoutbox):
 
 def test_a_double_click_says_that_it_is_done(ada, panel, mailoutbox):
     deletion.ask(ada)
+    mailoutbox.clear()
     confirm(panel, ada)
 
     assert "There is nothing to delete" in confirm(panel, ada).text
@@ -300,6 +375,7 @@ def test_an_email_that_does_not_leave_does_not_stop_the_deletion(ada, panel, mon
 def test_an_error_halfway_deletes_nothing(ada, panel, monkeypatch, mailoutbox):
     registration = EventRegistrationFactory(event=event_in(5), user=ada, status="registered")
     deletion.ask(ada)
+    mailoutbox.clear()
 
     def broken(member, by):
         raise RuntimeError
@@ -607,6 +683,7 @@ def full_event(ada):
 def test_a_deletion_that_fails_tells_nobody(ada, boss, full_event, monkeypatch, mailoutbox):
     mine, waiting = full_event
     deletion.ask(ada)
+    mailoutbox.clear()
 
     def broken(member, by):
         raise RuntimeError
@@ -626,6 +703,7 @@ def test_a_deletion_that_fails_tells_nobody(ada, boss, full_event, monkeypatch, 
 def test_the_places_go_to_the_waiting_list_after_the_deletion(ada, boss, full_event, monkeypatch, mailoutbox):
     _mine, waiting = full_event
     deletion.ask(ada)
+    mailoutbox.clear()
     give_places = cancellations.promote_from_waitlist
 
     def watched(event):
@@ -646,6 +724,7 @@ def test_the_places_go_to_the_waiting_list_after_the_deletion(ada, boss, full_ev
 
 def test_a_waiting_list_that_fails_does_not_stop_the_last_email(ada, boss, full_event, monkeypatch, mailoutbox):
     deletion.ask(ada)
+    mailoutbox.clear()
 
     def broken(event):
         raise RuntimeError

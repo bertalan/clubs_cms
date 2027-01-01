@@ -1,10 +1,20 @@
 """A banner shows what the editor chooses: where the text is, and what is over the photo."""
 
+import json
+from importlib import import_module
+
 import pytest
 from bs4 import BeautifulSoup
+from django.apps import apps
+from django.conf import settings
+from django.db import connection
+from django.db.migrations import RunPython
+from wagtail.models import Page as SitePage
 
 from apps.core.theming.colour import TEXT_MINIMUM, contrast
-from apps.website.blocks import HeroBannerBlock
+from apps.core.theming.manifest import load
+from apps.website.blocks import HeroBannerBlock, HeroSliderBlock
+from apps.website.models import HomePage
 
 from .css_page import Page, over, parse, to_hex
 from .test_theme_blocks import own_schemes
@@ -75,7 +85,7 @@ def test_what_the_editor_chooses_reaches_the_page():
     assert section["data-overlay"] == "light"
     assert section["data-text-position"] == "bottom-left"
     # A banner saved without a choice has what the panel proposes.
-    assert section_of()["data-height"] == "75vh"
+    assert section_of()["data-height"] == "auto"
 
 
 def on_the_photo(page, photo):
@@ -115,3 +125,56 @@ def test_each_layer_over_the_photo_of_a_banner_is_different(slug):
 
     assert seen[0] == ("none", "1")
     assert len({*seen}) == 4
+
+
+@every_theme
+@pytest.mark.parametrize("width", [360, 1280])
+def test_a_new_banner_is_as_high_as_the_theme_wants(slug, width):
+    page = Page(slug, "light", f"<html><body>{section_of()}</body></html>", width=width)
+
+    height = page.property(page.soup.section, "min-height")
+
+    # The stylesheet of Clubs has its own for a phone.
+    on_a_phone = {"clubs": "85vh"} if width == 360 else {}
+    theme = load(settings.BASE_DIR / "themes" / slug)
+    wanted = theme.tokens[theme.modes[0]]["hero-height"]
+    assert height == on_a_phone.get(slug, wanted)
+
+
+@pytest.mark.parametrize("block", [HeroBannerBlock(), HeroSliderBlock()], ids=["banner", "slider"])
+def test_who_makes_a_banner_finds_the_height_of_the_theme(block):
+    height = block.child_blocks["height"]
+
+    assert height.get_default() == "auto"
+    assert dict(height.field.choices)["auto"] == "Height of the theme"
+
+
+@pytest.mark.django_db
+def test_the_banners_of_before_keep_their_height():
+    """
+    Also one saved without a height, which had the default of then, on the page and in its
+    last revision.
+    """
+    home = HomePage(title="Home", slug="banners")
+    home.body = json.dumps([
+        {"type": "hero_banner", "value": {"title": "No height"}},
+        {"type": "hero_banner", "value": {"title": "Chosen", "height": "50vh"}},
+        {"type": "hero_slider", "value": {"slides": []}},
+        {"type": "rich_text", "value": "<p>Text</p>"},
+    ])
+    SitePage.objects.get(depth=1).add_child(instance=home)
+    home.save_revision()
+
+    migration = import_module("apps.website.migrations.0077_banners_as_high_as_the_theme")
+    with connection.schema_editor() as editor:
+        for operation in migration.Migration.operations:
+            if isinstance(operation, RunPython):
+                operation.code(apps, editor)
+
+    def heights(body):
+        return [block["value"].get("height") for block in body if block["type"] != "rich_text"]
+
+    home = HomePage.objects.get(pk=home.pk)
+    assert heights(home.body.raw_data) == ["75vh", "50vh", "75vh"]
+    assert heights(json.loads(home.latest_revision.content["body"])) == ["75vh", "50vh", "75vh"]
+    assert home.body.raw_data[3]["value"] == "<p>Text</p>"

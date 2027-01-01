@@ -1,30 +1,14 @@
 """
-The box "Allow guest registration" of an event starts to count. No event closes by itself.
+The box "Allow guest registration" of an event starts to count.
 
-Nobody read the box until now: guests register for every event. So every event that is online in
-a language gets the box on, which is what it does today. Where staff had switched it off, the
-last revision still says so: it shows as a change to publish, and it counts from then on.
+Nobody read the box until now: guests could register for every event. No value changes here,
+so an event where the box is off is closed to guests as soon as the site is updated.
 
-Backwards there is nothing to do: the code before does not read the box. The other
-operations change only help texts.
+The operations change only help texts.
 """
 
 import apps.core.secret_field
 from django.db import migrations, models
-
-
-def keep_the_events_open_to_guests(apps, schema_editor):
-    EventDetailPage = apps.get_model("website", "EventDetailPage")
-    # The box of the original counts, and it can be offline while a translation is online.
-    online = EventDetailPage.objects.filter(live=True).values_list("translation_key", flat=True)
-    closed = EventDetailPage.objects.filter(
-        translation_key__in=list(online), allow_guests=False
-    )
-    with_the_choice = list(
-        closed.filter(latest_revision__content__allow_guests=False).values_list("pk", flat=True)
-    )
-    EventDetailPage.objects.filter(pk__in=with_the_choice).update(has_unpublished_changes=True)
-    closed.update(allow_guests=True)
 
 
 class Migration(migrations.Migration):
@@ -34,7 +18,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(keep_the_events_open_to_guests, migrations.RunPython.noop),
         migrations.AlterField(
             model_name='paymentsettings',
             name='bank_transfer_enabled',

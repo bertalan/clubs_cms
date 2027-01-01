@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('website', '0075_menu_and_categories_in_every_language'),
+        ('website', '0077_banners_as_high_as_the_theme'),
     ]
 
     operations = [

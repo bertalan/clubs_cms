@@ -1168,6 +1168,26 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
             return False
         return not self.is_full
 
+    def registration_state(self, request) -> str:
+        """
+        What the visitor can do now: "open", "closed", or "later".
+
+        Later means that the event has a price, and the club has not published its conditions
+        of sale yet: see apps/events/conditions.py.
+        """
+        from apps.events.conditions import are_missing_for
+
+        if not self.is_registration_open:
+            return "closed"
+        return "later" if are_missing_for(request, self) else "open"
+
+    @property
+    def has_price(self) -> bool:
+        """Whether somebody can have something to pay, before any discount."""
+        original = self.original
+        passenger_fee = 0 if original.passenger_included else original.passenger_fee
+        return (original.base_fee or 0) > 0 or (passenger_fee or 0) > 0
+
     @property
     def is_full(self) -> bool:
         limit = self.original.max_attendees
@@ -1236,6 +1256,12 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
                 request, _("Only people with an account can register for this event. Please sign in.")
             )
             return redirect_to_login(request.path)
+        if self.registration_state(request) == "later":
+            return self.render(
+                request,
+                template="events/register.html",
+                context_overrides={"event": self, "page": self, "opens_later": True},
+            )
         form_class = EventRegistrationForm if user else GuestRegistrationForm
         conditions = conditions_for(request, self, calculate_price(self, user=user))
         options = {
@@ -1327,7 +1353,7 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         from django.shortcuts import redirect
         from django.utils import timezone as tz
 
-        from apps.events.conditions import accepted_version, digest_of
+        from apps.events.conditions import accepted_version, are_missing_for, digest_of
         from apps.events.guests import guest_url, offer_transfer
         from apps.events.models import EventRegistration
         from apps.events.payment import give_deadline, payment_settings_of
@@ -1339,7 +1365,7 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         )
 
         # Validate registration is open
-        if not self.is_registration_open:
+        if not self.is_registration_open or are_missing_for(request, self):
             form.add_error(
                 None,
                 _("This event is full.")
@@ -1485,6 +1511,7 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         from apps.events.payment import (
             NOT_A_TAX_DOCUMENT,
             check_stripe_session,
+            closed_note,
             payment_details,
             payment_settings_of,
             ways_to_pay,
@@ -1527,6 +1554,7 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
                 "payment_settings": payment_settings,
                 "payment_details": payment_details(registration),
                 "not_a_tax_document": NOT_A_TAX_DOCUMENT,
+                "closed_note": closed_note(registration),
                 "available_providers": providers,
                 "transfer_too_late": transfer_too_late,
                 "error": error,
@@ -1559,9 +1587,13 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
     def _render_register_form(self, request, form, user):
         """Render the register form with its prices."""
         from apps.events.conditions import digest_of
+        from apps.events.payment import deadline_before_registering, payment_settings_of
         from apps.events.utils import calculate_price, price_key, registration_totals
 
         pricing = calculate_price(self, user=user)
+        pay_by = ""
+        if pricing["final_price"] or pricing["passenger_price"]:
+            pay_by = deadline_before_registering(self, payment_settings_of(self), user)
         return self.render(
             request,
             template="events/register.html",
@@ -1572,6 +1604,7 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
                 "price_key": price_key(pricing),
                 "conditions_key": digest_of(form.conditions) if form.conditions else "",
                 "totals": registration_totals(pricing),
+                "pay_by": pay_by,
                 "page": self,
             },
         )
@@ -1891,6 +1924,8 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             )
 
         if not start_bank_transfer(registration, payment_settings):
+            if not registration.awaits_payment:
+                return redirect(request.path)
             return self._render_payment_choice(request, registration, payment_settings)
 
         if registration.user:
@@ -2324,7 +2359,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from django.shortcuts import redirect, render
 
         from apps.members import two_step
-        from apps.website.models.uploads import PhotoUpload
+        from apps.website.models.uploads import PhotoUpload, is_photo_moderator
 
         if not request.user.is_authenticated:
             from django.conf import settings as django_settings
@@ -2332,7 +2367,7 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             login_url = getattr(django_settings, "LOGIN_URL", "/accounts/login/")
             return redirect(f"{login_url}?next={request.path}")
 
-        if not request.user.is_staff:
+        if not is_photo_moderator(request.user):
             raise AccessDenied(_("Staff only."))
         missing = two_step.redirect_to_missing_step(request, then=request.get_full_path())
         if missing:
@@ -2372,10 +2407,10 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from django.shortcuts import get_object_or_404
 
         from apps.members import two_step
-        from apps.website.models.uploads import PhotoUpload
+        from apps.website.models.uploads import PhotoUpload, is_photo_moderator
         from apps.website.services_photo_notices import correct_staff_notices, tell_author
 
-        if not request.user.is_authenticated or not request.user.is_staff:
+        if not is_photo_moderator(request.user):
             raise AccessDenied(_("Staff only."))
 
         if request.method != "POST":
@@ -2441,10 +2476,10 @@ class GalleryPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         from django.shortcuts import get_object_or_404
 
         from apps.members import two_step
-        from apps.website.models.uploads import PhotoUpload
+        from apps.website.models.uploads import PhotoUpload, is_photo_moderator
         from apps.website.services_photo_notices import correct_staff_notices, tell_author
 
-        if not request.user.is_authenticated or not request.user.is_staff:
+        if not is_photo_moderator(request.user):
             raise AccessDenied(_("Staff only."))
 
         if request.method != "POST":
@@ -2741,7 +2776,7 @@ class SaleConditionsPage(OnePerLanguageMixin, Page):
     What somebody accepts before registering for an event with a price.
 
     The club writes it. Each registration keeps the text that its person accepted: see
-    apps/events/conditions.py. Without this page the form asks to accept nothing.
+    apps/events/conditions.py. Without this page nobody can register for such an event.
     """
 
     body = RichTextField(

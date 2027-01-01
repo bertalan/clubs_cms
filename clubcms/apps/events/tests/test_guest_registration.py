@@ -18,6 +18,7 @@ from apps.factories import (
     ContactPageFactory,
     EventPageFactory,
     EventRegistrationFactory,
+    accepted_conditions,
     translate,
 )
 
@@ -43,7 +44,7 @@ def payment_settings(payment_settings):
 def register(client, event, **data):
     values = {
         **GUEST,
-        "accept_terms": "on",
+        **accepted_conditions(),
         "guests": 0,
         "website": "",
         "form_ts": int(time.time()) - 10,

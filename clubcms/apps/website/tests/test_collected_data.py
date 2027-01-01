@@ -268,6 +268,7 @@ def test_the_page_says_that_the_function_is_off(client, club, page):
         ("Contact form", "MESSAGE_DAYS"),
         ("Checks of the card", "CHECK_DAYS"),
         ("Newsletter", "UNCONFIRMED_DAYS"),
+        ("Newsletter", "LEFT_MONTHS"),
         ("Notifications", "NOTIFICATION_DAYS"),
     ],
 )

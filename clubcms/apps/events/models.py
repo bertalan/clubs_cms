@@ -40,6 +40,10 @@ SEAT_STATUSES = ("registered", "confirmed")
 # A weekend, for the events whose page has no end date.
 DAYS_WITHOUT_AN_END = timedelta(days=3)
 
+# Who opened the page of a provider before the deadline can finish there. The site waits twice
+# as long before it closes the registration, so a payment that has just begun does not meet it.
+TIME_TO_FINISH = timedelta(minutes=30)
+
 PAYMENT_STATUS_CHOICES = [
     ("pending", _("Pending")),
     ("paid", _("Paid")),
@@ -107,6 +111,16 @@ class EventRegistrationQuerySet(EventQuerySet):
     def overdue(self):
         """The same as ``EventRegistration.is_overdue``."""
         return self.holding_seats().filter(payment_status="expired")
+
+    def after_the_deadline(self):
+        """Those to look at one by one with ``EventRegistration.is_to_close``."""
+        return self.holding_seats().filter(
+            payment_status="pending", payment_amount__gt=0, payment_expires_at__lte=timezone.now()
+        )
+
+    def closed_by_the_site(self):
+        """Nobody paid in time. Not any more if staff opened the registration again."""
+        return self.filter(status="cancelled", closed_by_site_at__isnull=False)
 
     def with_stripe_page(self):
         """Those with a place and an ``EventRegistration.stripe_page``."""
@@ -253,6 +267,13 @@ class EventRegistration(models.Model):
         null=True,
         blank=True,
         verbose_name=_("Payment expires at"),
+    )
+    # Nobody paid in time and the site closed it. Empty again if staff change the status.
+    closed_by_site_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=_("Closed by the site on"),
     )
     # Empty for a payment from before the site wrote it down.
     paid_on = models.DateField(
@@ -462,6 +483,53 @@ class EventRegistration(models.Model):
         The transfer did not arrive, or the person never finished paying in another way.
         """
         return self.holds_seats and self.payment_status == "expired"
+
+    @property
+    def closes_by_itself(self):
+        """
+        Whether the site closes it if nobody pays in time. For the others staff decide.
+
+        A bank transfer can be on its way, and who has the place for free pays nothing. If the
+        deadline is the start of the event, nobody could take the place after it.
+        """
+        return (
+            self.awaits_payment
+            and not self.chose_transfer
+            and self.payment_provider != "free"
+            and self.payment_expires_at is not None
+            and self.payment_expires_at < self.event.original.start_date
+        )
+
+    @property
+    def is_too_late_to_pay(self):
+        """The deadline is over. Who chose a bank transfer can pay until staff decide."""
+        return (
+            self.awaits_payment
+            and not self.chose_transfer
+            and self.payment_expires_at is not None
+            and self.payment_expires_at <= timezone.now()
+        )
+
+    @property
+    def is_too_late_to_finish(self):
+        """The same for a payment that the person had opened before the deadline."""
+        return (
+            self.is_too_late_to_pay
+            and self.payment_expires_at + TIME_TO_FINISH <= timezone.now()
+        )
+
+    @property
+    def is_to_close(self):
+        """
+        Whether the site closes it now. What is already "expired" waits for the staff.
+
+        Nothing closes when the event has started: the person may have paid there.
+        """
+        if not self.closes_by_itself or self.payment_status != "pending":
+            return False
+        wait = 2 * TIME_TO_FINISH if self.payment_session_id else timedelta(0)
+        now = timezone.now()
+        return self.payment_expires_at + wait <= now < self.event.original.start_date
 
 
 class AcceptedConditions(models.Model):

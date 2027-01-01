@@ -39,9 +39,8 @@ With "Allow guest registration" off, in the original page of the event, a visito
 sign in. Users still register and can bring other people, and who has already registered without
 an account keeps the page.
 
-The site did not read this box before. The update switches it on for every published event, so
-none closes by itself. Where staff had switched it off, the event shows a change to publish, and
-the box counts from the next time it is published.
+The site did not read this box before. Since the update it counts at once: an event where staff
+had switched it off is closed to visitors without publishing the page again.
 
 ## Places
 
@@ -155,14 +154,19 @@ The club writes its conditions of sale on a `SaleConditionsPage`, one for each l
 are separate from the privacy notice, which the form only links.
 
 - Who registers for an event where something has a price must accept the page in the language
-  of the event. The button says that the registration has to be paid.
+  of the event. The button says it too: see [Payments](#payments).
 - The registration keeps the text, word for word, and the date: the page can change or go.
   Staff read it in the tab Payment of the registration. Each text is stored once, in
   `AcceptedConditions`, and a row in use cannot be deleted.
 - If the text changes while the form is open, the person is asked to read it again.
-- Without a published page, or if it is not open to everybody, the form shows no box and no
-  link, and people can still register. The home page of the admin says that the conditions are
-  missing as long as an event with a price is open.
+- Without a published page, or if the visitor cannot open it, nobody can register for an event
+  with a price, not even who has a discount of 100%. The page of the event and the registration
+  page say that the registrations will open later, and the lists show no button. The home page of
+  the admin says why, with a link to write the page. When it is published the registrations open
+  by themselves.
+- A page in another language is enough: the form links that one, and the person accepts that text.
+- Who has already registered can still pay, and who is on the waiting list still gets a free place.
+  Staff can add a registration in the admin.
 - A free event has no box. Its registrations, and the ones from before this, have no text.
 
 The code is in [`conditions.py`](../../clubcms/apps/events/conditions.py).
@@ -203,15 +207,43 @@ online payment that had already started.
   can correct them in the tab Payment, for example with the day of the bank. Payments from before
   this have no day there: nobody knows it, so it stays empty until somebody writes it.
 - Every registration to pay has a deadline, from when it gets a place: the days set in the
-  payment settings, but never later than the day before the event. Within a day of the event
-  the deadline is its start. Who chooses a bank transfer gets a new one, the first time only.
-  Who loses the place and gets it again from the waiting list gets a new one too.
-  Without any way to pay on the site there is no deadline, because people pay in person.
-- A payment that does not arrive in time cancels nothing. Staff get one notice and decide.
-  The people keep their places until then, because a transfer may be on its way, and their
-  pages say that the deadline is over and that they can still pay on the site. They do not say
-  so while a payment is in doubt, or if no way to pay is left. The code
-  is in [`transfers.py`](../../clubcms/apps/events/transfers.py).
+  payment settings, but never later than the day before the event, and at least a day. Within a
+  day of the event the deadline is its start. Who chooses a bank transfer gets a new one, the
+  first time only. Who loses the place and gets it again gets a new one too, and so does who had
+  to wait for an answer about a payment. Without any way to pay on the site there is no deadline,
+  because people pay in person.
+- The form says by when to pay, and that a registration that is not paid by then closes by
+  itself.
+- The button of the form says what there is to pay: "Register and pay 20.00 €", with the total for
+  the people chosen in the form. For a group larger than the places left it says "Join the waiting
+  list: 20.00 € if you get a place". Without JavaScript it says "Register and pay", without the
+  amount, because the form can change it. With nothing to pay it says "Register". Right before it
+  the page shows the event, its date and the total. Next to the price, here and on the page of the
+  event, it says "Paid event".
+- When the deadline passes, the site takes no new payment for the registration. The hourly job
+  closes it: the place goes to the waiting list, as when staff cancel, and the person gets a
+  message with the reason and the way to register again. The code is in
+  [`transfers.py`](../../clubcms/apps/events/transfers.py).
+- The site never closes these, and staff decide about them:
+  - who chose a bank transfer, also if the person then tried another way: it may be on its way.
+    Staff get one notice, the people keep their places, and their pages say that the deadline is
+    over and that they can still pay;
+  - a payment in doubt, or less than the price;
+  - a registration whose deadline is the start of the event, or whose event has started;
+  - a payment about which the provider has given no answer for a day;
+  - a registration that perhaps nobody could pay, because at the deadline the event is offline or
+    the site has no way to pay.
+- Who had opened the page of Stripe or PayPal has half an hour more to finish there, and the site
+  closes the registration an hour after the deadline. First it asks the provider. If the money is
+  there, the registration is paid. Otherwise the site closes the page of Stripe, and if Stripe
+  refuses, because somebody is paying, or nobody answers, it tries again an hour later. An order
+  of PayPal needs no closing: only the site can take its money.
+- Money that arrives all the same goes to the payments to check, which say that the site had
+  closed the registration. To give the place back, staff change the status: the site asks for no
+  second payment. Who gets the place back without having paid has all the days again.
+- In the list of the registrations the closed ones say "Closed by the site: not paid in time",
+  and there is a filter for them. The page of the payments to check and, for a week, the home page
+  of the admin say how many they are (`closed_by_site_at`).
 - The question before cancelling says what happens to the money: paid, in doubt, or a transfer
   that may be on its way. When the event has started the button is not there. Who waits for a
   place reads the price "only if a place becomes free".
@@ -242,9 +274,7 @@ online payment that had already started.
 - Stripe cannot be switched on without its webhook secret, because Stripe could not tell the
   site about a person who pays and closes the page. A site that already had it on without the
   secret goes on, and the home page of the admin asks for it.
-- Every hour the site also asks Stripe about the card payments that are still open. After the
-  deadline a registration becomes overdue only when Stripe says that nobody has paid, or when
-  Stripe has given no answer for a day.
+- Every hour the site also asks Stripe about the card payments that are still open.
 - The site closes the Stripe page that is still open when the registration is cancelled or paid
   in another way, also when staff set it to paid by hand, and when the person opens another
   card or PayPal payment. If somebody has just paid there, the payment is written down. If

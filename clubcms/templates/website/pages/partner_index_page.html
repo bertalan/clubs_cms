@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load demo_tags wagtailcore_tags wagtailimages_tags i18n website_tags language_tags %}
+{% load wagtailcore_tags wagtailimages_tags i18n website_tags language_tags %}
 
 {% block body_class %}page-partners{% endblock %}
 
@@ -32,7 +32,7 @@
                 <li class="page-partners__filter-item">
                     <a href="{% pageurl page %}?category={{ cat.slug }}"
                        class="page-partners__filter-link" {% if current_category == cat.slug %}data-active aria-current="page"{% endif %}>
-                        {{ cat.name|in_current_language }}
+                        {{ cat.name }}
                     </a>
                 </li>
                 {% endfor %}
