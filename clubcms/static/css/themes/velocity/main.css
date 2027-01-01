@@ -3337,28 +3337,6 @@ a:hover {
   margin: 0;
 }
 
-.page-privacy__alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--color-danger-dark) 10%, transparent) 0%, color-mix(in srgb, var(--color-danger) 10%, transparent) 100%);
-  border: 1px solid color-mix(in srgb, var(--color-danger-dark) 30%, transparent);
-  border-radius: 12px;
-  margin-bottom: 2rem;
-}
-
-.page-privacy__alert .alert__icon {
-  color: var(--color-danger-dark);
-  flex-shrink: 0;
-}
-
-.page-privacy__alert p {
-  margin: 0;
-  color: var(--color-danger-text);
-  font-size: 0.9375rem;
-}
-
 .page-privacy__form {
   background: var(--color-surface-alt);
   border-radius: 16px;

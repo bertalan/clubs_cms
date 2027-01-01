@@ -56,7 +56,7 @@ def test_the_coordinates_by_hand_can_be_hidden_in_the_admin():
 
 @every_theme
 @every_mode
-@pytest.mark.parametrize("name", ["account-profile", "privacy", "notification-prefs"])
+@pytest.mark.parametrize("name", ["account-profile", "notification-prefs"])
 def test_the_box_of_the_errors_is_a_box(slug, mode, name):
     page = Page(slug, mode, ERRORS.format(f"page-{name}__alert"))
     box = page.soup.select_one(".alert")

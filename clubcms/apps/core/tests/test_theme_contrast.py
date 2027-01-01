@@ -321,7 +321,6 @@ STATES_SAMPLE = """
   <div class="auth-card"><p class="auth-subtitle">Write to <a href="#">us</a></p>
     <span class="badge badge--success">Verified</span> <span class="badge badge--warning">Unverified</span>
     <span class="badge badge--muted">Primary</span></div>
-  <div class="page-privacy__alert"><p>This cannot be undone.</p></div>
 </main></body></html>
 """
 
@@ -623,7 +622,6 @@ LISTS_SAMPLE = """
   <div class="page-payment__alert alert-success">Paid.</div>
   <div class="page-payment__alert alert-warning">Not yet.</div>
   <div class="page-payment__alert alert-info">By bank transfer.</div>
-  <div class="page-privacy__alert"><p>This cannot be undone.</p></div>
   <div class="block-route"><div class="block-route__meta">
     <span class="block-route__difficulty" data-level="easy">Easy</span>
     <span class="block-route__difficulty" data-level="moderate">Moderate</span>
