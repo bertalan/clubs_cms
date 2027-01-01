@@ -63,7 +63,8 @@ def correct_staff_notices(gallery, upload):
         if notifications_are_paused():
             return
         unsent = _unsent().select_related("recipient__wagtail_userprofile")
-        _write_to([notice.recipient for notice in unsent], gallery, upload)
+        # One each, also for who has two because two members sent photos together
+        _write_to({notice.recipient for notice in unsent}, gallery, upload)
     except Exception:
         logger.exception("Failed to correct the notices about photo %s", upload.pk)
 

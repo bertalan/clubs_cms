@@ -175,6 +175,19 @@ def test_no_notice_leaves_when_all_the_photos_are_decided(send, decide, staff_us
     assert not mailoutbox
 
 
+def test_two_notices_to_the_same_person_become_one(send, decide, staff_user):
+    """Two members who send photos in the same moment leave two."""
+    send(2)
+    twin = waiting().get()
+    twin.pk = None
+    twin.save()
+
+    decide("approve", PhotoUpload.objects.first())
+
+    notice = waiting().get(**STAFF_TASKS)
+    assert notice.body == "1 photo sent by the members waits for your decision."
+
+
 def test_a_decision_writes_no_new_notice_to_the_staff(send, decide, staff_user, mailoutbox):
     send(2)
     process_notification_queue()
