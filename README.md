@@ -48,7 +48,7 @@ The site is at <http://localhost:8888/en/> and the admin at <http://localhost:88
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability in private |
 | [clubcms/MANUAL.md](clubcms/MANUAL.md) | Manual for editors and administrators |
 
-The code is in [`clubcms/`](clubcms/). [`idea/theme_examples/`](idea/theme_examples/) holds static HTML pages that show how each theme should look: clone the repository and open them in a browser.
+The code is in [`clubcms/`](clubcms/). [`idea/theme_examples/`](idea/theme_examples/) holds static HTML pages that show how each theme should look. See them [online](https://bertalan.github.io/clubs_cms/), or clone the repository and open them in a browser.
 
 The specification written before the code is no longer on the branch. The Git tag `spec-v0` keeps it.
 
