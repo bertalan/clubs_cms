@@ -4,6 +4,7 @@ import pytest
 from bs4 import BeautifulSoup
 from django.urls import reverse
 from wagtail.models import Page
+from wagtail.rich_text import get_text_for_indexing
 
 from apps.core.member_text import MAX_LENGTH
 from apps.core.models import ContributionPage, ContributionsPage
@@ -22,7 +23,7 @@ STORED = (
 )
 PLAIN = "  One <b>two</b> & 3 < 4\r\nfive\r\n\r\n\r\n<p>six</p> https://a.example \r\n"
 PLAIN_STORED = (
-    "<p>One &lt;b&gt;two&lt;/b&gt; &amp; 3 &lt; 4<br>five</p>\n\n"
+    "<p>One &lt;b&gt;two&lt;/b&gt; &amp; 3 &lt; 4<br/>five</p>\n\n"
     "<p>&lt;p&gt;six&lt;/p&gt; https://a.example</p>"
 )
 FORMS = {
@@ -66,6 +67,15 @@ def test_a_form_that_does_not_clean_cannot_store_it_either():
     [block] = ContributionsPage._text_to_streamfield(SENT, "html")
 
     assert block == {"type": "rich_text", "value": STORED}
+
+
+@pytest.mark.parametrize(
+    ("body", "body_format"), [("one\r\ntwo", ""), ("<p>one<br>two</p>", "html")]
+)
+def test_the_search_reads_two_words_around_a_line_end(body, body_format):
+    [block] = ContributionsPage._text_to_streamfield(body, body_format)
+
+    assert get_text_for_indexing(block["value"]).split() == ["one", "two"]
 
 
 @pytest.mark.parametrize(

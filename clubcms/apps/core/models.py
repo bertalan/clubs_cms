@@ -707,7 +707,8 @@ class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         if body_format == HTML:
             html = clean_member_html(text)
         else:
-            html = linebreaks(text.strip(), autoescape=True)
+            # As the panel writes it: the search index reads a space only from a closed tag.
+            html = linebreaks(text.strip(), autoescape=True).replace("<br>", "<br/>")
         return [{"type": "rich_text", "value": html}]
 
     @staticmethod
