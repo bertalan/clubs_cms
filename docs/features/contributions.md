@@ -47,9 +47,13 @@ loses the rest. The staff find the text already formatted in the usual editor of
 
 The editor is a file of ours without libraries, `static/js/text-editor.js`, with its markup and
 words in `templates/account/includes/text_editor.html`. It uses nothing of Wagtail. It hides the
-textarea and its help, keeps it in step, and sends the field `body_format` with the value `html`.
+textarea and its help, writes the text in it, and sends the field `body_format` with the value `html`.
 Without JavaScript, or if the script does not start, there is the plain textarea, the field stays
 empty, and the site treats the text as plain text.
+
+The textarea gets the text when the typing stops for a second, and at once when the focus leaves, when
+the form is sent or when the page is left. Not at every letter: in Chrome each Ctrl+Z would then take
+back one letter. Another script that needs the last text reads it with `new FormData(form)`.
 
 A subheading and a list apply to whole paragraphs. The browsers have commands for them, but on more
 paragraphs, or on a paragraph of more lines, they can move or join words. So the script writes those
