@@ -43,7 +43,9 @@ def _home():
 def _back(request, otherwise):
     """To the page where the person was, when it is a page of this site."""
     address = request.POST.get("next", "")
-    if url_has_allowed_host_and_scheme(
+    # "#top" or "page/" would count from this address, which only takes a POST.
+    is_whole = address.startswith(("/", "http://", "https://"))
+    if is_whole and url_has_allowed_host_and_scheme(
         address, allowed_hosts={request.get_host()}, require_https=request.is_secure()
     ):
         return HttpResponseRedirect(address)

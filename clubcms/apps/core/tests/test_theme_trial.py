@@ -117,7 +117,7 @@ def test_to_stop_goes_back_to_the_same_page(staff):
     assert not bar_on(staff)
 
 
-@pytest.mark.parametrize("address", ["https://evil.example/", "//evil.example/", ""])
+@pytest.mark.parametrize("address", ["https://evil.example/", "//evil.example/", "#top", "page/", ""])
 def test_to_try_and_to_stop_never_leave_the_site(staff, address):
     assert try_theme(staff, "zen", next=address)["Location"] == "/en/"
 

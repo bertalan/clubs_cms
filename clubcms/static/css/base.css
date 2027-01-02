@@ -5808,6 +5808,12 @@ main form :is(input, select, textarea) {
   appearance: none;
 }
 
+/* Some systems draw the open list on white, with the light text of the footer. */
+.theme-switcher__select option {
+  background: #fff;
+  color: #1a1a1a;
+}
+
 /* Pure CSS dropdown arrow (supports currentColor) */
 .theme-switcher__select-wrapper {
   position: relative;
