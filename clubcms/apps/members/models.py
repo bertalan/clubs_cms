@@ -507,6 +507,12 @@ class ClubUser(AbstractUser):
         return self.is_active_member or self.is_staff
 
     @property
+    def own_photo(self):
+        """The photo, if the member added it. None for one that staff chose."""
+        photo = self.photo
+        return photo if photo and photo.uploaded_by_user_id == self.pk else None
+
+    @property
     def has_aid_data(self):
         """The member said something about roadside help, which can be read and deleted."""
         return bool(

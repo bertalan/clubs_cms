@@ -285,14 +285,15 @@ Three choices in the member's privacy settings, all off by default:
 | Choice | Effect when on |
 |---|---|
 | Member directory | Active members and staff find the member in the directory: visible name, photo, city, member since. A member whose card is expired or suspended is not listed until the renewal |
-| Public profile | Anyone can open the profile page: visible name, photo, city and province, bio, member since, active membership |
+| Public profile | Anyone can open the profile page: visible name, the photo that the member added, city and province, bio, member since, active membership |
 | Real name | Active members see the full name in place of the display name |
 
 Email address, phone and home address appear in none of these pages.
 
 The member adds, changes and removes the profile photo in the profile. Only an active member adds
 one, because it is online at once and nobody checks it before. The photo follows the choice of each
-place: the two above, and "Show profile photo" for the [helper page](mutual-aid.md). It has the
+place: the two above, and "Show profile photo" for the [helper page](mutual-aid.md). A photo that
+staff chose is not on the public profile, which shows the initials instead. The photo has the
 limits and the cleaning of the other photos that members send. When the member or the staff change
 it, the photo that the member had added is deleted with its file, unless the site shows it
 elsewhere or staff put it in a collection. A photo that staff chose from the library stays there.

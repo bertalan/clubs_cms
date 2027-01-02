@@ -189,8 +189,9 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel(
             "photo",
             help_text=_(
-                "Shown in the member directory, on the public profile and on the helper page, "
-                "if the member has turned them on. The member can change it or remove it."
+                "Shown in the member directory and on the helper page, if the member has turned "
+                "them on. The public profile shows only a photo that the member added. The member "
+                "can change it or remove it."
             ),
         ),
         FieldPanel("bio"),
@@ -221,8 +222,9 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel(
             "public_profile",
             help_text=_(
-                "If on, anyone can open the member's profile page without logging in. It "
-                "shows the display name, photo, city, bio and member since date."
+                "If on, anyone can open the member's profile page without logging in. It shows "
+                "the display name, the photo that the member added, city and province, bio, the "
+                "member since date and whether the membership is active."
             ),
         ),
         FieldPanel("show_real_name_to_members"),

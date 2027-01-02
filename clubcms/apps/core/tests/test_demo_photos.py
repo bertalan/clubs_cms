@@ -162,17 +162,27 @@ def test_a_load_from_scratch_needs_no_network(fixtures, no_network):
             assert page.live and not page.has_unpublished_changes, page
             for version in (page, page.get_latest_revision_as_object()):
                 assert getattr(version, field), page
-    assert ClubUser.objects.exclude(photo=None).count() == 5
+    members = ClubUser.objects.exclude(photo=None)
+    assert len(members) == 5
+    # The public profile shows only a photo that the member added.
+    assert all(member.own_photo == member.photo for member in members)
 
 
 def test_a_new_load_keeps_the_same_photos(fixtures, django_capture_on_commit_callbacks):
+    def rows():
+        # The accounts are new, and so is the number of the owner of a profile photo.
+        return [
+            row | {"uploaded_by_user_id": bool(row["uploaded_by_user_id"])}
+            for row in Image.objects.order_by("pk").values()
+        ]
+
     load_both()
-    images, before = list(Image.objects.order_by("pk").values()), files()
+    images, before = rows(), files()
 
     with django_capture_on_commit_callbacks(execute=True):
         load_both("--flush")
 
-    assert list(Image.objects.order_by("pk").values()) == images
+    assert rows() == images
     assert files() == before
 
 

@@ -292,12 +292,13 @@ class PrivacySettingsForm(SaveOwnFieldsMixin, forms.ModelForm):
         # Member-facing help, kept here so the model help can address staff.
         help_texts = {
             "show_in_directory": _(
-                "When enabled, your display name, your photo and your city appear in the "
-                "member directory, visible to other members."
+                "When enabled, your display name, your photo, your city and the day you became "
+                "a member appear in the member directory, visible to other members."
             ),
             "public_profile": _(
-                "When enabled, your profile page is visible to anyone, including "
-                "non-members: your display name, your photo, your city and your bio."
+                "When enabled, your profile page is visible to anyone, including non-members: "
+                "your display name, the photo that you added, your city and province, your bio, "
+                "the day you became a member and whether your membership is active."
             ),
             "show_real_name_to_members": _(
                 "When enabled, active members can see your real first and last name."

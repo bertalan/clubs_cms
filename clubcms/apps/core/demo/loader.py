@@ -1211,6 +1211,10 @@ class DemoLoader:
             if image_key and image_key in self.images:
                 member.photo = self.images[image_key]
             member.save()
+            if member.photo:
+                # As if they had added it: the public profile shows only those.
+                member.photo.uploaded_by_user = member
+                member.photo.save(update_fields=["uploaded_by_user"])
             # Some have a pin on the helpers map, the others share only their town.
             if exact_position:
                 AidPrivacySettings.objects.create(user=member, show_exact_location=True)

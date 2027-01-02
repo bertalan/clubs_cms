@@ -298,7 +298,7 @@ def test_without_a_photo_there_is_nothing_to_remove(client, profile):
 
 
 def helper_with_photo():
-    return ClubUserFactory(
+    member = ClubUserFactory(
         display_name="Night Rider",
         card_status="active",
         membership_expiry=NEXT_YEAR,
@@ -306,6 +306,9 @@ def helper_with_photo():
         aid_available=True,
         aid_location_city="Bergamo",
     )
+    WagtailImage.objects.update(uploaded_by_user=member)
+    member.photo.refresh_from_db()
+    return member
 
 
 def shown(client, url, photo):
@@ -363,6 +366,22 @@ def test_each_place_follows_its_own_choice(client, area, aid_page, place, choice
     assert shown(client, url, member.photo) is True
 
 
+def test_a_photo_that_staff_chose_is_not_public(client, area, aid_page):
+    """The member never said yes to that one: only who is signed in sees it."""
+    member = helper_with_photo()
+    WagtailImage.objects.update(uploaded_by_user=ClubUserFactory(is_staff=True))
+    for choice in (in_directory, in_public, to_who_needs_help):
+        choice(member)
+    client.force_login(ClubUserFactory(card_status="active", membership_expiry=NEXT_YEAR))
+
+    places = (public_profile, directory, helper_page)
+    found = [shown(client, place(area, member), member.photo) for place in places]
+    page = soup(client.get(public_profile(area, member)))
+
+    assert found == [False, True, True]
+    assert page.select_one(".page-profile__avatar--initials")
+
+
 def test_who_has_no_photo_has_the_initials(client, area):
     member = ClubUserFactory(display_name="Night Rider", public_profile=True)
 
@@ -374,8 +393,18 @@ def test_who_has_no_photo_has_the_initials(client, area):
 def test_the_privacy_page_names_the_photo(client, area, profile):
     page = soup(client.get(area.url + area.reverse_subpage("privacy")))
 
-    for name in ("show_in_directory", "public_profile"):
-        assert "your photo" in page.select_one(f"#id_{name}_helptext").text
+    directory, public = (
+        page.select_one(f"#id_{name}_helptext").text
+        for name in ("show_in_directory", "public_profile")
+    )
+    for words in ("name", "your photo", "city", "the day you became a member"):
+        assert words in directory
+    # Everything that account/public_profile.html shows.
+    for words in (
+        "name", "the photo that you added", "city", "province", "bio",
+        "the day you became a member", "whether your membership is active",
+    ):
+        assert words in public
 
 
 def test_only_the_photo_is_a_circle():

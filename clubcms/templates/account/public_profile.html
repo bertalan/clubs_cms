@@ -12,8 +12,8 @@
         <article class="page-profile__card">
             <header class="page-profile__header">
                 <div class="page-profile__avatar-container">
-                    {% if member.photo %}
-                    {% image member.photo fill-200x200 as photo %}
+                    {% if member.own_photo %}
+                    {% image member.own_photo fill-200x200 as photo %}
                     <img src="{{ photo.url }}" width="{{ photo.width }}" height="{{ photo.height }}" alt="" class="page-profile__avatar">
                     {% else %}
                     <div class="page-profile__avatar page-profile__avatar--initials" aria-hidden="true">
