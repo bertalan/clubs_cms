@@ -77,7 +77,7 @@ this command.
 | Open a partner event or the list of them | no | yes | yes | yes |
 | Read how many of our members are interested, and the comments | no | only their own comments | yes | yes |
 | Declare interest and write comments | no | no | yes | only if active member |
-| Delete a comment | no | their own | their own | their own, or any in the admin |
+| Delete a comment | no | their own | their own | their own; a superuser any, in the Django admin |
 | Approve clubs and events, synchronise | no | no | no | in the admin, with permission |
 | Read how many members of the partners are interested in our events | no | no | no | with the permission to change registrations or partner clubs |
 

@@ -109,7 +109,7 @@ SECRET_KEY_FALLBACKS = env_list("SECRET_KEY_FALLBACKS")
 
 INSTALLED_APPS = [
     # Django
-    "django.contrib.admin",
+    "apps.members.django_admin.AdministratorsConfig",  # django.contrib.admin
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",

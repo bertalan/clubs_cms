@@ -15,6 +15,7 @@ from allauth.mfa.models import Authenticator
 from allauth.mfa.totp.internal.auth import TOTP, format_hotp_value, hotp_value
 from django.contrib import admin
 from django.contrib.auth import SESSION_KEY
+from django.contrib.auth.models import Permission
 from django.core.management import CommandError, call_command
 from django.db import transaction
 from django.urls import URLPattern, URLResolver, get_resolver, reverse
@@ -506,9 +507,10 @@ def test_nobody_can_take_over_a_shared_demo_account(client, settings):
     """Several visitors know its password: the first phone would lock out the others."""
     settings.DEMO_SITE = True
     demo = make_user("demo_lucia", is_staff=True)
+    demo.user_permissions.add(Permission.objects.get(codename="access_admin"))
     client.force_login(demo)
 
-    assert client.get("/django-admin/").status_code == 200
+    assert client.get(HOME).status_code == 200
     assert client.get(reverse("mfa_activate_totp")).url == reverse("mfa_index")
     assert reverse("mfa_activate_totp") not in client.get(reverse("mfa_index")).text
 

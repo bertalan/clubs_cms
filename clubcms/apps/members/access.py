@@ -19,7 +19,7 @@ class Refusal:
     text: str
     # What to do about it: names of links, see templatetags/access_tags.py.
     ways_out: tuple[str, ...]
-    # For who can add the same thing in the admin.
+    # A link to the admin, for who can go on there.
     admin_url: str = ""
     admin_label: str = ""
 

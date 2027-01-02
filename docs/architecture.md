@@ -31,7 +31,7 @@ are in `events`. The [content model](content-model.md) lists every page type.
 
 Addresses without a language prefix:
 
-- `admin/` is the Wagtail admin, `django-admin/` the Django admin
+- `admin/` is the Wagtail admin, `django-admin/` the Django admin, only for superusers
 - `documents/`, `i18n/` (language switch), `health/`
 - `robots.txt`, `sitemap.xml`, `manifest.json`, `sw.js`, `offline/`
 - `api/federation/`, which answers 404 while the club has the exchange switched off
@@ -99,6 +99,12 @@ Two rules for every view:
   applies the choices of the member and the role of the viewer.
 
 The roles, and what each one can do, are in [features](features/README.md#roles).
+
+Staff work in the Wagtail admin. The Django admin opens only for superusers, whatever permissions
+the others have: its forms are the plain ones of the models, without the checks of the Wagtail
+admin. The rule is in [`django_admin.py`](../clubcms/apps/members/django_admin.py) and holds for
+every page and every model of it, also the ones of the libraries. Who is logged in and is not a
+superuser gets a page that says so, with a link to the Wagtail admin.
 
 Two-step verification uses `allauth.mfa`, which has the codes, the passkeys and their
 forms. The rules of the site are in

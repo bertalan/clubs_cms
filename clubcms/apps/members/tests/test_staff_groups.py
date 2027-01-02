@@ -203,7 +203,7 @@ def test_the_list_has_the_button_only_for_an_administrator(keeper, own, boss):
 def test_the_other_admin_still_shows_the_group(keeper, own):
     browser = signed_in(keeper)
 
-    assert browser.get(f"/django-admin/auth/group/{own.pk}/change/").status_code == 200
+    assert browser.get(f"/django-admin/auth/group/{own.pk}/change/").status_code == 403
     assert browser.get("/django-admin/auth/group/add/").status_code == 403
     assert browser.get(f"/django-admin/auth/group/{own.pk}/delete/").status_code == 403
 

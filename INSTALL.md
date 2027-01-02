@@ -36,7 +36,7 @@ At each start the web container applies the migrations and creates the cache tab
 |---|---|
 | <http://localhost:8888/en/> | Site in English. `/it/`, `/de/`, `/fr/` and `/es/` answer once they have pages |
 | <http://localhost:8888/admin/> | Wagtail admin |
-| <http://localhost:8888/django-admin/> | Django admin |
+| <http://localhost:8888/django-admin/> | Django admin, only for superusers |
 | <http://localhost:8888/en/account/login/> | Login for members |
 
 Emails are not sent: they appear in the log, with the confirmation links for new accounts.
