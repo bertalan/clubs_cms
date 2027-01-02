@@ -5672,6 +5672,7 @@ main form :is(input, select, textarea) {
 }
 /* An iPhone enlarges the page when a field with smaller letters takes the focus */
 @media (pointer: coarse) {
+  .site-nav__search-input,
   .form-input,
   .form-select,
   .form-textarea,

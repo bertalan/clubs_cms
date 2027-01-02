@@ -1200,7 +1200,7 @@ a:hover {
   border-radius: var(--terra-radius-sm);
   background: transparent;
   color: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .block-newsletter-signup__input::placeholder {
