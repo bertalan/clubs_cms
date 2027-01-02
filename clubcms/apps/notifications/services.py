@@ -26,6 +26,7 @@ from django.utils.translation import override
 
 from apps.core.email_links import complete_address
 from apps.website.models.settings import club_name
+from apps.website.templatetags.website_tags import localize_internal_url
 
 from .models import (
     IMMEDIATE,
@@ -348,6 +349,11 @@ def build_digest_html(user, notifications):
     return render_to_string("notifications/emails/digest.html", context)
 
 
+def page_address(notification):
+    """The complete address of its page in the active language, as in the HTML, or ""."""
+    return complete_address(localize_internal_url(notification.url) or "")
+
+
 def send_email_notification(notification):
     """
     Send a single email notification.
@@ -375,7 +381,8 @@ def send_email_notification(notification):
         with override(get_email_language(user)):
             html_body = build_email_html(notification)
             unsubscribe_url = _unsubscribe_url_of(notification)
-        text_body = strip_tags(notification.body)
+            link = page_address(notification)
+        text_body = "\n\n".join(filter(None, [strip_tags(notification.body), link]))
 
         msg = EmailMultiAlternatives(
             subject=notification.title,

@@ -97,7 +97,10 @@ def test_the_staff_get_one_notice_for_the_photos_sent_together(
     [message] = mailoutbox
     assert message.to == [staff_user.email]
     assert message.subject == "Photos to check"
-    assert message.body == "3 photos sent by the members wait for your decision."
+    assert message.body == (
+        "3 photos sent by the members wait for your decision.\n\n"
+        f"{gallery.full_url}moderation/"
+    )
     [notice] = NotificationQueue.objects.all()
     assert notice.url == gallery.full_url + "moderation/"
 
@@ -171,7 +174,7 @@ def test_who_sends_photos_keeps_the_notice_about_those_of_the_others(
     send(2, colleague)
     process_notification_queue()
 
-    assert {message.to[0]: message.body for message in mailoutbox} == {
+    assert {message.to[0]: message.body.splitlines()[0] for message in mailoutbox} == {
         colleague.email: "1 photo sent by the members waits for your decision.",
         staff_user.email: "3 photos sent by the members wait for your decision.",
     }
@@ -278,6 +281,8 @@ def test_the_author_gets_all_the_decisions_in_one_message(
         "Not approved: Lake. Reason: It is out of focus",
         "Approved: Curve.",
         "Approved: Road.",
+        "",
+        f"{gallery.full_url}my-uploads/",
     ]
     notice = NotificationQueue.objects.get()
     assert (notice.notification_type, notice.url) == (
@@ -360,7 +365,7 @@ def test_the_answer_arrives_after_many_other_messages(decide, immediate, mailout
     process_notification_queue()
 
     [message] = mailoutbox
-    assert message.body == "Not approved: Lake. Reason: It is out of focus"
+    assert message.body.splitlines()[0] == "Not approved: Lake. Reason: It is out of focus"
 
 
 def test_the_answers_take_no_place_of_the_news(immediate, mailoutbox):
