@@ -209,6 +209,12 @@ SAMPLE = """
   </address>
   <div class="site-footer__bottom">
     <p data-token="footer-muted">2027 Club</p>
+    <div class="theme-switcher">
+      <label class="theme-switcher__label"><i class="theme-switcher__icon"></i><span>Theme</span></label>
+      <span class="theme-switcher__select-wrapper">
+        <select class="theme-switcher__select"><option>Velocity</option></select>
+      </span>
+    </div>
   </div>
 </div></footer>
 </body></html>
@@ -830,7 +836,7 @@ def unreadable(page):
 
 def faint_outlines(page):
     found = []
-    for element in page.soup.select("a:not([tabindex='-1']), button, input"):
+    for element in page.soup.select("a:not([tabindex='-1']), button, input, select"):
         ratio = page.focus_contrast(element)
         if ratio < UI_MINIMUM:
             found.append(f"{name_of(element)}: {ratio:.2f}")
