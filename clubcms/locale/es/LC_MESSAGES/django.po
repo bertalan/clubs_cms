@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClubCMS 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 01:56+0100\n"
+"POT-Creation-Date: 2027-01-02 02:26+0100\n"
 "PO-Revision-Date: 2024-01-01 00:00+0000\n"
 "Last-Translator: ClubCMS Team\n"
 "Language-Team: Spanish\n"
@@ -321,7 +321,7 @@ msgid "Backup"
 msgstr "Copia de seguridad"
 
 #: apps/core/backups/models.py:153 apps/core/views_backups.py:34
-#: apps/core/views_backups.py:48 apps/core/wagtail_hooks.py:333
+#: apps/core/views_backups.py:48 apps/core/wagtail_hooks.py:341
 #: apps/website/collected_data.py:410
 msgid "Backups"
 msgstr "Copias de seguridad"
@@ -537,18 +537,18 @@ msgstr ""
 msgid "The demo site could not delete some files"
 msgstr "El sitio de demo no ha podido eliminar algunos archivos"
 
-#: apps/core/demo/uploads.py:59
+#: apps/core/demo/uploads.py:60
 #, python-format
 msgid ""
 "This demo site made your photo smaller: it keeps at most %(size)s pixels."
 msgstr ""
 "Este sitio de demo ha reducido tu foto: guarda como máximo %(size)s píxeles."
 
-#: apps/core/demo/uploads.py:115
+#: apps/core/demo/uploads.py:116
 msgid "Try again after the next reload of the demo."
 msgstr "Inténtalo de nuevo después de la próxima recarga de la demo."
 
-#: apps/core/demo/uploads.py:118
+#: apps/core/demo/uploads.py:119
 #, python-format
 msgid "Everything is deleted in %(minutes)d minute: try again then."
 msgid_plural "Everything is deleted in %(minutes)d minutes: try again then."
@@ -557,7 +557,7 @@ msgstr[0] ""
 msgstr[1] ""
 "Todo se elimina dentro de %(minutes)d minutos: inténtalo de nuevo entonces."
 
-#: apps/core/demo/uploads.py:126
+#: apps/core/demo/uploads.py:127
 #, python-format
 msgid ""
 "'%(name)s' is too large: on this demo site a photo can be up to %(max)d MB."
@@ -565,7 +565,7 @@ msgstr ""
 "'%(name)s' es demasiado grande: en este sitio de demo una foto puede tener "
 "hasta %(max)d MB."
 
-#: apps/core/demo/uploads.py:130
+#: apps/core/demo/uploads.py:131
 #, python-format
 msgid ""
 "'%(name)s' is too large: on this demo site a file that is not a photo can be"
@@ -574,7 +574,7 @@ msgstr ""
 "'%(name)s' es demasiado grande: en este sitio de demo un archivo que no es "
 "una foto puede tener hasta %(max)d MB."
 
-#: apps/core/demo/uploads.py:139
+#: apps/core/demo/uploads.py:140
 #, python-format
 msgid ""
 "'%(name)s' is too large, also after this site made it smaller. Choose "
@@ -583,7 +583,7 @@ msgstr ""
 "'%(name)s' es demasiado grande, incluso después de que el sitio la redujera."
 " Elige otra foto."
 
-#: apps/core/demo/uploads.py:148
+#: apps/core/demo/uploads.py:149
 #, python-format
 msgid ""
 "The animation '%(name)s' is too large: on this demo site it can be up to "
@@ -592,7 +592,7 @@ msgstr ""
 "La animación '%(name)s' es demasiado grande: en este sitio de demo puede "
 "tener hasta %(max)d MB y %(size)s píxeles."
 
-#: apps/core/demo/uploads.py:164
+#: apps/core/demo/uploads.py:165
 #, python-format
 msgid ""
 "On this demo site photos can be up to %(max)d MB. For safety we keep only a "
@@ -601,18 +601,18 @@ msgstr ""
 "En este sitio de demo las fotos pueden tener hasta %(max)d MB. Por seguridad"
 " solo guardamos una copia más pequeña, de %(size)s píxeles como máximo."
 
-#: apps/core/demo/uploads.py:174
+#: apps/core/demo/uploads.py:175
 #, python-format
 msgid "On this demo site a file can be up to %(max)d MB."
 msgstr "En este sitio de demo un archivo puede tener hasta %(max)d MB."
 
-#: apps/core/demo/uploads.py:214
+#: apps/core/demo/uploads.py:215
 msgid "The disk of this demo site is almost full, so it takes no files now."
 msgstr ""
 "El disco de este sitio de demo está casi lleno, así que ahora no acepta "
 "archivos."
 
-#: apps/core/demo/uploads.py:217
+#: apps/core/demo/uploads.py:218
 #, python-format
 msgid ""
 "The visitors of this demo site can keep %(max)d MB of files in all, and "
@@ -621,14 +621,14 @@ msgstr ""
 "Los visitantes de este sitio de demo pueden dejar %(max)d MB de archivos en "
 "total, y ya no queda sitio para este."
 
-#: apps/core/demo/uploads.py:310
+#: apps/core/demo/uploads.py:311
 #, python-format
 msgid "On this demo site you can send %(max)d file at a time."
 msgid_plural "On this demo site you can send %(max)d files at a time."
 msgstr[0] "En este sitio de demo puedes enviar %(max)d archivo a la vez."
 msgstr[1] "En este sitio de demo puedes enviar %(max)d archivos a la vez."
 
-#: apps/core/demo/views.py:68
+#: apps/core/demo/views.py:70
 msgid "The demo members are not there now. Try again in some minutes."
 msgstr ""
 "Los socios de la demo no están disponibles ahora. Inténtalo de nuevo en unos"
@@ -1319,8 +1319,8 @@ msgstr "%(theme)s (no se puede usar en este momento)"
 msgid "Theme"
 msgstr "Tema"
 
-#: apps/core/theming/models.py:68 apps/core/views_themes.py:56
-#: apps/core/wagtail_hooks.py:195
+#: apps/core/theming/models.py:68 apps/core/views_themes.py:58
+#: apps/core/wagtail_hooks.py:203
 msgid "Themes"
 msgstr "Temas"
 
@@ -1478,8 +1478,8 @@ msgstr "Para confirmar, escribe: %(name)s"
 msgid "This is not the name of the site. Type: %(name)s"
 msgstr "Ese no es el nombre del sitio. Escribe: %(name)s"
 
-#: apps/core/views_admin.py:52 apps/core/wagtail_hooks.py:263
-#: apps/core/wagtail_hooks.py:277 templates/core/admin/demo_panel.html:32
+#: apps/core/views_admin.py:52 apps/core/wagtail_hooks.py:271
+#: apps/core/wagtail_hooks.py:285 templates/core/admin/demo_panel.html:32
 msgid "Reload the demo data"
 msgstr "Recargar los datos de demo"
 
@@ -1623,7 +1623,7 @@ msgstr ""
 msgid "The file was not uploaded."
 msgstr "El archivo no se ha subido."
 
-#: apps/core/views_themes.py:121
+#: apps/core/views_themes.py:123
 #, python-format
 msgid ""
 "“%(theme)s” is the theme of %(sites)s: choose another theme there, then "
@@ -1632,21 +1632,21 @@ msgstr ""
 "“%(theme)s” es el tema de %(sites)s: elige allí otro tema y después "
 "desactiva este."
 
-#: apps/core/views_themes.py:130
+#: apps/core/views_themes.py:132
 #, python-format
 msgid "“%(theme)s” is on."
 msgstr "“%(theme)s” está activado."
 
-#: apps/core/views_themes.py:130
+#: apps/core/views_themes.py:132
 #, python-format
 msgid "“%(theme)s” is off."
 msgstr "“%(theme)s” está desactivado."
 
-#: apps/core/views_themes.py:146
+#: apps/core/views_themes.py:148
 msgid "Choose one of the themes that are on."
 msgstr "Elige uno de los temas activados."
 
-#: apps/core/views_themes.py:155
+#: apps/core/views_themes.py:157
 #, python-format
 msgid "%(site)s now uses the theme “%(theme)s”."
 msgstr "%(site)s usa ahora el tema “%(theme)s”."
@@ -1688,65 +1688,65 @@ msgstr ""
 msgid "Known vulnerabilities in the libraries of the site"
 msgstr "Vulnerabilidades conocidas en las bibliotecas del sitio"
 
-#: apps/core/wagtail_hooks.py:91
+#: apps/core/wagtail_hooks.py:99
 msgid "Colour picker"
 msgstr "Selector de color"
 
-#: apps/core/wagtail_hooks.py:171
+#: apps/core/wagtail_hooks.py:179
 msgid "Sent from the site"
 msgstr "Enviado desde el sitio"
 
-#: apps/core/wagtail_hooks.py:340
+#: apps/core/wagtail_hooks.py:348
 msgid "Change the recovery key"
 msgstr "Cambiar la clave de recuperación"
 
-#: apps/core/wagtail_hooks.py:340
+#: apps/core/wagtail_hooks.py:348
 msgid "New recovery key of the backups"
 msgstr "Nueva clave de recuperación de las copias de seguridad"
 
-#: apps/core/wagtail_hooks.py:343
+#: apps/core/wagtail_hooks.py:351
 msgid "Start the backups again after a restore"
 msgstr "Reanudar las copias de seguridad tras una restauración"
 
-#: apps/core/wagtail_hooks.py:344
+#: apps/core/wagtail_hooks.py:352
 msgid "The backups can start again after a restore"
 msgstr "Las copias de seguridad pueden reanudarse tras una restauración"
 
-#: apps/core/wagtail_hooks.py:347
+#: apps/core/wagtail_hooks.py:355
 msgid "Delete old backups on the server"
 msgstr "Borrar las copias de seguridad antiguas del servidor"
 
-#: apps/core/wagtail_hooks.py:348
+#: apps/core/wagtail_hooks.py:356
 msgid "Old backups on the server deleted"
 msgstr "Copias de seguridad antiguas del servidor borradas"
 
-#: apps/core/wagtail_hooks.py:366
+#: apps/core/wagtail_hooks.py:374
 msgid "Choose icon"
 msgstr "Elegir icono"
 
-#: apps/core/wagtail_hooks.py:367
+#: apps/core/wagtail_hooks.py:375
 msgid "Clear icon"
 msgstr "Quitar icono"
 
-#: apps/core/wagtail_hooks.py:368
+#: apps/core/wagtail_hooks.py:376
 msgid "Search icons…"
 msgstr "Buscar iconos…"
 
-#: apps/core/wagtail_hooks.py:369
+#: apps/core/wagtail_hooks.py:377
 msgid "No icons found"
 msgstr "Ningún icono encontrado"
 
-#: apps/core/wagtail_hooks.py:370 apps/website/models/snippets.py:817
+#: apps/core/wagtail_hooks.py:378 apps/website/models/snippets.py:817
 msgid "Transport"
 msgstr "Transporte"
 
-#: apps/core/wagtail_hooks.py:371 apps/events/apps.py:8
+#: apps/core/wagtail_hooks.py:379 apps/events/apps.py:8
 #: apps/website/collected_data.py:148 templates/includes/footer.html:55
 #: templates/includes/footer.html:57 templates/search/search_results.html:47
 msgid "Events"
 msgstr "Eventos"
 
-#: apps/core/wagtail_hooks.py:372 apps/events/admin.py:513
+#: apps/core/wagtail_hooks.py:380 apps/events/admin.py:513
 #: apps/events/views_export.py:154
 #: templates/events/admin/transfer_decision.html:10
 #: templates/events/guest_cancel.html:26
@@ -1754,13 +1754,13 @@ msgstr "Eventos"
 msgid "People"
 msgstr "Personas"
 
-#: apps/core/wagtail_hooks.py:373 apps/website/models/partners.py:388
+#: apps/core/wagtail_hooks.py:381 apps/website/models/partners.py:388
 #: apps/website/models/settings.py:654 apps/website/models/snippets.py:578
 #: templates/website/pages/partner_page.html:121
 msgid "Social"
 msgstr "Social"
 
-#: apps/core/wagtail_hooks.py:374 apps/mutual_aid/forms.py:114
+#: apps/core/wagtail_hooks.py:382 apps/mutual_aid/forms.py:114
 #: apps/mutual_aid/forms.py:225 apps/mutual_aid/models.py:703
 #: apps/places/models.py:304 apps/website/models/pages.py:1063
 #: apps/website/models/pages.py:1072 templates/account/aid.html:37
@@ -1779,35 +1779,35 @@ msgstr "Social"
 msgid "Location"
 msgstr "Lugar"
 
-#: apps/core/wagtail_hooks.py:375
+#: apps/core/wagtail_hooks.py:383
 msgid "Food & Drink"
 msgstr "Comida y bebida"
 
-#: apps/core/wagtail_hooks.py:376
+#: apps/core/wagtail_hooks.py:384
 msgid "Aid & Medical"
 msgstr "Asistencia y salud"
 
-#: apps/core/wagtail_hooks.py:377
+#: apps/core/wagtail_hooks.py:385
 msgid "Tools"
 msgstr "Herramientas"
 
-#: apps/core/wagtail_hooks.py:378
+#: apps/core/wagtail_hooks.py:386
 msgid "Media"
 msgstr "Multimedia"
 
-#: apps/core/wagtail_hooks.py:379
+#: apps/core/wagtail_hooks.py:387
 msgid "Commerce"
 msgstr "Comercio"
 
-#: apps/core/wagtail_hooks.py:380
+#: apps/core/wagtail_hooks.py:388
 msgid "Weather"
 msgstr "Meteorología"
 
-#: apps/core/wagtail_hooks.py:381
+#: apps/core/wagtail_hooks.py:389
 msgid "Objects"
 msgstr "Objetos"
 
-#: apps/core/wagtail_hooks.py:382
+#: apps/core/wagtail_hooks.py:390
 msgctxt "icons"
 msgid "Outlined"
 msgstr "Solo contorno"
@@ -2046,12 +2046,12 @@ msgid "Check the payment"
 msgstr "Comprobar el pago"
 
 #: apps/events/admin.py:347 apps/events/views_export.py:80
-#: apps/events/wagtail_hooks.py:58
+#: apps/events/wagtail_hooks.py:59
 msgid "Export the people of an event"
 msgstr "Exportar las personas de un evento"
 
 #: apps/events/admin.py:353 apps/events/views_export.py:192
-#: apps/events/wagtail_hooks.py:70
+#: apps/events/wagtail_hooks.py:71
 msgid "Export the payments"
 msgstr "Exportar los pagos"
 
@@ -2281,6 +2281,34 @@ msgid ""
 msgstr ""
 "{provider} no le dice al sitio si la persona ha pagado. Busca allí el pago "
 "antes de decidir."
+
+#: apps/events/deletion.py:24
+#, python-format
+msgid "This also deletes %(count)s registration. You cannot get it back."
+msgid_plural ""
+"This also deletes %(count)s registrations. You cannot get them back."
+msgstr[0] "Esto elimina también %(count)s inscripción. No podrás recuperarla."
+msgstr[1] ""
+"Esto elimina también %(count)s inscripciones. No podrás recuperarlas."
+
+#: apps/events/deletion.py:33
+#, python-format
+msgid ""
+"%(count)s registration had a payment, since given back or corrected. The "
+"amounts stay in the register of the movements of money, without the name of "
+"the person."
+msgid_plural ""
+"%(count)s registrations had a payment, since given back or corrected. The "
+"amounts stay in the register of the movements of money, without the names of"
+" the people."
+msgstr[0] ""
+"%(count)s inscripción tenía un pago, devuelto o corregido después. Los "
+"importes se conservan en los movimientos de dinero, sin el nombre de la "
+"persona."
+msgstr[1] ""
+"%(count)s inscripciones tenían un pago, devuelto o corregido después. Los "
+"importes se conservan en los movimientos de dinero, sin los nombres de las "
+"personas."
 
 #: apps/events/forms.py:43
 msgid "Read them before you register: the text opens in a new tab."
@@ -3200,14 +3228,14 @@ msgstr "El último día no puede ser anterior al primero."
 msgid "Payments"
 msgstr "Pagos"
 
-#: apps/events/wagtail_hooks.py:63
+#: apps/events/wagtail_hooks.py:64
 #, python-format
 msgid "Exported the people of the event: %(total)s registration"
 msgid_plural "Exported the people of the event: %(total)s registrations"
 msgstr[0] "Exportadas las personas del evento: %(total)s inscripción"
 msgstr[1] "Exportadas las personas del evento: %(total)s inscripciones"
 
-#: apps/events/wagtail_hooks.py:75
+#: apps/events/wagtail_hooks.py:76
 #, python-format
 msgid ""
 "Exported the payments. First day: %(first)s. Last day: %(last)s. %(total)s "
@@ -3218,7 +3246,7 @@ msgid_plural ""
 msgstr[0] "Exportados los pagos del %(first)s al %(last)s: %(total)s pago"
 msgstr[1] "Exportados los pagos del %(first)s al %(last)s: %(total)s pagos"
 
-#: apps/events/wagtail_hooks.py:204
+#: apps/events/wagtail_hooks.py:209
 #, python-format
 msgid ""
 "The event %(events)s cannot be deleted: the club has received money for its "
@@ -3933,15 +3961,15 @@ msgstr "Nuevo comentario en {event}"
 msgid "{name} commented on the partner event {event}."
 msgstr "{name} ha comentado el evento {event} de un club asociado."
 
-#: apps/federation/views_admin.py:51
+#: apps/federation/views_admin.py:50
 msgid "Interest of the partner clubs"
 msgstr "Interés de los clubes asociados"
 
-#: apps/federation/views_admin.py:69
+#: apps/federation/views_admin.py:68
 msgid "New access key and secret"
 msgstr "Clave y secreto de acceso nuevos"
 
-#: apps/federation/views_admin.py:108
+#: apps/federation/views_admin.py:106
 #, python-format
 msgid ""
 "New access key and secret created for %(club)s. The old ones no longer work:"
@@ -3951,7 +3979,7 @@ msgstr ""
 "ya no funcionan: envía los valores nuevos al administrador del club "
 "asociado."
 
-#: apps/federation/views_admin.py:120
+#: apps/federation/views_admin.py:118
 msgid ""
 "The partner answered 401 (not authenticated). Check that you pasted exactly "
 "the access key and secret the partner issued to us, and that the partner has"
@@ -3962,7 +3990,7 @@ msgstr ""
 " para nosotros, y que ha marcado nuestro club como aprobado y activo en su "
 "sitio."
 
-#: apps/federation/views_admin.py:127
+#: apps/federation/views_admin.py:125
 msgid ""
 "The partner answered 403: it recognised us but does not share its events "
 "with us. Ask them to tick \"Share our events\" in the record for our club."
@@ -3971,7 +3999,7 @@ msgstr ""
 "eventos con nosotros. Pídele que marque \"Compartir nuestros eventos\" en la"
 " ficha de nuestro club."
 
-#: apps/federation/views_admin.py:133
+#: apps/federation/views_admin.py:131
 msgid ""
 "The partner answered 404. Check the site address (root only, no path) and "
 "that federation is enabled on the partner site."
@@ -3979,23 +4007,23 @@ msgstr ""
 "El club asociado ha respondido 404. Comprueba la dirección del sitio (solo "
 "la raíz, sin ruta) y que la federación esté activada en el sitio asociado."
 
-#: apps/federation/views_admin.py:137
+#: apps/federation/views_admin.py:135
 msgid "The partner answered 429: too many requests. Try again in an hour."
 msgstr ""
 "El club asociado ha respondido 429: demasiadas peticiones. Inténtalo de "
 "nuevo dentro de una hora."
 
-#: apps/federation/views_admin.py:138
+#: apps/federation/views_admin.py:136
 #, python-format
 msgid "The partner answered with HTTP error %(code)s."
 msgstr "El club asociado ha respondido con el error HTTP %(code)s."
 
-#: apps/federation/views_admin.py:140
+#: apps/federation/views_admin.py:138
 #, python-format
 msgid "Could not reach %(url)s: %(reason)s. Check the address."
 msgstr "No se puede acceder a %(url)s: %(reason)s. Comprueba la dirección."
 
-#: apps/federation/views_admin.py:145
+#: apps/federation/views_admin.py:143
 msgid ""
 "The partner answered, but not with federation data. Check that the address "
 "points to a ClubCMS site."
@@ -4003,13 +4031,13 @@ msgstr ""
 "El club asociado ha respondido, pero no con datos de la federación. "
 "Comprueba que la dirección apunte a un sitio ClubCMS."
 
-#: apps/federation/views_admin.py:161
+#: apps/federation/views_admin.py:158
 msgid "The exchange with other clubs is switched off in the site settings."
 msgstr ""
 "El intercambio con otros clubes está desactivado en la configuración del "
 "sitio."
 
-#: apps/federation/views_admin.py:169
+#: apps/federation/views_admin.py:166
 msgid ""
 "Paste the access key and secret the partner issued to us, save, then test "
 "again."
@@ -4017,7 +4045,7 @@ msgstr ""
 "Pega la clave y el secreto de acceso que el club asociado creó para "
 "nosotros, guarda y vuelve a probar."
 
-#: apps/federation/views_admin.py:187
+#: apps/federation/views_admin.py:184
 #, python-format
 msgid "Connection OK: %(club)s answered and shares %(count)d upcoming events."
 msgstr ""
@@ -4120,7 +4148,7 @@ msgstr ""
 "Se han creado nuevos códigos de recuperación. Los anteriores ya no "
 "funcionan."
 
-#: apps/members/adapter.py:164
+#: apps/members/adapter.py:170
 #, python-format
 msgid "Passkey %(number)s"
 msgstr "Passkey %(number)s"
@@ -4497,13 +4525,13 @@ msgstr "Elige una foto"
 
 #: apps/members/forms.py:184
 msgid ""
-"It appears only where you turn it on, for example in the member directory or"
-" on your public profile. If they are already on, the photo appears there at "
-"once. The site removes the place where it was taken."
+"Your photo appears only where you allow it, for example in the member "
+"directory or on your public profile. If you have already turned them on, it "
+"appears there at once. The site removes the place where it was taken."
 msgstr ""
-"La foto aparece solo donde tú lo permites, por ejemplo en el directorio de "
-"socios o en tu perfil público. Si ya los has activado, la foto aparece ahí "
-"al momento. El sitio quita del archivo el lugar donde se tomó."
+"Tu foto aparece solo donde tú lo permites, por ejemplo en el directorio de "
+"socios o en tu perfil público. Si ya los has activado, aparece ahí al "
+"momento. El sitio quita del archivo el lugar donde se tomó."
 
 #: apps/members/forms.py:189
 msgid "Remove the photo"
@@ -6342,7 +6370,7 @@ msgstr "Enviando"
 msgid "Skipped"
 msgstr "Omitido"
 
-#: apps/notifications/models.py:140 apps/notifications/models.py:257
+#: apps/notifications/models.py:140 apps/notifications/models.py:263
 msgid "notification type"
 msgstr "tipo de notificación"
 
@@ -6386,8 +6414,8 @@ msgstr "programado para"
 msgid "sent at"
 msgstr "enviado el"
 
-#: apps/notifications/models.py:195 apps/notifications/models.py:232
-#: apps/notifications/models.py:266
+#: apps/notifications/models.py:195 apps/notifications/models.py:238
+#: apps/notifications/models.py:272
 msgid "created at"
 msgstr "creado el"
 
@@ -6403,82 +6431,82 @@ msgstr "notificación"
 msgid "notifications"
 msgstr "notificaciones"
 
-#: apps/notifications/models.py:226 apps/notifications/models.py:254
+#: apps/notifications/models.py:232 apps/notifications/models.py:260
 msgid "user"
 msgstr "usuario"
 
-#: apps/notifications/models.py:228
+#: apps/notifications/models.py:234
 msgid "endpoint"
 msgstr "endpoint"
 
-#: apps/notifications/models.py:229
+#: apps/notifications/models.py:235
 msgid "p256dh key"
 msgstr "clave p256dh"
 
-#: apps/notifications/models.py:230
+#: apps/notifications/models.py:236
 msgid "auth key"
 msgstr "clave de autenticación"
 
-#: apps/notifications/models.py:231 apps/website/models/newsletter.py:161
+#: apps/notifications/models.py:237 apps/website/models/newsletter.py:161
 msgid "active"
 msgstr "activo"
 
-#: apps/notifications/models.py:233
+#: apps/notifications/models.py:239
 msgid "last used"
 msgstr "último uso"
 
-#: apps/notifications/models.py:234
+#: apps/notifications/models.py:240
 msgid "user agent"
 msgstr "user agent"
 
-#: apps/notifications/models.py:238
+#: apps/notifications/models.py:244
 msgid "push subscription"
 msgstr "suscripción push"
 
-#: apps/notifications/models.py:239
+#: apps/notifications/models.py:245
 msgid "push subscriptions"
 msgstr "suscripciones push"
 
-#: apps/notifications/models.py:262
+#: apps/notifications/models.py:268
 msgid "token"
 msgstr "token"
 
-#: apps/notifications/models.py:269 apps/website/admin_newsletter.py:130
+#: apps/notifications/models.py:275 apps/website/admin_newsletter.py:130
 #: apps/website/models/newsletter.py:125
 msgid "Unsubscribed at"
 msgstr "Baja el"
 
-#: apps/notifications/models.py:274
+#: apps/notifications/models.py:280
 msgid "unsubscribe token"
 msgstr "token de cancelación"
 
-#: apps/notifications/models.py:275
+#: apps/notifications/models.py:281
 msgid "unsubscribe tokens"
 msgstr "tokens de cancelación"
 
-#: apps/notifications/models.py:292 apps/website/models/newsletter.py:457
+#: apps/notifications/models.py:298 apps/website/models/newsletter.py:457
 msgid "Intro text"
 msgstr "Texto de introducción"
 
-#: apps/notifications/models.py:303
+#: apps/notifications/models.py:309
 msgid "Notifications page"
 msgstr "Página de notificaciones"
 
-#: apps/notifications/models.py:304
+#: apps/notifications/models.py:310
 msgid "Notifications pages"
 msgstr "Páginas de notificaciones"
 
-#: apps/notifications/tasks.py:166
+#: apps/notifications/tasks.py:167
 #, python-brace-format
 msgid "Daily digest - {date}"
 msgstr "Resumen diario - {date}"
 
-#: apps/notifications/tasks.py:172
+#: apps/notifications/tasks.py:173
 #, python-brace-format
 msgid "Weekly digest - {date}"
 msgstr "Resumen semanal - {date}"
 
-#: apps/notifications/tasks.py:303
+#: apps/notifications/tasks.py:310
 #, python-brace-format
 msgid ""
 "Your membership expires on {date}. The club has your request and has not "
@@ -6487,12 +6515,12 @@ msgstr ""
 "Tu membresía vence el {date}. El club tiene tu solicitud y todavía no ha "
 "respondido."
 
-#: apps/notifications/tasks.py:308
+#: apps/notifications/tasks.py:315
 #, python-brace-format
 msgid "Your membership expires on {date}. Renew it to keep your benefits."
 msgstr "Tu membresía vence el {date}. Renuévala para conservar tus ventajas."
 
-#: apps/notifications/tasks.py:314
+#: apps/notifications/tasks.py:321
 #, python-brace-format
 msgid "Your membership expires in {days} days"
 msgstr "Tu membresía vence en {days} días"
@@ -11928,7 +11956,7 @@ msgstr ""
 "Este boletín todavía no tiene texto: escríbelo antes de enviarlo o "
 "programarlo."
 
-#: apps/website/services_newsletter.py:235
+#: apps/website/services_newsletter.py:239
 #: templates/website/emails/newsletter.html:16
 msgid "Unsubscribe from this newsletter"
 msgstr "Darse de baja de este boletín"
@@ -12228,15 +12256,15 @@ msgstr ""
 "Los visitantes no ven estos botones porque no tienen enlace: %(texts)s. Para"
 " cada uno, elige una página o escribe una dirección, o vacía el texto."
 
-#: clubcms/urls.py:82
+#: clubcms/urls.py:90
 msgid "account/"
 msgstr "account/"
 
-#: clubcms/urls.py:84
+#: clubcms/urls.py:92
 msgid "events/"
 msgstr "events/"
 
-#: clubcms/urls.py:88
+#: clubcms/urls.py:96
 msgid "notifications/"
 msgstr "notifications/"
 
@@ -12369,7 +12397,7 @@ msgstr "Enviada el %(date)s"
 msgid "View pending request for %(product)s"
 msgstr "Ver la solicitud pendiente de %(product)s"
 
-#: templates/account/card.html:34 templates/notifications/history.html:42
+#: templates/account/card.html:34 templates/notifications/history.html:46
 msgid "View"
 msgstr "Ver"
 
@@ -17611,12 +17639,12 @@ msgstr "Ver todas las notificaciones"
 msgid "Notification history"
 msgstr "Historial de notificaciones"
 
-#: templates/notifications/history.html:47
+#: templates/notifications/history.html:51
 #, python-format
 msgid "%(time)s ago"
 msgstr "hace %(time)s"
 
-#: templates/notifications/history.html:63
+#: templates/notifications/history.html:67
 msgid "No notifications yet."
 msgstr "Aún no hay notificaciones."
 
