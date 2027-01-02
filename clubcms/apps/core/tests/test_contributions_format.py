@@ -138,9 +138,31 @@ def test_a_formatted_text_has_a_longest_length(send):
     assert page is None
     [error] = response.context["form"].errors["body"]
     assert error == f"Ensure this value has at most {MAX_LENGTH} characters (it has {len(too_long)})."
-    assert shown_again(response) == (f"<p>{'a' * (MAX_LENGTH - 3)}</p>", "html")
+    # Nothing is cut: the person shortens the text, and finds the end of it too
+    assert shown_again(response) == (too_long, "html")
     _, page = send(body=too_long)
     assert html_of(page).startswith("<p>&lt;p&gt;aaa")
+
+
+def test_a_too_long_text_comes_back_only_as_text(send):
+    too_long = f"<p>{'a' * MAX_LENGTH}</p>{SENT}</textarea><script>alert(2)</script>"
+
+    response, page = send(body=too_long, body_format="html")
+
+    assert page is None and list(response.context["form"].errors) == ["body"]
+    assert "body" not in response.context["form"].cleaned_data
+    assert shown_again(response) == (too_long, "html")
+    for script in BeautifulSoup(response.content, "html.parser").find_all("script"):
+        assert "alert(" not in script.text
+
+
+def test_a_too_long_text_is_stored_clean_when_it_comes_back_shorter(send):
+    response, _ = send(body=f"{SENT}<p>{'a' * MAX_LENGTH}</p>", body_format="html")
+    text, mark = shown_again(response)
+
+    _, page = send(body=text.replace("a" * MAX_LENGTH, ""), body_format=mark)
+
+    assert html_of(page) == STORED
 
 
 def test_everybody_reads_the_formatted_text(send, client, admin_client):

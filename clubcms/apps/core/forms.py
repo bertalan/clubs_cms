@@ -66,7 +66,8 @@ class _FormattedBodyForm(forms.Form):
     The field ``body`` is HTML if ``body_format`` says so, otherwise it is plain text.
 
     The HTML is cleaned before the form reads it. So a text without words is missing, and the
-    page that shows an error shows the clean text again.
+    page that shows an error shows the clean text again. A text that is too long comes back as
+    it is, so that nobody loses the end of it: ``clean_body`` never lets it pass.
     """
 
     body_format = forms.CharField(required=False, widget=forms.HiddenInput)
@@ -77,7 +78,8 @@ class _FormattedBodyForm(forms.Form):
             data = data.copy()
             if data["body_format"] == HTML:
                 self.sent_html = data.get("body", "")
-                data["body"] = clean_member_html(self.sent_html[:MAX_LENGTH])
+                if len(self.sent_html) <= MAX_LENGTH:
+                    data["body"] = clean_member_html(self.sent_html)
             else:
                 data["body_format"] = ""
         super().__init__(data, *args, **kwargs)

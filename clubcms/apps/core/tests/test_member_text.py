@@ -324,6 +324,17 @@ def test_any_order_of_the_pieces_gives_a_text_that_the_panel_keeps():
         assert not stored or meaning(through_the_panel(stored)) == meaning(stored), sent
 
 
+@pytest.mark.parametrize(
+    ("number", "sign"),
+    [("65", "A"), ("0" * 5000 + "65", "A"), ("9" * 5000, "\ufffd"), ("1114112", "\ufffd"), ("0", "\ufffd")],
+    ids=["short", "zeros", "long", "too high", "zero"],
+)
+@pytest.mark.parametrize("end", [";", ""])
+def test_a_character_can_be_written_as_a_number(number, sign, end):
+    assert clean_member_html(f"<p>1&#{number}{end} 2</p>") == f"<p>1{sign} 2</p>"
+    assert clean_member_html(f'<a href="https://a.example/&#{number}{end}">x</a>').endswith("x</a></p>")
+
+
 def test_control_characters_are_left_out():
     assert clean_member_html("<p>a\x00b\x01c\x7fd\x85e&#0;&#1;</p>") == "<p>abcde\ufffd</p>"
 

@@ -45,6 +45,9 @@ NOT_TEXT = {
 
 SPACES = re.compile(r"[ \t\n\r\f\v\xa0]+")
 CONTROLS = re.compile(r"[\x00-\x08\x0e-\x1f\x7f-\x9f]")
+# A character as a number. Python refuses to read a very long one; a browser shows the sign of an
+# unknown character, as for every number over 1,114,111.
+NUMBER = re.compile(r"&#0*([0-9]+)")
 VISIBLE = re.compile(r"[^\s\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]")
 # A browser reads a backslash as a slash, and Wagtail looks for links by their angle brackets.
 ADDRESS = re.compile(r'https?://[^/?#\s\x00-\x20\x7f"<>\\]+[^\s\x00-\x20\x7f"<>\\]*', re.IGNORECASE)
@@ -52,6 +55,7 @@ ADDRESS = re.compile(r'https?://[^/?#\s\x00-\x20\x7f"<>\\]+[^\s\x00-\x20\x7f"<>\
 
 def clean_member_html(html):
     """The text of a member with only the elements of ``TAGS``, or "" if there is no text."""
+    html = NUMBER.sub(lambda number: f"&#{number[1][:8]}", html)
     reader = _Reader()
     # Without close(), which in some versions of Python reads again and again what an unclosed
     # tag leaves behind. The space at the end completes an entity without its semicolon.
