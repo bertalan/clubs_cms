@@ -4,10 +4,12 @@ import json
 import re
 
 import pytest
+from bs4 import BeautifulSoup
 from django.contrib.auth.models import Permission
 from django.test import Client
 from django.urls import reverse
 from wagtail.models import Site
+from wagtail.users.models import UserProfile
 
 from apps.core.theming.models import Theme
 from apps.factories import ClubUserFactory
@@ -50,15 +52,36 @@ def bar_on(browser):
     return re.search(r'<aside class="theme-trial".*?</aside>', html_of(browser), re.S)
 
 
-def try_theme(browser, slug):
-    return browser.post(reverse("themes_try", args=[slug]))
+def try_theme(browser, slug, **data):
+    return browser.post(reverse("themes_try", args=[slug]), data)
 
 
-def test_the_trial_opens_the_site(staff):
+@pytest.mark.parametrize("language, home", [("it", "/it/"), ("pt-pt", "/")])
+def test_the_trial_opens_the_site_in_the_language_of_the_admin(
+    staff, tester, language, home
+):
+    """Not in the one of the browser. The admin has languages that the site has not."""
+    UserProfile.objects.create(user=tester, preferred_language=language)
+
     response = try_theme(staff, "zen")
 
-    assert (response.status_code, response["Location"]) == (302, "/")
+    assert (response.status_code, response["Location"]) == (302, home)
     assert theme_on(staff) == "zen"
+
+
+def test_another_trial_goes_back_to_the_page_the_person_was_on(staff):
+    try_theme(staff, "zen")
+    page = PUBLIC + "?a=1&b=2"
+    bar = BeautifulSoup(html_of(staff, page), "html.parser").select_one(".theme-trial")
+    themes = staff.get(bar.a["href"])
+    form = BeautifulSoup(themes.content, "html.parser").select_one(
+        f'form[action="{reverse("themes_try", args=["terra"])}"]'
+    )
+
+    response = try_theme(staff, "terra", next=form.select_one("[name=next]")["value"])
+
+    assert (response.status_code, response["Location"]) == (302, page)
+    assert theme_on(staff) == "terra"
 
 
 def test_nobody_else_sees_the_trial(staff, tester):
@@ -94,8 +117,10 @@ def test_to_stop_goes_back_to_the_same_page(staff):
     assert not bar_on(staff)
 
 
-@pytest.mark.parametrize("address", ["https://evil.example/", "//evil.example/", ""])
-def test_to_stop_never_leaves_the_site(staff, address):
+@pytest.mark.parametrize("address", ["https://evil.example/", "//evil.example/", "#top", "page/", ""])
+def test_to_try_and_to_stop_never_leave_the_site(staff, address):
+    assert try_theme(staff, "zen", next=address)["Location"] == "/en/"
+
     response = staff.post(reverse("themes_stop"), {"next": address})
 
     assert response["Location"] == reverse("themes_admin")

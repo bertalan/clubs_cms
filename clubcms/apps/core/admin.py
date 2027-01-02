@@ -3,10 +3,19 @@ Wagtail admin ViewSets for transactional models:
 Comment moderation, Activity log, Photo moderation.
 """
 
+import wagtail.documents.admin  # noqa: F401  (registers Document, removed below)
+import wagtail.images.admin  # noqa: F401  (registers Image, removed below)
+from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.viewsets.model import ModelViewSet
+from wagtail.documents.models import Document
+from wagtail.images.models import Image
 
 from apps.core.models import Activity, Comment, Reaction
+
+# Files enter only from the panel. The forms of the Django admin do not know the kinds of
+# documents (document_forms.py) nor the limits of the photos (image_forms.py).
+admin.site.unregister([Document, Image])
 
 
 # ---------------------------------------------------------------------------

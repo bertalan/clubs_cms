@@ -23,8 +23,11 @@ from apps.members.models import ClubUser
 
 pytestmark = pytest.mark.django_db
 
-MIDNIGHT = timezone.make_aware(datetime.combine(timezone.localdate(), time.min))
 PRIVATE = ("Ada", "Rossi", "ada@example.org", "Bea", "333 111", "peanuts")
+
+
+def midnight():
+    return timezone.make_aware(datetime.combine(timezone.localdate(), time.min))
 
 
 def run():
@@ -34,8 +37,8 @@ def run():
 def an_event(start, end=None):
     """The days from the last midnight."""
     return EventPageFactory(
-        start_date=MIDNIGHT + timedelta(days=start),
-        end_date=None if end is None else MIDNIGHT + timedelta(days=end),
+        start_date=midnight() + timedelta(days=start),
+        end_date=None if end is None else midnight() + timedelta(days=end),
     )
 
 
@@ -112,7 +115,7 @@ def test_an_event_is_over_when_it_is_over_in_every_language():
     event = an_event(-400)
     italian, _created = Locale.objects.get_or_create(language_code="it")
     postponed = event.copy_for_translation(italian, copy_parents=True)
-    postponed.start_date = MIDNIGHT + timedelta(days=20)
+    postponed.start_date = midnight() + timedelta(days=20)
     postponed.save()
     member, guest = EventRegistrationFactory(event=event, notes="peanuts"), a_guest(event)
 
@@ -287,7 +290,7 @@ def test_who_came_along_stays_while_one_language_is_not_over():
     event = an_event(-400)
     italian, _created = Locale.objects.get_or_create(language_code="it")
     postponed = event.copy_for_translation(italian, copy_parents=True)
-    postponed.start_date = MIDNIGHT + timedelta(days=20)
+    postponed.start_date = midnight() + timedelta(days=20)
     postponed.save()
     registration = of_a_member(event)
 
@@ -325,7 +328,7 @@ def test_no_other_table_has_a_copy_of_who_came_along(client):
     assert ModelLogEntry.objects.filter(object_id=str(registration.pk)).exists()
     assert where_the_companions_are() == {"events.EventRegistration"}
 
-    event.start_date = MIDNIGHT - timedelta(days=380)
+    event.start_date = midnight() - timedelta(days=380)
     event.save()
     assert run()["companions"] == 1
 

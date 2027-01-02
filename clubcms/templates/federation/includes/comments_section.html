@@ -43,7 +43,7 @@
     {% endif %}
 
     {# Add comment form #}
-    {% if is_active_member %}
+    {% if not comments_refusal %}
         <form method="post"
               action="{% routablepageurl page 'add_comment' event.source_club.code_in_address event.pk %}"
               class="comments-section__form">
@@ -62,8 +62,7 @@
             </button>
         </form>
     {% else %}
-        <p class="comments-section__notice">
-            {% trans "Only active members can post comments." %}
-        </p>
+        {# The links are next to the same reason above, in the answers. #}
+        <p class="comments-section__notice">{{ comments_refusal.text }}</p>
     {% endif %}
 </div>

@@ -25,6 +25,7 @@ from apps.core import image_metadata, images
 from apps.core.demo import automatic, reload, uploads, wipe
 from apps.core.storage import PrivateMediaStorage
 from apps.factories import ClubUserFactory, tagged_animation, tagged_photo
+from apps.members.models import MembersAreaPage
 from apps.website.models import GalleryPage
 from apps.website.models.uploads import PhotoUpload
 
@@ -270,6 +271,27 @@ def test_a_photo_can_arrive_with_eight_mb(demo, folders, member, gallery, extra,
 
     assert PhotoUpload.objects.exists() == is_kept
     assert ("a photo can be up to 8 MB" in response.text) != is_kept
+
+
+def test_the_profile_photo_has_the_same_limits(demo, folders, member, active_member):
+    home = Site.objects.get(is_default_site=True).root_page
+    area = home.add_child(instance=MembersAreaPage(title="Members", slug="members"))
+    url = area.url + area.reverse_subpage("profile")
+    heavy = picture(3000, 2000) + b"\0" * (8 * uploads.MB)
+
+    def send_photo(content):
+        photo = SimpleUploadedFile("me.jpg", content)
+        response = member.post(url, {"country": "IT", "new_photo": photo}, follow=True)
+        active_member.refresh_from_db()
+        return response.text
+
+    assert "a photo can be up to 8 MB" in send_photo(heavy)
+    assert active_member.photo is None and not on_disk(folders)
+
+    assert "made your photo smaller" in send_photo(picture(4000, 3000))
+    assert (active_member.photo.width, active_member.photo.height) == (1440, 1080)
+    # It counts among the files of the visitors, which the next reload deletes.
+    assert uploads.used() == sum(path.stat().st_size for path in on_disk(folders))
 
 
 def test_two_photos_at_a_time(demo, folders, member, gallery):

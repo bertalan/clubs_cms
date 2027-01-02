@@ -262,7 +262,7 @@ a:hover {
 }
 
 .site-nav__logo {
-  font-size: 1.5rem;
+  font-size: min(1.5rem, 10vw);
   font-weight: 900;
   color: #fff;
   text-transform: uppercase;
@@ -529,7 +529,7 @@ a:hover {
 .block-hero-slider__title,
 .block-hero-banner__title,
 .block-hero-video__title {
-  font-size: clamp(2.5rem, 8vw, 6rem);
+  font-size: clamp(min(2.5rem, 13vw), 8vw, 6rem);
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: -0.02em;
@@ -568,7 +568,7 @@ a:hover {
 .page-home__hero-panel {
   max-width: 58rem;
   margin-right: auto;
-  padding: 2rem 2.25rem 2.5rem 0;
+  padding: 2rem min(2.25rem, 11.25vw) 2.5rem 0;
   text-align: left;
   background: linear-gradient(90deg, rgba(10, 10, 10, 0.88) 0%, rgba(10, 10, 10, 0.7) 60%, rgba(10, 10, 10, 0) 100%);
 }
@@ -1397,7 +1397,7 @@ a:hover {
   border: 1px solid color-mix(in srgb, currentColor 80%, transparent);
   background: rgba(255, 255, 255, 0.1);
   color: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .block-newsletter-signup__input::placeholder {
@@ -2216,7 +2216,7 @@ a:hover {
 
 .page-home__spotlight-copy-inner {
   --color-text-primary: #FFFFFF;
-  padding: clamp(2rem, 4vw, 3.5rem);
+  padding: clamp(2rem, 4vw, 3.5rem) clamp(min(2rem, 10vw), 4vw, 3.5rem);
   background: linear-gradient(135deg, rgba(12, 12, 12, 0.97), rgba(28, 28, 28, 0.92));
   color: #fff;
   border-left: 4px solid var(--color-secondary);
@@ -2300,23 +2300,6 @@ a:hover {
 /* --------------------------------------------------------------------------
    29b. About Page
    -------------------------------------------------------------------------- */
-.page-shell__header {
-  justify-items: center;
-  text-align: center;
-}
-
-.page-shell__title {
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: -0.02em;
-}
-
-.page-shell__intro {
-  max-width: 42rem;
-  margin-inline: auto;
-  color: var(--color-text-muted);
-}
-
 .page-about {
   padding: 6rem 0;
 }
@@ -2419,20 +2402,8 @@ a:hover {
   outline-offset: 3px;
 }
 
-.page-event-detail .page-shell__header,
-.page-news-detail .page-shell__header,
-.page-partner .page-shell__header {
-  justify-items: start;
-  text-align: left;
-}
-
-.page-event-detail .page-shell__intro,
-.page-news-detail .page-shell__intro,
-.page-partner .page-shell__intro {
-  margin-inline: 0;
-}
-
 .page-news-index__header,
+.page-members-area__header,
 .page-gallery__header,
 .page-events__header,
 .page-notification-history__header,
@@ -2442,6 +2413,7 @@ a:hover {
 }
 
 .page-news-index__title,
+.page-members-area__title,
 .page-gallery__title,
 .page-events__title,
 .page-about__title,
@@ -2453,6 +2425,7 @@ a:hover {
 }
 
 .page-news-index__intro,
+.page-members-area__intro,
 .page-gallery__intro,
 .page-events__intro {
   max-width: 42rem;

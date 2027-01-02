@@ -23,7 +23,7 @@
                 {% for req in active_requests %}
                 <a href="{% routablepageurl page 'request_detail' req.pk %}" class="request-card request-card--pending" role="listitem">
                     <div class="request-card__header">
-                        <h3 class="request-card__product">{{ req.product.name }}</h3>
+                        <h3 class="request-card__product">{{ req.product.localized.name }}</h3>
                         <span class="badge badge--warning">{% trans "Pending" %}</span>
                     </div>
                     <div class="request-card__body">
@@ -52,7 +52,7 @@
                 {% for req in archived_requests %}
                 <a href="{% routablepageurl page 'request_detail' req.pk %}" class="request-card request-card--{{ req.status }}" role="listitem">
                     <div class="request-card__header">
-                        <h3 class="request-card__product">{{ req.product.name }}</h3>
+                        <h3 class="request-card__product">{{ req.product.localized.name }}</h3>
                         {% if req.status == 'approved' %}
                         <span class="badge badge--success">{% trans "Approved" %}</span>
                         {% elif req.status == 'rejected' %}

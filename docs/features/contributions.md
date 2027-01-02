@@ -5,7 +5,8 @@ published by itself.
 
 ## Stories, news and events
 
-The "Contributions" page shows the user's own submissions. An active member can send:
+The "Contributions" page shows the user's own submissions, each one once, in the language
+of the page when there is a translation. An active member can send:
 
 - a story, which becomes a `ContributionPage`
 - a news article or an event, as a draft in its own section
@@ -37,6 +38,37 @@ A member whose products allow photos can add a cover image to an article or an e
 image waits without a public address, like the [photos](#photos). The page editor shows it to
 the staff, and publishing the page approves it. If the staff choose another cover image, or
 reject this one in the photo moderation queue, the member's image is deleted.
+
+### The text editor
+
+The main text of the three forms has a small editor: bold, italic, subheading, bulleted and
+numbered list, link. A text pasted from Word, Google Docs or a web page keeps these formats and
+loses the rest. The staff find the text already formatted in the usual editor of the admin.
+
+The editor is a file of ours without libraries, `static/js/text-editor.js`, with its markup and
+words in `templates/account/includes/text_editor.html`. It uses nothing of Wagtail. It hides the
+textarea and its help, keeps it in step, and sends the field `body_format` with the value `html`.
+Without JavaScript, or if the script does not start, there is the plain textarea, the field stays
+empty, and the site treats the text as plain text.
+
+A subheading and a list apply to whole paragraphs. The browsers have commands for them, but on more
+paragraphs, or on a paragraph of more lines, they can move or join words. So the script writes those
+paragraphs again with one command, and one Ctrl+Z takes it back. If a word would be lost all the
+same, the button does nothing.
+
+Safari, and every browser on an iPhone, has its own ways: it takes back all the commands of a button
+with one undo, it can freeze on a list inside a list, and it deletes the last paragraph of an empty
+text. The script recognises it (`SAFARI`) where these need another road. No test of the suite runs the
+script: after a change, try it by hand in Chrome, Firefox and Safari.
+
+The site does not trust the browser: with that value, `clean_member_html()` in
+`apps/core/member_text.py` writes the text again with `p`, `br`, `h3`, `b`, `i`, `ul`, `ol`, `li`,
+and `a` with an `http` or `https` address. Other headings, paragraphs and lists become one of
+these, and the rest loses its tags or is left out. A formatted text has at most 200,000 characters,
+tags included. A longer one is refused and comes back whole, so that the person can shorten it: it
+is never stored, and the page has it only inside the textarea. The editor of the admin opens a
+stored text and saves it again without a loss: `test_member_text.py` checks it with the version of
+Wagtail in use.
 
 ## Photos
 

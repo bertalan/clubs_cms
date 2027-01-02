@@ -11,6 +11,7 @@ from html import unescape
 
 from django.utils.html import format_html, strip_tags
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext_lazy as _
 from wagtail.rich_text import expand_db_html
 
 from apps.core.email_links import complete_address, complete_links
@@ -18,6 +19,10 @@ from apps.core.theming.email import ON_THE_SITE
 
 LINK = re.compile(r'<a\b[^<>]*?\shref="([^"]+)"[^<>]*>(.*?)</a>', re.DOTALL)
 END_OF_LINE = re.compile(r"</(?:p|li)>|<[bh]r\b[^<>]*>")
+
+NEWSLETTER_IS_EMPTY = _(
+    "This newsletter has no text yet: write it before you send it or schedule it."
+)
 
 
 # ── Renderer ──────────────────────────────────────────────────────────────
@@ -48,6 +53,12 @@ def render_newsletter_body_html(newsletter, look=ON_THE_SITE):
         if renderer:
             parts.append(renderer(block.value, look))
     return mark_safe(complete_links("\n".join(parts)))
+
+
+def has_something_to_read(newsletter):
+    """A text or a picture: lines and empty paragraphs are not enough."""
+    html = render_newsletter_body_html(newsletter)
+    return "<img" in html or bool(unescape(strip_tags(html)).strip())
 
 
 def render_newsletter_body_text(newsletter):

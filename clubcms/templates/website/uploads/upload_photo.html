@@ -16,7 +16,7 @@
         </header>
 
         {% if success %}
-        <div class="page-upload__success" role="alert">
+        <div class="message message--success flow page-upload__success" role="alert">
             <h2>{% trans "Upload Successful" %}</h2>
             <p>{% blocktrans count uploads_count=uploads_count %}{{ uploads_count }} photo uploaded successfully and sent for moderation.{% plural %}{{ uploads_count }} photos uploaded successfully and sent for moderation.{% endblocktrans %}</p>
             <p><a href="{% routablepageurl page 'my_uploads' %}">{% trans "View your uploads" %}</a></p>
@@ -65,8 +65,9 @@
                     {% include "includes/field_error.html" with field=form.event %}
                 </div>
 
+                {% if form.tags.field.choices or form.tags.errors %}
                 <div class="page-upload__field form-group">
-                    <fieldset{% if form.tags.errors %} aria-describedby="{{ form.tags.auto_id }}_error"{% endif %}>
+                    <fieldset class="form-choices"{% if form.tags.errors %} aria-describedby="{{ form.tags.auto_id }}_error"{% endif %}>
                         <legend class="page-upload__label form-label">{{ form.tags.label }}</legend>
                         <div class="form-check">{{ form.tags }}</div>
                         {% if form.tags.help_text %}
@@ -75,6 +76,7 @@
                         {% include "includes/field_error.html" with field=form.tags %}
                     </fieldset>
                 </div>
+                {% endif %}
 
                 <div class="page-upload__field form-group form-check">
                     {{ form.keep_position }}

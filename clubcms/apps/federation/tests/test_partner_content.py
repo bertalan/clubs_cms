@@ -6,6 +6,7 @@ import urllib.request
 from datetime import timedelta
 from urllib.parse import parse_qs
 
+import nh3
 import pytest
 from bs4 import BeautifulSoup
 from django.utils import timezone
@@ -13,9 +14,9 @@ from wagtail.models import Page
 
 from apps.core.models import SearchPage
 from apps.factories import ExternalEventFactory, FederatedClubFactory
-from apps.federation.models import ExternalEvent, FederationInfoPage
-from apps.federation.sync.tasks import sync_club_events
-from apps.federation.utils import sanitize_html
+from apps.federation.models import ExternalEvent, FederationInfoPage, _build_event_json_ld
+from apps.federation.sync.tasks import MAX_EVENTS_ANSWER, sync_club_events
+from apps.federation.utils import MAX_HTML, sanitize_html
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
@@ -51,6 +52,36 @@ def sync(monkeypatch):
         sync_club_events(str(club.pk))
 
     return run
+
+
+def _an_event(number, description):
+    return {
+        "id": str(number), "event_name": "Rally", "start_date": "2099-05-01T10:00:00+00:00",
+        "description": description,
+    }
+
+
+def test_an_answer_that_is_too_long_changes_nothing(sync):
+    club = FederatedClubFactory(outbound_key="pk_x", outbound_secret="sk_x")
+    sync(club, [_an_event(1, "<p>Come</p>")])
+
+    with pytest.raises(ValueError):
+        sync(club, [_an_event(1, "<p>New</p>"), _an_event(2, "x" * MAX_EVENTS_ANSWER)])
+
+    assert ExternalEvent.objects.get().description == "<p>Come</p>"
+    club.refresh_from_db()
+    assert club.last_error
+
+
+def test_a_hundred_events_with_a_long_text_arrive(sync):
+    club = FederatedClubFactory(outbound_key="pk_x", outbound_secret="sk_x")
+    sync(club, [_an_event(number, "x" * 19_000) for number in range(100)])
+    assert ExternalEvent.objects.count() == 100
+
+
+def test_the_words_of_two_paragraphs_stay_apart_for_the_search_engines():
+    event = ExternalEventFactory(description="<p>Start at nine</p><p>Lunch<br>included</p>")
+    assert _build_event_json_ld(event)["description"] == "Start at nine Lunch included"
 
 
 def test_sync_keeps_only_web_addresses(sync):
@@ -93,6 +124,28 @@ def test_sync_keeps_the_decisions_of_the_staff(sync, auto_import):
     saved.refresh_from_db()
     assert saved.event_status == "EventCancelled"
     assert (saved.is_approved, saved.is_hidden) == (not auto_import, True)
+
+
+@pytest.mark.parametrize(
+    "lat, lon",
+    [(95, 9.5), (45.5, 190), (45.5, None), (None, 9.5), ("north", "east"), (float("nan"), 9.5),
+     (float("inf"), 9.5), ([45.5], {"lon": 9.5}), (True, 9.5), ("", "")],
+)  # fmt: skip
+def test_a_position_that_cannot_exist_is_no_position(sync, lat, lon):
+    """The event arrives all the same, and those after it."""
+    club = FederatedClubFactory(outbound_key="pk_x", outbound_secret="sk_x")
+    start = (timezone.now() + timedelta(days=3)).isoformat()
+    event = {"event_name": "Ride", "start_date": start}
+
+    sync(club, [
+        event | {"id": "1", "location_lat": lat, "location_lon": lon},
+        event | {"id": "2", "location_lat": "45.5", "location_lon": 9.5},
+    ])
+
+    positions = ExternalEvent.objects.order_by("external_id").values_list(
+        "location_lat", "location_lon"
+    )
+    assert list(positions) == [(None, None), (45.5, 9.5)]
 
 
 # What a partner can write freely, or point at another site.
@@ -180,6 +233,38 @@ def test_text_stored_by_an_earlier_filter_keeps_its_approval(approved, sync):
     event.refresh_from_db()
     assert event.description == '<p>Città "aperta"</p>'
     assert event.is_approved
+
+
+LONG = f"<p>{'word ' * MAX_HTML}</p>"
+
+
+def test_a_very_long_description_is_cut_before_the_filter(approved, monkeypatch):
+    """The filter is slow on very long texts."""
+    read = []
+    clean = nh3.clean
+    monkeypatch.setattr(
+        nh3, "clean", lambda html, **rules: read.append(len(html)) or clean(html, **rules)
+    )
+    event = approved({"description": LONG}, first=LONG)
+
+    assert read and max(read) == MAX_HTML
+    assert event.description.startswith("<p>word word ")
+    assert event.description.endswith("</p>")
+    assert len(event.description) <= MAX_HTML + len("</p>")
+    assert event.is_approved
+
+
+def test_a_long_description_saved_before_the_limit_keeps_its_approval(approved, sync):
+    event = approved({"description": LONG}, first=LONG)
+    ExternalEvent.objects.update(description=LONG)
+    sync(event.source_club, [{
+        "id": "1", "event_name": "Rally", "start_date": "2099-05-01T10:00:00+00:00",
+        "description": LONG, "location_name": "Square",
+        "detail_url": "https://partner.example/1/",
+    }])
+    saved = ExternalEvent.objects.get()
+    assert saved.is_approved
+    assert saved.description == event.description
 
 
 @pytest.mark.parametrize("is_approved", [True, False])

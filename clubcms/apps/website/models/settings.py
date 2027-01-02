@@ -23,9 +23,11 @@ from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from wagtail.fields import RichTextField
 from wagtail.models import Site
 
+from apps.core.positions import clean_position, parse_coordinates
 from apps.core.secret_field import SecretField, is_unreadable
 from apps.core.theming.colour import check_typed_colours
 from apps.core.theming.models import theme_choices
+from apps.website.iban import is_an_iban, tidy_iban
 
 
 CAPTCHA_PROVIDER_CHOICES = [
@@ -72,6 +74,9 @@ class SiteSettingsForm(WagtailAdminModelForm):
             label=field.label,
             help_text=field.help_text,
         )
+
+    def clean_map_default_center(self):
+        return clean_position(self, "map_default_center")
 
 
 @register_setting
@@ -495,44 +500,26 @@ class SiteSettings(BaseSiteSetting):
         return self.pwa_short_name or self.resolved_pwa_name
 
     @property
-    def map_latitude(self):
-        """Return latitude from map_default_center, or empty string."""
-        if self.map_default_center and "," in self.map_default_center:
-            return self.map_default_center.split(",")[0].strip()
-        return ""
-
-    @property
-    def map_longitude(self):
-        """Return longitude from map_default_center, or empty string."""
-        if self.map_default_center and "," in self.map_default_center:
-            return self.map_default_center.split(",")[1].strip()
-        return ""
-
-    @property
     def map_embed_url(self):
-        """Return an OpenStreetMap embed URL centred on map_default_center."""
-        lat = self.map_latitude
-        lng = self.map_longitude
-        if not lat or not lng:
+        """An OpenStreetMap embed URL centred on map_default_center, "" without a position."""
+        position = parse_coordinates(self.map_default_center)
+        if not position:
             return ""
-        try:
-            flat, flng = float(lat), float(lng)
-        except (ValueError, TypeError):
-            return ""
+        lat, lng = position
         offset = 0.007  # ~500 m
-        bbox = f"{flng - offset:.4f},{flat - offset:.4f},{flng + offset:.4f},{flat + offset:.4f}"
+        bbox = f"{lng - offset:.4f},{lat - offset:.4f},{lng + offset:.4f},{lat + offset:.4f}"
         return (
             f"https://www.openstreetmap.org/export/embed.html"
-            f"?bbox={bbox}&layer=mapnik&marker={flat},{flng}"
+            f"?bbox={bbox}&layer=mapnik&marker={lat},{lng}"
         )
 
     @property
     def map_link_url(self):
-        """Return an OpenStreetMap link URL for the 'view larger' anchor."""
-        lat = self.map_latitude
-        lng = self.map_longitude
-        if not lat or not lng:
+        """An OpenStreetMap link URL for the 'view larger' anchor, "" without a position."""
+        position = parse_coordinates(self.map_default_center)
+        if not position:
             return ""
+        lat, lng = position
         return f"https://www.openstreetmap.org/?mlat={lat}&mlon={lng}#map=16/{lat}/{lng}"
 
     # -- Tabbed admin interface ---------------------------------------------
@@ -830,6 +817,23 @@ PAYMENT_MODE_CHOICES = [
 ]
 
 
+class PaymentSettingsForm(WagtailAdminModelForm):
+    def clean_bank_iban(self):
+        """Only a new one: an old mistake must not stop the other settings."""
+        typed = self.cleaned_data["bank_iban"]
+        if not typed or "bank_iban" not in self.changed_data:
+            return typed
+        iban = tidy_iban(typed)
+        if not is_an_iban(iban):
+            raise ValidationError(
+                _(
+                    "This is not a valid IBAN: a letter or a digit is missing or wrong. Copy it "
+                    "again from the papers of the bank."
+                )
+            )
+        return iban
+
+
 @register_setting
 class PaymentSettings(BaseSiteSetting):
     """
@@ -838,6 +842,8 @@ class PaymentSettings(BaseSiteSetting):
     Registered as a separate settings panel so payment credentials
     are isolated from general site settings with granular admin permissions.
     """
+
+    base_form_class = PaymentSettingsForm
 
     # -- Mode tab -----------------------------------------------------------
     payment_mode = models.CharField(

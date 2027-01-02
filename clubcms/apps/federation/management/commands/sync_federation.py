@@ -20,8 +20,8 @@ from apps.federation.sync.tasks import (
     past_events,
     send_interest_counts,
     sync_aid_areas,
-    sync_all_clubs,
     sync_club_events,
+    sync_partner,
 )
 from apps.website.functions import FEDERATION, is_on
 
@@ -165,10 +165,12 @@ class Command(BaseCommand):
                 self.stdout.write(
                     f"Syncing events from {clubs.count()} active partner club(s)..."
                 )
-                results = sync_all_clubs()
+                arrived = [
+                    sync_partner(str(club.pk)) for club in clubs if club.has_outbound_credential
+                ]
                 self.stdout.write(
                     self.style.SUCCESS(
                         f"Federation sync complete: "
-                        f"{results['success']} succeeded, {results['failed']} failed"
+                        f"{arrived.count(True)} succeeded, {arrived.count(False)} failed"
                     )
                 )

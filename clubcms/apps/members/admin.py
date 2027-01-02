@@ -10,6 +10,7 @@ from allauth.mfa.models import Authenticator
 from django import forms
 from django.contrib import admin
 from django.core.validators import EMPTY_VALUES
+from django.db import transaction
 from django.urls import path
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.forms import WagtailAdminModelForm
@@ -17,7 +18,10 @@ from wagtail.admin.panels import FieldPanel, MultiFieldPanel, TabbedInterface, O
 from wagtail.admin.views.generic import EditView
 from wagtail.admin.viewsets.model import ModelViewSet
 
+from apps.core.admin_words import InspectView, ReadOnlyPanel, YesNoColumn
 from apps.core.forms_helpers import SaveOwnFieldsMixin
+from apps.core.positions import clean_position
+from apps.members import portraits
 from apps.members.models import ClubUser, MembershipRequest
 from apps.members.panels import (
     CardActionsPanel,
@@ -30,6 +34,12 @@ from apps.members.views_users import (
     CopyAccountView,
     DeleteAccountView,
     KeepStaffAccountsMixin,
+)
+
+
+TOWN_IS_MISSING = _(
+    "Who offers help needs a town: without it the member is neither in the list of the helpers "
+    "nor on the map."
 )
 
 
@@ -67,7 +77,35 @@ class MemberForm(SaveOwnFieldsMixin, WagtailAdminModelForm):
             for name in self._own_fields():
                 if name in cleaned and self._as_shown(name, cleaned[name]) == shown.get(name):
                     del cleaned[name]
+        self._ask_for_the_town(cleaned)
+        if "aid_coordinates" in cleaned:  # this person changed them
+            try:
+                clean_position(self, "aid_coordinates")
+            except forms.ValidationError as error:
+                self.add_error("aid_coordinates", error)
         return cleaned
+
+    def _ask_for_the_town(self, cleaned):
+        """As ``AidAvailabilityForm`` does, if this person changed one of the two."""
+        names = ["aid_available", "aid_location_city"]
+        if not cleaned.keys() & set(names):
+            return
+        available, town = (cleaned.get(name, getattr(self.instance, name)) for name in names)
+        if available and not town and not self.has_error("aid_location_city"):
+            self.add_error("aid_location_city", TOWN_IS_MISSING)
+
+    def save(self, commit=True):
+        """The photo that the member added goes with its file when staff take another, or none."""
+        if not commit or not self.instance.pk or "photo" not in self.cleaned_data:
+            return super().save(commit)
+        with transaction.atomic():
+            # As in portraits.change: the member may be changing it at the same moment.
+            stored = ClubUser.objects.select_for_update().get(pk=self.instance.pk)
+            old = portraits.only_here(stored)
+            member = super().save()
+            if old and old.pk != member.photo_id:
+                portraits.delete(old)
+        return member
 
     def _save_m2m(self):
         shown = self.cleaned_data.get("shown") or {}
@@ -107,6 +145,7 @@ class ClubUserViewSet(ModelViewSet):
     menu_order = 200
     add_to_admin_menu = True
     inspect_view_enabled = True
+    inspect_view_class = InspectView
     # The password is a hash that staff must not read; the code is only of use in
     # the address of the profile, linked from the directory; the number is only a part
     # of the address of the calendar; the last one is a note for a job of the worker.
@@ -122,7 +161,7 @@ class ClubUserViewSet(ModelViewSet):
         "last_name",
         "card_number",
         "membership_expiry",
-        "is_active",
+        YesNoColumn(ClubUser, "is_active"),
     ]
     list_filter = [
         "is_active",
@@ -149,7 +188,15 @@ class ClubUserViewSet(ModelViewSet):
         FieldPanel("display_name"),
         FieldPanel("phone"),
         FieldPanel("mobile"),
-        FieldPanel("photo"),
+        # Here and below, not in the model: the help of a field there is a migration.
+        FieldPanel(
+            "photo",
+            help_text=_(
+                "Shown in the member directory and on the helper page, if the member has turned "
+                "them on. The public profile shows only a photo that the member added. The member "
+                "can change it or remove it."
+            ),
+        ),
         FieldPanel("bio"),
         DisplayPanel("adult_declared_on"),
         TwoStepPanel(heading=_("Two-step verification")),
@@ -167,15 +214,22 @@ class ClubUserViewSet(ModelViewSet):
     # expiry and card status: no read-only duplicates of those fields.
     membership_panels = [
         CardActionsPanel(),
-        FieldPanel("delete_on", read_only=True),
-        FieldPanel("delete_email_sent_on", read_only=True),
+        ReadOnlyPanel("delete_on", read_only=True),
+        ReadOnlyPanel("delete_email_sent_on", read_only=True),
         FieldPanel("is_active"),
         FieldPanel("products"),
     ]
 
     privacy_panels = [
         FieldPanel("show_in_directory"),
-        FieldPanel("public_profile"),
+        FieldPanel(
+            "public_profile",
+            help_text=_(
+                "If on, anyone can open the member's profile page without logging in. It shows "
+                "the display name, the photo that the member added, city and province, bio, the "
+                "member since date and whether the membership is active."
+            ),
+        ),
         FieldPanel("show_real_name_to_members"),
     ]
 
@@ -197,7 +251,7 @@ class ClubUserViewSet(ModelViewSet):
     aid_panels = [
         FieldPanel("aid_available"),
         DisplayPanel("aid_open_since"),
-        FieldPanel("aid_question_sent_on", read_only=True),
+        ReadOnlyPanel("aid_question_sent_on", read_only=True),
         FieldPanel("aid_radius_km"),
         FieldPanel("aid_location_city"),
         FieldPanel("aid_coordinates"),
@@ -248,16 +302,19 @@ class MembershipRequestViewSet(ModelViewSet):
     """
     Wagtail ModelViewSet for managing membership requests.
 
-    Allows admins to view, approve, and reject membership requests.
+    Allows admins to view, approve, and reject membership requests. Only a member makes one:
+    staff who give a card without a request have "Issue Card" on the page of the member.
     """
 
     model = MembershipRequest
+    copy_view_enabled = False
     edit_template_name = "admin/members/membershiprequest_edit.html"
     icon = "form"
     menu_label = _("Membership Requests")
     menu_order = 210
     add_to_admin_menu = True
     inspect_view_enabled = True
+    inspect_view_class = InspectView
     list_per_page = 30
 
     list_display = [
@@ -286,22 +343,29 @@ class MembershipRequestViewSet(ModelViewSet):
             RequestActionsPanel(),
             MultiFieldPanel(
                 [
-                    FieldPanel("notes", read_only=True),
+                    ReadOnlyPanel("notes", read_only=True),
                     FieldPanel("admin_notes"),
                 ],
                 heading=_("Notes"),
             ),
             MultiFieldPanel(
                 [
-                    FieldPanel("created_at", read_only=True),
-                    FieldPanel("processed_at", read_only=True),
-                    FieldPanel("processed_by", read_only=True),
+                    ReadOnlyPanel("created_at", read_only=True),
+                    ReadOnlyPanel("processed_at", read_only=True),
+                    ReadOnlyPanel("processed_by", read_only=True),
                 ],
                 heading=_("Processing info"),
             ),
         ],
         base_form_class=MembershipRequestForm,
     )
+
+    def get_common_view_kwargs(self, **kwargs):
+        # Without the name of the page the list has no button for it.
+        return super().get_common_view_kwargs(**{"add_url_name": None, **kwargs})
+
+    def get_urlpatterns(self):
+        return [each for each in super().get_urlpatterns() if each.name != "add"]
 
 
 membership_request_viewset = MembershipRequestViewSet("membership_requests")

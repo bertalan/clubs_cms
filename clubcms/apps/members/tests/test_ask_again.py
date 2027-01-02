@@ -12,26 +12,24 @@ from apps.website.models import MembershipPlansPage
 
 pytestmark = pytest.mark.django_db
 
-TODAY = timezone.localdate()
-
 
 def in_days(days):
-    return TODAY + timedelta(days=days)
+    return None if days is None else timezone.localdate() + timedelta(days=days)
 
 
 LEFT = [
-    {"membership_expiry": in_days(-1)},
-    {"membership_expiry": in_days(-1), "card_status": "suspended"},
-    {"membership_expiry": in_days(100), "card_status": "terminated"},
-    {"membership_expiry": None, "card_status": "terminated"},
+    {"expires_in": -1},
+    {"expires_in": -1, "card_status": "suspended"},
+    {"expires_in": 100, "card_status": "terminated"},
+    {"expires_in": None, "card_status": "terminated"},
 ]
 STILL_HAS_IT = [
-    {"membership_expiry": in_days(100)},
+    {"expires_in": 100},
     # From the next day they can renew: see test_renewal.py.
-    {"membership_expiry": in_days(31)},
-    {"membership_expiry": in_days(100), "card_status": "suspended"},
+    {"expires_in": 31},
+    {"expires_in": 100, "card_status": "suspended"},
     # Added by staff, without an end.
-    {"membership_expiry": None},
+    {"expires_in": None},
 ]
 
 
@@ -54,7 +52,8 @@ def plans_page():
     )
 
 
-def member_with(plan, **fields):
+def member_with(plan, expires_in=None, **fields):
+    fields.setdefault("membership_expiry", in_days(expires_in))
     member = ClubUserFactory(card_number="CLUB-1", **fields)
     member.products.add(plan)
     return member
@@ -124,7 +123,7 @@ def italian_plan(plan, italian):
 
 @pytest.mark.parametrize("both_rows", [False, True])
 def test_a_plan_is_held_in_every_language(client, italian_pages, plan, italian_plan, both_rows):
-    member = member_with(plan, membership_expiry=in_days(100))
+    member = member_with(plan, expires_in=100)
     if both_rows:
         member.products.add(italian_plan)
     client.force_login(member)
@@ -138,7 +137,7 @@ def test_a_plan_is_held_in_every_language(client, italian_pages, plan, italian_p
 
 
 def test_who_left_can_ask_in_every_language(client, italian_pages, plan, italian_plan):
-    client.force_login(member_with(plan, membership_expiry=in_days(-1)))
+    client.force_login(member_with(plan, expires_in=-1))
 
     assert pages_with_the_button(client, *italian_pages, italian_plan) == [True, True]
     assert ask(client, italian_pages[0], italian_plan)
@@ -161,7 +160,7 @@ def test_a_plan_waits_for_one_answer_in_all_the_languages(
 
 
 def test_a_plan_without_a_translation_keeps_its_name(client, italian_pages, plan):
-    client.force_login(member_with(plan, membership_expiry=in_days(100)))
+    client.force_login(member_with(plan, expires_in=100))
 
     assert client.get(f"{italian_pages[0].url}card/").text.count(f">{plan.name}</h3>") == 1
 
@@ -178,27 +177,27 @@ def approved(plan, **fields):
     return member
 
 
-@pytest.mark.parametrize("expiry", [in_days(100), in_days(-100), None])
-def test_after_a_closed_card_the_approval_gives_a_new_one(expiry):
+@pytest.mark.parametrize("expires_in", [100, -100, None])
+def test_after_a_closed_card_the_approval_gives_a_new_one(expires_in):
     plan = ProductFactory(validity_days=30)
 
     member = approved(
-        plan, membership_expiry=expiry, card_status="terminated", card_status_reason="Left"
+        plan, expires_in=expires_in, card_status="terminated", card_status_reason="Left"
     )
 
     assert member.is_active_member
     assert member.membership_expiry == in_days(30)
-    assert member.membership_date == TODAY
+    assert member.membership_date == timezone.localdate()
     assert member.card_number not in ("", "CLUB-1")
     assert (member.card_status, member.card_status_reason) == ("active", "")
     assert list(member.held_products) == [plan]
 
 
-@pytest.mark.parametrize("expiry, days", [(in_days(100), 130), (in_days(-100), 30), (None, 30)])
-def test_a_suspended_card_stays_suspended(expiry, days):
+@pytest.mark.parametrize("expires_in, days", [(100, 130), (-100, 30), (None, 30)])
+def test_a_suspended_card_stays_suspended(expires_in, days):
     member = approved(
         ProductFactory(validity_days=30),
-        membership_expiry=expiry, card_status="suspended", card_status_reason="Fee",
+        expires_in=expires_in, card_status="suspended", card_status_reason="Fee",
     )  # fmt: skip
 
     assert (member.card_status, member.card_status_reason) == ("suspended", "Fee")
@@ -206,9 +205,9 @@ def test_a_suspended_card_stays_suspended(expiry, days):
     assert member.membership_date == in_days(-700)
 
 
-@pytest.mark.parametrize("expiry, days", [(in_days(100), 130), (in_days(-100), 30)])
-def test_a_card_in_order_keeps_its_number_and_its_days(expiry, days):
-    member = approved(ProductFactory(validity_days=30), membership_expiry=expiry)
+@pytest.mark.parametrize("expires_in, days", [(100, 130), (-100, 30)])
+def test_a_card_in_order_keeps_its_number_and_its_days(expires_in, days):
+    member = approved(ProductFactory(validity_days=30), expires_in=expires_in)
 
     assert (member.card_number, member.membership_expiry) == ("CLUB-1", in_days(days))
     assert member.membership_date == in_days(-700)

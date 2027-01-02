@@ -141,7 +141,7 @@ def test_body_is_escaped_text(client, contributions, active_member):
     html = page.body[0].value.source
     assert html.split() == [
         "<p>One",
-        "&lt;script&gt;alert(1)&lt;/script&gt;<br>Two",
+        "&lt;script&gt;alert(1)&lt;/script&gt;<br/>Two",
         "&amp;",
         "three</p>",
         "<p>&lt;img",

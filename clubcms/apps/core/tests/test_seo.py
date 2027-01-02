@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from apps.core.seo import JsonLdMixin, _json_ld_script
+from apps.core.seo import JsonLdMixin, _json_ld_script, plain_text
 
 
 # ---------------------------------------------------------------------------
@@ -318,3 +318,22 @@ def test_json_ld_cannot_open_a_comment():
     data = html.removeprefix('<script type="application/ld+json">').removesuffix("</script>")
     assert "<!--" not in data and "</" not in data
     assert json.loads(data)["name"] == name
+
+
+@pytest.mark.parametrize(
+    "html, text",
+    [
+        ("", ""),
+        (None, ""),
+        ("Already plain", "Already plain"),
+        ("<p>One</p><p>two</p>", "One two"),
+        ("one<br>two<br/>three<hr />four", "one two three four"),
+        ("<h2>Title</h2><ul><li>one</li><li>two</li></ul>", "Title one two"),
+        ("<table><tr><td>one</td><td>two</td></tr></table>", "one two"),
+        ("<dl><dt>one</dt><dd>two</dd></dl><div>three</div>", "one two three"),
+        ("<p>A <b>bo</b>ld word, Tom &amp; Ada\n</p>", "A bold word, Tom & Ada"),
+        ("<pre>one</pre><p>two</p>", "one two"),
+    ],
+)
+def test_plain_text_keeps_the_words_apart(html, text):
+    assert plain_text(html) == text

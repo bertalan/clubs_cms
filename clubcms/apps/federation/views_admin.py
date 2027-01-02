@@ -16,7 +16,6 @@ import urllib.error
 import urllib.request
 
 from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
@@ -96,7 +95,6 @@ def show_new_credential(request, club):
 
 
 @require_POST
-@staff_member_required
 def regenerate_inbound(request, pk):
     if not request.user.has_perm("federation.change_federatedclub"):
         raise PermissionDenied
@@ -148,7 +146,6 @@ def _connection_error_message(club, exc):
 
 
 @require_POST
-@staff_member_required
 def test_connection(request, pk):
     if not request.user.has_perm("federation.change_federatedclub"):
         raise PermissionDenied

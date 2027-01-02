@@ -17,9 +17,12 @@ open to everybody.
 
 A user is who has an account and no valid membership. Everybody can open an account, so a
 user sees what a visitor sees: the list and the page of a helper lead to the open form, and
-the contact form and the JSON of the map answer 403.
+the contact form and the JSON of the map answer 403. Above the form the user reads why the map
+is not there and what to do, such as renewing: `why_no_helpers()` in `apps/members/access.py`.
 
 The list shows the helper's visible name, city, radius and, if the helper allows it, notes.
+Without a town a helper is neither in the list nor on the map, so the "Aid" page and the page of
+the member in the admin ask for it before they save the offer.
 
 A helper is a member with a valid membership, or staff. Who leaves the club, or lets the
 membership expire, disappears from the list and from the map at once, from the numbers the
@@ -31,8 +34,8 @@ in `apps/mutual_aid/areas.py`.
 `AidPrivacySettings` holds one choice for each contact detail, for the notes and for the
 position on the map. All of them are off by default. The helper changes them in the "Aid" page
 of the members area, together with the availability. The page says when a choice has no
-effect because the profile does not have that detail. Staff can only read or delete the
-choices, in the Django admin.
+effect because the profile does not have that detail. Nobody else can change them: a
+superuser can read or delete them, in the Django admin.
 
 - A contact detail appears only when its own choice is on, and only to active members and
   staff.

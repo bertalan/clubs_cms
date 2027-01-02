@@ -30,11 +30,12 @@ from django.utils.functional import lazy
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
+from apps.core.locks import DEMO_UPLOAD
+
 MB = 1024 * 1024
 MIN_FREE_BYTES, MIN_FREE_PART = 1024 * MB, 0.1  # of the disk: the larger one counts
 SMALLER_COPIES = MB // 4  # for the preview that the site makes of a photo
 RENDITIONS = "images/"  # the folder of the smaller copies that Wagtail makes
-LOCK = 7204103  # see the other PostgreSQL locks in reload.py
 
 _visit = ContextVar("demo_visit", default=None)
 
@@ -227,12 +228,12 @@ def check_room(size):
 def one_at_a_time():
     """Two files that arrive together cannot both take the last free place."""
     with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_advisory_lock(%s)", [LOCK])
+        cursor.execute("SELECT pg_advisory_lock(%s)", [DEMO_UPLOAD])
     try:
         yield
     finally:
         with connection.cursor() as cursor:
-            cursor.execute("SELECT pg_advisory_unlock(%s)", [LOCK])
+            cursor.execute("SELECT pg_advisory_unlock(%s)", [DEMO_UPLOAD])
 
 
 @contextmanager

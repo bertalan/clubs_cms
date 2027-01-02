@@ -166,3 +166,72 @@ def test_other_pages_and_other_actions_are_as_before(client, event, events):
 
     assert not exists(other)
     assert not Page.objects.get(pk=event.pk).live
+
+
+def both_questions(client, *pages):
+    """What staff read before they delete these pages, one by one or in a list."""
+    ways = [bulk(*pages)] if len(pages) > 1 else [address(*pages), bulk(*pages)]
+    answers = [client.get(way) for way in ways]
+    assert [answer.status_code for answer in answers] == [200] * len(ways)
+    return [answer.text for answer in answers]
+
+
+WARNING = "This also deletes"
+
+
+def test_the_question_counts_the_registrations_that_go(client, event):
+    EventRegistrationFactory(event=event, user=ClubUserFactory(first_name="Ada", last_name="Lovelace"))
+    give_back(event)
+
+    for text in both_questions(client, event):
+        assert "This also deletes 2 registrations. You cannot get them back." in text
+        assert "1 registration had a payment, since given back or corrected." in text
+        assert "Lovelace" not in text
+    assert exists(event)
+
+    client.post(address(event))
+    assert not exists(event)
+
+
+def test_the_warning_is_not_there_after_the_answer(client, event):
+    EventRegistrationFactory(event=event)
+
+    answer = client.post(address(event), follow=True)
+
+    assert not exists(event) and WARNING not in answer.text
+
+
+@pytest.mark.parametrize("happens", [lambda event: None, try_the_site], ids=["nobody", "a test"])
+def test_the_question_speaks_only_of_what_is_there(client, event, happens):
+    happens(event)
+    rows = EventRegistration.objects.count()
+
+    for text in both_questions(client, event):
+        assert (WARNING in text) == bool(rows)
+        assert "had a payment" not in text, "no money has moved"
+
+
+def test_the_question_counts_the_events_below_the_page(client, event, events):
+    for page in (event, EventPageFactory(title="Lake", parent=events)):
+        EventRegistrationFactory(event=page)
+
+    for text in both_questions(client, events):
+        assert "This also deletes 2 registrations." in text
+
+
+def test_the_question_counts_all_the_languages_that_go(client, event):
+    italian = translate(event, "it")
+    for page in (event, italian):
+        EventRegistrationFactory(event=page)
+
+    for text in both_questions(client, event):
+        assert WARNING not in text, "the registrations move to the other language"
+    (text,) = both_questions(client, event, italian)
+    assert "This also deletes 2 registrations." in text
+
+
+def test_the_menu_button_of_a_phone_leaves_room_for_the_text(client, event):
+    EventRegistrationFactory(event=event)
+    page = client.get(address(event)).content.decode()
+
+    assert page.index("wagtailadmin/css/core.css") < page.index("css/admin_messages.css")

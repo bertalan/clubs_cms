@@ -9,6 +9,8 @@ from wagtail.admin.viewsets.model import ModelViewSet
 from wagtail.permission_policies import ModelPermissionPolicy
 from wagtail.permissions import register_permission_policy
 
+from apps.core.admin_words import InspectView, YesNoColumn
+
 from .models import NotificationQueue, PushSubscription
 
 
@@ -32,6 +34,7 @@ class NotificationQueueViewSet(ModelViewSet):
     search_fields = ["title", "body"]
     ordering = ["-created_at"]
     inspect_view_enabled = True
+    inspect_view_class = InspectView
     copy_view_enabled = False
 
 
@@ -56,7 +59,7 @@ class PushSubscriptionViewSet(ModelViewSet):
     exclude_form_fields = []
     list_display = [
         "user",
-        "is_active",
+        YesNoColumn(PushSubscription, "is_active"),
         "created_at",
         "last_used",
         "user_agent",
@@ -65,6 +68,7 @@ class PushSubscriptionViewSet(ModelViewSet):
     search_fields = ["user__username", "user__email"]
     ordering = ["-created_at"]
     inspect_view_enabled = True
+    inspect_view_class = InspectView
     # With the address and the keys anybody could send notices to the device.
     inspect_view_fields_exclude = ["endpoint", "p256dh_key", "auth_key"]
     copy_view_enabled = False

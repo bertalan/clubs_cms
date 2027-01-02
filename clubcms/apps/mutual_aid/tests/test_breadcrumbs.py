@@ -22,7 +22,7 @@ def test_there_is_one_trail_to_the_page(client, aid_page, address, title):
 
     assert trail_of(response) == (
         [
-            ("Home", "/", "1", None),
+            ("Home", "/en/", "1", None),
             ("Mutual aid", aid_page.url, "2", None),
             (title, None, "3", "page"),
         ],

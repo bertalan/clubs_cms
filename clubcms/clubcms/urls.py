@@ -20,7 +20,14 @@ from wagtail.documents import urls as wagtaildocs_urls
 
 from apps.core.languages import UNTRANSLATED
 from apps.core.sitemaps import MultilingualSitemap
-from apps.core.views import HealthCheckView, PWAManifestView, PWAOfflineView, PWAServiceWorkerView, RobotsTxtView
+from apps.core.views import (
+    FaviconView,
+    HealthCheckView,
+    PWAManifestView,
+    PWAOfflineView,
+    PWAServiceWorkerView,
+    RobotsTxtView,
+)
 from apps.core.views_addresses import address_search
 from apps.core.views_languages import untranslated_page
 from apps.members.login_views import (
@@ -43,6 +50,7 @@ handler500 = "apps.core.views_errors.server_error"
 # Non-i18n URLs (admin, API, documents - no language prefix)
 urlpatterns = [
     path("health/", HealthCheckView.as_view(), name="health-check"),
+    path("favicon.ico", FaviconView.as_view()),
     # PWA
     path("manifest.json", PWAManifestView.as_view(), name="pwa-manifest"),
     path("sw.js", PWAServiceWorkerView.as_view(), name="pwa-sw"),

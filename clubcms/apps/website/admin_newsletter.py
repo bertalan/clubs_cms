@@ -18,11 +18,13 @@ from wagtail.admin.viewsets.model import ModelViewSet
 from wagtail.permission_policies import ModelPermissionPolicy
 from wagtail.permissions import register_permission_policy
 
+from apps.core.admin_words import InspectView, ReadOnlyPanel, YesNoColumn
 from apps.website.models.newsletter import (
     NewsletterCategory,
     NewsletterSubscription,
     SentNewsletter,
 )
+from apps.website.render_email import NEWSLETTER_IS_EMPTY, has_something_to_read
 
 
 class NewsletterCategoryViewSet(ModelViewSet):
@@ -33,7 +35,7 @@ class NewsletterCategoryViewSet(ModelViewSet):
     menu_label = _("Categories")
     menu_order = 50
     add_to_admin_menu = False
-    list_display = ["name", "slug", "is_default", "sort_order"]
+    list_display = ["name", "slug", YesNoColumn(NewsletterCategory, "is_default"), "sort_order"]
     search_fields = ["name"]
     ordering = ["sort_order", "name"]
     form_fields = ["name", "slug", "description", "is_default", "sort_order"]
@@ -83,7 +85,7 @@ class NewsletterSubscriptionViewSet(ModelViewSet):
     add_to_admin_menu = False
     list_display = [
         "email",
-        "is_active",
+        YesNoColumn(NewsletterSubscription, "is_active"),
         "confirmed_at",
         "confirm_by",
         "subscribed_at",
@@ -95,12 +97,13 @@ class NewsletterSubscriptionViewSet(ModelViewSet):
     ordering = ["-subscribed_at"]
     copy_view_enabled = False
     inspect_view_enabled = True
+    inspect_view_class = InspectView
     edit_handler = ObjectList(
         [
             # Another address would need another confirmation.
-            FieldPanel("email", read_only=True),
-            FieldPanel("confirmed_at", read_only=True),
-            FieldPanel("confirm_by", read_only=True),
+            ReadOnlyPanel("email", read_only=True),
+            ReadOnlyPanel("confirmed_at", read_only=True),
+            ReadOnlyPanel("confirm_by", read_only=True),
             FieldPanel("is_active"),
             FieldPanel(
                 "categories",
@@ -176,6 +179,16 @@ class SendActionColumn(Column):
         return context
 
 
+class SentNewsletterForm(WagtailAdminModelForm):
+    def clean(self):
+        cleaned = super().clean()
+        # The worker looks for both.
+        if cleaned.get("status") in ("scheduled", "sending") and "body" in cleaned:
+            if not has_something_to_read(SentNewsletter(body=cleaned["body"])):
+                self.add_error("status", NEWSLETTER_IS_EMPTY)
+        return cleaned
+
+
 class SentNewsletterViewSet(ModelViewSet):
     """Admin viewset for composing and tracking newsletters."""
 
@@ -188,7 +201,7 @@ class SentNewsletterViewSet(ModelViewSet):
         "subject",
         "category",
         "status",
-        "is_public",
+        YesNoColumn(SentNewsletter, "is_public"),
         "recipient_count",
         "sent_at",
         "created_at",
@@ -199,17 +212,21 @@ class SentNewsletterViewSet(ModelViewSet):
     search_fields = ["subject"]
     ordering = ["-created_at"]
     inspect_view_enabled = True
+    inspect_view_class = InspectView
     inspect_view_fields_exclude = ["news_key", "progress_at"]
-    panels = [
-        FieldPanel("subject"),
-        FieldPanel("category"),
-        FieldPanel("body"),
-        MultiFieldPanel(
-            [
-                FieldPanel("is_public"),
-                FieldPanel("status"),
-                FieldPanel("scheduled_at"),
-            ],
-            heading=_("Publishing"),
-        ),
-    ]
+    edit_handler = ObjectList(
+        [
+            FieldPanel("subject"),
+            FieldPanel("category"),
+            FieldPanel("body"),
+            MultiFieldPanel(
+                [
+                    FieldPanel("is_public"),
+                    FieldPanel("status"),
+                    FieldPanel("scheduled_at"),
+                ],
+                heading=_("Publishing"),
+            ),
+        ],
+        base_form_class=SentNewsletterForm,
+    )

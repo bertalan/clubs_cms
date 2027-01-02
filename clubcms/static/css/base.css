@@ -878,7 +878,9 @@ section.block-cta[style*="background-image"] .btn-primary:hover {
   width: 100%;
   max-width: 1200px;
   margin-inline: auto;
-  padding-inline: 1.5rem;
+  /* A limit in vw, here and on the titles and the cards of the home page, counts only under
+     320 px or with letters larger than usual: then the room goes to the text. */
+  padding-inline: min(1.5rem, 7.5vw);
 }
 
 .container--narrow {
@@ -1110,7 +1112,7 @@ input[type="file"] {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.75rem 1.75rem;
+  padding: 0.75rem min(1.75rem, 8.75vw);
   font-weight: 600;
   font-size: 1rem;
   line-height: 1.25;
@@ -1141,7 +1143,7 @@ input[type="file"] {
 }
 
 .btn--lg {
-  padding: 1rem 2.25rem;
+  padding: 1rem min(2.25rem, 11.25vw);
   font-size: 1.125rem;
 }
 
@@ -2049,6 +2051,19 @@ input[type="file"] {
 /* Also on hover: the one of the theme is for the colour of the page */
 .translation-notice a:any-link { color: inherit; }
 
+/* The photos have arrived: above the form to send more */
+.page-upload__success {
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 2rem;
+}
+.page-upload__success :is(h2, a:any-link) { color: inherit; }
+.page-upload__success a { text-decoration: underline; }
+
+/* No photos sent yet */
+.page-my-uploads__empty { text-align: center; }
+.page-my-uploads__empty .btn,
+.page-my-uploads__header .btn { margin-top: 1rem; }
+
 /* Why someone cannot send something, and what to do (includes/refusal.html) */
 .refusal {
   padding: 1.25rem 1.5rem;
@@ -2063,6 +2078,7 @@ p.ways-out {
 }
 .send-photos { margin-bottom: 2rem; }
 .send-photos .refusal { margin-bottom: 0; }
+.interest-section .refusal { margin-top: 0.75rem; }
 .page-contributions__photos { margin-top: 3rem; }
 .page-contributions__photos .refusal { margin-top: 1rem; }
 .page-gallery__albums + .refusal,
@@ -2129,8 +2145,10 @@ p.ways-out {
   align-items: center;
 }
 
+/* A column of these blocks is never wider than its block: a long word breaks */
 .page-home__spotlight-copy-text {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
@@ -2175,7 +2193,7 @@ p.ways-out {
 }
 
 .page-home__spotlight-copy-text h2 {
-  font-size: clamp(2rem, 4.6vw, 3.6rem);
+  font-size: clamp(min(2rem, 12vw), 4.6vw, 3.6rem);
   line-height: 1;
 }
 
@@ -2199,6 +2217,7 @@ p.ways-out {
 .page-home__spotlight-stats,
 .page-home__spotlight-cta {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -2233,6 +2252,7 @@ p.ways-out {
 
 .page-home__spotlight-cta-inner {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -2246,6 +2266,7 @@ p.ways-out {
 
 .page-home__spotlight-cta-button {
   justify-self: start;
+  max-width: 100%;
 }
 
 /* This button is on a coloured box and not on the page: its border keeps its own colour */
@@ -2262,6 +2283,7 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 
 .page-home__section-inner {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(2rem, 4vw, 3rem);
 }
 
@@ -2346,6 +2368,7 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 
 .page-home__card-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   align-content: start;
 }
@@ -2439,8 +2462,9 @@ html:not(.dark-mode) .page-home__spotlight-cta {
     padding-bottom: 4.5rem;
   }
 
-  .page-home__spotlight-copy-inner {
-    grid-template-columns: 1fr;
+  .page-home__spotlight-copy-inner,
+  .page-home__section-copy {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .page-home__spotlight-logo {
@@ -2545,7 +2569,8 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 .page-notification-prefs,
 .page-upload,
 .page-my-uploads,
-.page-moderation {
+.page-moderation,
+.page-members-area {
   padding: 4rem 0;
 }
 
@@ -2571,7 +2596,8 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 .page-notification-prefs__header,
 .page-upload__header,
 .page-my-uploads__header,
-.page-moderation__header {
+.page-moderation__header,
+.page-members-area__header {
   text-align: center;
   margin-bottom: 3rem;
 }
@@ -2598,7 +2624,8 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 .page-notification-prefs__title,
 .page-upload__title,
 .page-my-uploads__title,
-.page-moderation__title {
+.page-moderation__title,
+.page-members-area__title {
   margin-bottom: 0.5rem;
   overflow-wrap: anywhere; /* also in a header that is a grid */
 }
@@ -2616,35 +2643,21 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 .page-partner__intro,
 .page-membership-plans__intro,
 .page-federation__intro,
-.page-mutual-aid__intro {
+.page-mutual-aid__intro,
+.page-members-area__intro {
   max-width: 700px;
   margin: 1rem auto 2.5rem;
   color: var(--color-text-muted);
 }
 
-/* Shared shell used by page headers across templates.
-   Themes define typography, alignment, and accents. */
-.page-shell__header {
-  display: grid;
+/* The two buttons belong to the text above */
+.page-members-area__header { margin-bottom: 2rem; }
+.page-members-area__intro { margin-bottom: 0; }
+.page-members-area__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 1rem;
-  margin-bottom: clamp(2rem, 4vw, 3.5rem);
-}
-
-.page-shell__title {
-  margin: 0;
-}
-
-.page-shell__intro {
-  margin: 0;
-  max-width: 46rem;
-}
-
-.page-shell__intro > :first-child {
-  margin-top: 0;
-}
-
-.page-shell__intro > :last-child {
-  margin-bottom: 0;
 }
 
 /* These page families keep only structural defaults here.
@@ -3395,11 +3408,6 @@ html:not(.dark-mode) .page-home__spotlight-cta {
   border-color: var(--color-danger-fill);
   background: var(--color-danger-fill);
   color: #fff;
-}
-
-.interest-section__notice {
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
 }
 
 /* --- Comments section --- */
@@ -4325,7 +4333,9 @@ html:not(.dark-mode) .page-home__spotlight-cta {
 
 /* Without a cover photo it comes first, and has the space of the other pages */
 .page-event-detail__header:first-child,
-.page-news-detail__header:first-child {
+.page-news-detail__header:first-child,
+.page-place-detail__header:first-child,
+.page-route-detail__header:first-child {
   padding-top: 4rem;
 }
 
@@ -5024,6 +5034,36 @@ html:not(.dark-mode) .page-home__spotlight-cta {
   margin-top: 0;
 }
 
+/* A group of choices: a box with its name on the edge and a line for each choice */
+.form-choices {
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+}
+
+.form-choices legend {
+  font-size: 0.875rem; /* as the names of the fields */
+  font-weight: 600;
+  padding-inline: 0.5rem;
+  margin-left: -0.5rem;
+}
+
+.form-choices .form-check > div {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
+  gap: 0 1rem;
+}
+
+.form-choices .form-check label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.375rem;
+}
+
+.form-choices .form-check input[type="checkbox"] { margin-top: 0; }
+
 /* --- Form errors --- */
 .form-errors {
   list-style: none;
@@ -5476,6 +5516,120 @@ main form :is(input, select, textarea) {
   border-color: var(--color-danger-ink);
 }
 
+/* The small text editor: js/text-editor.js puts it in the place of a textarea */
+.text-editor__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  padding: 0.25rem;
+  border: 2px solid var(--color-border-control);
+  border-bottom: 0;
+  border-radius: var(--radius-sm, 4px) var(--radius-sm, 4px) 0 0;
+  background: var(--color-surface);
+}
+.text-editor__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.375rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm, 4px);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.text-editor__button svg {
+  flex: none;
+}
+.text-editor__button:hover {
+  border-color: var(--color-border-control);
+}
+/* The colours of the page the other way round: the main colour of the club can be as
+   dark as the page in dark mode */
+.text-editor__button[aria-pressed="true"] {
+  background: var(--color-text-primary);
+  color: var(--color-surface);
+}
+.text-editor__button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.text-editor__link {
+  padding: 0.75rem;
+  border: 2px solid var(--color-border-control);
+  border-bottom: 0;
+  background: var(--color-surface);
+}
+.text-editor__link .form-input {
+  border-color: var(--color-border-control);
+}
+.text-editor__link .form-input[aria-invalid="true"] {
+  border-color: var(--color-danger-ink);
+}
+.text-editor__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.text-editor__text {
+  max-height: 70vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  border-radius: 0 0 var(--radius-sm, 4px) var(--radius-sm, 4px);
+  /* As the browsers advise for a text that is written in the page: a space stays a space */
+  white-space: pre-wrap;
+}
+.text-editor__text > :first-child {
+  margin-top: 0;
+}
+/* A text that changes place, from a list to a paragraph or from a subheading to the text,
+   would bring its old look with it: Chrome writes it in a style attribute. */
+.text-editor__text :is(p, li) {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.text-editor__text a {
+  text-decoration: underline;
+}
+.text-editor__text [style] {
+  background: none !important;
+  color: inherit !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+}
+.text-editor__text h3 [style] {
+  font-weight: inherit !important;
+}
+/* Where a theme shows it in capital letters, Safari would cut and paste it with those */
+.text-editor__text h3 {
+  text-transform: none;
+}
+/* Where the buttons have no room for their words, the names are still read aloud */
+@media (max-width: 767px) {
+  .text-editor__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (forced-colors: active) {
+  .text-editor__button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
 /* Photos that wait for an answer, next to a file input */
 .held-photos__question {
   margin: 1rem 0;
@@ -5515,6 +5669,16 @@ main form :is(input, select, textarea) {
   color: var(--color-text-primary, #111);
   font-size: 0.9375rem;
   transition: border-color 0.2s, box-shadow 0.2s;
+}
+/* An iPhone enlarges the page when a field with smaller letters takes the focus */
+@media (pointer: coarse) {
+  .site-nav__search-input,
+  .form-input,
+  .form-select,
+  .form-textarea,
+  .auth-card :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 16px);
+  }
 }
 .auth-card .form-group input[aria-invalid="true"],
 .auth-card .form-group select[aria-invalid="true"],
@@ -5626,6 +5790,7 @@ main form :is(input, select, textarea) {
    -------------------------------------------------------------------------- */
 .theme-switcher {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
   font-size: 0.75rem;
@@ -5636,7 +5801,6 @@ main form :is(input, select, textarea) {
   align-items: center;
   gap: 0.25rem;
   color: inherit;
-  opacity: 0.7;
   cursor: pointer;
 }
 
@@ -5647,16 +5811,21 @@ main form :is(input, select, textarea) {
 
 .theme-switcher__select {
   position: relative;
+  max-width: 100%;
   padding: 0.25rem 1.5rem 0.25rem 0.5rem;
   font-size: 0.75rem;
-  background: rgba(128, 128, 128, 0.15);
+  background: transparent; /* a fill takes contrast from the text */
   color: inherit;
   border: 1px solid currentColor;
   border-radius: var(--radius-sm, 4px);
   cursor: pointer;
   appearance: none;
-  opacity: 0.8;
-  transition: opacity 0.2s, border-color 0.2s;
+}
+
+/* Some systems draw the open list on white, with the light text of the footer. */
+.theme-switcher__select option {
+  background: #fff;
+  color: #1a1a1a;
 }
 
 /* Pure CSS dropdown arrow (supports currentColor) */
@@ -5676,14 +5845,7 @@ main form :is(input, select, textarea) {
   border-left: 4px solid transparent;
   border-right: 4px solid transparent;
   border-top: 5px solid currentColor;
-  opacity: 0.6;
   pointer-events: none;
-}
-
-.theme-switcher__select:hover,
-.theme-switcher__select:focus {
-  opacity: 1;
-  outline: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -7304,6 +7466,10 @@ main .page-payment .container {
   text-decoration: underline;
 }
 
+.page-payment__cancel {
+  margin: 0 0 2rem;
+}
+
 .page-payment__copy-status {
   min-height: 1.5rem;
   margin: 0 0 1rem;
@@ -8652,7 +8818,7 @@ main .page-payment .container {
 
 /* --- Places Index --- */
 .page-places {
-  padding: 3rem 0 4rem;
+  padding: 4rem 0;
 }
 
 .page-places__header {
@@ -8680,10 +8846,10 @@ main .page-payment .container {
   margin-bottom: 2rem;
 }
 
-.page-places__filters .btn--active {
-  background: var(--color-secondary);
-  color: var(--color-on-secondary);
-  pointer-events: none;
+/* Eight of them: as large as the filters of the news, also where a theme has large buttons */
+.page-places__filters .btn {
+  padding: 0.5rem 1rem;
+  font-size: 0.8rem;
 }
 
 .page-places__grid {
@@ -9376,6 +9542,13 @@ main .page-payment .container {
   margin-right: 1rem;
   padding: 0.5rem 0;
 }
+.page-account-profile__photo {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .page-privacy__login,
 .page-account-profile__calendar,
 .page-account-profile__data {
@@ -9446,9 +9619,10 @@ main .page-payment .container {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+/* On a line of its own before it breaks, and never wider than the bar */
 .demo-bar__code {
+  display: inline-block;
   margin-inline-start: 0.75rem;
-  white-space: nowrap;
 }
 .demo-bar__code i {
   margin-inline-end: 0.35rem;

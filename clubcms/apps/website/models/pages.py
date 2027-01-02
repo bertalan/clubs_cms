@@ -46,6 +46,7 @@ from apps.core.demo import automatic
 from apps.core.exceptions import AccessDenied
 from apps.core.mail import with_email_note
 from apps.core.page_access import visible_pages
+from apps.core.positions import LIMITS, LocationForm, parse_coordinates
 from apps.core.sections import OnePerLanguageMixin
 from apps.members.access import senders_only, why_no_photos
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
@@ -680,6 +681,7 @@ class EventsPage(OnePerLanguageMixin, Page):
     # --- Context / pagination ---
 
     def get_context(self, request, *args, **kwargs):
+        from apps.events.utils import with_own_registration
         from apps.website.models.snippets import EventCategory
 
         context = super().get_context(request, *args, **kwargs)
@@ -725,6 +727,10 @@ class EventsPage(OnePerLanguageMixin, Page):
             events = paginator.page(1)
         except EmptyPage:
             events = paginator.page(paginator.num_pages)
+
+        events.object_list = with_own_registration(
+            getattr(request, "user", None), events.object_list
+        )
 
         # Categories for filter UI
         categories = EventCategory.objects.in_page_language()
@@ -1043,6 +1049,8 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         InlinePanel("pricing_tiers", label=_("Pricing tiers")),
     ]
 
+    base_form_class = LocationForm
+
     map_panels = [
         MultiFieldPanel(
             [
@@ -1116,18 +1124,19 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
                 event_has_moved(self, before)
 
     def _sync_lat_lng(self):
-        """Parse location_coordinates and set latitude/longitude."""
-        if self.location_coordinates and "," in self.location_coordinates:
-            try:
-                parts = self.location_coordinates.split(",")
-                self.latitude = float(parts[0].strip())
-                self.longitude = float(parts[1].strip())
-            except (ValueError, IndexError):
-                self.latitude = None
-                self.longitude = None
-        else:
-            self.latitude = None
-            self.longitude = None
+        """Latitude and longitude of location_coordinates, none for a place that cannot exist."""
+        self.latitude, self.longitude = parse_coordinates(self.location_coordinates) or (None, None)
+
+    @classmethod
+    def from_db(cls, *args, **kwargs):
+        # Older versions saved the two numbers without a check.
+        page = super().from_db(*args, **kwargs)
+        for name in LIMITS.keys() - page.get_deferred_fields():
+            value = getattr(page, name)
+            # The comparison is also false for "nan".
+            if value is not None and not abs(value) <= LIMITS[name][0]:
+                setattr(page, name, None)
+        return page
 
     # --- Computed properties ---
 
@@ -1229,18 +1238,11 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
         if request.user.is_authenticated:
-            from apps.events.models import (
-                SEAT_STATUSES,
-                EventFavorite,
-                EventRegistration,
-            )
+            from apps.events.models import EventFavorite
+            from apps.events.utils import own_registrations
 
-            registrations = EventRegistration.objects.of_event(self).filter(
-                user=request.user, status__in=[*SEAT_STATUSES, "waitlist"]
-            )
-            # Old ones can be two, from two languages: the one with a place counts.
-            context["user_registration"] = max(
-                registrations, key=lambda registration: registration.holds_seats, default=None
+            context["user_registration"] = own_registrations(request.user, [self]).get(
+                self.translation_key
             )
             context["is_favorited"] = (
                 EventFavorite.objects.of_event(self).filter(user=request.user).exists()
@@ -1266,7 +1268,7 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         """
         from apps.events.conditions import conditions_for
         from apps.events.forms import EventRegistrationForm, GuestRegistrationForm
-        from apps.events.utils import calculate_price
+        from apps.events.utils import calculate_price, events_area_url, own_registrations
 
         user = request.user if request.user.is_authenticated else None
         if not user and not self.original.allow_guests:
@@ -1274,6 +1276,16 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
                 request, _("Only people with an account can register for this event. Please sign in.")
             )
             return redirect_to_login(request.path)
+        own = own_registrations(request.user, [self]).get(self.translation_key)
+        if own and request.method != "POST":
+            messages.info(
+                request,
+                _("You are already registered for this event.")
+                if own.holds_seats
+                else _("You are on the waiting list"),
+            )
+            site = Site.find_for_request(request)
+            return redirect(events_area_url("my_registrations", default=self.url, site=site))
         if self.registration_state(request) == "later":
             return self.render(
                 request,
@@ -1527,7 +1539,8 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         """Where a guest, who has no account, sees the registration and pays for it."""
         from django.utils.cache import add_never_cache_headers
 
-        from apps.events.guests import registration_of, start_payment
+        from apps.events.cancellations import can_cancel
+        from apps.events.guests import guest_url, registration_of, start_payment
         from apps.events.payment import (
             NOT_A_TAX_DOCUMENT,
             check_stripe_session,
@@ -1565,6 +1578,10 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
         providers, transfer_too_late = ways_to_pay(registration, payment_settings)
         if registration.awaits_transfer:
             providers = [provider for provider in providers if provider != "bank_transfer"]
+        # What the staff still have to decide about: only the refund of who gave up the place,
+        # or also money that came when there was no place.
+        undecided = set(registration.late_payments.waiting().values_list("reason", flat=True))
+        refund_to_decide = registration.status == "cancelled" and undecided == {"cancelled"}
         response = self.render(
             request,
             template="events/guest_registration.html",
@@ -1578,12 +1595,52 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
                 "available_providers": providers,
                 "transfer_too_late": transfer_too_late,
                 "error": error,
+                "cancel_url": guest_url(registration, page="guest_cancel")
+                if can_cancel(registration)
+                else "",
                 # Stripe has sent the person back, but does not confirm the payment yet.
                 "processing": "session_id" in request.GET,
+                "refund_to_decide": refund_to_decide,
                 "no_place": registration.has_money
                 and not registration.holds_seats
-                and registration.late_payments.waiting().exists(),
+                and bool(undecided)
+                and not refund_to_decide,
                 "contact_page": ContactPage.for_visitor(request, Locale.get_active()),
+                "page": self,
+            },
+        )
+        add_never_cache_headers(response)
+        return response
+
+    @route(r"^registration/(\d+)/([\w-]+)/cancel/$", name="guest_cancel")
+    def guest_cancel_view(self, request, pk, signature):
+        """
+        A guest cancels the registration, after a question.
+
+        Opening the address changes nothing: mail programs open the links by themselves.
+        """
+        from django.utils.cache import add_never_cache_headers
+
+        from apps.events.cancellations import can_cancel, cancel_own
+        from apps.events.guests import registration_of
+
+        registration = registration_of(pk, signature, self)
+        if registration is None:
+            raise Http404
+        address = self.url + self.reverse_subpage("guest_registration", args=[pk, signature])
+        if request.method == "POST":
+            # The page of the registration says it, now and later: no message above it.
+            cancel_own(registration)
+            return redirect(address)
+        if not can_cancel(registration):
+            return redirect(address)
+        response = self.render(
+            request,
+            template="events/guest_cancel.html",
+            context_overrides={
+                "registration": registration,
+                "event": self,
+                "registration_url": address,
                 "page": self,
             },
         )
@@ -1759,7 +1816,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
         if redir:
             return redir
 
-        from apps.events.utils import favorite_events
+        from apps.events.utils import favorite_events, with_own_registration
 
         now = timezone.now()
         events = [
@@ -1781,7 +1838,7 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             request,
             template="events/my_events.html",
             context_overrides={
-                "favorites": page_obj,
+                "favorites": with_own_registration(request.user, page_obj),
                 "page_obj": page_obj,
                 "is_paginated": page_obj.has_other_pages(),
                 "page": self,
@@ -1852,22 +1909,12 @@ class EventsAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
 
         from django.shortcuts import get_object_or_404, redirect
 
-        from apps.events.cancellations import cancel_registration
+        from apps.events.cancellations import cancel_own
         from apps.events.models import EventRegistration
 
         registration = get_object_or_404(EventRegistration, pk=pk, user=request.user)
-        if registration.event.original.start_date >= timezone.now() and cancel_registration(
-            registration.pk, by_the_person=True
-        ):
-            registration.refresh_from_db()
-            if registration.own_amount:
-                messages.info(
-                    request,
-                    _(
-                        "Your registration is cancelled. You had already paid: the club "
-                        "knows it and decides about the refund."
-                    ),
-                )
+        if said := cancel_own(registration):
+            messages.success(request, said)
 
         return redirect(self.url + self.reverse_subpage("my_registrations"))
 

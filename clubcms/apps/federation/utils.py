@@ -46,6 +46,9 @@ _ALLOWED_ATTRIBUTES = {
 
 _ALLOWED_PROTOCOLS = {"http", "https", "mailto"}
 
+# Characters read from a text of a partner, about 3,000 words: the filter is slow on very long ones.
+MAX_HTML = 20_000
+
 
 def sanitize_html(html_string):
     """
@@ -55,6 +58,8 @@ def sanitize_html(html_string):
     All event-handler attributes, ``javascript:`` URIs, ``<script>``,
     ``<style>``, ``<iframe>``, ``<svg>``, ``<math>``, ``<img>``,
     ``<object>``, ``<embed>``, ``<form>`` and similar are stripped.
+    Of a longer text only the first ``MAX_HTML`` characters are kept; the
+    filter closes the tags left open.
 
     Parameters
     ----------
@@ -70,7 +75,7 @@ def sanitize_html(html_string):
         return ""
 
     return nh3.clean(
-        html_string,
+        html_string[:MAX_HTML],
         tags=_ALLOWED_TAGS,
         attributes=_ALLOWED_ATTRIBUTES,
         url_schemes=_ALLOWED_PROTOCOLS,

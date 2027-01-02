@@ -115,7 +115,7 @@ a:hover {
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  padding: 1rem 2.5rem;
+  padding: 1rem min(2.5rem, 12.5vw);
   border: 3px solid var(--color-primary-ink);
   transition: all var(--zen-transition);
 }
@@ -476,7 +476,7 @@ a:hover {
 .block-hero-slider__title,
 .block-hero-banner__title,
 .block-hero-video__title {
-  font-size: clamp(2.5rem, 6vw, 4rem);
+  font-size: clamp(min(2.5rem, 13vw), 6vw, 4rem);
   font-weight: 900;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -508,7 +508,7 @@ a:hover {
   .block-hero-banner__content,
   .block-hero-video__content,
   .block-hero-countdown__content {
-    padding: 3rem 1.25rem;
+    padding: 3rem min(1.25rem, 6.25vw);
   }
 }
 
@@ -553,7 +553,7 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 1rem;
-  font-size: 1.8rem;
+  font-size: min(1.8rem, 12vw);
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -731,7 +731,7 @@ a:hover {
 }
 
 .page-home__spotlight-copy-inner {
-  padding: clamp(2rem, 4vw, 3rem);
+  padding: clamp(2rem, 4vw, 3rem) clamp(min(2rem, 10vw), 4vw, 3rem);
   background: var(--color-surface-alt);
   border: 3px solid var(--color-primary);
   box-shadow: 5px 5px 0 var(--color-primary);
@@ -1836,10 +1836,6 @@ a:hover {
   border: var(--zen-border);
 }
 
-.page-places__filters .btn--active {
-  box-shadow: var(--zen-shadow-pop);
-}
-
 .page-place-detail__cover-image {
   border-radius: 0;
 }
@@ -2263,27 +2259,10 @@ a:hover {
 /* --------------------------------------------------------------------------
    About / Events / News / Gallery — Zen
    -------------------------------------------------------------------------- */
-.page-shell__header {
-  justify-items: center;
-  text-align: center;
-}
-
-.page-shell__title {
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: -0.03em;
-}
-
-.page-shell__intro {
-  max-width: 40rem;
-  margin-inline: auto;
-  color: var(--color-text-muted);
-  line-height: 1.7;
-}
-
 .page-about__header,
 .page-events__header,
 .page-news-index__header,
+.page-members-area__header,
 .page-gallery__header,
 .page-notification-history__header,
 .page-notification-prefs__header {
@@ -2294,6 +2273,7 @@ a:hover {
 .page-about__title,
 .page-events__title,
 .page-news-index__title,
+.page-members-area__title,
 .page-gallery__title,
 .page-notification-history__title,
 .page-notification-prefs__title {
@@ -2305,6 +2285,7 @@ a:hover {
 .page-about__intro,
 .page-events__intro,
 .page-news-index__intro,
+.page-members-area__intro,
 .page-gallery__intro {
   max-width: 40rem;
   margin-inline: auto;
@@ -4058,16 +4039,18 @@ a:hover {
 }
 
 .page-notification-history__panel {
+  gap: 1rem;
+  padding: 1.25rem;
   background: var(--color-surface);
-  border: 3px solid var(--color-primary);
-  box-shadow: 5px 5px 0 var(--color-primary);
+  border: var(--zen-border);
+  box-shadow: 5px 5px 0 var(--color-border);
   border-radius: 0;
   transition: transform var(--zen-transition), box-shadow var(--zen-transition);
 }
 
 .page-notification-history__panel:hover {
   transform: translate(-3px, -3px);
-  box-shadow: 8px 8px 0 var(--color-primary);
+  box-shadow: 8px 8px 0 var(--color-border);
 }
 
 /* Color cycling on notification panels */
@@ -4094,9 +4077,11 @@ a:hover {
 }
 
 .page-notification-history__channel-badge {
+  width: 2.5rem;
+  height: 2.5rem;
   background: var(--color-primary);
   border-radius: 0;
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--color-border);
 }
 
 .page-notification-history__channel-badge svg {
@@ -4127,9 +4112,16 @@ a:hover {
 }
 
 .page-notification-history__item-title {
+  font-size: 1.125rem;
   font-weight: 800;
+  line-height: 1.3;
   text-transform: uppercase;
   letter-spacing: -0.02em;
+  margin-bottom: 0.25rem;
+}
+
+.page-notification-history__body {
+  margin-bottom: 0.75rem;
 }
 
 .page-notification-history__link {
@@ -4138,7 +4130,7 @@ a:hover {
   letter-spacing: 0.05em;
   font-size: 0.8rem;
   color: var(--color-primary-ink);
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--color-border);
   padding: 0.25rem 0.75rem;
   text-decoration: none;
   display: inline-block;
@@ -4164,9 +4156,10 @@ a:hover {
 }
 
 .page-notification-history__empty {
+  gap: 1rem;
   background: var(--color-surface);
-  border: 3px solid var(--color-primary);
-  box-shadow: 5px 5px 0 var(--color-primary);
+  border: var(--zen-border);
+  box-shadow: 5px 5px 0 var(--color-border);
   padding: 4rem 2rem;
 }
 

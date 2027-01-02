@@ -158,7 +158,7 @@ class NewsletterSubscription(models.Model):
         ]
 
     def __str__(self):
-        status = "active" if self.is_active else "inactive"
+        status = _("active") if self.is_active else _("inactive")
         return f"{self.email} ({status})"
 
     @property

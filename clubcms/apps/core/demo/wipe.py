@@ -14,9 +14,9 @@ from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import SESSION_KEY
 from django.contrib.sessions.models import Session
-from django.db import DEFAULT_DB_ALIAS, models
+from django.db import DEFAULT_DB_ALIAS, connection, models
 from django.db.models import Q
-from django_q.models import OrmQ
+from django_q.models import OrmQ, Task
 from wagtail.images.models import Filter, Image, Rendition
 from wagtail.models import Collection, ModelLogEntry, Page, Site
 from wagtail.users.models import UserProfile
@@ -166,7 +166,13 @@ def rows_to_wipe():
 
 
 def wipe_database():
-    """Call it in a transaction, and load the demo in the same one."""
+    """Call it at the start of a transaction, and load the demo in the same one."""
+    # A job that ends locks the results newest first, and the delete in another order: each
+    # would wait for the other, and PostgreSQL stops one of them, which can be the reload. So
+    # the queue waits to save its results until the end. Who only reads them does not wait.
+    with connection.cursor() as cursor:
+        table = connection.ops.quote_name(Task._meta.db_table)
+        cursor.execute(f"LOCK TABLE {table} IN EXCLUSIVE MODE")
     # First all the questions: some answers need the rows of other tables.
     going = [_going(model) for model in tables()]
     Site.objects.update(root_page=Page.objects.get(depth=1))

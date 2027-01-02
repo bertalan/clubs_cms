@@ -184,12 +184,15 @@ def member_without_uploads(active_member):
     return active_member
 
 
-MEMBERS = "Active membership is required."
 SENDERS = (
     "Only members with an active membership can send contributions. "
     "Your account has no membership."
 )
 PHOTOS = SENDERS.replace("contributions", "photos")
+HELPERS = SENDERS.replace("send contributions", "see who can help near you")
+NO_CARD = "Your account has no membership."
+INTEREST = f"Only active members can express interest in partner events. {NO_CARD}"
+COMMENTS = f"Only active members can post comments. {NO_CARD}"
 UPLOADERS = "Your membership does not include gallery upload privileges."
 STAFF = "Staff only."
 PARTNERS = "Only partner owners and staff can verify members."
@@ -205,9 +208,9 @@ PARTNERS = "Only partner owners and staff can verify members."
         ("active_member", STAFF, (GalleryPage, "approve_photo", 1)),
         ("active_member", STAFF, (GalleryPage, "reject_photo", 1)),
         ("inactive_user", SENDERS, (ContributionsPage, "submit_contribution")),
-        ("inactive_user", MEMBERS, (MutualAidPage, "contact_form", 1)),
-        ("inactive_user", MEMBERS, (FederationInfoPage, "set_interest")),
-        ("inactive_user", MEMBERS, (FederationInfoPage, "add_comment")),
+        ("inactive_user", HELPERS, (MutualAidPage, "contact_form", 1)),
+        ("inactive_user", INTEREST, (FederationInfoPage, "set_interest")),
+        ("inactive_user", COMMENTS, (FederationInfoPage, "add_comment")),
         ("active_member", PARTNERS, None),
     ],
 )

@@ -57,11 +57,13 @@ def test_every_page_about_the_partners_is_closed(client):
     assert not event.comments.exists()
 
 
-def test_the_jobs_and_the_command_call_nobody(no_calls):
+def test_the_jobs_and_the_command_call_nobody(no_calls, run_jobs):
     event = ExternalEventFactory()
 
-    assert tasks.sync_all_clubs() == {"success": 0, "failed": 0}
+    tasks.sync_all_clubs()
     tasks.sync_interest_counts()
+    assert run_jobs() == 0
+    assert tasks.sync_partner(str(event.source_club.pk)) is False
     for options in ([], [f"--club={event.source_club.short_code}"], ["--interests"]):
         with pytest.raises(CommandError, match="switched off"):
             call_command("sync_federation", *options, stdout=StringIO())

@@ -13,8 +13,8 @@
             <p class="page-my-uploads__description">
                 {% trans "View the status of your photo uploads." %}
             </p>
-            {% if not refusal %}
-            <a href="{% routablepageurl page 'upload_photo' %}" class="page-my-uploads__upload-link">
+            {% if uploads and not refusal %}
+            <a href="{% routablepageurl page 'upload_photo' %}" class="btn btn--primary">
                 {% trans "Upload More Photos" %}
             </a>
             {% endif %}
@@ -46,7 +46,7 @@
                 </div>
                 {% endif %}
                 <div class="upload-card__info">
-                    <h3 class="upload-card__title" id="upload-title-{{ upload.pk }}">{{ upload.title }}</h3>
+                    <h2 class="upload-card__title h3" id="upload-title-{{ upload.pk }}">{{ upload.title }}</h2>
 
                     <p class="upload-card__date">
                         {{ upload.uploaded_at|date:"DATETIME_FORMAT" }}
@@ -119,7 +119,7 @@
         <div class="page-my-uploads__empty">
             <p>{% trans "You haven't uploaded any photos yet." %}</p>
             {% if not refusal %}
-            <a href="{% routablepageurl page 'upload_photo' %}">{% trans "Upload your first photo" %}</a>
+            <a href="{% routablepageurl page 'upload_photo' %}" class="btn btn--primary">{% trans "Upload your first photo" %}</a>
             {% endif %}
         </div>
         {% endif %}

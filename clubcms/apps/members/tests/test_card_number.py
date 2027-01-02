@@ -15,7 +15,9 @@ from apps.members.models import CardNumberSequence, ClubUser, MembershipRequest
 from apps.members.utils import generate_card_number
 from apps.website.models import SiteSettings
 
-YEAR = timezone.localdate().year
+
+def year():
+    return timezone.localdate().year
 
 
 def set_prefix(prefix):
@@ -35,14 +37,14 @@ def issue(user):
 
 
 def set_date(user):
-    user.membership_date = date(YEAR, 1, 15)
+    user.membership_date = date(year(), 1, 15)
     user.save()
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("give_card", [approve, issue, set_date])
 def test_every_way_to_get_a_card_uses_the_same_sequence(give_card):
-    ClubUserFactory(card_number=f"AQR-{YEAR}-7341")
+    ClubUserFactory(card_number=f"AQR-{year()}-7341")
     first, second = ClubUserFactory(), ClubUserFactory()
 
     give_card(first)
@@ -50,8 +52,8 @@ def test_every_way_to_get_a_card_uses_the_same_sequence(give_card):
 
     first.refresh_from_db()
     second.refresh_from_db()
-    assert first.card_number == f"AQR-{YEAR}-7342"
-    assert second.card_number == f"AQR-{YEAR}-7343"
+    assert first.card_number == f"AQR-{year()}-7342"
+    assert second.card_number == f"AQR-{year()}-7343"
 
 
 @pytest.mark.django_db
@@ -90,19 +92,19 @@ def in_the_book(number, registration=None):
 @pytest.mark.django_db
 def test_a_number_in_the_book_of_the_money_is_not_given_again():
     # Written by hand or by an old generator, and its member is gone: no sequence knows it.
-    in_the_book(f"AQR-{YEAR}-0007")
+    in_the_book(f"AQR-{year()}-0007")
     in_the_book("")
     in_the_book("2019-0099")
 
-    assert generate_card_number() == f"AQR-{YEAR}-0008"
+    assert generate_card_number() == f"AQR-{year()}-0008"
 
 
 @pytest.mark.django_db
 def test_the_highest_number_counts_wherever_it_is():
-    ClubUserFactory(card_number=f"AQR-{YEAR}-0012")
-    in_the_book(f"AQR-{YEAR}-0007")
+    ClubUserFactory(card_number=f"AQR-{year()}-0012")
+    in_the_book(f"AQR-{year()}-0007")
 
-    assert generate_card_number() == f"AQR-{YEAR}-0013"
+    assert generate_card_number() == f"AQR-{year()}-0013"
 
 
 def typed(member, number):
@@ -170,15 +172,15 @@ def test_new_card_changes_the_number_only_when_asked():
     assert member.card_number == "2024-0007"
 
     member.issue_card(force_new=True)
-    assert member.card_number == f"AQR-{YEAR}-0001"
+    assert member.card_number == f"AQR-{year()}-0001"
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("number", ["AQR-{y}-abc", "AQR-{y}-", "AQR-{y}-1-2", "AQR-{y}-12345678901"])
 def test_numbers_typed_by_hand_do_not_break_the_sequence(number):
-    ClubUserFactory(card_number=number.format(y=YEAR))
+    ClubUserFactory(card_number=number.format(y=year()))
 
-    assert generate_card_number() == f"AQR-{YEAR}-0001"
+    assert generate_card_number() == f"AQR-{year()}-0001"
 
 
 @pytest.mark.django_db
@@ -187,12 +189,12 @@ def test_prefix_comes_from_the_site_settings():
     member.issue_card()
     set_prefix("MCR")
 
-    assert generate_card_number() == f"MCR-{YEAR}-0001"
+    assert generate_card_number() == f"MCR-{year()}-0001"
     member.refresh_from_db()
-    assert member.card_number == f"AQR-{YEAR}-0001"
+    assert member.card_number == f"AQR-{year()}-0001"
 
     set_prefix("")
-    assert generate_card_number() == f"{YEAR}-0001"
+    assert generate_card_number() == f"{year()}-0001"
 
 
 @pytest.mark.django_db
@@ -206,7 +208,7 @@ def test_prefix_takes_only_letters_and_digits(prefix):
 def test_works_without_a_default_site():
     Site.objects.all().delete()
 
-    assert generate_card_number() == f"AQR-{YEAR}-0001"
+    assert generate_card_number() == f"AQR-{year()}-0001"
 
 
 def test_parallel_requests_get_different_numbers(in_threads, monkeypatch):

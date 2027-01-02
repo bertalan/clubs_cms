@@ -598,7 +598,7 @@ a:hover {
   position: relative;
   z-index: 2;
   max-width: 650px;
-  padding: 3rem 1.5rem;
+  padding: 3rem min(1.5rem, 7.5vw);
   --hero-text-margin: 0 auto;
 }
 
@@ -628,7 +628,7 @@ a:hover {
 .block-hero-slider__title,
 .block-hero-banner__title,
 .block-hero-video__title {
-  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  font-size: clamp(min(2.5rem, 13vw), 5vw, 3.5rem);
   font-weight: 900;
   line-height: 1.1;
   margin-bottom: 1rem;
@@ -700,7 +700,7 @@ a:hover {
 .page-home__section--events .page-home__section-title,
 .page-home__section--partners .page-home__section-title {
   color: var(--color-text-primary);
-  font-size: 2.1rem;
+  font-size: min(2.1rem, 12vw);
 }
 
 .home-events__viewall {
@@ -835,7 +835,7 @@ a:hover {
 }
 
 .page-home__spotlight-copy-inner {
-  padding: clamp(2rem, 4vw, 3rem);
+  padding: clamp(2rem, 4vw, 3rem) clamp(min(2rem, 10vw), 4vw, 3rem);
   background: var(--color-surface-alt);
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 16px;
@@ -2539,26 +2539,10 @@ a:hover {
 /* --------------------------------------------------------------------------
    About / Events / News / Gallery — Tricolore
    -------------------------------------------------------------------------- */
-.page-shell__header {
-  justify-items: center;
-  text-align: center;
-}
-
-.page-shell__title {
-  font-weight: 900;
-  color: var(--color-text-primary);
-}
-
-.page-shell__intro {
-  max-width: 42rem;
-  margin-inline: auto;
-  color: var(--color-text-muted);
-  line-height: 1.75;
-}
-
 .page-about__header,
 .page-events__header,
 .page-news-index__header,
+.page-members-area__header,
 .page-gallery__header,
 .page-notification-history__header,
 .page-notification-prefs__header {
@@ -2569,6 +2553,7 @@ a:hover {
 .page-about__title,
 .page-events__title,
 .page-news-index__title,
+.page-members-area__title,
 .page-gallery__title,
 .page-notification-history__title,
 .page-notification-prefs__title {
@@ -2579,6 +2564,7 @@ a:hover {
 .page-about__intro,
 .page-events__intro,
 .page-news-index__intro,
+.page-members-area__intro,
 .page-gallery__intro {
   max-width: 42rem;
   margin-inline: auto;
@@ -2652,19 +2638,6 @@ a:hover {
 .page-partner__social-link:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 3px;
-}
-
-.page-event-detail .page-shell__header,
-.page-news-detail .page-shell__header,
-.page-partner .page-shell__header {
-  justify-items: start;
-  text-align: left;
-}
-
-.page-event-detail .page-shell__intro,
-.page-news-detail .page-shell__intro,
-.page-partner .page-shell__intro {
-  margin-inline: 0;
 }
 
 @media (max-width: 1023px) {

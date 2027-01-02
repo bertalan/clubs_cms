@@ -68,6 +68,14 @@ def admin_guide_css():
 
 
 @hooks.register("insert_global_admin_css")
+def admin_messages_css():
+    return format_html(
+        '<link rel="stylesheet" href="{}">',
+        static("css/admin_messages.css"),
+    )
+
+
+@hooks.register("insert_global_admin_css")
 def admin_colorpicker_css():
     return format_html(
         '<link rel="stylesheet" href="{}">',

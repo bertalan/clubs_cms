@@ -28,9 +28,10 @@ from wagtail.models import Page
 from apps.core.exceptions import AccessDenied
 from apps.core.secret_field import SecretField
 from apps.core.sections import OnePerLanguageMixin
-from apps.core.seo import dump_json_ld
+from apps.core.seo import dump_json_ld, plain_text
 from apps.core.views_errors import not_valid
 from apps.federation.utils import generate_public_key, generate_secret_key, web_address
+from apps.members.access import members_only
 from apps.website.blocks import BODY_BLOCKS, FAQBlock, TimelineBlock
 from apps.website.functions import FEDERATION, FunctionPageMixin
 
@@ -359,7 +360,7 @@ class ExternalEventInterest(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.user} - {self.interest_level} - {self.external_event}"
+        return f"{self.user} - {self.get_interest_level_display()} - {self.external_event}"
 
 
 class ExternalEventComment(models.Model):
@@ -408,7 +409,9 @@ class ExternalEventComment(models.Model):
         ]
 
     def __str__(self):
-        return f"Comment by {self.user} on {self.external_event}"
+        return _("Comment by {user} on {event}").format(
+            user=self.user, event=self.external_event
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -427,10 +430,17 @@ def _is_in_the_club(user):
     return _is_active_member(user) or user.is_staff
 
 
+def _why_no_interest(user):
+    return members_only(user, _("Only active members can express interest in partner events."))
+
+
+def _why_no_comments(user):
+    return members_only(user, _("Only active members can post comments."))
+
+
 def _build_event_json_ld(event):
     """Build a schema.org/Event dict for JSON-LD structured data."""
     from django.template.defaultfilters import truncatewords
-    from django.utils.html import strip_tags
 
     data = {
         "@context": "https://schema.org",
@@ -467,7 +477,7 @@ def _build_event_json_ld(event):
         data["location"] = location
 
     if event.description:
-        data["description"] = truncatewords(strip_tags(event.description), 50)
+        data["description"] = truncatewords(plain_text(event.description), 50)
     if event.image_url:
         data["image"] = event.image_url
 
@@ -702,7 +712,8 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
                 "user_interest": user_interest,
                 "comments": comments,
                 "interest_counts": interest_counts,
-                "is_active_member": _is_active_member(user),
+                "interest_refusal": _why_no_interest(user),
+                "comments_refusal": _why_no_comments(user),
                 "is_in_the_club": _is_in_the_club(user),
                 "json_ld": json_ld,
             },
@@ -720,8 +731,8 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
                 self.url + self.reverse_subpage("event_detail", args=[club_code, event_id])
             )
 
-        if not _is_active_member(request.user):
-            raise AccessDenied(_("Active membership is required."))
+        if refusal := _why_no_interest(request.user):
+            raise AccessDenied(refusal.text, refusal=refusal)
 
         event = self._get_event(club_code, event_id)
 
@@ -758,8 +769,8 @@ class FederationInfoPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMix
         if request.method != "POST":
             return HttpResponseRedirect(detail_url)
 
-        if not _is_active_member(request.user):
-            raise AccessDenied(_("Active membership is required."))
+        if refusal := _why_no_comments(request.user):
+            raise AccessDenied(refusal.text, refusal=refusal)
 
         event = self._get_event(club_code, event_id)
 

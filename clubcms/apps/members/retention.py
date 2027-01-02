@@ -38,13 +38,13 @@ from apps.core.history import log_about_the_site
 from apps.core.retention import LOGS, add_months, forget_names, forget_titles, log_of
 from apps.events.models import EventRegistration
 from apps.events.retention import PASSENGER_FIELDS, forget_people
+from apps.members import portraits
 from apps.members.models import ClubUser, MembersAreaPage, MembershipRequest
 from apps.members.two_step import has_staff_access
 from apps.mutual_aid.models import AidRequest
 from apps.notifications.services import get_email_language
 from apps.website.models import LastRun, NewsPage, PartnerPage, Product, SiteSettings
 from apps.website.models.newsletter import NewsletterSubscription
-from apps.website.models.uploads import other_uses
 from apps.website.services_contact import mail_errors_logged
 
 logger = logging.getLogger(__name__)
@@ -318,13 +318,9 @@ def erase(member, by=None):
     _forget_in_the_search(member)
     _delete_the_admin_picture(member)
 
-    # The portrait, unless the site shows it elsewhere or staff put it in a collection.
-    photo = member.photo
-    is_only_here = photo and not other_uses(photo, member)
+    photos = portraits.all_of(member)
     member.delete()
-    if is_only_here:
-        forget_titles(type(photo).objects.filter(pk=photo.pk))
-        photo.delete()
+    portraits.delete_unused(photos)
 
 
 def _forget_the_owner(member):

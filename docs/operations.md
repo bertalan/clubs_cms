@@ -87,7 +87,7 @@ What the commands are for:
 - `createcachetable` creates the cache table. The cache is in the database because all the processes must share it: it holds the counters of the rate limits.
 - `collectstatic` copies CSS and JavaScript to `staticfiles/`. Restart the application afterwards, because it reads the list of files only once.
 - `compilemessages` builds the `.mo` files from the translations. The repository has them already, and the Docker image takes them from there.
-- `configure_sites` writes the main domain in the database. Pass `--domain=` to choose another one.
+- `configure_sites` writes the main domain in the database. Pass `--domain=` to choose another one. On your own computer `scripts/dev.sh up` runs it with the address of the site, such as `localhost:8888`, and gives the same address to `WAGTAILADMIN_BASE_URL`: the links in the emails that you read in the log open your site.
 
 ### Once, before the update to Django 6.1.4
 
@@ -325,7 +325,7 @@ python manage.py reload_demo --apply    # does it at once, without the worker
 What happens, one reload at a time:
 
 1. If the site does not reload itself, a copy of the database goes to `backups/` inside `PRIVATE_MEDIA_ROOT`. If it fails, nothing is deleted. The copy needs `pg_dump`, which is in the Docker image; without Docker it must be in the `PATH` of the worker, in the version of the server or a newer one. Only the last three copies stay.
-2. Everything is deleted, and the demo is loaded again in English and Italian, in one database transaction. Visitors see the old site until the end. Who sends a form in the meantime is asked to try again in a minute. If anything fails, the database goes back to the old site by itself, without the copy.
+2. Everything is deleted, and the demo is loaded again in English and Italian, in one database transaction. Visitors see the old site until the end. Who sends a form in the meantime is asked to try again in a minute. If anything fails, the database goes back to the old site by itself, without the copy. The background jobs go on, and the ones that end in the meantime save their result after the reload.
 3. The domain is written again as `configure_sites` does, and the indexes are rebuilt.
 4. Every file in `MEDIA_ROOT` and `PRIVATE_MEDIA_ROOT` that is not of the new demo is deleted, with the folders that remain empty, and the cache is cleared.
 

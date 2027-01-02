@@ -44,7 +44,7 @@ def on_registration_created(sender, instance, created, **kwargs):
     user = instance.user
     if not user:
         # The event is locked until the commit: the mail server must not make others wait.
-        transaction.on_commit(lambda: send_guest_email(instance))
+        transaction.on_commit(lambda: send_registration_email(instance))
         return
 
     if instance.status == "waitlist":
@@ -138,16 +138,23 @@ def _title(registration):
     return title.format(event=registration.event.title)
 
 
-def send_guest_email(registration, paid_amount=None, news=None):
+def send_registration_email(registration, paid_amount=None, news=None):
     """
     Tell a guest, who has no account, what the status of the registration means.
 
     With ``paid_amount`` the news is the payment that has just arrived. ``news``, a title
-    and a sentence, tells about one that did not arrive or that the club gave back.
+    and a sentence, tells about one that did not arrive or that the club gave back, or that
+    the person has cancelled.
+
+    A member gets only this last one, because it answers what the account has just done: the
+    rest goes with the notifications, which the member can switch off. The caller activates
+    the language.
 
     Returns whether the email has left.
     """
+    from apps.core.email_links import complete_address
     from apps.core.languages import address_in
+    from apps.events.cancellations import can_cancel
     from apps.events.closing import remember_told
     from apps.events.guests import guest_url
     from apps.events.payment import (
@@ -156,8 +163,11 @@ def send_guest_email(registration, paid_amount=None, news=None):
         deadline_note,
         payment_details,
     )
+    from apps.events.utils import events_area_url, site_of
 
-    if not registration.email:
+    member = registration.user
+    address = member.email if member else registration.email
+    if not address:
         return False
 
     try:
@@ -169,7 +179,15 @@ def send_guest_email(registration, paid_amount=None, news=None):
             {
                 "registration": registration,
                 "event": registration.event,
-                "registration_url": guest_url(registration, full=True),
+                "registration_url": "" if member else guest_url(registration, full=True),
+                "registrations_url": complete_address(
+                    events_area_url(
+                        "my_registrations", default="", site=site_of(registration.event)
+                    )
+                )
+                if member
+                else "",
+                "can_cancel": can_cancel(registration),
                 "event_url": address_in(registration.guest_language, registration.event),
                 "paid_amount": paid_amount,
                 "payment_details": payment_details(registration) if paid_amount else [],
@@ -190,13 +208,13 @@ def send_guest_email(registration, paid_amount=None, news=None):
             subject=subject,
             body=text_body,
             from_email=settings.DEFAULT_FROM_EMAIL,
-            to=[registration.email],
+            to=[address],
         )
         msg.attach_alternative(html, "text/html")
         msg.send()
     except Exception:
         logger.exception(
-            "Failed to send guest confirmation email for registration %s",
+            "Failed to send the email about registration %s",
             registration.pk,
         )
         return False

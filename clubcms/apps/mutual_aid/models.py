@@ -30,6 +30,7 @@ from wagtail.models import Locale, Page
 from apps.core.exceptions import AccessDenied
 from apps.core.phones import phone_link
 from apps.core.sections import OnePerLanguageMixin
+from apps.members.access import why_no_helpers
 from apps.mutual_aid.areas import describe, helpers_today
 from apps.website.functions import FEDERATION, MUTUAL_AID, FunctionPageMixin, is_on
 
@@ -323,7 +324,8 @@ class MutualAidPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, P
         from apps.website.services_contact import within_limit
 
         if not self._is_active_member(request.user):
-            raise AccessDenied(_("Active membership is required."))
+            refusal = why_no_helpers(request.user)
+            raise AccessDenied(refusal.text, refusal=refusal)
 
         helper = get_object_or_404(helpers_today(), pk=pk)
 
@@ -461,7 +463,7 @@ class MutualAidPage(OnePerLanguageMixin, FunctionPageMixin, RoutablePageMixin, P
                 "sent": "sent" in request.GET,
                 # A demo site deletes the requests much earlier.
                 "keep_days": None if automatic.minutes() else KEEP_DAYS,
-                "is_active_member": self._is_active_member(request.user),
+                "refusal": why_no_helpers(user) if user and not self._is_active_member(user) else None,
                 "partner_areas": self.partner_areas(request),
                 "privacy_page": PrivacyPage.for_visitor(request, Locale.get_active()),
             },
@@ -581,7 +583,7 @@ class AidPrivacySettings(models.Model):
         verbose_name_plural = _("Aid Privacy Settings")
 
     def __str__(self):
-        return f"Aid privacy for {self.user}"
+        return f"{self._meta.verbose_name}: {self.user}"
 
     @property
     def labels_on(self):

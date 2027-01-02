@@ -1,5 +1,5 @@
 """
-Why someone cannot send contributions or photos.
+Why someone cannot send contributions or photos, or see who can help on the road.
 
 The pages that show the reason and the routes that refuse ask here, so they always agree.
 """
@@ -19,7 +19,7 @@ class Refusal:
     text: str
     # What to do about it: names of links, see templatetags/access_tags.py.
     ways_out: tuple[str, ...]
-    # For who can add the same thing in the admin.
+    # A link to the admin, for who can go on there.
     admin_url: str = ""
     admin_label: str = ""
 
@@ -47,25 +47,38 @@ def _problem(user):
     }[user.membership_problem]
 
 
-def why_no_contributions(user, **admin):
-    """The ``Refusal``, or None for who can send. ``admin`` has its fields about the admin."""
+def members_only(user, rule, **admin):
+    """
+    The ``Refusal`` of anything that every active membership includes, or None for who has one.
+
+    ``rule`` says what it is. ``admin`` has the fields of the ``Refusal`` about the admin.
+    """
     if problem := _problem(user):
         sentence, ways_out = problem
-        rule = _("Only members with an active membership can send contributions.")
         return Refusal(f"{rule} {sentence}", ways_out, **admin)
     return None
 
 
+def why_no_contributions(user, **admin):
+    rule = _("Only members with an active membership can send contributions.")
+    return members_only(user, rule, **admin)
+
+
 def why_no_photos(user, **admin):
-    """The same for the photos of the gallery, which not every membership includes."""
-    if problem := _problem(user):
-        sentence, ways_out = problem
-        rule = _("Only members with an active membership can send photos.")
-        return Refusal(f"{rule} {sentence}", ways_out, **admin)
+    """The photos of the gallery, which not every membership includes."""
+    rule = _("Only members with an active membership can send photos.")
+    if refusal := members_only(user, rule, **admin):
+        return refusal
     if not user.can_upload:
         text = _("Your membership does not include gallery upload privileges.")
         return Refusal(text, ("plans",), **admin)
     return None
+
+
+def why_no_helpers(user):
+    """The map of who can help on the road, and a request to one of them."""
+    rule = _("Only members with an active membership can see who can help near you.")
+    return members_only(user, rule)
 
 
 def senders_only(view):

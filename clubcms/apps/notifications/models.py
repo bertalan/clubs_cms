@@ -213,6 +213,12 @@ class NotificationQueue(models.Model):
     def __str__(self):
         return f"[{self.get_status_display()}] {self.title} -> {self.recipient}"
 
+    @property
+    def channel_names(self):
+        """Each channel of a notice of ``history_of`` with its name."""
+        names = dict(CHANNEL_CHOICES)
+        return [(channel, names.get(channel, channel)) for channel in self.channels]
+
 
 class PushSubscription(models.Model):
     """
@@ -239,7 +245,7 @@ class PushSubscription(models.Model):
         verbose_name_plural = _("push subscriptions")
 
     def __str__(self):
-        return f"Push sub {self.pk} for {self.user}"
+        return f"{self._meta.verbose_name} {self.pk}: {self.user}"
 
 
 class UnsubscribeToken(models.Model):
@@ -316,17 +322,11 @@ class NotificationsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     def get_context(self, request, *args, **kwargs):
         from django.core.paginator import Paginator
 
+        from apps.notifications.services import history_of
+
         ctx = super().get_context(request, *args, **kwargs)
 
-        qs = (
-            NotificationQueue.objects.filter(
-                recipient=request.user,
-                status="sent",
-            )
-            .order_by("-sent_at")
-        )
-
-        paginator = Paginator(qs, 25)
+        paginator = Paginator(history_of(request.user), 25)
         page_number = request.GET.get("page", 1)
         page_obj = paginator.get_page(page_number)
 

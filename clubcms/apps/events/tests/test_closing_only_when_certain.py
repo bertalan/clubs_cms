@@ -22,7 +22,7 @@ from apps.events import cancellations, tasks
 from apps.events.guests import guest_url
 from apps.events.models import CheckoutFailure, EventRegistration
 from apps.events.payment import record_payment
-from apps.events.signals import send_guest_email
+from apps.events.signals import send_registration_email
 from apps.events.tests.test_unpaid_registrations_close import (
     CARD,
     DAY,
@@ -786,7 +786,7 @@ def test_the_message_did_not_say_that_the_site_cancels(
         event=event, payment_amount=50, payment_expires_at=timezone.now() + 2 * DAY, **fields
     )
     if who == "guest":
-        send_guest_email(registration)
+        send_registration_email(registration)
     process_notification_queue()
     first = the_mails(registration)
     assert "the club can cancel" in first[-1] and "cancels itself" not in first[-1]

@@ -29,13 +29,14 @@ from wagtail.admin.viewsets.model import ModelViewSet
 from wagtail.admin.widgets import BooleanRadioSelect, Button
 from wagtail.models import Page
 
+from apps.core.admin_words import InspectView, ReadOnlyPanel
 from apps.core.http import with_filters
 from apps.events import ledger
 from apps.events.cancellations import after_change, cancel_registration
 from apps.events.closing import is_same_time
 from apps.events.models import EventRegistration
 from apps.events.payment import close_open_checkout, tell_payment_arrived
-from apps.events.utils import one_per_event, payment_state, seats_over_the_limit
+from apps.events.utils import one_per_event, payment_state, person_of, seats_over_the_limit
 from apps.events.views_export import (
     PAYMENTS_PERMISSION,
     PEOPLE_PERMISSION,
@@ -65,6 +66,14 @@ SITE_FIELDS = [
 
 def _as_text(registration, names):
     return {name: registration._meta.get_field(name).value_to_string(registration) for name in names}
+
+
+# What staff write about a payment.
+MONEY_FIELDS = {"payment_status", "payment_provider", "payment_amount"}
+PAID_NOTHING = _(
+    "The registration is paid, but with this amount the accountant finds no payment. Write how "
+    "much the person has paid. If the place is for free, choose Free in Payment provider."
+)
 
 # What staff read when the payment that they write and the money in the book are not the same.
 LESS_THAN_THE_PRICE = _(
@@ -117,6 +126,32 @@ class RegistrationForm(WagtailAdminModelForm):
         if self.instance.pk:
             names = [name for group in SITE_FIELDS for name in group]
             self.initial["seen"] = json.dumps(_as_text(self.instance, names))
+        for name in {"user", "passenger_member"} & self.fields.keys():
+            self.fields[name].label_from_instance = self._label_of_member
+
+    def _label_of_member(self, member):
+        """Two members can have the same name, and the number of the card is of one only."""
+        name = member.get_visible_name(viewer=self.for_user)
+        if member.card_number:
+            return f"{name} ({member.card_number})"
+        day = date_format(timezone.localdate(member.date_joined), "SHORT_DATE_FORMAT")
+        return _("%(name)s (no card, registered on %(day)s)") % {"name": name, "day": day}
+
+    def clean(self):
+        cleaned = super().clean()
+        amount = cleaned.get("payment_amount")
+        # An old one may be wrong: it must not stop who changes something else.
+        touched = self.instance._state.adding or MONEY_FIELDS & set(self.changed_data)
+        if (
+            touched
+            and cleaned.get("payment_status") == "paid"
+            and cleaned.get("payment_provider") != "free"
+            and amount is not None
+            and amount <= 0
+            and not self.instance.received_amount
+        ):
+            self.add_error("payment_amount", PAID_NOTHING)
+        return cleaned
 
     def _clean_address(self, name):
         address = self.cleaned_data[name]
@@ -245,6 +280,22 @@ class StatusColumn(Column):
     cell_template_name = "events/admin/status_cell.html"
 
 
+class PersonColumn(Column):
+    """Who made the registration, also without an account."""
+
+    cell_template_name = "events/admin/person_cell.html"
+
+    def get_cell_context_data(self, instance, parent_context):
+        context = super().get_cell_context_data(instance, parent_context)
+        return {**context, "value": person_of(instance, parent_context["request"].user)}
+
+
+class PeopleColumn(Column):
+    """How many people, and the names of the guests."""
+
+    cell_template_name = "events/admin/people_cell.html"
+
+
 class AcceptedConditionsPanel(Panel):
     """Which conditions of sale the person accepted, and when. Nobody can change it."""
 
@@ -253,13 +304,6 @@ class AcceptedConditionsPanel(Panel):
 
         def is_shown(self):
             return self.instance.conditions_id is not None
-
-
-class ReadOnlyPanel(FieldPanel):
-    """For ``read_only``: nothing where there is no value, and not the word "None"."""
-
-    def format_value_for_display(self, value):
-        return "" if value is None else super().format_value_for_display(value)
 
 
 class TestPaymentPanel(Panel):
@@ -284,14 +328,14 @@ def transfer_buttons(registration):
     ]
 
 
-class RegistrationInspectView(generic.InspectView):
+class RegistrationInspectView(InspectView):
     def get_payment_status_display_value(self):
         return payment_state(self.object, self.object.is_test_payment)
 
 
 class RegistrationIndexView(generic.IndexView):
     def get_base_queryset(self):
-        return super().get_base_queryset().with_test_mark()
+        return super().get_base_queryset().with_test_mark().select_related("event", "user")
 
     @cached_property
     def header_more_buttons(self):
@@ -465,8 +509,8 @@ class EventRegistrationViewSet(ModelViewSet):
 
     list_display = [
         "event",
-        "user",
-        Column("seats", label=_("People")),
+        PersonColumn("user", label=_("Name"), sort_key="user"),
+        PeopleColumn("seats", label=_("People")),
         StatusColumn(
             "status", label=_("Status"), accessor="get_status_display", sort_key="status"
         ),
@@ -509,7 +553,13 @@ class EventRegistrationViewSet(ModelViewSet):
         TestPaymentPanel(),
         FieldPanel("payment_status"),
         FieldPanel("payment_provider"),
-        FieldPanel("payment_amount"),
+        FieldPanel(
+            "payment_amount",
+            help_text=_(
+                "For all the people of the registration, in euro. For a place for free write 0, "
+                "and choose Free in Payment provider."
+            ),
+        ),
         ReadOnlyPanel("paid_amount", read_only=True),
         FieldPanel("paid_on"),
         FieldPanel("refunded_on"),

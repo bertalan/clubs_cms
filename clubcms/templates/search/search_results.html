@@ -129,7 +129,6 @@
                         <option value="{{ choice }}" {% if per_page == choice %}selected{% endif %}>{{ choice }}</option>
                         {% endfor %}
                     </select>
-                    <span>{% trans "per page" %}</span>
                     <button type="submit" {% if geo_active %}form="geo-form"{% endif %} class="search-geo__btn">{% trans "Search" %}</button>
                 </form>
             </div>

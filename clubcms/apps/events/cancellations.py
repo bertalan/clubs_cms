@@ -11,8 +11,8 @@ from copy import copy
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import get_language, override
 from django.utils.translation import gettext_lazy as _
-from django.utils.translation import override
 
 from apps.events.models import EventRegistration
 from apps.events.payment import (
@@ -24,7 +24,7 @@ from apps.events.payment import (
     tell_to_pay,
     write_down_refund,
 )
-from apps.events.signals import send_guest_email
+from apps.events.signals import send_registration_email
 from apps.events.utils import announce_promotion, promote_from_waitlist
 from apps.notifications import services
 
@@ -35,7 +35,8 @@ def cancel_registration(pk, *, only_overdue=False, by_the_person=False, by_the_s
     """
     Returns False if there was nothing to cancel, for example it is already paid.
 
-    Who cancels their own registration needs no message. If it was paid, staff get one.
+    Who cancels their own registration hears it from ``cancel_own``. If it was paid, staff
+    get a message.
     """
     refunds = []
     with transaction.atomic():
@@ -49,6 +50,49 @@ def cancel_registration(pk, *, only_overdue=False, by_the_person=False, by_the_s
     for refund in refunds:
         report_to_staff(refund)
     return True
+
+
+def can_cancel(registration):
+    """Whether the person can still cancel it on the site: until the event starts."""
+    return (
+        registration.status != "cancelled"
+        and registration.event.original.start_date >= timezone.now()
+    )
+
+
+def cancel_own(registration):
+    """
+    The person cancels the registration, signed in or with the address of a guest.
+
+    Returns what to tell them, "" if there was nothing to cancel.
+    """
+    if not can_cancel(registration) or not cancel_registration(
+        registration.pk, by_the_person=True
+    ):
+        return ""
+    registration.refresh_from_db()
+    done = _said(registration)
+    if registration.user:
+        language = services.get_email_language(registration.user, get_language())
+    else:
+        language = registration.guest_language
+    # The address of a guest, or the account of a member, can be in the hands of somebody else.
+    with override(language):
+        title = _("Registration cancelled: {event}").format(event=registration.event.title)
+        not_you = _("If you did not cancel it yourself, write to the club.")
+        send_registration_email(registration, news=(title, f"{_said(registration)} {not_you}"))
+    return done
+
+
+def _said(registration):
+    if registration.own_amount:
+        return str(
+            _(
+                "Your registration is cancelled. You had already paid: the club "
+                "knows it and decides about the refund."
+            )
+        )
+    return str(_("Your registration is cancelled."))
 
 
 def mark_cancelled(pk, *, only_overdue=False, by_the_site=False):
@@ -135,7 +179,7 @@ def _tell_the_person(registration):
     event = registration.event
     if not registration.user:
         with override(registration.guest_language):
-            send_guest_email(registration)
+            send_registration_email(registration)
         return
 
     if registration.payment_status == "expired":

@@ -25,13 +25,13 @@
             </div>
             <div class="request-banner__body">
                 <p class="request-banner__text">
-                    {% blocktrans with product=req.product.name %}You have a pending request for <strong>{{ product }}</strong>.{% endblocktrans %}
+                    {% blocktrans with product=req.product.localized.name %}You have a pending request for <strong>{{ product }}</strong>.{% endblocktrans %}
                 </p>
                 <p class="request-banner__meta">
                     {% blocktrans with date=req.created_at|date:"SHORT_DATE_FORMAT" %}Submitted: {{ date }}{% endblocktrans %}
                 </p>
             </div>
-            <a href="{% routablepageurl page 'request_detail' req.pk %}" class="request-banner__link" aria-label="{% blocktrans with product=req.product.name %}View pending request for {{ product }}{% endblocktrans %}">{% trans "View" %}</a>
+            <a href="{% routablepageurl page 'request_detail' req.pk %}" class="request-banner__link" aria-label="{% blocktrans with product=req.product.localized.name %}View pending request for {{ product }}{% endblocktrans %}">{% trans "View" %}</a>
         </div>
         {% endfor %}
 
@@ -47,11 +47,11 @@
             <div class="request-banner__body">
                 {% if req.status == 'approved' %}
                 <p class="request-banner__text">
-                    {% blocktrans with product=req.product.name %}Your request for <strong>{{ product }}</strong> has been approved!{% endblocktrans %}
+                    {% blocktrans with product=req.product.localized.name %}Your request for <strong>{{ product }}</strong> has been approved!{% endblocktrans %}
                 </p>
                 {% elif req.status == 'rejected' %}
                 <p class="request-banner__text">
-                    {% blocktrans with product=req.product.name %}Your request for <strong>{{ product }}</strong> was not approved.{% endblocktrans %}
+                    {% blocktrans with product=req.product.localized.name %}Your request for <strong>{{ product }}</strong> was not approved.{% endblocktrans %}
                 </p>
                 {% if req.admin_notes %}
                 <p class="request-banner__reason">{{ req.admin_notes }}</p>
@@ -61,7 +61,7 @@
                     {{ req.processed_at|date:"SHORT_DATE_FORMAT" }}
                 </p>
             </div>
-            <a href="{% routablepageurl page 'request_detail' req.pk %}" class="request-banner__link" aria-label="{% blocktrans with product=req.product.name %}Details of {{ product }} request{% endblocktrans %}">{% trans "Details" %}</a>
+            <a href="{% routablepageurl page 'request_detail' req.pk %}" class="request-banner__link" aria-label="{% blocktrans with product=req.product.localized.name %}Details of {{ product }} request{% endblocktrans %}">{% trans "Details" %}</a>
         </div>
         {% endfor %}
         </section>

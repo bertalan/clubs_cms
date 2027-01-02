@@ -9,6 +9,7 @@ from django.utils import timezone
 from wagtail.models import Site
 
 from apps.core.demo import automatic
+from apps.core.tests.css_page import declared
 from apps.factories import ClubUserFactory
 from apps.website.models import SiteSettings
 
@@ -54,6 +55,16 @@ def test_the_bar_says_when_without_javascript(client, next_run):
     # For demo-countdown.js, which says the last text when the time is over
     assert 'data-demo-next="2027-01-20T14:30:00+01:00"' in html
     assert f'data-late="{UNKNOWN}"' in html
+
+
+def test_large_letters_do_not_make_the_page_wider_than_a_phone():
+    """The link to the code and the menu of the themes go on more lines."""
+    code, menu = declared(".demo-bar__code", "velocity"), declared(".theme-switcher", "velocity")
+
+    assert code["display"] == "inline-block"
+    assert "white-space" not in code
+    assert menu["flex-wrap"] == "wrap"
+    assert declared(".theme-switcher__select", "velocity")["max-width"] == "100%"
 
 
 def test_a_screen_reader_does_not_speak_every_minute(client, next_run):

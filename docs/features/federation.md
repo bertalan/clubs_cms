@@ -41,13 +41,25 @@ exception. When automatic import is off and the partner changes the name, descri
 venue, address, image or link, the event leaves the site and waits for a new approval.
 A new date or a cancellation appears at once.
 
+The position of an event goes out and comes in only if it can exist, with both numbers. Any other
+one counts as no position: the event is exchanged all the same, and the search near a place does
+not find it.
+
+Of the description our site keeps the first 20,000 characters, about 3,000 words, and only
+the formatting of a text: no scripts, images or forms.
+
+An answer with the events can be up to 2 MB. A longer one counts as an error: the events
+saved before stay as they are, and the partner club in the admin shows the error.
+
 The areas of roadside help are read in the same synchronisation. If a partner does not give
 a good answer, its areas leave the site until the next one. A partner with an older version
 refuses the request, and nothing else happens.
 
 Each partner can send 60 requests in an hour of the clock. After that the API answers 429.
 
-The worker synchronises every hour with the partners whose key and secret are filled in. By hand:
+The worker synchronises every hour with the partners whose key and secret are filled in. Each one
+has a job of its own, so one that does not answer takes no time from the others. It is asked again
+the next hour, and never has two jobs in the queue. By hand:
 
 ```bash
 python manage.py sync_federation --dry-run
@@ -70,12 +82,16 @@ this command.
 | Open a partner event or the list of them | no | yes | yes | yes |
 | Read how many of our members are interested, and the comments | no | only their own comments | yes | yes |
 | Declare interest and write comments | no | no | yes | only if active member |
-| Delete a comment | no | their own | their own | their own, or any in the admin |
+| Delete a comment | no | their own | their own | their own; a superuser any, in the Django admin |
 | Approve clubs and events, synchronise | no | no | no | in the admin, with permission |
 | Read how many members of the partners are interested in our events | no | no | no | with the permission to change registrations or partner clubs |
 
 In the search, a visitor who has not logged in reads that opening the event needs an
 account. Without a federation page on the site, the result leads to the partner's page.
+
+Who cannot answer or comment reads why on the page of the event: the card is missing, expired,
+suspended or no longer valid, with a link to what to do. `members_only()` in
+`apps/members/access.py` decides and explains, also for who sends the form all the same.
 
 A registration for a partner event takes place on the partner's site.
 

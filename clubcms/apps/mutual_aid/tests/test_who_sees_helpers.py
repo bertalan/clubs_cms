@@ -3,12 +3,15 @@
 from datetime import date, timedelta
 
 import pytest
+from bs4 import BeautifulSoup
 from django.utils import timezone
+from django.utils.formats import date_format
 from wagtail.models import Page
 
 from apps.factories import AidRequestFactory, ClubUserFactory
 from apps.mutual_aid.models import AidPrivacySettings, AidRequest, MutualAidPage
 from apps.mutual_aid.tests.test_areas import add_helpers
+from apps.website.models import MembershipPlansPage
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
@@ -86,6 +89,40 @@ def test_who_is_not_a_member_arrives_at_the_open_form(client, aid_page, helper, 
         assert client.get(urls[name]).status_code == 403
 
 
+def test_an_expired_member_reads_why_there_is_no_map(client, aid_page):
+    day = date(2020, 1, 1)
+    plans = Page.objects.get(depth=2).add_child(
+        instance=MembershipPlansPage(title="Join", slug="plans")
+    )
+    client.force_login(ClubUserFactory(membership_expiry=day))
+
+    reason = BeautifulSoup(client.get(aid_page.url, follow=True).content, "html.parser").select(
+        "main .refusal"
+    )
+
+    assert len(reason) == 1
+    assert reason[0].p.get_text(strip=True) == (
+        "Only members with an active membership can see who can help near you. "
+        f"Your membership expired on {date_format(day)}."
+    )
+    assert [(link.get_text(strip=True), link["href"]) for link in reason[0].select("a")] == [
+        ("Renew this membership", plans.url)
+    ]
+
+
+@pytest.mark.parametrize("fields", [None, {"membership_expiry": NEXT_YEAR}, {"is_staff": True}])
+def test_the_others_read_no_reason(client, aid_page, fields):
+    """A visitor is asked to log in, and who sees the map has the link to it."""
+    if fields:
+        client.force_login(ClubUserFactory(**fields))
+
+    page = client.get(aid_page.url + aid_page.reverse_subpage("ask_for_help"))
+
+    assert 'class="message message--info refusal"' not in page.text
+    assert ("Log in to see who can help near you" in page.text) is (fields is None)
+    assert ("See who can help near you" in page.text) is (fields is not None)
+
+
 def test_the_page_of_a_helper_does_not_tell_whether_they_exist(client, aid_page, helper):
     client.force_login(ClubUserFactory())
     urls = addresses(aid_page, helper)
@@ -94,12 +131,10 @@ def test_the_page_of_a_helper_does_not_tell_whether_they_exist(client, aid_page,
     assert client.get(of_nobody).url == client.get(urls["helper_detail"]).url
 
 
-@pytest.mark.parametrize("fields", [
-    {"membership_expiry": timezone.localdate()},
-    {"membership_expiry": None, "is_staff": True},
-])  # fmt: skip
-def test_members_and_staff_still_find_the_helpers(client, aid_page, helper, fields):
-    client.force_login(ClubUserFactory(**fields))
+@pytest.mark.parametrize("staff", [False, True])
+def test_members_and_staff_still_find_the_helpers(client, aid_page, helper, staff):
+    last_day = None if staff else timezone.localdate()
+    client.force_login(ClubUserFactory(membership_expiry=last_day, is_staff=staff))
     urls = addresses(aid_page, helper)
 
     for name in ("map_view", "helper_detail", "contact_form", "helpers_api"):

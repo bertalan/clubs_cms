@@ -3,8 +3,8 @@ The registration of a guest, who has no account to come back to.
 
 It has a page of its own below the event. The address holds the number of the registration
 with a signature, so nobody can write the one of somebody else. Who has the address can open
-the page and pay: it shows no personal data. Stripe and PayPal get the address too, to send
-the person back.
+the page, pay and cancel: it shows no personal data. Stripe and PayPal get the address too, to
+send the person back.
 """
 
 from django.core import signing
@@ -19,7 +19,7 @@ from apps.events.payment import (
     start_bank_transfer,
     ways_to_pay,
 )
-from apps.events.signals import send_guest_email
+from apps.events.signals import send_registration_email
 
 SIGNER = signing.Signer(salt="events.guest-registration")
 
@@ -73,5 +73,5 @@ def start_payment(provider, registration, payment_settings, request):
         return ""
     if is_new:  # The email at the registration did not have the reference.
         with override(registration.guest_language):
-            send_guest_email(registration)
+            send_registration_email(registration)
     return guest_url(registration)

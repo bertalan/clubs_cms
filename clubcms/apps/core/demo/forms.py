@@ -1,11 +1,10 @@
 """The form of the documents in the admin of a demo site: it says how large they can be."""
 
-from wagtail.documents.forms import BaseDocumentForm
-
+from apps.core import document_forms
 from apps.core.demo import uploads
 
 
-class DocumentForm(BaseDocumentForm):
+class DocumentForm(document_forms.DocumentForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if "file" in self.fields:

@@ -15,8 +15,9 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.postgres.expressions import ArraySubquery
 from django.core.mail import EmailMultiAlternatives
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -26,6 +27,7 @@ from django.utils.translation import override
 
 from apps.core.email_links import complete_address
 from apps.website.models.settings import club_name
+from apps.website.templatetags.website_tags import localize_internal_url
 
 from .models import (
     IMMEDIATE,
@@ -230,6 +232,33 @@ def create_notification(
     return created
 
 
+def history_of(user):
+    """
+    What the person got, each notice once and with all its ``channels``.
+
+    The queue has a row for each channel, made in the same moment with the same words. Here is
+    the one that left first: the email can wait days for the digest.
+    """
+    moment = timedelta(seconds=5)
+    words = ("notification_type", "title", "body", "url")
+    sent = NotificationQueue.objects.filter(recipient=user, status="sent")
+    same = sent.filter(
+        created_at__gte=OuterRef("created_at") - moment,
+        created_at__lte=OuterRef("created_at") + moment,
+        **{name: OuterRef(name) for name in words},
+    )
+    before = same.filter(
+        Q(sent_at__lt=OuterRef("sent_at")) | Q(sent_at=OuterRef("sent_at"), pk__lt=OuterRef("pk"))
+    )
+    return (
+        sent.exclude(Exists(before))
+        .annotate(
+            channels=ArraySubquery(same.order_by("channel").values("channel").distinct())
+        )
+        .order_by("-sent_at", "-pk")
+    )
+
+
 def skip_old_notifications():
     """
     Close the queued notifications older than NOTIFICATION_MAX_AGE_HOURS.
@@ -348,6 +377,11 @@ def build_digest_html(user, notifications):
     return render_to_string("notifications/emails/digest.html", context)
 
 
+def page_address(notification):
+    """The complete address of its page in the active language, as in the HTML, or ""."""
+    return complete_address(localize_internal_url(notification.url) or "")
+
+
 def send_email_notification(notification):
     """
     Send a single email notification.
@@ -375,7 +409,8 @@ def send_email_notification(notification):
         with override(get_email_language(user)):
             html_body = build_email_html(notification)
             unsubscribe_url = _unsubscribe_url_of(notification)
-        text_body = strip_tags(notification.body)
+            link = page_address(notification)
+        text_body = "\n\n".join(filter(None, [strip_tags(notification.body), link]))
 
         msg = EmailMultiAlternatives(
             subject=notification.title,

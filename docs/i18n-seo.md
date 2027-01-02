@@ -19,6 +19,9 @@ English is the source language. Write every string in English and mark it:
 The catalogues are `clubcms/locale/<language>/LC_MESSAGES/django.po`. In the English
 one, `msgstr` repeats the source string.
 
+A text of Django or Wagtail that they do not have in one of our languages goes in
+`apps/core/library_texts.py`, and then in our catalogues, which come before theirs.
+
 ### After you change a string
 
 1. Extract the strings. From `clubcms/`:
@@ -162,6 +165,10 @@ wrapped in `_()`. Italian is the only language with translated segments today, f
 `/it/eventi/calendario.ics`. If you change one of these translations, the links in emails
 already sent stop working.
 
+The address `/` follows the browser of the visitor, or the language picked in the menu. The
+logo, the breadcrumb, the login and the logout do not use it: they open the home page in the
+language of the page.
+
 ### The language menu
 
 The menu opens the same place in the other language: also a sub-route such as `register/`,
@@ -274,6 +281,9 @@ page without an English version has no `x-default`.
 The site offers itself as an app when the PWA name is set in the site settings.
 `/manifest.json` takes the name and colours from there. The icons are the files in
 [`static/pwa/`](../clubcms/static/pwa/).
+
+`/favicon.ico`, where browsers look when a page names no icon, leads to the icon of the pages:
+the one in the site settings, or the one of the app. Browsers keep the answer for a day.
 
 The service worker, `/sw.js`, stores static files and the offline page, and nothing else.
 It answers with the stored copy only for files that have the hash of their content in the

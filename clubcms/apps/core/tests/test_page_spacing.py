@@ -18,7 +18,9 @@ from apps.factories import (
 from apps.members.models import MembersAreaPage
 from apps.mutual_aid.models import AidPrivacySettings, MutualAidPage
 from apps.mutual_aid.tests.test_areas import LECCO, add_helpers
-from apps.website.models import NewsPage, PartnerPage
+from apps.notifications.models import NotificationQueue, NotificationsPage
+from apps.places.models import PlaceIndexPage, PlacePage, RoutePage
+from apps.website.models import GalleryPage, NewsPage, PartnerPage, PhotoTag
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
@@ -54,6 +56,11 @@ def edges(page, element, kind):
         elif name.startswith(f"{kind}-") and name.rpartition("-")[2] in SIDES:
             found[name.rpartition("-")[2]] = value
     return found
+
+
+def all_around(page, element, kind="padding"):
+    """It has space on the four sides."""
+    return not [side for side, value in edges(page, element, kind).items() if re.match(r"0\D*$", value)]
 
 
 def drawn(element):
@@ -172,6 +179,28 @@ def test_the_pages_of_the_member(look, area, member, address, slug):
 
 
 @every_theme
+def test_the_members_area_of_who_has_not_logged_in(client, look, area, slug):
+    assert look(area.url, slug, ".page-members-area__actions .btn") == []
+
+    page = Page(slug, "light", client.get(area.url).text)
+    [content] = page.soup.main.select(".page-members-area")
+    assert edges(page, content, "padding")["top"] == "4rem"
+    assert edges(page, content, "padding")["bottom"] == "4rem"
+    # Two buttons, side by side or one under the other.
+    assert has_a_gap(page, content.select_one(".page-members-area__actions"))
+    # The title looks like the ones of the other pages.
+    gallery = Page(
+        slug,
+        "light",
+        '<main><header class="page-gallery__header"><h1 class="page-gallery__title">A</h1></header></main>',
+    )
+    for part, name in (("header", "text-align"), ("title", "font-weight"), ("title", "text-transform")):
+        assert page.property(content.select_one(f".page-members-area__{part}"), name) == (
+            gallery.property(gallery.soup.select_one(f".page-gallery__{part}"), name)
+        )
+
+
+@every_theme
 def test_the_line_of_the_footer_is_far_from_the_last_link(client, slug):
     page = Page(slug, "light", client.get(ContactPageFactory().url).text)
 
@@ -247,7 +276,63 @@ def test_the_choices_of_the_notifications_are_inside_their_box(client, area, mem
 
     assert fields
     for field in fields:
-        assert not [side for side, value in edges(page, field, "padding").items() if re.match(r"0\D*$", value)]
+        assert all_around(page, field)
+
+
+@every_theme
+def test_a_notice_has_space_around_its_icon_and_its_text(client, home, member, slug):
+    NotificationQueue.objects.create(
+        recipient=member, channel="push", status="sent", title="A new ride", sent_at=timezone.now()
+    )
+    notices = home.add_child(instance=NotificationsPage(title="Notices", slug="notices-x"))
+
+    page = Page(slug, "light", client.get(notices.url).text)
+    [panel] = page.soup.main.select(".page-notification-history__panel")
+    [badge] = page.soup.main.select(".page-notification-history__channel-badge")
+
+    assert all_around(page, panel)
+    assert page.property(panel, "gap")
+    # The icon is a square, also where the icon is alone on its line.
+    assert page.property(badge, "width") == page.property(badge, "height") == "2.5rem"
+
+
+@every_theme
+def test_the_tags_of_the_photos_are_inside_their_box(client, home, active_member, slug):
+    PhotoTag.objects.create(name="Ride", slug="ride")
+    gallery = home.add_child(instance=GalleryPage(title="Gallery", slug="gallery-x"))
+    client.force_login(active_member)
+
+    page = Page(slug, "light", client.get(gallery.url + "upload/").text)
+    [box] = page.soup.main.select("fieldset")
+
+    assert box.select("input[type=checkbox]")
+    assert all_around(page, box)
+
+    PhotoTag.objects.all().delete()
+    empty = Page(slug, "light", client.get(gallery.url + "upload/").text)
+    assert not empty.soup.main.select("fieldset")
+
+
+@pytest.fixture
+def places(home):
+    """The list of the places, one of them and a route, without a cover photo."""
+    index = home.add_child(instance=PlaceIndexPage(title="Places", slug="places-x"))
+    place = index.add_child(
+        instance=PlacePage(title="Garage", slug="garage", place_type="clubhouse", latitude="45.8", longitude="9.4")
+    )
+    route = index.add_child(instance=RoutePage(title="Ride", slug="ride"))
+    return index, place, route
+
+
+@every_theme
+def test_the_pages_of_the_places_start_like_the_others(client, places, slug):
+    index, place, route = places
+
+    page = Page(slug, "light", client.get(index.url).text)
+    assert edges(page, page.soup.main.select_one(".page-places"), "padding")["top"] == "4rem"
+    for one, name in ((place, ".page-place-detail"), (route, ".page-route-detail")):
+        page = Page(slug, "light", client.get(one.url).text)
+        assert sorted(space_above(page, page.soup.main.select_one(name))) == ["0", "4rem"], name
 
 
 @every_theme

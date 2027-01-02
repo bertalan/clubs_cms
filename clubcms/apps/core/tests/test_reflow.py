@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from django.conf import settings
 
-from .css_page import CSS, PIECE, Page, _blocks, _read
+from .css_page import CSS, PIECE, Page, _blocks, _read, declared
 from .test_theme_contrast import MENU_SAMPLE, every_theme
 
 PHONE = 320
@@ -74,6 +74,72 @@ def test_the_name_of_a_partner_has_room_for_a_long_word(slug, width):
     columns = page.property(page.soup.main.div, "grid-template-columns")
 
     assert re.match(r"repeat\(auto-fi(t|ll), minmax\(", columns)
+
+
+def _pixels(size, letter):
+    """A size in rem and vw on a small phone, for the size of a letter that the reader chose."""
+    plain = re.sub(
+        r"([\d.]+)(rem|vw|px)\b",
+        lambda one: str(float(one[1]) * {"rem": letter, "vw": PHONE / 100, "px": 1}[one[2]]),
+        size,
+    )
+    assert re.fullmatch(r"(?:clamp|min|max|[\d.,()\s])+", plain), size
+    return eval(  # noqa: S307 - numbers and three functions, checked above
+        plain, {"min": min, "max": max, "clamp": lambda least, wish, most: max(least, min(wish, most))}
+    )
+
+
+def _room_at_the_sides(padding):
+    """The left and right of a padding with two, three or four values."""
+    values = re.findall(r"(?:\w+\((?:[^()]|\([^()]*\))*\)|\S+)", padding)
+    return values[1:2] * 2 if len(values) < 4 else [values[1], values[3]]
+
+
+@every_theme
+@pytest.mark.parametrize(
+    "block",
+    [
+        ".page-home__spotlight-copy-inner",
+        ".page-home__spotlight-copy-text",
+        ".page-home__spotlight-stats",
+        ".page-home__spotlight-cta",
+        ".page-home__spotlight-cta-inner",
+        ".page-home__section-copy",
+        ".page-home__section-inner",
+        ".page-home__card-body",
+    ],
+)
+def test_no_word_makes_a_block_of_the_home_page_wider(slug, block):
+    """A column that says nothing, or only 1fr, is as wide as its longest word."""
+    columns = declared(block, slug, width=PHONE)["grid-template-columns"]
+
+    assert columns == "minmax(0, 1fr)"
+
+
+@every_theme
+def test_large_letters_leave_room_for_a_word_on_the_home_page(slug):
+    """With the letters at 200% a word of the title, and of a button, stays whole (WCAG 1.4.4)."""
+    title = declared(".block-hero-video__title", slug, width=PHONE)["font-size"]
+    sides = [
+        value
+        for block in (".page-home__hero-panel", ".block-hero-video__content")
+        for value in _room_at_the_sides(declared(block, slug, width=PHONE).get("padding", "0 0"))
+    ]
+    sides += [declared(".container", slug, width=PHONE)["padding-inline"]] * 2
+    button = _room_at_the_sides(declared(".btn", slug, width=PHONE)["padding"])
+
+    for size in (title, *sides, *button):
+        # The same as with usual letters, or close to it, and never twice as much.
+        assert _pixels(size, 32) <= _pixels(size, 16) * 1.35, size
+    assert sum(_pixels(size, 32) for size in sides) <= PHONE * 0.4
+
+
+@pytest.mark.parametrize("slug", ["velocity", "clubs"])
+def test_a_name_in_capital_letters_keeps_its_words(slug):
+    name = declared(".site-nav__logo", slug, width=PHONE)["font-size"]
+
+    assert _pixels(name, 16) == 24
+    assert _pixels(name, 32) <= 32
 
 
 def _where_words_are_cut(blocks, around=""):

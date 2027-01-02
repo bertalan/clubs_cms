@@ -32,7 +32,7 @@ PAGES = {
             "aid_location_city": "Lecco",
             "aid_from_everybody": "on",
         },
-        {"aid_available": True, "aid_radius_km": 40, "aid_open_since": timezone.localdate()},
+        {"aid_available": True, "aid_radius_km": 40},
     ),
     "notifications/preferences/": (
         {"email_notifications": "on", "digest_frequency": "weekly"},
@@ -95,7 +95,9 @@ def test_the_answer_of_the_member_about_the_open_form_is_saved_too(client, meanw
 
     client.post(f"{area.url}aid/", PAGES["aid/"][0])
 
-    assert not ClubUser.objects.get(pk=asked.user_id).aid_question_due
+    member = ClubUser.objects.get(pk=asked.user_id)
+    assert not member.aid_question_due
+    assert member.aid_open_since == timezone.localdate()
 
 
 # ---------------------------------------------------------------------------

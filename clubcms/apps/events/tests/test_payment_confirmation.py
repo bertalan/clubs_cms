@@ -19,7 +19,7 @@ from apps.events.cancellations import cancel_registration
 from apps.events.guests import guest_url
 from apps.events.models import EventRegistration, LatePayment, MoneyMovement
 from apps.events.payment import decide, payment_details, record_payment
-from apps.events.signals import send_guest_email
+from apps.events.signals import send_registration_email
 from apps.events.transfers import mark_payment_received
 from apps.events.utils import events_area_url
 from apps.factories import ClubUserFactory, EventPageFactory, EventRegistrationFactory
@@ -207,7 +207,7 @@ def test_the_other_emails_to_a_guest_say_nothing_of_it(event, mailoutbox):
     paid = to_pay(event, user=None, email="guest@example.org", payment_status="paid")
     mailoutbox.clear()
 
-    send_guest_email(stored(paid))
+    send_registration_email(stored(paid))
 
     [mail] = mailoutbox
     assert "Amount 50.00 €" in words(mail.body)

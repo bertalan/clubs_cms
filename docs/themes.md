@@ -39,8 +39,9 @@ light or dark, the texts that are hard to read, and its state. From there you ca
 - choose the theme of each site, among those that are on
 - turn a theme on or off. The theme of a site cannot go off: choose another one first
 - try a theme, also one that is off. Only you see it, in that browser, until you press
-  "Stop the trial" in the bar at the bottom of the pages or log out. The trial works on the
-  site with the same address as the admin
+  "Stop the trial" in the bar at the bottom of the pages or log out. To compare two themes
+  on the same page, press "Go to the themes" in that bar and try the other one: the page
+  opens again. The trial works on the site with the same address as the admin
 
 The page needs the permission "Can manage the themes". Superusers have it, and a group can
 get it under Settings > Groups. People who can change the site settings can still choose

@@ -29,6 +29,7 @@ WITHOUT = {
     "account/logout.html": "ends the login",
     "account/my_data.html": "downloads the data, and the page speaks only about them",
     "account/request_detail.html": "takes a membership request back",
+    "events/guest_cancel.html": "cancels a registration",
     "events/my_events.html": "takes an event out of the list",
     "events/my_events_archive.html": "takes an event out of the list",
     "events/my_registrations.html": "cancels a registration",

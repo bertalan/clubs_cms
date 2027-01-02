@@ -241,3 +241,11 @@ class TestRenderJsonld:
         data = {"name": "</script><script>alert(1)</script>"}
         result = render_jsonld(data)
         assert "</script>" not in result
+
+
+@pytest.mark.parametrize("model, build", [(PlacePage, build_place_schema), (RoutePage, build_route_schema)])
+def test_the_words_of_two_paragraphs_stay_apart(place_index, model, build):
+    page = place_index.add_child(instance=model(
+        title="Two", slug="two", description="<p>The lake</p><p>Coffee &amp; cake<br/>outside</p>",
+    ))
+    assert build(page)["description"] == "The lake Coffee & cake outside"

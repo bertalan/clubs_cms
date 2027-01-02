@@ -8,6 +8,6 @@
             <input type="hidden" name="next" value="{{ path }}">
             <button type="submit">{% trans "Stop the trial" %}</button>
         </form>
-        <a href="{% url 'themes_admin' %}">{% trans "Go to the themes" %}</a>
+        <a href="{% url 'themes_admin' %}?next={{ path|urlencode }}">{% trans "Go to the themes" %}</a>
     </aside>
 {% endif %}

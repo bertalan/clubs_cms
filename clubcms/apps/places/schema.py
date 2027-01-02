@@ -7,7 +7,7 @@ XSS quando il JSON viene inserito in un tag ``<script>``.
 
 import json
 
-from django.utils.html import strip_tags
+from apps.core.seo import plain_text
 
 # Escape characters that could break out of a <script> tag.
 # Same approach as Django's json_script filter.
@@ -42,7 +42,7 @@ def build_place_schema(place):
     if place.short_description:
         schema["description"] = place.short_description
     elif place.description:
-        schema["description"] = strip_tags(place.description)[:300]
+        schema["description"] = plain_text(place.description)[:300]
 
     # Geo
     if place.latitude is not None and place.longitude is not None:
@@ -114,7 +114,7 @@ def build_route_schema(route):
     if route.short_description:
         schema["description"] = route.short_description
     elif route.description:
-        schema["description"] = strip_tags(route.description)[:300]
+        schema["description"] = plain_text(route.description)[:300]
 
     if itinerary_items:
         schema["itinerary"] = {

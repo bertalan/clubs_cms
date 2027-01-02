@@ -20,7 +20,7 @@ from wagtail.models import Site
 
 from apps.core.theming.colour import contrast
 from apps.core.theming.resolver import for_settings
-from apps.events.signals import send_guest_email
+from apps.events.signals import send_registration_email
 from apps.factories import (
     ClubUserFactory,
     EventPageFactory,
@@ -109,10 +109,10 @@ def send_all():
     NewsletterSubscriptionFactory()
     send_newsletter(NewsletterFactory(subject="Spring", body=json.dumps(LETTER)).pk)
 
-    send_guest_email(guest())
-    send_guest_email(waits_for_a_transfer())
-    send_guest_email(guest(status="waitlist"))
-    send_guest_email(guest(), paid_amount=Decimal("20"))
+    send_registration_email(guest())
+    send_registration_email(waits_for_a_transfer())
+    send_registration_email(guest(status="waitlist"))
+    send_registration_email(guest(), paid_amount=Decimal("20"))
 
 
 def html_of(message):
@@ -302,7 +302,7 @@ def test_the_plain_text_says_what_it_said(site_look, mailoutbox):
     site_look("heritage")
     registration = guest()
 
-    send_guest_email(registration)
+    send_registration_email(registration)
 
     start = registration.event.start_date
     day = timezone.localtime(start)

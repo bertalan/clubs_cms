@@ -10,7 +10,8 @@ to the signed-in user.
 |---|---|---|---|
 | Read events, download the event or the public calendar | yes | yes | yes |
 | Register for an event | with name and email, if the event is open to guests | yes, if their products allow it | same as a user |
-| Save favourites, see and cancel their own registrations | no | yes | same as a user |
+| Save favourites | no | yes | same as a user |
+| See and cancel their own registrations | on the page of the registration | yes | same as a user |
 | Choose how to pay | on the page of the registration | for their own registrations | same as a user |
 | See and edit all registrations | no | no | in the Wagtail admin |
 
@@ -20,15 +21,31 @@ right. Each user has one active registration for an event, and it can include ot
 Registrations close when the deadline passes, when the event is full or when it is over. If
 a price tier is marked as the deadline, it wins over the date written on the event.
 
-Users can cancel until the event starts.
+Everybody can cancel until the event starts, and nobody gets money back from the site by itself:
+see [Payments](#payments). Users do it in "My registrations", visitors on the page of the
+registration: it opens a page that asks to confirm, because mail programs open the addresses by
+themselves. Both go through `cancel_own()` in
+[`cancellations.py`](../../clubcms/apps/events/cancellations.py). Who cancels gets an
+email that says what happens to the money. The address of a visitor, or the account of a user, can
+be in the hands of somebody else: then the person writes to the club. For a user it leaves at once,
+in the language that the user chose for the emails or else in the one of the page, and the
+settings of the notifications do not stop it, because it answers what the account has just done. What the staff decide goes with the
+notifications instead, and there the setting "Event updates" counts.
+
+Afterwards the page of the registration of a visitor says that it is cancelled and, while the staff
+have to decide, what happens to the money. It does not say who cancelled it: the site does not
+write that down.
+
+Who is already registered, or on the waiting list, reads it in the favourites and in the list of
+the events, and the address of the form opens "My registrations".
 
 "My registrations" is an `EventsAreaPage`. Without one, users can still register: the event page
 tells them so and, if there is something to pay, to write to the club.
 
 A visitor gets a page below the event with the date, the places, the amount and the ways to
 pay. Its address holds a signature and is the only way back to the registration: the page asks
-to keep it, and the email repeats it. Who has the address can pay, so Stripe and PayPal get it
-too, to send the person back. The page shows no name, no email and no notes, and the site gives
+to keep it, and the email repeats it. Who has the address can pay and cancel. Stripe and PayPal
+get it too, to send the person back. The page shows no name, no email and no notes, and the site gives
 none of them to the provider. The code is in
 [`guests.py`](../../clubcms/apps/events/guests.py): every step starts from `registration_of()`,
 which checks the signature, the event and that no account owns the registration. If the language
@@ -117,7 +134,9 @@ event once. Calendars and feed use the language of the visitor, partners receive
 original.
 
 Removing the page in one language moves its registrations to the original. They are deleted
-with the last page of the event.
+with the last page of the event. Before that, the admin says how many registrations go with the
+pages that staff are about to delete, also below them and in every language that goes, and how
+many of them had a payment. It names nobody.
 
 ## After the event
 
@@ -189,7 +208,8 @@ online payment that had already started.
 - A card or PayPal payment counts as paid only after the provider confirms it to the server.
   The page the browser returns to is never the proof.
 - For a bank transfer, the site shows the account details and a reference. Staff check the
-  bank account and mark the transfer as received in the admin.
+  bank account and mark the transfer as received in the admin. The payment settings refuse an
+  IBAN whose check digits are wrong, without asking any outside service.
 - The reference is `EVT`, the number of the event, the number of the registration and a letter,
   for example `EVT-42-1375-S`, so two registrations never have the same. The letter tells if a
   digit is wrong. Older references, like `EVT-00042-A7B3`, stay valid.
@@ -342,7 +362,12 @@ online payment that had already started.
 
 ## The people of an event in a file
 
-The list of the registrations can be filtered by event: each event is there once, with the
+The list of the registrations has the name of who registered, also without an account, and below
+the number of people the names of the guests. In the form each member has the number of the card
+next to the name, or the day when the account was made if there is no card: two people can have
+the same name.
+
+The list can be filtered by event: each event is there once, with the
 registrations from all its languages. "Export the people of an event" then makes a spreadsheet
 with the registrations of the list: name, status, number of people, names of the guests,
 passenger, payment and notes. It has no email, phone or emergency contact: those stay in the
@@ -400,6 +425,9 @@ writes these rows, in the same transaction as the change that they tell about.
   the book counts as used, also after its member is deleted: the site does not give it again, and
   the model of the member refuses it for somebody else (`ClubUser.clean_fields`).
 - A place that staff give for free is not in the book, also if the registration has a price.
+- "Paid" with an amount of 0 would be in no file for the accountant, so the form does not save it
+  and says what to do: write the amount, or choose "Free" as the provider. An older registration
+  like that can still get other changes.
 - A payment made with the test keys has its rows too, with a mark (`is_test`), and the payments to
   check have the same mark. It comes from the provider: Stripe says it with the payment, and for
   PayPal it is the address that took the money. The setting of the day does not count, so the
