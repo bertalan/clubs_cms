@@ -46,16 +46,23 @@ loses the rest. The staff find the text already formatted in the usual editor of
 
 The editor is a file of ours without libraries, `static/js/text-editor.js`, with its markup and
 words in `templates/account/includes/text_editor.html`. It uses nothing of Wagtail. It hides the
-textarea, keeps it in step, and sends the field `body_format` with the value `html`. Without
-JavaScript, or if the script does not start, there is the plain textarea, the field stays empty,
-and the site treats the text as plain text.
+textarea and its help, keeps it in step, and sends the field `body_format` with the value `html`.
+Without JavaScript, or if the script does not start, there is the plain textarea, the field stays
+empty, and the site treats the text as plain text.
+
+A subheading and a list apply to whole paragraphs. The browsers have commands for them, but on more
+paragraphs, or on a paragraph of more lines, they can move or join words. So the script writes those
+paragraphs again with one command, and one Ctrl+Z takes it back. If a word would be lost all the
+same, the button does nothing.
 
 The site does not trust the browser: with that value, `clean_member_html()` in
 `apps/core/member_text.py` writes the text again with `p`, `br`, `h3`, `b`, `i`, `ul`, `ol`, `li`,
 and `a` with an `http` or `https` address. Other headings, paragraphs and lists become one of
 these, and the rest loses its tags or is left out. A formatted text has at most 200,000 characters,
-tags included. The editor of the admin opens this text and saves it again without a loss:
-`test_member_text.py` checks it with the version of Wagtail in use.
+tags included. A longer one is refused and comes back whole, so that the person can shorten it: it
+is never stored, and the page has it only inside the textarea. The editor of the admin opens a
+stored text and saves it again without a loss: `test_member_text.py` checks it with the version of
+Wagtail in use.
 
 ## Photos
 

@@ -44,6 +44,8 @@ def test_the_form_has_the_editor_once_and_the_plain_textarea(client, contributio
     assert template["data-text-editor"] == "id_body"
     [script] = scripts(soup)
     assert script["type"] == "module" and not script.text
+    # It says how to write in the textarea, and the script hides it
+    assert soup.find(id="id_body_helptext").get_text(strip=True)
     # The mark is for the script: nobody reads its name
     assert "Body format" not in soup.get_text()
     assert not soup.find("label", attrs={"for": mark.get("id")})
