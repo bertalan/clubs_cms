@@ -3061,6 +3061,7 @@ html:not(.dark-mode) .page-home__spotlight-cta {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.75rem;
   margin-top: auto;
   padding-top: 0.75rem;
 }
@@ -5820,6 +5821,14 @@ main form :is(input, select, textarea) {
   border-radius: var(--radius-sm, 4px);
   cursor: pointer;
   appearance: none;
+}
+
+/* An iPhone enlarges the page for a list with smaller letters too */
+@media (pointer: coarse) {
+  .theme-switcher__select,
+  main .search-results__per-page select {
+    font-size: max(1rem, 16px);
+  }
 }
 
 /* Some systems draw the open list on white, with the light text of the footer. */
