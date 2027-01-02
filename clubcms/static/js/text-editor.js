@@ -197,6 +197,7 @@ function start(template) {
   let kept = null; // the last selection in the text
 
   let sent = ''; // what the editor last wrote in the textarea
+  let pause = 0; // runs while the textarea does not have the last letters yet
 
   /** From the textarea to the editor. */
   function fill(text = textarea.value) {
@@ -206,6 +207,8 @@ function start(template) {
 
   /** From the editor to the textarea. */
   function sync() {
+    clearTimeout(pause);
+    pause = 0;
     sent = write(read(area, true)).replaceAll(SIGN, '');
     textarea.value = sent;
   }
@@ -578,7 +581,10 @@ function start(template) {
   // ---- The text
 
   area.addEventListener('input', ({ inputType }) => {
-    sync();
+    // Not at every letter: in Chrome a new value ends the undo step, and Ctrl+Z would take
+    // back one letter at a time
+    clearTimeout(pause);
+    pause = setTimeout(sync, 1000);
     const step = { historyUndo: 'undo', historyRedo: 'redo' }[inputType];
     // The browser puts its own selection after this event
     if (step) setTimeout(() => {
@@ -589,7 +595,11 @@ function start(template) {
     });
   });
   document.addEventListener('selectionchange', remember);
+  // In the empty editor Safari would delete the only paragraph, and the text would be in none
+  const isEmpty = () => area.firstChild?.nodeName === 'P' && !area.textContent && area.querySelectorAll('br').length < 2;
   area.addEventListener('keydown', (event) => {
+    // Here Safari sends no "beforeinput"
+    if (event.key === 'Backspace' && isEmpty()) event.preventDefault();
     // A new line in the same paragraph: Safari would start another paragraph. Not on a touch
     // screen, where the keyboard can hold Shift by itself at the start of a sentence
     if (SAFARI && !navigator.maxTouchPoints && event.key === 'Enter' && event.shiftKey && !event.isComposing) {
@@ -606,9 +616,7 @@ function start(template) {
   // The browser has formats that the site does not keep, such as Ctrl+U
   area.addEventListener('beforeinput', (event) => {
     if (/^format(?!Bold|Italic)/.test(event.inputType)) event.preventDefault();
-    // In the empty editor Safari would delete the only paragraph, and the text would be in none
-    const isEmpty = !area.textContent && area.querySelectorAll('br').length < 2;
-    if (isEmpty && /^delete/.test(event.inputType) && area.firstChild?.nodeName === 'P') event.preventDefault();
+    if (/^delete/.test(event.inputType) && isEmpty()) event.preventDefault();
   });
   area.addEventListener('drop', (event) => event.preventDefault());
   area.addEventListener('paste', (event) => {
@@ -648,6 +656,16 @@ function start(template) {
   sync();
   command('defaultParagraphSeparator', 'p');
   command('styleWithCSS', false);
+  // Who sends the form or leaves the page does not wait for the end of the pause
+  const syncNow = () => pause && sync();
+  area.addEventListener('blur', syncNow);
+  document.addEventListener('visibilitychange', syncNow);
+  window.addEventListener('pagehide', syncNow);
+  textarea.form.addEventListener('formdata', ({ formData }) => {
+    if (!pause) return;
+    sync();
+    formData.set(textarea.name, sent); // the data was read before this event
+  });
   // To who comes back to the page Chrome returns the text of the fields only now
   window.addEventListener('pageshow', () => {
     if (textarea.value !== sent) fill();
