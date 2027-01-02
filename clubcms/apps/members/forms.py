@@ -182,7 +182,8 @@ class ProfileForm(SaveOwnFieldsMixin, forms.ModelForm):
         label=_("Choose a photo"),
         help_text=_(
             "It appears only where you turn it on, for example in the member directory or on your "
-            "public profile. The site removes the place where it was taken."
+            "public profile. If they are already on, the photo appears there at once. The site "
+            "removes the place where it was taken."
         ),
     )
     remove_photo = forms.BooleanField(required=False, label=_("Remove the photo"))

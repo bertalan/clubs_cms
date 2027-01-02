@@ -97,6 +97,14 @@ def test_the_member_adds_a_photo(client, profile, member, folders):
     assert page.select_one("[name=remove_photo]")
 
 
+def test_the_page_says_that_the_photo_can_be_online_at_once(client, profile):
+    """Who turned on the directory or the public profile before had no photo to show."""
+    help_text = soup(client.get(profile)).select_one("#id_new_photo_helptext").text
+
+    assert "only where you turn it on" in help_text
+    assert "If they are already on, the photo appears there at once." in help_text
+
+
 def test_the_page_sends_the_file(client, profile):
     form = soup(client.get(profile)).select_one(".page-account-profile__form")
 
