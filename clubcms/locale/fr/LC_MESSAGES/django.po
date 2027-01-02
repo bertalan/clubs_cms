@@ -18791,6 +18791,50 @@ msgstr "Trop de tentatives"
 msgid "Verify Another Member"
 msgstr "Vérifier un autre membre"
 
+#: templates/account/includes/text_editor.html:4
+msgid "Ctrl"
+msgstr "Ctrl"
+
+#: templates/account/includes/text_editor.html:6
+msgid "Text formatting"
+msgstr "Mise en forme du texte"
+
+#: templates/account/includes/text_editor.html:9
+msgid "Bold"
+msgstr "Gras"
+
+#: templates/account/includes/text_editor.html:13
+msgid "Italic"
+msgstr "Italique"
+
+#: templates/account/includes/text_editor.html:17
+msgid "Subheading"
+msgstr "Intertitre"
+
+#: templates/account/includes/text_editor.html:21
+msgid "Bulleted list"
+msgstr "Liste à puces"
+
+#: templates/account/includes/text_editor.html:25
+msgid "Numbered list"
+msgstr "Liste numérotée"
+
+#: templates/account/includes/text_editor.html:33
+msgid "Web address"
+msgstr "Adresse web"
+
+#: templates/account/includes/text_editor.html:35
+msgid "Write the address of a web page, such as https://www.example.org"
+msgstr "Écrivez l'adresse d'une page web, par exemple https://www.example.org"
+
+#: templates/account/includes/text_editor.html:37
+msgid "Apply"
+msgstr "Appliquer"
+
+#: templates/account/includes/text_editor.html:38
+msgid "Remove the link"
+msgstr "Supprimer le lien"
+
 #~ msgid "Show your precise coordinates instead of just the city."
 #~ msgstr "Afficher vos coordonnées précises au lieu de la ville uniquement."
 

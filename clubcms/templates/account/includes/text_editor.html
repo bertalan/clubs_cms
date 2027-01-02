@@ -1,0 +1,45 @@
+{% load i18n static %}
+{# The small text editor of `field`. js/text-editor.js takes it out of the <template>: without the script only the textarea is there. #}
+{{ form.body_format }}
+<template data-text-editor="{{ field.id_for_label }}" data-ctrl="{% trans 'Ctrl' %}">
+    <div class="text-editor">
+        <div class="text-editor__bar" role="toolbar" aria-label="{% trans 'Text formatting' %}">
+            <button type="button" class="text-editor__button" data-format="bold" data-key="B" aria-pressed="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M7 4h6a4 4 0 0 1 0 8H7zm0 8h7a4 4 0 0 1 0 8H7z"/></svg>
+                <span class="text-editor__word">{% trans "Bold" %}</span>
+            </button>
+            <button type="button" class="text-editor__button" data-format="italic" data-key="I" aria-pressed="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 4h8M6 20h8M14 4l-4 16"/></svg>
+                <span class="text-editor__word">{% trans "Italic" %}</span>
+            </button>
+            <button type="button" class="text-editor__button" data-format="heading" aria-pressed="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 4v16M18 4v16M6 12h12"/></svg>
+                <span class="text-editor__word">{% trans "Subheading" %}</span>
+            </button>
+            <button type="button" class="text-editor__button" data-format="bullets" aria-pressed="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><path stroke-width="4" stroke-linecap="round" d="M4 6h.01M4 12h.01M4 18h.01"/></svg>
+                <span class="text-editor__word">{% trans "Bulleted list" %}</span>
+            </button>
+            <button type="button" class="text-editor__button" data-format="numbers" aria-pressed="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11"/><path stroke-width="1.6" d="M3 4.5 4.5 3.5V9M2.5 14.5a1.5 1.5 0 0 1 3 .2c0 1.3-3 2.3-3 4.3h3.3"/></svg>
+                <span class="text-editor__word">{% trans "Numbered list" %}</span>
+            </button>
+            <button type="button" class="text-editor__button" data-format="link" data-key="K" aria-pressed="false" aria-expanded="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.2 1.2M14 10a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.2-1.2"/></svg>
+                <span class="text-editor__word">{% trans "Link" %}</span>
+            </button>
+        </div>
+        <div class="text-editor__link" role="group" aria-label="{% trans 'Link' %}" hidden>
+            <label class="form-label" for="{{ field.id_for_label }}_address">{% trans "Web address" %}</label>
+            <input type="text" inputmode="url" class="form-input" id="{{ field.id_for_label }}_address" aria-describedby="{{ field.id_for_label }}_address_error" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <span class="form-error" role="alert" id="{{ field.id_for_label }}_address_error" data-words="{% trans 'Write the address of a web page, such as https://www.example.org' %}"></span>
+            <div class="text-editor__choices">
+                <button type="button" class="btn btn--primary btn--sm" data-link="apply">{% trans "Apply" %}</button>
+                <button type="button" class="btn btn--outline btn--sm" data-link="remove">{% trans "Remove the link" %}</button>
+                <button type="button" class="btn btn--outline btn--sm" data-link="cancel">{% trans "Cancel" %}</button>
+            </div>
+        </div>
+        <div class="text-editor__text form-input rich-text" contenteditable="true" role="textbox" aria-multiline="true"></div>
+    </div>
+</template>
+<script type="module" src="{% static 'js/text-editor.js' %}"></script>

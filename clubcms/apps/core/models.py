@@ -28,6 +28,7 @@ from wagtail.models import Locale, Page
 
 from apps.core.backups.models import BackupRun, BackupSettings  # noqa: F401
 from apps.core.languages import one_version_each
+from apps.core.member_text import HTML, clean_member_html
 from apps.core.page_access import visible_pages
 from apps.core.sections import OnePerLanguageMixin
 from apps.core.theming.models import Theme  # noqa: F401
@@ -699,10 +700,14 @@ class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
     # ── helpers ───────────────────────────────────────────────────────
 
     @staticmethod
-    def _text_to_streamfield(text):
-        """Convert plain text (double-newline separated) to StreamField data."""
-        # Rich text is stored and shown as HTML: the text of a member is escaped.
-        html = linebreaks(text.strip(), autoescape=True)
+    def _text_to_streamfield(text, body_format=""):
+        """Convert the text of a member, plain or HTML, to StreamField data."""
+        # Rich text is stored and shown as HTML: plain text is escaped, and HTML is cleaned
+        # here too, so that no form can store it as it came.
+        if body_format == HTML:
+            html = clean_member_html(text)
+        else:
+            html = linebreaks(text.strip(), autoescape=True)
         return [{"type": "rich_text", "value": html}]
 
     @staticmethod
@@ -838,7 +843,7 @@ class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                 slug=self._unique_slug(data["title"], parent),
                 locale=self.locale,
                 contribution_type=data["contribution_type"],
-                body=self._text_to_streamfield(data["body"]),
+                body=self._text_to_streamfield(data["body"], data["body_format"]),
                 author=request.user,
                 owner=request.user,
                 live=False,
@@ -856,7 +861,7 @@ class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                 slug=self._unique_slug(data["title"], parent),
                 locale=self.locale,
                 intro=data.get("intro", ""),
-                body=self._text_to_streamfield(data["body"]),
+                body=self._text_to_streamfield(data["body"], data["body_format"]),
                 author=request.user,
                 owner=request.user,
                 category=data.get("category"),
@@ -875,7 +880,7 @@ class ContributionsPage(OnePerLanguageMixin, RoutablePageMixin, Page):
                 slug=self._unique_slug(data["title"], parent),
                 locale=self.locale,
                 intro=data.get("intro", ""),
-                body=self._text_to_streamfield(data["body"]),
+                body=self._text_to_streamfield(data["body"], data["body_format"]),
                 start_date=data["start_date"],
                 end_date=data.get("end_date"),
                 location_name=data.get("location_name", ""),

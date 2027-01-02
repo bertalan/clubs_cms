@@ -18318,6 +18318,50 @@ msgstr "Rate Limited"
 msgid "Verify Another Member"
 msgstr "Verify Another Member"
 
+#: templates/account/includes/text_editor.html:4
+msgid "Ctrl"
+msgstr "Ctrl"
+
+#: templates/account/includes/text_editor.html:6
+msgid "Text formatting"
+msgstr "Text formatting"
+
+#: templates/account/includes/text_editor.html:9
+msgid "Bold"
+msgstr "Bold"
+
+#: templates/account/includes/text_editor.html:13
+msgid "Italic"
+msgstr "Italic"
+
+#: templates/account/includes/text_editor.html:17
+msgid "Subheading"
+msgstr "Subheading"
+
+#: templates/account/includes/text_editor.html:21
+msgid "Bulleted list"
+msgstr "Bulleted list"
+
+#: templates/account/includes/text_editor.html:25
+msgid "Numbered list"
+msgstr "Numbered list"
+
+#: templates/account/includes/text_editor.html:33
+msgid "Web address"
+msgstr "Web address"
+
+#: templates/account/includes/text_editor.html:35
+msgid "Write the address of a web page, such as https://www.example.org"
+msgstr "Write the address of a web page, such as https://www.example.org"
+
+#: templates/account/includes/text_editor.html:37
+msgid "Apply"
+msgstr "Apply"
+
+#: templates/account/includes/text_editor.html:38
+msgid "Remove the link"
+msgstr "Remove the link"
+
 #~ msgid "Show your precise coordinates instead of just the city."
 #~ msgstr "Show your precise coordinates instead of just the city."
 
