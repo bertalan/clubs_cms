@@ -24,6 +24,7 @@ from apps.events import ledger, views_export
 from apps.events.admin import event_registration_viewset
 from apps.events.closing import open_failures
 from apps.events.conditions import are_missing
+from apps.events.deletion import warning_before_deleting
 from apps.events.models import EventRegistration, LatePayment
 from apps.events.staff import PERMISSION
 from apps.events.views_admin import LatePaymentsView, TransferDecisionView
@@ -186,7 +187,11 @@ class BrokenPaymentsPanel(Component):
 
 @hooks.register("before_delete_page")
 def keep_event_with_money(request, page):
-    return _keep_events_with_money(request, [page])
+    if answer := _keep_events_with_money(request, [page]):
+        return answer
+    # Above the question. For a list of pages it is in confirm_bulk_delete.html.
+    if request.method == "GET" and (warning := warning_before_deleting([page])):
+        messages.warning(request, warning)
 
 
 @hooks.register("before_bulk_action")

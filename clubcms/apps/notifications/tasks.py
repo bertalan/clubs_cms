@@ -26,6 +26,7 @@ from .services import (
     build_digest_html,
     create_notification,
     get_email_language,
+    page_address,
     send_email_notification,
     send_push_notification,
     skip_old_notifications,
@@ -245,13 +246,19 @@ def _send_digest(user, subject, limit):
     return True
 
 
+def _digest_line(notification):
+    line, link = f"- {notification.title}: {notification.body}", page_address(notification)
+    return f"{line}\n  {link}" if link else line
+
+
 def _digest_email(user, notifications, subject, connection):
     with override(get_email_language(user)):
         html_body = build_digest_html(user, notifications)
+        text_body = "\n".join(map(_digest_line, notifications))
         subject = gettext(subject).format(date=date_format(timezone.localdate()))
     msg = EmailMultiAlternatives(
         subject=f"[{club_name()}] {subject}",
-        body="\n".join(f"- {n.title}: {n.body}" for n in notifications),
+        body=text_body,
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[user.email],
         connection=connection,

@@ -1,0 +1,8 @@
+/* On a phone Wagtail puts the menu button over the message, always 82px below the top and 50px wide.
+   From the third line on it covers the start of the text, so the text begins after the button. */
+@media (max-width: 49.9375em) {
+    body:not(.login) .messages > ul > li {
+        padding-inline-start: calc(50px + 0.75em);
+        padding-inline-end: 1.6em;
+    }
+}

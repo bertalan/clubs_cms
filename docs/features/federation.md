@@ -57,7 +57,9 @@ refuses the request, and nothing else happens.
 
 Each partner can send 60 requests in an hour of the clock. After that the API answers 429.
 
-The worker synchronises every hour with the partners whose key and secret are filled in. By hand:
+The worker synchronises every hour with the partners whose key and secret are filled in. Each one
+has a job of its own, so one that does not answer takes no time from the others. It is asked again
+the next hour, and never has two jobs in the queue. By hand:
 
 ```bash
 python manage.py sync_federation --dry-run

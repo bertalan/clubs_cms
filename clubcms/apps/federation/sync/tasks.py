@@ -18,6 +18,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone as dj_tz
+from django_q.models import OrmQ
 from django_q.tasks import async_task
 
 from apps.federation.api.security import build_signed_request
@@ -67,41 +68,55 @@ def build_events_request(club, from_date):
     return build_signed_request(url, club.outbound_key, club.outbound_secret)
 
 
+def _clubs_to_ask(**which):
+    """
+    The active partners, if the club exchanges something. A club whose key we do not have
+    yet, as the ones of the demo, cannot be asked: it is not an error.
+    """
+    if not is_on(FEDERATION):
+        return []
+    clubs = FederatedClub.objects.filter(is_active=True, is_approved=True, **which)
+    return [club for club in clubs if club.has_outbound_credential]
+
+
 def sync_all_clubs():
     """
-    Django-Q2 task: sync events from all active, approved partner clubs.
+    Every hour: ask each partner for its events and its areas of roadside help. Each one in a
+    job of its own, so a partner that does not answer takes no time from the others.
 
-    Iterates over every active partner and calls ``sync_club_events``
-    individually, catching per-club errors so one failure does not
-    block the rest. A club whose key we do not have yet, as the ones of
-    the demo, cannot be asked: it is not an error.
+    A partner whose last job is still in the queue gets no other one.
     """
-    results = {"success": 0, "failed": 0}
-    if not is_on(FEDERATION):
-        return results
-    clubs = FederatedClub.objects.filter(is_active=True, is_approved=True)
+    function = f"{__name__}.sync_partner"
+    jobs = [job.task for job in OrmQ.objects.all()]
+    waiting = {job["args"][0] for job in jobs if job.get("func") == function}
+    for club in _clubs_to_ask():
+        if str(club.pk) not in waiting:
+            # A job that fails does not start again by itself: the next hour asks again.
+            async_task(function, str(club.pk), ack_failure=True)
 
-    for club in clubs:
-        if not club.has_outbound_credential:
-            continue
-        try:
-            sync_club_events(str(club.pk))
-            results["success"] += 1
-        except Exception as exc:
-            results["failed"] += 1
-            logger.error("Failed to sync %s: %s", club.short_code, exc)
-        try:
+
+def sync_partner(club_pk):
+    """Returns whether the events arrived. It can have been switched off in the meantime."""
+    club = next(iter(_clubs_to_ask(pk=club_pk)), None)
+    if club is None:
+        return False
+    error = None
+    try:
+        sync_club_events(club_pk)
+    except Exception as exc:
+        error = exc
+        logger.error("Failed to sync %s: %s", club.short_code, exc)
+    # To wait a second time for a site that does not answer could take all the time of the job.
+    no_answer = isinstance(error, OSError) and not isinstance(error, urllib.error.HTTPError)
+    try:
+        if no_answer:
+            _forget_aid_areas(club)
+        else:
             sync_aid_areas(club)
-        except Exception as exc:
-            # Only the kind of error: the text can repeat what the partner sent.
-            logger.error("Failed to sync the aid areas of %s: %s", club.short_code, type(exc).__name__)
-
-    logger.info(
-        "Federation sync complete: %d succeeded, %d failed",
-        results["success"],
-        results["failed"],
-    )
-    return results
+    except Exception as exc:
+        # Only the kind of error: the text can repeat what the partner sent.
+        logger.error("Failed to sync the aid areas of %s: %s", club.short_code, type(exc).__name__)
+    return error is None
 
 
 def sync_club_events(club_id):
@@ -259,6 +274,11 @@ def sync_aid_areas(club):
             club.aid_url = _address_on_the_site_of(club, answer.get("url"))
         except Exception as error:
             logger.info("No aid areas from %s: %s", club.short_code, error)
+    club.save(update_fields=["aid_areas", "aid_url"])
+
+
+def _forget_aid_areas(club):
+    club.aid_areas, club.aid_url = [], ""
     club.save(update_fields=["aid_areas", "aid_url"])
 
 

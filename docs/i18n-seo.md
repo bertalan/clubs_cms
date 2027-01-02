@@ -282,6 +282,9 @@ The site offers itself as an app when the PWA name is set in the site settings.
 `/manifest.json` takes the name and colours from there. The icons are the files in
 [`static/pwa/`](../clubcms/static/pwa/).
 
+`/favicon.ico`, where browsers look when a page names no icon, leads to the icon of the pages:
+the one in the site settings, or the one of the app. Browsers keep the answer for a day.
+
 The service worker, `/sw.js`, stores static files and the offline page, and nothing else.
 It answers with the stored copy only for files that have the hash of their content in the
 name, as on a live site. In development it asks for every file again.

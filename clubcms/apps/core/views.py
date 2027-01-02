@@ -11,11 +11,12 @@ import logging
 from django.conf import settings
 from django.db import connection
 from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect
 from django.templatetags.static import static
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import View
-from django.views.decorators.cache import never_cache
+from django.views.decorators.cache import cache_control, never_cache
 from django.views.generic import TemplateView
 
 from apps.core.hidden_addresses import spell
@@ -103,6 +104,33 @@ class PWAManifestView(View):
         }
 
         return JsonResponse(manifest)
+
+
+@method_decorator(cache_control(public=True, max_age=60 * 60 * 24), name="dispatch")
+class FaviconView(View):
+    """
+    The icon at the address where browsers look by themselves, when they open something
+    that names none: a PDF, an answer of the API.
+
+    The same icon as in base.html. Only what is ready: a visit here writes nothing.
+    """
+
+    def get(self, request, *args, **kwargs):
+        from wagtail.images.models import Filter
+        from wagtail.models import Site
+
+        from apps.website.models.settings import SiteSettings
+
+        club = (
+            SiteSettings.objects.filter(site=Site.find_for_request(request))
+            .select_related("favicon")
+            .first()
+        )
+        if club and club.favicon and not club.pwa_name:
+            size = Filter("fill-32x32")
+            if ready := club.favicon.find_existing_renditions(size).get(size):
+                return redirect(ready.url)
+        return redirect(static("pwa/favicon.ico"))
 
 
 class PWAServiceWorkerView(View):

@@ -26,9 +26,15 @@ the limit and is never dropped by it.
 A digest shows the first 40 words of each notification and a link to the rest. A notification
 without a link is shown whole.
 
+The plain text of a notification and of a digest has the same addresses as the HTML: the full
+address of each page, in the language of the member.
+
 A digest leaves at most once. Its notifications become Sent just before the email leaves,
 so if the worker stops at that moment the email can be lost, but it is not repeated. The
 history on the site still shows them.
+
+The history shows a notice once, with the channels by which it left and the time of the first
+one. The queue keeps a row for each channel, and the file with the data of a member has them all.
 
 A notification that does not go into a digest becomes Sending just before it leaves, so two
 runs of the queue never send the same one. If the worker is killed at that moment, a run some
