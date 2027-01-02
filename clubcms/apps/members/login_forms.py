@@ -47,7 +47,10 @@ class WagtailAdminLoginForm(LimitedLoginMixin, LoginForm):
 
 
 class DjangoAdminLoginForm(LimitedLoginMixin, AdminAuthenticationForm):
-    pass
+    def confirm_login_allowed(self, user):
+        """Also an administrator without ``is_staff``, which the panel does not set."""
+        if not (user.is_active and user.is_superuser):
+            super().confirm_login_allowed(user)
 
 
 class PrivatePageLoginForm(LimitedLoginMixin, AuthenticationForm):

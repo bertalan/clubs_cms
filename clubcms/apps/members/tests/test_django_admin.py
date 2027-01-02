@@ -127,8 +127,53 @@ def test_the_login_does_not_send_back_who_is_refused(client, office, boss):
     assert answer.redirect_chain == [(HOME, 302)] and answer.status_code == 200
 
 
+def test_an_administrator_made_in_the_panel_logs_in_there(client):
+    """The panel does not set ``is_staff``."""
+    person("chief", is_superuser=True)
+
+    answer = log_in(client, "chief", follow=True)
+
+    assert answer.redirect_chain == [(HOME, 302)] and answer.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "data, permissions",
+    [
+        ({}, []),
+        ({}, ["access_admin", "change_clubuser"]),
+        ({"is_superuser": True, "is_active": False}, []),
+        ({"is_superuser": True, "is_staff": True, "is_active": False}, []),
+    ],
+    ids=["member", "staff without the flag", "stopped", "stopped with the flag"],
+)
+def test_nobody_else_logs_in_there(client, data, permissions):
+    person("ada", *Permission.objects.filter(codename__in=permissions), **data)
+
+    answer = log_in(client, "ada")
+
+    assert answer.status_code == 200 and answer.context["form"].errors
+    assert "_auth_user_id" not in client.session
+
+
+def test_an_administrator_needs_the_right_password(client):
+    chief = person("chief", is_superuser=True)
+    chief.set_password("another-password")
+    chief.save()
+
+    assert log_in(client, "chief").status_code == 200
+    assert "_auth_user_id" not in client.session
+
+
 def test_the_second_step_comes_first(client, office, settings):
     settings.STAFF_TWO_STEP = "required"
     client.force_login(office)
 
+    assert client.get(HOME).url == reverse("mfa_index")
+
+
+def test_the_second_step_comes_after_the_password_of_an_administrator(client, settings):
+    settings.STAFF_TWO_STEP = "required"
+    person("chief", is_superuser=True)
+
+    assert log_in(client, "chief").url == reverse("mfa_index")
     assert client.get(HOME).url == reverse("mfa_index")

@@ -13,6 +13,8 @@ from apps.core.theming import registry, sync
 from apps.core.theming.models import Theme
 from apps.website.models import SiteSettings
 
+from .css_page import declared
+
 PAGE = "/en/account/login/"
 STATIC = Path(django_settings.BASE_DIR) / "static"
 
@@ -70,6 +72,15 @@ def test_a_demo_site_has_the_theme_menu(client, db, settings):
 
     assert list(options(html)) == list(registry.installed().themes)
     assert "js/theme-switcher.js" in html
+
+
+@pytest.mark.parametrize("slug", registry.installed().themes)
+@pytest.mark.parametrize("part", ["label", "icon", "select", "select-wrapper::after"])
+def test_no_part_of_the_menu_is_paler_than_the_footer(slug, part):
+    """The colour of the footer is as light as it can be. See also SAMPLE in test_theme_contrast."""
+    look = declared(f".theme-switcher__{part}", slug)
+
+    assert look and "opacity" not in look
 
 
 def test_the_menu_starts_from_the_theme_of_the_site(client, db, settings):
