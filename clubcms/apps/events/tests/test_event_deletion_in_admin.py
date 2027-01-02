@@ -228,3 +228,10 @@ def test_the_question_counts_all_the_languages_that_go(client, event):
         assert WARNING not in text, "the registrations move to the other language"
     (text,) = both_questions(client, event, italian)
     assert "This also deletes 2 registrations." in text
+
+
+def test_the_menu_button_of_a_phone_leaves_room_for_the_text(client, event):
+    EventRegistrationFactory(event=event)
+    page = client.get(address(event)).content.decode()
+
+    assert page.index("wagtailadmin/css/core.css") < page.index("css/admin_messages.css")
