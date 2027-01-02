@@ -124,12 +124,13 @@ field. Only what is always on another site stays a `URLField`: social networks, 
 site of a place.
 
 The coordinates of an event, of a place, of a partner, of a map or of a stop of a route in the
-text, and of the centre of the map (Site settings, Map) have to exist, or the form does not save
-them and says what it expects: without them the map would be missing and nobody would see why. A
-place and a partner need both numbers or none. An old mistake does not stop who changes something
-else, except in the text of a page: a block cannot tell it from a new one. The rule is in
-[`core/positions.py`](../clubcms/apps/core/positions.py). In the form of an event and of a place
-staff can also search an address, or click on a map.
+text, of a member who offers roadside help, and of the centre of the map (Site settings, Map)
+have to exist, or the form does not save them and says what it expects: without them the map
+would be missing and nobody would see why. A place and a partner need both numbers or none. An
+old mistake does not stop who changes something else, except in the text of a page: a block
+cannot tell it from a new one. An old event or centre with such a mistake counts as one without
+a position. The rule is in [`core/positions.py`](../clubcms/apps/core/positions.py). In the form
+of an event and of a place staff can also search an address, or click on a map.
 
 A button with a text and no link is not on the page. The page can be saved, and the panel names
 the buttons that visitors do not see.

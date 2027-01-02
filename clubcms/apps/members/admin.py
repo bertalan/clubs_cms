@@ -22,6 +22,7 @@ from wagtail.admin.viewsets.model import ModelViewSet
 
 from apps.core.admin_words import InspectView, ReadOnlyPanel, YesNoColumn
 from apps.core.forms_helpers import SaveOwnFieldsMixin
+from apps.core.positions import clean_position
 from apps.members import portraits
 from apps.members.models import ClubUser, MembershipRequest
 from apps.members.panels import (
@@ -80,6 +81,11 @@ class MemberForm(SaveOwnFieldsMixin, WagtailAdminModelForm):
                 if name in cleaned and self._as_shown(name, cleaned[name]) == shown.get(name):
                     del cleaned[name]
         self._ask_for_the_town(cleaned)
+        if "aid_coordinates" in cleaned:  # this person changed them
+            try:
+                clean_position(self, "aid_coordinates")
+            except forms.ValidationError as error:
+                self.add_error("aid_coordinates", error)
         return cleaned
 
     def _ask_for_the_town(self, cleaned):

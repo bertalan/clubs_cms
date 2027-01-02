@@ -9,7 +9,8 @@ from django.urls import reverse
 from wagtail.blocks import StructBlockValidationError
 from wagtail.models import Site
 
-from apps.factories import EventPageFactory
+from apps.factories import ClubUserFactory, EventPageFactory
+from apps.members.models import MembersAreaPage
 from apps.members.tests.test_lost_updates import _what_a_browser_sends
 from apps.places.models import PlaceIndexPage, PlacePage
 from apps.website.blocks.media import MapBlock
@@ -84,6 +85,27 @@ def test_an_old_event_with_wrong_ones_can_get_other_changes(admin_client, event)
 
     assert answer.status_code == 302, errors_of(answer)
     assert saved(event).location_name == "Station"
+
+
+@pytest.mark.parametrize("numbers", [(95.0, 9.25), (45.5, 190.0), (float("nan"), 9.25)])
+def test_an_old_event_in_an_impossible_place_has_no_position(client, event, numbers):
+    """Older versions saved the two numbers without a check."""
+    latitude, longitude = numbers
+    EventDetailPage.objects.update(latitude=latitude, longitude=longitude)
+
+    for page in (EventDetailPage.objects.get(), event.specific_class.objects.only("title").get()):
+        # With only one of the two there is no map, and the search by distance skips the event.
+        assert None in (page.latitude, page.longitude)
+    assert "event-map" not in client.get(event.url).text
+
+
+def test_an_event_keeps_no_numbers_of_a_place_that_cannot_exist(event):
+    assert (event.latitude, event.longitude) == (45.5, 9.25)
+
+    event.location_coordinates = "95.0,9.25"
+    event.save()
+
+    assert (event.latitude, event.longitude) == (None, None)
 
 
 # ---------------------------------------------------------------------------
@@ -239,3 +261,79 @@ def test_the_script_of_the_search_knows_the_fields_of_a_place(admin_client, plac
     for field in ("latitude", "longitude", "address", "city"):
         assert html.find(id=f"id_{field}")
         assert f"'id_{field}'" in script
+
+
+@pytest.mark.parametrize("wrong", CANNOT_EXIST)
+def test_an_old_centre_that_cannot_exist_is_no_centre(wrong):
+    old = SiteSettings(map_default_center=wrong)
+    assert (old.map_embed_url, old.map_link_url) == ("", "")
+
+
+def test_the_centre_is_on_the_map():
+    settings = SiteSettings(map_default_center="45.5, 9.25")
+    assert "marker=45.5,9.25" in settings.map_embed_url
+    assert "#map=16/45.5/9.25" in settings.map_link_url
+
+
+# ---------------------------------------------------------------------------
+# A member who offers roadside help
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def helper(db):
+    return ClubUserFactory(
+        aid_available=True, aid_location_city="Bergamo", aid_coordinates="45.5,9.25"
+    )
+
+
+def staff_save(client, member, **changes):
+    address = reverse("clubusers:edit", args=[member.pk])
+    return client.post(address, form_of(client, address, "aid_coordinates") | changes)
+
+
+@pytest.fixture
+def own_page(client, helper, all_functions_on):
+    home = Site.objects.get(is_default_site=True).root_page
+    area = home.add_child(instance=MembersAreaPage(title="Members", slug="members"))
+    client.force_login(helper)
+    return area.url + area.reverse_subpage("aid")
+
+
+def position_of(member):
+    member.refresh_from_db()
+    return member.aid_coordinates
+
+
+@pytest.mark.parametrize("wrong", CANNOT_EXIST)
+def test_the_position_of_a_member_is_checked_too(admin_client, client, helper, own_page, wrong):
+    by_staff = staff_save(admin_client, helper, aid_coordinates=wrong)
+    sent = form_of(client, own_page, "aid_coordinates")
+    by_the_member = client.post(own_page, sent | {"aid_coordinates": wrong})
+
+    for answer in (by_staff, by_the_member):
+        assert EXPECTED in errors_of(answer)["aid_coordinates"]
+    assert position_of(helper) == "45.5,9.25"
+
+
+@pytest.mark.parametrize("right", ["45.4642,9.1900", ""])
+def test_the_position_of_a_member_can_change(admin_client, client, helper, own_page, right):
+    assert staff_save(admin_client, helper, aid_coordinates=right).status_code == 302
+    assert position_of(helper) == right
+
+    sent = form_of(client, own_page, "aid_coordinates")
+    assert client.post(own_page, sent | {"aid_coordinates": "44,8"}).status_code == 302
+    assert position_of(helper) == "44,8"
+
+
+def test_an_old_wrong_position_stops_only_who_changes_it(admin_client, client, helper, own_page):
+    type(helper).objects.update(aid_coordinates="95,9")
+
+    page = client.get(own_page)
+    assert "data-initial-lat" not in page.text
+    assert staff_save(admin_client, helper, city="Lecco").status_code == 302
+    sent = form_of(client, own_page, "aid_coordinates")
+    assert client.post(own_page, sent | {"aid_radius_km": "40"}).status_code == 302
+
+    assert position_of(helper) == "95,9"
+    assert (helper.city, helper.aid_radius_km) == ("Lecco", 40)

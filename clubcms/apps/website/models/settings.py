@@ -23,7 +23,7 @@ from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from wagtail.fields import RichTextField
 from wagtail.models import Site
 
-from apps.core.positions import clean_position
+from apps.core.positions import clean_position, parse_coordinates
 from apps.core.secret_field import SecretField, is_unreadable
 from apps.core.theming.colour import check_typed_colours
 from apps.core.theming.models import theme_choices
@@ -500,44 +500,26 @@ class SiteSettings(BaseSiteSetting):
         return self.pwa_short_name or self.resolved_pwa_name
 
     @property
-    def map_latitude(self):
-        """Return latitude from map_default_center, or empty string."""
-        if self.map_default_center and "," in self.map_default_center:
-            return self.map_default_center.split(",")[0].strip()
-        return ""
-
-    @property
-    def map_longitude(self):
-        """Return longitude from map_default_center, or empty string."""
-        if self.map_default_center and "," in self.map_default_center:
-            return self.map_default_center.split(",")[1].strip()
-        return ""
-
-    @property
     def map_embed_url(self):
-        """Return an OpenStreetMap embed URL centred on map_default_center."""
-        lat = self.map_latitude
-        lng = self.map_longitude
-        if not lat or not lng:
+        """An OpenStreetMap embed URL centred on map_default_center, "" without a position."""
+        position = parse_coordinates(self.map_default_center)
+        if not position:
             return ""
-        try:
-            flat, flng = float(lat), float(lng)
-        except (ValueError, TypeError):
-            return ""
+        lat, lng = position
         offset = 0.007  # ~500 m
-        bbox = f"{flng - offset:.4f},{flat - offset:.4f},{flng + offset:.4f},{flat + offset:.4f}"
+        bbox = f"{lng - offset:.4f},{lat - offset:.4f},{lng + offset:.4f},{lat + offset:.4f}"
         return (
             f"https://www.openstreetmap.org/export/embed.html"
-            f"?bbox={bbox}&layer=mapnik&marker={flat},{flng}"
+            f"?bbox={bbox}&layer=mapnik&marker={lat},{lng}"
         )
 
     @property
     def map_link_url(self):
-        """Return an OpenStreetMap link URL for the 'view larger' anchor."""
-        lat = self.map_latitude
-        lng = self.map_longitude
-        if not lat or not lng:
+        """An OpenStreetMap link URL for the 'view larger' anchor, "" without a position."""
+        position = parse_coordinates(self.map_default_center)
+        if not position:
             return ""
+        lat, lng = position
         return f"https://www.openstreetmap.org/?mlat={lat}&mlon={lng}#map=16/{lat}/{lng}"
 
     # -- Tabbed admin interface ---------------------------------------------

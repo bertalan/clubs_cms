@@ -46,7 +46,7 @@ from apps.core.demo import automatic
 from apps.core.exceptions import AccessDenied
 from apps.core.mail import with_email_note
 from apps.core.page_access import visible_pages
-from apps.core.positions import LocationForm
+from apps.core.positions import LIMITS, LocationForm, parse_coordinates
 from apps.core.sections import OnePerLanguageMixin
 from apps.members.access import senders_only, why_no_photos
 from apps.website.blocks import BODY_BLOCKS, EVENT_BLOCKS, HOME_BLOCKS, NEWS_BLOCKS
@@ -1124,18 +1124,19 @@ class EventDetailPage(PageWithCategory, RoutablePageMixin, Page):
                 event_has_moved(self, before)
 
     def _sync_lat_lng(self):
-        """Parse location_coordinates and set latitude/longitude."""
-        if self.location_coordinates and "," in self.location_coordinates:
-            try:
-                parts = self.location_coordinates.split(",")
-                self.latitude = float(parts[0].strip())
-                self.longitude = float(parts[1].strip())
-            except (ValueError, IndexError):
-                self.latitude = None
-                self.longitude = None
-        else:
-            self.latitude = None
-            self.longitude = None
+        """Latitude and longitude of location_coordinates, none for a place that cannot exist."""
+        self.latitude, self.longitude = parse_coordinates(self.location_coordinates) or (None, None)
+
+    @classmethod
+    def from_db(cls, *args, **kwargs):
+        # Older versions saved the two numbers without a check.
+        page = super().from_db(*args, **kwargs)
+        for name in LIMITS.keys() - page.get_deferred_fields():
+            value = getattr(page, name)
+            # The comparison is also false for "nan".
+            if value is not None and not abs(value) <= LIMITS[name][0]:
+                setattr(page, name, None)
+        return page
 
     # --- Computed properties ---
 

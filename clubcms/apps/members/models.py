@@ -29,6 +29,7 @@ from wagtail.models import Page
 
 from apps.core.mail import with_email_note
 from apps.core.sections import OnePerLanguageMixin
+from apps.mutual_aid.geo import parse_coordinates
 from apps.website.functions import MUTUAL_AID, is_on
 
 # How many days before the expiry a member can ask again for a plan. The first reminder
@@ -1328,14 +1329,8 @@ class MembersAreaPage(OnePerLanguageMixin, RoutablePageMixin, Page):
             return redirect(self.url + self.reverse_subpage("aid"))
 
         ctx = {"form": form, "contacts": contacts, "page": self}
-        coords = user.aid_coordinates
-        if coords and "," in coords:
-            parts = coords.split(",", 1)
-            try:
-                ctx["initial_lat"] = float(parts[0].strip())
-                ctx["initial_lng"] = float(parts[1].strip())
-            except (ValueError, IndexError):
-                pass
+        if position := parse_coordinates(user.aid_coordinates):
+            ctx["initial_lat"], ctx["initial_lng"] = position
 
         return self.render(
             request,

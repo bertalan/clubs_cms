@@ -21,6 +21,7 @@ from apps.core.forms_helpers import SaveOwnFieldsMixin, _apply_wcag_attrs
 from apps.core.held_photos import PhotoField, delete_used, hold_for
 from apps.core.mail import with_email_note
 from apps.core.phones import validate_phone
+from apps.core.positions import clean_position
 from apps.members import portraits
 from apps.members.access import members_only
 from apps.members.signup import AdultDeclarationForm
@@ -473,6 +474,9 @@ class AidAvailabilityForm(SaveOwnFieldsMixin, forms.ModelForm):
         self.fields["aid_notes"].label = _("Notes")
         self.initial["aid_from_everybody"] = bool(self.instance.aid_open_since)
         _apply_wcag_attrs(self)
+
+    def clean_aid_coordinates(self):
+        return clean_position(self, "aid_coordinates")
 
     def clean(self):
         cleaned = super().clean()

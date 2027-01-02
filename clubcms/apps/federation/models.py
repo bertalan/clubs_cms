@@ -360,7 +360,7 @@ class ExternalEventInterest(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.user} - {self.interest_level} - {self.external_event}"
+        return f"{self.user} - {self.get_interest_level_display()} - {self.external_event}"
 
 
 class ExternalEventComment(models.Model):
@@ -409,7 +409,9 @@ class ExternalEventComment(models.Model):
         ]
 
     def __str__(self):
-        return f"Comment by {self.user} on {self.external_event}"
+        return _("Comment by {user} on {event}").format(
+            user=self.user, event=self.external_event
+        )
 
 
 # ---------------------------------------------------------------------------

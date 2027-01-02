@@ -11,6 +11,7 @@ from wagtail.snippets.models import get_snippet_models
 from apps.factories import (
     ClubUserFactory,
     ContactMessageFactory,
+    EventPageFactory,
     EventRegistrationFactory,
     ExternalEventFactory,
     FederatedClubFactory,
@@ -19,6 +20,8 @@ from apps.factories import (
     PhotoUploadFactory,
     ProductFactory,
 )
+from apps.core.models import Comment, Reaction
+from apps.federation.models import ExternalEventComment, ExternalEventInterest
 from apps.members.models import MembershipRequest
 from apps.mutual_aid.models import AidPrivacySettings
 from apps.notifications.models import NotificationQueue, PushSubscription
@@ -186,3 +189,30 @@ def test_the_name_of_a_row_follows_the_language(make, english):
 
     with translation.override("it"):
         assert english not in str(row).replace(getattr(row, "email", "") or "", "")
+
+
+def test_the_names_of_reactions_and_comments_follow_the_language(add_translations):
+    add_translations("it", {
+        "Like": "Mi piace",
+        "Approved": "Approvato",
+        "Going": "Partecipo",
+        "{reaction} by {user} on {title}": "{reaction} di {user} su {title}",
+        "Comment by {user} ({status})": "Commento di {user} ({status})",
+        "Comment by {user} on {event}": "Commento di {user} su {event}",
+    })
+    user, page = ClubUserFactory(display_name="Ada R."), EventPageFactory(title="Winter ride")
+    event = ExternalEventFactory(event_name="Rally", source_club__short_code="PISA")
+    rows = [
+        Reaction(user=user, content_object=page),
+        Comment(user=user, moderation_status="approved"),
+        ExternalEventComment(user=user, external_event=event),
+        ExternalEventInterest(user=user, external_event=event, interest_level="going"),
+    ]
+
+    with translation.override("it"):
+        assert [str(row) for row in rows] == [
+            "Mi piace di Ada R. su Winter ride",
+            "Commento di Ada R. (Approvato)",
+            "Commento di Ada R. su Rally (PISA)",
+            "Ada R. - Partecipo - Rally (PISA)",
+        ]

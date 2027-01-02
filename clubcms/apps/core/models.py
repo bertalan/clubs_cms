@@ -174,7 +174,9 @@ class Reaction(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.user} {self.get_reaction_type_display()} on {self.content_object}"
+        return _("{reaction} by {user} on {title}").format(
+            reaction=self.get_reaction_type_display(), user=self.user, title=self.content_object
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -259,7 +261,9 @@ class Comment(models.Model):
         ]
 
     def __str__(self):
-        return f"Comment by {self.user} ({self.get_moderation_status_display()})"
+        return _("Comment by {user} ({status})").format(
+            user=self.user, status=self.get_moderation_status_display()
+        )
 
     @property
     def is_reply(self):
