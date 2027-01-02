@@ -147,6 +147,7 @@ def test_the_worker_stops_one_that_lost_its_text_halfway(mailoutbox):
     letter.refresh_from_db()
     assert letter.status == "draft" and not mailoutbox
     assert sorted(letter.deliveries.values_list("status", flat=True)) == ["pending", "sent"]
+    assert letter.recipient_count == 1  # who has it already
 
 
 def test_the_worker_sends_one_with_a_text(mailoutbox):

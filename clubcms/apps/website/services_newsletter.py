@@ -103,8 +103,7 @@ def _start(newsletter_id, sent_by_id, requested_at):
         return None
     if not has_something_to_read(newsletter):
         # Back to draft, or the periodic job finds it again every 5 minutes.
-        newsletter.status = "draft"
-        newsletter.save(update_fields=["status"])
+        _stop(newsletter, "draft")
         logger.warning("Newsletter %s not sent: no text and no picture", newsletter.pk)
         return None
     if newsletter.status == "sending" and newsletter.deliveries.exists():
@@ -128,6 +127,13 @@ def _start(newsletter_id, sent_by_id, requested_at):
         newsletter.sent_by_id = sent_by_id
     newsletter.save(update_fields=["status", "progress_at", "sent_by_id"])
     return newsletter
+
+
+def _stop(newsletter, status):
+    """Also halfway: the addresses that have it already still count."""
+    newsletter.status = status
+    newsletter.recipient_count = newsletter.deliveries.filter(status="sent").count()
+    newsletter.save(update_fields=["status", "recipient_count"])
 
 
 def _stopped_by_age(newsletter, requested_at):
@@ -160,9 +166,7 @@ def _stopped_by_age(newsletter, requested_at):
         )
         return True
 
-    newsletter.status = "expired"
-    newsletter.recipient_count = newsletter.deliveries.filter(status="sent").count()
-    newsletter.save(update_fields=["status", "recipient_count"])
+    _stop(newsletter, "expired")
     logger.warning(
         "Newsletter %s stopped, it waited longer than %s hours: %s addresses have it",
         newsletter.pk,
