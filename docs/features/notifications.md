@@ -33,6 +33,9 @@ A digest leaves at most once. Its notifications become Sent just before the emai
 so if the worker stops at that moment the email can be lost, but it is not repeated. The
 history on the site still shows them.
 
+The history shows a notice once, with the channels by which it left and the time of the first
+one. The queue keeps a row for each channel, and the file with the data of a member has them all.
+
 A notification that does not go into a digest becomes Sending just before it leaves, so two
 runs of the queue never send the same one. If the worker is killed at that moment, a run some
 minutes later sends the notification again, only once. After a second stop it becomes Failed.

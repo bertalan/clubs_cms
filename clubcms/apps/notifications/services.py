@@ -15,8 +15,9 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.postgres.expressions import ArraySubquery
 from django.core.mail import EmailMultiAlternatives
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -229,6 +230,33 @@ def create_notification(
         NotificationQueue.objects.bulk_create(created)
 
     return created
+
+
+def history_of(user):
+    """
+    What the person got, each notice once and with all its ``channels``.
+
+    The queue has a row for each channel, made in the same moment with the same words. Here is
+    the one that left first: the email can wait days for the digest.
+    """
+    moment = timedelta(seconds=5)
+    words = ("notification_type", "title", "body", "url")
+    sent = NotificationQueue.objects.filter(recipient=user, status="sent")
+    same = sent.filter(
+        created_at__gte=OuterRef("created_at") - moment,
+        created_at__lte=OuterRef("created_at") + moment,
+        **{name: OuterRef(name) for name in words},
+    )
+    before = same.filter(
+        Q(sent_at__lt=OuterRef("sent_at")) | Q(sent_at=OuterRef("sent_at"), pk__lt=OuterRef("pk"))
+    )
+    return (
+        sent.exclude(Exists(before))
+        .annotate(
+            channels=ArraySubquery(same.order_by("channel").values("channel").distinct())
+        )
+        .order_by("-sent_at", "-pk")
+    )
 
 
 def skip_old_notifications():
