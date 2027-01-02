@@ -5630,6 +5630,15 @@ main form :is(input, select, textarea) {
   font-size: 0.9375rem;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
+/* An iPhone enlarges the page when a field with smaller letters takes the focus */
+@media (pointer: coarse) {
+  .form-input,
+  .form-select,
+  .form-textarea,
+  .auth-card :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 16px);
+  }
+}
 .auth-card .form-group input[aria-invalid="true"],
 .auth-card .form-group select[aria-invalid="true"],
 .auth-card .form-group textarea[aria-invalid="true"] {
