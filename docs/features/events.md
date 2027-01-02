@@ -126,7 +126,9 @@ event once. Calendars and feed use the language of the visitor, partners receive
 original.
 
 Removing the page in one language moves its registrations to the original. They are deleted
-with the last page of the event.
+with the last page of the event. Before that, the admin says how many registrations go with the
+pages that staff are about to delete, also below them and in every language that goes, and how
+many of them had a payment. It names nobody.
 
 ## After the event
 

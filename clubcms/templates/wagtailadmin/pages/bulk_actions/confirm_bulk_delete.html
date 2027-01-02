@@ -1,0 +1,14 @@
+{% extends "wagtailadmin/pages/bulk_actions/confirm_bulk_delete.html" %}
+{# The page of Wagtail, with the registrations that go with the events #}
+{% load events_admin wagtailadmin_tags %}
+
+{% block form_section %}
+{% registrations_that_go items as warning %}
+{% if warning %}
+<div class="help-block help-warning">
+    {% icon name="warning" %}
+    <p>{{ warning }}</p>
+</div>
+{% endif %}
+{{ block.super }}
+{% endblock form_section %}
