@@ -22,7 +22,7 @@ from wagtail.models import Page
 from wagtail.users.models import UserProfile
 
 from apps.core.models import ContributionPage, ContributionsPage, SearchPage
-from apps.events.signals import send_guest_email
+from apps.events.signals import send_registration_email
 from apps.factories import (
     ClubUserFactory,
     EventPageFactory,
@@ -440,7 +440,7 @@ def test_email_to_a_guest(language, mailoutbox):
     registration.refresh_from_db()
 
     with translation.override(language):
-        send_guest_email(registration)
+        send_registration_email(registration)
 
     text = visible_text(mailoutbox[-1].alternatives[0][0])
     assert text.count(WRITTEN[language]["DATETIME_FORMAT"]) == 2

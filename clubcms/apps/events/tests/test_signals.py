@@ -60,7 +60,7 @@ class TestRegistrationSignals:
         assert call_kwargs["notification_type"] == "event_registered"
         assert user in call_kwargs["recipients"]
 
-    @patch("apps.events.signals.send_guest_email")
+    @patch("apps.events.signals.send_registration_email")
     def test_guest_email_sent_for_guest_registration(
         self, mock_email, django_capture_on_commit_callbacks
     ):

@@ -613,7 +613,7 @@ def _announce_promotion(registration):
     from apps.events.closing import remember_told
     from apps.events.guests import offer_transfer
     from apps.events.payment import deadline_note
-    from apps.events.signals import send_guest_email
+    from apps.events.signals import send_registration_email
     from apps.notifications.services import create_notification, get_email_language
 
     event = registration.event
@@ -621,7 +621,7 @@ def _announce_promotion(registration):
         offer_transfer(registration)
         # The active language is the one of who freed the place.
         with override(registration.guest_language):
-            send_guest_email(registration)
+            send_registration_email(registration)
         return
 
     if registration.awaits_payment:

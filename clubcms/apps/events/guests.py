@@ -19,7 +19,7 @@ from apps.events.payment import (
     start_bank_transfer,
     ways_to_pay,
 )
-from apps.events.signals import send_guest_email
+from apps.events.signals import send_registration_email
 
 SIGNER = signing.Signer(salt="events.guest-registration")
 
@@ -73,5 +73,5 @@ def start_payment(provider, registration, payment_settings, request):
         return ""
     if is_new:  # The email at the registration did not have the reference.
         with override(registration.guest_language):
-            send_guest_email(registration)
+            send_registration_email(registration)
     return guest_url(registration)

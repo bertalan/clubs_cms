@@ -38,7 +38,7 @@ from apps.events.closing import (
     working_providers,
 )
 from apps.events.models import CheckoutFailure, EventRegistration, LatePayment
-from apps.events.signals import send_guest_email
+from apps.events.signals import send_registration_email
 from apps.events.utils import events_area_url, site_of, start_the_days
 from apps.notifications import services
 from apps.notifications.tasks import send_now
@@ -338,7 +338,7 @@ def tell_payment_arrived(registration):
             return
         if not registration.user:
             with override(registration.guest_language):
-                send_guest_email(registration, paid_amount=amount)
+                send_registration_email(registration, paid_amount=amount)
             return
 
         def body():
@@ -1572,7 +1572,7 @@ def tell_to_pay(
         if not registration.user:
             with override(registration.guest_language):
                 # The email has the deadline by itself.
-                return send_guest_email(
+                return send_registration_email(
                     registration, news=(title.format(event=event.title), news())
                 )
         with override(services.get_email_language(registration.user)):

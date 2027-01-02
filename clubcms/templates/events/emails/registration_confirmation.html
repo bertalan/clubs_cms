@@ -1,6 +1,6 @@
 {% extends "notifications/emails/base.html" %}
 {% load i18n %}
-{# The plain text of the email is made from this page: see send_guest_email() #}
+{# The plain text of the email is made from this page: see send_registration_email() #}
 
 {% block email_title %}{% if paid_amount %}{% trans "Payment received" %}{% elif news %}{{ news.0 }}{% elif registration.awaits_payment %}{% trans "Registration received" %}{% elif registration.holds_seats %}{% trans "Registration Confirmed" %}{% elif registration.status == "waitlist" %}{% trans "Waiting list" %}{% else %}{% trans "Registration cancelled" %}{% endif %}{% endblock %}
 
@@ -92,6 +92,10 @@
             {% if can_cancel %}
             <p style="margin: 16px 0 0 0;">{% trans "If you cannot come, you can cancel your registration on the same page." %}</p>
             {% endif %}
+            {% endif %}
+            {% if registrations_url %}
+            <p style="margin: 16px 0 0 0;">{% trans "My registrations" %}<br>
+                <a href="{{ registrations_url }}" style="color: {{ look.link }}; word-break: break-all;">{{ registrations_url }}</a></p>
             {% endif %}
 {% endblock %}
 
