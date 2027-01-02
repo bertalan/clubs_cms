@@ -10,12 +10,14 @@ import urllib.error
 from unittest.mock import patch
 
 import pytest
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import AnonymousUser, Permission
+from django.core.exceptions import PermissionDenied
 from django.test import Client
 from django.urls import NoReverseMatch, reverse
 from django.utils.html import escape
 
 from apps.factories import ClubUserFactory
+from apps.federation import views_admin
 from apps.federation.models import FederatedClub
 
 ADD_URL_NAME = "wagtailsnippets_federation_federatedclub:add"
@@ -179,6 +181,97 @@ def test_who_may_not_reads_why(client, club, staff_user, name):
 
     assert response.redirect_chain[0][0] == reverse("wagtailadmin_home")
     assert "do not have permission" in response.content.decode()
+
+
+# ---------------------------------------------------------------------------
+# Who may press the two buttons
+# ---------------------------------------------------------------------------
+
+BUTTONS = ["federation_regenerate_inbound", "federation_test_connection"]
+MANAGE = ("access_admin", "change_federatedclub")
+# The panel makes accounts without ``is_staff``, also the ones of the administrators.
+MAY = {
+    "administrator": (dict(is_superuser=True), ()),
+    "staff": ({}, MANAGE),
+    "staff with the flag of Django": (dict(is_staff=True), MANAGE),
+}
+NO_PANEL = "permission without the panel"
+MAY_NOT = {
+    "member": ({}, ()),
+    "member with the flag of Django": (dict(is_staff=True), ()),
+    "staff for other things": ({}, ("access_admin", "view_federatedclub")),
+    "the same, with the flag": (dict(is_staff=True), ("access_admin", "view_federatedclub")),
+    NO_PANEL: (dict(is_staff=True), ("change_federatedclub",)),
+    "account that is not active": (dict(is_superuser=True, is_staff=True, is_active=False), ()),
+}
+
+
+def account(data, permissions):
+    user = ClubUserFactory(**data)
+    user.user_permissions.set(Permission.objects.filter(codename__in=permissions))
+    return user
+
+
+def browser_of(data, permissions):
+    client = Client()
+    client.force_login(account(data, permissions))
+    return client
+
+
+def press(client, club, name, method="post"):
+    """The answer, and whether the button did its work."""
+    key = club.inbound_key
+    body = json.dumps({"events": [], "total": 0, "club": "X"}).encode()
+    with patch("urllib.request.urlopen", return_value=_Resp(body)) as urlopen:
+        answer = getattr(client, method)(reverse(name, args=[club.pk]))
+    club.refresh_from_db()
+    return answer, urlopen.called or club.inbound_key != key
+
+
+@pytest.mark.parametrize("name", BUTTONS)
+@pytest.mark.parametrize("who", MAY)
+def test_who_manages_the_partners_can_press_the_buttons(club, name, who):
+    client = browser_of(*MAY[who])
+
+    answer, worked = press(client, club, name)
+
+    assert worked and "login" not in answer.get("Location", "")
+
+
+@pytest.mark.parametrize("name", BUTTONS)
+@pytest.mark.parametrize("who", MAY_NOT)
+def test_nobody_else_can(club, name, who):
+    answer, worked = press(browser_of(*MAY_NOT[who]), club, name)
+
+    assert answer.status_code == 302 and not worked
+
+
+@pytest.mark.parametrize("name", BUTTONS)
+def test_a_visitor_goes_to_the_login_of_the_panel(club, name):
+    answer, worked = press(Client(), club, name)
+
+    assert answer.status_code == 302 and not worked
+    assert answer.url.startswith(reverse("wagtailadmin_login"))
+
+
+@pytest.mark.parametrize("name", BUTTONS)
+@pytest.mark.parametrize("who", MAY)
+@pytest.mark.parametrize("method", ["get", "head", "put", "delete"])
+def test_the_buttons_only_post(club, name, who, method):
+    answer, worked = press(browser_of(*MAY[who]), club, name, method)
+
+    assert answer.status_code == 405 and not worked
+
+
+@pytest.mark.parametrize("view", [views_admin.regenerate_inbound, views_admin.test_connection])
+@pytest.mark.parametrize("who", [None, *(who for who in MAY_NOT if who != NO_PANEL)])
+def test_each_view_checks_the_permission_by_itself(club, rf, view, who):
+    """Also without the check of the panel, which Wagtail does before."""
+    request = rf.post("/")
+    request.user = account(*MAY_NOT[who]) if who else AnonymousUser()
+
+    with pytest.raises(PermissionDenied):
+        view(request, club.pk)
 
 
 # ---------------------------------------------------------------------------
