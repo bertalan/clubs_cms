@@ -12,6 +12,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin
 from django.contrib.auth.models import Group
 from django.core.validators import EMPTY_VALUES
+from django.db import transaction
 from django.urls import path
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.forms import WagtailAdminModelForm
@@ -21,6 +22,7 @@ from wagtail.admin.viewsets.model import ModelViewSet
 
 from apps.core.admin_words import InspectView, ReadOnlyPanel, YesNoColumn
 from apps.core.forms_helpers import SaveOwnFieldsMixin
+from apps.members import portraits
 from apps.members.models import ClubUser, MembershipRequest
 from apps.members.panels import (
     CardActionsPanel,
@@ -88,6 +90,19 @@ class MemberForm(SaveOwnFieldsMixin, WagtailAdminModelForm):
         available, town = (cleaned.get(name, getattr(self.instance, name)) for name in names)
         if available and not town and not self.has_error("aid_location_city"):
             self.add_error("aid_location_city", TOWN_IS_MISSING)
+
+    def save(self, commit=True):
+        """The photo that the member added goes with its file when staff take another, or none."""
+        if not commit or not self.instance.pk or "photo" not in self.cleaned_data:
+            return super().save(commit)
+        with transaction.atomic():
+            # As in portraits.change: the member may be changing it at the same moment.
+            stored = ClubUser.objects.select_for_update().get(pk=self.instance.pk)
+            old = portraits.only_here(stored)
+            member = super().save()
+            if old and old.pk != member.photo_id:
+                portraits.delete(old)
+        return member
 
     def _save_m2m(self):
         shown = self.cleaned_data.get("shown") or {}

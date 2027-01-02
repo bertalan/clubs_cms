@@ -15,10 +15,12 @@ from apps.core.images import has_gps
 from apps.core.tests.css_page import declared
 from apps.factories import ClubUserFactory, ImageFactory, tagged_animation, tagged_photo
 from apps.members.models import MembersAreaPage
+from apps.members.retention import erase
+from apps.members.tests.test_lost_updates import open_the_member
 from apps.mutual_aid.models import AidPrivacySettings, MutualAidPage
 from apps.mutual_aid.tests.test_who_sees_helpers import aid_page
 
-__all__ = ["aid_page"]  # a fixture
+__all__ = ["aid_page", "open_the_member"]  # fixtures
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("all_functions_on")]
 
@@ -190,17 +192,100 @@ def test_the_old_photo_leaves_no_file(
     assert not WagtailImage.objects.filter(pk=old.pk).exists()
 
 
-def test_a_photo_that_the_site_uses_elsewhere_stays(client, profile, member):
-    album = Collection.get_first_root_node().add_child(name="Album")
-    shared, filed = ImageFactory(), ImageFactory(collection=album)
-    ClubUserFactory(photo=shared)
+def _shown_by_somebody_else(photo):
+    ClubUserFactory(photo=photo)
 
-    for photo in (shared, filed):
+
+def _in_an_album(photo):
+    photo.collection = Collection.get_first_root_node().add_child(name="Album")
+    photo.save()
+
+
+def remove(client, profile, member):
+    send(client, profile, remove_photo="on")
+    assert photo_of(member) is None
+
+
+@pytest.mark.parametrize("use", [_shown_by_somebody_else, _in_an_album])
+def test_a_photo_that_the_site_uses_elsewhere_stays(client, profile, member, use):
+    send(client, profile, tagged_photo())
+    photo = photo_of(member)
+    use(photo)
+
+    remove(client, profile, member)
+
+    assert WagtailImage.objects.filter(pk=photo.pk).exists()
+
+
+def test_a_photo_of_the_library_stays_in_the_library(client, profile, member):
+    """Staff chose it, or the member uploaded it there as staff: a draft can use it too."""
+    for photo in (ImageFactory(), ImageFactory(uploaded_by_user=member)):
         member.photo = photo
         member.save()
-        send(client, profile, remove_photo="on")
-        assert photo_of(member) is None
+
+        remove(client, profile, member)
+
         assert WagtailImage.objects.filter(pk=photo.pk).exists()
+
+
+@pytest.mark.parametrize("takes_another", [True, False])
+def test_the_photo_that_staff_take_away_leaves_no_file(
+    client, profile, member, folders, open_the_member, takes_another,
+    django_capture_on_commit_callbacks,
+):
+    send(client, profile, tagged_photo())
+    old = photo_of(member)
+    other = ImageFactory() if takes_another else None
+    save = open_the_member(member)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        save(photo=other.pk if other else "")
+
+    assert photo_of(member) == other
+    assert not WagtailImage.objects.filter(pk=old.pk).exists()
+    assert Path(old.file.name).name not in on_disk(folders)
+
+
+def test_staff_who_save_something_else_leave_the_photo(client, profile, member, open_the_member):
+    send(client, profile, tagged_photo())
+    photo = photo_of(member)
+
+    open_the_member(member)(city="Lecco")
+
+    assert (photo_of(member), member.city) == (photo, "Lecco")
+
+
+def test_a_photo_used_elsewhere_stays_when_staff_take_it_away(
+    client, profile, member, open_the_member
+):
+    send(client, profile, tagged_photo())
+    photo = photo_of(member)
+    ClubUserFactory(photo=photo)
+
+    open_the_member(member)(photo="")
+
+    assert photo_of(member) is None
+    assert WagtailImage.objects.filter(pk=photo.pk).exists()
+
+
+def test_with_the_account_goes_what_the_member_sent_and_nothing_uses(
+    client, profile, member, folders, django_capture_on_commit_callbacks
+):
+    photos = {}
+    for name in ("left", "shown", "now"):
+        send(client, profile, tagged_photo())
+        photos[name] = photo_of(member)
+        if name != "now":
+            # Before, the photo stayed when staff changed it.
+            type(member).objects.filter(pk=member.pk).update(photo=None)
+    ClubUserFactory(photo=photos["shown"])
+    library = ImageFactory(uploaded_by_user=member)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        erase(type(member).objects.get(pk=member.pk))
+
+    assert set(WagtailImage.objects.all()) == {photos["shown"], library}
+    assert len(on_disk(folders)) == 2
 
 
 def test_without_a_photo_there_is_nothing_to_remove(client, profile):

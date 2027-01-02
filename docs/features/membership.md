@@ -109,7 +109,7 @@ What stays and what goes:
 | Registrations with a price or a payment | They stay with the amounts and the payment IDs, without names, notes and contacts. In [the book of the money](events.md#the-book-of-the-money) the card number stays too |
 | Approved membership requests | They stay with product and dates, without the person and the notes |
 | Other registrations and requests, comments and the replies to them, contributions, uploads, requests for help, notifications, devices | Deleted |
-| Portrait | Deleted, unless it is used elsewhere or staff put it in a collection |
+| Profile photo, and the other photos that the member sent | Deleted, unless the site uses them elsewhere or staff put them in a collection |
 | Published articles and approved photos | They stay on the site, without the author |
 | Newsletter subscription | It stays: it is a choice of its own, and each email has a link to unsubscribe |
 | History in the two admins | The entries about the account are deleted. The ones about its comments, requests and the like stay without their title, which names the person. A new entry says who deleted the account and when, with its number and no name. It has no author if the site did it at night |
@@ -293,9 +293,10 @@ Email address, phone and home address appear in none of these pages.
 The member adds, changes and removes the profile photo in the profile. Only an active member adds
 one, because it is online at once and nobody checks it before. The photo follows the choice of each
 place: the two above, and "Show profile photo" for the [helper page](mutual-aid.md). It has the
-limits and the cleaning of the other photos that members send. The old photo is deleted with its
-file, unless the site shows it elsewhere or staff put it in a collection. The code is in
-`apps/members/portraits.py`.
+limits and the cleaning of the other photos that members send. When the member or the staff change
+it, the photo that the member had added is deleted with its file, unless the site shows it
+elsewhere or staff put it in a collection. A photo that staff chose from the library stays there.
+The code is in `apps/members/portraits.py`.
 
 The site does not ask for a tax code, an identity document, or the date and place of birth. For the
 passenger of an event it asks the name, a phone number, an email address and an emergency

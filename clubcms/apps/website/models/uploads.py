@@ -43,22 +43,20 @@ def photo_moderators():
     )
 
 
-def other_uses(image, row):
+def other_uses(image, row=None):
     """
     Where a public image appears, apart from the upload, page or member it belongs to.
 
     From the reference index of Wagtail, which does not know images used only in
     the unpublished changes of a page.
     """
-    model = Page if isinstance(row, Page) else type(row)
-    references = (
-        ReferenceIndex.get_references_to(image)
-        .exclude(
+    references = ReferenceIndex.get_references_to(image).select_related("content_type")
+    if row:
+        model = Page if isinstance(row, Page) else type(row)
+        references = references.exclude(
             base_content_type=ContentType.objects.get_for_model(model),
             object_id=str(row.pk),
         )
-        .select_related("content_type")
-    )
     uses = {f"{ref.content_type.model} {ref.object_id}" for ref in references}
     # Uploads start in the Root collection: staff moved this one to an album.
     if image.collection.depth > 1:

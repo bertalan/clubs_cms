@@ -318,9 +318,9 @@ def erase(member, by=None):
     _forget_in_the_search(member)
     _delete_the_admin_picture(member)
 
-    portrait = portraits.only_here(member)
+    photos = portraits.all_of(member)
     member.delete()
-    portraits.delete(portrait)
+    portraits.delete_unused(photos)
 
 
 def _forget_the_owner(member):
