@@ -5567,6 +5567,10 @@ main form :is(input, select, textarea) {
 .text-editor__text h3 [style] {
   font-weight: inherit !important;
 }
+/* Where a theme shows it in capital letters, Safari would cut and paste it with those */
+.text-editor__text h3 {
+  text-transform: none;
+}
 /* Where the buttons have no room for their words, the names are still read aloud */
 @media (max-width: 767px) {
   .text-editor__word {
