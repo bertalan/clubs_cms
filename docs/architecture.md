@@ -31,7 +31,7 @@ are in `events`. The [content model](content-model.md) lists every page type.
 
 Addresses without a language prefix:
 
-- `admin/` is the Wagtail admin, `django-admin/` the Django admin
+- `admin/` is the Wagtail admin, `django-admin/` the Django admin, only for superusers
 - `documents/`, `i18n/` (language switch), `health/`
 - `robots.txt`, `sitemap.xml`, `manifest.json`, `sw.js`, `offline/`
 - `api/federation/`, which answers 404 while the club has the exchange switched off
@@ -100,6 +100,12 @@ Two rules for every view:
 
 The roles, and what each one can do, are in [features](features/README.md#roles).
 
+Staff work in the Wagtail admin. The Django admin opens only for superusers, whatever permissions
+the others have: its forms are the plain ones of the models, without the checks of the Wagtail
+admin. The rule is in [`django_admin.py`](../clubcms/apps/members/django_admin.py) and holds for
+every page and every model of it, also the ones of the libraries. Who is logged in and is not a
+superuser gets a page that says so, with a link to the Wagtail admin.
+
 Two-step verification uses `allauth.mfa`, which has the codes, the passkeys and their
 forms. The rules of the site are in
 [`two_step.py`](../clubcms/apps/members/two_step.py): who needs it, and whether a session
@@ -146,7 +152,9 @@ must agree on goes in this cache or in a model. Never keep it in a module variab
 
 Staff upload documents of the kinds in `KINDS`, in
 [`core/document_forms.py`](../clubcms/apps/core/document_forms.py). A document of another kind
-that was there before stays, and its title can still change.
+that was there before stays, and its title can still change. Documents and images are not in the
+Django admin, whose forms would not know these rules nor the limits of the photos: a test keeps
+models with a file out of it.
 
 Photos and cover images that wait for approval are private. The PDF, QR code and barcode of
 a membership card are built in memory at each request.

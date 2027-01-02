@@ -182,7 +182,8 @@ class SendActionColumn(Column):
 class SentNewsletterForm(WagtailAdminModelForm):
     def clean(self):
         cleaned = super().clean()
-        if cleaned.get("status") == "scheduled" and "body" in cleaned:
+        # The worker looks for both.
+        if cleaned.get("status") in ("scheduled", "sending") and "body" in cleaned:
             if not has_something_to_read(SentNewsletter(body=cleaned["body"])):
                 self.add_error("status", NEWSLETTER_IS_EMPTY)
         return cleaned

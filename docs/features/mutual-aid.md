@@ -34,8 +34,8 @@ in `apps/mutual_aid/areas.py`.
 `AidPrivacySettings` holds one choice for each contact detail, for the notes and for the
 position on the map. All of them are off by default. The helper changes them in the "Aid" page
 of the members area, together with the availability. The page says when a choice has no
-effect because the profile does not have that detail. Staff can only read or delete the
-choices, in the Django admin.
+effect because the profile does not have that detail. Nobody else can change them: a
+superuser can read or delete them, in the Django admin.
 
 - A contact detail appears only when its own choice is on, and only to active members and
   staff.

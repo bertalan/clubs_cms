@@ -1,4 +1,4 @@
-"""A newsletter with nothing to read is neither sent nor scheduled from the panel."""
+"""A newsletter with nothing to read does not leave: not from the panel, not from the worker."""
 
 from datetime import timedelta
 from unittest.mock import patch
@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.factories import ImageFactory, NewsletterFactory, NewsletterSubscriptionFactory
+from apps.website.services_newsletter import send_newsletter, send_scheduled_newsletters
 
 pytestmark = pytest.mark.django_db
 
@@ -60,11 +61,13 @@ def test_one_that_left_can_still_be_read(admin_client):
 
 
 # ---------------------------------------------------------------------------
-# Scheduled
+# The states that the worker looks for
 # ---------------------------------------------------------------------------
 
+LEAVES = ["scheduled", "sending"]
 
-def schedule(client, letter, *blocks, status="scheduled"):
+
+def schedule(client, letter, *blocks, status="scheduled", page="edit"):
     later = timezone.localtime(timezone.now() + timedelta(days=1))
     data = {
         "subject": "Ride",
@@ -81,26 +84,29 @@ def schedule(client, letter, *blocks, status="scheduled"):
             f"body-{number}-id": "",
             f"body-{number}-value": value,
         }
-    answer = client.post(reverse("sentnewsletter:edit", args=[letter.pk]), data)
+    answer = client.post(reverse(f"sentnewsletter:{page}", args=[letter.pk]), data)
     letter.refresh_from_db()
     return answer
 
 
-def test_nothing_to_read_is_not_scheduled(admin_client):
+@pytest.mark.parametrize("status", LEAVES)
+@pytest.mark.parametrize("page", ["edit", "copy"])
+def test_nothing_to_read_does_not_get_a_state_that_leaves(admin_client, status, page):
     letter = NewsletterFactory(body="[]")
 
-    answer = schedule(admin_client, letter)
+    answer = schedule(admin_client, letter, status=status, page=page)
 
     assert SAYS in str(answer.context["form"].errors["status"])
-    assert letter.status == "draft"
+    assert list(type(letter).objects.values_list("status", flat=True)) == ["draft"]
 
 
-def test_a_text_is_scheduled(admin_client):
+@pytest.mark.parametrize("status", LEAVES)
+def test_a_text_gets_it(admin_client, status):
     letter = NewsletterFactory(body="[]")
 
-    schedule(admin_client, letter, ("heading", "Sunday ride"))
+    schedule(admin_client, letter, ("heading", "Sunday ride"), status=status)
 
-    assert letter.status == "scheduled"
+    assert letter.status == status
 
 
 def test_a_draft_can_be_saved_empty(admin_client):
@@ -108,3 +114,44 @@ def test_a_draft_can_be_saved_empty(admin_client):
 
     assert schedule(admin_client, letter, status="draft").status_code == 302
     assert letter.status == "draft" and not letter.body
+
+
+# ---------------------------------------------------------------------------
+# The worker
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("body", EMPTY)
+@pytest.mark.parametrize("status", LEAVES)
+def test_the_worker_puts_one_without_a_text_back_to_draft(mailoutbox, caplog, body, status):
+    """One that was waiting before the panel refused them."""
+    now = timezone.now()
+    letter = NewsletterFactory(body=body, status=status, scheduled_at=now, progress_at=now)
+
+    send_scheduled_newsletters()
+
+    letter.refresh_from_db()
+    assert letter.status == "draft"
+    assert not mailoutbox and not letter.deliveries.exists()
+    assert "not sent: no text and no picture" in caplog.text
+
+
+def test_the_worker_stops_one_that_lost_its_text_halfway(mailoutbox):
+    first, second = NewsletterSubscriptionFactory.create_batch(2)
+    letter = NewsletterFactory(body="[]", status="sending", progress_at=timezone.now())
+    letter.deliveries.create(subscription=first, status="sent")
+    letter.deliveries.create(subscription=second)
+
+    send_newsletter(letter.pk)
+
+    letter.refresh_from_db()
+    assert letter.status == "draft" and not mailoutbox
+    assert sorted(letter.deliveries.values_list("status", flat=True)) == ["pending", "sent"]
+
+
+def test_the_worker_sends_one_with_a_text(mailoutbox):
+    NewsletterFactory(status="scheduled", scheduled_at=timezone.now())
+
+    send_scheduled_newsletters()
+
+    assert len(mailoutbox) == 1
