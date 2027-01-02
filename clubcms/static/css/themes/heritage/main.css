@@ -521,7 +521,7 @@ html:not(.dark-mode) .site-nav .site-nav__cta {
 .block-hero-banner__title,
 .block-hero-video__title {
   font-family: 'Playfair Display', serif;
-  font-size: clamp(2rem, 6vw, 4rem);
+  font-size: clamp(min(2rem, 13vw), 6vw, 4rem);
   font-weight: 700;
   margin-bottom: 1rem;
   color: #fff;
@@ -553,7 +553,7 @@ html:not(.dark-mode) .site-nav .site-nav__cta {
 .page-home__hero-panel {
   max-width: 44rem;
   margin-inline: auto;
-  padding: 2rem 2.25rem;
+  padding: 2rem min(2.25rem, 11.25vw);
   text-align: center;
   background: linear-gradient(180deg, rgba(30, 58, 95, 0.62), rgba(30, 58, 95, 0.42));
   border: 1px solid rgba(212, 175, 55, 0.55);
@@ -774,7 +774,7 @@ html:not(.dark-mode) .site-nav .site-nav__cta {
 }
 
 .page-home__spotlight-copy-inner {
-  padding: clamp(2rem, 4vw, 3rem);
+  padding: clamp(2rem, 4vw, 3rem) clamp(min(2rem, 10vw), 4vw, 3rem);
   background: color-mix(in srgb, var(--color-surface) 72%, #fff 28%);
   border: 1px solid color-mix(in srgb, var(--color-secondary) 45%, transparent);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);

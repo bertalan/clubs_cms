@@ -115,7 +115,7 @@ a:hover {
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  padding: 1rem 2.5rem;
+  padding: 1rem min(2.5rem, 12.5vw);
   border: 3px solid var(--color-primary-ink);
   transition: all var(--zen-transition);
 }
@@ -476,7 +476,7 @@ a:hover {
 .block-hero-slider__title,
 .block-hero-banner__title,
 .block-hero-video__title {
-  font-size: clamp(2.5rem, 6vw, 4rem);
+  font-size: clamp(min(2.5rem, 13vw), 6vw, 4rem);
   font-weight: 900;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -508,7 +508,7 @@ a:hover {
   .block-hero-banner__content,
   .block-hero-video__content,
   .block-hero-countdown__content {
-    padding: 3rem 1.25rem;
+    padding: 3rem min(1.25rem, 6.25vw);
   }
 }
 
@@ -553,7 +553,7 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 1rem;
-  font-size: 1.8rem;
+  font-size: min(1.8rem, 12vw);
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -731,7 +731,7 @@ a:hover {
 }
 
 .page-home__spotlight-copy-inner {
-  padding: clamp(2rem, 4vw, 3rem);
+  padding: clamp(2rem, 4vw, 3rem) clamp(min(2rem, 10vw), 4vw, 3rem);
   background: var(--color-surface-alt);
   border: 3px solid var(--color-primary);
   box-shadow: 5px 5px 0 var(--color-primary);

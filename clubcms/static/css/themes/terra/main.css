@@ -436,7 +436,7 @@ a:hover {
 .block-hero-slider__title,
 .block-hero-banner__title,
 .block-hero-video__title {
-  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-size: clamp(min(2rem, 13vw), 5vw, 3.5rem);
   font-weight: 700;
   margin-bottom: 0.75rem;
   color: #fff;
@@ -469,7 +469,7 @@ a:hover {
   max-width: 44rem;
   margin-inline: auto;
   text-align: center;
-  padding: 2rem 2rem 2.5rem;
+  padding: 2rem min(2rem, 10vw) 2.5rem;
   background: linear-gradient(135deg, rgba(245, 245, 220, 0.08), rgba(245, 245, 220, 0.02));
   border-left: 4px solid var(--color-accent);
 }
@@ -663,7 +663,7 @@ a:hover {
 }
 
 .page-home__spotlight-copy-inner {
-  padding: clamp(2rem, 4vw, 3.2rem);
+  padding: clamp(2rem, 4vw, 3.2rem) clamp(min(2rem, 10vw), 4vw, 3.2rem);
   background: var(--color-surface-alt);
   border-left: 4px solid var(--color-accent);
 }
