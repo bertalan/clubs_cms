@@ -52,10 +52,9 @@ def plans_page():
     )
 
 
-def member_with(plan, expires_in, **fields):
-    member = ClubUserFactory(
-        card_number="CLUB-1", membership_expiry=in_days(expires_in), **fields
-    )
+def member_with(plan, expires_in=None, **fields):
+    fields.setdefault("membership_expiry", in_days(expires_in))
+    member = ClubUserFactory(card_number="CLUB-1", **fields)
     member.products.add(plan)
     return member
 

@@ -18,7 +18,6 @@ from apps.factories import ClubUserFactory, NewsletterSubscriptionFactory, Produ
 from apps.members import retention
 from apps.members.models import MembersAreaPage
 from apps.members.tests.test_retention import (  # noqa: F401
-    TODAY,
     closed,
     former,
     is_there,
@@ -27,12 +26,12 @@ from apps.members.tests.test_retention import (  # noqa: F401
     never,
     ran,
     run,
+    today,
 )
 from apps.website.models import Product, SiteSettings
 
 pytestmark = pytest.mark.django_db
 
-IN_30_DAYS = TODAY + timedelta(days=30)
 CLUB = "club@example.org"
 
 
@@ -51,7 +50,7 @@ def on_day(monkeypatch):
 
     def _on_day(days):
         ran(1)
-        day = TODAY + timedelta(days=days)
+        day = today() + timedelta(days=days)
         monkeypatch.setattr(
             retention.timezone, "localdate", lambda value=None: localdate(value) if value else day
         )
@@ -98,12 +97,12 @@ def test_one_email_then_30_days_then_the_deletion(leaver, on_day, mailoutbox):
 @pytest.mark.parametrize("leaver", [former, never])
 def test_who_was_only_in_the_panel_gets_the_email_and_all_the_days(leaver, mailoutbox):
     """The day was announced to staff, and nobody wrote to the person."""
-    member = not_told(leaver, delete_on=TODAY)
+    member = not_told(leaver, delete_on=today())
 
     assert run() == {"planned": 1, "deleted": 0}
 
     member.refresh_from_db()
-    assert (member.delete_on, member.delete_email_sent_on) == (IN_30_DAYS, TODAY)
+    assert (member.delete_on, member.delete_email_sent_on) == (today() + timedelta(days=30), today())
     assert len(mailoutbox) == 1
 
 
@@ -113,7 +112,7 @@ def test_without_a_mail_server_nobody_is_deleted(on_day, mail_server, mailoutbox
     for days in (0, 15, 30, 45):
         assert on_day(days) == {"planned": 1, "deleted": 0}
         member.refresh_from_db()
-        assert member.delete_on == TODAY + timedelta(days=days + 30)
+        assert member.delete_on == today() + timedelta(days=days + 30)
         assert member.delete_email_sent_on is None
 
     mail_server.clear()
@@ -147,7 +146,7 @@ def test_the_email_is_checked_again_before_the_deletion():
     member.counted_from = member.membership_expiry
     type(member).objects.filter(pk=member.pk).update(delete_email_sent_on=None)
 
-    assert retention._delete(member, TODAY) is False
+    assert retention._delete(member, today()) is False
     assert is_there(member)
 
 
@@ -171,7 +170,7 @@ def test_an_address_added_during_the_notice_gets_the_email(on_day, mailoutbox):
     on_day(30)
 
     member.refresh_from_db()
-    assert member.delete_on == TODAY + timedelta(days=60)
+    assert member.delete_on == today() + timedelta(days=60)
     assert [message.to for message in mailoutbox] == [["ada@example.org"]]
 
 
@@ -182,7 +181,7 @@ def test_a_demo_site_writes_to_nobody_and_does_not_say_it_did(settings, on_day, 
     on_day(0)
 
     member.refresh_from_db()
-    assert (member.delete_on, member.delete_email_sent_on) == (IN_30_DAYS, None)
+    assert (member.delete_on, member.delete_email_sent_on) == (today() + timedelta(days=30), None)
     on_day(30)
     assert not is_there(member)
     assert not mailoutbox
@@ -195,7 +194,7 @@ def test_the_days_while_the_site_is_off_move_the_day_without_a_new_email(mailout
     run()
 
     member.refresh_from_db()
-    assert member.delete_on > TODAY + timedelta(days=15)
+    assert member.delete_on > today() + timedelta(days=15)
     assert not mailoutbox
 
 
@@ -203,7 +202,7 @@ def test_who_leaves_again_gets_a_new_email(on_day, mailoutbox):
     member = not_told(former)
     on_day(0)
     member.refresh_from_db()
-    member.membership_expiry = TODAY + timedelta(days=100)
+    member.membership_expiry = today() + timedelta(days=100)
     member.save()
     on_day(1)
     member.refresh_from_db()
@@ -212,12 +211,12 @@ def test_who_leaves_again_gets_a_new_email(on_day, mailoutbox):
     on_day(100 + 366)
 
     member.refresh_from_db()
-    assert member.delete_on == TODAY + timedelta(days=100 + 366 + 30)
+    assert member.delete_on == today() + timedelta(days=100 + 366 + 30)
     assert len(mailoutbox) == 2
 
 
 def test_who_stays_gets_no_email(mailoutbox):
-    ClubUserFactory(is_staff=True, membership_expiry=TODAY - timedelta(days=900))
+    ClubUserFactory(is_staff=True, membership_expiry=today() - timedelta(days=900))
     not_told(former, expired=-10)
     not_told(former, expired=100)
     not_told(never, seen=100)
@@ -280,7 +279,7 @@ def test_what_a_former_member_reads(mailoutbox):
 
     subject, text = text_for(member, mailoutbox)
 
-    day = date_format(IN_30_DAYS, "DATE_FORMAT")
+    day = date_format(today() + timedelta(days=30), "DATE_FORMAT")
     ended = date_format(member.membership_expiry, "DATE_FORMAT")
     assert day in subject
     assert f"ended on {ended}" in text
@@ -295,7 +294,7 @@ def test_what_who_never_became_a_member_reads(mailoutbox):
 
     subject, text = text_for(member, mailoutbox)
 
-    day = date_format(IN_30_DAYS, "DATE_FORMAT")
+    day = date_format(today() + timedelta(days=30), "DATE_FORMAT")
     seen = date_format(timezone.localdate(member.last_login), "DATE_FORMAT")
     assert day in subject
     assert f"since {seen}" in text
@@ -460,6 +459,6 @@ def test_the_email_is_in_the_language_of_the_person(settings, mailoutbox):
     by_address = {message.to[0]: message for message in mailoutbox}
     for member, language in ((german, "de"), (french, "fr")):
         with override(language):
-            day, login = date_format(IN_30_DAYS, "DATE_FORMAT"), reverse("account_login")
+            day, login = date_format(today() + timedelta(days=30), "DATE_FORMAT"), reverse("account_login")
         assert day in by_address[member.email].subject
         assert login in by_address[member.email].body

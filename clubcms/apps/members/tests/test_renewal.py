@@ -184,11 +184,12 @@ def test_a_late_approval_counts_from_its_own_day(at, plan):
     member = member_with(plan, membership_expiry=in_days(5))
     assert member.ask_for(plan) == "renewal"
 
+    day = in_days(10)
     at(timezone.now() + timedelta(days=10))
     assert MembershipRequest.objects.get().approve()
 
     member.refresh_from_db()
-    assert member.membership_expiry == new_expiry(365, in_days(10))
+    assert member.membership_expiry == new_expiry(365, day)
 
 
 def test_a_membership_that_ends_on_a_leap_day(at, plan):
