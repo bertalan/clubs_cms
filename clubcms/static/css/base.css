@@ -5607,6 +5607,10 @@ main form :is(input, select, textarea) {
 .text-editor__text h3 [style] {
   font-weight: inherit !important;
 }
+/* Where a theme shows it in capital letters, Safari would cut and paste it with those */
+.text-editor__text h3 {
+  text-transform: none;
+}
 /* Where the buttons have no room for their words, the names are still read aloud */
 @media (max-width: 767px) {
   .text-editor__word {
@@ -5665,6 +5669,15 @@ main form :is(input, select, textarea) {
   color: var(--color-text-primary, #111);
   font-size: 0.9375rem;
   transition: border-color 0.2s, box-shadow 0.2s;
+}
+/* An iPhone enlarges the page when a field with smaller letters takes the focus */
+@media (pointer: coarse) {
+  .form-input,
+  .form-select,
+  .form-textarea,
+  .auth-card :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 16px);
+  }
 }
 .auth-card .form-group input[aria-invalid="true"],
 .auth-card .form-group select[aria-invalid="true"],

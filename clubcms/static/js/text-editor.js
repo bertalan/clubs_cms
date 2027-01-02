@@ -18,6 +18,8 @@ const LEFT_OUT = /^(AUDIO|BUTTON|CANVAS|HEAD|IFRAME|MATH|NOSCRIPT|OBJECT|SCRIPT|
 
 const SIGN = '\ue000'; // no text has it
 const FIREFOX = CSS.supports('-moz-appearance', 'none');
+// The engine of Apple, so also the other browsers of an iPhone
+const SAFARI = CSS.supports('font', '-apple-system-body');
 
 const MAC = /Mac|iP(hone|ad|od)/.test(navigator.platform);
 
@@ -100,6 +102,8 @@ function read(root, lines, exact) {
 
   function visit(node, format) {
     if (node.nodeType === Node.TEXT_NODE) return addText(node.data, format);
+    // Safari writes so, in what it pastes, a simple space beside a format
+    if (node.className === 'Apple-converted-space') return addText(node.textContent.replaceAll('\u00a0', ' '), format);
     if (node.nodeName === 'BR') return endLine(format);
     if (!node.style || LEFT_OUT.test(node.nodeName)) return;
     if (/mso-list:\s*ignore/i.test(node.getAttribute('style'))) return;
@@ -116,7 +120,8 @@ function read(root, lines, exact) {
     split();
   }
 
-  const plain = { bold: false, italic: false, href: '', heading: false, list: '', inItem: false, lines };
+  // `exact` reads one block: a paragraph in it is a line of it, also without its <li>
+  const plain = { bold: false, italic: false, href: '', heading: false, list: '', inItem: Boolean(exact), lines };
   for (const child of root.childNodes) visit(child, plain);
   if (exact) return blocks;
   for (const { runs } of blocks) {
@@ -210,7 +215,8 @@ function start(template) {
     if (!kept) return null;
     const { startContainer: node, startOffset } = kept;
     const at = node.nodeType === Node.TEXT_NODE ? node.parentElement : node.childNodes[startOffset] || node;
-    const found = (at.closest ? at : at.parentElement).closest(selector);
+    // After an undo Safari can leave the selection outside every element
+    const found = (at?.closest ? at : at?.parentElement)?.closest(selector);
     return found && area.contains(found) ? found : null;
   }
 
@@ -319,7 +325,9 @@ function start(template) {
     const outer = (node) => [...area.childNodes].find((child) => child.contains(node));
     let top = outer(start.nodes[0]);
     let bottom = outer(end.nodes.at(-1));
-    while (top.nodeName !== 'P' && top.previousSibling) top = top.previousSibling;
+    // A text in no paragraph, just before, would take in the first of the new ones
+    const isLoose = (node) => node && !BLOCK.test(node.nodeName);
+    while ((top.nodeName !== 'P' || isLoose(top.previousSibling)) && top.previousSibling) top = top.previousSibling;
     // Chrome takes away the empty paragraphs that follow
     while (bottom.nextSibling && !bottom.nextSibling.textContent) bottom = bottom.nextSibling;
     const range = document.createRange();
@@ -351,7 +359,11 @@ function start(template) {
       range.collapse(true);
       step('insertParagraph');
       range.selectNodeContents(firstOf(area.firstChild));
-      if (LIST.test(top.nodeName)) step(top.localName === 'ol' ? 'insertOrderedList' : 'insertUnorderedList');
+      if (LIST.test(top.nodeName)) {
+        // With a whole list inside a list selected, Safari can stop answering forever
+        if (SAFARI) range.collapse(true);
+        step(top.localName === 'ol' ? 'insertOrderedList' : 'insertUnorderedList');
+      }
       range.selectNodeContents(firstOf(area.firstChild));
       step('formatBlock', '<p>');
       top = area.firstChild;
@@ -449,9 +461,13 @@ function start(template) {
     backToText();
     remember();
     const words = wordsNow();
-    formats[format].toggle();
+    // An error half way is for the check below: the text can be in pieces
+    try { formats[format].toggle(); } catch (error) { console.error(error); }
     // Better a button that does nothing than a word lost, or in another place
-    for (let step = 0; step < 9 && wordsNow() !== words; step++) command('undo');
+    let steps = 0;
+    for (; steps < 9 && wordsNow() !== words; steps++) command('undo');
+    // The words did not come back: what was written before the button must not go away too
+    if (wordsNow() !== words) while (steps--) command('redo');
     sync();
     if (panel.hidden) remember();
   }
@@ -516,8 +532,10 @@ function start(template) {
       command('insertHTML', `<a href="${escaped(href)}">${escaped(typed)}</a>`);
       remember();
       // What is written next is not part of the link
+      const link = inside('a');
+      if (!link) return;
       const after = document.createRange();
-      after.setStartAfter(inside('a'));
+      after.setStartAfter(link);
       select(after);
     },
   };
@@ -565,12 +583,20 @@ function start(template) {
     // The browser puts its own selection after this event
     if (step) setTimeout(() => {
       const selection = selections.get(stateOf(blocksNow()));
-      if (selection === HALFWAY) command(step);
+      // Safari takes back all the commands of a button together: one more would be of the text before
+      if (selection === HALFWAY) SAFARI || command(step);
       else if (selection) selectAgain(selection);
     });
   });
   document.addEventListener('selectionchange', remember);
   area.addEventListener('keydown', (event) => {
+    // A new line in the same paragraph: Safari would start another paragraph. Not on a touch
+    // screen, where the keyboard can hold Shift by itself at the start of a sentence
+    if (SAFARI && !navigator.maxTouchPoints && event.key === 'Enter' && event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      command('insertLineBreak');
+      return;
+    }
     if (!(MAC ? event.metaKey : event.ctrlKey) || event.altKey || event.shiftKey) return;
     const button = buttons.find(({ dataset }) => dataset.key === event.key.toUpperCase());
     if (!button) return;
@@ -580,6 +606,9 @@ function start(template) {
   // The browser has formats that the site does not keep, such as Ctrl+U
   area.addEventListener('beforeinput', (event) => {
     if (/^format(?!Bold|Italic)/.test(event.inputType)) event.preventDefault();
+    // In the empty editor Safari would delete the only paragraph, and the text would be in none
+    const isEmpty = !area.textContent && area.querySelectorAll('br').length < 2;
+    if (isEmpty && /^delete/.test(event.inputType) && area.firstChild?.nodeName === 'P') event.preventDefault();
   });
   area.addEventListener('drop', (event) => event.preventDefault());
   area.addEventListener('paste', (event) => {

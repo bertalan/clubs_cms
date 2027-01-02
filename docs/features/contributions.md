@@ -56,6 +56,11 @@ paragraphs, or on a paragraph of more lines, they can move or join words. So the
 paragraphs again with one command, and one Ctrl+Z takes it back. If a word would be lost all the
 same, the button does nothing.
 
+Safari, and every browser on an iPhone, has its own ways: it takes back all the commands of a button
+with one undo, it can freeze on a list inside a list, and it deletes the last paragraph of an empty
+text. The script recognises it (`SAFARI`) where these need another road. No test of the suite runs the
+script: after a change, try it by hand in Chrome, Firefox and Safari.
+
 The site does not trust the browser: with that value, `clean_member_html()` in
 `apps/core/member_text.py` writes the text again with `p`, `br`, `h3`, `b`, `i`, `ul`, `ol`, `li`,
 and `a` with an `http` or `https` address. Other headings, paragraphs and lists become one of
