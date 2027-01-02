@@ -57,7 +57,9 @@ def _demo_member():
 def enter(request):
     """Log a visitor in as a demo member, without a password and without registration."""
     target = request.POST.get("next", "")
-    if not url_has_allowed_host_and_scheme(
+    # "#top" or "page/" would count from this address, where there is no page.
+    is_whole = target.startswith(("/", "http://", "https://"))
+    if not is_whole or not url_has_allowed_host_and_scheme(
         target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
     ):
         target = resolve_url(settings.LOGIN_REDIRECT_URL)

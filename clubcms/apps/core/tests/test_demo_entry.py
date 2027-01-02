@@ -6,6 +6,7 @@ from importlib import import_module
 import pytest
 from allauth.mfa.models import Authenticator
 from django.contrib.auth.models import Group, Permission
+from django.shortcuts import resolve_url
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -108,6 +109,19 @@ def test_who_is_inside_stays_the_same(client, marco):
     enter(client)
 
     assert who(client) == str(owner.pk)
+
+
+@pytest.mark.parametrize("address", ["#top", "?a=1", "members/", "members", "http://[club"])
+def test_what_is_not_a_whole_address_leads_home(client, marco, demo, address):
+    home = resolve_url(demo.LOGIN_REDIRECT_URL)
+
+    assert enter(client, next=address).url == home
+    assert who(client) == str(marco.pk)
+    assert enter(client, next=address).url == home  # inside already
+
+
+def test_an_address_with_its_site_still_counts(client, marco):
+    assert enter(client, next="http://testserver/en/members/").url == "http://testserver/en/members/"
 
 
 def test_nobody_locks_the_others_out(client, marco):

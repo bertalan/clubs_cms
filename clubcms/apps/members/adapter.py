@@ -71,6 +71,12 @@ class AccountAdapter(DefaultAccountAdapter):
         key = super()._get_login_attempts_cache_key(request, **credentials)
         return f"{key}:{ratelimit.get_ip(request)}"
 
+    def is_safe_url(self, url):
+        try:
+            return super().is_safe_url(url)
+        except ValueError:  # not an address: the page goes on as without it
+            return False
+
     def post_login(self, request, user, **kwargs):
         """Staff who still have to set up the second step go there first."""
         response = super().post_login(request, user, **kwargs)
